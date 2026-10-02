@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAT Prep · Grade 8 & 9</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <main class="app">
+    <!-- LANDING -->
+    <section id="landing" class="screen">
+      <header class="hero">
+        <div class="hero-badge">🎯 PSAT 8/9 · Practice</div>
+        <h1 class="hero-title">SAT Prep for Grade&nbsp;8 &amp; 9</h1>
+        <p class="hero-sub">Real-style questions. Instant feedback. New set every refresh.</p>
+      </header>
+
+      <div class="study-timer">
+        <span class="study-timer-icon">⏱️</span>
+        <div class="study-timer-body">
+          <div class="study-timer-label">Today's study time</div>
+          <div class="study-timer-value" id="studyTimerValue">0s</div>
+        </div>
+        <div class="study-timer-reset">Resets at 00:00 IST</div>
+      </div>
+
+      <section class="section-picker">
+        <button class="section-card reading" data-section="reading">
+          <div class="section-emoji">📖</div>
+          <div class="section-body">
+            <div class="section-name">Reading</div>
+            <div class="section-desc">Passages &amp; comprehension</div>
+          </div>
+        </button>
+        <button class="section-card writing" data-section="writing">
+          <div class="section-emoji">✍️</div>
+          <div class="section-body">
+            <div class="section-name">Writing &amp; Language</div>
+            <div class="section-desc">Grammar, style, revisions</div>
+          </div>
+        </button>
+        <button class="section-card math" data-section="math">
+          <div class="section-emoji">🧮</div>
+          <div class="section-body">
+            <div class="section-name">Math</div>
+            <div class="section-desc">Algebra, geometry, data</div>
+          </div>
+        </button>
+        <button class="section-card mixed" data-section="mixed">
+          <div class="section-emoji">🎲</div>
+          <div class="section-body">
+            <div class="section-name">Mixed Set</div>
+            <div class="section-desc">All three sections shuffled</div>
+          </div>
+        </button>
+      </section>
+
+      <p class="hint">Each set has 10 questions, picked randomly. Reload for a brand-new set.</p>
+
+      <section id="mistakeBank" class="mistake-bank" hidden>
+        <div class="mb-head">
+          <span class="mb-title">📚 Your weak spots</span>
+          <span class="mb-note" id="mbNote">Get one right twice in a row to remove it from the bank.</span>
+        </div>
+        <div id="mbTopicList" class="mb-topic-list"></div>
+      </section>
+
+      <section id="progressChart" class="progress-chart" hidden>
+        <div class="chart-head">
+          <span class="chart-title">📈 Daily progress · PSAT scaled score</span>
+          <span class="chart-note">Best score per section per day</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#ec4899"></span> Reading</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#06b6d4"></span> Writing</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span> Math</span>
+        </div>
+        <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
+      </section>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quiz" class="screen" hidden>
+      <div class="quiz-top">
+        <button id="backBtn" class="back-btn">← Menu</button>
+        <div class="quiz-meta">
+          <span id="sectionLabel" class="section-label">Reading</span>
+          <span class="qcount">Question <span id="qNum">1</span> of <span id="qTotal">10</span></span>
+        </div>
+        <span class="set-timer" id="setTimer" title="Time spent on this set">⏱️ 0:00</span>
+      </div>
+
+      <div class="progress">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <article id="questionCard" class="question-card">
+        <div id="passageBox" class="passage" hidden></div>
+        <p id="questionText" class="question-text"></p>
+        <div id="options" class="options"></div>
+      </article>
+
+      <div class="quiz-actions">
+        <button id="submitBtn" class="btn btn-primary" disabled>Submit answer</button>
+        <button id="nextBtn" class="btn btn-secondary" hidden>Next →</button>
+      </div>
+
+      <div id="feedback" class="feedback" hidden>
+        <div id="feedbackIcon" class="feedback-icon"></div>
+        <div>
+          <div id="feedbackTitle" class="feedback-title"></div>
+          <div id="feedbackExpl" class="feedback-expl"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="screen" hidden>
+      <div class="result-card">
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <h2 class="result-title" id="resultTitle">Practice complete!</h2>
+        <div class="result-score">
+          <div class="score-big"><span id="scoreCorrect">7</span> / <span id="scoreTotal">10</span></div>
+          <div class="score-pct" id="scorePct">70%</div>
+        </div>
+        <div class="score-bar-outer">
+          <div class="score-bar-inner" id="scoreBarInner"></div>
+        </div>
+        <p class="result-msg" id="resultMsg">Solid work! Keep going.</p>
+
+        <section id="psatBlock" class="psat-block" hidden>
+          <div class="psat-head">
+            <span class="psat-title">📋 PSAT 8/9 estimated score</span>
+            <span class="psat-total-wrap"><span id="psatTotal" class="psat-total">0</span><span class="psat-total-range">/1440</span></span>
+          </div>
+          <div class="psat-breakdown">
+            <div class="psat-part">
+              <div class="psat-part-label">EBRW <span class="psat-part-hint">(Reading + Writing)</span></div>
+              <div class="psat-part-score"><span id="psatEbrw">—</span><span class="psat-part-range">/720</span></div>
+            </div>
+            <div class="psat-part">
+              <div class="psat-part-label">Math</div>
+              <div class="psat-part-score"><span id="psatMath">—</span><span class="psat-part-range">/720</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="sessionBlock" class="session-block" hidden>
+          <div class="session-head">
+            <span class="session-title">Session progress</span>
+            <span class="session-tally"><span id="sessionCorrect">0</span> / <span id="sessionTotal">0</span> · <span id="sessionPct">0%</span></span>
+          </div>
+          <div class="session-bar"><div id="sessionBarFill" class="session-bar-fill"></div></div>
+          <div id="sessionSectionBreak" class="session-breakdown"></div>
+        </section>
+
+        <section id="insightsBlock" class="insights" hidden>
+          <div class="insights-head">
+            <span class="insights-title">📊 Where you stand</span>
+          </div>
+          <div class="insights-grid">
+            <div class="insight-col strengths">
+              <div class="insight-col-title">💪 Strengths</div>
+              <ul id="strengthList" class="insight-list"></ul>
+            </div>
+            <div class="insight-col weaknesses">
+              <div class="insight-col-title">🎯 To work on</div>
+              <ul id="weakList" class="insight-list"></ul>
+            </div>
+          </div>
+          <p id="recommendation" class="recommendation"></p>
+        </section>
+
+        <div class="result-actions">
+          <button id="againBtn" class="btn btn-primary">New random set</button>
+          <button id="menuBtn" class="btn btn-secondary">Back to menu</button>
+        </div>
+
+        <details class="review-details">
+          <summary>Review answers</summary>
+          <ol id="reviewList" class="review-list"></ol>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script src="questions.js"></script>
+  <script src="bank.js"></script>
+  <script src="script.js?v=4"></script>
+</body>
+</html>
