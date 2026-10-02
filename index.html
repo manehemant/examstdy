@@ -4,12 +4,58 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SAT Prep · Grade 8 & 9</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <meta name="description" content="PSAT 8/9 practice for Grade 8 &amp; 9: reading, writing and math questions with instant feedback." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#fafafd" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SAT Prep" />
+  <script>
+    // Apply the saved theme and font size before first paint (script.js keeps them in sync later).
+    (function () {
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem("sat-prep-settings") || "{}") || {}; } catch (e) {}
+      var dark = s.theme === "dark" ||
+        (s.theme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="app">
+    <!-- ONBOARDING (first run only) -->
+    <section id="onboarding" class="screen" hidden>
+      <div class="onboard-card">
+        <div class="hero-badge">👋 Welcome</div>
+        <h1 class="onboard-title">Let's set your goal</h1>
+        <p class="onboard-sub">Two quick questions so we can count down to test day. You can change them any time in Settings.</p>
+        <form id="onboardForm" class="goal-form" novalidate>
+          <label class="field">
+            <span class="field-label">When is your PSAT 8/9?</span>
+            <input type="date" id="onboardDate" class="field-input" />
+          </label>
+          <label class="field">
+            <span class="field-label">Target score <span class="field-hint">(240–1440)</span></span>
+            <input type="number" id="onboardTarget" class="field-input" min="240" max="1440" step="10" inputmode="numeric" placeholder="e.g. 1000" />
+          </label>
+          <p id="onboardError" class="field-error" role="alert" hidden></p>
+          <div class="onboard-actions">
+            <button type="button" id="onboardSkip" class="btn btn-secondary">Skip for now</button>
+            <button type="submit" class="btn btn-primary">Save &amp; start</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
     <!-- LANDING -->
     <section id="landing" class="screen">
+      <div class="landing-toolbar">
+        <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog">⚙️ <span>Settings</span></button>
+      </div>
       <header class="hero">
         <div class="hero-badge">🎯 PSAT 8/9 · Practice</div>
         <h1 class="hero-title">SAT Prep for Grade&nbsp;8 &amp; 9</h1>
@@ -22,7 +68,13 @@
           <div class="study-timer-label">Today's study time</div>
           <div class="study-timer-value" id="studyTimerValue">0s</div>
         </div>
-        <div class="study-timer-reset">Resets at 00:00 IST</div>
+        <div class="study-timer-reset">Resets at midnight</div>
+      </div>
+
+      <div id="goalCard" class="goal-card">
+        <div id="goalCountdown" class="goal-countdown"></div>
+        <div id="goalTarget" class="goal-target"></div>
+        <button id="goalEditBtn" class="goal-edit" type="button">Set goal</button>
       </div>
 
       <section class="section-picker">
@@ -56,7 +108,7 @@
         </button>
       </section>
 
-      <p class="hint">Each set has 10 questions, picked randomly. Reload for a brand-new set.</p>
+      <p class="hint">Each set has 10 random questions, skipping ones you've seen recently.</p>
 
       <section id="mistakeBank" class="mistake-bank" hidden>
         <div class="mb-head">
@@ -83,6 +135,19 @@
       </section>
     </section>
 
+    <!-- LOADING (question data is fetched per section on first use) -->
+    <section id="loading" class="screen" hidden>
+      <div class="loading-card">
+        <div id="loadingSpinner" class="spinner" aria-hidden="true"></div>
+        <p id="loadingText" class="loading-text" role="status" aria-live="polite">Loading questions…</p>
+        <p id="loadingError" class="loading-error" role="alert" hidden></p>
+        <div class="loading-actions">
+          <button id="loadingRetry" class="btn btn-primary" type="button" hidden>Try again</button>
+          <button id="loadingBack" class="btn btn-secondary" type="button">Back to menu</button>
+        </div>
+      </div>
+    </section>
+
     <!-- QUIZ -->
     <section id="quiz" class="screen" hidden>
       <div class="quiz-top">
@@ -98,16 +163,20 @@
         <div id="progressFill" class="progress-fill"></div>
       </div>
 
-      <article id="questionCard" class="question-card">
+      <article id="questionCard" class="question-card" tabindex="-1">
         <div id="passageBox" class="passage" hidden></div>
         <p id="questionText" class="question-text"></p>
-        <div id="options" class="options"></div>
+        <div id="options" class="options" role="group" aria-label="Answer choices"></div>
       </article>
 
       <div class="quiz-actions">
         <button id="submitBtn" class="btn btn-primary" disabled>Submit answer</button>
         <button id="nextBtn" class="btn btn-secondary" hidden>Next →</button>
       </div>
+
+      <p class="kbd-hint" aria-hidden="true">
+        <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu
+      </p>
 
       <div id="feedback" class="feedback" hidden>
         <div id="feedbackIcon" class="feedback-icon"></div>
@@ -188,8 +257,55 @@
     </section>
   </main>
 
-  <script src="questions.js"></script>
-  <script src="bank.js"></script>
-  <script src="script.js?v=4"></script>
+  <!-- SETTINGS -->
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm" class="settings-form" novalidate>
+      <div class="settings-head">
+        <h2 id="settingsTitle" class="settings-title">Settings</h2>
+        <button type="button" id="settingsClose" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+
+      <fieldset class="settings-group">
+        <legend class="field-label">Theme</legend>
+        <div class="segmented">
+          <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+          <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="field-label">Text size</legend>
+        <div class="segmented">
+          <label><input type="radio" name="fontSize" value="s" /><span>Small</span></label>
+          <label><input type="radio" name="fontSize" value="m" /><span>Medium</span></label>
+          <label><input type="radio" name="fontSize" value="l" /><span>Large</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-group goal-form">
+        <legend class="field-label">Your goal</legend>
+        <label class="field">
+          <span class="field-sub">Test date</span>
+          <input type="date" id="settingsDate" class="field-input" />
+        </label>
+        <label class="field">
+          <span class="field-sub">Target score <span class="field-hint">(240–1440)</span></span>
+          <input type="number" id="settingsTarget" class="field-input" min="240" max="1440" step="10" inputmode="numeric" placeholder="e.g. 1000" />
+        </label>
+        <p id="settingsError" class="field-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary">Save goal</button>
+        <p id="settingsSaved" class="field-saved" role="status" hidden>Saved.</p>
+      </fieldset>
+    </form>
+  </dialog>
+
+  <div id="updateBanner" class="update-banner" role="status" hidden>
+    <span>A new version of SAT Prep is ready.</span>
+    <button id="updateReload" class="btn btn-primary" type="button">Reload</button>
+    <button id="updateDismiss" class="icon-btn" type="button" aria-label="Dismiss">✕</button>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 </html>

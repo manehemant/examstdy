@@ -1,0 +1,35 @@
+# Render Blueprint: SATPrep as a static site.
+# Question data (data/*.json) is generated locally with `node build-bank.js` and
+# committed, so the build step only copies the files the browser needs into public/
+# and stamps a checksum of the app files into sw.js, so installed users get the
+# update banner only when those files actually change.
+services:
+  - type: web
+    name: satprep
+    runtime: static
+    branch: master
+    autoDeploy: true
+    buildCommand: >-
+      rm -rf public && mkdir public &&
+      cp index.html styles.css script.js sw.js manifest.webmanifest public/ &&
+      cp -R icons data public/ &&
+      V=$(cat public/index.html public/styles.css public/script.js public/sw.js public/manifest.webmanifest public/icons/* | cksum | cut -d" " -f1) &&
+      sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
+    staticPublishPath: public
+    headers:
+      # The service worker and page must always be revalidated so new deploys are picked up.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /data/*
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json

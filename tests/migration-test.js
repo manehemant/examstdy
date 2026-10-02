@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+/*
+ * Migration test: seeds localStorage with data in HEAD's (pre-Phase-1) format,
+ * loads the new app and checks the weak-spot bank maps old positional IDs
+ * ("math-1234") to the same questions via data/legacy/*.json.
+ *   node tests/migration-test.js
+ */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { execFileSync } = require("child_process");
+const L = require("./lib");
+const { check, info, sleep, BASE } = L;
+
+const ROOT = path.resolve(__dirname, "..");
+const git = (p) => execFileSync("git", ["-C", ROOT, "show", "HEAD:" + p], { maxBuffer: 200 * 1024 * 1024 }).toString("utf8");
+
+function loadHead() {
+  const headScript = git("script.js");
+  const tm = /const TOPIC_MAP = (\{[\s\S]*?\n\});/.exec(headScript);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(git("questions.js") + "\n" + git("bank.js") + "\n;this.QUESTIONS = QUESTIONS; this.TOPIC_MAP = " + tm[1] + ";", ctx);
+  return ctx;
+}
+
+(async () => {
+  const head = loadHead();
+  const topicOf = (s, i) => head.QUESTIONS[s][i]._topic || head.TOPIC_MAP[s][i];
+  const legacy = {};
+  for (const s of ["reading", "writing", "math"]) legacy[s] = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy", s + ".json"))).ids;
+
+  // Old-format mistakes: hand-written + generated positions, plus one out-of-range ID.
+  const picks = [["reading", 3], ["reading", 14000], ["reading", 25028], ["writing", 0], ["writing", 20000],
+    ["math", 1], ["math", 40], ["math", 7924], ["math", 3000]];
+  const oldMistakes = {};
+  picks.forEach(([s, i], k) => {
+    const t = topicOf(s, i);
+    (oldMistakes[t] = oldMistakes[t] || []).push({ id: s + "-" + i, timesMissed: 1 + (k % 3), timesFixed: k % 2 });
+  });
+  oldMistakes["tone"] = (oldMistakes["tone"] || []).concat([{ id: "reading-999999", timesMissed: 1, timesFixed: 0 }]);
+  const istToday = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const utcToday = new Date().toISOString().slice(0, 10);
+  const seed = {
+    "sat-prep-mistakes": JSON.stringify(oldMistakes),
+    "sat-prep-history": JSON.stringify({ "2026-09-28": { reading: [480], writing: [540], math: [600] }, "2026-09-30": { reading: [520], writing: [], math: [660, 600] }, [utcToday]: { reading: [], writing: [600], math: [] } }),
+    "sat-prep-study-time": JSON.stringify({ "2026-09-30": 2400, [istToday]: 4000 }),
+  };
+  info("seeded mistakes: " + seed["sat-prep-mistakes"]);
+
+  const expected = {}; // new id -> {old, text}
+  picks.forEach(([s, i]) => { expected[legacy[s][i]] = { old: s + "-" + i, q: head.QUESTIONS[s][i].question, topic: topicOf(s, i) }; });
+
+  async function seeded(extraSeed = {}) {
+    const { browser } = await L.launch();
+    const page = await browser.newPage();
+    const log = L.instrument(page);
+    await page.goto(BASE + "missing-for-origin", { waitUntil: "domcontentloaded" }).catch(() => {});
+    await page.evaluate((v) => { localStorage.clear(); for (const [k, x] of Object.entries(v)) localStorage.setItem(k, x); }, { ...seed, ...extraSeed });
+    log.requests.length = 0; log.failed.length = 0; log.console.length = 0;
+    return { browser, page, log };
+  }
+
+  // 1) Normal migration
+  {
+    const { browser, page, log } = await seeded();
+    await page.goto(BASE, { waitUntil: "networkidle0" });
+    check((await L.screen(page)).join() === "landing", "returning user skips onboarding");
+    const bankBefore = await page.$$eval(".mb-topic", b => b.map(x => x.dataset.bankTopic + ":" + x.querySelector(".mb-topic-count").textContent));
+    info("bank before migration settles: " + bankBefore.join(" | "));
+    await sleep(2500);
+    const st = await page.evaluate(() => ({ m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), schema: localStorage.getItem("sat-prep-schema"), study: document.getElementById("studyTimerValue").textContent, dots: document.querySelectorAll("#progressSvg circle").length, xlabels: [...document.querySelectorAll("#progressSvg text")].map(t => t.textContent).filter(t => t.includes("/")) }));
+    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+    check(st.schema === "2", "schema set to 2", st.schema);
+    check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/writing.json"]), "only legacy maps fetched for migration", dataReqs);
+    const migrated = Object.entries(st.m).flatMap(([t, arr]) => arr.map(x => ({ ...x, topic: t })));
+    check(migrated.length === picks.length, "all valid entries migrated, out-of-range dropped", migrated.length);
+    for (const x of migrated) {
+      const e = expected[x.id];
+      if (!check(!!e && e.topic === x.topic, `migrated ${e ? e.old : "?"} -> ${x.id} (topic ${x.topic})`)) continue;
+      const orig = oldMistakes[x.topic].find(o => o.id === e.old);
+      check(orig.timesMissed === x.timesMissed && orig.timesFixed === x.timesFixed, `counters kept for ${e.old}`);
+    }
+    check(!st.m.tone || st.m.tone.length === (oldMistakes.tone.length - 1), "tone out-of-range entry dropped");
+    info("study display with IST-keyed today=4000s: " + st.study + "; chart dots " + st.dots + " labels " + st.xlabels.join(","));
+    await L.shot(page, "migration-landing");
+    // Reload → migration does not run again
+    log.requests.length = 0;
+    await page.reload({ waitUntil: "networkidle0" });
+    await sleep(2500);
+    check(log.requests.filter(u => u.includes("/data/legacy")).length === 0, "migration runs only once (no legacy fetch after reload)");
+    // Open each topic and verify the exact old questions are in the review set
+    const topics = Object.keys(st.m);
+    for (const t of topics) {
+      await page.click(`.mb-topic[data-bank-topic="${t}"]`);
+      await L.waitScreen(page, "quiz");
+      const set = await page.evaluate(() => currentQuestions.map(q => ({ id: q._id, q: q.question, bank: q._fromBank })));
+      for (const x of st.m[t]) {
+        const hit = set.find(q => q.id === x.id);
+        check(hit && hit.bank && hit.q === expected[x.id].q, `weak-spot ${t} shows HEAD question for ${expected[x.id].old}`);
+      }
+      await page.click("#backBtn");
+      await L.waitScreen(page, "landing");
+    }
+    check(log.errors.length === 0 && log.failed.filter(u => !u.includes("missing-for-origin") && !u.includes("favicon")).length === 0, "no errors/failed requests during migration flow", log.errors.concat(log.failed));
+    await browser.close();
+  }
+
+  // 2) Click a weak spot before the 1.5 s migration timer fires
+  {
+    const { browser, page, log } = await seeded();
+    await page.goto(BASE, { waitUntil: "domcontentloaded" });
+    const t = Object.keys(oldMistakes).find(k => k === "geometry") || Object.keys(oldMistakes)[0];
+    await page.click(`.mb-topic[data-bank-topic="${t}"]`);
+    const sawUpdating = await page.evaluate(() => document.getElementById("loadingText").textContent);
+    info("immediate weak-spot click loading text: " + sawUpdating);
+    await L.waitScreen(page, "quiz");
+    const set = await page.evaluate(() => currentQuestions.filter(q => q._fromBank).map(q => q._id));
+    check(set.length === oldMistakes[t].length, "early click: missed questions present", set);
+    await sleep(2500);
+    const legacyFetches = log.requests.filter(u => u.includes("/data/legacy")).length;
+    check(legacyFetches <= 3, "early click + timer do not double-migrate", legacyFetches);
+    const m = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-mistakes")));
+    check(Object.values(m).flat().every(x => /^[rwm][0-9a-f]{10}$/.test(x.id)), "all IDs new-format after race");
+    check(log.errors.length === 0, "no errors in race", log.errors);
+    await browser.close();
+  }
+
+  // 3) Migration while legacy maps are unreachable (offline): old data kept, retried later
+  {
+    const { browser, page, log } = await seeded();
+    await page.setBypassServiceWorker(true); // SW fetches are not visible to page interception
+    await page.setRequestInterception(true);
+    page.on("request", r => (r.url().includes("/data/legacy/") ? r.abort() : r.continue()));
+    await page.goto(BASE, { waitUntil: "networkidle0" });
+    await sleep(2500);
+    const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: localStorage.getItem("sat-prep-mistakes") }));
+    check(st.schema === null && st.m === seed["sat-prep-mistakes"], "failed migration leaves old data untouched and schema unset", st.schema);
+    const t = Object.keys(oldMistakes)[0];
+    await page.click(`.mb-topic[data-bank-topic="${t}"]`);
+    await sleep(1000);
+    const err = await page.evaluate(() => ({ screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden)[0], err: document.getElementById("loadingError").hidden ? null : document.getElementById("loadingError").textContent, retry: !document.getElementById("loadingRetry").hidden }));
+    check(err.screen === "loading" && err.err && err.retry, "weak spot shows error + retry when migration can't run", err);
+    await L.shot(page, "migration-offline-error");
+    page.removeAllListeners("request");
+    await page.setRequestInterception(false);
+    await page.click("#loadingRetry");
+    await L.waitScreen(page, "quiz", 15000).catch(() => {});
+    check((await L.screen(page)).join() === "quiz", "retry after reconnect completes migration and opens review");
+    info("console in offline migration: " + log.console.join(" | "));
+    await browser.close();
+  }
+
+  // 4) An old-version user who never had mistakes (only history/study): schema set, no fetch
+  {
+    const { browser, page, log } = await seeded({ "sat-prep-mistakes": "{}" });
+    await page.goto(BASE, { waitUntil: "networkidle0" });
+    await sleep(2500);
+    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "2", "no-mistake user: schema 2 without fetch");
+    check(log.requests.filter(u => u.includes("/data/")).length === 0, "no-mistake user: no data requests");
+    await browser.close();
+  }
+  process.exit(L.summary() ? 1 : 0);
+})();

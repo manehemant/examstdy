@@ -1,5 +1,9 @@
 // SAT-style question bank for PSAT 8/9 level (Grade 8 & 9)
 // Each question: { passage?, question, options[4], correct (0-3), explanation }
+//
+// This file is SOURCE data only: the browser no longer loads it. `node build-bank.js`
+// reads it, puts these hand-written questions first in each section (ahead of the
+// generated ones), stamps stable IDs and writes data/<section>.json.
 
 const QUESTIONS = {
   reading: [
@@ -1092,4 +1096,45 @@ const QUESTIONS = {
       explanation: "Subtract 5: −3x > 9. Divide by −3 (flip the inequality): x < −3."
     }
   ]
+};
+
+// Topic of each hand-written question above, indexed by its position in its section.
+// Keep in step with QUESTIONS when adding questions. The topic is part of each
+// question's ID hash, so changing a topic here changes that question's stable ID.
+const QUESTION_TOPICS = {
+  reading: [
+    "main-idea", "vocabulary", "main-idea", "detail", "main-idea",
+    "vocabulary", "main-idea", "detail", "main-idea", "inference",
+    "detail", "purpose", "tone", "vocabulary", "inference",
+    "main-idea", "vocabulary", "inference", "purpose",
+    "inference", "purpose", "main-idea", "purpose", "inference", "vocabulary",
+    "main-idea", "purpose", "main-idea", "vocabulary",
+  ],
+  writing: [
+    "grammar", "structure", "grammar", "punctuation", "word-choice",
+    "punctuation", "structure", "grammar", "grammar", "word-choice",
+    "punctuation", "grammar", "structure", "grammar", "style",
+    "structure", "structure", "style",
+    "structure", "word-choice", "style", "structure", "structure",
+    "punctuation", "structure", "word-choice", "structure", "word-choice", "structure", "grammar",
+    "punctuation", "grammar", "style", "structure",
+  ],
+  math: [
+    "linear-equations", "geometry", "percentages", "linear-equations", "algebra",
+    "arithmetic", "functions", "numbers", "linear-equations", "geometry",
+    "algebra", "ratios", "exponents", "linear-equations", "geometry",
+    "statistics", "linear-equations", "functions", "functions", "algebra",
+    "numbers", "geometry", "exponents", "linear-equations", "statistics",
+    "percentages", "ratios", "geometry", "arithmetic", "linear-equations",
+    "systems", "quadratics", "probability", "algebra", "exponents",
+    "percentages", "functions", "linear-equations", "percentages", "quadratics",
+    "percentages",
+    "algebra", "quadratics", "exponents", "linear-equations", "ratios",
+    "algebra", "linear-equations", "geometry", "geometry", "linear-equations",
+    "statistics", "algebra", "geometry", "functions", "linear-equations",
+    "linear-equations", "linear-equations", "geometry", "geometry", "percentages",
+    "percentages", "functions", "functions", "quadratics", "quadratics",
+    "systems", "systems", "probability", "probability", "exponents",
+    "exponents", "statistics", "statistics", "linear-equations",
+  ],
 };

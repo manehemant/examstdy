@@ -1,0 +1,113 @@
+/*
+ * Service worker: offline support for SATPrep.
+ *
+ * - The app shell (page, styles, script, manifest, icons) is precached on install.
+ * - Question data (data/*.json) is cached the first time a section is opened,
+ *   so any section opened once keeps working offline.
+ * - Both caches are versioned. Bump SHELL_VERSION whenever a shell file changes;
+ *   `node build-bank.js` rewrites DATA_VERSION automatically. A changed sw.js is
+ *   what makes browsers pick up a new deploy; the page then offers a reload.
+ * - All paths are relative to this file, so the app works from any sub-path.
+ */
+
+const SHELL_VERSION = "1";
+const DATA_VERSION = "e4e1378fe390";
+
+const CACHE_PREFIX = "satprep-";
+const SHELL_CACHE = CACHE_PREFIX + "shell-" + SHELL_VERSION;
+const DATA_CACHE = CACHE_PREFIX + "data-" + DATA_VERSION;
+
+const SHELL_FILES = [
+  "./",
+  "index.html",
+  "styles.css",
+  "script.js",
+  "manifest.webmanifest",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "icons/apple-touch-icon.png",
+];
+
+const scopeUrl = new URL("./", self.location.href);
+const dataUrl = new URL("data/", scopeUrl).href;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const shell = await caches.open(SHELL_CACHE);
+    // cache: "reload" skips the HTTP cache so a new deploy never precaches stale files.
+    await shell.addAll(SHELL_FILES.map(u => new Request(u, { cache: "reload" })));
+    await refreshPreviouslyCachedData();
+  })());
+});
+
+// Sections cached by an older version are re-downloaded now (best effort), so a
+// data update doesn't silently take away offline access to them.
+async function refreshPreviouslyCachedData() {
+  const names = (await caches.keys()).filter(n => n.startsWith(CACHE_PREFIX + "data-") && n !== DATA_CACHE);
+  const urls = new Set();
+  for (const name of names) {
+    const old = await caches.open(name);
+    for (const req of await old.keys()) urls.add(req.url);
+  }
+  if (urls.size === 0) return;
+  const fresh = await caches.open(DATA_CACHE);
+  await Promise.all([...urls].map(async (url) => {
+    try {
+      const res = await fetch(url, { cache: "reload" });
+      if (res.ok) await fresh.put(url, res);
+    } catch (_) {}
+  }));
+}
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keep = new Set([SHELL_CACHE, DATA_CACHE]);
+    const names = await caches.keys();
+    await Promise.all(names.filter(n => n.startsWith(CACHE_PREFIX) && !keep.has(n)).map(n => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
+// The page posts this when the user accepts the "new version" prompt.
+self.addEventListener("message", (event) => {
+  if (event.data === "skipWaiting") self.skipWaiting();
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== scopeUrl.origin || !req.url.startsWith(scopeUrl.href)) return;
+
+  if (req.url.startsWith(dataUrl)) {
+    event.respondWith(dataCacheFirst(req));
+  } else if (req.mode === "navigate") {
+    event.respondWith(navigationResponse(req));
+  } else {
+    event.respondWith(shellCacheFirst(req));
+  }
+});
+
+async function dataCacheFirst(req) {
+  const cache = await caches.open(DATA_CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req, { cache: "no-cache" });
+  if (res.ok) await cache.put(req.url.split("?")[0], res.clone());
+  return res;
+}
+
+async function navigationResponse(req) {
+  const cache = await caches.open(SHELL_CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true }) || await cache.match("index.html");
+  if (hit) return hit;
+  return fetch(req);
+}
+
+async function shellCacheFirst(req) {
+  const cache = await caches.open(SHELL_CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  return fetch(req);
+}
