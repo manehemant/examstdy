@@ -13,7 +13,9 @@ const L = require("./lib");
 const { check, info, sleep, BASE } = L;
 
 const ROOT = path.resolve(__dirname, "..");
-const git = (p) => execFileSync("git", ["-C", ROOT, "show", "HEAD:" + p], { maxBuffer: 200 * 1024 * 1024 }).toString("utf8");
+// Last commit with the old bank.js (index-based IDs); legacy maps are checked against it.
+const PRE_PHASE1 = "982887d";
+const git = (p) => execFileSync("git", ["-C", ROOT, "show", PRE_PHASE1 + ":" + p], { maxBuffer: 200 * 1024 * 1024 }).toString("utf8");
 
 function loadHead() {
   const headScript = git("script.js");

@@ -149,7 +149,9 @@ console.log("\nMath spot-check: " + mathStats.checked + " questions recomputed a
 // ── HEAD comparison + legacy maps ──
 if (args.includes("--head")) {
   console.log("\nLoading HEAD questions.js + bank.js via git show …");
-  const git = (p) => execFileSync("git", ["-C", ROOT, "show", "HEAD:" + p], { maxBuffer: 200 * 1024 * 1024 }).toString("utf8");
+  // Last commit with the old bank.js (index-based IDs); legacy maps are checked against it.
+  const PRE_PHASE1 = "982887d";
+  const git = (p) => execFileSync("git", ["-C", ROOT, "show", PRE_PHASE1 + ":" + p], { maxBuffer: 200 * 1024 * 1024 }).toString("utf8");
   const headScript = git("script.js");
   const tm = /const TOPIC_MAP = (\{[\s\S]*?\n\});/.exec(headScript);
   const ctx = {};
