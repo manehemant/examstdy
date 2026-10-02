@@ -28,15 +28,16 @@ scen.slow = async () => {
   await L.waitScreen(page, "quiz", 120000);
   info(`math.json (1.3 MB uncompressed) on 200 KB/s took ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await page.click("#backBtn");
-  // Back during load, then start again
-  await page.click(".section-card[data-section=reading]");
+  // Back during load, then start again (Phase 2B: one Reading and Writing card;
+  // Mixed is the other section that still needs loading)
+  await page.click(".section-card[data-section=rw]");
   await sleep(1500);
   await page.click("#loadingBack");
   check((await L.screen(page)).join() === "landing", "Back cancels loading to menu");
   await sleep(500);
-  await page.click(".section-card[data-section=writing]");
+  await page.click(".section-card[data-section=mixed]");
   await sleep(300);
-  check(/Loading Writing/.test(await page.$eval("#loadingText", e => e.textContent)), "a different section can be started after cancelling");
+  check(/Loading Reading and Writing/.test(await page.$eval("#loadingText", e => e.textContent)), "a different section can be started after cancelling");
   await page.keyboard.press("Escape");
   await sleep(200);
   check((await L.screen(page)).join() === "landing", "Esc cancels loading");

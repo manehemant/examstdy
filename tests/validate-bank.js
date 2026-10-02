@@ -9,6 +9,10 @@
  *   node tests/validate-bank.js --baseline FILE   compare per-topic counts with a saved JSON
  *   node tests/validate-bank.js --save-counts FILE save per-topic counts as JSON
  *
+ * Phase 2B: data format 2 adds typed-answer (SPR) math rows ({ a: [answers], tol? }
+ * instead of o / c), checked here with an independent parser; math choices are
+ * checked for malformed text; reading difficulty is per question.
+ *
  * Exit code 1 on any hard failure.
  */
 const fs = require("fs");
@@ -21,7 +25,7 @@ const args = process.argv.slice(2);
 const SECTIONS = ["reading", "writing", "math"];
 const SECTION_TOPICS = {
   reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone"],
-  writing: ["grammar", "punctuation", "word-choice", "structure", "style"],
+  writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
   math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
          "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability"],
 };
@@ -37,17 +41,21 @@ function warn(kind, msg) { (warnings[kind] = warnings[kind] || []).push(msg); }
 // ── Load new data ──
 function loadSection(section) {
   const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", section + ".json"), "utf8"));
-  if (raw.format !== 1) fail(section + ": format " + raw.format);
+  if (raw.format !== 2) fail(section + ": format " + raw.format);
   if (raw.section !== section) fail(section + ": section field " + raw.section);
   if (raw.count !== raw.questions.length) fail(section + ": count " + raw.count + " != " + raw.questions.length);
   const S = raw.strings, P = raw.passages;
   return raw.questions.map((r, i) => {
     const bad = (x) => x === undefined;
-    if (bad(S[r.q]) || bad(S[r.e]) || !Array.isArray(r.o) || r.o.some(k => bad(S[k])) || (r.p !== undefined && bad(P[r.p]))) {
+    const spr = Array.isArray(r.a);
+    if (bad(S[r.q]) || bad(S[r.e]) || (!spr && (!Array.isArray(r.o) || r.o.some(k => bad(S[k])))) || (r.p !== undefined && bad(P[r.p]))) {
       fail(section + "[" + i + "] dangling table index " + JSON.stringify(r));
     }
-    const q = { id: r.id, topic: r.t, difficulty: r.d, question: S[r.q], options: (r.o || []).map(k => S[k]),
-      correct: r.c, explanation: S[r.e], tip: r.tip };
+    const q = spr
+      ? { id: r.id, topic: r.t, difficulty: r.d, question: S[r.q], spr: true, answers: r.a, tol: r.tol, explanation: S[r.e], tip: r.tip }
+      : { id: r.id, topic: r.t, difficulty: r.d, question: S[r.q], options: (r.o || []).map(k => S[k]),
+        correct: r.c, explanation: S[r.e], tip: r.tip };
+    if (spr && (r.o !== undefined || r.c !== undefined)) fail(section + "[" + i + "] typed-answer row also has choices");
     if (r.p !== undefined) q.passage = P[r.p];
     return q;
   });
@@ -55,6 +63,28 @@ function loadSection(section) {
 
 const data = {};
 for (const s of SECTIONS) data[s] = loadSection(s);
+
+// ── Typed answers: an independent reading of the College Board rules ──
+// Exact value of an answer string as [numerator, denominator] (sign on the numerator).
+function exactValue(t) {
+  let m;
+  if ((m = /^(-?)(\d+)$/.exec(t))) return [(m[1] ? -1 : 1) * +m[2], 1];
+  if ((m = /^(-?)(\d*)\.(\d+)$/.exec(t))) return [(m[1] ? -1 : 1) * +(m[2] + m[3]), Math.pow(10, m[3].length)];
+  if ((m = /^(-?)(\d+)\/(\d+)$/.exec(t)) && +m[3] > 0) return [(m[1] ? -1 : 1) * +m[2], +m[3]];
+  return null;
+}
+// Can a student type this value in a 5-character box (6 if negative)? Either the
+// exact text fits, or a decimal filling the box rounds/truncates to it.
+function typeable(t) {
+  const v = exactValue(t);
+  if (!v) return false;
+  const max = v[0] < 0 ? 6 : 5;
+  if (t.length <= max) return true;
+  const intPart = String(Math.floor(Math.abs(v[0]) / v[1]));
+  return max - (v[0] < 0 ? 1 : 0) - (intPart === "0" ? 0 : intPart.length) - 1 >= 2;
+}
+const MALFORMED_MATH = [[/\*/, "*"], [/\+ [-−]/, "+ -"], [/[-−] [-−]/, "- -"], [/(^|[\s(=+−-])[01][a-z](?![a-z])/, "1x/0x"]];
+const mathMalformed = { questions: 0, options: 0 };
 
 // ── Per-question checks ──
 const allIds = new Map();
@@ -68,17 +98,38 @@ for (const s of SECTIONS) {
     if (!ID_RE[s].test(q.id)) fail(where + ": bad id format");
     if (allIds.has(q.id)) fail(where + ": ID collision with " + allIds.get(q.id));
     allIds.set(q.id, where);
-    if (!Array.isArray(q.options) || q.options.length !== 4) fail(where + ": options length " + (q.options || []).length);
+    if (q.spr) {
+      if (s !== "math") fail(where + ": typed answer outside math");
+      if (!Array.isArray(q.answers) || q.answers.length === 0) fail(where + ": no accepted answers");
+      else {
+        const vals = q.answers.map(exactValue);
+        if (vals.some(v => !v)) fail(where + ": answer doesn't parse " + JSON.stringify(q.answers));
+        else {
+          const keys = vals.map(v => v[0] / v[1]);
+          if (new Set(keys).size !== keys.length) fail(where + ": same value listed twice " + JSON.stringify(q.answers));
+          if (keys.length > 1 && !/one possible/i.test(q.question)) fail(where + ": several values accepted but the question asks for one " + JSON.stringify(q.answers));
+          if (!q.answers.every(typeable)) fail(where + ": answer can't be typed in the box " + JSON.stringify(q.answers));
+        }
+      }
+      if (q.tol !== undefined && !(q.tol > 0 && q.tol < 1)) fail(where + ": bad tolerance " + q.tol);
+    } else if (!Array.isArray(q.options) || q.options.length !== 4) fail(where + ": options length " + (q.options || []).length);
     else {
+      if (s === "math") {
+        let badOpts = 0;
+        for (const o of q.options) for (const [re, what] of MALFORMED_MATH) if (re.test(o)) { badOpts++; fail(where + ": malformed option (" + what + ") " + JSON.stringify(o)); break; }
+        if (badOpts) { mathMalformed.questions++; mathMalformed.options += badOpts; }
+        const canon = (o) => String(o).replace(/\s+/g, "").replace(/−/g, "-").toLowerCase();
+        q.options.forEach((o, i) => { if (i !== q.correct && canon(o) === canon(q.options[q.correct])) fail(where + ": option differs from the key only in formatting " + JSON.stringify(q.options)); });
+      }
       if (new Set(q.options).size !== 4) fail(where + ": duplicate options " + JSON.stringify(q.options));
       if (new Set(q.options.map(o => String(o).trim().toLowerCase())).size !== 4) warn("near-duplicate options (case/space)", where + " " + JSON.stringify(q.options));
       q.options.forEach(o => { if (typeof o !== "string" || o.trim() === "") fail(where + ": empty option"); });
     }
-    if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3) fail(where + ": correct=" + q.correct);
+    if (!q.spr && (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3)) fail(where + ": correct=" + q.correct);
     if (typeof q.question !== "string" || !q.question.trim()) fail(where + ": empty question");
     if (typeof q.explanation !== "string" || !q.explanation.trim()) fail(where + ": empty explanation");
     if (q.passage !== undefined && (typeof q.passage !== "string" || !q.passage.trim())) fail(where + ": empty passage");
-    const texts = [q.question, q.explanation, q.passage || "", q.tip || "", ...(q.options || [])];
+    const texts = [q.question, q.explanation, q.passage || "", q.tip || "", ...(q.options || []), ...(q.answers || [])];
     for (const t of texts) {
       if (BAD_TEXT.test(t)) fail(where + ": bad token in text: " + JSON.stringify(t).slice(0, 160));
       if (FLOAT_ARTIFACT.test(t)) warn("floating-point artifacts in text", where + " " + JSON.stringify(t).slice(0, 120));
@@ -94,13 +145,25 @@ for (const s of SECTIONS) {
 for (const s of SECTIONS) {
   const seen = new Map(); let dup = 0;
   for (const q of data[s]) {
-    const k = (q.passage || "") + "\u0001" + q.question + "\u0001" + q.options.join("\u0002");
+    const k = (q.passage || "") + "\u0001" + q.question + "\u0001" + (q.spr ? "spr:" + q.answers.join(",") : q.options.join("\u0002"));
     if (seen.has(k)) dup++; else seen.set(k, q.id);
   }
   if (dup) warn("content duplicates (same passage+stem+options, different topic/correct)", s + ": " + dup);
 }
 
 console.log("TOTAL questions: " + total);
+console.log("Math choices with malformed text: " + mathMalformed.questions + " questions, " + mathMalformed.options + " options");
+// Every reading topic has easy, medium and hard questions (difficulty is per question).
+for (const t of SECTION_TOPICS.reading) {
+  const ds = new Set(data.reading.filter(q => q.topic === t).map(q => q.difficulty));
+  if (!["easy", "medium", "hard"].every(d => ds.has(d))) fail("reading topic " + t + " lacks a difficulty level: " + [...ds].join(","));
+}
+{
+  const math = data.math.filter(q => !q.spr), spr = data.math.filter(q => q.spr);
+  console.log("Typed-answer math: " + spr.length + " of " + data.math.length + " (" + Math.round(spr.length / data.math.length * 100) + "%), every math topic: " +
+    SECTION_TOPICS.math.every(t => spr.some(q => q.topic === t)));
+  void math;
+}
 for (const s of SECTIONS) {
   console.log("[" + s + "] " + counts[s].total + "  difficulty " + JSON.stringify(counts[s].difficulty));
   for (const [t, n] of Object.entries(counts[s].topics).sort()) console.log("    " + t.padEnd(18) + n);
@@ -142,7 +205,27 @@ const mathChecks = [
   [/^A bag contains (\d+) red and (\d+) blue marbles\. What is the probability of drawing a red marble at random\?$/, m => { const r = +m[1], t = +m[1] + +m[2], g = gcd(r, t); return (r / g) + "/" + (t / g); }],
 ];
 const mathStats = { checked: 0, wrong: 0, byTemplate: {} };
-for (const q of data.math) {
+const sprChecks = [
+  [/^If  (\d+)x ([+−]) (\d+) = (-?\d+),  what is the value of x\?$/, m => { const a = +m[1], b = m[2] === "+" ? +m[3] : -m[3]; return [+m[4] - b, a]; }],
+  [/^What is the remainder when (\d+) is divided by (\d+)\?$/, m => [+m[1] % +m[2], 1]],
+  [/^What is the mean of the numbers  ([-\d, ]+)\?$/, m => { const a = m[1].split(",").map(Number); return [a.reduce((x, y) => x + y, 0), a.length]; }],
+  [/^What is the greatest common factor of (\d+) and (\d+)\?$/, m => [gcd(+m[1], +m[2]), 1]],
+  [/^In triangle ABC, the measure of angle A is (\d+)° and the measure of angle B is (\d+)°\./, m => [180 - +m[1] - +m[2], 1]],
+  [/^If  x \+ 2y = (\d+)  and  2x \+ y = (\d+),  what is the value of  x \+ y\?$/, m => [+m[1] + +m[2], 3]],
+];
+for (const q of data.math.filter(x => x.spr)) {
+  for (const [re, f] of sprChecks) {
+    const m = re.exec(q.question);
+    if (!m) continue;
+    const [n, d] = f(m);
+    mathStats.checked++;
+    mathStats.byTemplate["spr:" + re.source.slice(0, 30)] = (mathStats.byTemplate["spr:" + re.source.slice(0, 30)] || 0) + 1;
+    const ok = q.answers.some(a => { const v = exactValue(a); return v && Math.abs(v[0] / v[1] - n / d) < 1e-9; });
+    if (!ok) { mathStats.wrong++; fail("math " + q.id + " " + JSON.stringify(q.question) + " accepts " + JSON.stringify(q.answers) + " expected " + n + "/" + d); }
+    break;
+  }
+}
+for (const q of data.math.filter(x => !x.spr)) {
   for (const [re, f] of mathChecks) {
     const m = re.exec(q.question);
     if (!m) continue;
@@ -178,6 +261,28 @@ if (args.includes("--head")) {
   let checked = 0, mismatched = 0, fixed = 0;
   // Fixed questions (renamed) may differ from HEAD only by rounded number noise and distractors.
   const denoise = (t) => String(t).replace(/\d+\.\d{7,}/g, m => String(Math.round(parseFloat(m) * 1e6) / 1e6));
+  // Phase 2B math fixes rewrite notation only: "x² + -1x + -15" = "x² − x − 15", "8x + 0" = "8x", "x^1" = "x".
+  const mathCanon = (t) => denoise(t).replace(/−/g, "-")
+    .replace(/ \+ -(?=\d|[a-z(])/g, " - ").replace(/ - -(?=\d|[a-z(])/g, " + ")
+    .replace(/ [+-] 0[a-z](?:²|\^\d+)?(?=[\s,)]|$)/g, "")
+    .replace(/(^|= ?)0[a-z](?:²|\^\d+)? \+ /g, "$1")
+    .replace(/ [+-] 0(?=[\s,)?]|\.(?!\d)|$)/g, "")
+    .replace(/(^|[\s(=-])1(?=[a-z](?![a-z]))/g, "$1")
+    .replace(/\^1(?!\d)/g, "").replace(/[()]/g, "").replace(/\s+/g, "");
+  // Phase 2B digital-style writing: the old question, re-presented as a text with a
+  // blank (the keyed choice filled in gives back the old keyed sentence or the
+  // quoted sentence) or with the quoted sentence moved into the text.
+  const BLANK = "______";
+  function sameWritingQuestion(hq, nq) {
+    const oldKey = hq.options[hq.correct], newKey = nq.options[nq.correct];
+    if (!nq.passage) return false;
+    if (nq.passage.includes(BLANK)) {
+      if (nq.passage.replace(BLANK, newKey) === oldKey) return true;                       // four sentences -> one blank
+      if (hq.question.includes(nq.passage.replace(BLANK, "___")) && oldKey === newKey) return true; // quoted blank
+      return false;
+    }
+    return hq.question.includes(nq.passage) && oldKey === newKey;                           // quote moved into the text
+  }
   for (const s of SECTIONS) {
     const legacy = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", s + ".json"), "utf8"));
     const byId = new Map(data[s].map(q => [q.id, q]));
@@ -196,16 +301,22 @@ if (args.includes("--head")) {
       const diffs = [];
       if (!nq) diffs.push("legacy id " + id + " not in new data");
       else {
-        if ((hq.passage || "") !== (nq.passage || "")) diffs.push("passage");
-        const norm = renamed ? denoise : (t) => t;
-        if (norm(hq.question) !== nq.question) diffs.push("question");
+        const writingRedo = renamed && s === "writing" && sameWritingQuestion(hq, nq);
+        if (!writingRedo && (hq.passage || "") !== (nq.passage || "")) diffs.push("passage");
+        const norm = !renamed ? (t) => t : s === "math" ? mathCanon : denoise;
+        const normNew = renamed && s === "math" ? mathCanon : (t) => t;
+        if (!writingRedo && norm(hq.question) !== normNew(nq.question)) diffs.push("question");
         if (!renamed && JSON.stringify(hq.options) !== JSON.stringify(nq.options)) diffs.push("options");
-        if (norm(hq.options[hq.correct]) !== nq.options[nq.correct]) diffs.push("keyed answer");
+        if (!writingRedo && norm(hq.options[hq.correct]) !== normNew(nq.options[nq.correct])) diffs.push("keyed answer");
         if (!renamed && hq.correct !== nq.correct) diffs.push("correct");
         // Explanations aren't hashed into IDs, so a noise fix there keeps the old ID.
-        if (denoise(hq.explanation) !== nq.explanation) diffs.push("explanation");
+        // Phase 2B rewrote math worked steps in proper notation (compared the same way).
+        if (s === "math") {
+          if (mathCanon(hq.explanation) !== mathCanon(nq.explanation)) diffs.push("explanation");
+        } else if (denoise(hq.explanation) !== nq.explanation) diffs.push("explanation");
         if (topic !== nq.topic) diffs.push("topic " + topic + "->" + nq.topic);
-        if ((hq._difficulty || undefined) !== nq.difficulty) diffs.push("difficulty");
+        // Reading difficulty is per question since Phase 2B (checked above).
+        if (s !== "reading" && (hq._difficulty || undefined) !== nq.difficulty) diffs.push("difficulty");
         if (data[s][i] !== nq) diffs.push("position moved");
       }
       if (diffs.length) { mismatched++; fail(`${s}-${i}: ${diffs.join(", ")}`); }

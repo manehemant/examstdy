@@ -5,6 +5,9 @@
  * ("math-1234") to the same questions via data/legacy/*.json, following
  * data/legacy/renames.json for questions whose text was fixed later (Phase 2A).
  * Also checks a Phase 1 (schema 2) user's renamed IDs in weak spots and seen lists.
+ * Phase 2B: schema 4; renames.json also covers math choices rewritten in proper
+ * notation and writing questions re-presented in the digital style (text with a
+ * blank), so "the same question" is checked through those changes.
  *   node tests/migration-test.js
  */
 const fs = require("fs");
@@ -59,7 +62,24 @@ function loadHead() {
   info("seeded mistakes: " + seed["sat-prep-mistakes"]);
 
   const expected = {}; // new id -> {old, text}
-  picks.forEach(([s, i]) => { expected[current(legacy[s][i])] = { old: s + "-" + i, q: denoise(head.QUESTIONS[s][i].question), topic: topicOf(s, i) }; });
+  picks.forEach(([s, i]) => {
+    const hq = head.QUESTIONS[s][i];
+    expected[current(legacy[s][i])] = { old: s + "-" + i, q: denoise(hq.question), key: denoise(hq.options[hq.correct]), topic: topicOf(s, i) };
+  });
+  // The question shown is the HEAD question: same text (number noise fixed), or
+  // re-presented (Phase 2B): math notation fixed, or a writing text with a blank
+  // whose keyed choice gives back the HEAD answer / quoted sentence.
+  const canon = (t) => String(t).replace(/−/g, "-").replace(/ \+ -/g, " - ").replace(/ - -/g, " + ")
+    .replace(/ [+-] 0[a-z](?:²|\^\d+)?(?=[\s,)?]|$)/g, "").replace(/ [+-] 0(?=[\s,)?]|$)/g, "")
+    .replace(/(^|[\s(=-])1(?=[a-z](?![a-z]))/g, "$1").replace(/\^1(?!\d)/g, "").replace(/\s+/g, "");
+  function sameAsHead(e, hit) {
+    if (hit.q === e.q) return true;
+    if (canon(hit.q) === canon(e.q) && canon(hit.key) === canon(e.key)) return true;
+    if (hit.passage && hit.passage.includes("______")) {
+      return hit.passage.replace("______", hit.key) === e.key || (e.q.includes(hit.passage.replace("______", "___")) && hit.key === e.key);
+    }
+    return !!hit.passage && e.q.includes(hit.passage) && hit.key === e.key;
+  }
 
   async function seeded(extraSeed = {}) {
     const { browser } = await L.launch();
@@ -81,7 +101,7 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), schema: localStorage.getItem("sat-prep-schema"), study: document.getElementById("studyTimerValue").textContent, dots: document.querySelectorAll("#progressSvg circle").length, xlabels: [...document.querySelectorAll("#progressSvg text")].map(t => t.textContent).filter(t => t.includes("/")) }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "3", "schema set to 3", st.schema);
+    check(st.schema === "4", "schema set to 4", st.schema);
     check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/renames.json", "data/legacy/writing.json"]), "only legacy maps + renames fetched for migration", dataReqs);
     const migrated = Object.entries(st.m).flatMap(([t, arr]) => arr.map(x => ({ ...x, topic: t })));
     check(migrated.length === picks.length, "all valid entries migrated, out-of-range dropped", migrated.length);
@@ -105,10 +125,10 @@ function loadHead() {
     for (const t of topics) {
       await page.click(`.mb-topic[data-bank-topic="${t}"]`);
       await L.waitScreen(page, "quiz");
-      const set = await page.evaluate(() => currentQuestions.map(q => ({ id: q._id, q: q.question, bank: q._fromBank })));
+      const set = await page.evaluate(() => currentQuestions.map(q => ({ id: q._id, q: q.question, passage: q.passage || null, key: q.options ? q.options[q.correct] : null, bank: q._fromBank })));
       for (const x of st.m[t]) {
         const hit = set.find(q => q.id === x.id);
-        check(hit && hit.bank && hit.q === expected[x.id].q, `weak-spot ${t} shows HEAD question (number noise fixed) for ${expected[x.id].old}`);
+        check(hit && hit.bank && sameAsHead(expected[x.id], hit), `weak-spot ${t} shows HEAD question (number noise fixed) for ${expected[x.id].old}`, hit);
       }
       await page.click("#backBtn");
       await L.waitScreen(page, "landing");
@@ -167,18 +187,19 @@ function loadHead() {
     const { browser, page, log } = await seeded({ "sat-prep-mistakes": "{}" });
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await sleep(2500);
-    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "3", "no-mistake user: schema 3 without fetch");
+    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "4", "no-mistake user: schema 4 without fetch");
     check(log.requests.filter(u => u.includes("/data/")).length === 0, "no-mistake user: no data requests");
     await browser.close();
   }
   // 5) Phase 1 user (schema 2): renamed IDs in weak spots and seen lists follow renames.json
   {
     const renamedOld = Object.keys(renames).filter(k => k[0] === "m").slice(0, 3);
-    const keepId = legacy.math[3000];
-    const topic = expected[keepId].topic;
-    const seedMistakes = { [topic]: [{ id: keepId, timesMissed: 2, timesFixed: 1 }] };
+    // An old ID no rebuild has renamed (Phase 2B renamed some math questions).
+    const keepId = legacy.math.slice(3000).find(id => !renames[id]);
     const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/math.json")));
     const topicOfNew = Object.fromEntries(math.questions.map(r => [r.id, r.t]));
+    const topic = topicOfNew[keepId];
+    const seedMistakes = { [topic]: [{ id: keepId, timesMissed: 2, timesFixed: 1 }] };
     for (const id of renamedOld) {
       const t = topicOfNew[renames[id]];
       (seedMistakes[t] = seedMistakes[t] || []).push({ id, timesMissed: 1, timesFixed: 0 });
@@ -189,13 +210,13 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), seen: JSON.parse(localStorage.getItem("sat-prep-seen")).math }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "3", "schema 2 -> 3", st.schema);
+    check(st.schema === "4", "schema 2 -> 4", st.schema);
     check(JSON.stringify(dataReqs) === JSON.stringify(["data/legacy/renames.json"]), "schema 2 user fetches only renames.json", dataReqs);
     const ids = Object.values(st.m).flat().map(x => x.id);
     check(renamedOld.every(id => ids.includes(renames[id]) && !ids.includes(id)) && ids.includes(keepId), "weak spots: renamed IDs mapped, others kept", st.m);
     check(Object.values(st.m).flat().find(x => x.id === keepId).timesFixed === 1, "counters kept through renames");
     check(JSON.stringify(st.seen) === JSON.stringify(seenOrder.map(current)), "seen list: renamed IDs mapped in place, order kept", st.seen);
-    check(log.errors.length === 0, "no errors in schema 2 -> 3 migration", log.errors);
+    check(log.errors.length === 0, "no errors in schema 2 -> 4 migration", log.errors);
     await browser.close();
   }
   process.exit(L.summary() ? 1 : 0);

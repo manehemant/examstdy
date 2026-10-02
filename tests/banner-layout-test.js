@@ -41,7 +41,7 @@ const { check, info, sleep, BASE } = L;
     check(m.shown && !m.covered, `${tag} landing: banner shown, content clear at bottom`, m);
     if (fs !== "s" && w === 360) await L.shot(page, `fix-banner-${tag}-landing-bottom`, false);
     // quiz: hidden
-    await page.click(".section-card[data-section=reading]");
+    await page.click(".section-card[data-section=rw]");
     await L.waitScreen(page, "quiz");
     await L.answer(page, false);
     m = await measure("quiz");

@@ -32,8 +32,14 @@ execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
 execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${WORK}/new/"`);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
-const deploy = (pub) => execSync(`rsync -a --delete "${pub}/" "${SITE}/"`);
+// Fresh mtimes on every deploy: both builds run within the same second, and
+// python's http.server answers 304 to the browser's update check when the
+// new sw.js has the same Last-Modified second as the old one (the banner
+// check failed intermittently because of that, not because of the app).
+const deploy = (pub) => execSync(`rsync -a --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
+// IDs Phase 2A renamed (float noise); later renames (Phase 2B) map them on further.
+const renames2A = JSON.parse(execSync(`git -C "${ROOT}" show 0a2c9a7:data/legacy/renames.json`).toString()).ids;
 
 let server;
 async function startServer() {
@@ -54,7 +60,7 @@ async function phase1Usage(page) {
   // Math set where the old app shows questions Phase 2A renames; answer them all wrong
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
-  const oldIds = Object.keys(renames).filter(k => k[0] === "m");
+  const oldIds = Object.keys(renames2A).filter(k => k[0] === "m");
   const used = await page.evaluate((ids) => {
     const qs = ids.map(id => sectionData.math.byId.get(id)).filter(Boolean).slice(0, 10);
     currentQuestions = qs.map(q => ({ ...q }));
@@ -120,7 +126,7 @@ async function phase1Usage(page) {
     bank: [...document.querySelectorAll(".mb-topic")].map(b => b.dataset.bankTopic + ":" + b.querySelector(".mb-topic-count").textContent),
   }));
   check(after.newApp, "Reload brings up the Phase 2A app");
-  check(after.schema === "3", "schema 2 -> 3", after.schema);
+  check(after.schema === "4", "schema 2 -> 4", after.schema);
   const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
   check(dataReqs.filter(u => u.includes("renames")).length === 1 && !dataReqs.some(u => /legacy\/(reading|writing|math)/.test(u)), "renames.json fetched once, no legacy index maps", dataReqs);
   const newIds = Object.values(after.mistakes).flat().map(x => x.id);
@@ -138,8 +144,14 @@ async function phase1Usage(page) {
   info("bank after upgrade: " + after.bank.join(" | "));
   await L.shot(page, "upgrade-phase2-landing");
 
-  // Chart for each test choice: axis + dot heights match the stored best fraction per day
-  const best = {}; for (const [d, r] of Object.entries(after.scores)) for (const s of ["reading", "writing", "math"]) if (r[s].length) (best[d] = best[d] || {})[s] = Math.max(...r[s]);
+  // Chart for each test choice: axis + dot heights match the stored best fraction per day.
+  // Phase 2B: one Reading and Writing line (best of the old reading and writing sets) and Math.
+  const best = {};
+  for (const [d, r] of Object.entries(after.scores)) {
+    const rw = [...(r.rw || []), ...r.reading, ...r.writing];
+    if (rw.length) (best[d] = best[d] || {}).rw = Math.max(...rw);
+    if (r.math.length) (best[d] = best[d] || {}).math = Math.max(...r.math);
+  }
   for (const [test, min, max] of [["psat89", 120, 720], ["psat", 160, 760], ["sat", 200, 800]]) {
     await page.evaluate((test) => { const p = JSON.parse(localStorage.getItem("sat-prep-profile") || "{}"); p.test = test; p.onboarded = true; localStorage.setItem("sat-prep-profile", JSON.stringify(p)); renderProgressChart(); renderTestLabels(); }, test);
     const ch = await page.evaluate(() => ({
@@ -149,7 +161,7 @@ async function phase1Usage(page) {
     }));
     const H = 200, padT = 12, padB = 28;
     const yFor = (v) => padT + (H - padT - padB) * (1 - (v - min) / (max - min));
-    const want = []; for (const d of Object.keys(best).sort()) for (const s of ["reading", "writing", "math"]) if (best[d][s] !== undefined) want.push(+yFor(Math.round(min + best[d][s] * (max - min))).toFixed(1));
+    const want = []; for (const d of Object.keys(best).sort()) for (const s of ["rw", "math"]) if (best[d][s] !== undefined) want.push(+yFor(Math.round(min + best[d][s] * (max - min))).toFixed(1));
     const got = ch.dots.map(d => d.cy);
     check(ch.axis[0] === String(min + (max - min) / 5) && ch.axis[ch.axis.length - 1] === String(max), `${test}: chart axis ${min}–${max}`, ch.axis);
     check(JSON.stringify(got.slice().sort()) === JSON.stringify(want.slice().sort()), `${test}: dot heights match best fraction per day on this scale`, { want, got });
@@ -193,7 +205,7 @@ async function phase1Usage(page) {
     await sleep(3000);
     const s2 = await p.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), hist: localStorage.getItem("sat-prep-history"), ids: Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes"))).flat().map(x => x.id) }));
     info("path B: " + JSON.stringify(st));
-    check(st.newApp && s2.schema === "3" && s2.hist === null && usedB.every(u => s2.ids.includes(renames[u.id])), "dismiss + close + return: new app, migrated", { st, s2: { schema: s2.schema, hist: s2.hist } });
+    check(st.newApp && s2.schema === "4" && s2.hist === null && usedB.every(u => s2.ids.includes(renames[u.id])), "dismiss + close + return: new app, migrated", { st, s2: { schema: s2.schema, hist: s2.hist } });
     check(lg.errors.length === 0, "no errors on path B", lg.errors);
     await b2.browser.close();
   }

@@ -1,7 +1,7 @@
 /*
  * Service worker: offline support for SATPrep.
  *
- * - The app shell (page, styles, script, manifest, icons) is precached on install.
+ * - The app shell (page, styles, scripts, manifest, icons) is precached on install.
  * - Question data (data/*.json) is cached the first time a section is opened,
  *   so any section opened once keeps working offline.
  * - Both caches are versioned. Bump SHELL_VERSION whenever a shell file changes;
@@ -11,7 +11,7 @@
  */
 
 const SHELL_VERSION = "1";
-const DATA_VERSION = "05df4eba198e";
+const DATA_VERSION = "3d27b439eb3d";
 
 const CACHE_PREFIX = "satprep-";
 const SHELL_CACHE = CACHE_PREFIX + "shell-" + SHELL_VERSION;
@@ -21,6 +21,7 @@ const SHELL_FILES = [
   "./",
   "index.html",
   "styles.css",
+  "spr.js",
   "script.js",
   "manifest.webmanifest",
   "icons/icon-192.png",

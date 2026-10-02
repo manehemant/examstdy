@@ -14,7 +14,8 @@ const { check, info, sleep, BASE } = L;
   await page.evaluate(() => { window.__details = []; document.getElementById("nextBtn").addEventListener("click", e => window.__details.push(e.detail), true); });
   // Scroll the button into view first: mouse coordinates outside the viewport don't click anything.
   const center = async (sel) => { await page.$eval(sel, el => el.scrollIntoView({ block: "center" })); await sleep(50); const b = await (await page.$(sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-  const pick = async () => { const c = await page.evaluate(() => currentQuestions[currentIndex].correct); await (await page.$$("#options .option"))[c].click(); };
+  // Choice questions only (Phase 2B math sets also have typed answers).
+  const pick = async () => { await L.choiceFirst(page); const c = await page.evaluate(() => currentQuestions[currentIndex].correct); await (await page.$$("#options .option"))[c].click(); };
   const state = () => page.evaluate(() => ({ answered: answerHistory.length, q: document.getElementById("qNum").textContent, feedback: !document.getElementById("feedback").hidden }));
 
   // 1. mouse double-click

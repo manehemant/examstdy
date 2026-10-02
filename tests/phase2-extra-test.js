@@ -36,6 +36,7 @@ scen.nav = async () => {
   const { browser, page, log } = await fresh();
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
+  await L.noTyped(page); // this scenario drives every question with A–D (Phase 2B sets have typed answers too)
   // Q1 by keyboard
   await page.keyboard.press(await correctKey(page)); await page.keyboard.press("Enter");
   let s = await q(page);
@@ -112,6 +113,7 @@ scen.nav = async () => {
   // Leaving with no answers but strikes/flags: no confirm
   await page.click("#againBtn");
   await L.waitScreen(page, "quiz");
+  await L.choiceFirst(page);
   await page.keyboard.press("f"); await page.keyboard.down("Shift"); await page.keyboard.press("A"); await page.keyboard.up("Shift");
   log.lastDialog = null;
   await page.keyboard.press("Escape"); await sleep(200);
@@ -132,7 +134,8 @@ scen.practice = async () => {
   const { browser, page, log } = await fresh({ "sat-prep-practice": JSON.stringify({ math: { topics: ["bogus", "geometry", "geometry"], difficulty: "insane", length: 7 }, writing: "x", mixed: { topics: ["grammar"], difficulty: "easy", length: 5 } }) });
   const sums = await page.$$eval("[data-setup-for]", e => e.map(x => x.dataset.setupFor + "=" + x.textContent));
   info("card summaries from tampered storage: " + sums.join(" | "));
-  check(sums.includes("math=10 questions · Geometry · Mixed difficulty") && sums.includes("writing=10 questions · All topics · Mixed difficulty") && sums.includes("mixed=5 questions · Easy"), "tampered practice options sanitized", sums);
+  // Phase 2B: one Reading and Writing card (old "writing" options are ignored).
+  check(sums.includes("math=10 questions · Geometry · Mixed difficulty") && sums.includes("rw=10 questions · All topics · Mixed difficulty") && sums.includes("mixed=5 questions · Easy"), "tampered practice options sanitized", sums);
   // Mixed easy 5 (topics ignored for mixed)
   await page.click(".section-card[data-section=mixed]");
   await L.waitScreen(page, "quiz", 60000);
@@ -145,6 +148,7 @@ scen.practice = async () => {
   await page.evaluate(() => { practiceForm.elements.setLength.value = "5"; practiceForm.dispatchEvent(new Event("change")); });
   await page.click("#practiceStart");
   await L.waitScreen(page, "quiz");
+  await L.choiceFirst(page);
   let s = await q(page);
   await page.keyboard.press(await correctKey(page)); await page.keyboard.press("Enter");
   s = await q(page);
@@ -161,28 +165,33 @@ scen.practice = async () => {
     await page.click("#backBtn"); await L.waitScreen(page, "landing");
   }
   check(ok.every(Boolean), "unfiltered sets avoid questions seen in the filtered set", ok);
-  // Zero-match: Start disabled; Enter inside the dialog doesn't start
-  await page.click('[data-options-for="reading"]');
-  await page.waitForFunction(() => /match/.test(document.getElementById("practiceAvail").textContent));
-  await page.evaluate(() => { document.querySelectorAll('#topicList input').forEach(i => { i.checked = i.value === "main-idea"; }); practiceForm.elements.difficulty.value = "easy"; practiceForm.dispatchEvent(new Event("change")); });
+  // Zero-match: Start disabled; Enter inside the dialog doesn't start. Phase 2B:
+  // Reading has every difficulty in every topic now (Main Idea + Easy used to be
+  // empty), so a writing pair with no questions is used instead.
+  await page.click('[data-options-for="rw"]');
+  await page.waitForFunction(() => /match/.test(document.getElementById("practiceAvail").textContent), { timeout: 30000 });
+  const empty = await page.evaluate(() => { for (const t of SECTION_TOPICS.rw) for (const d of ["easy", "medium", "hard"]) if (practicePool("rw", { topics: [t], difficulty: d, length: 10 }).length === 0) return { t, d }; return null; });
+  info("empty topic + difficulty pair: " + JSON.stringify(empty));
+  await page.evaluate((e) => { document.querySelectorAll('#topicList input').forEach(i => { i.checked = i.value === e.t; }); practiceForm.elements.difficulty.value = e.d; practiceForm.dispatchEvent(new Event("change")); }, empty);
   const z = await page.evaluate(() => ({ dis: practiceStart.disabled, avail: practiceAvail.textContent }));
-  check(z.dis && /No questions match/.test(z.avail), "Reading Main Idea + Easy: zero matches, Start disabled", z);
-  await page.focus('#topicList input[value="main-idea"]');
+  check(z.dis && /No questions match/.test(z.avail), "a topic + difficulty with no questions: zero matches, Start disabled", z);
+  await page.focus(`#topicList input[value="${empty.t}"]`);
   await page.keyboard.press("Enter");
   await sleep(300);
   check(await page.evaluate(() => practiceDialog.open && !document.getElementById("landing").hidden), "Enter in the dialog with zero matches does nothing");
-  // Reading difficulty is per-topic
+  // Reading difficulty is per question (Phase 2B): every reading topic has every level
   const rd = await page.evaluate(() => { const out = {}; for (const d of ["easy", "medium", "hard"]) { const topics = new Set(practicePool("reading", { topics: [], difficulty: d, length: 10 }).map(q => q._topic)); out[d] = [...topics]; } return out; });
   info("Reading topics per difficulty: " + JSON.stringify(rd));
+  check(["easy", "medium", "hard"].every(d => rd[d].length === 6), "every reading topic has easy, medium and hard questions", rd);
   await page.keyboard.press("Escape");
   check(await page.evaluate(() => !practiceDialog.open), "Esc closes practice dialog");
-  check(await page.$eval('[data-setup-for="reading"]', e => e.textContent) === "10 questions · All topics · Mixed difficulty", "Esc/Cancel doesn't save choices");
+  check(await page.$eval('[data-setup-for="rw"]', e => e.textContent) === "10 questions · All topics · Mixed difficulty", "Esc/Cancel doesn't save choices");
   // Options for an unloaded section while offline (no SW bypass needed: fresh profile, block request)
   const b2 = await fresh();
   await b2.page.setBypassServiceWorker(true);
   await b2.page.setRequestInterception(true);
   b2.page.on("request", r => (r.url().includes("/data/writing.json") ? r.abort() : r.continue()));
-  await b2.page.click('[data-options-for="writing"]');
+  await b2.page.click('[data-options-for="rw"]');
   await b2.page.waitForFunction(() => /Couldn't count/.test(document.getElementById("practiceAvail").textContent), { timeout: 10000 }).catch(() => {});
   const off = await b2.page.evaluate(() => ({ avail: practiceAvail.textContent, dis: practiceStart.disabled }));
   check(/Couldn't count/.test(off.avail) && !off.dis, "options for an unreachable section: explains, Start still enabled", off);

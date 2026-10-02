@@ -117,8 +117,8 @@ async function audit(page, tag, screenName, results) {
     await audit(page, tag, "landing-update-banner", results);
     await page.click("#updateDismiss");
 
-    // quiz: longest passage + feedback
-    await page.click(".section-card[data-section=reading]");
+    // quiz: longest passage + feedback (Phase 2B: the Reading and Writing card)
+    await page.click(".section-card[data-section=rw]");
     await L.waitScreen(page, "quiz");
     await page.evaluate(() => {
       const qs = sectionData.reading.questions;

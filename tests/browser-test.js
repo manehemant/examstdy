@@ -120,9 +120,16 @@ async function playSet(page, pattern, label) {
       expl: document.querySelector(".feedback-explanation") && document.querySelector(".feedback-explanation").textContent,
       correctMarked: document.querySelectorAll("#options .option.correct").length,
       wrongMarked: document.querySelectorAll("#options .option.wrong").length,
+      // Phase 2B typed answers: the answer box is marked, the accepted answer is in the feedback.
+      spr: !!document.querySelector("#options .spr"),
+      sprRight: !!document.querySelector("#options .spr.correct"),
+      sprWrong: !!document.querySelector("#options .spr.wrong"),
+      sprKey: !!document.querySelector(".feedback-answer"),
     }));
-    const ok = !fb.hidden && fb.expl && fb.expl.trim().length > 0 && fb.correctMarked === 1 &&
-      (pattern[i] ? fb.title.startsWith("Correct") && fb.wrongMarked === 0 : fb.title.startsWith("Not quite") && fb.wrongMarked === 1);
+    const ok = !fb.hidden && fb.expl && fb.expl.trim().length > 0 && (fb.spr
+      ? fb.sprKey && (pattern[i] ? fb.title.startsWith("Correct") && fb.sprRight : fb.title.startsWith("Not quite") && fb.sprWrong)
+      : fb.correctMarked === 1 &&
+        (pattern[i] ? fb.title.startsWith("Correct") && fb.wrongMarked === 0 : fb.title.startsWith("Not quite") && fb.wrongMarked === 1));
     if (!ok) check(false, `${label} feedback q${i + 1}`, fb);
     if (pattern[i]) correct++;
     await L.next(page);
@@ -140,17 +147,19 @@ scenarios.flows = async () => {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   await page.click("#onboardSkip");
   const pattern = [true, false, true, false, true, false, true, false, true, true]; // 6/10
-  for (const section of ["reading", "writing", "math"]) {
+  // Phase 2B: one Reading and Writing card (reading + writing data) and Math.
+  for (const section of ["rw", "math"]) {
     const before = log.requests.length;
     await page.click(`.section-card[data-section=${section}]`);
     await L.waitScreen(page, "quiz");
-    const fetched = log.requests.slice(before).filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(fetched.length === 1 && fetched[0] === `data/${section}.json`, `${section}: only its JSON fetched`, fetched);
+    const fetched = log.requests.slice(before).filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
+    const files = section === "rw" ? ["data/reading.json", "data/writing.json"] : ["data/math.json"];
+    check(JSON.stringify(fetched) === JSON.stringify(files), `${section}: only its JSON fetched`, fetched);
     const secs = await page.evaluate(() => [...new Set(currentQuestions.map(q => q._section))]);
-    check(secs.length === 1 && secs[0] === section, `${section}: set is all ${section}`, secs);
+    check(secs.every(s => (section === "rw" ? ["reading", "writing"] : [section]).includes(s)), `${section}: set is all ${section}`, secs);
     const ids = await page.evaluate(() => currentQuestions.map(q => q._id));
     check(new Set(ids).size === 10, `${section}: 10 distinct questions`);
-    if (section === "reading") await L.shot(page, "desktop-quiz-reading");
+    if (section === "rw") await L.shot(page, "desktop-quiz-reading");
     await playSet(page, pattern, section);
     if (section === "math") {
       await page.click(".review-details summary");
@@ -206,8 +215,8 @@ scenarios.flows = async () => {
     seen: Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("sat-prep-seen"))).map(([k, v]) => [k, v.length])),
   }));
   const missedCount = Object.values(land.mistakes).reduce((n, a) => n + a.length, 0);
-  check(missedCount === 16, "mistake bank has 16 entries (4 wrong × 4 sets)", missedCount);
-  check(land.chartDots === 3 && land.chartEmptyHidden, "progress chart shows 3 dots (one per section today)", land.chartDots);
+  check(missedCount === 12, "mistake bank has 12 entries (4 wrong × 3 sets)", missedCount);
+  check(land.chartDots === 2 && land.chartEmptyHidden, "progress chart shows 2 dots (Reading and Writing, Math today)", land.chartDots);
   info("history: " + JSON.stringify(land.history));
   info("seen sizes: " + JSON.stringify(land.seen) + "  study: " + land.study);
   info("bank topics: " + land.bankTopics.join(" | "));
@@ -215,12 +224,13 @@ scenarios.flows = async () => {
   // Reload keeps progress
   await page.reload({ waitUntil: "networkidle0" });
   const after = await page.evaluate(() => ({ topics: document.querySelectorAll(".mb-topic").length, dots: document.querySelectorAll("#progressSvg circle").length, study: document.getElementById("studyTimerValue").textContent, screen: ["onboarding", "landing"].filter(i => !document.getElementById(i).hidden)[0] }));
-  check(after.screen === "landing" && after.topics === land.bankTopics.length && after.dots === 3, "reload keeps progress", after);
+  check(after.screen === "landing" && after.topics === land.bankTopics.length && after.dots === 2, "reload keeps progress", after);
   info("study time after reload: " + after.study);
 
   // Double-click Submit
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
+  await L.choiceFirst(page);
   const { correct } = await page.evaluate(() => ({ correct: currentQuestions[currentIndex].correct }));
   await (await page.$$("#options .option"))[correct].click();
   const sub = await page.$("#submitBtn");
@@ -256,7 +266,7 @@ scenarios.flows = async () => {
   // Esc after answering the last question but before "See results"
   await page.keyboard.press("Escape");
   await L.waitScreen(page, "landing");
-  await page.click(".section-card[data-section=writing]");
+  await page.click(".section-card[data-section=rw]");
   await L.waitScreen(page, "quiz");
   for (let i = 0; i < 9; i++) { await L.answer(page, true); await L.next(page); }
   await L.answer(page, false);
@@ -287,6 +297,7 @@ scenarios.keyboard = async () => {
   await page.click("#onboardSkip");
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
+  await L.choiceFirst(page);
   const sel = () => page.evaluate(() => selectedIdx);
   await page.keyboard.press("b"); check(await sel() === 1, "b selects option B");
   await page.keyboard.press("D"); check(await sel() === 3, "Shift+D (capital) selects option D");
@@ -305,6 +316,7 @@ scenarios.keyboard = async () => {
   check(await page.evaluate(() => answerHistory[0].picked) === 0, "keys after submit do not change answer");
   await page.keyboard.press("Enter");
   check(await page.$eval("#qNum", el => el.textContent) === "2", "Enter advances to next question");
+  await L.choiceFirst(page);
   await page.keyboard.press("Enter");
   check(await page.evaluate(() => answerHistory.length) === 1, "Enter with nothing selected does nothing");
   // holding Enter (auto-repeat) should not skip through
@@ -338,6 +350,7 @@ scenarios.keyboard = async () => {
   check((await L.screen(page)).join() === "landing", "A on landing does nothing");
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
+  await L.choiceFirst(page);
   await page.evaluate(() => openSettings()); // settings is only reachable from landing in the UI; force to test guard
   await page.keyboard.press("b");
   check(await page.evaluate(() => selectedIdx) === null, "keys ignored while settings dialog open");
@@ -371,9 +384,8 @@ scenarios.keyboard = async () => {
     await L.waitScreen(page, "quiz");
     const ids = await page.evaluate(() => currentQuestions.map(q => q._id).join());
     const ae = await page.evaluate(() => (document.activeElement.id || "") + "." + document.activeElement.className);
-    const c = await page.evaluate(() => currentQuestions[currentIndex].correct);
-    await page.keyboard.press("abcd"[c]);
-    await page.keyboard.press("Enter");
+    // Typed-answer questions focus the answer box instead; L.answer types into it.
+    await L.answer(page, true, "keys");
     await sleep(150);
     const st = await page.evaluate((ids) => ({ answered: answerHistory.length, same: currentQuestions.map(q => q._id).join() === ids, feedback: !document.getElementById("feedback").hidden }), ids);
     check(st.answered === 1 && st.same && st.feedback, `${label}: focus on question card (${ae}); A+Enter submits same set`, st);
@@ -385,7 +397,7 @@ scenarios.keyboard = async () => {
   await page.keyboard.press("Escape"); await L.waitScreen(page, "landing");
   await kbStart("mouse click on Math card (data loaded)", async () => { await page.click(".section-card[data-section=math]"); });
   await page.keyboard.press("Escape"); await L.waitScreen(page, "landing");
-  await kbStart("Space on Writing card", async () => { await page.evaluate(() => document.body.focus()); await tabTo(".section-card[data-section=writing]"); await page.keyboard.press("Space"); });
+  await kbStart("Space on Reading and Writing card", async () => { await page.evaluate(() => document.body.focus()); await tabTo(".section-card[data-section=rw]"); await page.keyboard.press("Space"); });
   // finish this set, then "New random set" via keyboard
   for (let i = 1; i < 10; i++) { await L.answer(page, false, "keys"); await page.keyboard.press("Enter"); }
   await L.waitScreen(page, "results");

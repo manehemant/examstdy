@@ -35,10 +35,16 @@ const loadingRetry = document.getElementById("loadingRetry");
 const loadingBack = document.getElementById("loadingBack");
 const onboarding = document.getElementById("onboarding");
 const questionCard = document.getElementById("questionCard");
+const testIntro = document.getElementById("testIntro");
+const testBreak = document.getElementById("testBreak");
+const moduleReview = document.getElementById("moduleReview");
+const testReport = document.getElementById("testReport");
+const testTimerWrap = document.getElementById("testTimerWrap");
 
 const SECTION_LABELS = {
+  rw: "Reading and Writing",
   reading: "Reading",
-  writing: "Writing & Language",
+  writing: "Writing",
   math: "Math",
   mixed: "Mixed",
 };
@@ -69,6 +75,8 @@ const TOPIC_NAMES = {
   "word-choice":       "Word Choice",
   "structure":         "Sentence Structure",
   "style":             "Style & Concision",
+  "transitions":       "Transitions",
+  "synthesis":         "Rhetorical Synthesis",
   "linear-equations":  "Linear Equations",
   "geometry":          "Geometry",
   "percentages":       "Percentages & Rates",
@@ -96,6 +104,8 @@ const TOPIC_ICONS = {
   "word-choice":      "💎",
   "structure":        "🧱",
   "style":            "🪶",
+  "transitions":      "🔀",
+  "synthesis":        "🗒️",
   "linear-equations": "⚡",
   "geometry":         "📐",
   "percentages":      "💯",
@@ -124,6 +134,8 @@ const TOPIC_TIPS = {
   "word-choice":      "💎 Pick the shortest correct option. The SAT rewards concise, precise wording.",
   "structure":        "🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun.",
   "style":            "✂️ Cut redundancy: \"two twins\", \"return back\", \"end result\" all repeat themselves. Shorter is usually right.",
+  "transitions":      "🔀 Name the relationship between the two sentences first (contrast, cause, example, sequence), then pick the transition that signals it.",
+  "synthesis":        "🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true.",
   "linear-equations": "⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check.",
   "geometry":         "📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.",
   "percentages":      "💯 Convert percent → decimal (÷100). \"Of\" means multiply. Chained percent changes MULTIPLY, they don't add — 40% up then 20% down ≠ 20% up.",
@@ -144,7 +156,7 @@ const TOPIC_DIFFICULTY = {
   "main-idea": "medium", "vocabulary": "medium", "detail": "easy",
   "inference": "hard", "purpose": "hard", "tone": "medium",
   "grammar": "medium", "punctuation": "medium", "word-choice": "medium",
-  "structure": "hard", "style": "medium",
+  "structure": "hard", "style": "medium", "transitions": "medium", "synthesis": "medium",
   "linear-equations": "medium", "geometry": "medium", "percentages": "medium",
   "functions": "medium", "ratios": "medium", "algebra": "medium",
   "statistics": "easy", "exponents": "easy", "arithmetic": "easy",
@@ -155,7 +167,7 @@ const TOPIC_DIFFICULTY = {
 // Which section each topic belongs to (topics never span sections).
 const SECTION_TOPICS = {
   reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone"],
-  writing: ["grammar", "punctuation", "word-choice", "structure", "style"],
+  writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
   math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
          "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability"],
 };
@@ -163,6 +175,40 @@ const TOPIC_SECTION = {};
 for (const [section, topics] of Object.entries(SECTION_TOPICS)) {
   for (const t of topics) TOPIC_SECTION[t] = section;
 }
+// The test has one Reading and Writing section; its questions still live in the
+// reading and writing data files, under the same topic keys as before.
+SECTION_TOPICS.rw = SECTION_TOPICS.reading.concat(SECTION_TOPICS.writing);
+
+// Content domains of the digital test. Reading and Writing sets and test
+// modules are ordered by domain in this order, as on the real test.
+const RW_DOMAINS = [
+  { key: "craft", name: "Craft and Structure", topics: ["vocabulary", "word-choice", "purpose", "tone"] },
+  { key: "info", name: "Information and Ideas", topics: ["main-idea", "detail", "inference"] },
+  { key: "conventions", name: "Standard English Conventions", topics: ["grammar", "punctuation", "structure"] },
+  { key: "expression", name: "Expression of Ideas", topics: ["transitions", "synthesis", "style"] },
+];
+const MATH_DOMAINS = [
+  { key: "algebra", name: "Algebra", topics: ["linear-equations", "systems", "algebra"] },
+  { key: "advanced", name: "Advanced Math", topics: ["functions", "quadratics", "exponents"] },
+  { key: "psda", name: "Problem-Solving and Data Analysis", topics: ["percentages", "ratios", "statistics", "probability", "arithmetic", "numbers"] },
+  { key: "geometry", name: "Geometry and Trigonometry", topics: ["geometry"] },
+];
+const TOPIC_DOMAIN = {};
+for (const d of RW_DOMAINS.concat(MATH_DOMAINS)) for (const t of d.topics) TOPIC_DOMAIN[t] = d;
+const RW_DOMAIN_ORDER = Object.fromEntries(RW_DOMAINS.map((d, i) => [d.key, i]));
+
+// Reading and Writing questions in domain order (stable within a domain).
+function orderByDomain(questions) {
+  return questions.map((q, i) => ({ q, i }))
+    .sort((a, b) => domainRank(a.q) - domainRank(b.q) || a.i - b.i)
+    .map(x => x.q);
+}
+function domainRank(q) {
+  const d = TOPIC_DOMAIN[topicFor(q)];
+  return d && RW_DOMAIN_ORDER[d.key] !== undefined ? RW_DOMAIN_ORDER[d.key] : 99;
+}
+
+function isSpr(q) { return !!(q && q._spr); }
 
 function difficultyFor(q) {
   if (!q) return "medium";
@@ -186,7 +232,7 @@ function topicFor(q) {
 // letter is the section, so an ID alone tells us which file to load.
 
 const SECTIONS = ["reading", "writing", "math"];
-const DATA_FORMAT = 1;
+const DATA_FORMAT = 2; // 2: typed-answer (SPR) math rows, see build-bank.js
 const ID_SECTION = { r: "reading", w: "writing", m: "math" };
 
 const sectionData = {};   // section -> { questions: [...], byId: Map, byTopic: { topic: [...] } }
@@ -229,13 +275,20 @@ function expandSection(section, raw) {
   const questions = raw.questions.map(r => {
     const q = {
       question: S[r.q],
-      options: r.o.map(i => S[i]),
-      correct: r.c,
       explanation: S[r.e],
       _topic: r.t || null,
       _section: section,
       _id: r.id,
     };
+    if (Array.isArray(r.a)) {
+      // Typed answer: no choices, one or more exact accepted answers (see spr.js).
+      q._spr = true;
+      q.answers = r.a;
+      if (typeof r.tol === "number") q.tolerance = r.tol;
+    } else {
+      q.options = r.o.map(i => S[i]);
+      q.correct = r.c;
+    }
     if (r.p !== undefined) q.passage = raw.passages[r.p];
     if (r.d) q._difficulty = r.d;
     if (r.tip) q.tip = r.tip;
@@ -262,7 +315,9 @@ function ensureSections(sections) {
   return new Promise(resolve => {
     const attempt = () => {
       if (token !== loadToken) return resolve(false);
-      const names = missing.map(s => SECTION_LABELS[s]).join(", ");
+      const both = missing.includes("reading") && missing.includes("writing");
+      const names = (both ? ["Reading and Writing"].concat(missing.filter(s => s === "math").map(s => SECTION_LABELS[s]))
+        : missing.map(s => SECTION_LABELS[s])).join(", ");
       showLoading("Loading " + names + " questions…");
       loadSections(missing)
         .then(() => resolve(token === loadToken))
@@ -311,9 +366,12 @@ function cancelLoading() {
 // Version 3: questions fixed in a rebuild (e.g. "44.800000000000004" -> "44.8")
 // got new IDs; data/legacy/renames.json (old ID -> new ID) is applied to saved
 // weak spots and seen lists. It is only fetched when there are saved IDs.
+// Version 4 (Phase 2B): math distractors fixed and writing questions reworded
+// in the digital style; renames.json gained those IDs, so it is applied again
+// (applying it is idempotent: current IDs are never keys in it).
 
 const SCHEMA_KEY = "sat-prep-schema";
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const LEGACY_ID_RE = /^(reading|writing|math)-(\d+)$/;
 
 function loadSchemaVersion() {
@@ -511,7 +569,14 @@ strikeModeBtn.addEventListener("click", () => {
 navToggle.addEventListener("click", () => setNavOpen(navPanel.hidden));
 
 // "← Menu" and Esc: ask first if any question in the set has been answered.
+// In a full test, always ask; the test (and its clock) is saved for later.
 function leaveQuiz() {
+  if (fullTest && (testMode || !moduleReview.hidden || !testBreak.hidden)) {
+    if (!window.confirm("Leave the practice test? Your answers and the time left are saved, so you can resume it from the menu.")) return;
+    pauseFullTest();
+    showScreen("landing");
+    return;
+  }
   if (answerHistory.length > 0) {
     const msg = answerHistory.length >= currentQuestions.length
       ? "Leave without seeing your results? This set won't be recorded."
@@ -523,11 +588,22 @@ function leaveQuiz() {
 loadingBack.addEventListener("click", cancelLoading);
 
 function showScreen(name) {
+  // Leaving the module screens of a full test stops its clock (and saves it).
+  if (fullTest && name !== "quiz" && name !== "moduleReview" && name !== "testBreak") pauseFullTest();
   landing.hidden = name !== "landing";
   quiz.hidden = name !== "quiz";
   results.hidden = name !== "results";
   loading.hidden = name !== "loading";
   onboarding.hidden = name !== "onboarding";
+  testIntro.hidden = name !== "testIntro";
+  testBreak.hidden = name !== "testBreak";
+  moduleReview.hidden = name !== "moduleReview";
+  testReport.hidden = name !== "testReport";
+  // Practice-set timer vs the test's countdown in the quiz header.
+  setTimerEl.hidden = testMode;
+  testTimerWrap.hidden = !testMode;
+  quiz.classList.toggle("test-mode", testMode);
+  if (name !== "quiz" && name !== "moduleReview") testMode = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   // A focused button on a screen that just got hidden would still receive Enter
   // (e.g. a section card re-starting the set), so let focus go back to the page.
@@ -535,9 +611,9 @@ function showScreen(name) {
   if (active && active !== document.body && active.closest(".screen[hidden]")) active.blur();
   syncUpdateBanner();
 
-  if (name === "quiz") {
+  if (name === "quiz" || name === "moduleReview") {
     beginStudying();
-    startSetTimerLoop();
+    if (testMode) stopSetTimerLoop(); else startSetTimerLoop();
   } else {
     endStudying();
     stopSetTimerLoop();
@@ -550,6 +626,7 @@ function showScreen(name) {
     renderGoal();
     renderTestLabels();
     renderSetupSummaries();
+    renderFullTestCard();
     startStudyDisplayLoop();
   } else {
     stopStudyDisplayLoop();
@@ -581,14 +658,21 @@ function savePractice(section, opts) {
   try { localStorage.setItem(PRACTICE_KEY, JSON.stringify(all)); } catch (_) {}
 }
 
-function sectionsFor(section) {
-  return section === "mixed" ? SECTIONS : [section];
+// Data files a set needs. Reading and Writing loads only the file(s) holding
+// the chosen topics (both when no topic is chosen).
+function sectionsFor(section, opts) {
+  if (section === "mixed") return SECTIONS;
+  if (section === "rw") {
+    const topics = opts && opts.topics && opts.topics.length ? opts.topics : SECTION_TOPICS.rw;
+    return ["reading", "writing"].filter(s => topics.some(t => TOPIC_SECTION[t] === s));
+  }
+  return [section];
 }
 
 // Every loaded question matching the options (sections must be loaded).
 function practicePool(section, opts) {
   const pool = [];
-  for (const s of sectionsFor(section)) {
+  for (const s of sectionsFor(section, opts)) {
     const data = sectionData[s];
     const source = opts.topics.length ? opts.topics.flatMap(t => data.byTopic[t] || []) : data.questions;
     for (const q of source) {
@@ -626,7 +710,7 @@ function renderSetupSummaries() {
 // what's available, unless the user already accepted that (allowShort).
 function startSection(section, { allowShort = false } = {}) {
   const opts = loadPractice(section);
-  ensureSections(sectionsFor(section)).then(ready => {
+  ensureSections(sectionsFor(section, opts)).then(ready => {
     if (!ready) return;
     const pool = practicePool(section, opts);
     if (pool.length === 0 || (pool.length < opts.length && !allowShort)) {
@@ -635,7 +719,7 @@ function startSection(section, { allowShort = false } = {}) {
       return;
     }
     currentSection = section;
-    currentQuestions = pickRandomQuestions(pool, opts.length);
+    currentQuestions = pickPracticeSet(pool, opts.length, section);
     let label = SECTION_LABELS[section] || section;
     if (!isDefaultPractice(opts)) {
       const bits = [];
@@ -662,23 +746,31 @@ function openPractice(section) {
   practiceTitle.textContent = (section === "mixed" ? "Mixed set" : SECTION_LABELS[section]) + " practice";
   const topics = SECTION_TOPICS[section] || [];
   topicGroup.hidden = topics.length === 0;
+  const chip = (t) => `<label class="topic-chip"><input type="checkbox" name="topic" value="${t}"${opts.topics.includes(t) ? " checked" : ""} /><span><span class="chip-text">${escapeHtml(TOPIC_NAMES[t] || t)}</span></span></label>`;
+  // Reading and Writing topics are grouped by the test's content domains.
+  const body = section === "rw"
+    ? RW_DOMAINS.map(d => `<p class="topic-domain-name">${escapeHtml(d.name)}</p>` + d.topics.map(chip).join("")).join("")
+    : topics.map(chip).join("");
   topicList.innerHTML = topics.length === 0 ? "" :
-    `<label class="topic-chip topic-all"><input type="checkbox" name="topic" value="all"${opts.topics.length ? "" : " checked"} /><span>All topics</span></label>` +
-    topics.map(t => `<label class="topic-chip"><input type="checkbox" name="topic" value="${t}"${opts.topics.includes(t) ? " checked" : ""} /><span>${escapeHtml(TOPIC_NAMES[t] || t)}</span></label>`).join("");
+    `<label class="topic-chip topic-all"><input type="checkbox" name="topic" value="all"${opts.topics.length ? "" : " checked"} /><span><span class="chip-text">All topics</span></span></label>` + body;
   practiceForm.elements.difficulty.value = opts.difficulty;
   practiceForm.elements.setLength.value = String(opts.length);
-  updatePracticeAvail();
   if (!practiceDialog.open) {
     if (typeof practiceDialog.showModal === "function") practiceDialog.showModal();
     else practiceDialog.setAttribute("open", "");
   }
-  // Count matching questions once the data is in (fetched quietly, no loading screen).
-  const needed = sectionsFor(section);
-  if (needed.some(s => !sectionData[s])) {
-    loadSections(needed)
-      .then(() => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(); })
-      .catch(() => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(true); });
-  }
+  updatePracticeAvail();
+}
+
+// Counts matching questions once the data they need is in (fetched quietly,
+// no loading screen); choosing topics in another data file fetches that file.
+function loadForPracticeCount() {
+  const section = practiceSection;
+  const needed = sectionsFor(section, readPracticeForm()).filter(s => !sectionData[s]);
+  if (needed.length === 0) return;
+  loadSections(needed)
+    .then(() => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(); })
+    .catch(() => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(true); });
 }
 
 function closePractice() {
@@ -703,10 +795,11 @@ function updatePracticeAvail(loadFailed) {
   practiceAvail.classList.remove("warn");
   practiceStart.disabled = false;
   practiceStart.textContent = "Start " + plural(opts.length, "question");
-  if (sectionsFor(practiceSection).some(s => !sectionData[s])) {
+  if (sectionsFor(practiceSection, opts).some(s => !sectionData[s])) {
     practiceAvail.textContent = loadFailed
       ? "Couldn't count matching questions right now. You can still start."
       : "Counting matching questions…";
+    if (!loadFailed) loadForPracticeCount();
     return;
   }
   const n = practicePool(practiceSection, opts).length;
@@ -757,7 +850,7 @@ function beginSet(label) {
   selectedIdx = null;
   stats = { correct: 0, wrong: 0 };
   answerHistory = [];
-  qStates = currentQuestions.map(q => ({ selected: null, struck: q.options.map(() => false), flagged: false, answer: null }));
+  qStates = currentQuestions.map(newQState);
   sectionLabel.textContent = label;
   qTotalEl.textContent = currentQuestions.length;
   setNavOpen(false);
@@ -768,10 +861,19 @@ function beginSet(label) {
   focusQuestion();
 }
 
-// Puts keyboard focus on the question so Enter / letter keys act on the quiz.
-function focusQuestion() {
-  questionCard.focus({ preventScroll: true });
+// selected: chosen option index; response: typed answer (SPR questions).
+function newQState(q) {
+  return { selected: null, response: "", struck: isSpr(q) ? [] : q.options.map(() => false), flagged: false, answer: null };
 }
+
+// Puts keyboard focus on the question so Enter / letter keys act on the quiz;
+// on a typed-answer question with a real keyboard, straight into the answer box.
+function focusQuestion() {
+  const input = document.getElementById("sprInput");
+  if (input && !input.disabled && FINE_POINTER) input.focus({ preventScroll: true });
+  else questionCard.focus({ preventScroll: true });
+}
+const FINE_POINTER = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
 
 // n questions from the pool, preferring ones not seen recently. When the pool
 // runs out of unseen questions, only this pool's questions are forgotten, so a
@@ -793,6 +895,25 @@ function pickRandomQuestions(pool, n) {
   return picked;
 }
 
+// About a quarter of real math questions are typed answers, so a math set gets
+// that share of SPR questions whatever the pool's mix (when the pool has both).
+// Reading and Writing sets are ordered by content domain, as on the test.
+const SPR_SHARE = 0.25;
+
+function pickPracticeSet(pool, n, section) {
+  let picked;
+  const spr = pool.filter(isSpr);
+  if (spr.length > 0 && spr.length < pool.length && pool.every(q => q._section === "math")) {
+    const choices = pool.filter(q => !isSpr(q));
+    const mcN = Math.min(choices.length, n - Math.round(n * SPR_SHARE));
+    const sprN = Math.min(spr.length, n - mcN);
+    picked = shuffle(pickRandomQuestions(choices, Math.min(choices.length, n - sprN)).concat(pickRandomQuestions(spr, sprN)));
+  } else {
+    picked = pickRandomQuestions(pool, n);
+  }
+  return section === "rw" || section === "reading" || section === "writing" ? orderByDomain(picked) : picked;
+}
+
 // n random items without replacement, without shuffling the whole (large) pool.
 function sampleN(arr, n) {
   const picked = new Set();
@@ -809,8 +930,17 @@ function shuffle(arr) {
   return a;
 }
 
+// Whether a question counts as answered: submitted in practice; in a full test
+// (nothing is submitted until the module is), a choice is selected or a
+// complete answer is typed.
+function isAnsweredState(st, q) {
+  if (!st) return false;
+  if (!testMode) return !!st.answer;
+  return isSpr(q) ? SPR.preview(st.response).valid : st.selected !== null;
+}
+
 function answeredCount() {
-  return qStates.filter(s => s.answer).length;
+  return qStates.filter((s, i) => isAnsweredState(s, currentQuestions[i])).length;
 }
 
 // Next unanswered question after index i (wrapping around), or -1 when all are done.
@@ -827,8 +957,10 @@ function updateProgress() {
   progressFill.style.width = (answeredCount() / currentQuestions.length) * 100 + "%";
 }
 
-// Draws the current question in its saved state: unanswered (selection and
-// cross-outs restored) or answered (the reviewed state with feedback).
+// Draws the current question in its saved state: unanswered (selection, typed
+// answer and cross-outs restored) or answered (the reviewed state with
+// feedback). In a full test nothing is answered until the module is submitted:
+// choices are only selected, and Back / Next replace Submit.
 function renderQuestion() {
   const q = currentQuestions[currentIndex];
   const st = qStates[currentIndex];
@@ -845,6 +977,25 @@ function renderQuestion() {
 
   questionText.textContent = q.question;
 
+  if (isSpr(q)) renderSprEntry(q, st);
+  else renderChoices(q);
+
+  selectedIdx = st.answer ? null : st.selected;
+  feedback.hidden = true;
+  if (st.answer) {
+    showAnswered(q, st);
+  } else {
+    submitBtn.hidden = testMode;
+    nextBtn.hidden = true;
+  }
+  syncOptions();
+  syncTools();
+  syncTestNav();
+  renderNavigator();
+}
+
+function renderChoices(q) {
+  optionsEl.setAttribute("aria-label", "Answer choices");
   optionsEl.innerHTML = "";
   q.options.forEach((opt, i) => {
     const letter = String.fromCharCode(65 + i);
@@ -865,24 +1016,100 @@ function renderQuestion() {
     row.append(btn, strike);
     optionsEl.appendChild(row);
   });
-
-  selectedIdx = st.answer ? null : st.selected;
-  feedback.hidden = true;
-  if (st.answer) {
-    showAnswered(q, st);
-  } else {
-    submitBtn.hidden = false;
-    nextBtn.hidden = true;
-  }
-  syncOptions();
-  syncTools();
-  renderNavigator();
 }
 
-// Reflects selection and cross-outs of the current question on its option buttons.
+// ── Typed answers (student-produced response) ──
+// A text box instead of choices, with a live preview of exactly what will be
+// submitted. The rules (spr.js) follow the College Board's: fractions or
+// decimals, up to 5 characters (6 for a negative), no mixed numbers or symbols.
+
+function renderSprEntry(q, st) {
+  optionsEl.setAttribute("aria-label", "Your answer");
+  optionsEl.innerHTML = `
+    <div class="spr">
+      <label class="spr-label" for="sprInput">Your answer</label>
+      <input id="sprInput" class="spr-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+        spellcheck="false" enterkeyhint="${testMode ? "next" : "done"}" aria-describedby="sprPreview" />
+      <div id="sprPreview" class="spr-preview" aria-live="polite"></div>
+      <details class="spr-help">
+        <summary>How to enter your answer</summary>
+        <ul>
+          <li>Type a whole number, a decimal or a fraction, such as 12, 3.5 or 7/2. Start a negative answer with a minus sign.</li>
+          <li>You can use up to 5 characters, or 6 for a negative answer.</li>
+          <li>Fractions don't need to be reduced. If a fraction doesn't fit, enter its decimal instead.</li>
+          <li>If a decimal has more digits than fit, round or cut it off, but fill every space: 2/3 is .6666 or .6667, not .67.</li>
+          <li>Mixed numbers aren't accepted: enter 3 1/2 as 7/2 or 3.5.</li>
+          <li>Leave out symbols such as $, % and commas.</li>
+        </ul>
+      </details>
+    </div>`;
+  const input = document.getElementById("sprInput");
+  input.value = st.answer ? st.answer.response : st.response;
+  input.addEventListener("input", () => onSprInput(input));
+  updateSprPreview(input.value, false);
+}
+
+function onSprInput(input) {
+  const st = qStates[currentIndex];
+  if (!st || st.answer) return;
+  const cleaned = SPR.clean(input.value);
+  if (cleaned.text !== input.value) {
+    input.value = cleaned.text;
+    input.setSelectionRange(cleaned.text.length, cleaned.text.length);
+  }
+  st.response = cleaned.text;
+  updateSprPreview(st.response, cleaned.dropped);
+  syncOptions();
+  if (testMode) {
+    updateProgress();
+    renderNavigator();
+    saveTestProgress();
+  }
+}
+
+function updateSprPreview(text, dropped) {
+  const el = document.getElementById("sprPreview");
+  if (!el) return;
+  const p = SPR.preview(text);
+  let html = `<span class="spr-preview-label">Answer preview:</span> `;
+  if (p.empty) html += `<span class="spr-preview-empty">nothing entered yet</span>`;
+  else if (p.valid) html += `<span class="spr-preview-value">${sprValueHtml(p)}</span>`;
+  else html += `<span class="spr-preview-bad">${escapeHtml(p.message)}</span>`;
+  if (dropped) html += `<span class="spr-note">Only digits, a decimal point, a fraction bar (/) and a minus sign can be entered.</span>`;
+  el.innerHTML = html;
+}
+
+// A parsed answer as it would print: −7/4 as a stacked fraction, decimals as typed.
+function sprValueHtml(p) {
+  const sign = p.sign < 0 && p.num !== 0 ? "−" : "";
+  if (p.kind === "fraction") {
+    return `${sign}<span class="frac"><span>${p.num}</span><span class="sr-only"> over </span><span>${p.den}</span></span>`;
+  }
+  return escapeHtml(sign + SPR.sanitize(p.text).text.replace(/^-/, ""));
+}
+
+function displayNumber(t) { return String(t).replace(/^-/, "−"); }
+
+// "7/4 (or 1.75)", and "4 or −4" when several values are right.
+function sprAnswerSummary(answers) {
+  return (answers || []).map(a => {
+    const forms = SPR.typedForms(a);
+    const list = forms.length ? forms : [a];
+    return displayNumber(list[0]) + (list.length > 1 ? " (or " + list.slice(1).map(displayNumber).join(", ") + ")" : "");
+  }).join(" or ");
+}
+
+// Reflects selection and cross-outs (or the typed answer) of the current question.
 function syncOptions() {
   const st = qStates[currentIndex];
+  const q = currentQuestions[currentIndex];
   const answered = !!st.answer;
+  if (isSpr(q)) {
+    const input = document.getElementById("sprInput");
+    if (input) input.disabled = answered;
+    submitBtn.disabled = answered || !SPR.preview(st.response).valid;
+    return;
+  }
   optionsEl.querySelectorAll(".option-row").forEach((row, i) => {
     const btn = row.querySelector(".option");
     const strike = row.querySelector(".strike-btn");
@@ -902,12 +1129,17 @@ function syncOptions() {
 
 function selectOption(idx) {
   const st = qStates[currentIndex];
-  if (!st || st.answer) return;
+  if (!st || st.answer || isSpr(currentQuestions[currentIndex])) return;
   // Like Bluebook: choosing a crossed-out answer restores it.
   if (st.struck[idx]) st.struck[idx] = false;
   st.selected = idx;
   selectedIdx = idx;
   syncOptions();
+  if (testMode) {
+    updateProgress();
+    renderNavigator();
+    saveTestProgress();
+  }
 }
 
 // Answer eliminator: cross out / restore a choice. A crossed-out choice can't
@@ -921,6 +1153,11 @@ function toggleStrike(idx) {
     selectedIdx = null;
   }
   syncOptions();
+  if (testMode) {
+    updateProgress();
+    renderNavigator();
+    saveTestProgress();
+  }
 }
 
 function toggleFlag() {
@@ -929,18 +1166,24 @@ function toggleFlag() {
   st.flagged = !st.flagged;
   syncTools();
   renderNavigator();
+  if (testMode) saveTestProgress();
 }
 
 // Toolbar state: mark-for-review, eliminator mode, and the math-only tools.
+// Cross-out has nothing to cross out on a typed-answer question.
 function syncTools() {
   const st = qStates[currentIndex];
   const flagged = !!(st && st.flagged);
   flagBtn.setAttribute("aria-pressed", flagged ? "true" : "false");
   flagLabel.textContent = flagged ? "Marked for review" : "Mark for review";
   flagShort.textContent = flagged ? "Marked" : "Mark";
-  strikeModeBtn.setAttribute("aria-pressed", strikeMode ? "true" : "false");
-  optionsEl.classList.toggle("strike-mode", strikeMode);
+  flagBtn.setAttribute("aria-label", flagged ? "Marked for review" : "Mark for review");
+  flagBtn.title = flagged ? "Marked for review (F)" : "Mark for review (F)";
   const q = currentQuestions[currentIndex];
+  const typed = isSpr(q);
+  strikeModeBtn.hidden = typed;
+  strikeModeBtn.setAttribute("aria-pressed", strikeMode ? "true" : "false");
+  optionsEl.classList.toggle("strike-mode", strikeMode && !typed);
   const isMath = !!q && q._section === "math";
   calcBtn.hidden = !isMath;
   refBtn.hidden = !isMath;
@@ -956,17 +1199,19 @@ function setNavOpen(open) {
 
 function renderNavigator() {
   navGrid.innerHTML = qStates.map((st, i) => {
-    const cls = (st.answer ? " answered" : " open") + (i === currentIndex ? " current" : "") + (st.flagged ? " flagged" : "");
-    const words = [st.answer ? "answered" : "unanswered"];
+    const done = isAnsweredState(st, currentQuestions[i]);
+    const cls = (done ? " answered" : " open") + (i === currentIndex ? " current" : "") + (st.flagged ? " flagged" : "");
+    const words = [done ? "answered" : "unanswered"];
     if (st.flagged) words.push("marked for review");
     if (i === currentIndex) words.push("current");
     return `<button type="button" class="nav-q${cls}" data-nav="${i}"` +
       `${i === currentIndex ? ' aria-current="step"' : ""} aria-label="Question ${i + 1}, ${words.join(", ")}">` +
       `${i + 1}${st.flagged ? '<span class="nav-flag" aria-hidden="true">🔖</span>' : ""}</button>`;
-  }).join("");
+  }).join("") + (testMode ? `<button type="button" class="btn btn-secondary nav-review" data-nav-review>Go to review page</button>` : "");
 }
 
 navGrid.addEventListener("click", (e) => {
+  if (e.target.closest("[data-nav-review]")) { setNavOpen(false); showModuleReview(); return; }
   const btn = e.target.closest("[data-nav]");
   if (!btn) return;
   goToQuestion(parseInt(btn.dataset.nav, 10));
@@ -978,22 +1223,31 @@ function goToQuestion(i) {
   if (i !== currentIndex) {
     currentIndex = i;
     renderQuestion();
+    if (testMode) saveTestProgress();
   }
   focusQuestion();
 }
 
 function handleSubmit() {
-  if (selectedIdx === null || submitBtn.hidden) return;
+  if (testMode || submitBtn.hidden || submitBtn.disabled) return;
   const st = qStates[currentIndex];
-  if (!st || st.answer || st.struck[selectedIdx]) return;
   const q = currentQuestions[currentIndex];
-  const isCorrect = selectedIdx === q.correct;
+  if (!st || st.answer) return;
+  let isCorrect, picked = null, response = null;
+  if (isSpr(q)) {
+    if (!SPR.preview(st.response).valid) return;
+    response = SPR.sanitize(st.response).text;
+    isCorrect = SPR.check(response, q.answers, q.tolerance);
+  } else {
+    if (selectedIdx === null || st.struck[selectedIdx]) return;
+    picked = selectedIdx;
+    isCorrect = picked === q.correct;
+  }
 
   if (isCorrect) stats.correct++;
   else stats.wrong++;
 
   const topic = topicFor(q);
-  const difficulty = difficultyFor(q);
 
   // Update mistake bank
   if (q._fromBank) {
@@ -1003,21 +1257,8 @@ function handleSubmit() {
     addMistake(q._id, topic);
   }
 
-  st.answer = { picked: selectedIdx, isCorrect };
-  answerHistory.push({
-    index: currentIndex,
-    question: q.question,
-    passage: q.passage || null,
-    options: q.options,
-    correct: q.correct,
-    picked: selectedIdx,
-    isCorrect,
-    section: q._section,
-    explanation: q.explanation,
-    tip: q.tip || (topic && TOPIC_TIPS[topic]) || null,
-    topic,
-    difficulty,
-  });
+  st.answer = { picked, response, isCorrect };
+  answerHistory.push(historyRecord(q, currentIndex, picked, response, isCorrect));
 
   // Update session stats immediately
   sessionStats.totalAnswered++;
@@ -1044,16 +1285,46 @@ function handleSubmit() {
   if (focusWasInQuiz) nextBtn.focus({ preventScroll: true });
 }
 
+// One answered question as the results review and the score report show it.
+function historyRecord(q, index, picked, response, isCorrect) {
+  const topic = topicFor(q);
+  return {
+    index,
+    id: q._id,
+    question: q.question,
+    passage: q.passage || null,
+    options: q.options || null,
+    correct: isSpr(q) ? null : q.correct,
+    picked,
+    response,
+    answers: q.answers || null,
+    spr: isSpr(q),
+    isCorrect,
+    section: q._section,
+    explanation: q.explanation,
+    tip: q.tip || (topic && TOPIC_TIPS[topic]) || null,
+    topic,
+    difficulty: difficultyFor(q),
+  };
+}
+
 // The reviewed state of an answered question: marked options, feedback, Next.
 function showAnswered(q, st) {
   const { picked, isCorrect } = st.answer;
   const topic = topicFor(q);
-  optionsEl.querySelectorAll(".option").forEach((b, i) => {
-    b.disabled = true;
-    b.classList.remove("selected");
-    b.classList.toggle("correct", i === q.correct);
-    b.classList.toggle("wrong", i === picked && !isCorrect);
-  });
+  if (isSpr(q)) {
+    const input = document.getElementById("sprInput");
+    if (input) { input.disabled = true; input.value = st.answer.response; }
+    const box = optionsEl.querySelector(".spr");
+    if (box) { box.classList.toggle("correct", isCorrect); box.classList.toggle("wrong", !isCorrect); }
+  } else {
+    optionsEl.querySelectorAll(".option").forEach((b, i) => {
+      b.disabled = true;
+      b.classList.remove("selected");
+      b.classList.toggle("correct", i === q.correct);
+      b.classList.toggle("wrong", i === picked && !isCorrect);
+    });
+  }
 
   feedback.hidden = false;
   feedback.classList.remove("correct", "wrong");
@@ -1063,7 +1334,10 @@ function showAnswered(q, st) {
   feedbackTitle.innerHTML = (isCorrect ? "Correct!" : "Not quite.") +
     `<span class="difficulty-badge diff-${diff}" title="Question difficulty">${difficultyLabel(diff)}</span>`;
   const tipText = q.tip || (topic && TOPIC_TIPS[topic]) || "";
-  feedbackExpl.innerHTML = `<div class="feedback-explanation">${escapeHtml(q.explanation)}</div>` +
+  const answerLine = isSpr(q)
+    ? `<div class="feedback-answer">${q.answers.length > 1 ? "Correct answers" : "Correct answer"}: <b>${escapeHtml(sprAnswerSummary(q.answers))}</b></div>`
+    : "";
+  feedbackExpl.innerHTML = answerLine + `<div class="feedback-explanation">${escapeHtml(q.explanation)}</div>` +
     (tipText ? `<div class="feedback-tip"><span class="tip-label">💡 Speed tip</span> ${escapeHtml(tipText)}</div>` : "");
 
   submitBtn.hidden = true;
@@ -1083,8 +1357,56 @@ function nextQuestion() {
     currentIndex = next;
     renderQuestion();
     // The focused Next button is now hidden; park focus on the new question.
-    if (focusWasInQuiz) questionCard.focus({ preventScroll: true });
+    if (focusWasInQuiz) focusQuestion();
   }
+}
+
+// One question in an answer review (practice results and the test report).
+// a: a historyRecord(); an unanswered test question has picked and response null.
+function reviewItemHtml(a, flagged) {
+  const omitted = a.picked === null && (a.response === null || a.response === "");
+  const yourAns = omitted ? "No answer" : a.spr ? displayNumber(a.response) : a.options[a.picked];
+  const rightAns = a.spr ? sprAnswerSummary(a.answers) : a.options[a.correct];
+  // Digital-style questions share one stem ("Which choice completes the text…"),
+  // so the text with its blank says more about which question this was.
+  const title = a.passage && a.passage.includes("______") ? a.passage : a.question;
+  const qShort = title.length > 120 ? title.slice(0, 117) + "…" : title;
+
+  const optionsHtml = a.spr
+    ? `<div class="detail-option correct"><span class="detail-letter">✓</span><span>${escapeHtml(rightAns)}<span class="detail-tag"> · correct answer</span></span></div>` +
+      (omitted ? "" : `<div class="detail-option${a.isCorrect ? "" : " wrong"}"><span class="detail-letter">✎</span><span>${escapeHtml(yourAns)}<span class="detail-tag"> · your answer</span></span></div>`)
+    : a.options.map((opt, i) => {
+      let cls = "detail-option";
+      let tag = "";
+      if (i === a.correct) { cls += " correct"; tag = " · correct answer"; }
+      if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
+      else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
+      const letter = String.fromCharCode(65 + i);
+      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${escapeHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}</span></div>`;
+    }).join("");
+
+  const passageHtml = a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` : "";
+  const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
+  const diffHtml = a.difficulty ? `<span class="difficulty-badge diff-${a.difficulty}" style="margin-left:0.5rem;">${difficultyLabel(a.difficulty)}</span>` : "";
+  const flagHtml = flagged ? `<span class="review-flag">🔖 Marked for review</span>` : "";
+  return `
+      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${flagHtml}</div>
+      <div class="review-a">
+        ${a.isCorrect
+          ? `Your answer: <b>${escapeHtml(yourAns)}</b> ✓`
+          : `Your answer: <i>${escapeHtml(yourAns)}</i> · Correct: <b>${escapeHtml(rightAns)}</b>`}
+      </div>
+      <details class="review-inline-details">
+        <summary>Show detailed explanation</summary>
+        <div class="detail-body">
+          ${passageHtml}
+          <div class="detail-question">${escapeHtml(a.question)}</div>
+          <div class="detail-options">${optionsHtml}</div>
+          <div class="detail-explanation"><b>Explanation.</b> ${escapeHtml(a.explanation || "")}</div>
+          ${tipHtml}
+        </div>
+      </details>
+    `;
 }
 
 function showResults() {
@@ -1112,46 +1434,7 @@ function showResults() {
   answerHistory.slice().sort((a, b) => a.index - b.index).forEach((a) => {
     const li = document.createElement("li");
     li.className = a.isCorrect ? "correct" : "wrong";
-    const yourAns = a.options[a.picked];
-    const rightAns = a.options[a.correct];
-    const qShort = a.question.length > 120 ? a.question.slice(0, 117) + "…" : a.question;
-    const flagged = qStates[a.index] && qStates[a.index].flagged;
-
-    const optionsHtml = a.options.map((opt, i) => {
-      let cls = "detail-option";
-      let tag = "";
-      if (i === a.correct) { cls += " correct"; tag = " · correct answer"; }
-      if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
-      else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
-      const letter = String.fromCharCode(65 + i);
-      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${escapeHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}</span></div>`;
-    }).join("");
-
-    const passageHtml = a.passage
-      ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>`
-      : "";
-
-    const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
-    const diffHtml = a.difficulty ? `<span class="difficulty-badge diff-${a.difficulty}" style="margin-left:0.5rem;">${difficultyLabel(a.difficulty)}</span>` : "";
-    const flagHtml = flagged ? `<span class="review-flag">🔖 Marked for review</span>` : "";
-    li.innerHTML = `
-      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${flagHtml}</div>
-      <div class="review-a">
-        ${a.isCorrect
-          ? `Your answer: <b>${escapeHtml(yourAns)}</b> ✓`
-          : `Your answer: <i>${escapeHtml(yourAns)}</i> · Correct: <b>${escapeHtml(rightAns)}</b>`}
-      </div>
-      <details class="review-inline-details">
-        <summary>Show detailed explanation</summary>
-        <div class="detail-body">
-          ${passageHtml}
-          <div class="detail-question">${escapeHtml(a.question)}</div>
-          <div class="detail-options">${optionsHtml}</div>
-          <div class="detail-explanation"><b>Explanation.</b> ${escapeHtml(a.explanation || "")}</div>
-          ${tipHtml}
-        </div>
-      </details>
-    `;
+    li.innerHTML = reviewItemHtml(a, !!(qStates[a.index] && qStates[a.index].flagged));
     reviewList.appendChild(li);
   });
 
@@ -1183,8 +1466,10 @@ function scaledFrom(correct, total, t) {
 }
 
 // ── Score history (localStorage) for daily progress ──
-// Day -> { reading: [f, …], writing: […], math: […] }: the fraction correct of
-// each finished set, so the chart can be drawn on whichever scale is chosen.
+// Day -> { rw: [f, …], math: […] }: the fraction correct of each finished set,
+// so the chart can be drawn on whichever scale is chosen. Before Phase 2B,
+// Reading and Writing were separate sections, recorded under reading / writing;
+// those entries are kept and drawn as part of the Reading and Writing line.
 // Before Phase 2 it was stored as PSAT 8/9 scaled scores under HISTORY_KEY;
 // migrateHistory() converts that once.
 const SCORES_KEY = "sat-prep-scores";
@@ -1523,12 +1808,14 @@ const roundFraction = (f) => Math.round(f * 10000) / 10000;
 function loadScores() {
   const raw = parseStoredObject(SCORES_KEY);
   const out = {};
+  const keep = (arr) => arr.filter(f => typeof f === "number" && f >= 0 && f <= 1);
   for (const [day, rec] of Object.entries(raw)) {
     if (!rec || typeof rec !== "object" || Array.isArray(rec)) continue;
     const clean = {};
     for (const s of SECTIONS) {
-      clean[s] = Array.isArray(rec[s]) ? rec[s].filter(f => typeof f === "number" && f >= 0 && f <= 1) : [];
+      clean[s] = Array.isArray(rec[s]) ? keep(rec[s]) : [];
     }
+    if (Array.isArray(rec.rw)) clean.rw = keep(rec.rw);
     out[day] = clean;
   }
   return out;
@@ -1562,23 +1849,29 @@ function migrateHistory() {
   }
 }
 
-// Records this set's own score per section (not the running session total).
+// Records this set's own score per test section (not the running session
+// total): one fraction for its Reading and Writing questions, one for Math.
 function recordDailyScores() {
   const bySection = {};
   for (const a of answerHistory) {
-    const b = bySection[a.section] || (bySection[a.section] = { answered: 0, correct: 0 });
+    const key = a.section === "math" ? "math" : "rw";
+    const b = bySection[key] || (bySection[key] = { answered: 0, correct: 0 });
     b.answered++;
     if (a.isCorrect) b.correct++;
   }
   const scores = loadScores();
   const today = localDateString();
   if (!scores[today]) scores[today] = { reading: [], writing: [], math: [] };
-  for (const s of SECTIONS) {
-    const b = bySection[s];
-    if (b && b.answered > 0) scores[today][s].push(roundFraction(b.correct / b.answered));
+  for (const key of ["rw", "math"]) {
+    const b = bySection[key];
+    if (!b || b.answered === 0) continue;
+    if (!scores[today][key]) scores[today][key] = [];
+    scores[today][key].push(roundFraction(b.correct / b.answered));
   }
   saveScores(scores);
 }
+
+const CHART_COLORS = { rw: "#ec4899", math: "#10b981" };
 
 function renderProgressChart() {
   const svg = document.getElementById("progressSvg");
@@ -1587,7 +1880,8 @@ function renderProgressChart() {
   if (!svg || !chartBlock) return;
 
   const history = loadScores();
-  const dates = Object.keys(history).sort();
+  const tests = loadTestHistory();
+  const dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
   if (dates.length === 0) {
     chartBlock.hidden = false;
     if (emptyMsg) emptyMsg.hidden = false;
@@ -1618,21 +1912,22 @@ function renderProgressChart() {
     markup += `<text class="chart-axis" x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" font-family="system-ui, sans-serif">${s}</text>`;
   }
 
-  const bestOf = (section, date) => {
-    const arr = (history[date] && history[date][section]) || [];
-    return Array.isArray(arr) && arr.length ? sectionScore(Math.max(...arr), test) : null;
+  // Reading and Writing: today's sets plus the pre-2B separate reading/writing sets.
+  const bestOf = (keys, date) => {
+    const rec = history[date] || {};
+    const all = keys.flatMap(k => Array.isArray(rec[k]) ? rec[k] : []);
+    return all.length ? sectionScore(Math.max(...all), test) : null;
   };
 
   const sections = [
-    { key: "reading", color: "#ec4899" },
-    { key: "writing", color: "#06b6d4" },
-    { key: "math",    color: "#10b981" },
+    { keys: ["rw", "reading", "writing"], color: CHART_COLORS.rw },
+    { keys: ["math"], color: CHART_COLORS.math },
   ];
 
   for (const sec of sections) {
     const points = [];
     shown.forEach((date, i) => {
-      const score = bestOf(sec.key, date);
+      const score = bestOf(sec.keys, date);
       if (score !== null) points.push([xFor(i), yFor(score), score]);
     });
     if (points.length === 0) continue;
@@ -1644,6 +1939,18 @@ function renderProgressChart() {
       markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${sec.color}" class="chart-dot" stroke-width="1.5" />`;
     }
   }
+
+  // Full practice tests: a diamond per section score (best test of the day),
+  // so they stand apart from the practice-set dots.
+  shown.forEach((date, i) => {
+    const day = tests.filter(t => t.date === date);
+    if (!day.length) return;
+    for (const key of ["rw", "math"]) {
+      const score = Math.max(...day.map(t => testSectionScaled(t, key, test)));
+      const x = xFor(i), y = yFor(score), r = 5.5;
+      markup += `<path class="chart-test" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z" fill="${CHART_COLORS[key]}" stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}</title></path>`;
+    }
+  });
 
   // X labels
   shown.forEach((date, i) => {
@@ -1677,17 +1984,20 @@ function renderPsatScores() {
   let mathScore = null;
   if (mathRaw.answered > 0) mathScore = scaledFrom(mathRaw.correct, mathRaw.answered);
 
-  const total = (ebrwScore || 0) + (mathScore || 0);
-  const totalDisplay = (ebrwScore !== null && mathScore !== null) ? total : (ebrwScore || mathScore || 0);
-
   const test = currentTest();
-  document.getElementById("psatTitle").textContent = "📋 " + test.name + " score estimate";
-  document.getElementById("psatTotalRange").textContent = "/" + test.max * 2;
+  // Only one section practiced so far: that section's score on its own scale,
+  // not a "total" out of the whole test.
+  const single = ebrwScore === null || mathScore === null;
+  const total = single ? (ebrwScore !== null ? ebrwScore : mathScore) : ebrwScore + mathScore;
+  const name = single ? (ebrwScore !== null ? "Reading and Writing" : "Math") + " " : "";
+  document.getElementById("psatTitle").textContent = "📋 " + test.name + " " + name + "score estimate";
+  document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * 2);
+  block.querySelector(".psat-breakdown").hidden = single;
   block.querySelectorAll("[data-section-range]").forEach(el => { el.textContent = "/" + test.max; });
   document.getElementById("psatNote").textContent = test === TESTS.psat89
     ? "A rough estimate from this session's answers, not an official score."
     : "A rough estimate from PSAT 8/9-level practice questions, not an official " + test.name + " score.";
-  document.getElementById("psatTotal").textContent = totalDisplay;
+  document.getElementById("psatTotal").textContent = total;
   document.getElementById("psatEbrw").textContent = ebrwScore !== null ? ebrwScore : "—";
   document.getElementById("psatMath").textContent = mathScore !== null ? mathScore : "—";
 }
@@ -1704,10 +2014,11 @@ function renderSessionProgress() {
   sessionPctEl.textContent = pct + "%";
   setTimeout(() => { sessionBarFill.style.width = pct + "%"; }, 200);
 
-  const sections = ["reading", "writing", "math"];
+  const r = sessionStats.bySection.reading, w = sessionStats.bySection.writing;
+  const rows = { rw: { answered: r.answered + w.answered, correct: r.correct + w.correct }, math: sessionStats.bySection.math };
   const parts = [];
-  for (const s of sections) {
-    const b = sessionStats.bySection[s];
+  for (const s of ["rw", "math"]) {
+    const b = rows[s];
     if (b.answered === 0) continue;
     const spct = Math.round((b.correct / b.answered) * 100);
     parts.push(`
@@ -1777,9 +2088,729 @@ function buildRecommendation(strengths, weaknesses) {
   return `Your weakest area is ${w.name} (${Math.round(w.pct * 100)}%). Practice more ${sectionHint} problems targeting this.`;
 }
 
+// ── Full-length practice test ──
+// One structure for all three tests (digital SAT, PSAT/NMSQT & PSAT 10, PSAT 8/9):
+//   Reading and Writing: Module 1 and Module 2, 27 questions and 32 minutes each
+//   an optional 10-minute break
+//   Math: Module 1 and Module 2, 22 questions and 35 minutes each
+// Module 2 of each section is adaptive (see ADAPTIVE_THRESHOLD). Within a
+// module the student moves freely and can change answers until submitting it
+// (or until time runs out); earlier modules are closed. Nothing is graded
+// until a module is submitted, and no feedback is shown until the report.
+// The test in progress, including the time left on the current module, is saved
+// in localStorage after every change and every second, so a reload or an
+// accidental close can be resumed from the menu. Time only runs while a module
+// is on screen.
+
+const FULLTEST_KEY = "sat-prep-fulltest";
+const TEST_HISTORY_KEY = "sat-prep-tests";
+const TEST_HISTORY_CAP = 20;
+const TEST_MODULES = [
+  { section: "rw", n: 1, count: 27, minutes: 32 },
+  { section: "rw", n: 2, count: 27, minutes: 32 },
+  { section: "math", n: 1, count: 22, minutes: 35 },
+  { section: "math", n: 2, count: 22, minutes: 35 },
+];
+const BREAK_MS = 10 * 60 * 1000;
+const WARNING_MS = 5 * 60 * 1000;
+// Module 2 is the harder one when at least 65% of Module 1 is correct (18 of 27
+// in Reading and Writing, 15 of 22 in Math); otherwise it is the easier one.
+const ADAPTIVE_THRESHOLD = 0.65;
+// Difficulty mix of each kind of module (shares of easy / medium / hard).
+const TIER_MIX = {
+  standard: { easy: 1 / 3, medium: 1 / 3, hard: 1 / 3 },
+  harder:   { easy: 0.1, medium: 0.4, hard: 0.5 },
+  easier:   { easy: 0.5, medium: 0.4, hard: 0.1 },
+};
+const TIER_LABELS = { standard: "Mixed difficulty", harder: "Harder", easier: "Easier" };
+// Questions per content domain in each module, close to the published test
+// specifications (Reading and Writing: about 28% / 26% / 26% / 20%; Math by test).
+const RW_MODULE_MIX = { craft: 8, info: 7, conventions: 7, expression: 5 };
+const MATH_MODULE_MIX = {
+  psat89: { algebra: 9, advanced: 4, psda: 6, geometry: 3 },
+  psat:   { algebra: 8, advanced: 7, psda: 4, geometry: 3 },
+  sat:    { algebra: 8, advanced: 8, psda: 3, geometry: 3 },
+};
+// Typed-answer questions in Math Module 1 and 2: 11 of 44, a quarter.
+const SPR_PER_MODULE = [6, 5];
+
+let fullTest = loadFullTest();   // the test in progress, or null
+let testMode = false;            // a module is on screen (quiz or its review page)
+let testTicker = null;
+let testLastTick = 0;
+let testLastSave = 0;
+let testReportView = null;       // the finished test the report screen shows
+
+function loadFullTest() {
+  try {
+    const t = JSON.parse(localStorage.getItem(FULLTEST_KEY) || "null");
+    if (t && t.v === 1 && Array.isArray(t.modules) && t.modules.length === TEST_MODULES.length &&
+        TESTS[t.test] && Number.isInteger(t.mod) && t.mod >= 0 && t.mod < TEST_MODULES.length) return t;
+  } catch (_) {}
+  return null;
+}
+function saveFullTest() {
+  testLastSave = Date.now();
+  try {
+    if (fullTest) localStorage.setItem(FULLTEST_KEY, JSON.stringify(fullTest));
+    else localStorage.removeItem(FULLTEST_KEY);
+  } catch (_) {}
+}
+
+function loadTestHistory() {
+  try {
+    const list = JSON.parse(localStorage.getItem(TEST_HISTORY_KEY) || "[]");
+    return Array.isArray(list) ? list.filter(t => t && typeof t.date === "string" && t.sections &&
+      t.sections.rw && t.sections.math && Number.isFinite(t.sections.rw.correct) && Number.isFinite(t.sections.math.correct)) : [];
+  } catch (_) { return []; }
+}
+function saveTestHistory(list) {
+  try { localStorage.setItem(TEST_HISTORY_KEY, JSON.stringify(list.slice(-TEST_HISTORY_CAP))); } catch (_) {}
+}
+
+// ── Scoring (an estimate, not the College Board's scale) ──
+// p = fraction correct over both modules of the section. The harder Module 2
+// opens the whole scale; the easier one is capped at three quarters of it:
+//   harder: min + (max − min) × (0.2 + 0.8p)
+//   easier: min + (max − min) × 0.75p
+// so a strong Module 1 is rewarded, and e.g. on the SAT scale the easier route
+// tops out at 650 while 70% correct on the harder route is about 640.
+// Scores are rounded to the nearest 10, like real section scores.
+function testSectionScore(correct, total, route, t) {
+  const p = total ? Math.min(1, Math.max(0, correct / total)) : 0;
+  const f = route === "harder" ? 0.2 + 0.8 * p : 0.75 * p;
+  return Math.round((t.min + f * (t.max - t.min)) / 10) * 10;
+}
+// A stored test's section score on a scale (its own test's unless one is given).
+function testSectionScaled(entry, key, t) {
+  const s = entry.sections[key];
+  return testSectionScore(s.correct, s.total, s.route, t || testInfo(entry.test));
+}
+
+// Largest-remainder split of n into parts proportional to weights.
+function apportion(weights, n) {
+  const keys = Object.keys(weights);
+  const sum = keys.reduce((a, k) => a + weights[k], 0) || 1;
+  const out = {};
+  const rest = keys.map((k, i) => {
+    const exact = n * weights[k] / sum;
+    out[k] = Math.floor(exact);
+    return { k, r: exact - out[k], i };
+  });
+  let left = n - keys.reduce((a, k) => a + out[k], 0);
+  rest.sort((a, b) => b.r - a.r || a.i - b.i);
+  for (let j = 0; left > 0; j = (j + 1) % rest.length, left--) out[rest[j].k]++;
+  return out;
+}
+
+// Picks a module's questions: the domain mix of the real test, the module's
+// difficulty mix, a quarter typed answers in Math, one question per passage,
+// nothing used earlier in this test, unseen questions first. Topics are spread
+// evenly inside each domain. Seen lists only grow (never reset here), so a full
+// test doesn't use up the practice pools.
+const DIFF_RANK = { easy: 0, medium: 1, hard: 2 };
+
+function buildModule(mod, testKey, usedIds, usedPassages) {
+  const isMath = mod.section === "math";
+  const domains = isMath ? MATH_DOMAINS : RW_DOMAINS;
+  const mix = isMath ? (MATH_MODULE_MIX[testKey] || MATH_MODULE_MIX.psat89) : RW_MODULE_MIX;
+  const sprPlan = isMath ? apportion(mix, SPR_PER_MODULE[mod.n - 1] || 0) : {};
+  // The difficulty mix is set for the whole module, then dealt out across domains.
+  const total = domains.reduce((s, d) => s + (mix[d.key] || 0), 0);
+  const diffs = shuffle(Object.entries(apportion(TIER_MIX[mod.tier], total)).flatMap(([diff, k]) => Array(k).fill(diff)));
+  let dealt = 0;
+  const out = [];
+  for (const d of domains) {
+    const n = mix[d.key] || 0;
+    const slots = diffs.slice(dealt, dealt + n);
+    dealt += n;
+    const picked = [];
+    slots.forEach((diff, k) => {
+      const wantSpr = isMath ? k < (sprPlan[d.key] || 0) : null;
+      const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages);
+      if (!q) return;
+      usedIds.add(q._id);
+      if (q.passage) usedPassages.add(q.passage);
+      picked.push(q);
+    });
+    // Inside a domain, easier questions first (as on the test).
+    picked.sort((a, b) => DIFF_RANK[difficultyFor(a)] - DIFF_RANK[difficultyFor(b)]);
+    out.push(...picked);
+  }
+  if (isMath) {
+    // Math modules run roughly from easier to harder across all domains.
+    const ranked = shuffle(out).map((q, i) => ({ q, i }));
+    ranked.sort((a, b) => DIFF_RANK[difficultyFor(a.q)] - DIFF_RANK[difficultyFor(b.q)] || a.i - b.i);
+    return ranked.map(x => x.q);
+  }
+  return out;
+}
+
+// One question from a domain: a random topic with candidates, then a random
+// question, relaxing (unseen → seen, difficulty, typed/choice) only as needed.
+function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages) {
+  const all = (t) => {
+    const data = sectionData[TOPIC_SECTION[t]];
+    return (data && data.byTopic[t]) || [];
+  };
+  const tiers = [
+    (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr) && !seenIds[q._section].has(q._id),
+    (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr),
+    (q) => wantSpr === null || isSpr(q) === wantSpr,
+    () => true,
+  ];
+  for (const ok of tiers) {
+    const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q)))
+      .filter(list => list.length > 0);
+    if (options.length) {
+      const list = options[0];
+      const q = list[Math.floor(Math.random() * list.length)];
+      seenIds[q._section].add(q._id);
+      return q;
+    }
+  }
+  return null;
+}
+
+function newModuleState(m) {
+  return {
+    section: m.section, n: m.n, tier: m.n === 1 ? "standard" : null,
+    ids: [], topics: [], answers: [], flagged: [], struck: [], index: 0,
+    limitMs: m.minutes * 60000, remainingMs: m.minutes * 60000, usedMs: 0,
+    warned: false, submitted: false, timeUp: false, results: null, correct: null,
+  };
+}
+
+function moduleLabel(mod) {
+  return SECTION_LABELS[mod.section] + " · Module " + mod.n;
+}
+function moduleNeeds(mod) { return mod.section === "math" ? ["math"] : ["reading", "writing"]; }
+
+function formatClock(ms) {
+  const secs = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+}
+
+// ── Landing card ──
+
+const ftStart = document.getElementById("ftStart");
+const ftResume = document.getElementById("ftResume");
+const ftResumeText = document.getElementById("ftResumeText");
+const ftHistory = document.getElementById("ftHistory");
+
+function renderFullTestCard() {
+  const t = currentTest();
+  document.getElementById("ftDesc").textContent = t.name + " format: Reading and Writing (2 × 27 questions, 32 min each), " +
+    "a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1.";
+  ftResume.hidden = !fullTest;
+  ftStart.hidden = !!fullTest;
+  if (fullTest) {
+    const mod = fullTest.modules[fullTest.mod];
+    ftResumeText.textContent = fullTest.stage === "break"
+      ? "Test in progress: break before Math (" + formatClock(fullTest.breakRemainingMs) + " left)."
+      : "Test in progress: " + moduleLabel(mod) + (mod.ids.length ? ", " + formatClock(mod.remainingMs) + " left." : ", not started yet.");
+  }
+  const list = loadTestHistory().slice().reverse().slice(0, 5);
+  ftHistory.hidden = list.length === 0;
+  ftHistory.innerHTML = list.length === 0 ? "" :
+    `<li class="ft-history-head">Past tests</li>` + list.map(e => {
+      const tt = testInfo(e.test);
+      const rw = testSectionScaled(e, "rw"), m = testSectionScaled(e, "math");
+      return `<li><button type="button" class="ft-past" data-test-id="${escapeHtmlAttr(String(e.id))}">` +
+        `<span class="ft-past-date">${escapeHtml(e.date)} · ${escapeHtml(tt.name)}</span>` +
+        `<span class="ft-past-score"><b>${rw + m}</b>/${tt.max * 2}</span>` +
+        `<span class="ft-past-parts">R&amp;W ${rw} · Math ${m}</span></button></li>`;
+    }).join("");
+}
+
+ftStart.addEventListener("click", startFullTest);
+document.getElementById("ftResumeBtn").addEventListener("click", resumeFullTest);
+document.getElementById("ftDiscardBtn").addEventListener("click", () => {
+  if (!window.confirm("Discard the practice test in progress? Its answers will be lost.")) return;
+  fullTest = null;
+  saveFullTest();
+  renderFullTestCard();
+});
+ftHistory.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-test-id]");
+  if (!btn) return;
+  const entry = loadTestHistory().find(t => String(t.id) === btn.dataset.testId);
+  if (entry) showTestReport(entry);
+});
+
+function startFullTest() {
+  const test = loadProfile().test;
+  fullTest = {
+    v: 1, test, startedAt: Date.now(), stage: "intro", mod: 0, note: "",
+    modules: TEST_MODULES.map(newModuleState),
+    breakRemainingMs: BREAK_MS, timerHidden: false,
+  };
+  saveFullTest();
+  showTestIntro();
+}
+
+function resumeFullTest() {
+  if (!fullTest) return;
+  if (fullTest.stage === "break") showTestBreak();
+  else showTestIntro();
+}
+
+// ── Before each module: what's coming, and a Start (or Resume) button ──
+
+function showTestIntro() {
+  const mod = fullTest.modules[fullTest.mod];
+  const plan = TEST_MODULES[fullTest.mod];
+  const started = mod.ids.length > 0;
+  document.getElementById("tiLabel").textContent = testInfo(fullTest.test).name + " practice test";
+  document.getElementById("tiTitle").textContent = moduleLabel(mod);
+  document.getElementById("tiFacts").textContent = plan.count + " questions · " +
+    (started ? formatClock(mod.remainingMs) + " left" : plan.minutes + " minutes") +
+    (mod.n === 2 ? " · " + TIER_LABELS[mod.tier] + " module" : "");
+  const note = document.getElementById("tiNote");
+  note.textContent = fullTest.note || "";
+  note.hidden = !fullTest.note;
+  document.getElementById("tiMath").hidden = mod.section !== "math";
+  document.getElementById("tiStart").textContent = started ? "Resume module" : "Start module";
+  showScreen("testIntro");
+  document.getElementById("tiStart").focus({ preventScroll: true });
+}
+
+document.getElementById("tiStart").addEventListener("click", beginModule);
+document.getElementById("tiBack").addEventListener("click", () => showScreen("landing"));
+
+function beginModule() {
+  if (!fullTest) return;
+  const mod = fullTest.modules[fullTest.mod];
+  ensureSections(moduleNeeds(mod)).then(ready => {
+    if (!ready || !fullTest) return;
+    fullTest.note = "";
+    if (mod.ids.length === 0) {
+      const used = new Set(), passages = new Set();
+      for (const m of fullTest.modules) for (const id of m.ids) {
+        used.add(id);
+        const q = questionById(id);
+        if (q && q.passage) passages.add(q.passage);
+      }
+      const qs = buildModule(mod, fullTest.test, used, passages);
+      saveSeen();
+      mod.ids = qs.map(q => q._id);
+      mod.topics = qs.map(q => q._topic);
+      mod.answers = qs.map(() => null);
+      mod.flagged = qs.map(() => false);
+      mod.struck = qs.map(q => (isSpr(q) ? [] : [false, false, false, false]));
+      mod.index = 0;
+    }
+    fullTest.stage = "module";
+    saveFullTest();
+    enterModule();
+  });
+}
+
+// Puts the current module on the quiz screen, restoring answers, marks and cross-outs.
+function enterModule() {
+  const mod = fullTest.modules[fullTest.mod];
+  const qs = mod.ids.map(questionById);
+  if (qs.some(q => !q)) {
+    // A question vanished (data rebuilt mid-test): the module can't be shown as it was.
+    window.alert("This test's questions are no longer available after an update, so it has to be discarded.");
+    fullTest = null;
+    saveFullTest();
+    showScreen("landing");
+    return;
+  }
+  testMode = true;
+  currentSection = "test";
+  currentQuestions = qs.map(q => ({ ...q }));
+  answerHistory = [];
+  stats = { correct: 0, wrong: 0 };
+  qStates = currentQuestions.map((q, i) => {
+    const st = newQState(q);
+    const a = mod.answers[i];
+    if (isSpr(q)) st.response = typeof a === "string" ? a : "";
+    else st.selected = Number.isInteger(a) ? a : null;
+    st.flagged = !!mod.flagged[i];
+    if (!isSpr(q) && Array.isArray(mod.struck[i])) st.struck = mod.struck[i].map(Boolean).slice(0, 4);
+    return st;
+  });
+  currentIndex = Math.min(Math.max(0, mod.index || 0), currentQuestions.length - 1);
+  sectionLabel.textContent = moduleLabel(mod);
+  qTotalEl.textContent = currentQuestions.length;
+  setNavOpen(false);
+  resetCalculator();
+  showScreen("quiz");
+  renderQuestion();
+  focusQuestion();
+  startTestClock();
+}
+
+// Copies the on-screen state of the module into the saved test.
+function saveTestProgress() {
+  if (!fullTest || !testMode) return;
+  const mod = fullTest.modules[fullTest.mod];
+  qStates.forEach((st, i) => {
+    const q = currentQuestions[i];
+    mod.answers[i] = isSpr(q) ? (st.response || null) : st.selected;
+    mod.flagged[i] = !!st.flagged;
+    if (!isSpr(q)) mod.struck[i] = st.struck.slice();
+  });
+  mod.index = currentIndex;
+  saveFullTest();
+}
+
+// Back / Next in a module; Next on the last question opens the review page.
+function testStep(dir) {
+  if (!testMode) return;
+  if (!moduleReview.hidden) return;
+  const next = currentIndex + dir;
+  if (next < 0) return;
+  if (next >= currentQuestions.length) { showModuleReview(); return; }
+  currentIndex = next;
+  renderQuestion();
+  saveTestProgress();
+  focusQuestion();
+}
+
+const testBackBtn = document.getElementById("testBackBtn");
+const testNextBtn = document.getElementById("testNextBtn");
+testBackBtn.addEventListener("click", () => testStep(-1));
+testNextBtn.addEventListener("click", () => testStep(1));
+
+function syncTestNav() {
+  testBackBtn.hidden = !testMode;
+  testNextBtn.hidden = !testMode;
+  if (!testMode) return;
+  testBackBtn.disabled = currentIndex === 0;
+  testNextBtn.textContent = currentIndex === currentQuestions.length - 1 ? "Review →" : "Next →";
+}
+
+// ── Clock ──
+// remainingMs only counts down while a module (or its review page) is on
+// screen. Each tick subtracts the real time since the last tick (Date.now), so
+// throttled timers in a background tab still count correctly.
+
+function startTestClock() {
+  stopTestClock();
+  testLastTick = Date.now();
+  testTicker = setInterval(testTick, 250);
+  renderTestClock();
+}
+function stopTestClock() {
+  if (testTicker) { clearInterval(testTicker); testTicker = null; }
+}
+
+function testTick() {
+  if (!fullTest) { stopTestClock(); return; }
+  const now = Date.now();
+  const dt = Math.max(0, now - testLastTick);
+  testLastTick = now;
+  if (fullTest.stage === "break") {
+    fullTest.breakRemainingMs -= dt;
+    renderBreakClock();
+    if (fullTest.breakRemainingMs <= 0) { endBreak(); return; }
+  } else {
+    const mod = fullTest.modules[fullTest.mod];
+    mod.remainingMs -= dt;
+    mod.usedMs += dt;
+    if (mod.remainingMs <= 0) {
+      mod.remainingMs = 0;
+      submitModule(true);
+      return;
+    }
+    if (!mod.warned && mod.remainingMs <= WARNING_MS) {
+      mod.warned = true;
+      fullTest.timerHidden = false;
+      showTimeWarning();
+    }
+    renderTestClock();
+  }
+  if (now - testLastSave >= 1000) {
+    if (testMode) saveTestProgress(); else saveFullTest();
+  }
+}
+
+// Leaving the module screens stops the clock and saves where it was.
+function pauseFullTest() {
+  if (!fullTest) return;
+  if (testTicker) testTick();
+  stopTestClock();
+  if (testMode) saveTestProgress();
+  else saveFullTest();
+  testMode = false;
+}
+
+const testTimerEl = document.getElementById("testTimer");
+const timerToggle = document.getElementById("timerToggle");
+const reviewTimerEl = document.getElementById("reviewTimer");
+const timeWarning = document.getElementById("timeWarning");
+
+function renderTestClock() {
+  if (!fullTest) return;
+  const mod = fullTest.modules[fullTest.mod];
+  const text = formatClock(mod.remainingMs);
+  const low = mod.remainingMs <= WARNING_MS;
+  const hidden = fullTest.timerHidden && !low;
+  testTimerEl.textContent = text;
+  testTimerEl.hidden = hidden;
+  testTimerWrap.classList.toggle("low", low);
+  timerToggle.hidden = low;
+  timerToggle.textContent = hidden ? "Show timer" : "Hide";
+  timerToggle.setAttribute("aria-pressed", hidden ? "true" : "false");
+  reviewTimerEl.textContent = hidden ? "" : text + " left";
+  reviewTimerEl.classList.toggle("low", low);
+}
+
+timerToggle.addEventListener("click", () => {
+  if (!fullTest) return;
+  fullTest.timerHidden = !fullTest.timerHidden;
+  renderTestClock();
+  saveFullTest();
+});
+
+function showTimeWarning() {
+  timeWarning.hidden = false;
+  timeWarning.textContent = "5 minutes left in this module.";
+  setTimeout(() => { timeWarning.hidden = true; }, 8000);
+}
+
+// ── Review page at the end of a module ──
+
+function showModuleReview() {
+  if (!fullTest || !testMode) return;
+  saveTestProgress();
+  setNavOpen(false);
+  closePanels();
+  const mod = fullTest.modules[fullTest.mod];
+  document.getElementById("mrTitle").textContent = moduleLabel(mod) + ": check your work";
+  const unanswered = qStates.filter((st, i) => !isAnsweredState(st, currentQuestions[i])).length;
+  const marked = qStates.filter(st => st.flagged).length;
+  document.getElementById("mrSummary").textContent =
+    plural(currentQuestions.length - unanswered, "question") + " answered · " + unanswered + " unanswered · " + marked + " marked for review";
+  document.getElementById("mrGrid").innerHTML = qStates.map((st, i) => {
+    const done = isAnsweredState(st, currentQuestions[i]);
+    const words = [done ? "answered" : "unanswered"];
+    if (st.flagged) words.push("marked for review");
+    return `<button type="button" class="nav-q ${done ? "answered" : "open"}${st.flagged ? " flagged" : ""}" data-review-q="${i}" ` +
+      `aria-label="Question ${i + 1}, ${words.join(", ")}">${i + 1}${st.flagged ? '<span class="nav-flag" aria-hidden="true">🔖</span>' : ""}</button>`;
+  }).join("");
+  document.getElementById("mrSubmit").textContent = "Submit " + moduleLabel(mod).replace(" · ", " ");
+  showScreen("moduleReview");
+  renderTestClock();
+  document.getElementById("mrTitle").focus({ preventScroll: true });
+}
+
+document.getElementById("mrGrid").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-review-q]");
+  if (!btn) return;
+  currentIndex = parseInt(btn.dataset.reviewQ, 10);
+  backToModule();
+});
+document.getElementById("mrBack").addEventListener("click", () => {
+  currentIndex = currentQuestions.length - 1;
+  backToModule();
+});
+document.getElementById("mrSubmit").addEventListener("click", () => {
+  const unanswered = qStates.filter((st, i) => !isAnsweredState(st, currentQuestions[i])).length;
+  const msg = (unanswered ? "You have " + plural(unanswered, "unanswered question") + ". " : "") +
+    "Submit this module? You can't come back to it.";
+  if (!window.confirm(msg)) return;
+  submitModule(false);
+});
+document.getElementById("mrMenu").addEventListener("click", leaveQuiz);
+
+function backToModule() {
+  testMode = true;
+  showScreen("quiz");
+  renderQuestion();
+  saveTestProgress();
+  focusQuestion();
+}
+
+// Grades the module (now final), routes Module 2 and moves on.
+function submitModule(timeUp) {
+  if (!fullTest) return;
+  stopTestClock();
+  if (testMode) saveTestProgress();
+  const mod = fullTest.modules[fullTest.mod];
+  mod.submitted = true;
+  mod.timeUp = !!timeUp;
+  mod.results = mod.ids.map((id, i) => {
+    const q = questionById(id);
+    const a = mod.answers[i];
+    if (!q || a === null || a === undefined || a === "") return 0;
+    return (isSpr(q) ? SPR.check(String(a), q.answers, q.tolerance) : a === q.correct) ? 1 : 0;
+  });
+  mod.correct = mod.results.reduce((s, v) => s + v, 0);
+  if (mod.n === 1) {
+    fullTest.modules[fullTest.mod + 1].tier = mod.correct / mod.ids.length >= ADAPTIVE_THRESHOLD ? "harder" : "easier";
+  }
+  testMode = false;
+  closePanels();
+  fullTest.note = timeUp ? "Time ran out, so " + moduleLabel(mod) + " was submitted automatically." : "";
+  if (fullTest.mod === TEST_MODULES.length - 1) {
+    finishFullTest();
+    return;
+  }
+  fullTest.mod++;
+  if (mod.section === "rw" && mod.n === 2) {
+    fullTest.stage = "break";
+    saveFullTest();
+    showTestBreak();
+  } else {
+    fullTest.stage = "intro";
+    saveFullTest();
+    showTestIntro();
+  }
+}
+
+// ── Break between the sections ──
+
+function showTestBreak() {
+  const note = document.getElementById("tbNote");
+  note.textContent = fullTest.note || "";
+  note.hidden = !fullTest.note;
+  showScreen("testBreak");
+  renderBreakClock();
+  stopTestClock();
+  testLastTick = Date.now();
+  testTicker = setInterval(testTick, 250);
+  document.getElementById("tbResume").focus({ preventScroll: true });
+  // Fetch the math questions quietly now, so Math Module 1 starts without a wait.
+  loadSections(["math"]).catch(() => {});
+}
+function renderBreakClock() {
+  document.getElementById("tbClock").textContent = formatClock(fullTest.breakRemainingMs);
+}
+function endBreak() {
+  stopTestClock();
+  if (!fullTest) return;
+  fullTest.stage = "intro";
+  fullTest.note = "";
+  saveFullTest();
+  showTestIntro();
+}
+document.getElementById("tbResume").addEventListener("click", endBreak);
+document.getElementById("tbMenu").addEventListener("click", leaveQuiz);
+
+// ── The end: record, weak spots, report ──
+
+function finishFullTest() {
+  const t = fullTest;
+  const sections = {};
+  for (const key of ["rw", "math"]) {
+    const mods = t.modules.filter(m => m.section === key);
+    sections[key] = {
+      correct: mods.reduce((s, m) => s + m.correct, 0),
+      total: mods.reduce((s, m) => s + m.ids.length, 0),
+      route: mods[1].tier,
+    };
+  }
+  const entry = {
+    v: 1, id: t.startedAt, date: localDateString(), completedAt: Date.now(), test: t.test, sections,
+    modules: t.modules.map(m => ({
+      section: m.section, n: m.n, tier: m.tier, ids: m.ids, topics: m.topics, answers: m.answers,
+      flagged: m.flagged, results: m.results, usedMs: Math.round(m.usedMs), limitMs: m.limitMs, timeUp: m.timeUp,
+    })),
+  };
+  // Every missed or unanswered question goes to the weak-spot bank.
+  let missed = 0;
+  entry.modules.forEach(m => m.ids.forEach((id, i) => {
+    if (m.results[i]) return;
+    addMistake(id, m.topics[i]);
+    missed++;
+  }));
+  entry.missed = missed;
+  const list = loadTestHistory();
+  list.push(entry);
+  saveTestHistory(list);
+  fullTest = null;
+  saveFullTest();
+  showTestReport(entry);
+}
+
+function showTestReport(entry) {
+  testReportView = entry;
+  const t = testInfo(entry.test);
+  const rw = testSectionScaled(entry, "rw"), math = testSectionScaled(entry, "math");
+  document.getElementById("trTitle").textContent = t.name + " practice test";
+  document.getElementById("trDate").textContent = "Taken " + entry.date;
+  document.getElementById("trTotal").textContent = rw + math;
+  document.getElementById("trTotalRange").textContent = "/" + t.max * 2;
+  document.getElementById("trNote").textContent = "This is an estimate: " +
+    (entry.test === "psat89" ? "" : "the questions are PSAT 8/9-level practice and ") +
+    "the scoring is a simplified model of adaptive scoring (the harder Module 2 opens the top of the scale), not an official " + t.name + " score.";
+  const sectionHtml = (key, score) => {
+    const s = entry.sections[key];
+    return `<div class="tr-section">
+      <div class="tr-section-name">${escapeHtml(SECTION_LABELS[key])}</div>
+      <div class="tr-section-score"><b>${score}</b><span>/${t.max}</span></div>
+      <div class="tr-section-meta">${s.correct} of ${s.total} correct · Module 2: ${escapeHtml(TIER_LABELS[s.route] || "—")}</div>
+    </div>`;
+  };
+  document.getElementById("trSections").innerHTML = sectionHtml("rw", rw) + sectionHtml("math", math);
+
+  // Per-domain performance across both modules of each section.
+  const domainRows = (domains, key) => domains.map(d => {
+    let right = 0, total = 0;
+    entry.modules.filter(m => m.section === key).forEach(m => m.topics.forEach((topic, i) => {
+      if (!d.topics.includes(topic)) return;
+      total++;
+      right += m.results[i] ? 1 : 0;
+    }));
+    if (!total) return "";
+    const pct = Math.round(right / total * 100);
+    return `<li class="insight-item ${pct >= 70 ? "strong" : "weak"}">
+      <div class="insight-item-head"><span class="insight-item-name">${escapeHtml(d.name)}</span><span class="insight-item-num">${right}/${total} · ${pct}%</span></div>
+      <div class="insight-bar-outer"><div class="insight-bar-fill" style="width:${pct}%"></div></div></li>`;
+  }).join("");
+  document.getElementById("trDomainsRw").innerHTML = domainRows(RW_DOMAINS, "rw");
+  document.getElementById("trDomainsMath").innerHTML = domainRows(MATH_DOMAINS, "math");
+
+  document.getElementById("trTimes").innerHTML = entry.modules.map(m =>
+    `<li><span>${escapeHtml(moduleLabel(m))}</span><span>${formatClock(m.usedMs)} of ${formatClock(m.limitMs)}${m.timeUp ? " · time ran out" : ""}</span></li>`).join("");
+  document.getElementById("trMissed").textContent = entry.missed
+    ? plural(entry.missed, "missed or unanswered question") + " went to your weak spots for review."
+    : "No missed questions — nothing new in your weak spots.";
+
+  // Answer review, one collapsible list per module, filled in when opened
+  // (the question data may need loading first).
+  document.getElementById("trReview").innerHTML = entry.modules.map((m, k) =>
+    `<details class="review-details tr-module" data-module="${k}">
+      <summary>${escapeHtml(moduleLabel(m))} · ${m.results.reduce((a, b) => a + b, 0)}/${m.ids.length} correct</summary>
+      <ol class="review-list"><li class="tr-loading">Loading questions…</li></ol>
+    </details>`).join("");
+  showScreen("testReport");
+  document.getElementById("trTitle").focus({ preventScroll: true });
+}
+
+document.getElementById("trReview").addEventListener("toggle", (e) => {
+  const det = e.target;
+  if (!det.open || det.dataset.filled || !testReportView) return;
+  const entry = testReportView;
+  const m = entry.modules[parseInt(det.dataset.module, 10)];
+  loadSections(moduleNeeds(m)).then(() => {
+    const list = det.querySelector(".review-list");
+    list.innerHTML = m.ids.map((id, i) => {
+      const q = questionById(id);
+      if (!q) return `<li class="wrong"><div class="review-q">Question ${i + 1} is no longer in the question bank.</div></li>`;
+      const a = m.answers[i];
+      const rec = historyRecord(q, i, isSpr(q) ? null : (Number.isInteger(a) ? a : null),
+        isSpr(q) ? (typeof a === "string" ? a : null) : null, !!m.results[i]);
+      return `<li class="${m.results[i] ? "correct" : "wrong"}">${reviewItemHtml(rec, !!(m.flagged && m.flagged[i]))}</li>`;
+    }).join("");
+    det.dataset.filled = "1";
+  }).catch(() => {
+    det.querySelector(".review-list").innerHTML = `<li class="wrong"><div class="review-q">Couldn't load the questions. Check your connection and open this list again.</div></li>`;
+  });
+}, true);
+
+document.getElementById("trMenu").addEventListener("click", () => showScreen("landing"));
+
 // ── Keyboard shortcuts (quiz) ──
 // A–D or 1–4 pick an option, Shift+A–D crosses one out, F marks for review,
-// Enter submits then advances, Esc closes an open tool panel or goes back to the menu.
+// Enter submits then advances (in a full test: goes to the next question), Esc
+// closes an open tool panel or the navigator, else goes back to the menu.
+// On a typed-answer question the letter/number shortcuts are off: typing goes
+// into the answer box, and Enter in the box submits.
 
 const OPTION_KEYS = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
 
@@ -1788,9 +2819,17 @@ function isTypingTarget(el) {
   return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 }
 
+// Enter: submit, then next (practice); next question or the review page (test).
+function enterAction() {
+  if (testMode) testStep(1);
+  else if (!submitBtn.hidden) handleSubmit();
+  else nextQuestion();
+}
+
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (isTypingTarget(e.target) || settingsDialog.open || practiceDialog.open) return;
+  const inSpr = !!(e.target && e.target.id === "sprInput");
+  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open) return;
   const key = e.key;
   // Keys pressed inside the calculator or reference sheet belong to them.
   const inPanel = !!(e.target && e.target.closest && e.target.closest(".tool-panel"));
@@ -1799,10 +2838,14 @@ document.addEventListener("keydown", (e) => {
     if (openPanelName) {
       e.preventDefault();
       closePanels(true);
-    } else if (!quiz.hidden) {
+    } else if (!quiz.hidden && !navPanel.hidden) {
+      e.preventDefault();
+      setNavOpen(false);
+      navToggle.focus({ preventScroll: true });
+    } else if (!quiz.hidden || !moduleReview.hidden || !testBreak.hidden) {
       e.preventDefault();
       leaveQuiz();
-    } else if (!results.hidden) {
+    } else if (!results.hidden || !testReport.hidden) {
       e.preventDefault();
       showScreen("landing");
     } else if (!loading.hidden) {
@@ -1813,7 +2856,23 @@ document.addEventListener("keydown", (e) => {
   }
   if (quiz.hidden || inPanel) return;
 
+  if (inSpr) {
+    if (key === "Enter") {
+      e.preventDefault();
+      if (!e.repeat) enterAction();
+    }
+    return; // everything else is typing
+  }
+
+  const typed = isSpr(currentQuestions[currentIndex]);
   const lower = key.length === 1 ? key.toLowerCase() : key;
+  if (typed && /^[0-9.\/-]$/.test(key)) {
+    // Typing an answer anywhere in the quiz goes to the answer box (focus moves
+    // before the character is inserted, so it lands in the box).
+    const input = document.getElementById("sprInput");
+    if (input && !input.disabled) input.focus({ preventScroll: true });
+    return;
+  }
   if (lower === "f") {
     e.preventDefault();
     if (!e.repeat) toggleFlag();
@@ -1822,7 +2881,7 @@ document.addEventListener("keydown", (e) => {
 
   const optionIdx = OPTION_KEYS[lower];
   if (optionIdx !== undefined) {
-    const btn = optionsEl.querySelectorAll(".option")[optionIdx];
+    const btn = typed ? null : optionsEl.querySelectorAll(".option")[optionIdx];
     if (btn && !btn.disabled) {
       e.preventDefault();
       // Shift+letter crosses out (Shift+digit types a symbol, so it never gets here).
@@ -1844,8 +2903,7 @@ document.addEventListener("keydown", (e) => {
       const idx = parseInt(t.dataset.idx, 10);
       if (idx !== selectedIdx) { selectOption(idx); return; }
     }
-    if (!submitBtn.hidden) handleSubmit();
-    else nextQuestion();
+    enterAction();
   }
 });
 
@@ -1869,7 +2927,13 @@ let openPanelName = null;
 let desmosLoad = null;   // in-flight script load
 let calculator = null;   // Desmos.GraphingCalculator, kept for the whole set
 
+// On phones a panel is a full-screen sheet; where the page was scrolled to is
+// put back when it closes.
+const SHEET_QUERY = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+let scrollBeforePanel = null;
+
 function openPanel(name) {
+  if (!openPanelName && SHEET_QUERY && SHEET_QUERY.matches) scrollBeforePanel = window.scrollY;
   for (const [key, p] of Object.entries(PANELS)) {
     p.panel.hidden = key !== name;
     p.button.setAttribute("aria-expanded", key === name ? "true" : "false");
@@ -1889,8 +2953,23 @@ function closePanels(returnFocus) {
   }
   openPanelName = null;
   document.body.classList.remove("panel-open");
+  if (scrollBeforePanel !== null) {
+    window.scrollTo({ top: scrollBeforePanel, behavior: "instant" });
+    scrollBeforePanel = null;
+  }
   if (returnFocus && !button.hidden) button.focus({ preventScroll: true });
 }
+
+// Desmos handles (and swallows) keys typed into it, Esc included. Catching Esc
+// on the way down (capture phase, before Desmos sees it) closes the panel
+// without the key reaching the quiz, so it never asks to leave the set.
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !openPanelName) return;
+  if (!(e.target && e.target.closest && e.target.closest(".tool-panel"))) return;
+  e.preventDefault();
+  e.stopPropagation();
+  closePanels(true);
+}, true);
 
 function togglePanel(name) {
   if (openPanelName === name) closePanels(true);
@@ -2242,7 +3321,7 @@ function showUpdateBanner(worker) {
 function syncUpdateBanner() {
   const banner = document.getElementById("updateBanner");
   const safeScreen = !document.getElementById("landing").hidden || !document.getElementById("results").hidden ||
-    !document.getElementById("onboarding").hidden;
+    !document.getElementById("onboarding").hidden || !testReport.hidden;
   banner.hidden = !(pendingWorker && !updateDismissed && safeScreen);
   document.body.classList.toggle("has-update-banner", !banner.hidden);
 }

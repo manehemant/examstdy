@@ -63,8 +63,26 @@ async function shot(page, name, full = true) {
   return file;
 }
 
-// Answers the current question; right=true picks the keyed answer.
+// Answers the current question; right=true picks the keyed answer. Typed-answer
+// (SPR) questions get the first accepted answer, or that value + 1 when wrong.
 async function answer(page, right, how = "click") {
+  const spr = await page.evaluate(() => {
+    const q = currentQuestions[currentIndex];
+    return q._spr ? { answers: q.answers } : null;
+  });
+  if (spr) {
+    const v = spr.answers[0];
+    let text = v;
+    if (!right) {
+      const [n, d] = v.split("/").map(Number);
+      text = d ? String(n + d) + "/" + d : String(Math.round((Number(v) + 1) * 1000) / 1000);
+    }
+    await page.click("#sprInput", { clickCount: 3 });
+    await page.type("#sprInput", text);
+    if (how === "click") await page.click("#submitBtn");
+    else await page.keyboard.press("Enter");
+    return text;
+  }
   const { correct, n } = await page.evaluate(() => ({ correct: currentQuestions[currentIndex].correct, n: currentQuestions[currentIndex].options.length }));
   const pick = right ? correct : (correct + 1) % n;
   if (how === "click") {
@@ -78,6 +96,20 @@ async function answer(page, right, how = "click") {
   return pick;
 }
 async function next(page) { await page.click("#nextBtn"); }
+
+// Phase 2B: math sets include typed-answer (SPR) questions. Tests of choice
+// behaviour (letter keys, cross-out) call this to make sure the question on
+// screen has choices: an unanswered choice question is swapped into place.
+async function choiceFirst(page) {
+  await page.evaluate(() => {
+    if (!currentQuestions[currentIndex]._spr) return;
+    const j = currentQuestions.findIndex((q, i) => !q._spr && !qStates[i].answer);
+    if (j < 0) return;
+    [currentQuestions[currentIndex], currentQuestions[j]] = [currentQuestions[j], currentQuestions[currentIndex]];
+    [qStates[currentIndex], qStates[j]] = [qStates[j], qStates[currentIndex]];
+    renderQuestion();
+  });
+}
 
 async function overflowReport(page) {
   return page.evaluate(() => {
@@ -108,4 +140,19 @@ async function overflowReport(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, overflowReport, check, info, summary, sleep, BASE, SHOTS };
+// Replaces every typed-answer question of the current (unanswered) set with an
+// unused choice question from the same data, for scenarios that drive the whole
+// set with the letter keys.
+async function noTyped(page) {
+  await page.evaluate(() => {
+    if (!currentQuestions.some(q => q._spr)) return;
+    const used = new Set(currentQuestions.map(q => q._id));
+    const spare = sectionData.math.questions.filter(q => !q._spr && !used.has(q._id));
+    let k = 0;
+    currentQuestions = currentQuestions.map(q => (q._spr ? { ...spare[k++] } : q));
+    qStates = currentQuestions.map(newQState);
+    renderQuestion();
+  });
+}
+
+module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, BASE, SHOTS };

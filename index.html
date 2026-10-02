@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SAT Prep · Grade 8 & 9</title>
-  <meta name="description" content="PSAT 8/9 practice for Grade 8 &amp; 9: reading, writing and math questions with instant feedback." />
+  <meta name="description" content="PSAT 8/9 practice for Grade 8 &amp; 9: reading and writing and math questions with instant feedback, plus timed full-length practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -23,7 +23,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <main class="app">
@@ -89,26 +89,15 @@
 
       <section class="section-picker">
         <div class="section-tile">
-          <button class="section-card reading" data-section="reading">
+          <button class="section-card rw" data-section="rw">
             <div class="section-emoji">📖</div>
             <div class="section-body">
-              <div class="section-name">Reading</div>
-              <div class="section-desc">Passages &amp; comprehension</div>
-              <div class="section-setup" data-setup-for="reading"></div>
+              <div class="section-name">Reading and Writing</div>
+              <div class="section-desc">Short passages, one question each</div>
+              <div class="section-setup" data-setup-for="rw"></div>
             </div>
           </button>
-          <button class="section-options" type="button" data-options-for="reading" aria-haspopup="dialog" aria-label="Reading practice options">Options</button>
-        </div>
-        <div class="section-tile">
-          <button class="section-card writing" data-section="writing">
-            <div class="section-emoji">✍️</div>
-            <div class="section-body">
-              <div class="section-name">Writing &amp; Language</div>
-              <div class="section-desc">Grammar, style, revisions</div>
-              <div class="section-setup" data-setup-for="writing"></div>
-            </div>
-          </button>
-          <button class="section-options" type="button" data-options-for="writing" aria-haspopup="dialog" aria-label="Writing and Language practice options">Options</button>
+          <button class="section-options" type="button" data-options-for="rw" aria-haspopup="dialog" aria-label="Reading and Writing practice options">Options</button>
         </div>
         <div class="section-tile">
           <button class="section-card math" data-section="math">
@@ -126,7 +115,7 @@
             <div class="section-emoji">🎲</div>
             <div class="section-body">
               <div class="section-name">Mixed Set</div>
-              <div class="section-desc">All three sections shuffled</div>
+              <div class="section-desc">Reading, writing and math shuffled</div>
               <div class="section-setup" data-setup-for="mixed"></div>
             </div>
           </button>
@@ -135,6 +124,25 @@
       </section>
 
       <p class="hint">Tap a section to start right away with its saved options, or choose <b>Options</b> to pick topics, difficulty and set length. Sets skip questions you've seen recently.</p>
+
+      <section id="fullTest" class="full-test-card" aria-labelledby="ftTitle">
+        <div class="ft-head">
+          <div class="section-emoji ft-emoji" aria-hidden="true">📝</div>
+          <div class="ft-body">
+            <h2 id="ftTitle" class="section-name">Full practice test</h2>
+            <p id="ftDesc" class="section-desc"></p>
+          </div>
+        </div>
+        <div id="ftResume" class="ft-resume" hidden>
+          <p id="ftResumeText" class="ft-resume-text"></p>
+          <div class="ft-actions">
+            <button id="ftResumeBtn" class="btn btn-primary" type="button">Resume test</button>
+            <button id="ftDiscardBtn" class="btn btn-secondary" type="button">Discard</button>
+          </div>
+        </div>
+        <button id="ftStart" class="btn btn-primary ft-start" type="button">Start full test</button>
+        <ul id="ftHistory" class="ft-history" hidden></ul>
+      </section>
 
       <section id="mistakeBank" class="mistake-bank" hidden>
         <div class="mb-head">
@@ -147,15 +155,15 @@
       <section id="progressChart" class="progress-chart" hidden>
         <div class="chart-head">
           <span id="chartTitle" class="chart-title">📈 Daily progress · PSAT 8/9 score estimate</span>
-          <span class="chart-note">Best score per section per day</span>
+          <span class="chart-note">Best score per section per day · ◆ full practice test</span>
         </div>
         <div class="chart-wrap">
           <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet"></svg>
         </div>
         <div class="chart-legend">
-          <span class="legend-item"><span class="legend-dot" style="background:#ec4899"></span> Reading</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#06b6d4"></span> Writing</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#ec4899"></span> Reading and Writing</span>
           <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span> Math</span>
+          <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
         </div>
         <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
       </section>
@@ -183,7 +191,12 @@
           <button id="navToggle" class="qcount nav-toggle" type="button" aria-expanded="false" aria-controls="navPanel">Question <span id="qNum">1</span> of <span id="qTotal">10</span> <span class="nav-caret" aria-hidden="true">▾</span></button>
         </div>
         <span class="set-timer" id="setTimer" title="Time spent on this set">⏱️ 0:00</span>
+        <div id="testTimerWrap" class="test-timer" hidden>
+          <span id="testTimer" class="test-timer-value" role="timer" aria-label="Time left in this module">32:00</span>
+          <button id="timerToggle" class="test-timer-toggle" type="button" aria-pressed="false">Hide</button>
+        </div>
       </div>
+      <p id="timeWarning" class="time-warning" role="alert" hidden></p>
 
       <div class="progress">
         <div id="progressFill" class="progress-fill"></div>
@@ -201,11 +214,11 @@
       </section>
 
       <div class="q-tools" role="toolbar" aria-label="Question tools">
-        <button id="flagBtn" class="tool-btn" type="button" aria-pressed="false"><span aria-hidden="true">🔖</span> <span id="flagLabel" class="tool-long">Mark for review</span><span id="flagShort" class="tool-short">Mark</span></button>
-        <button id="strikeModeBtn" class="tool-btn" type="button" aria-pressed="false" title="Cross out answer choices you've ruled out"><span class="abc-strike" aria-hidden="true">ABC</span> Cross out</button>
+        <button id="flagBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Mark for review" title="Mark for review (F)"><span aria-hidden="true">🔖</span> <span class="tool-text" aria-hidden="true"><span id="flagLabel" class="tool-long">Mark for review</span><span id="flagShort" class="tool-short">Mark</span></span></button>
+        <button id="strikeModeBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Cross out" title="Cross out answer choices you've ruled out"><span class="abc-strike" aria-hidden="true">ABC</span> <span class="tool-text" aria-hidden="true">Cross out</span></button>
         <span class="tool-spacer"></span>
-        <button id="calcBtn" class="tool-btn" type="button" aria-controls="calcPanel" aria-expanded="false" hidden><span aria-hidden="true">🧮</span> <span class="tool-long">Calculator</span><span class="tool-short">Calc</span></button>
-        <button id="refBtn" class="tool-btn" type="button" aria-controls="refPanel" aria-expanded="false" hidden><span aria-hidden="true">📐</span> <span class="tool-long">Reference</span><span class="tool-short">Ref</span></button>
+        <button id="calcBtn" class="tool-btn" type="button" aria-controls="calcPanel" aria-expanded="false" aria-label="Calculator" title="Graphing calculator" hidden><span aria-hidden="true">🧮</span> <span class="tool-text" aria-hidden="true"><span class="tool-long">Calculator</span><span class="tool-short">Calc</span></span></button>
+        <button id="refBtn" class="tool-btn" type="button" aria-controls="refPanel" aria-expanded="false" aria-label="Reference sheet" title="Math reference sheet" hidden><span aria-hidden="true">📐</span> <span class="tool-text" aria-hidden="true"><span class="tool-long">Reference</span><span class="tool-short">Ref</span></span></button>
       </div>
 
       <article id="questionCard" class="question-card" tabindex="-1">
@@ -215,12 +228,14 @@
       </article>
 
       <div class="quiz-actions">
+        <button id="testBackBtn" class="btn btn-secondary" type="button" hidden>← Back</button>
         <button id="submitBtn" class="btn btn-primary" disabled>Submit answer</button>
         <button id="nextBtn" class="btn btn-secondary" hidden>Next →</button>
+        <button id="testNextBtn" class="btn btn-primary" type="button" hidden>Next →</button>
       </div>
 
       <p class="kbd-hint" aria-hidden="true">
-        <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu
+        <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu · typed answers: just type, <kbd>Enter</kbd> submits
       </p>
 
       <div id="feedback" class="feedback" hidden>
@@ -253,7 +268,7 @@
           </div>
           <div class="psat-breakdown">
             <div class="psat-part">
-              <div class="psat-part-label">EBRW <span class="psat-part-hint">(Reading + Writing)</span></div>
+              <div class="psat-part-label">Reading and Writing</div>
               <div class="psat-part-score"><span id="psatEbrw">—</span><span class="psat-part-range" data-section-range>/720</span></div>
             </div>
             <div class="psat-part">
@@ -299,6 +314,98 @@
           <summary>Review answers</summary>
           <ol id="reviewList" class="review-list"></ol>
         </details>
+      </div>
+    </section>
+
+    <!-- FULL TEST: before each module -->
+    <section id="testIntro" class="screen" hidden>
+      <div class="test-card">
+        <div id="tiLabel" class="hero-badge">PSAT 8/9 practice test</div>
+        <h2 id="tiTitle" class="test-card-title">Reading and Writing · Module 1</h2>
+        <p id="tiFacts" class="test-card-facts"></p>
+        <p id="tiNote" class="test-note" role="status" hidden></p>
+        <ul class="test-rules">
+          <li>Move between the questions of this module and change answers until you submit it. You can't go back to an earlier module.</li>
+          <li>There's no feedback until the end. Use 🔖 Mark for review for questions you want to come back to.</li>
+          <li>The timer runs while the module is on screen. When time runs out, the module is submitted for you.</li>
+          <li id="tiMath" hidden>The graphing calculator and the reference sheet are available on every question. About a quarter of the questions ask you to type your answer.</li>
+        </ul>
+        <div class="onboard-actions">
+          <button id="tiBack" class="btn btn-secondary" type="button">Back to menu</button>
+          <button id="tiStart" class="btn btn-primary" type="button">Start module</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL TEST: break between the sections -->
+    <section id="testBreak" class="screen" hidden>
+      <div class="test-card">
+        <div class="hero-badge">☕ Break</div>
+        <h2 class="test-card-title">Take a 10-minute break</h2>
+        <p id="tbNote" class="test-note" role="status" hidden></p>
+        <p class="test-card-facts">Math starts after the break. Stretch, get some water, rest your eyes.</p>
+        <p class="break-clock" role="timer" aria-label="Break time left"><span id="tbClock">10:00</span></p>
+        <div class="onboard-actions">
+          <button id="tbMenu" class="btn btn-secondary" type="button">Back to menu</button>
+          <button id="tbResume" class="btn btn-primary" type="button">Resume testing</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL TEST: review page at the end of a module -->
+    <section id="moduleReview" class="screen" hidden>
+      <div class="test-card">
+        <div class="review-top">
+          <h2 id="mrTitle" class="test-card-title" tabindex="-1">Check your work</h2>
+          <span id="reviewTimer" class="review-timer" role="timer"></span>
+        </div>
+        <p id="mrSummary" class="test-card-facts"></p>
+        <p class="test-card-facts">Select a question to go back to it. When you're done, submit the module.</p>
+        <div class="nav-legend" aria-hidden="true">
+          <span><i class="nav-key key-answered"></i>Answered</span>
+          <span><i class="nav-key key-open"></i>Unanswered</span>
+          <span>🔖 Marked</span>
+        </div>
+        <div id="mrGrid" class="nav-grid"></div>
+        <div class="onboard-actions review-actions">
+          <button id="mrMenu" class="btn btn-secondary" type="button">Menu</button>
+          <button id="mrBack" class="btn btn-secondary" type="button">Back to questions</button>
+          <button id="mrSubmit" class="btn btn-primary" type="button">Submit module</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL TEST: score report -->
+    <section id="testReport" class="screen" hidden>
+      <div class="result-card test-report">
+        <div class="hero-badge">📋 Score report · estimate</div>
+        <h2 id="trTitle" class="result-title" tabindex="-1">Practice test</h2>
+        <p id="trDate" class="tr-date"></p>
+        <div class="psat-block">
+          <div class="psat-head">
+            <span class="psat-title">Total score estimate</span>
+            <span class="psat-total-wrap"><span id="trTotal" class="psat-total">0</span><span id="trTotalRange" class="psat-total-range">/1440</span></span>
+          </div>
+          <div id="trSections" class="psat-breakdown"></div>
+          <p id="trNote" class="psat-note"></p>
+        </div>
+        <section class="insights">
+          <div class="insights-head"><span class="insights-title">📊 By content domain</span></div>
+          <div class="insights-grid">
+            <div class="insight-col"><div class="insight-col-title">Reading and Writing</div><ul id="trDomainsRw" class="insight-list"></ul></div>
+            <div class="insight-col"><div class="insight-col-title">Math</div><ul id="trDomainsMath" class="insight-list"></ul></div>
+          </div>
+        </section>
+        <section class="session-block">
+          <div class="session-head"><span class="session-title">⏱️ Time used</span></div>
+          <ul id="trTimes" class="tr-times"></ul>
+        </section>
+        <p id="trMissed" class="recommendation"></p>
+        <div class="result-actions">
+          <button id="trMenu" class="btn btn-primary" type="button">Back to menu</button>
+        </div>
+        <h3 class="tr-review-title">Answer review</h3>
+        <div id="trReview"></div>
       </div>
     </section>
   </main>
@@ -472,6 +579,7 @@
     <button id="updateDismiss" class="icon-btn" type="button" aria-label="Dismiss">✕</button>
   </div>
 
-  <script src="script.js"></script>
+  <script src="spr.js?v=5"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

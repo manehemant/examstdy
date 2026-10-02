@@ -87,6 +87,7 @@ async function audit(page, tag, name, results) {
     // math quiz: tools row, fold position
     await page.click(".section-card[data-section=math]");
     await L.waitScreen(page, "quiz");
+    await L.choiceFirst(page); // measure a choice question (Phase 2B sets also have typed answers)
     const f = await page.evaluate(() => { const s = document.getElementById("submitBtn").getBoundingClientRect(); const o = [...document.querySelectorAll(".option")].map(x => x.getBoundingClientRect().bottom); return { submitTop: Math.round(s.top), submitBottom: Math.round(s.bottom), lastOptionBottom: Math.round(Math.max(...o)), vh: innerHeight, q: currentQuestions[0].question.slice(0, 40) }; });
     fold.push({ tag, kind: "math", ...f });
     await audit(page, tag, "quiz-math", results);
@@ -113,7 +114,7 @@ async function audit(page, tag, name, results) {
     page._dialogAction = "accept";
     await page.click("#backBtn");
     await L.waitScreen(page, "landing");
-    await page.click(".section-card[data-section=reading]");
+    await page.click(".section-card[data-section=rw]");
     await L.waitScreen(page, "quiz");
     const fr = await page.evaluate(() => { const s = document.getElementById("submitBtn").getBoundingClientRect(); return { submitTop: Math.round(s.top), submitBottom: Math.round(s.bottom), vh: innerHeight, passageLen: (currentQuestions[0].passage || "").length }; });
     fold.push({ tag, kind: "reading", ...fr });

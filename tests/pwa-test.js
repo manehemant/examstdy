@@ -86,11 +86,11 @@ async function offlineFlow(base, label) {
   check((await L.screen(page)).join() === "quiz", `[${label}] previously opened Math works offline`);
   await L.answer(page, true);
   await page.click("#backBtn");
-  // never-opened section
-  await page.click(".section-card[data-section=reading]");
+  // never-opened section (Phase 2B: Reading and Writing is one card)
+  await page.click(".section-card[data-section=rw]");
   await page.waitForFunction(() => !document.getElementById("loadingError").hidden, { timeout: 15000 }).catch(() => {});
   const err = await page.evaluate(() => ({ text: document.getElementById("loadingError").textContent, retry: !document.getElementById("loadingRetry").hidden, spinnerHidden: document.getElementById("loadingSpinner").hidden }));
-  check(err.text && err.retry && err.spinnerHidden, `[${label}] never-opened Reading offline shows error + retry`, err);
+  check(err.text && err.retry && err.spinnerHidden, `[${label}] never-opened Reading and Writing offline shows error + retry`, err);
   info(`[${label}] offline error text (server down, navigator.onLine=${await page.evaluate(() => navigator.onLine)}): ${err.text}`);
   await L.shot(page, `pwa-${label}-offline-error`);
   // Mixed offline needs all three
@@ -162,7 +162,7 @@ scen.update = async () => {
   let release; const gate = new Promise(r => { release = r; });
   page.on("request", async r => { if (r.url().includes("/data/reading.json")) { await gate; r.continue().catch(() => {}); } else r.continue().catch(() => {}); });
   await page.setBypassServiceWorker(true);
-  await page.click(".section-card[data-section=reading]");
+  await page.click(".section-card[data-section=rw]");
   await sleep(500);
   const onLoading = await page.evaluate(() => ({ screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden).join(), shown: !document.getElementById("updateBanner").hidden }));
   check(onLoading.screen === "loading" && !onLoading.shown, "banner hidden on loading screen", onLoading);

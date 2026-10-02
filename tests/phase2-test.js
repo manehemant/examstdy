@@ -55,12 +55,13 @@ scenarios.scale = async () => {
   check(/SAT · PSAT 8\/9-level practice/.test(land.badge) && land.note && /estimates/.test(land.note), "landing labels the questions as PSAT 8/9-level practice", land);
   check(/1500\/1600/.test(land.goal.replace(/\s/g, "")) && /SAT score estimate/.test(land.chart), "goal and chart title use the SAT scale", land);
 
-  // Results block on the SAT scale: 10/10 math -> 800, total shows 800/1600 with one section
+  // Results block on the SAT scale: 10/10 math -> 800. Phase 2B: with only one section
+  // practiced the block shows that section's score on its own scale (800/800, not /1600).
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
   await playAll(page, () => true);
   const res = await page.evaluate(() => ({ title: document.getElementById("psatTitle").textContent, total: document.getElementById("psatTotal").textContent, range: document.getElementById("psatTotalRange").textContent, math: document.getElementById("psatMath").textContent, parts: [...document.querySelectorAll("[data-section-range]")].map(e => e.textContent), note: document.getElementById("psatNote").textContent }));
-  check(res.title.includes("SAT score estimate") && res.math === "800" && res.range === "/1600" && res.parts.every(p => p === "/800"), "results score block on SAT scale", res);
+  check(res.title.includes("SAT Math score estimate") && res.total === "800" && res.range === "/800" && res.parts.every(p => p === "/800"), "results score block on SAT scale (single section on its own scale)", res);
   check(/PSAT 8\/9-level/.test(res.note) && /estimate/.test(res.note), "results note calls the score an estimate from PSAT 8/9-level practice", res.note);
   await page.click("#menuBtn");
   const axisSat = await page.$$eval("#progressSvg text", t => t.map(x => x.textContent).filter(s => /^\d+$/.test(s)));
@@ -124,7 +125,9 @@ scenarios.history = async () => {
   const secs = await page.evaluate(() => { const c = {}; currentQuestions.forEach(q => { c[q._section] = (c[q._section] || 0) + 1; }); return c; });
   await playAll(page, () => true);
   const today = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()]);
-  check(Object.keys(secs).every(s => today[s][today[s].length - 1] === 1), "mixed set adds 1.0 to each section it covered", { secs, today });
+  // Phase 2B: Reading and Writing is one test section, recorded under "rw".
+  const keyOf = (s) => (s === "math" ? "math" : "rw");
+  check(Object.keys(secs).every(s => today[keyOf(s)][today[keyOf(s)].length - 1] === 1), "mixed set adds 1.0 to each test section it covered", { secs, today });
   // Reload: migration doesn't run again / nothing duplicated
   await page.reload({ waitUntil: "networkidle0" });
   const again = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()].math.length);
@@ -138,7 +141,8 @@ scenarios.practice = async () => {
   const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ onboarded: true }) });
   check(await page.$eval('[data-setup-for="math"]', e => e.textContent) === "10 questions · All topics · Mixed difficulty", "card shows default options");
   // Options dialog (data not loaded yet → counted after a quiet fetch, no loading screen)
-  await page.click('[data-options-for="writing"]');
+  // Phase 2B: Reading and Writing is one card; writing topics are picked in its dialog.
+  await page.click('[data-options-for="rw"]');
   check((await L.screen(page)).join() === "landing", "opening options doesn't leave the landing screen");
   await page.waitForFunction(() => /\d.* match/.test(document.getElementById("practiceAvail").textContent), { timeout: 15000 });
   info("writing avail: " + await page.$eval("#practiceAvail", e => e.textContent));
@@ -154,20 +158,20 @@ scenarios.practice = async () => {
   check(await page.$eval("#qTotal", e => e.textContent) === "20", "Question x of 20");
   check(/2 topics · Hard/.test(await page.$eval("#sectionLabel", e => e.textContent)), "quiz label shows the filters");
   await page.click("#backBtn");
-  const summary = await page.$eval('[data-setup-for="writing"]', e => e.textContent);
+  const summary = await page.$eval('[data-setup-for="rw"]', e => e.textContent);
   check(summary === "20 questions · 2 topics · Hard", "card summary updated", summary);
   // Quick start uses the saved options (one tap)
-  await page.click(".section-card[data-section=writing]");
+  await page.click(".section-card[data-section=rw]");
   await L.waitScreen(page, "quiz");
   set = await page.evaluate(() => currentQuestions.map(q => q._topic + "/" + difficultyFor(q)));
   check(set.length === 20 && set.every(x => /^(punctuation|grammar)\/hard$/.test(x)), "one-tap quick start reuses the saved options");
   await page.click("#backBtn");
   // "All topics" again clears specific topics
-  await page.click('[data-options-for="writing"]');
+  await page.click('[data-options-for="rw"]');
   await page.click('#topicList input[value="all"]');
   check(await page.$$eval('#topicList input:checked', a => a.map(x => x.value).join()) === "all", "ticking All topics clears specific topics");
   await page.click("#practiceCancel");
-  check(await page.$eval('[data-setup-for="writing"]', e => e.textContent) === "20 questions · 2 topics · Hard", "Cancel keeps saved options");
+  check(await page.$eval('[data-setup-for="rw"]', e => e.textContent) === "20 questions · 2 topics · Hard", "Cancel keeps saved options");
 
   // Small pool: seed a stored option set whose pool is tiny, then quick start
   let tiny = await page.evaluate(() => {
@@ -190,8 +194,9 @@ scenarios.practice = async () => {
     });
   }
   if (tiny) {
-    await page.evaluate((x) => localStorage.setItem("sat-prep-practice", JSON.stringify({ [x.s]: { topics: [x.t], difficulty: x.d, length: 10 } })), tiny);
-    await page.click(`.section-card[data-section=${tiny.s}]`);
+    // Reading and writing topics live on the one Reading and Writing card.
+    await page.evaluate((x) => localStorage.setItem("sat-prep-practice", JSON.stringify({ rw: { topics: [x.t], difficulty: x.d, length: 10 } })), tiny);
+    await page.click(".section-card[data-section=rw]");
     await page.waitForFunction(() => practiceDialog.open, { timeout: 10000 });
     const msg = await page.evaluate(() => ({ avail: document.getElementById("practiceAvail").textContent, start: document.getElementById("practiceStart").textContent, screen: ["landing", "quiz"].filter(i => !document.getElementById(i).hidden)[0] }));
     check(msg.screen === "landing" && new RegExp("Only " + tiny.n).test(msg.avail) && msg.start === `Start ${tiny.n} question${tiny.n === 1 ? "" : "s"}`, "quick start with too-small pool opens options and offers what's available", msg);
@@ -212,7 +217,7 @@ scenarios.practice = async () => {
     return null;
   });
   if (zero) {
-    await page.click(`[data-options-for="${zero.s}"]`);
+    await page.click(`[data-options-for="${zero.s === "math" ? "math" : "rw"}"]`);
     await page.waitForFunction(() => practiceDialog.open);
     await page.evaluate((z) => { document.querySelectorAll('#topicList input').forEach(i => { i.checked = i.value === z.t; }); practiceForm.elements.difficulty.value = z.d; updatePracticeAvail(); }, zero);
     const z = await page.evaluate(() => ({ dis: document.getElementById("practiceStart").disabled, avail: document.getElementById("practiceAvail").textContent }));
@@ -261,9 +266,9 @@ scenarios.practice = async () => {
 // ── Quiz tools: eliminator, mark for review, navigator, keyboard ──
 scenarios.tools = async () => {
   const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ onboarded: true }) }, { width: 360, height: 740 });
-  await page.click(".section-card[data-section=reading]");
+  await page.click(".section-card[data-section=rw]");
   await L.waitScreen(page, "quiz");
-  check(await page.$eval("#calcBtn", e => e.hidden) && await page.$eval("#refBtn", e => e.hidden), "no calculator/reference on reading questions");
+  check(await page.$eval("#calcBtn", e => e.hidden) && await page.$eval("#refBtn", e => e.hidden), "no calculator/reference on reading and writing questions");
   check(await page.$$eval(".strike-btn", b => b.every(x => getComputedStyle(x).display === "none")), "cross-out buttons hidden until the eliminator is on");
   // Eliminator via toolbar
   await page.click("#strikeModeBtn");
@@ -324,7 +329,8 @@ scenarios.tools = async () => {
   if ((await L.screen(page)).join() === "quiz") await L.next(page);
   await L.waitScreen(page, "results", 5000).catch(() => {});
   check((await L.screen(page)).join() === "results", "set completes after answering every question");
-  const rev = await page.evaluate(() => ({ items: document.querySelectorAll("#reviewList > li").length, flags: document.querySelectorAll("#reviewList .review-flag").length, first: document.querySelector("#reviewList > li .review-q").textContent, q1: currentQuestions[0].question.slice(0, 40) }));
+  // Phase 2B: a digital-style question (text with a blank) is titled by its text in the review.
+  const rev = await page.evaluate(() => { const q = currentQuestions[0]; return { items: document.querySelectorAll("#reviewList > li").length, flags: document.querySelectorAll("#reviewList .review-flag").length, first: document.querySelector("#reviewList > li .review-q").textContent, q1: (q.passage && q.passage.includes("______") ? q.passage : q.question).slice(0, 40) }; });
   check(rev.items === 10 && rev.flags === 1 && rev.first.startsWith(rev.q1.slice(0, 30)), "review list is in question order and shows the marked question", rev);
   // Layout at 360: no overflow, 44px targets in quiz with tools on
   await page.click("#againBtn");

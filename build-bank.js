@@ -17,7 +17,11 @@ function seedRandom(seed) {
     return s / 4294967296;
   };
 }
-const rand = seedRandom(20260830); // deterministic build
+// The generator stream in use. Each section starts from a frozen checkpoint
+// (see RNG_CHECKPOINTS below), so changing how one section's generators draw
+// random numbers never reshuffles the questions of the sections after it.
+let rand = seedRandom(20260830); // deterministic build
+function useStream(seed) { rand = seedRandom(seed); }
 
 function ri(min, max) { return Math.floor(rand() * (max - min + 1)) + min; }
 function choose(arr) { return arr[Math.floor(rand() * arr.length)]; }
@@ -35,21 +39,123 @@ function shuf(arr) {
   return a;
 }
 
+// ── Math notation ───────────────────────────────────────────
+// Expressions are written the way the test prints them: "x² − x − 15", never
+// "x² + -1x + -15"; a coefficient of 1 is left out and a 0 term is dropped.
+
+const MATH_TOPICS = new Set(["linear-equations", "geometry", "percentages", "functions", "quadratics", "systems",
+  "probability", "exponents", "statistics", "algebra", "ratios", "arithmetic", "numbers"]);
+
+// One term with its sign: term(-1, "x") -> "− x" (or "−x" when first), term(3, "") -> "+ 3".
+function term(coef, v, first) {
+  if (coef === 0) return "";
+  const mag = Math.abs(coef);
+  const body = (mag === 1 && v ? "" : String(mag)) + v;
+  if (first) return (coef < 0 ? "−" : "") + body;
+  return (coef < 0 ? " − " : " + ") + body;
+}
+// poly([[1, "x²"], [-1, "x"], [-15, ""]]) -> "x² − x − 15"; all-zero -> "0".
+function poly(terms) {
+  let out = "";
+  for (const [c, v] of terms) out += term(c, v, out === "");
+  return out || "0";
+}
+// Coefficient in front of a variable inside a stem: coef(1, "x") -> "x", coef(-1, "y") -> "−y".
+function coef(c, v) { return term(c, v, true); }
+
+// Safety net for option text that was assembled by hand: fixes "+ -", "- -",
+// "1x" and "0x" left over from a template.
+function normalizeMath(s) {
+  let t = String(s);
+  t = t.replace(/\+ [-−](?=\d|[a-z(])/g, "− ").replace(/[-−] [-−](?=\d|[a-z(])/g, "+ ");
+  t = t.replace(/ [+−] 0[a-z](?:²|³|\^\d+)?(?=\s|$|,|\))/g, "");
+  t = t.replace(/^0[a-z](?:²|³|\^\d+)? \+ /, "").replace(/^0[a-z](?:²|³|\^\d+)? − /, "−");
+  t = t.replace(/ [+−] 0$/, "");
+  t = t.replace(/(^|[\s(=])([-−]?)1(?=[a-z](?![a-z]))/g, "$1$2");
+  return t;
+}
+
+// What an option "says", ignoring formatting: two options with the same
+// canonical form would differ only in how they are written.
+function canonicalMath(s) {
+  return normalizeMath(String(s)).toLowerCase().replace(/\s+/g, "").replace(/−/g, "-")
+    .replace(/²/g, "^2").replace(/³/g, "^3").replace(/\+-/g, "-").replace(/--/g, "+");
+}
+
+// Formatting defects the build refuses to ship in a math option.
+const MATH_FORMAT_DEFECTS = [
+  [/\*/, "\"*\" placeholder"],
+  [/\+ [-−]/, "\"+ -\""],
+  [/[-−] [-−]/, "\"- -\""],
+  [/(^|[\s(=+−-])[01][a-z](?![a-z])/, "1x/0x coefficient"],
+];
+function mathFormatDefect(s) {
+  for (const [re, what] of MATH_FORMAT_DEFECTS) if (re.test(s)) return what;
+  return null;
+}
+
+// Plausible alternatives in the same notation as `correct`, made by nudging one
+// of its numbers (no randomness, so the generator stream is unaffected): "4π" ->
+// "5π", "3π"…, "(−2, 0)" -> "(−1, 0)"…, "x² − 2x − 15" -> "x² − x − 15"…
+function numberVariants(correct) {
+  const s = String(correct);
+  // A probability-style fraction gets nearby fractions in lowest terms instead.
+  const fr = /^(\d+)\/(\d+)$/.exec(s);
+  if (fr) {
+    const n = +fr[1], d = +fr[2];
+    const g = (a, b) => (b ? g(b, a % b) : a);
+    const red = (a, b) => `${a / g(a, b)}/${b / g(a, b)}`;
+    return [[n, d + 1], [n + 1, d + 1], [d - n, d], [n, 2 * d], [n + 1, d], [Math.max(1, n - 1), d], [1, d]]
+      .filter(([a, b]) => a > 0 && b > 0 && a < b)
+      .map(([a, b]) => red(a, b));
+  }
+  const re = /[-−]?\d+(?:\.\d+)?/g;
+  const tokens = [];
+  let m;
+  while ((m = re.exec(s))) tokens.push({ at: m.index, text: m[0] });
+  const out = [];
+  const deltas = [1, -1, 2, -2, 10, -10, 3, -3];
+  for (const d of deltas) {
+    for (const tk of tokens) {
+      const neg = /^[-−]/.test(tk.text);
+      const val = dec((neg ? -1 : 1) * parseFloat(tk.text.replace(/^[-−]/, "")) + d);
+      // Keep the token's own minus style; a token that had no sign must stay unsigned
+      // (it may follow an operator, as in "x − 5").
+      if (!neg && val < 0) continue;
+      const text = (val < 0 ? (tk.text.charAt(0) === "−" ? "−" : "-") : "") + String(Math.abs(val));
+      out.push(normalizeMath(s.slice(0, tk.at) + text + s.slice(tk.at + tk.text.length)));
+    }
+  }
+  return out;
+}
+
 function makeQ(question, correct, wrongs, explanation, topic) {
+  const isMath = MATH_TOPICS.has(topic);
+  const key = isMath ? normalizeMath(String(correct)) : String(correct);
   const uniq = [];
-  const seen = new Set([String(correct)]);
+  const seen = new Set([isMath ? canonicalMath(key) : key]);
+  const take = (w) => {
+    const s = isMath ? normalizeMath(String(w)) : String(w);
+    const k = isMath ? canonicalMath(s) : s;
+    if (seen.has(k) || (isMath && mathFormatDefect(s))) return;
+    seen.add(k);
+    uniq.push(s);
+  };
   for (const w of wrongs) {
-    const s = String(w);
-    if (!seen.has(s)) { seen.add(s); uniq.push(s); }
+    take(w);
     if (uniq.length === 3) break;
   }
-  let filler = 0;
-  while (uniq.length < 3) {
-    const alt = String((typeof correct === "number") ? correct + 100 + filler++ : correct + "*" + filler++);
-    if (!seen.has(alt)) { seen.add(alt); uniq.push(alt); }
+  // Too few distinct wrong answers: fill with nearby values in the same notation.
+  if (uniq.length < 3) {
+    if (!isMath) throw new Error("makeQ: fewer than 3 distinct wrong answers for " + JSON.stringify(question).slice(0, 80));
+    for (const v of numberVariants(key)) {
+      if (uniq.length === 3) break;
+      take(v);
+    }
+    if (uniq.length < 3) throw new Error("makeQ: no plausible alternatives for " + JSON.stringify(key));
   }
-  const opts = shuf([String(correct), ...uniq]);
-  const idx = opts.indexOf(String(correct));
+  const opts = shuf([key, ...uniq]);
+  const idx = opts.indexOf(key);
   return { question, options: opts, correct: idx, explanation, _topic: topic };
 }
 
@@ -96,10 +202,10 @@ G.linear_equations = [
     const b = ri(-10, 10);
     const d = (a - c) * x + b;
     return makeQ(
-      `Solve for x:   ${a}x ${signed(b)} = ${c}x ${signed(d)}`,
+      `Solve for x:   ${poly([[a, "x"], [b, ""]])} = ${poly([[c, "x"], [d, ""]])}`,
       x,
       [x + 1, x - 1, -x, x + 2],
-      `Subtract ${c}x from both sides: ${a - c}x ${signed(b)} = ${d}. Then ${a - c}x = ${d - b}, so x = ${x}.`,
+      `Subtract ${coef(c, "x")} from both sides: ${poly([[a - c, "x"], [b, ""]])} = ${d}. Then ${coef(a - c, "x")} = ${d - b}, so x = ${x}.`,
       "linear-equations"
     );
   },
@@ -164,9 +270,9 @@ G.linear_equations = [
   // Line perpendicular through origin
   () => {
     const m = choose([2, 3, 4, 5, -2, -3, -4]);
-    const perp = -1 / m;
     const perpStr = m > 0 ? `y = −x/${m}` : `y = x/${-m}`;
-    const wrongs = [`y = ${m}x`, `y = ${-m}x`, `y = x/${m}`];
+    // Same slope, opposite slope, and the reciprocal without the sign change.
+    const wrongs = [`y = ${coef(m, "x")}`, `y = ${coef(-m, "x")}`, m > 0 ? `y = x/${m}` : `y = −x/${-m}`];
     return makeQ(
       `Line ℓ has slope ${m}. What is the equation of the line through the origin perpendicular to ℓ?`,
       perpStr,
@@ -260,7 +366,7 @@ G.geometry = [
     return makeQ(
       `A circle has radius ${r}. What is its area, in terms of π?`,
       `${r * r}π`,
-      [`${2 * r}π`, `${r}π`, `${4 * r}π`, `${r * r + r}π`],
+      [`${2 * r}π`, `${r}π`, `${4 * r}π`, `${r * r + r}π`, `${2 * r * r}π`],
       `Area = πr² = π × ${r}² = ${r * r}π.`,
       "geometry"
     );
@@ -271,7 +377,7 @@ G.geometry = [
     return makeQ(
       `A circle has radius ${r}. What is its circumference, in terms of π?`,
       `${2 * r}π`,
-      [`${r * r}π`, `${r}π`, `${4 * r}π`, `${r + 2}π`],
+      [`${r * r}π`, `${r}π`, `${4 * r}π`, `${r + 2}π`, `${3 * r}π`, `${2 * r * r}π`],
       `Circumference = 2πr = ${2 * r}π.`,
       "geometry"
     );
@@ -297,7 +403,7 @@ G.geometry = [
     return makeQ(
       `Two angles are complementary. If one measures ${a}°, what is the other?`,
       (90 - a) + "°",
-      [(180 - a) + "°", a + "°", (90 + a) + "°", (100 - a) + "°"],
+      [(180 - a) + "°", a + "°", (90 + a) + "°", (100 - a) + "°", (80 - a) + "°", (180 - 2 * a) + "°"].filter(w => parseInt(w, 10) > 0),
       `Complementary angles sum to 90°: 90 − ${a} = ${90 - a}°.`,
       "geometry"
     );
@@ -308,7 +414,8 @@ G.geometry = [
     return makeQ(
       `Two angles are supplementary. If one measures ${a}°, what is the other?`,
       (180 - a) + "°",
-      [(90 - a) + "°", a + "°", (360 - a) + "°", (200 - a) + "°"],
+      // |90 − a| is the "used 90 instead of 180" slip; angles are never negative.
+      [Math.abs(90 - a) + "°", a + "°", (360 - a) + "°", (200 - a) + "°", (190 - a) + "°"].filter(w => parseInt(w, 10) > 0),
       `Supplementary angles sum to 180°: 180 − ${a} = ${180 - a}°.`,
       "geometry"
     );
@@ -445,7 +552,7 @@ G.functions = [
     const x = ri(-6, 8);
     const fx = a * x + b;
     return makeQ(
-      `If  f(x) = ${a}x ${signed(b)},  what is  f(${x})?`,
+      `If  f(x) = ${poly([[a, "x"], [b, ""]])},  what is  f(${x})?`,
       fx,
       [fx + 1, fx - 1, a + b + x, a * (x + b)],
       `f(${x}) = ${a}(${x}) ${signed(b)} = ${a * x} ${signed(b)} = ${fx}.`,
@@ -459,7 +566,7 @@ G.functions = [
     const x = ri(-5, 5);
     const fx = a * x * x + b;
     return makeQ(
-      `If  g(x) = ${a === 1 ? "" : a}x² ${signed(b)},  what is  g(${x})?`,
+      `If  g(x) = ${poly([[a, "x²"], [b, ""]])},  what is  g(${x})?`,
       fx,
       [fx + 1, fx - 1, a * (x + b), 2 * x + b],
       `g(${x}) = ${a}·(${x})² ${signed(b)} = ${a * x * x} ${signed(b)} = ${fx}.`,
@@ -473,10 +580,10 @@ G.functions = [
     const x = ri(-8, 10);
     const k = a * x + b;
     return makeQ(
-      `If  f(x) = ${a}x ${signed(b)}  and  f(a) = ${k},  what is a?`,
+      `If  f(x) = ${poly([[a, "x"], [b, ""]])}  and  f(a) = ${k},  what is a?`,
       x,
       [x + 1, x - 1, k, -x],
-      `${a}a ${signed(b)} = ${k} → ${a}a = ${k - b} → a = ${x}.`,
+      `${poly([[a, "a"], [b, ""]])} = ${k} → ${a}a = ${k - b} → a = ${x}.`,
       "functions"
     );
   },
@@ -519,10 +626,8 @@ G.quadratics = [
     const b = -(p + q);
     const c = p * q;
     const [lo, hi] = p < q ? [p, q] : [q, p];
-    const bStr = b === 0 ? "" : (b > 0 ? " + " + b + "x" : " − " + Math.abs(b) + "x");
-    const cStr = c === 0 ? "" : (c > 0 ? " + " + c : " − " + Math.abs(c));
     return makeQ(
-      `Solve:   x²${bStr}${cStr} = 0`,
+      `Solve:   ${poly([[1, "x²"], [b, "x"], [c, ""]])} = 0`,
       `x = ${lo} or x = ${hi}`,
       [
         `x = ${-lo} or x = ${-hi}`,
@@ -542,14 +647,18 @@ G.quadratics = [
     const vx = -b / 2;
     const vy = vx * vx + b * vx + c;
     return makeQ(
-      `What is the vertex of the parabola  y = x² ${signed(b)}x ${signed(c)}?`,
+      `What is the vertex of the parabola  y = ${poly([[1, "x²"], [b, "x"], [c, ""]])}?`,
       `(${vx}, ${vy})`,
       [
         `(${-vx}, ${vy})`,
         `(${vx}, ${-vy})`,
         `(${vx + 1}, ${vy})`,
+        `(${vy}, ${vx})`,
+        `(${vx}, ${c})`,
+        `(${-vx}, ${-vy})`,
+        `(${vx}, ${vy + 1})`,
       ],
-      `Vertex x = −b/(2a) = ${-b}/2 = ${vx}. Then y = ${vx}² ${signed(b)}·${vx} ${signed(c)} = ${vy}.`,
+      `Vertex x = −b/(2a) = ${-b}/2 = ${vx}. Then y = (${vx})² ${signed(b)}·(${vx}) ${signed(c)} = ${vy}.`,
       "quadratics"
     );
   },
@@ -560,10 +669,8 @@ G.quadratics = [
     const q = ri(-6, 6);
     const b = -a * (p + q);
     const c = a * p * q;
-    const bStr = b === 0 ? "" : (b > 0 ? " + " + b + "x" : " − " + Math.abs(b) + "x");
-    const cStr = c === 0 ? "" : (c > 0 ? " + " + c : " − " + Math.abs(c));
     return makeQ(
-      `What is the sum of the roots of  ${a === 1 ? "" : a}x²${bStr}${cStr} = 0?`,
+      `What is the sum of the roots of  ${poly([[a, "x²"], [b, "x"], [c, ""]])} = 0?`,
       p + q,
       [p + q + 1, -(p + q), p * q, b],
       `Sum of roots = −b/a = ${-b}/${a} = ${p + q}.`,
@@ -596,12 +703,15 @@ G.systems = [
     const e1 = a * x + b * y;
     const e2 = c * x - d * y;
     return makeQ(
-      `Solve the system:   ${a}x ${signed(b)}y = ${e1}   and   ${c}x − ${d}y = ${e2}`,
+      `Solve the system:   ${poly([[a, "x"], [b, "y"]])} = ${e1}   and   ${poly([[c, "x"], [-d, "y"]])} = ${e2}`,
       `x = ${x}, y = ${y}`,
       [
         `x = ${y}, y = ${x}`,
         `x = ${x + 1}, y = ${y}`,
         `x = ${-x}, y = ${-y}`,
+        `x = ${x}, y = ${y + 1}`,
+        `x = ${x - 1}, y = ${y}`,
+        `x = ${x}, y = ${-y}`,
       ],
       `Solving the system by elimination or substitution gives x = ${x} and y = ${y}.`,
       "systems"
@@ -647,11 +757,12 @@ G.probability = [
     const gcd = (a, b) => b ? gcd(b, a % b) : a;
     const g = gcd(r, total);
     const simplified = `${r / g}/${total / g}`;
-    const bg = gcd(bl, total);
+    const reduce = (n, d) => { const k = gcd(n, d); return `${n / k}/${d / k}`; };
     return makeQ(
       `A bag contains ${r} red and ${bl} blue marbles. What is the probability of drawing a red marble at random?`,
       simplified,
-      [`${bl / bg}/${total / bg}`, `${r}/${bl}`, "1/2", `${r}/${total + 1}`],
+      // Blue instead of red, red-to-blue ratio (not a probability when equal), off-by-one total.
+      [reduce(bl, total), ...(r === bl ? [] : [`${r}/${bl}`]), "1/2", reduce(r, total + 1), reduce(1, total), reduce(r, 2 * total)],
       `Favorable / total = ${r}/${total} = ${simplified}.`,
       "probability"
     );
@@ -695,7 +806,7 @@ G.exponents = [
     return makeQ(
       `Simplify:  ${base}^${a} · ${base}^${b}`,
       `${base}^${a + b}`,
-      [`${base}^${a * b}`, `${base * 2}^${a + b}`, `${base}^${a - b}`],
+      [`${base}^${a * b}`, `${base * 2}^${a + b}`, `${base}^${a - b}`, `${base * base}^${a + b}`, `${base}^${a + b + 1}`],
       `Multiplying powers of the same base: add exponents. ${base}^(${a} + ${b}) = ${base}^${a + b}.`,
       "exponents"
     );
@@ -722,7 +833,7 @@ G.exponents = [
     return makeQ(
       `Simplify:  (${base}^${a})^${b}`,
       `${base}^${a * b}`,
-      [`${base}^${a + b}`, `${base}^${a - b}`, `${b}${base}^${a}`],
+      [`${base}^${a + b}`, `${base}^${a - b}`, `${b}${base}^${a}`, `${base}^${Math.pow(a, b)}`, `${a * b}${base}`],
       `Power of a power: multiply exponents. ${base}^(${a} × ${b}) = ${base}^${a * b}.`,
       "exponents"
     );
@@ -828,11 +939,12 @@ G.algebra = [
     const b = ri(2, 12);
     const c = ri(1, 10);
     const d = ri(1, 10);
+    const xy = (p, q) => poly([[p, "x"], [q, "y"]]);
     return makeQ(
-      `Simplify:  ${a}x + ${b}y + ${c}x + ${d}y`,
-      `${a + c}x + ${b + d}y`,
-      [`${a * c}x + ${b * d}y`, `${a + c + 1}x + ${b + d}y`, `${a + c}x + ${b}y`],
-      `Combine like terms: (${a} + ${c})x + (${b} + ${d})y = ${a + c}x + ${b + d}y.`,
+      `Simplify:  ${xy(a, b)}${term(c, "x")}${term(d, "y")}`,
+      xy(a + c, b + d),
+      [xy(a * c, b * d), xy(a + c + 1, b + d), xy(a + c, b), xy(a, b + d), xy(a + c, b + d + 1)],
+      `Combine like terms: (${a} + ${c})x + (${b} + ${d})y = ${xy(a + c, b + d)}.`,
       "algebra"
     );
   },
@@ -841,11 +953,14 @@ G.algebra = [
     const a = ri(2, 9);
     const b = ri(1, 9);
     const c = ri(1, 9);
+    const lin = (p, q) => poly([[p, "x"], [q, ""]]);
+    const ans = lin(a - c, a * b);
     return makeQ(
-      `Expand and simplify:  ${a}(x + ${b}) − ${c}x`,
-      `${a - c}x + ${a * b}`,
-      [`${a - c}x + ${b}`, `${a + c}x + ${a * b}`, `${a}x + ${a * b - c}`],
-      `Distribute: ${a}x + ${a * b} − ${c}x = (${a} − ${c})x + ${a * b} = ${a - c}x + ${a * b}.`,
+      `Expand and simplify:  ${a}(x + ${b}) − ${coef(c, "x")}`,
+      ans,
+      // Forgot to distribute, added instead of subtracting, subtracted c from the constant, distributed only to x.
+      [lin(a - c, b), lin(a + c, a * b), lin(a, a * b - c), lin(c - a, a * b), lin(a - c, a + b)],
+      `Distribute: ${a}x + ${a * b} − ${coef(c, "x")} = (${a} − ${c})x + ${a * b} = ${ans}.`,
       "algebra"
     );
   },
@@ -855,10 +970,12 @@ G.algebra = [
     const b = ri(2, 9);
     const m = ri(1, 4);
     const n = ri(1, 4);
+    const mono = (c, e) => c + (e === 1 ? "x" : "x^" + e);
     return makeQ(
-      `Simplify:  (${a}x^${m})(${b}x^${n})`,
-      `${a * b}x^${m + n}`,
-      [`${a + b}x^${m + n}`, `${a * b}x^${m * n}`, `${a * b}x^${m - n}`],
+      `Simplify:  (${mono(a, m)})(${mono(b, n)})`,
+      mono(a * b, m + n),
+      [mono(a + b, m + n), mono(a * b, m * n), ...(m > n ? [mono(a * b, m - n)] : []),
+        mono(a * b, m + n + 1), mono(a + b, m * n)],
       `Multiply coefficients (${a}×${b} = ${a * b}) and add exponents (${m}+${n} = ${m + n}).`,
       "algebra"
     );
@@ -869,19 +986,14 @@ G.algebra = [
     const b = nonzero(-6, 6);
     const bStr = a >= 0 ? "+ " + a : "− " + Math.abs(a);
     const cStr = b >= 0 ? "+ " + b : "− " + Math.abs(b);
-    const bSum = a + b;
-    const cProd = a * b;
-    const midStr = bSum === 0 ? "" : (bSum > 0 ? " + " + bSum + "x" : " − " + Math.abs(bSum) + "x");
-    const endStr = cProd > 0 ? " + " + cProd : (cProd < 0 ? " − " + Math.abs(cProd) : "");
+    const quad = (p, q) => poly([[1, "x²"], [p, "x"], [q, ""]]);
+    const ans = quad(a + b, a * b);
     return makeQ(
       `Expand:  (x ${bStr})(x ${cStr})`,
-      `x²${midStr}${endStr}`,
-      [
-        `x² + ${bSum + 1}x + ${cProd}`,
-        `x² + ${cProd}`,
-        `x² + ${a * b}x + ${a + b}`,
-      ],
-      `FOIL: x·x + x·(${b}) + (${a})·x + (${a})(${b}) = x² + ${bSum}x + ${cProd}.`,
+      ans,
+      // Off-by-one middle term, dropped the middle term, swapped sum and product, sign slips.
+      [quad(a + b + 1, a * b), quad(0, a * b), quad(a * b, a + b), quad(-(a + b), a * b), quad(a + b, -(a * b))],
+      `FOIL: x·x + x·(${b}) + (${a})·x + (${a})(${b}) = ${ans}.`,
       "algebra"
     );
   },
@@ -2403,6 +2515,642 @@ function genShapeC() {
 
 const READING_SHAPES = [genShapeA, genShapeA, genShapeB, genShapeB, genShapeC];
 
+// ── Student-produced response (SPR) math ────────────────────
+// About a quarter of real math questions have no choices: the student types the
+// answer. Each generator computes its answer exactly; `answers` lists the exact
+// accepted values (equivalent forms such as 7/4 = 1.75 = 1.750 are accepted by
+// spr.js, so each value is listed once). More than one value is only allowed
+// when the question asks for "one possible value".
+
+const SPR = require("./spr.js");
+
+function gcdInt(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
+// Exact fraction n/d as answer text: "7/4", "-3/2", "5".
+function frac(n, d) {
+  if (d < 0) { n = -n; d = -d; }
+  const g = gcdInt(n, d) || 1;
+  n /= g; d /= g;
+  return d === 1 ? String(n) : n + "/" + d;
+}
+// Exact decimal text for a value with at most a few decimal places.
+function decText(x) { return String(dec(x)); }
+// A number inside a worked step: negatives in parentheses, "(0 − (-9))".
+function par(n) { return n < 0 ? "(" + n + ")" : String(n); }
+// "n/d = reduced" when reducing changes it, else just "n/d".
+function fracStep(n, d) { const r = frac(n, d); return r === n + "/" + d ? r : n + "/" + d + " = " + r; }
+
+function makeSpr(question, answers, explanation, topic, difficulty) {
+  return { question, answers: answers.map(String), explanation, _topic: topic, _difficulty: difficulty, _spr: true };
+}
+
+const SPR_GEN = {};
+
+SPR_GEN["linear-equations"] = [
+  // ax + b = c with a fractional solution
+  () => {
+    const a = ri(2, 9), b = nonzero(-12, 12);
+    const n = nonzero(-20, 30);
+    if (n % a === 0) return null;
+    const c = n + b; // a·x = n
+    return makeSpr(`If  ${a}x ${signed(b)} = ${c},  what is the value of x?`, [frac(n, a)],
+      `Subtract ${b} from both sides: ${a}x = ${n}. Divide by ${a}: x = ${frac(n, a)}.`, "linear-equations", "medium");
+  },
+  // a(x − b) = c, whole-number solution
+  () => {
+    const a = ri(2, 8), b = ri(1, 9), x = ri(-5, 15);
+    return makeSpr(`What value of x satisfies the equation  ${a}(x − ${b}) = ${a * (x - b)}?`, [String(x)],
+      `Divide both sides by ${a}: x − ${b} = ${x - b}. Add ${b}: x = ${x}.`, "linear-equations", "easy");
+  },
+  // Slope through two points (may be a fraction)
+  () => {
+    const x1 = ri(-6, 6), y1 = ri(-9, 9), dx = ri(2, 8), dy = nonzero(-9, 9);
+    if (gcdInt(dx, dy) === dx) return null; // keep it a fraction
+    const x2 = x1 + dx, y2 = y1 + dy;
+    return makeSpr(`What is the slope of the line that passes through the points  (${x1}, ${y1})  and  (${x2}, ${y2})?`, [frac(dy, dx)],
+      `Slope = (${y2} − ${par(y1)}) / (${x2} − ${par(x1)}) = ${fracStep(dy, dx)}.`, "linear-equations", "medium");
+  },
+  // x-intercept of y = mx + b
+  () => {
+    const m = nonzero(-6, 6), b = nonzero(-12, 12);
+    if (m === 1 || m === -1) return null;
+    return makeSpr(`The graph of  y = ${poly([[m, "x"], [b, ""]])}  crosses the x-axis at the point (a, 0). What is the value of a?`, [frac(-b, m)],
+      `At the x-axis y = 0: ${poly([[m, "a"], [b, ""]])} = 0, so ${m}a = ${-b} and a = ${frac(-b, m)}.`, "linear-equations", "hard");
+  },
+];
+
+SPR_GEN.geometry = [
+  () => {
+    const l = ri(4, 30), w = ri(3, 25);
+    return makeSpr(`A rectangle has a perimeter of ${2 * (l + w)} and a length of ${l}. What is its width?`, [String(w)],
+      `Perimeter = 2(length + width): ${2 * (l + w)} = 2(${l} + w), so ${l + w} = ${l} + w and w = ${w}.`, "geometry", "easy");
+  },
+  () => {
+    const a = ri(25, 85), b = ri(25, 85);
+    if (a + b >= 170) return null;
+    return makeSpr(`In triangle ABC, the measure of angle A is ${a}° and the measure of angle B is ${b}°. What is the measure, in degrees, of angle C?`,
+      [String(180 - a - b)], `The angles of a triangle add up to 180°: 180 − ${a} − ${b} = ${180 - a - b}.`, "geometry", "easy");
+  },
+  () => {
+    const [p, q, r] = choose([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]);
+    const k = ri(1, 4);
+    const a = p * k, b = q * k, c = r * k;
+    return makeSpr(`A right triangle has a hypotenuse of length ${c} and one leg of length ${a}. What is the length of the other leg?`,
+      [String(b)], `By the Pythagorean theorem, ${a}² + b² = ${c}², so b² = ${c * c} − ${a * a} = ${b * b} and b = ${b}.`, "geometry", "medium");
+  },
+  () => {
+    const b1 = ri(3, 14), b2 = ri(b1 + 1, 20), h = ri(2, 12);
+    const area = (b1 + b2) * h / 2;
+    return makeSpr(`A trapezoid has parallel sides of lengths ${b1} and ${b2} and a height of ${h}. What is the area of the trapezoid?`,
+      [decText(area)], `Area = ½(b₁ + b₂)h = ½(${b1} + ${b2})(${h}) = ${decText(area)}.`, "geometry", "medium");
+  },
+  () => {
+    const l = ri(2, 12), w = ri(2, 10), h = ri(2, 9);
+    return makeSpr(`A rectangular box is ${l} inches long, ${w} inches wide and ${h} inches tall. What is its volume, in cubic inches?`,
+      [String(l * w * h)], `Volume = ℓwh = ${l} × ${w} × ${h} = ${l * w * h}.`, "geometry", "easy");
+  },
+  () => {
+    const r = ri(2, 15);
+    return makeSpr(`A circle has an area of ${r * r}π square units. What is the radius of the circle?`,
+      [String(r)], `Area = πr², so r² = ${r * r} and r = ${r}.`, "geometry", "medium");
+  },
+  () => {
+    const r = ri(2, 12);
+    return makeSpr(`A circle has a circumference of ${2 * r}π. What is the diameter of the circle?`,
+      [String(2 * r)], `Circumference = πd, so d = ${2 * r}.`, "geometry", "easy");
+  },
+];
+
+SPR_GEN.percentages = [
+  () => {
+    const p = choose([5, 12, 15, 35, 45, 65, 85, 2.5, 7.5]);
+    const y = choose([18, 22, 34, 42, 46, 58, 64, 72, 86, 94, 120, 140]);
+    const ans = dec(p * y / 100);
+    if (String(ans).length > 5) return null;
+    return makeSpr(`What is ${p}% of ${y}?`, [decText(ans)], `${p}% of ${y} = ${dec(p / 100)} × ${y} = ${decText(ans)}.`, "percentages", "medium");
+  },
+  () => {
+    const old = choose([40, 50, 60, 80, 120, 150, 160, 200, 250, 400]);
+    const p = choose([5, 15, 20, 25, 30, 35, 40, 60, 75]);
+    const now = old * (100 + p) / 100;
+    if (!Number.isInteger(now)) return null;
+    return makeSpr(`The price of a ticket rose from $${old} to $${now}. By what percent did the price increase? (Enter your answer as a number, without the % sign.)`,
+      [String(p)], `Increase = ${now} − ${old} = ${now - old}. Percent = ${now - old}/${old} × 100 = ${p}.`, "percentages", "medium");
+  },
+  () => {
+    const price = choose([24, 36, 45, 48, 64, 75, 85, 96, 120, 135]);
+    const d = choose([10, 15, 20, 25, 30, 40]);
+    const sale = dec(price * (100 - d) / 100);
+    if (String(sale).length > 5) return null;
+    return makeSpr(`A jacket that costs $${price} is on sale for ${d}% off. What is the sale price, in dollars?`, [decText(sale)],
+      `The discount is ${d}% of ${price} = ${dec(price * d / 100)}, so the sale price is ${price} − ${dec(price * d / 100)} = ${decText(sale)}.`, "percentages", "medium");
+  },
+  () => {
+    const p = choose([10, 20, 25, 40, 50, 75]);
+    const whole = choose([20, 40, 60, 80, 120, 160, 200, 240]);
+    const part = whole * p / 100;
+    return makeSpr(`${part} is ${p}% of what number?`, [String(whole)], `${part} = ${p / 100} × n, so n = ${part} ÷ ${p / 100} = ${whole}.`, "percentages", "easy");
+  },
+];
+
+SPR_GEN.functions = [
+  () => {
+    const a = nonzero(-3, 4), b = ri(-6, 6), c = ri(-9, 9), x = nonzero(-4, 4);
+    const fx = a * x * x + b * x + c;
+    return makeSpr(`The function f is defined by  f(x) = ${poly([[a, "x²"], [b, "x"], [c, ""]])}.  What is the value of  f(${x})?`, [String(fx)],
+      `f(${x}) = ${a}(${x})² ${signed(b)}(${x}) ${signed(c)} = ${a * x * x} ${signed(b * x)} ${signed(c)} = ${fx}.`, "functions", "medium");
+  },
+  () => {
+    const a = ri(2, 7), b = ri(-9, 9), d = ri(2, 6), x = ri(-5, 9);
+    const n = a * x + b;
+    if (n % d === 0) return null;
+    return makeSpr(`If  g(x) = (${poly([[a, "x"], [b, ""]])})/${d},  what is the value of  g(${x})?`, [frac(n, d)],
+      `g(${x}) = (${a}·${par(x)} ${signed(b)})/${d} = ${fracStep(n, d)}.`, "functions", "medium");
+  },
+  () => {
+    const m = nonzero(-5, 6), b = ri(-10, 10);
+    const x1 = ri(1, 4), x2 = x1 + ri(1, 5);
+    return makeSpr(`For the linear function h, h(${x1}) = ${m * x1 + b} and h(${x2}) = ${m * x2 + b}. What is the value of h(0)?`, [String(b)],
+      `The slope is (${m * x2 + b} − ${m * x1 + b})/(${x2} − ${x1}) = ${m}. Then h(0) = h(${x1}) − ${m}·${x1} = ${b}.`, "functions", "hard");
+  },
+];
+
+SPR_GEN.quadratics = [
+  () => {
+    const p = ri(1, 12);
+    let q = nonzero(-12, -1);
+    const b = -(p + q), c = p * q;
+    return makeSpr(`What is the positive solution of the equation  ${poly([[1, "x²"], [b, "x"], [c, ""]])} = 0?`, [String(p)],
+      `Factor: (x − ${p})(x ${signed(-q)}) = 0, so x = ${p} or x = ${q}. The positive solution is ${p}.`, "quadratics", "medium");
+  },
+  () => {
+    const r = ri(2, 15);
+    return makeSpr(`What is one possible value of x for which  x² = ${r * r}?`, [String(r), String(-r)],
+      `Both ${r} and −${r} square to ${r * r}, so either value is correct.`, "quadratics", "easy");
+  },
+  () => {
+    const a = ri(2, 5), p = nonzero(-6, 6), q = nonzero(-6, 6);
+    const b = -a * (p + q), c = a * p * q;
+    return makeSpr(`What is the product of the solutions of  ${poly([[a, "x²"], [b, "x"], [c, ""]])} = 0?`, [String(p * q)],
+      `For ax² + bx + c = 0 the product of the solutions is c/a = ${c}/${a} = ${p * q}.`, "quadratics", "hard");
+  },
+  () => {
+    const a = ri(2, 6), b = nonzero(-15, 15), c = ri(-9, 9);
+    if (b % (2 * a) === 0) return null;
+    return makeSpr(`The graph of  y = ${poly([[a, "x²"], [b, "x"], [c, ""]])}  is a parabola. What is the x-coordinate of its vertex?`, [frac(-b, 2 * a)],
+      `The vertex is at x = −b/(2a) = ${fracStep(-b, 2 * a)}.`, "quadratics", "hard");
+  },
+];
+
+SPR_GEN.systems = [
+  () => {
+    const x = ri(-6, 9), y = ri(-6, 9);
+    const a = ri(1, 4), b = ri(1, 4), c = ri(1, 4), d = ri(1, 4);
+    if (a * d + b * c === 0) return null;
+    return makeSpr(`${poly([[a, "x"], [b, "y"]])} = ${a * x + b * y}\n${poly([[c, "x"], [-d, "y"]])} = ${c * x - d * y}\n\nThe solution to the system of equations above is (x, y). What is the value of x?`,
+      [String(x)], `Eliminate y (multiply the first equation by ${d} and the second by ${b}, then add): ${a * d + b * c}x = ${(a * d + b * c) * x}, so x = ${x}.`, "systems", "hard");
+  },
+  () => {
+    const x = ri(1, 15), y = ri(1, 15);
+    return makeSpr(`If  x + 2y = ${x + 2 * y}  and  2x + y = ${2 * x + y},  what is the value of  x + y?`, [String(x + y)],
+      `Add the equations: 3x + 3y = ${3 * (x + y)}, so x + y = ${x + y}.`, "systems", "medium");
+  },
+  () => {
+    const pa = choose([8, 10, 12, 15]), pc = choose([4, 5, 6]);
+    const na = ri(3, 30), nc = ri(3, 30);
+    return makeSpr(`A theater sold ${na + nc} tickets for a total of $${pa * na + pc * nc}. Adult tickets cost $${pa} and child tickets cost $${pc}. How many adult tickets were sold?`,
+      [String(na)], `Let a be adult tickets: ${pa}a + ${pc}(${na + nc} − a) = ${pa * na + pc * nc}, so ${pa - pc}a = ${(pa - pc) * na} and a = ${na}.`, "systems", "hard");
+  },
+];
+
+SPR_GEN.probability = [
+  () => {
+    const r = ri(1, 9), g = ri(1, 9), bl = ri(1, 9), total = r + g + bl;
+    const color = choose(["red", "green", "blue"]);
+    const n = { red: r, green: g, blue: bl }[color];
+    return makeSpr(`A bag contains ${r} red, ${g} green and ${bl} blue tiles. One tile is chosen at random. What is the probability that it is ${color}?`,
+      [frac(n, total)], `There are ${n} ${color} tiles out of ${total}, so the probability is ${fracStep(n, total)}.`, "probability", "medium");
+  },
+  () => {
+    const s = choose([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const ways = 6 - Math.abs(7 - s);
+    return makeSpr(`Two fair six-sided dice are rolled. What is the probability that the sum of the numbers rolled is ${s}?`, [frac(ways, 36)],
+      `${ways} of the 36 equally likely outcomes give a sum of ${s}, so the probability is ${ways}/36 = ${frac(ways, 36)}.`, "probability", "hard");
+  },
+  () => {
+    const n = ri(2, 4);
+    return makeSpr(`A fair coin is flipped ${n} times. What is the probability that it lands tails every time?`, [frac(1, Math.pow(2, n))],
+      `Each flip is tails with probability 1/2, so the probability is (1/2)^${n} = ${frac(1, Math.pow(2, n))}.`, "probability", "easy");
+  },
+  () => {
+    const total = choose([20, 25, 30, 40, 50]);
+    const yes = ri(3, total - 3);
+    return makeSpr(`In a survey of ${total} students, ${yes} said they walk to school. If one of these students is chosen at random, what is the probability that the student does not walk to school?`,
+      [frac(total - yes, total)], `${total - yes} of the ${total} students don't walk, so the probability is ${fracStep(total - yes, total)}.`, "probability", "medium");
+  },
+];
+
+SPR_GEN.exponents = [
+  () => {
+    const base = choose([2, 3, 5, 7]), a = ri(2, 9), b = ri(2, 9);
+    return makeSpr(`If  ${base}^${a} · ${base}^${b} = ${base}^n,  what is the value of n?`, [String(a + b)],
+      `Multiplying powers of the same base adds the exponents: n = ${a} + ${b} = ${a + b}.`, "exponents", "easy");
+  },
+  () => {
+    const base = choose([2, 3, 4, 5]), k = ri(2, base === 2 ? 6 : 4), s = ri(1, 3);
+    return makeSpr(`If  ${base}^(x + ${s}) = ${Math.pow(base, k + s)},  what is the value of x?`, [String(k)],
+      `${Math.pow(base, k + s)} = ${base}^${k + s}, so x + ${s} = ${k + s} and x = ${k}.`, "exponents", "medium");
+  },
+  () => {
+    const base = choose([2, 3, 4, 5, 10]), e = ri(1, base === 10 ? 2 : 3);
+    const den = Math.pow(base, e);
+    return makeSpr(`What is the value of  ${base}^(−${e})?`, [frac(1, den)],
+      `A negative exponent means a reciprocal: ${base}^(−${e}) = 1/${base}^${e} = ${frac(1, den)}.`, "exponents", "medium");
+  },
+  () => {
+    const a = ri(2, 9), b = ri(2, 9), c = ri(1, 8);
+    return makeSpr(`For x ≠ 0, (x^${a})(x^${b}) / x^${c} = x^k. What is the value of k?`, [String(a + b - c)],
+      `Add the exponents when multiplying and subtract when dividing: k = ${a} + ${b} − ${c} = ${a + b - c}.`, "exponents", "medium");
+  },
+];
+
+SPR_GEN.statistics = [
+  () => {
+    const nums = [ri(2, 40), ri(2, 40), ri(2, 40), ri(2, 40)];
+    const sum = nums.reduce((s, v) => s + v, 0);
+    return makeSpr(`What is the mean of the numbers  ${nums.join(", ")}?`, [decText(sum / 4)],
+      `Sum = ${sum}. Mean = ${sum} ÷ 4 = ${decText(sum / 4)}.`, "statistics", "medium");
+  },
+  () => {
+    const m = ri(10, 30), known = [ri(5, 40), ri(5, 40), ri(5, 40), ri(5, 40)];
+    const fifth = 5 * m - known.reduce((s, v) => s + v, 0);
+    if (fifth < 1 || fifth > 60) return null;
+    return makeSpr(`The mean of five numbers is ${m}. Four of the numbers are ${known.join(", ")}. What is the fifth number?`, [String(fifth)],
+      `The five numbers add up to 5 × ${m} = ${5 * m}. The four known numbers add up to ${5 * m - fifth}, so the fifth is ${fifth}.`, "statistics", "hard");
+  },
+  () => {
+    const nums = []; for (let i = 0; i < 6; i++) nums.push(ri(1, 50));
+    const s = nums.slice().sort((a, b) => a - b);
+    const med = (s[2] + s[3]) / 2;
+    return makeSpr(`What is the median of the data set  ${nums.join(", ")}?`, [decText(med)],
+      `In order: ${s.join(", ")}. With six values the median is the mean of the middle two: (${s[2]} + ${s[3]})/2 = ${decText(med)}.`, "statistics", "medium");
+  },
+  () => {
+    const nums = []; for (let i = 0; i < 7; i++) nums.push(ri(-10, 60));
+    const r = Math.max(...nums) - Math.min(...nums);
+    return makeSpr(`What is the range of the data set  ${nums.join(", ")}?`, [String(r)],
+      `Range = greatest − least = ${Math.max(...nums)} − (${Math.min(...nums)}) = ${r}.`, "statistics", "easy");
+  },
+];
+
+SPR_GEN.algebra = [
+  () => {
+    const a = nonzero(-9, 9), b = nonzero(-9, 9);
+    return makeSpr(`The expression  (x ${signed(a)})(x ${signed(b)})  is equivalent to  x² + kx ${signed(a * b)},  where k is a constant. What is the value of k?`, [String(a + b)],
+      `Expanding gives x² + (${a} + ${b})x + ${a * b}, so k = ${a + b}.`, "algebra", "medium");
+  },
+  () => {
+    const p = ri(2, 6), q = nonzero(-9, 9), r = ri(1, 5);
+    const A = p * 2 - r, B = p * q;
+    return makeSpr(`The expression  ${p}(2x ${signed(q)}) − ${coef(r, "x")}  can be written as  ax + b,  where a and b are constants. What is the value of a + b?`, [String(A + B)],
+      `${p}(2x ${signed(q)}) − ${coef(r, "x")} = ${poly([[2 * p, "x"], [B, ""]])} − ${coef(r, "x")} = ${poly([[A, "x"], [B, ""]])}, so a + b = ${A} ${signed(B)} = ${A + B}.`, "algebra", "medium");
+  },
+  () => {
+    const a = nonzero(-6, 8), b = nonzero(-6, 8), m = ri(2, 6), n = ri(2, 6);
+    return makeSpr(`What is the value of  ${m}a − ${n}b  when a = ${a} and b = ${b}?`, [String(m * a - n * b)],
+      `${m}(${a}) − ${n}(${b}) = ${m * a} − ${par(n * b)} = ${m * a - n * b}.`, "algebra", "easy");
+  },
+];
+
+SPR_GEN.ratios = [
+  () => {
+    const r = ri(1, 7), s = ri(1, 7), k = ri(2, 12);
+    if (r === s || gcdInt(r, s) !== 1) return null;
+    return makeSpr(`The ratio of cats to dogs at a shelter is ${r} to ${s}. There are ${(r + s) * k} cats and dogs in all. How many dogs are at the shelter?`, [String(s * k)],
+      `There are ${r + s} parts, so each part is ${(r + s) * k} ÷ ${r + s} = ${k}. Dogs = ${s} × ${k} = ${s * k}.`, "ratios", "easy");
+  },
+  () => {
+    const miles = choose([45, 75, 105, 130, 162, 195, 210, 243]), hours = choose([2, 4, 5, 8]);
+    const rate = dec(miles / hours);
+    if (String(rate).length > 5) return null;
+    return makeSpr(`A car travels ${miles} miles in ${hours} hours at a constant speed. What is its speed, in miles per hour?`, [decText(rate)],
+      `Speed = distance ÷ time = ${miles} ÷ ${hours} = ${decText(rate)}.`, "ratios", "medium");
+  },
+  () => {
+    const a = ri(2, 9), b = ri(2, 12), c = ri(2, 9);
+    if (a === c) return null;
+    return makeSpr(`If  x/${b} = ${a}/${c},  what is the value of x?`, [frac(a * b, c)],
+      `Multiply both sides by ${b}: x = ${a}·${b}/${c} = ${frac(a * b, c)}.`, "ratios", "medium");
+  },
+  () => {
+    const scale = choose([10, 20, 25, 40, 50]), inches = choose([1.5, 2.5, 3.5, 4.5, 2.25, 0.75, 3, 6]);
+    return makeSpr(`On a map, 1 inch represents ${scale} miles. Two towns are ${inches} inches apart on the map. How many miles apart are the towns?`,
+      [decText(scale * inches)], `${inches} × ${scale} = ${decText(scale * inches)} miles.`, "ratios", "medium");
+  },
+];
+
+SPR_GEN.arithmetic = [
+  () => {
+    const a = ri(2, 12), b = ri(2, 9), c = ri(2, 9), d = ri(1, 20);
+    return makeSpr(`What is the value of  ${a} + ${b} × ${c} − ${d}?`, [String(a + b * c - d)],
+      `Multiply first: ${b} × ${c} = ${b * c}. Then ${a} + ${b * c} − ${d} = ${a + b * c - d}.`, "arithmetic", "easy");
+  },
+  () => {
+    const a = ri(1, 5), b = ri(a + 1, 9), c = ri(1, 5), d = ri(c + 1, 9);
+    if (gcdInt(a, b) !== 1 || gcdInt(c, d) !== 1) return null;
+    const n = a * d + c * b, m = b * d;
+    return makeSpr(`What is the value of  ${a}/${b} + ${c}/${d}?`, [frac(n, m)],
+      `Common denominator ${m}: ${a * d}/${m} + ${c * b}/${m} = ${fracStep(n, m)}.`, "arithmetic", "medium");
+  },
+  () => {
+    const x = choose([1.2, 2.5, 0.75, 3.4, 4.25, 0.6, 1.8]), n = ri(2, 12);
+    return makeSpr(`What is the value of  ${x} × ${n}?`, [decText(x * n)], `${x} × ${n} = ${decText(x * n)}.`, "arithmetic", "easy");
+  },
+];
+
+SPR_GEN.numbers = [
+  () => {
+    const g = ri(2, 15), m = ri(2, 9), n = ri(2, 9);
+    if (m === n || gcdInt(m, n) !== 1) return null;
+    return makeSpr(`What is the greatest common factor of ${g * m} and ${g * n}?`, [String(g)],
+      `${g * m} = ${g} × ${m} and ${g * n} = ${g} × ${n}; ${m} and ${n} share no factor, so the GCF is ${g}.`, "numbers", "easy");
+  },
+  () => {
+    const a = choose([4, 6, 8, 9, 10, 12, 14, 15, 18]), b = choose([6, 8, 10, 12, 15, 16, 20, 21]);
+    if (a === b) return null;
+    const l = a * b / gcdInt(a, b);
+    return makeSpr(`What is the least positive integer that is divisible by both ${a} and ${b}?`, [String(l)],
+      `The least common multiple of ${a} and ${b} is ${a} × ${b} ÷ ${gcdInt(a, b)} = ${l}.`, "numbers", "medium");
+  },
+  () => {
+    const d = ri(3, 12), q = ri(3, 20), r = ri(1, d - 1);
+    return makeSpr(`What is the remainder when ${d * q + r} is divided by ${d}?`, [String(r)],
+      `${d} × ${q} = ${d * q}, and ${d * q + r} − ${d * q} = ${r}.`, "numbers", "easy");
+  },
+];
+
+const SPR_TARGETS = {
+  "linear-equations": 260, "geometry": 240, "percentages": 200, "functions": 220, "quadratics": 200,
+  "systems": 200, "probability": 180, "exponents": 200, "statistics": 220, "algebra": 220,
+  "ratios": 200, "arithmetic": 160, "numbers": 160,
+};
+
+// ── Expression of Ideas: transitions and rhetorical synthesis (digital-style) ──
+
+const TRANSITION_WORDS = {
+  contrast: ["However", "Nevertheless", "Even so", "Still", "In contrast"],
+  cause: ["Therefore", "As a result", "Consequently", "For this reason", "Thus"],
+  example: ["For example", "For instance"],
+  sequence: ["Afterward", "Later", "Next", "Then", "Subsequently"],
+  similarity: ["Similarly", "Likewise"],
+  addition: ["Moreover", "In addition", "Furthermore"],
+};
+// Relationships that can't also fit the blank, by the relationship that does.
+const TRANSITION_DISTRACTORS = {
+  contrast: ["cause", "example", "similarity", "addition"],
+  cause: ["contrast", "example", "similarity"],
+  example: ["contrast", "sequence", "similarity"],
+  sequence: ["contrast", "example", "similarity"],
+};
+const TRANSITION_EXPLAIN = {
+  contrast: "The last sentence contradicts what the text leads the reader to expect",
+  cause: "The last sentence describes a result of what came before",
+  example: "The last sentence gives a specific example of the general claim before it",
+  sequence: "The last sentence describes the next step in a process that happens in order",
+};
+const TRANSITION_TEXTS = {
+  contrast: [
+    (n, x) => `${n}'s team expected the ${x.project} to take at least a week. They planned every step carefully. ______, the work was finished in just two days.`,
+    (n, x) => `Early reviews of the ${x.work} were harsh, and several critics predicted it would close quickly. ______, audiences filled the theater every night for months.`,
+    (n, x) => `${x.place} is usually crowded on weekend afternoons. ${n} had planned for long lines. ______, the place was almost empty when ${n} arrived.`,
+    (n, x) => `Most ${x.group} in the study preferred working in teams. ______, ${n} did the best work when working alone.`,
+    (n, x) => `The forecast called for heavy rain all weekend. ______, the sun stayed out for the entire ${x.event}.`,
+    (n, x) => `${n} had never built a ${x.thing} before and expected to struggle. ______, the first one worked on the first try.`,
+    (n, x) => `Scientists long assumed that the ${x.animal} hunted only at night. ______, new camera footage shows it hunting at midday.`,
+  ],
+  cause: [
+    (n, x) => `Heavy rain flooded the main road into town overnight. ______, the morning buses arrived almost an hour late.`,
+    (n, x) => `${n} practiced the ${x.piece} every evening for a month. ______, ${n} played it without a single mistake at the recital.`,
+    (n, x) => `The city added bike lanes along its busiest streets. ______, the number of people cycling to work doubled within a year.`,
+    (n, x) => `The ${x.group} at the center lost power for most of the afternoon. ______, they had to postpone the ${x.event}.`,
+    (n, x) => `${x.place} cut its opening hours to save money. ______, fewer students could use it after school.`,
+    (n, x) => `The ${x.animal} population grew quickly once its main predator disappeared. ______, the plants it feeds on began to vanish.`,
+    (n, x) => `${n} forgot to save the latest changes before the computer shut down. ______, the whole ${x.project} had to be rewritten.`,
+  ],
+  example: [
+    (n, x) => `Many animals have adapted to survive in extreme heat. ______, the fennec fox releases heat through its very large ears.`,
+    (n, x) => `Some everyday inventions began as accidents. ______, the first sticky notes were made with a glue that was supposed to be much stronger.`,
+    (n, x) => `The ${x.group} found several ways to reduce waste at school. ______, they replaced paper handouts with a shared online folder.`,
+    (n, x) => `Plants can respond to their surroundings in surprising ways. ______, a sunflower's young head turns to follow the sun across the sky.`,
+    (n, x) => `${n}'s club raises money in creative ways. ______, last spring it sold ${x.thing}s that members had built themselves.`,
+    (n, x) => `Some materials become stronger when combined. ______, concrete reinforced with steel bars can carry much heavier loads.`,
+  ],
+  sequence: [
+    (n, x) => `${n} began the ${x.project} by sketching a design on paper. ______, ${n} built a small model out of cardboard.`,
+    (n, x) => `First, the ${x.group} measured the length of the garden beds. ______, they ordered enough soil to fill them.`,
+    (n, x) => `The chef chops the vegetables before the dinner rush begins. ______, the chef prepares the sauces for the evening.`,
+    (n, x) => `${n} wrote a first draft of the ${x.work} in a single weekend. ______, ${n} spent two weeks revising it.`,
+    (n, x) => `The volunteers cleared the trail of fallen branches in the morning. ______, they painted new markers on the trees.`,
+    (n, x) => `The team tested the ${x.thing} in the lab. ______, they tried it outdoors in real weather.`,
+  ],
+};
+const TRANSITION_SLOTS = {
+  project: ["science project", "website", "mural", "garden shed", "robot", "history exhibit", "short film", "survey report"],
+  work: ["play", "novel", "musical", "documentary", "comedy", "opera"],
+  place: ["The city museum", "The public pool", "The farmers' market", "The science center", "The skate park", "The library"],
+  group: ["students", "volunteers", "engineers", "researchers", "club members", "interns"],
+  event: ["festival", "tournament", "parade", "science fair", "concert", "field day"],
+  thing: ["birdhouse", "kite", "model rocket", "bookshelf", "solar oven", "weather station"],
+  animal: ["desert lizard", "snowy owl", "river otter", "bush cricket", "gray fox", "barn owl"],
+  piece: ["sonata", "piano piece", "violin solo", "song", "guitar part", "duet"],
+};
+
+function genTransition() {
+  const rel = choose(Object.keys(TRANSITION_TEXTS));
+  const tpl = choose(TRANSITION_TEXTS[rel]);
+  const name = choose(NAMES);
+  const slots = {};
+  for (const [k, list] of Object.entries(TRANSITION_SLOTS)) slots[k] = choose(list);
+  const passage = tpl(name, slots);
+  const correct = choose(TRANSITION_WORDS[rel]);
+  const wrongRels = shuf(TRANSITION_DISTRACTORS[rel]).slice(0, 3);
+  const wrongs = wrongRels.map(r => choose(TRANSITION_WORDS[r]));
+  const q = makeQ("Which choice completes the text with the most logical transition?", correct, wrongs,
+    `${TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions");
+  q.passage = passage;
+  q._difficulty = rel === "example" ? "medium" : rel === "sequence" ? "easy" : "medium";
+  return q;
+}
+
+// Rhetorical synthesis: notes about two (fictional) places, and a goal.
+function aOrAn(word) { return /^[aeiou]/i.test(word) ? "an" : "a"; }
+const SYNTH_KINDS = [
+  { type: "bridge", plural: "bridges", verb: "completed" }, { type: "lighthouse", plural: "lighthouses", verb: "built" },
+  { type: "observatory", plural: "observatories", verb: "opened" }, { type: "library", plural: "libraries", verb: "opened" },
+  { type: "museum", plural: "museums", verb: "opened" }, { type: "dam", plural: "dams", verb: "completed" },
+  { type: "botanical garden", plural: "botanical gardens", verb: "founded" }, { type: "railway station", plural: "railway stations", verb: "built" },
+];
+const SYNTH_NAMES = ["Harlow", "Vinter", "Aldine", "Corwen", "Maple Hollow", "Redfern", "Ostrander", "Belmont", "Kestrel", "Ashby",
+  "Larkspur", "Whitcombe", "Tamsin", "Greywater", "Penhallow", "Quillon", "Rosslyn", "Stanmore", "Thornbury", "Wexley"];
+const SYNTH_PLACES = ["Ohio", "Oregon", "Maine", "Texas", "Vermont", "Arizona", "Michigan", "Georgia", "Montana", "Iowa", "Utah", "Nevada"];
+const SYNTH_FEATURES = {
+  bridge: ["made mostly of steel", "designed by the same engineering firm", "painted bright red"],
+  lighthouse: ["over 100 feet tall", "powered by solar panels today", "open to visitors in summer"],
+  observatory: ["built on a mountaintop", "used by university astronomers", "open to the public on clear nights"],
+  library: ["free to the public", "designed by the same architect", "home to a rare map collection"],
+  museum: ["free on Sundays", "devoted to local history", "housed in a former factory"],
+  dam: ["built to control flooding", "used to generate electricity", "made of concrete"],
+  "botanical garden": ["home to rare orchids", "run by volunteers", "open all year"],
+  "railway station": ["still in use today", "built of red brick", "listed as a historic landmark"],
+};
+
+function genSynthesis() {
+  const kind = choose(SYNTH_KINDS);
+  const n1 = choose(SYNTH_NAMES);
+  const n2 = choose(SYNTH_NAMES.filter(n => n !== n1));
+  const p1 = choose(SYNTH_PLACES);
+  const p2 = choose(SYNTH_PLACES.filter(p => p !== p1));
+  const y1 = ri(1850, 1960);
+  const y2 = y1 + ri(8, 60);
+  const feat = choose(SYNTH_FEATURES[kind.type]);
+  const name1 = `the ${n1} ${kind.type.split(" ").map(cap).join(" ")}`;
+  const name2 = `the ${n2} ${kind.type.split(" ").map(cap).join(" ")}`;
+  const notes = [
+    `${cap(name1)} is ${aOrAn(kind.type)} ${kind.type} in ${p1}.`,
+    `It was ${kind.verb} in ${y1}.`,
+    `${cap(name2)} is ${aOrAn(kind.type)} ${kind.type} in ${p2}.`,
+    `It was ${kind.verb} in ${y2}.`,
+    `Both ${kind.plural} are ${feat}.`,
+  ];
+  const sentences = {
+    difference: `${cap(name1)} was ${kind.verb} in ${y1}, ${y2 - y1} years before ${name2}.`,
+    similarity: `${cap(name1)} and ${name2} are both ${feat}.`,
+    location: `${cap(name2)} is located in ${p2}.`,
+    introduce: `${cap(name1)}, ${aOrAn(kind.type)} ${kind.type} in ${p1}, was ${kind.verb} in ${y1}.`,
+  };
+  const goals = {
+    difference: { text: `emphasize how much older ${name1} is than ${name2}`, diff: "medium" },
+    similarity: { text: `emphasize a similarity between the two ${kind.plural}`, diff: "medium" },
+    location: { text: `specify where ${name2} is located`, diff: "easy" },
+    introduce: { text: `introduce ${name1} to an audience unfamiliar with it`, diff: "hard" },
+  };
+  const goal = choose(Object.keys(goals));
+  const q = makeQ(`The student wants to ${goals[goal].text}. Which choice most effectively uses relevant information from the notes to accomplish this goal?`,
+    sentences[goal], Object.keys(sentences).filter(k => k !== goal).map(k => sentences[k]),
+    `Only this choice does what the goal asks: ${goal === "difference" ? "it gives both dates as a comparison of age" : goal === "similarity" ? "it presents a feature the two share" : goal === "location" ? "it states where " + name2 + " is" : "it identifies what " + name1 + " is, where it is and when it was " + kind.verb}. The other choices are accurate but serve a different purpose.`,
+    "synthesis");
+  q.passage = "While researching a topic, a student has taken the following notes:\n• " + notes.join("\n• ");
+  q._difficulty = goals[goal].diff;
+  return q;
+}
+
+const EOI_TARGETS = { transitions: 1500, synthesis: 1500 };
+
+// ── Digital-style writing ───────────────────────────────────
+// The digital test shows a short text with a blank and asks which choice fills
+// it. Older writing questions here quote a sentence in the stem or compare four
+// whole sentences; this turns them into that format without changing what is
+// asked or which choice is right:
+//  - a quoted sentence with "___" becomes the text, with the blank;
+//  - four whole-sentence choices that share a beginning and/or end become one
+//    text with a blank where they differ, and the differing parts become the
+//    choices (text with choice i filled in = original sentence i, checked);
+//  - any other quoted sentence becomes the text, the instruction stays the question.
+// Questions that fit none of these (e.g. "Which phrase is redundant?") are kept.
+
+const BLANK = "______";
+const Q_CONVENTIONS = "Which choice completes the text so that it conforms to the conventions of Standard English?";
+const Q_PRECISE = "Which choice completes the text with the most logical and precise word or phrase?";
+const Q_TRANSITION = "Which choice completes the text with the most logical transition?";
+const Q_CONCISE = "Which choice completes the text most concisely?";
+
+function splitQuotedStem(question) {
+  const m = /^([^\n]+?)\s*\n\n"([\s\S]+)"$/.exec(question);
+  return m ? { instruction: m[1].replace(/[:.]$/, "").trim(), quote: m[2] } : null;
+}
+
+// Shared leading/trailing words of the options and the differing middles, or null.
+function blankDiff(options) {
+  const toks = options.map(o => o.split(" "));
+  const minLen = Math.min(...toks.map(t => t.length));
+  let pre = 0;
+  while (pre < minLen && toks.every(t => t[pre] === toks[0][pre])) pre++;
+  let suf = 0;
+  while (suf < minLen - pre && toks.every(t => t[t.length - 1 - suf] === toks[0][toks[0].length - 1 - suf])) suf++;
+  // Every choice must keep at least one word.
+  while (toks.some(t => t.length - pre - suf === 0)) {
+    if (pre > 0) pre--; else if (suf > 0) suf--; else return null;
+  }
+  const middles = toks.map(t => t.slice(pre, t.length - suf).join(" "));
+  if (pre + suf < 2 || middles.some(m => m.split(" ").length > 12) || new Set(middles).size !== middles.length) return null;
+  const passage = [toks[0].slice(0, pre).join(" "), BLANK, toks[0].slice(toks[0].length - suf).join(" ")].filter(Boolean).join(" ");
+  // The text with each choice filled in must be exactly the original sentence.
+  if (!middles.every((m, i) => passage.replace(BLANK, m) === options[i])) return null;
+  return { passage, options: middles };
+}
+
+function digitalWriting(q) {
+  if (q.passage || !Array.isArray(q.options)) return q;
+  const stem = splitQuotedStem(q.question);
+  const ins = stem ? stem.instruction.toLowerCase() : q.question.toLowerCase();
+  if (stem && stem.quote.includes("___")) {
+    const question = /transition/.test(ins) ? Q_TRANSITION
+      : q._topic === "word-choice" && /best|fits|fills|blank/.test(ins) ? Q_PRECISE : Q_CONVENTIONS;
+    return { ...q, passage: stem.quote.replace(/_{3,}/, BLANK), question };
+  }
+  const sentenceChoices = q.options.every(o => /^[A-Z"].*[.!?]"?$/.test(o) && o.split(" ").length >= 4);
+  if (sentenceChoices) {
+    const d = blankDiff(q.options);
+    if (d) return { ...q, passage: d.passage, options: d.options, question: /concise/.test(ins) ? Q_CONCISE : Q_CONVENTIONS };
+  }
+  if (stem) {
+    const question = /combine/.test(ins) ? "Which choice most effectively combines the sentences in the text?"
+      : stem.instruction.endsWith("?") ? stem.instruction : stem.instruction + "?";
+    return { ...q, passage: stem.quote, question };
+  }
+  return q;
+}
+
+// ── Reading difficulty per question ─────────────────────────
+// Difficulty was a property of the topic, which made the Reading difficulty
+// filter a topic filter. Each question now gets a score from signals in the
+// question itself, and each topic is split into thirds by that score, so every
+// topic has easy, medium and hard questions:
+//  - question type: details are found, inferences and purpose must be worked out;
+//  - passage length;
+//  - distractor closeness: how many words the wrong choices share with the right one;
+//  - choice length: longer choices take more reading to tell apart.
+// Not hashed into IDs, so it never changes a question's ID.
+
+const READING_TYPE_WEIGHT = { detail: 0, "main-idea": 1, vocabulary: 0.8, tone: 1, inference: 1.6, purpose: 1.6 };
+
+function words(s) { return String(s).toLowerCase().match(/[a-z']+/g) || []; }
+
+function readingDifficultyScore(q) {
+  const passageWords = words(q.passage).length;
+  const key = new Set(words(q.options[q.correct]));
+  let closeness = 0;
+  q.options.forEach((o, i) => {
+    if (i === q.correct) return;
+    const w = new Set(words(o));
+    const shared = [...w].filter(x => key.has(x)).length;
+    closeness = Math.max(closeness, shared / Math.max(1, Math.min(w.size, key.size)));
+  });
+  const avgChoiceWords = q.options.reduce((s, o) => s + words(o).length, 0) / q.options.length;
+  return (READING_TYPE_WEIGHT[q._topic] || 1) + (passageWords - 70) / 50 + 1.5 * closeness + avgChoiceWords / 12;
+}
+
+// Stamps easy/medium/hard on reading questions: thirds of each topic by score.
+function assignReadingDifficulty(questions) {
+  const byTopic = {};
+  questions.forEach((q, i) => { (byTopic[q._topic] = byTopic[q._topic] || []).push({ i, s: readingDifficultyScore(q) }); });
+  for (const list of Object.values(byTopic)) {
+    list.sort((a, b) => a.s - b.s || a.i - b.i);
+    list.forEach((e, rank) => {
+      questions[e.i]._difficulty = rank < list.length / 3 ? "easy" : rank < 2 * list.length / 3 ? "medium" : "hard";
+    });
+  }
+}
+
 // ── Build ───────────────────────────────────────────────────
 
 // Difficulty tag per template index in each generator array.
@@ -2521,6 +3269,12 @@ const writingGenMap = {
 for (const [topic, target] of Object.entries(TARGETS.math)) {
   output.math[topic] = generateForTopic("math", topic, target, mathGenMap[topic]);
 }
+// Frozen generator-stream positions where writing and reading began in the
+// 2026-09 build. Restarting each section from its checkpoint keeps every later
+// section byte-identical when an earlier section's generators change.
+const RNG_CHECKPOINTS = { writing: 15456908, reading: 3376818625 };
+
+useStream(RNG_CHECKPOINTS.writing);
 for (const [topic, target] of Object.entries(TARGETS.writing)) {
   output.writing[topic] = generateForTopic("writing", topic, target, writingGenMap[topic]);
 }
@@ -2532,6 +3286,7 @@ const READING_TOPIC_DIFFICULTY = {
   "main-idea": "medium", "vocabulary": "medium", "inference": "hard",
   "purpose": "hard", "detail": "easy", "tone": "medium",
 };
+useStream(RNG_CHECKPOINTS.reading);
 for (const topic of Object.keys(TARGETS.reading)) output.reading[topic] = [];
 
 for (const passage of READING_PASSAGES) {
@@ -2578,6 +3333,39 @@ while (!readingTargetsMet() && readingAttempts < maxReadingAttempts) {
   }
 }
 
+// ── Appendices: questions added after the 2026-09 bank ──
+// Appended after every existing question of their section, each from its own
+// seeded stream, so earlier positions (and the old index-ID maps) stay valid.
+const appendix = { reading: [], writing: [], math: [] };
+const APPENDIX_SEEDS = { spr: 20261003, transitions: 20261004, synthesis: 20261005 };
+
+useStream(APPENDIX_SEEDS.spr);
+for (const [topic, target] of Object.entries(SPR_TARGETS)) {
+  const seen = new Set();
+  let n = 0;
+  for (let attempts = 0; n < target && attempts < target * 60; attempts++) {
+    const q = choose(SPR_GEN[topic])();
+    if (!q || seen.has(q.question)) continue;
+    seen.add(q.question);
+    appendix.math.push(q);
+    n++;
+  }
+}
+for (const topic of Object.keys(EOI_TARGETS)) {
+  useStream(APPENDIX_SEEDS[topic]);
+  const gen = topic === "transitions" ? genTransition : genSynthesis;
+  const seen = new Set();
+  let n = 0;
+  for (let attempts = 0; n < EOI_TARGETS[topic] && attempts < EOI_TARGETS[topic] * 60; attempts++) {
+    const q = gen();
+    const fp = q.passage + "|" + q.question + "|" + q.options.join(",");
+    if (seen.has(fp)) continue;
+    seen.add(fp);
+    appendix.writing.push(q);
+    n++;
+  }
+}
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {
@@ -2585,6 +3373,12 @@ for (const section of Object.keys(output)) {
   for (const [topic, arr] of Object.entries(output[section])) {
     total += arr.length;
     console.log(`  ${topic.padEnd(20)}  ${arr.length}`);
+  }
+  const extra = {};
+  for (const q of appendix[section]) extra[q._topic] = (extra[q._topic] || 0) + 1;
+  for (const [topic, n] of Object.entries(extra)) {
+    total += n;
+    console.log(`  + ${(section === "math" ? topic + " (typed answer)" : topic).padEnd(18)}  ${n}`);
   }
 }
 console.log("\nGENERATED TOTAL: " + total);
@@ -2594,10 +3388,12 @@ console.log("\nGENERATED TOTAL: " + total);
 // Output (all compact JSON, fetched lazily by the browser):
 //   data/reading.json, data/writing.json, data/math.json
 //     { format, section, count, passages: [text...], strings: [text...],
-//       questions: [{ id, t, d?, p?, q, o, c, e, tip? }] }
+//       questions: [{ id, t, d?, p?, q, o, c, e, tip? } | { id, t, d?, p?, q, a, tol?, e }] }
 //     t = topic, d = difficulty, p = index into passages, c = correct index,
 //     q / e = index into strings for the question / explanation,
 //     o = four indexes into strings for the options.
+//     Typed-answer (SPR) math questions have no o / c; instead a = the exact
+//     accepted answers (strings, see spr.js) and tol = an optional tolerance.
 //   Passages and strings are de-duplicated tables: generated questions reuse a
 //   small set of stems, explanations and options, which halves the raw size.
 //   data/legacy/<section>.json   (frozen, written once; see LEGACY_COUNTS)
@@ -2607,11 +3403,13 @@ console.log("\nGENERATED TOTAL: " + total);
 // Order inside each section is exactly what the old bank.js merge produced:
 // the hand-written questions.js entries first, then the generated questions
 // topic by topic. Old index-based IDs ("math-1234") map onto that order.
+// Questions added later (the appendices) come after all of them.
 
 const crypto = require("crypto");
 const vm = require("vm");
 
-const DATA_FORMAT = 1;
+// 2: rows may be typed-answer (SPR) questions without options (Phase 2B).
+const DATA_FORMAT = 2;
 const DATA_DIR = path.join(__dirname, "data");
 const LEGACY_DIR = path.join(DATA_DIR, "legacy");
 const ID_PREFIX = { reading: "r", writing: "w", math: "m" };
@@ -2629,31 +3427,83 @@ function loadHandWritten() {
   return { questions: ctx.QUESTIONS, topics: ctx.QUESTION_TOPICS };
 }
 
-const KNOWN_FIELDS = new Set(["passage", "question", "options", "correct", "explanation", "_topic", "_difficulty", "tip"]);
+const KNOWN_FIELDS = new Set(["passage", "question", "options", "correct", "explanation", "_topic", "_difficulty", "tip",
+  "answers", "tolerance", "_spr"]);
 
 const FLOAT_NOISE = /\d\.\d{7,}/;
 
-function validateQuestion(q, where) {
+function validateQuestion(q, where, section) {
   for (const k of Object.keys(q)) {
     if (!KNOWN_FIELDS.has(k)) throw new Error(where + ": unknown field '" + k + "' (would be dropped)");
   }
-  const o = q.options;
-  const ok = Array.isArray(o) && o.length === 4 && new Set(o).size === 4 &&
-    o.every(x => typeof x === "string" && x.trim() !== "") &&
-    Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3 &&
-    typeof q.question === "string" && q.question.trim() !== "" &&
+  const textOk = typeof q.question === "string" && q.question.trim() !== "" &&
     typeof q.explanation === "string" && q.explanation.trim() !== "";
-  if (!ok) throw new Error(where + ": invalid question " + JSON.stringify(q).slice(0, 200));
+  if (q._spr) {
+    validateSpr(q, where, textOk);
+  } else {
+    const o = q.options;
+    const ok = Array.isArray(o) && o.length === 4 && new Set(o).size === 4 &&
+      o.every(x => typeof x === "string" && x.trim() !== "") &&
+      Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3 && textOk;
+    if (!ok) throw new Error(where + ": invalid question " + JSON.stringify(q).slice(0, 200));
+    if (section === "math") validateMathOptions(q, where);
+  }
   // Floating-point noise such as "44.800000000000004" must be fixed in the generator (see dec()).
-  const noisy = [q.question, q.explanation, q.passage || "", ...o].find(t => FLOAT_NOISE.test(t));
+  const noisy = [q.question, q.explanation, q.passage || "", ...(q.options || []), ...(q.answers || [])].find(t => FLOAT_NOISE.test(t));
   if (noisy) throw new Error(where + ": floating-point artifact in " + JSON.stringify(noisy).slice(0, 160));
+}
+
+// Math choices must look like real answers: no "*" filler, no "+ -" / "- -",
+// no "1x" / "0x" coefficients, and no choice that is the keyed answer written
+// differently. Stems get the same notation check.
+function validateMathOptions(q, where) {
+  for (const o of q.options) {
+    const defect = mathFormatDefect(o);
+    if (defect) throw new Error(where + ": malformed option (" + defect + ") " + JSON.stringify(q.options));
+  }
+  const key = canonicalMath(q.options[q.correct]);
+  q.options.forEach((o, i) => {
+    if (i !== q.correct && canonicalMath(o) === key) {
+      throw new Error(where + ": option " + JSON.stringify(o) + " differs from the key only in formatting");
+    }
+  });
+  if (new Set(q.options.map(canonicalMath)).size !== 4) throw new Error(where + ": two options differ only in formatting " + JSON.stringify(q.options));
+  const defect = mathFormatDefect(q.question.replace(/\*/g, ""));
+  if (defect) throw new Error(where + ": malformed stem (" + defect + ") " + JSON.stringify(q.question));
+}
+
+// Typed answers: every accepted answer parses, fits the answer box, is graded
+// right by spr.js, and a nearby wrong value is graded wrong. Several different
+// values are only allowed when the question asks for "one possible" value.
+function validateSpr(q, where, textOk) {
+  const a = q.answers;
+  if (!textOk || !Array.isArray(a) || a.length === 0 || q.options !== undefined || q.correct !== undefined) {
+    throw new Error(where + ": invalid typed-answer question " + JSON.stringify(q).slice(0, 200));
+  }
+  for (const ans of a) {
+    if (!SPR.parse(ans)) throw new Error(where + ": answer " + JSON.stringify(ans) + " doesn't parse");
+    if (!SPR.fits(ans) && SPR.typedForms(ans).length === 0) throw new Error(where + ": answer " + JSON.stringify(ans) + " can't be typed in the box");
+    for (const form of SPR.typedForms(ans)) {
+      if (!SPR.check(form, a, q.tolerance)) throw new Error(where + ": typed form " + form + " of " + ans + " is graded wrong");
+    }
+    const off = SPR.value(SPR.parse(ans)) + 1;
+    if (!a.some(x => Math.abs(SPR.value(SPR.parse(x)) - off) < 1e-9) && SPR.check(String(off), a, q.tolerance)) {
+      throw new Error(where + ": wrong value " + off + " is graded right");
+    }
+  }
+  const values = new Set(a.map(x => SPR.value(SPR.parse(x))));
+  if (values.size !== a.length) throw new Error(where + ": the same value is listed twice " + JSON.stringify(a));
+  if (values.size > 1 && !/one possible/i.test(q.question)) throw new Error(where + ": several accepted values but the question doesn't ask for one possible value");
+  if (q.tolerance !== undefined && !(typeof q.tolerance === "number" && q.tolerance > 0 && q.tolerance < 1)) throw new Error(where + ": bad tolerance");
 }
 
 // Stable ID: section letter + 10 hex chars of a SHA-1 over the question's content.
 // The full ordered option list is included because thousands of generated
 // questions share the same stem and answer and differ only in their distractors.
 function questionId(section, q) {
-  const key = [section, q._topic || "", q.passage || "", q.question, q.options.join("\u0002"), q.correct].join("\u0001");
+  const key = q._spr
+    ? [section, q._topic || "", q.passage || "", q.question, "spr", q.answers.join("\u0002"), q.tolerance || ""].join("\u0001")
+    : [section, q._topic || "", q.passage || "", q.question, q.options.join("\u0002"), q.correct].join("\u0001");
   return ID_PREFIX[section] + crypto.createHash("sha1").update(key).digest("hex").slice(0, 10);
 }
 
@@ -2676,9 +3526,15 @@ function loadRenames() {
   } catch (_) { return {}; }
 }
 
-function addRename(renames, from, to) {
-  for (const k of Object.keys(renames)) if (renames[k] === from) renames[k] = to;
-  renames[from] = to;
+// Renames found in this build are collected first and folded into the
+// cumulative map at the end (collapsing chains: a -> b plus b -> c is a -> c).
+const newRenames = new Map();
+function addRename(renames, from, to) { newRenames.set(from, to); }
+
+function foldRenames(renames) {
+  const resolve = (id) => { let n = 0; while (newRenames.has(id) && n++ < 10) id = newRenames.get(id); return id; };
+  for (const k of Object.keys(renames)) renames[k] = resolve(renames[k]);
+  for (const k of newRenames.keys()) renames[k] = resolve(k);
   for (const k of Object.keys(renames)) if (renames[k] === k) delete renames[k];
 }
 
@@ -2686,10 +3542,17 @@ function denoise(text) {
   return String(text).replace(/\d+\.\d{7,}/g, m => String(Math.round(parseFloat(m) * 1e6) / 1e6));
 }
 
-function sameQuestionApartFromFix(a, b) {
+// Math fixes may also rewrite notation ("1x + 24" -> "x + 24", "x^1" -> "x").
+function sameText(a, b, math) {
+  if (denoise(a) === denoise(b)) return true;
+  const canon = (t) => canonicalMath(denoise(t)).replace(/\^1(?!\d)/g, "").replace(/[+-]0(?![\d.])/g, "");
+  return !!math && canon(a) === canon(b);
+}
+
+function sameQuestionApartFromFix(a, b, math) {
   return a.topic === b.topic && (a.passage || "") === (b.passage || "") &&
-    denoise(a.question) === denoise(b.question) &&
-    denoise(a.options[a.correct]) === denoise(b.options[b.correct]);
+    sameText(a.question, b.question, math) && !!a.options && !!b.options &&
+    sameText(a.options[a.correct], b.options[b.correct], math);
 }
 
 // Previous build of a section, expanded to { id, topic, passage, question, options, correct }.
@@ -2699,7 +3562,7 @@ function loadPreviousSection(section) {
   if (!raw || !Array.isArray(raw.questions)) return null;
   return raw.questions.map(r => ({
     id: r.id, topic: r.t || null, passage: r.p !== undefined ? raw.passages[r.p] : undefined,
-    question: raw.strings[r.q], options: r.o.map(i => raw.strings[i]), correct: r.c,
+    question: raw.strings[r.q], options: r.o ? r.o.map(i => raw.strings[i]) : null, correct: r.c,
   }));
 }
 
@@ -2709,6 +3572,9 @@ const renames = loadRenames();
 
 const dataHash = crypto.createHash("sha1");
 let grandTotal = 0;
+// Files are written only after every section has been built and validated, so a
+// failing check never leaves a half-updated data directory.
+const pendingWrites = [];
 console.log("\n[DATA FILES]");
 
 for (const section of Object.keys(output)) {
@@ -2720,7 +3586,15 @@ for (const section of Object.keys(output)) {
   for (const [topic, arr] of Object.entries(output[section])) {
     for (const q of arr) generated.push({ ...q, _topic: q._topic || topic });
   }
-  const merged = hw.concat(generated);
+  // ID each question would have had before this build's format changes, so a
+  // question that was only reformatted keeps its saved progress (see renames).
+  const baseIds = hw.concat(generated).map(q => questionId(section, q));
+  let merged = hw.concat(generated, appendix[section]);
+  if (section === "writing") merged = merged.map(digitalWriting);
+  if (section === "reading") {
+    merged = merged.map(q => ({ ...q }));
+    assignReadingDifficulty(merged);
+  }
 
   const passages = [];
   const passageIndex = new Map();
@@ -2732,7 +3606,7 @@ for (const section of Object.keys(output)) {
   };
   const seenIds = new Map();
   const rows = merged.map((q, i) => {
-    validateQuestion(q, section + "[" + i + "]");
+    validateQuestion(q, section + "[" + i + "]", section);
     const id = questionId(section, q);
     if (seenIds.has(id)) {
       throw new Error("ID collision in " + section + ": " + id + " at positions " + seenIds.get(id) + " and " + i);
@@ -2746,36 +3620,45 @@ for (const section of Object.keys(output)) {
       row.p = passageIndex.get(q.passage);
     }
     row.q = intern(q.question);
-    row.o = q.options.map(intern);
-    row.c = q.correct;
+    if (q._spr) {
+      row.a = q.answers;
+      if (q.tolerance) row.tol = q.tolerance;
+    } else {
+      row.o = q.options.map(intern);
+      row.c = q.correct;
+    }
     row.e = intern(q.explanation);
     if (q.tip) row.tip = q.tip;
     return row;
   });
 
   // Compare with the previous build before overwriting it (see RENAMES above).
+  // Positions line up because generation is seeded and new questions are only
+  // ever appended, so the common prefix is compared.
   const previous = loadPreviousSection(section);
-  if (previous && previous.length === rows.length) {
+  if (previous) {
     let renamed = 0, changed = 0;
-    previous.forEach((old, i) => {
-      if (old.id === rows[i].id) return;
+    const n = Math.min(previous.length, rows.length);
+    for (let i = 0; i < n; i++) {
+      const old = previous[i];
+      if (old.id === rows[i].id) continue;
       changed++;
       const q = merged[i];
-      if (sameQuestionApartFromFix(old, { topic: q._topic || null, passage: q.passage, question: q.question, options: q.options, correct: q.correct })) {
+      const reformatted = i < baseIds.length && old.id === baseIds[i];
+      if (reformatted || sameQuestionApartFromFix(old, { topic: q._topic || null, passage: q.passage, question: q.question, options: q.options, correct: q.correct }, section === "math")) {
         addRename(renames, old.id, rows[i].id);
         renamed++;
       } else if (changed - renamed <= 5) {
         console.warn(`  NOTE: ${section}[${i}] changed (${old.id} -> ${rows[i].id}) and is not a pure fix; saved progress on it is dropped.`);
       }
-    });
+    }
     if (changed) console.log(`  ${section}: ${changed} questions changed since the previous build, ${renamed} recorded as renames`);
-  } else if (previous) {
-    console.warn(`  NOTE: ${section} has ${rows.length} questions vs ${previous.length} before; positions don't line up, so no renames recorded.`);
+    if (previous.length !== rows.length) console.log(`  ${section}: ${rows.length - previous.length} questions appended (${previous.length} -> ${rows.length})`);
   }
 
   const json = JSON.stringify({ format: DATA_FORMAT, section, count: rows.length, passages, strings, questions: rows });
   const file = path.join(DATA_DIR, section + ".json");
-  fs.writeFileSync(file, json);
+  pendingWrites.push([file, json]);
   dataHash.update(json);
   grandTotal += rows.length;
   const gz = require("zlib").gzipSync(json).length;
@@ -2788,7 +3671,7 @@ for (const section of Object.keys(output)) {
     dataHash.update(fs.readFileSync(legacyFile));
   } else if (rows.length === LEGACY_COUNTS[section]) {
     const legacy = JSON.stringify({ format: 1, section, ids: rows.map(r => r.id) });
-    fs.writeFileSync(legacyFile, legacy);
+    pendingWrites.push([legacyFile, legacy]);
     dataHash.update(legacy);
     console.log(`  wrote legacy/${section}.json (${rows.length} old index IDs)`);
   } else {
@@ -2798,9 +3681,11 @@ for (const section of Object.keys(output)) {
 }
 console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 
+foldRenames(renames);
 const sortedRenames = {};
 for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
 const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
+for (const [file, json] of pendingWrites) fs.writeFileSync(file, json);
 fs.writeFileSync(RENAMES_FILE, renamesJson);
 dataHash.update(renamesJson);
 console.log("legacy/renames.json: " + Object.keys(sortedRenames).length + " renamed IDs");
