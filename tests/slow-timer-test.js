@@ -92,7 +92,7 @@ scen.timer = async () => {
     await L.waitScreen(page, "results");
     await page.click("#menuBtn");
     await sleep(1200);
-    const s1 = await page.evaluate(() => ({ store: localStorage.getItem("sat-prep-study-time"), shown: document.getElementById("studyTimerValue").textContent, hist: Object.keys(JSON.parse(localStorage.getItem("sat-prep-history") || "{}")), now: new Date().toString() }));
+    const s1 = await page.evaluate(() => ({ store: localStorage.getItem("sat-prep-study-time"), shown: document.getElementById("studyTimerValue").textContent, hist: Object.keys(JSON.parse(localStorage.getItem("sat-prep-scores") || "{}")), now: new Date().toString() }));
     info(`[${tz}] after midnight (${s1.now}): stored ${s1.store}, shown "${s1.shown}", history keys ${s1.hist}`);
     check(s1.hist.includes("2026-10-03"), `[${tz}] set finished after local midnight recorded under local date 2026-10-03`, s1.hist);
     await page.reload({ waitUntil: "networkidle0" });

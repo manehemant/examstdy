@@ -5,6 +5,7 @@
  *   node tests/validate-bank.js            validate data/*.json (+ questions.js)
  *   node tests/validate-bank.js --head     also compare against HEAD's questions.js + bank.js
  *                                          (via `git show`) and check data/legacy/*.json maps
+ *                                          (following data/legacy/renames.json for fixed questions)
  *   node tests/validate-bank.js --baseline FILE   compare per-topic counts with a saved JSON
  *   node tests/validate-bank.js --save-counts FILE save per-topic counts as JSON
  *
@@ -105,6 +106,21 @@ for (const s of SECTIONS) {
   for (const [t, n] of Object.entries(counts[s].topics).sort()) console.log("    " + t.padEnd(18) + n);
 }
 
+// ── Renames (data/legacy/renames.json): old ID -> current ID of a fixed question ──
+const renamesFile = path.join(ROOT, "data", "legacy", "renames.json");
+const renames = fs.existsSync(renamesFile) ? JSON.parse(fs.readFileSync(renamesFile, "utf8")).ids : {};
+{
+  let n = 0;
+  for (const [from, to] of Object.entries(renames)) {
+    n++;
+    if (allIds.has(from)) fail("renames: old ID " + from + " still exists in the data");
+    if (!allIds.has(to)) fail("renames: " + from + " -> " + to + " points at a missing question");
+    if (from.charAt(0) !== to.charAt(0)) fail("renames: " + from + " -> " + to + " crosses sections");
+    if (renames[to]) fail("renames: chain not collapsed at " + to);
+  }
+  console.log("Renames: " + n + " old IDs, all resolve to current questions" + (failures ? " (see failures)" : ""));
+}
+
 // ── Math spot checks: recompute answers independently for common templates ──
 function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
 const mathChecks = [
@@ -159,7 +175,9 @@ if (args.includes("--head")) {
   vm.runInContext(git("questions.js") + "\n" + git("bank.js") + "\n;this.QUESTIONS = QUESTIONS;" +
     (tm ? "this.TOPIC_MAP = " + tm[1] + ";" : ""), ctx, { timeout: 120000 });
   const HQ = ctx.QUESTIONS, TOPIC_MAP = ctx.TOPIC_MAP || {};
-  let checked = 0, mismatched = 0;
+  let checked = 0, mismatched = 0, fixed = 0;
+  // Fixed questions (renamed) may differ from HEAD only by rounded number noise and distractors.
+  const denoise = (t) => String(t).replace(/\d+\.\d{7,}/g, m => String(Math.round(parseFloat(m) * 1e6) / 1e6));
   for (const s of SECTIONS) {
     const legacy = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", s + ".json"), "utf8"));
     const byId = new Map(data[s].map(q => [q.id, q]));
@@ -170,17 +188,22 @@ if (args.includes("--head")) {
     HQ[s].forEach((hq, i) => {
       const topic = hq._topic || TOPIC_MAP[s][i] || null;
       headTopicCounts[topic] = (headTopicCounts[topic] || 0) + 1;
-      const id = legacy.ids[i];
+      const renamed = !!renames[legacy.ids[i]];
+      const id = renames[legacy.ids[i]] || legacy.ids[i];
       const nq = byId.get(id);
+      if (renamed) fixed++;
       checked++;
       const diffs = [];
       if (!nq) diffs.push("legacy id " + id + " not in new data");
       else {
         if ((hq.passage || "") !== (nq.passage || "")) diffs.push("passage");
-        if (hq.question !== nq.question) diffs.push("question");
-        if (JSON.stringify(hq.options) !== JSON.stringify(nq.options)) diffs.push("options");
-        if (hq.correct !== nq.correct) diffs.push("correct");
-        if (hq.explanation !== nq.explanation) diffs.push("explanation");
+        const norm = renamed ? denoise : (t) => t;
+        if (norm(hq.question) !== nq.question) diffs.push("question");
+        if (!renamed && JSON.stringify(hq.options) !== JSON.stringify(nq.options)) diffs.push("options");
+        if (norm(hq.options[hq.correct]) !== nq.options[nq.correct]) diffs.push("keyed answer");
+        if (!renamed && hq.correct !== nq.correct) diffs.push("correct");
+        // Explanations aren't hashed into IDs, so a noise fix there keeps the old ID.
+        if (denoise(hq.explanation) !== nq.explanation) diffs.push("explanation");
         if (topic !== nq.topic) diffs.push("topic " + topic + "->" + nq.topic);
         if ((hq._difficulty || undefined) !== nq.difficulty) diffs.push("difficulty");
         if (data[s][i] !== nq) diffs.push("position moved");
@@ -191,7 +214,7 @@ if (args.includes("--head")) {
       if (headTopicCounts[t] !== counts[s].topics[t]) console.log(`    topic count change ${t}: HEAD ${headTopicCounts[t]} -> new ${counts[s].topics[t]}`);
     }
   }
-  console.log("Legacy map check: " + checked + " old positions compared, " + mismatched + " mismatches");
+  console.log("Legacy map check: " + checked + " old positions compared (" + fixed + " via renames.json), " + mismatched + " mismatches");
 }
 
 if (args.includes("--save-counts")) {

@@ -22,6 +22,9 @@ const rand = seedRandom(20260830); // deterministic build
 function ri(min, max) { return Math.floor(rand() * (max - min + 1)) + min; }
 function choose(arr) { return arr[Math.floor(rand() * arr.length)]; }
 function nonzero(min, max) { let v; do { v = ri(min, max); } while (v === 0); return v; }
+// Rounds away binary floating-point noise (44.8 − 40 = 4.799999999999997 → 4.8).
+// Every value used here has at most a few decimal places, so 6 is plenty.
+function dec(x) { return Math.round(x * 1e6) / 1e6; }
 function signed(n) { return n >= 0 ? "+ " + n : "− " + Math.abs(n); }
 function shuf(arr) {
   const a = arr.slice();
@@ -367,12 +370,13 @@ G.percentages = [
   () => {
     const old = choose([40, 50, 60, 80, 100, 120, 160, 200]);
     const p = choose([10, 20, 25, 30, 40, 50, 75, 100]);
-    const now = old * (1 + p / 100);
+    const now = old * (100 + p) / 100;
     return makeQ(
       `A value increases from ${old} to ${now}. What is the percent increase?`,
       p + "%",
-      [(p + 10) + "%", (p - 5) + "%", (p * 2) + "%", ((now - old)) + "%"],
-      `Increase = ${now - old}. Percent = ${now - old}/${old} × 100 = ${p}%.`,
+      // makeQ keeps the first three distinct wrong answers; the last one covers p = 10 from 100.
+      [(p + 10) + "%", (p - 5) + "%", (p * 2) + "%", dec(now - old) + "%", (100 + p) + "%"],
+      `Increase = ${dec(now - old)}. Percent = ${dec(now - old)}/${old} × 100 = ${p}%.`,
       "percentages"
     );
   },
@@ -380,12 +384,12 @@ G.percentages = [
   () => {
     const old = choose([80, 100, 120, 150, 200, 250, 400]);
     const p = choose([10, 15, 20, 25, 30, 40, 50]);
-    const now = old * (1 - p / 100);
+    const now = old * (100 - p) / 100;
     return makeQ(
       `A value decreases from ${old} to ${now}. What is the percent decrease?`,
       p + "%",
       [(p + 5) + "%", (p - 5) + "%", (100 - p) + "%", (now) + "%"],
-      `Decrease = ${old - now}. Percent = ${old - now}/${old} × 100 = ${p}%.`,
+      `Decrease = ${dec(old - now)}. Percent = ${dec(old - now)}/${old} × 100 = ${p}%.`,
       "percentages"
     );
   },
@@ -393,12 +397,12 @@ G.percentages = [
   () => {
     const price = choose([20, 40, 50, 60, 80, 100, 120, 150, 200, 250, 400]);
     const d = choose([10, 15, 20, 25, 30, 40, 50]);
-    const sale = price * (1 - d / 100);
+    const sale = price * (100 - d) / 100;
     return makeQ(
       `A $${price} item is on sale for ${d}% off. What is the sale price, in dollars?`,
       sale,
-      [d, price - d, sale + 5, sale + 10],
-      `Discount = ${d / 100} × ${price} = ${price - sale}. Sale = ${price} − ${price - sale} = ${sale}.`,
+      [d, price - d, dec(sale + 5), dec(sale + 10)],
+      `Discount = ${d / 100} × ${price} = ${price * d / 100}. Sale = ${price} − ${price * d / 100} = ${sale}.`,
       "percentages"
     );
   },
@@ -406,12 +410,12 @@ G.percentages = [
   () => {
     const price = choose([40, 50, 80, 100, 120, 200]);
     const t = choose([5, 6, 8, 10, 12]);
-    const total = price * (1 + t / 100);
+    const total = price * (100 + t) / 100;
     return makeQ(
       `An item costs $${price} before tax. If the tax rate is ${t}%, what is the total cost, in dollars?`,
       total,
-      [t, price + t, total + 1, total - 1],
-      `Tax = ${t / 100} × ${price} = ${total - price}. Total = ${price} + ${total - price} = ${total}.`,
+      [t, price + t, dec(total + 1), dec(total - 1)],
+      `Tax = ${t / 100} × ${price} = ${price * t / 100}. Total = ${price} + ${price * t / 100} = ${total}.`,
       "percentages"
     );
   },
@@ -420,12 +424,14 @@ G.percentages = [
     const P = choose([1000, 2000, 5000, 10000, 20000]);
     const r = choose([5, 10, 20]);
     const yrs = 2;
-    const final = P * Math.pow(1 + r / 100, yrs);
+    // Integer arithmetic first and one division last, so values print exactly (1.21, not 1.2100000000000002).
+    const factor = Math.pow(100 + r, yrs) / Math.pow(100, yrs);
+    const final = P * Math.pow(100 + r, yrs) / Math.pow(100, yrs);
     return makeQ(
       `An investment of $${P} grows by ${r}% each year. What is its value after ${yrs} years, in dollars?`,
       final,
-      [P * (1 + r * yrs / 100), P + r, final + 100, final - 100],
-      `Value = ${P} × (1 + ${r}/100)^${yrs} = ${P} × ${Math.pow(1 + r / 100, yrs)} = ${final}.`,
+      [P * (100 + r * yrs) / 100, P + r, dec(final + 100), dec(final - 100)],
+      `Value = ${P} × (1 + ${r}/100)^${yrs} = ${P} × ${factor} = ${final}.`,
       "percentages"
     );
   },
@@ -702,7 +708,8 @@ G.exponents = [
     return makeQ(
       `Simplify:  ${base}^${a} / ${base}^${b}`,
       `${base}^${a - b}`,
-      [`${base}^${a + b}`, `${base}^${a / b}`, `${base}^${b - a}`],
+      // Dividing the exponents is the classic slip; when that isn't a whole number, multiplying them is used instead.
+      [`${base}^${a + b}`, a % b === 0 ? `${base}^${a / b}` : `${base}^${a * b}`, `${base}^${b - a}`],
       `Dividing powers of the same base: subtract exponents. ${base}^(${a} − ${b}) = ${base}^${a - b}.`,
       "exponents"
     );
@@ -2594,6 +2601,7 @@ console.log("\nGENERATED TOTAL: " + total);
 //   Passages and strings are de-duplicated tables: generated questions reuse a
 //   small set of stems, explanations and options, which halves the raw size.
 //   data/legacy/<section>.json   (frozen, written once; see LEGACY_COUNTS)
+//   data/legacy/renames.json     ({ oldId: newId }, cumulative; see RENAMES below)
 //   sw.js                        (DATA_VERSION line rewritten to a hash of the data)
 //
 // Order inside each section is exactly what the old bank.js merge produced:
@@ -2623,6 +2631,8 @@ function loadHandWritten() {
 
 const KNOWN_FIELDS = new Set(["passage", "question", "options", "correct", "explanation", "_topic", "_difficulty", "tip"]);
 
+const FLOAT_NOISE = /\d\.\d{7,}/;
+
 function validateQuestion(q, where) {
   for (const k of Object.keys(q)) {
     if (!KNOWN_FIELDS.has(k)) throw new Error(where + ": unknown field '" + k + "' (would be dropped)");
@@ -2634,6 +2644,9 @@ function validateQuestion(q, where) {
     typeof q.question === "string" && q.question.trim() !== "" &&
     typeof q.explanation === "string" && q.explanation.trim() !== "";
   if (!ok) throw new Error(where + ": invalid question " + JSON.stringify(q).slice(0, 200));
+  // Floating-point noise such as "44.800000000000004" must be fixed in the generator (see dec()).
+  const noisy = [q.question, q.explanation, q.passage || "", ...o].find(t => FLOAT_NOISE.test(t));
+  if (noisy) throw new Error(where + ": floating-point artifact in " + JSON.stringify(noisy).slice(0, 160));
 }
 
 // Stable ID: section letter + 10 hex chars of a SHA-1 over the question's content.
@@ -2644,8 +2657,55 @@ function questionId(section, q) {
   return ID_PREFIX[section] + crypto.createHash("sha1").update(key).digest("hex").slice(0, 10);
 }
 
+// ── Renames: keep saved progress attached to questions whose text was fixed ──
+// IDs hash the content, so fixing a question (e.g. "44.800000000000004" -> "44.8")
+// gives it a new ID. Before a section file is overwritten, the previous build is
+// compared position by position (generation is seeded, so positions line up).
+// Where the old and new question at a position are the same question apart from
+// the fix (same topic and passage, same stem and keyed answer once number noise
+// is rounded away), oldId -> newId is added to data/legacy/renames.json. The
+// browser applies it to saved weak spots and seen lists. The file is cumulative
+// (chains are collapsed) and sorted, so rebuilding without changes leaves it
+// byte-identical.
+const RENAMES_FILE = path.join(LEGACY_DIR, "renames.json");
+
+function loadRenames() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(RENAMES_FILE, "utf8"));
+    return raw && raw.ids && typeof raw.ids === "object" ? raw.ids : {};
+  } catch (_) { return {}; }
+}
+
+function addRename(renames, from, to) {
+  for (const k of Object.keys(renames)) if (renames[k] === from) renames[k] = to;
+  renames[from] = to;
+  for (const k of Object.keys(renames)) if (renames[k] === k) delete renames[k];
+}
+
+function denoise(text) {
+  return String(text).replace(/\d+\.\d{7,}/g, m => String(Math.round(parseFloat(m) * 1e6) / 1e6));
+}
+
+function sameQuestionApartFromFix(a, b) {
+  return a.topic === b.topic && (a.passage || "") === (b.passage || "") &&
+    denoise(a.question) === denoise(b.question) &&
+    denoise(a.options[a.correct]) === denoise(b.options[b.correct]);
+}
+
+// Previous build of a section, expanded to { id, topic, passage, question, options, correct }.
+function loadPreviousSection(section) {
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(path.join(DATA_DIR, section + ".json"), "utf8")); } catch (_) { return null; }
+  if (!raw || !Array.isArray(raw.questions)) return null;
+  return raw.questions.map(r => ({
+    id: r.id, topic: r.t || null, passage: r.p !== undefined ? raw.passages[r.p] : undefined,
+    question: raw.strings[r.q], options: r.o.map(i => raw.strings[i]), correct: r.c,
+  }));
+}
+
 const handWritten = loadHandWritten();
 fs.mkdirSync(LEGACY_DIR, { recursive: true });
+const renames = loadRenames();
 
 const dataHash = crypto.createHash("sha1");
 let grandTotal = 0;
@@ -2693,6 +2753,26 @@ for (const section of Object.keys(output)) {
     return row;
   });
 
+  // Compare with the previous build before overwriting it (see RENAMES above).
+  const previous = loadPreviousSection(section);
+  if (previous && previous.length === rows.length) {
+    let renamed = 0, changed = 0;
+    previous.forEach((old, i) => {
+      if (old.id === rows[i].id) return;
+      changed++;
+      const q = merged[i];
+      if (sameQuestionApartFromFix(old, { topic: q._topic || null, passage: q.passage, question: q.question, options: q.options, correct: q.correct })) {
+        addRename(renames, old.id, rows[i].id);
+        renamed++;
+      } else if (changed - renamed <= 5) {
+        console.warn(`  NOTE: ${section}[${i}] changed (${old.id} -> ${rows[i].id}) and is not a pure fix; saved progress on it is dropped.`);
+      }
+    });
+    if (changed) console.log(`  ${section}: ${changed} questions changed since the previous build, ${renamed} recorded as renames`);
+  } else if (previous) {
+    console.warn(`  NOTE: ${section} has ${rows.length} questions vs ${previous.length} before; positions don't line up, so no renames recorded.`);
+  }
+
   const json = JSON.stringify({ format: DATA_FORMAT, section, count: rows.length, passages, strings, questions: rows });
   const file = path.join(DATA_DIR, section + ".json");
   fs.writeFileSync(file, json);
@@ -2717,6 +2797,13 @@ for (const section of Object.keys(output)) {
   }
 }
 console.log("\nTOTAL (hand-written + generated): " + grandTotal);
+
+const sortedRenames = {};
+for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
+const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
+fs.writeFileSync(RENAMES_FILE, renamesJson);
+dataHash.update(renamesJson);
+console.log("legacy/renames.json: " + Object.keys(sortedRenames).length + " renamed IDs");
 
 // Stamp the data version into the service worker so a new build makes
 // installed copies fetch fresh data (new cache name) on the next visit.

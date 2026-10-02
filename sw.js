@@ -11,7 +11,7 @@
  */
 
 const SHELL_VERSION = "1";
-const DATA_VERSION = "e4e1378fe390";
+const DATA_VERSION = "05df4eba198e";
 
 const CACHE_PREFIX = "satprep-";
 const SHELL_CACHE = CACHE_PREFIX + "shell-" + SHELL_VERSION;
@@ -78,6 +78,8 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  // Cross-origin requests (the Desmos calculator) go straight to the network:
+  // never cached, so the calculator simply reports itself unavailable offline.
   if (url.origin !== scopeUrl.origin || !req.url.startsWith(scopeUrl.href)) return;
 
   if (req.url.startsWith(dataUrl)) {

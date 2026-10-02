@@ -2,7 +2,9 @@
 /*
  * Migration test: seeds localStorage with data in HEAD's (pre-Phase-1) format,
  * loads the new app and checks the weak-spot bank maps old positional IDs
- * ("math-1234") to the same questions via data/legacy/*.json.
+ * ("math-1234") to the same questions via data/legacy/*.json, following
+ * data/legacy/renames.json for questions whose text was fixed later (Phase 2A).
+ * Also checks a Phase 1 (schema 2) user's renamed IDs in weak spots and seen lists.
  *   node tests/migration-test.js
  */
 const fs = require("fs");
@@ -31,10 +33,16 @@ function loadHead() {
   const topicOf = (s, i) => head.QUESTIONS[s][i]._topic || head.TOPIC_MAP[s][i];
   const legacy = {};
   for (const s of ["reading", "writing", "math"]) legacy[s] = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy", s + ".json"))).ids;
+  const renames = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
+  const current = (id) => renames[id] || id;
+  const denoise = (t) => String(t).replace(/\d+\.\d{7,}/g, m => String(Math.round(parseFloat(m) * 1e6) / 1e6));
+  // First old position whose question was fixed (new ID via renames.json).
+  const renamedPos = legacy.math.findIndex(id => renames[id]);
+  info("renamed legacy position: math-" + renamedPos + " " + legacy.math[renamedPos] + " -> " + renames[legacy.math[renamedPos]]);
 
   // Old-format mistakes: hand-written + generated positions, plus one out-of-range ID.
   const picks = [["reading", 3], ["reading", 14000], ["reading", 25028], ["writing", 0], ["writing", 20000],
-    ["math", 1], ["math", 40], ["math", 7924], ["math", 3000]];
+    ["math", 1], ["math", 40], ["math", 7924], ["math", 3000], ["math", renamedPos]];
   const oldMistakes = {};
   picks.forEach(([s, i], k) => {
     const t = topicOf(s, i);
@@ -51,7 +59,7 @@ function loadHead() {
   info("seeded mistakes: " + seed["sat-prep-mistakes"]);
 
   const expected = {}; // new id -> {old, text}
-  picks.forEach(([s, i]) => { expected[legacy[s][i]] = { old: s + "-" + i, q: head.QUESTIONS[s][i].question, topic: topicOf(s, i) }; });
+  picks.forEach(([s, i]) => { expected[current(legacy[s][i])] = { old: s + "-" + i, q: denoise(head.QUESTIONS[s][i].question), topic: topicOf(s, i) }; });
 
   async function seeded(extraSeed = {}) {
     const { browser } = await L.launch();
@@ -73,8 +81,8 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), schema: localStorage.getItem("sat-prep-schema"), study: document.getElementById("studyTimerValue").textContent, dots: document.querySelectorAll("#progressSvg circle").length, xlabels: [...document.querySelectorAll("#progressSvg text")].map(t => t.textContent).filter(t => t.includes("/")) }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "2", "schema set to 2", st.schema);
-    check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/writing.json"]), "only legacy maps fetched for migration", dataReqs);
+    check(st.schema === "3", "schema set to 3", st.schema);
+    check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/renames.json", "data/legacy/writing.json"]), "only legacy maps + renames fetched for migration", dataReqs);
     const migrated = Object.entries(st.m).flatMap(([t, arr]) => arr.map(x => ({ ...x, topic: t })));
     check(migrated.length === picks.length, "all valid entries migrated, out-of-range dropped", migrated.length);
     for (const x of migrated) {
@@ -91,6 +99,7 @@ function loadHead() {
     await page.reload({ waitUntil: "networkidle0" });
     await sleep(2500);
     check(log.requests.filter(u => u.includes("/data/legacy")).length === 0, "migration runs only once (no legacy fetch after reload)");
+    check(st.m[expected[current(legacy.math[renamedPos])].topic].some(x => x.id === current(legacy.math[renamedPos])), "old index of a fixed question maps to its new ID (legacy map + renames)");
     // Open each topic and verify the exact old questions are in the review set
     const topics = Object.keys(st.m);
     for (const t of topics) {
@@ -99,7 +108,7 @@ function loadHead() {
       const set = await page.evaluate(() => currentQuestions.map(q => ({ id: q._id, q: q.question, bank: q._fromBank })));
       for (const x of st.m[t]) {
         const hit = set.find(q => q.id === x.id);
-        check(hit && hit.bank && hit.q === expected[x.id].q, `weak-spot ${t} shows HEAD question for ${expected[x.id].old}`);
+        check(hit && hit.bank && hit.q === expected[x.id].q, `weak-spot ${t} shows HEAD question (number noise fixed) for ${expected[x.id].old}`);
       }
       await page.click("#backBtn");
       await L.waitScreen(page, "landing");
@@ -121,7 +130,7 @@ function loadHead() {
     check(set.length === oldMistakes[t].length, "early click: missed questions present", set);
     await sleep(2500);
     const legacyFetches = log.requests.filter(u => u.includes("/data/legacy")).length;
-    check(legacyFetches <= 3, "early click + timer do not double-migrate", legacyFetches);
+    check(legacyFetches <= 4, "early click + timer do not double-migrate (3 legacy maps + renames)", legacyFetches);
     const m = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-mistakes")));
     check(Object.values(m).flat().every(x => /^[rwm][0-9a-f]{10}$/.test(x.id)), "all IDs new-format after race");
     check(log.errors.length === 0, "no errors in race", log.errors);
@@ -158,8 +167,35 @@ function loadHead() {
     const { browser, page, log } = await seeded({ "sat-prep-mistakes": "{}" });
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await sleep(2500);
-    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "2", "no-mistake user: schema 2 without fetch");
+    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "3", "no-mistake user: schema 3 without fetch");
     check(log.requests.filter(u => u.includes("/data/")).length === 0, "no-mistake user: no data requests");
+    await browser.close();
+  }
+  // 5) Phase 1 user (schema 2): renamed IDs in weak spots and seen lists follow renames.json
+  {
+    const renamedOld = Object.keys(renames).filter(k => k[0] === "m").slice(0, 3);
+    const keepId = legacy.math[3000];
+    const topic = expected[keepId].topic;
+    const seedMistakes = { [topic]: [{ id: keepId, timesMissed: 2, timesFixed: 1 }] };
+    const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/math.json")));
+    const topicOfNew = Object.fromEntries(math.questions.map(r => [r.id, r.t]));
+    for (const id of renamedOld) {
+      const t = topicOfNew[renames[id]];
+      (seedMistakes[t] = seedMistakes[t] || []).push({ id, timesMissed: 1, timesFixed: 0 });
+    }
+    const seenOrder = [keepId, renamedOld[0], legacy.math[1], renamedOld[1]];
+    const { browser, page, log } = await seeded({ "sat-prep-schema": "2", "sat-prep-mistakes": JSON.stringify(seedMistakes), "sat-prep-seen": JSON.stringify({ math: seenOrder }) });
+    await page.goto(BASE, { waitUntil: "networkidle0" });
+    await sleep(2500);
+    const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), seen: JSON.parse(localStorage.getItem("sat-prep-seen")).math }));
+    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+    check(st.schema === "3", "schema 2 -> 3", st.schema);
+    check(JSON.stringify(dataReqs) === JSON.stringify(["data/legacy/renames.json"]), "schema 2 user fetches only renames.json", dataReqs);
+    const ids = Object.values(st.m).flat().map(x => x.id);
+    check(renamedOld.every(id => ids.includes(renames[id]) && !ids.includes(id)) && ids.includes(keepId), "weak spots: renamed IDs mapped, others kept", st.m);
+    check(Object.values(st.m).flat().find(x => x.id === keepId).timesFixed === 1, "counters kept through renames");
+    check(JSON.stringify(st.seen) === JSON.stringify(seenOrder.map(current)), "seen list: renamed IDs mapped in place, order kept", st.seen);
+    check(log.errors.length === 0, "no errors in schema 2 -> 3 migration", log.errors);
     await browser.close();
   }
   process.exit(L.summary() ? 1 : 0);

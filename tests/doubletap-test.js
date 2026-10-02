@@ -12,7 +12,8 @@ const { check, info, sleep, BASE } = L;
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
   await page.evaluate(() => { window.__details = []; document.getElementById("nextBtn").addEventListener("click", e => window.__details.push(e.detail), true); });
-  const center = async (sel) => { const b = await (await page.$(sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  // Scroll the button into view first: mouse coordinates outside the viewport don't click anything.
+  const center = async (sel) => { await page.$eval(sel, el => el.scrollIntoView({ block: "center" })); await sleep(50); const b = await (await page.$(sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const pick = async () => { const c = await page.evaluate(() => currentQuestions[currentIndex].correct); await (await page.$$("#options .option"))[c].click(); };
   const state = () => page.evaluate(() => ({ answered: answerHistory.length, q: document.getElementById("qNum").textContent, feedback: !document.getElementById("feedback").hidden }));
 

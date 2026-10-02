@@ -202,7 +202,7 @@ scenarios.flows = async () => {
     chartEmptyHidden: document.getElementById("chartEmpty").hidden,
     study: document.getElementById("studyTimerValue").textContent,
     mistakes: JSON.parse(localStorage.getItem("sat-prep-mistakes")),
-    history: JSON.parse(localStorage.getItem("sat-prep-history")),
+    history: JSON.parse(localStorage.getItem("sat-prep-scores")),
     seen: Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("sat-prep-seen"))).map(([k, v]) => [k, v.length])),
   }));
   const missedCount = Object.values(land.mistakes).reduce((n, a) => n + a.length, 0);
@@ -260,7 +260,7 @@ scenarios.flows = async () => {
   await L.waitScreen(page, "quiz");
   for (let i = 0; i < 9; i++) { await L.answer(page, true); await L.next(page); }
   await L.answer(page, false);
-  const histBefore = await page.evaluate(() => localStorage.getItem("sat-prep-history"));
+  const histBefore = await page.evaluate(() => localStorage.getItem("sat-prep-scores"));
   page._dialogAction = "dismiss"; log.lastDialog = null;
   await page.keyboard.press("Escape");
   await sleep(200);
@@ -269,7 +269,7 @@ scenarios.flows = async () => {
   page._dialogAction = "accept";
   await page.keyboard.press("Enter"); // focus is on "See results"
   await L.waitScreen(page, "results", 5000).catch(() => {});
-  const histAfter = await page.evaluate(() => localStorage.getItem("sat-prep-history"));
+  const histAfter = await page.evaluate(() => localStorage.getItem("sat-prep-scores"));
   check((await L.screen(page)).join() === "results" && histBefore !== histAfter, "after cancelling, Enter shows results and the set is recorded");
 
   check(log.errors.length === 0, "no page errors in flows", log.errors);
