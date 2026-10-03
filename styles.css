@@ -26,6 +26,11 @@
   --shadow-md: 0 4px 12px rgba(30, 27, 58, 0.06);
   --shadow-lg: 0 12px 32px rgba(139, 92, 246, 0.10);
 
+  /* Figures and data displays (figures.js) */
+  --fig-1: #4f46e5;
+  --fig-2: #d97706;
+  --fig-shade: rgba(99, 102, 241, 0.16);
+
   /* Surfaces and tints (overridden for dark mode below) */
   --surface: #ffffff;
   --surface-2: #fafafd;
@@ -92,6 +97,10 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --fig-1: #a5b4fc;
+  --fig-2: #fbbf24;
+  --fig-shade: rgba(165, 180, 252, 0.2);
 
   --surface: #1a1830;
   --surface-2: #211e3a;
@@ -444,6 +453,39 @@ body::before {
   color: var(--ink-soft);
   white-space: pre-line;
 }
+
+/* ── FIGURES AND DATA DISPLAYS (figures.js) ── */
+.figure-box { margin-bottom: 1.1rem; }
+.qfig { margin: 0; color: var(--ink); }
+.detail-body .qfig { margin-bottom: 0.7rem; }
+.fig-svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; overflow: visible; }
+.fig-geo { max-width: 340px; }
+.fig-title { font-weight: 700; font-size: 0.88rem; text-align: center; margin-bottom: 0.35rem; color: var(--ink); }
+.fig-svg text { fill: var(--ink-soft); }
+.fig-svg .fig-tick { font-size: 11px; }
+.fig-svg .fig-label { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+.fig-halo { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.fig-grid { stroke: var(--border); stroke-width: 1; }
+.fig-axis { stroke: var(--ink-muted); stroke-width: 1.4; }
+.fig-s1 { fill: var(--fig-1); }
+.fig-s2 { fill: var(--fig-2); }
+.fig-hist { stroke: var(--card); stroke-width: 1.2; }
+.fig-curve { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.fig-l1 { stroke: var(--fig-1); }
+.fig-l2 { stroke: var(--fig-2); stroke-dasharray: 7 4; }
+.fig-dot { stroke: var(--card); stroke-width: 1; }
+.fig-shape { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; }
+.fig-shade { fill: var(--fig-shade); stroke: none; }
+.fig-hole { fill: var(--card); stroke: none; }
+.fig-mark { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; }
+.fig-pt { fill: var(--ink); }
+.fig-note { font-size: 0.78rem; font-style: italic; color: var(--ink-soft); text-align: center; margin-top: 0.35rem; }
+.fig-table-wrap { overflow-x: auto; max-width: 100%; }
+.fig-table { border-collapse: collapse; margin: 0 auto; font-size: 0.85rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fig-table caption { font-weight: 700; padding-bottom: 0.4rem; font-size: 0.88rem; }
+.fig-table th, .fig-table td { border: 1px solid var(--border); padding: 0.35rem 0.55rem; text-align: center; }
+.fig-table thead th, .fig-table tbody th { background: var(--surface-3); font-weight: 700; }
+@media (max-width: 400px) { .fig-table { font-size: 0.78rem; } .fig-table th, .fig-table td { padding: 0.3rem 0.35rem; } }
 
 .question-text {
   font-size: 1rem;
@@ -1728,6 +1770,24 @@ body.has-update-banner .app { padding-bottom: 9rem; }
 
 .field-note { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.4; }
 .psat-note { margin-top: 0.65rem; font-size: 0.75rem; color: var(--ink-soft); }
+/* Score ranges (±1 standard error) and the "how scoring works" note (Phase 2C). */
+.psat-range-note { margin-top: 0.4rem; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); }
+.psat-part-band, .tr-section-band { font-size: 0.75rem; color: var(--ink-muted); }
+.score-how { margin-top: 0.6rem; font-size: 0.8rem; color: var(--ink-soft); text-align: left; }
+.score-how summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 44px; display: flex; align-items: center; }
+.score-how ul { margin: 0.2rem 0 0.4rem 1.1rem; display: grid; gap: 0.3rem; }
+.score-how p { margin-top: 0.3rem; }
+.review-pretest {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px dashed var(--ink-muted);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 /* ── PRACTICE OPTIONS DIALOG ── */
 
@@ -2168,6 +2228,7 @@ body.panel-open .app { margin-right: min(440px, 46vw); }
   background: var(--ink-soft);
   transform: rotate(45deg);
 }
+.legend-hollow { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.8px solid var(--ink-muted); vertical-align: middle; }
 .chart-test { stroke: var(--chart-dot-stroke); }
 
 /* ── Full test: timer, warning, module screens ── */
@@ -2547,20 +2608,35 @@ body.panel-open .app { margin-right: min(440px, 46vw); }
   .ring-fill { transition: none; }
 }
 
-/* Phones: when Submit / Next is off the screen, a compact copy floats in a
-   corner. script.js picks a corner where it covers no text or control (or hides
-   it). The update banner never shows on this screen. */
-.float-action {
+/* Phones: when Submit / Next is off the screen, a copy of it sits in an opaque
+   bar across the whole bottom edge (like a browser toolbar). Nothing shows
+   through or beside it, so a visible part of an answer choice is always the
+   choice itself: the bar can't be mistaken for empty space in a choice. The
+   quiz screen keeps a bottom gutter of the bar's height, so the last of the
+   page (feedback included) can always be scrolled above it, and keyboard focus
+   scrolls a focused choice clear of it (scroll-padding). The update banner
+   never shows on this screen; if it ever did, the bar steps aside. */
+:root { --dock-h: 3.75rem; }
+.float-dock {
   position: fixed;
   z-index: 6;
-  padding: 0.6rem 1rem;
-  box-shadow: var(--shadow-lg);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 16px rgba(30, 27, 58, 0.08);
 }
-.float-br { right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom)); }
-.float-bl { left: max(0.5rem, env(safe-area-inset-left)); bottom: max(0.5rem, env(safe-area-inset-bottom)); }
-.float-tr { right: max(0.5rem, env(safe-area-inset-right)); top: max(0.5rem, env(safe-area-inset-top)); }
-.float-tl { left: max(0.5rem, env(safe-area-inset-left)); top: max(0.5rem, env(safe-area-inset-top)); }
-@media (min-width: 761px) { .float-action { display: none !important; } }
+.float-action { min-width: 9rem; }
+body.has-update-banner .float-dock { display: none !important; }
+@media (max-width: 760px) {
+  #quiz { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: calc(var(--dock-h) + 0.5rem); }
+}
+@media (min-width: 761px) { .float-dock { display: none !important; } }
 @media (max-width: 760px) {
   .today-buttons { width: 100%; }
   .today-buttons .icon-btn { flex: 1; }

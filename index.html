@@ -23,7 +23,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <main class="app">
@@ -194,6 +194,7 @@
           <span class="legend-item"><span class="legend-dot" style="background:#ec4899"></span> Reading and Writing</span>
           <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span> Math</span>
           <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
+          <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
         </div>
         <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
       </section>
@@ -254,6 +255,7 @@
 
       <article id="questionCard" class="question-card" tabindex="-1">
         <div id="passageBox" class="passage" hidden></div>
+        <div id="figureBox" class="figure-box" hidden></div>
         <p id="questionText" class="question-text"></p>
         <div id="hintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
         <div id="options" class="options" role="group" aria-label="Answer choices"></div>
@@ -265,8 +267,11 @@
         <button id="nextBtn" class="btn btn-secondary" hidden>Next →</button>
         <button id="testNextBtn" class="btn btn-primary" type="button" hidden>Next →</button>
       </div>
-      <!-- Phones: a copy of the main button while the real one is off the screen, placed where it covers nothing -->
-      <button id="floatAction" class="btn btn-primary float-action float-br" type="button" hidden>Submit answer</button>
+      <!-- Phones: while the real button is off the screen, a copy of it in an opaque bar across the bottom.
+           The quiz screen keeps a gutter of the bar's height, so everything can be scrolled clear of it. -->
+      <div id="floatDock" class="float-dock" hidden>
+        <button id="floatAction" class="btn btn-primary float-action" type="button" hidden>Submit answer</button>
+      </div>
 
       <p class="kbd-hint" aria-hidden="true">
         <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu · typed answers: just type, <kbd>Enter</kbd> submits
@@ -304,13 +309,27 @@
             <div class="psat-part">
               <div class="psat-part-label">Reading and Writing</div>
               <div class="psat-part-score"><span id="psatEbrw">—</span><span class="psat-part-range" data-section-range>/720</span></div>
+              <div id="psatEbrwRange" class="psat-part-band"></div>
             </div>
             <div class="psat-part">
               <div class="psat-part-label">Math</div>
               <div class="psat-part-score"><span id="psatMath">—</span><span class="psat-part-range" data-section-range>/720</span></div>
+              <div id="psatMathRange" class="psat-part-band"></div>
             </div>
           </div>
+          <p id="psatRangeNote" class="psat-range-note"></p>
           <p id="psatNote" class="psat-note"></p>
+          <details class="score-how">
+            <summary>How this estimate works</summary>
+            <ul>
+              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+              <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
+              <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+              <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+              <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
+            </ul>
+            <p>This imitates how the digital SAT and PSAT are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+          </details>
         </section>
 
         <section id="sessionBlock" class="session-block" hidden>
@@ -421,8 +440,20 @@
             <span class="psat-title">Total score estimate</span>
             <span class="psat-total-wrap"><span id="trTotal" class="psat-total">0</span><span id="trTotalRange" class="psat-total-range">/1440</span></span>
           </div>
+          <p id="trRange" class="psat-range-note"></p>
           <div id="trSections" class="psat-breakdown"></div>
           <p id="trNote" class="psat-note"></p>
+          <details id="trHow" class="score-how">
+            <summary>How scoring works</summary>
+            <ul>
+              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+              <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
+              <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+              <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+              <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
+            </ul>
+            <p>This imitates how the digital SAT and PSAT are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+          </details>
         </div>
         <section class="insights">
           <div class="insights-head"><span class="insights-title">📊 By content domain</span></div>
@@ -668,7 +699,9 @@
   </div>
 
   <script src="spr.js?v=5"></script>
-  <script src="coach.js?v=6"></script>
-  <script src="script.js?v=6"></script>
+  <script src="coach.js?v=7"></script>
+  <script src="irt.js?v=2"></script>
+  <script src="figures.js?v=1"></script>
+  <script src="script.js?v=8"></script>
 </body>
 </html>

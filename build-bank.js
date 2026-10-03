@@ -44,7 +44,8 @@ function shuf(arr) {
 // "x² + -1x + -15"; a coefficient of 1 is left out and a 0 term is dropped.
 
 const MATH_TOPICS = new Set(["linear-equations", "geometry", "percentages", "functions", "quadratics", "systems",
-  "probability", "exponents", "statistics", "algebra", "ratios", "arithmetic", "numbers"]);
+  "probability", "exponents", "statistics", "algebra", "ratios", "arithmetic", "numbers",
+  "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"]);
 
 // One term with its sign: term(-1, "x") -> "− x" (or "−x" when first), term(3, "") -> "+ 3".
 function term(coef, v, first) {
@@ -120,6 +121,22 @@ function normalizeMath(s) {
   return t;
 }
 
+// The function an equation choice defines ("y = −2(x + 1)(x − 1)", "g(x) = (1/2)x + 3"),
+// as its values at a few points, or null when the choice isn't an equation in x.
+// Two choices with the same values are the same function written differently,
+// e.g. "y = −2(x + 1)(x − 1)" and "y = −2(x − 1)(x + 1)": both would be right.
+function functionSignature(s) {
+  const m = /^(?:y|[fg]\(x\)) = (.+)$/.exec(String(s).trim());
+  if (!m || !/x/.test(m[1]) || !/^[\dx+\-−()/². ]+$/.test(m[1])) return null;
+  let e = m[1].replace(/−/g, "-");
+  for (let k = 0; k < 3; k++) e = e.replace(/(\([^()]*\)|x)²/g, "sq($1)");
+  e = e.replace(/([\dx)])\s*(?=[(xs])/g, "$1*");
+  try {
+    const f = new Function("x", "const sq = (v) => v * v; return " + e + ";");
+    return [-2.5, -1, 0.5, 1.7, 3.2].map(x => Math.round(f(x) * 1e6) / 1e6).join(",");
+  } catch (_) { return null; }
+}
+
 // What an option "says", ignoring formatting: two options with the same
 // canonical form would differ only in how they are written.
 function canonicalMath(s) {
@@ -184,6 +201,8 @@ function makeQ(question, correct, wrongs, explanation, topic) {
   const values = new Set();
   const keyVal = isMath ? mathValue(key) : null;
   if (keyVal !== null) values.add(keyVal);
+  const keySig = isMath ? functionSignature(key) : null;
+  if (keySig !== null) values.add("fn:" + keySig);
   const codes = new Map();
   const take = (w) => {
     const raw = wv(w);
@@ -192,8 +211,11 @@ function makeQ(question, correct, wrongs, explanation, topic) {
     if (seen.has(k) || (isMath && mathFormatDefect(s))) return;
     const val = isMath ? mathValue(s) : null;
     if (val !== null && values.has(val)) return;
+    const sig = isMath ? functionSignature(s) : null;
+    if (sig !== null && values.has("fn:" + sig)) return;
     seen.add(k);
     if (val !== null) values.add(val);
+    if (sig !== null) values.add("fn:" + sig);
     uniq.push(s);
     if (w && w.__why && w.code) codes.set(s, w.code);
   };
@@ -3963,6 +3985,52 @@ function appendHard(list, topic, gens, target, seed, keyOf) {
 Object.keys(HARD_MATH_TARGETS).forEach((topic, i) => appendHard(appendix.math, topic, HARD_MATH[topic], HARD_MATH_TARGETS[topic], HARD_SEEDS.math + i, q => q.question));
 Object.keys(HARD_WRITING_TARGETS).forEach((topic, i) => appendHard(appendix.writing, topic, HARD_WRITING[topic], HARD_WRITING_TARGETS[topic], HARD_SEEDS.writing + i, q => q.passage + "|" + q.question));
 
+// ── Phase 2C: new question types (figures, data displays, new reading types) ──
+// Appended after everything above in their sections (reading: after all
+// reading questions; math: after the harder questions), one seeded stream per
+// topic, so no existing position or ID moves. See build-phase2c.js.
+// De-duplicated by content: for math, the stem and the figure (two items that
+// differ only in their wrong choices or their order count as one); for
+// reading, the text and the question.
+const P2C = require("./build-phase2c.js")({ ri, choose, shuf, nonzero, makeQ, makeSpr, why, frac, gcdInt, dec });
+const P2C_TARGETS = {
+  reading: { "cross-text": 1200, "evidence-text": 1300, "evidence-data": 1200 },
+  math: { "geo-figures": 1200, "line-graphs": 1000, "parabola-graphs": 1000, "scatterplots": 1000, "data-displays": 1000, "two-way-tables": 1000 },
+};
+const P2C_GENS = {
+  "cross-text": [P2C.genCrossText],
+  "evidence-text": [P2C.genHypothesis, P2C.genHypothesis, P2C.genQuotation],
+  "evidence-data": [P2C.genQuantEvidence],
+  ...P2C.MATH_GENS,
+};
+const P2C_SEED = 20261101;
+const p2cAppended = new Set();
+let p2cSeed = P2C_SEED;
+for (const section of ["reading", "math"]) {
+  for (const [topic, target] of Object.entries(P2C_TARGETS[section])) {
+    useStream(p2cSeed++);
+    const seen = new Set();
+    const gens = P2C_GENS[topic];
+    let n = 0;
+    for (let attempts = 0; n < target && attempts < target * 120; attempts++) {
+      let q;
+      // A draw whose numbers leave too few distinct wrong answers is skipped (makeQ
+      // refuses it); any other error is a bug and stops the build.
+      try { q = choose(gens)(); } catch (e) { if (/^makeQ:/.test(e.message)) continue; throw new Error("Phase 2C generator for " + topic + " failed: " + e.stack); }
+      if (!q) continue;
+      // A graph is the same question in any window: key xy figures on their curves and points.
+      const figKey = q.fig && q.fig.type === "xy" ? { c: q.fig.curves, p: q.fig.pts || null } : q.fig;
+      const key = section === "math" ? q.question + "|" + JSON.stringify(figKey) : q.passage + "|" + q.question;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      appendix[section].push(q);
+      p2cAppended.add(q);
+      n++;
+    }
+    if (n < target) throw new Error("Only " + n + " of " + target + " " + topic + " questions generated");
+  }
+}
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {
@@ -3973,7 +4041,7 @@ for (const section of Object.keys(output)) {
   }
   const extra = {};
   for (const q of appendix[section]) {
-    const label = q._spr ? q._topic + " (typed answer)" : hardAppended.has(q) ? q._topic + " (hard)" : q._topic;
+    const label = p2cAppended.has(q) ? q._topic + (q._spr ? " (2C, typed)" : " (2C)") : q._spr ? q._topic + " (typed answer)" : hardAppended.has(q) ? q._topic + " (hard)" : q._topic;
     extra[label] = (extra[label] || 0) + 1;
   }
   for (const [label, n] of Object.entries(extra)) {
@@ -3982,6 +4050,30 @@ for (const section of Object.keys(output)) {
   }
 }
 console.log("\nGENERATED TOTAL: " + total);
+
+// Phase 2C wording report: totals by difficulty, and how many are distinct.
+// "distinct wording" = distinct text of the stem (with its passage) once the
+// fictional names (people, characters, titles) are masked, so a question that
+// only swaps a name doesn't count twice; for math, figure questions share a few
+// stems by design, so distinct stem + figure is reported as well.
+{
+  const NAME_RE = new RegExp("\\b(" + P2C.NAMES.join("|") + ")\\b", "g");
+  console.log("\n[PHASE 2C NEW QUESTIONS]");
+  const by = {};
+  for (const q of p2cAppended) {
+    const b = by[q._topic] = by[q._topic] || { n: 0, d: { easy: 0, medium: 0, hard: 0 }, typed: 0, wording: new Set(), stems: new Set(), items: new Set(), dWording: { easy: new Set(), medium: new Set(), hard: new Set() } };
+    b.n++; b.d[q._difficulty]++; if (q._spr) b.typed++;
+    const w = ((q.passage || "") + "|" + q.question).replace(NAME_RE, "#");
+    b.wording.add(w); b.dWording[q._difficulty].add(w);
+    b.stems.add(q.question);
+    b.items.add(q.question + "|" + JSON.stringify(q.fig || null) + "|" + (q.passage || ""));
+  }
+  for (const [t, b] of Object.entries(by)) {
+    console.log(`  ${t.padEnd(16)} ${String(b.n).padStart(5)}  easy ${b.d.easy} / medium ${b.d.medium} / hard ${b.d.hard}` + (b.typed ? `  typed ${b.typed}` : "") +
+      `  distinct wording ${b.wording.size} (easy ${b.dWording.easy.size} / medium ${b.dWording.medium.size} / hard ${b.dWording.hard.size})` +
+      `  distinct stems ${b.stems.size}  distinct stem+figure ${b.items.size}`);
+  }
+}
 
 // ── Write per-section data files ────────────────────────────
 //
@@ -4017,7 +4109,12 @@ const crypto = require("crypto");
 const vm = require("vm");
 
 // 2: rows may be typed-answer (SPR) questions without options (Phase 2B).
-const DATA_FORMAT = 2;
+// 3: rows may carry a figure or data display, fig (Phase 2C, see figures.js).
+//    A format-2 reader would show those questions without the figure they
+//    depend on, so it must not read these files: it sees format 3 and asks the
+//    user to reload. No ID changed (fig is hashed only for questions that have
+//    one, all of them new), so the path stays data/v3/.
+const DATA_FORMAT = 3;
 // Release of the question data, which is also part of its path: data/v3/math.json.
 // RULE: whenever hashed content changes (any question ID changes), raise
 // DATA_RELEASE. The files then move to a new path, so a page still open from
@@ -4048,7 +4145,8 @@ function loadHandWritten() {
 }
 
 const KNOWN_FIELDS = new Set(["passage", "question", "options", "correct", "explanation", "_topic", "_difficulty", "tip",
-  "answers", "tolerance", "_spr", "_why", "_hint", "_fixed"]);
+  "answers", "tolerance", "_spr", "_why", "_hint", "_fixed", "fig", "_claims"]);
+const FIGURES = require("./figures.js");
 
 const FLOAT_NOISE = /\d\.\d{7,}/;
 
@@ -4069,6 +4167,21 @@ function validateQuestion(q, where, section) {
     if (section === "math") validateMathOptions(q, where);
   }
   validateCoaching(q, where);
+  if (q.fig !== undefined && q.fig.type === "scatter" && q.fig.fit) {
+    const bad = P2C.fitProblem(q.fig.pts, q.fig.fit[0], q.fig.fit[1], q.fig.x, q.fig.y);
+    if (bad) throw new Error(where + ": drawn line of best fit is far from the least-squares line (" + bad + ")");
+  }
+  if (q.fig !== undefined) {
+    const bad = FIGURES.check(q.fig);
+    if (bad) throw new Error(where + ": bad figure (" + bad + ") " + JSON.stringify(q.fig).slice(0, 200));
+    if (!FIGURES.render(q.fig) || FIGURES.describe(q.fig).length < 20) throw new Error(where + ": figure renders without a description");
+  }
+  // Quantitative evidence: exactly one choice is both accurate to the data and
+  // relevant to the claim, and it is the keyed one (structured re-check).
+  if (q._topic === "evidence-data") {
+    const bad = P2C.checkQuantEvidence(q);
+    if (bad) throw new Error(where + ": quantitative evidence check failed: " + bad);
+  }
   if (section === "math") {
     const bad = explanationDefect(q.explanation);
     if (bad) throw new Error(where + ": explanation notation (" + bad + ") " + JSON.stringify(q.explanation));
@@ -4145,6 +4258,9 @@ function validateMathOptions(q, where) {
   if (new Set(q.options.map(canonicalMath)).size !== 4) throw new Error(where + ": two options differ only in formatting " + JSON.stringify(q.options));
   const vals = q.options.map(mathValue).filter(v => v !== null);
   if (new Set(vals).size !== vals.length) throw new Error(where + ": two options have the same value " + JSON.stringify(q.options));
+  // Equation choices: no two may define the same function (e.g. factors in another order).
+  const sigs = q.options.map(functionSignature).filter(v => v !== null);
+  if (new Set(sigs).size !== sigs.length) throw new Error(where + ": two options are the same function " + JSON.stringify(q.options));
   const defect = mathFormatDefect(q.question.replace(/\*/g, ""));
   if (defect) throw new Error(where + ": malformed stem (" + defect + ") " + JSON.stringify(q.question));
 }
@@ -4177,10 +4293,14 @@ function validateSpr(q, where, textOk) {
 // Stable ID: section letter + 10 hex chars of a SHA-1 over the question's content.
 // The full ordered option list is included because thousands of generated
 // questions share the same stem and answer and differ only in their distractors.
+// Phase 2C: a figure or data display is part of the question, so it is hashed
+// too, but only when there is one. No question before Phase 2C has a figure,
+// so their keys (and IDs) are exactly what they were.
 function questionId(section, q) {
-  const key = q._spr
+  let key = q._spr
     ? [section, q._topic || "", q.passage || "", q.question, "spr", q.answers.join("\u0002"), q.tolerance || ""].join("\u0001")
     : [section, q._topic || "", q.passage || "", q.question, q.options.join("\u0002"), q.correct].join("\u0001");
+  if (q.fig !== undefined) key += "\u0001fig\u0001" + JSON.stringify(q.fig);
   return ID_PREFIX[section] + crypto.createHash("sha1").update(key).digest("hex").slice(0, 10);
 }
 
@@ -4288,7 +4408,9 @@ for (const section of Object.keys(output)) {
   if (section === "writing") merged = merged.map(digitalWriting);
   if (section === "reading") {
     merged = merged.map(q => ({ ...q }));
-    assignReadingDifficulty(merged);
+    // Only the questions from before Phase 2C (their thirds are unchanged); the
+    // new reading types get their difficulty from their generators.
+    assignReadingDifficulty(merged.slice(0, hw.length + generated.length));
   }
 
   const passages = [];
@@ -4340,6 +4462,7 @@ for (const section of Object.keys(output)) {
     }
     row.e = intern(q.explanation);
     if (q.tip) row.tip = q.tip;
+    if (q.fig) row.fig = q.fig;
     if (q._hint || (q._why && q._why.some(Boolean))) {
       row.k = internKit([internCode(q._hint || "")].concat(q._why && q._why.some(Boolean) ? q._why.map(internCode) : []));
     }

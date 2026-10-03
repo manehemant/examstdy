@@ -234,6 +234,10 @@ scenarios.flows = async () => {
   const { correct } = await page.evaluate(() => ({ correct: currentQuestions[currentIndex].correct }));
   await (await page.$$("#options .option"))[correct].click();
   const sub = await page.$("#submitBtn");
+  // A tall question (figure, long passage) can put Submit below the fold; a user scrolls to it
+  // (or uses the floating bar, tested in bar-test.js). Clicking at off-screen coordinates hits nothing.
+  await page.$eval("#submitBtn", el => el.scrollIntoView({ block: "center" }));
+  await sleep(150);
   const box = await sub.boundingBox();
   const nb0 = await page.evaluate(() => answerHistory.length);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount: 1 });

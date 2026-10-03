@@ -180,9 +180,11 @@ scen.practice = async () => {
   await sleep(300);
   check(await page.evaluate(() => practiceDialog.open && !document.getElementById("landing").hidden), "Enter in the dialog with zero matches does nothing");
   // Reading difficulty is per question (Phase 2B): every reading topic has every level
+  const SECTION_TOPICS_COUNT = await page.evaluate(() => SECTION_TOPICS.reading.length);
   const rd = await page.evaluate(() => { const out = {}; for (const d of ["easy", "medium", "hard"]) { const topics = new Set(practicePool("reading", { topics: [], difficulty: d, length: 10 }).map(q => q._topic)); out[d] = [...topics]; } return out; });
   info("Reading topics per difficulty: " + JSON.stringify(rd));
-  check(["easy", "medium", "hard"].every(d => rd[d].length === 6), "every reading topic has easy, medium and hard questions", rd);
+  // Phase 2C: 9 reading topics (cross-text, evidence-text and evidence-data were added).
+  check(["easy", "medium", "hard"].every(d => rd[d].length === SECTION_TOPICS_COUNT), "every reading topic has easy, medium and hard questions", rd);
   await page.keyboard.press("Escape");
   check(await page.evaluate(() => !practiceDialog.open), "Esc closes practice dialog");
   check(await page.$eval('[data-setup-for="rw"]', e => e.textContent) === "10 questions · All topics · Mixed difficulty", "Esc/Cancel doesn't save choices");

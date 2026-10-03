@@ -20,6 +20,7 @@ execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "
 fs.mkdirSync(PARENT);
 fs.symlinkSync(SITE, path.join(PARENT, "site"));
 
+const OLD_SHELL = /const SHELL_VERSION = "([^"]*)";/.exec(fs.readFileSync(path.join(SITE, "sw.js"), "utf8"))[1];
 const servers = {};
 async function startServer(port, dir) {
   const p = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore" });
@@ -138,7 +139,7 @@ scen.update = async () => {
   const before = await page.evaluate(() => ({ ids: currentQuestions.map(q => q._id), answered: answerHistory.length, idx: currentIndex }));
 
   // Deploy: bump SHELL_VERSION and DATA_VERSION, and change a shell file
-  fs.writeFileSync(swFile, original.replace('const SHELL_VERSION = "1"', 'const SHELL_VERSION = "2"').replace(/const DATA_VERSION = "[^"]*"/, 'const DATA_VERSION = "testbump0001"'));
+  fs.writeFileSync(swFile, original.replace(/const SHELL_VERSION = "[^"]*";/, `const SHELL_VERSION = "${OLD_SHELL}-next";`).replace(/const DATA_VERSION = "[^"]*"/, 'const DATA_VERSION = "testbump0001"'));
   fs.appendFileSync(path.join(SITE, "styles.css"), "\n/* deploy marker v2 */\n");
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   // Wait until the new worker is installed and waiting
@@ -176,6 +177,12 @@ scen.update = async () => {
   await page.click("#backBtn");
   await L.waitScreen(page, "landing");
   log.lastDialog = null;
+  // The banner should be back on the menu after leaving the quiz (it flaked once here: not clickable).
+  const t0 = Date.now();
+  const back = await page.waitForFunction(() => { const b = document.getElementById("updateBanner"); return !b.hidden && b.getBoundingClientRect().height > 0; }, { timeout: 5000 }).then(() => true).catch(() => false);
+  const bstate = await page.evaluate(() => ({ hidden: document.getElementById("updateBanner").hidden, cls: document.body.className, screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden).join(), waiting: !!(navigator.serviceWorker && navigator.serviceWorker.controller) }));
+  check(back, "banner back on the menu after leaving the quiz", { ms: Date.now() - t0, bstate });
+  if (Date.now() - t0 > 300) info("banner took " + (Date.now() - t0) + " ms to reappear: " + JSON.stringify(bstate));
   const nav = page.waitForNavigation({ timeout: 15000 }).catch(() => null);
   await page.click("#updateReload");
   const navd = await nav;
@@ -183,7 +190,8 @@ scen.update = async () => {
   check(!!navd, "Reload from the menu reloads the page");
   const st = await swState(page);
   info("after update: " + JSON.stringify(st));
-  check(st.caches.some(c => c.startsWith("satprep-shell-2")) && !st.caches.some(c => c.startsWith("satprep-shell-1")), "old shell cache deleted, new one present");
+  // Bumped from whatever SHELL_VERSION the repo has (it was "1" -> "2" before; Render stamps a checksum).
+  check(st.caches.some(c => c === "satprep-shell-" + OLD_SHELL + "-next [" || c.startsWith("satprep-shell-" + OLD_SHELL + "-next ")) && !st.caches.some(c => c.startsWith("satprep-shell-" + OLD_SHELL + " ")), "old shell cache deleted, new one present", st.caches.map(c => c.split(" ")[0]));
   check(st.caches.some(c => c.startsWith("satprep-data-testbump0001") && c.includes("math.json")), "previously cached section data re-downloaded into new data cache");
   check(!st.caches.some(c => c.startsWith("satprep-data-") && !c.includes("testbump0001")), "old data cache deleted");
   const css = await page.evaluate(async () => (await (await fetch("styles.css")).text()).includes("deploy marker v2"));

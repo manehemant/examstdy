@@ -148,11 +148,14 @@ scen.fulltest = async () => {
   await page.evaluate(() => goToQuestion(0));
   check(await page.$eval("#testBackBtn", b => b.disabled), "Back disabled on question 1");
   check(await page.$$eval("#navGrid [data-nav]", b => b.length) === 27, "navigator lists only this module's 27 questions");
-  // exactly 18/27 → harder
-  await T.answerModule(page, 18);
+  // Phase 2C: routing is by the Module 1 IRT estimate against the cut (irt.js), not by a count.
+  // 24 of 27 right (the first 24, easiest of each type first) → harder; the stored count leaves out pretest questions.
+  await T.answerModule(page, 24);
   await T.submit(page);
   st = await T.state(page);
-  check(st.saved.modules[0].correct === 18 && st.saved.modules[1].tier === "harder", "exactly 18/27 (66.7%) → harder Module 2", { c: st.saved.modules[0].correct, tier: st.saved.modules[1].tier });
+  const m1 = st.saved.modules[0], rwRight = m1.results.filter((v, i) => v && !m1.pretest.includes(i)).length;
+  check(m1.correct === rwRight && m1.pretest.length === 2 && st.saved.modules[1].tier === "harder" && m1.theta >= await page.evaluate(() => IRT.routeCut("rw")),
+    "24/27 right → Module 1 estimate above the cut → harder Module 2 (count excludes pretest)", { c: m1.correct, theta: m1.theta, tier: st.saved.modules[1].tier });
   check(st.screen === "testIntro" && /Harder/.test(await page.$eval("#tiFacts", e => e.textContent)), "intro announces the harder module");
   // can't go back to Module 1
   const back = await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("sat-prep-fulltest")); return { mod: t.mod, m1Submitted: t.modules[0].submitted }; });
@@ -206,14 +209,16 @@ scen.fulltest = async () => {
   await page.evaluate(() => window.__advance(8 * 60 * 1000)); await sleep(1200);
   st = await T.state(page);
   check(st.screen === "testIntro" && /Math · Module 1/.test(await page.$eval("#tiTitle", e => e.textContent)), "break ends by itself → Math Module 1 intro");
-  // Math M1 exactly 14/22 → easier
+  // Math M1: 8 of 22 right → estimate below the cut → easier
   await page.click("#tiStart"); await L.waitScreen(page, "quiz", 60000);
   const sprN = await page.evaluate(() => currentQuestions.filter(q => q._spr).length);
   check(sprN === 6, "Math Module 1 has 6 typed answers", sprN);
-  await T.answerModule(page, 14);
+  await T.answerModule(page, 8);
   await T.submit(page);
   st = await T.state(page);
-  check(st.saved.modules[2].correct === 14 && st.saved.modules[3].tier === "easier", "exactly 14/22 (63.6%) → easier Math Module 2", { c: st.saved.modules[2].correct, tier: st.saved.modules[3].tier });
+  const m3 = st.saved.modules[2];
+  check(m3.correct === m3.results.filter((v, i) => v && !m3.pretest.includes(i)).length && st.saved.modules[3].tier === "easier" && m3.theta < await page.evaluate(() => IRT.routeCut("math")),
+    "8/22 right → Math Module 1 estimate below the cut → easier Module 2", { c: m3.correct, theta: m3.theta, tier: st.saved.modules[3].tier });
   // Math M2: close the browser mid-module and come back
   await page.click("#tiStart"); await L.waitScreen(page, "quiz", 30000);
   await T.answerModule(page, 11, 11);
@@ -235,11 +240,13 @@ scen.fulltest = async () => {
   await L.waitScreen(page, "testReport", 30000);
   const rep = await page.evaluate(() => ({ total: trTotal.textContent, range: trTotalRange.textContent, sections: [...document.querySelectorAll(".tr-section")].map(e => e.textContent.replace(/\s+/g, " ").trim()), note: trNote.textContent }));
   const h = JSON.parse(await page.evaluate(() => localStorage.getItem("sat-prep-tests")))[0];
-  // expected with the stated model
-  const score = (c, n, route, min, max) => Math.round((min + (route === "harder" ? 0.2 + 0.8 * c / n : 0.75 * c / n) * (max - min)) / 10) * 10;
-  const rwE = score(h.sections.rw.correct, h.sections.rw.total, h.sections.rw.route, 200, 800), mE = score(h.sections.math.correct, h.sections.math.total, h.sections.math.route, 200, 800);
+  // Phase 2C: expected from the stored IRT estimate (position f on the scale), SAT 200–800, rounded to 10.
+  const score = (f) => Math.round((200 + f * 600) / 10) * 10;
+  const rwE = score(h.sections.rw.f), mE = score(h.sections.math.f);
   info("report: " + JSON.stringify(rep) + " stored " + JSON.stringify(h.sections));
-  check(h.sections.rw.correct === 18 + 5 && h.sections.math.correct === 14 + 11, "raw counts: R&W 18+5, Math 14+11 (M2 answers made before closing were kept)", h.sections);
+  const scoredRight = (k) => h.modules.filter(m => m.section === k).reduce((s, m) => s + m.results.filter((v, i) => v && !m.pretest.includes(i)).length, 0);
+  check(h.sections.rw.correct === scoredRight("rw") && h.sections.math.correct === scoredRight("math") && h.sections.rw.total === 50 && h.sections.math.total === 40 &&
+    h.modules[3].results.filter(Boolean).length >= 9, "scored counts stored (pretest left out; Math M2 answers made before closing were kept)", h.sections);
   check(rep.total === String(rwE + mE) && rep.range === "/1600", `SAT report total = R&W ${rwE} + Math ${mE}`, rep);
   check(/estimate/.test(rep.note), "report labelled as an estimate");
   await L.shot(page, "p2b-fulltest-report");

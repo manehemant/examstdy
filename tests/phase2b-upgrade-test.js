@@ -33,7 +33,7 @@ execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
 // touch: python's http.server answers 304 when Last-Modified is the same second
-const deploy = (pub) => execSync(`rsync -a --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 const oldVersion = /SHELL_VERSION = "([^"]*)"/.exec(fs.readFileSync(path.join(OLD_PUB, "sw.js"), "utf8"))[1];
 info("old SHELL_VERSION " + oldVersion + " (live: " + (process.env.LIVE_VERSION || "?") + ")");

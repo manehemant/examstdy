@@ -44,6 +44,7 @@ async function fresh(seed = {}, opts = {}) {
 }
 const pageErrors = (log) => log.errors;
 
+const TIER_NAME = (t) => ({ harder: "Harder", easier: "Easier" }[t]);
 const scenarios = {};
 
 // ── SPR answer checking: an equivalence table of College Board rules ──
@@ -220,7 +221,7 @@ scenarios.content = async () => {
   // Service worker and Render ship spr.js
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
-  check(/"spr\.js"/.test(sw) && /cp index\.html styles\.css spr\.js (coach\.js )?script\.js/.test(ry) && /^const SHELL_VERSION = "[^"]*";$/m.test(sw), "spr.js is a shell file (sw.js + render.yaml); SHELL_VERSION on one line");
+  check(/"spr\.js"/.test(sw) && /cp index\.html styles\.css spr\.js (coach\.js )?(irt\.js figures\.js )?script\.js/.test(ry) && /^const SHELL_VERSION = "[^"]*";$/m.test(sw), "spr.js is a shell file (sw.js + render.yaml); SHELL_VERSION on one line");
 };
 
 // ── Merged Reading and Writing section ──
@@ -251,8 +252,10 @@ scenarios.merged = async () => {
   for (let i = 0; i < 10; i++) { await L.answer(page, i < 7); await L.next(page); }
   await L.waitScreen(page, "results");
   const ps = await page.evaluate(() => ({ title: document.getElementById("psatTitle").textContent, total: document.getElementById("psatTotal").textContent, range: document.getElementById("psatTotalRange").textContent, breakdown: document.querySelector(".psat-breakdown").hidden, scores: JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()] }));
-  check(/Reading and Writing score estimate/.test(ps.title) && ps.range === "/720" && ps.breakdown && ps.total === String(Math.round(120 + 0.7 * 600)), "R&W-only session: section score on the section scale (/720)", ps);
-  check(JSON.stringify(ps.scores.rw) === "[0.7]", "set recorded once under rw", ps.scores);
+  // Phase 2C: the estimate is IRT (irt.js) on the scale, recorded as its place on the scale (0–1).
+  const expect = Math.round((120 + ps.scores.irt.rw[0] * 600) / 10) * 10;
+  check(/Reading and Writing score estimate/.test(ps.title) && ps.range === "/720" && ps.breakdown && Math.abs(+ps.total - expect) <= 10 && +ps.total > 120 && +ps.total < 720, "R&W-only session: section score on the section scale (/720)", ps);
+  check(ps.scores.irt.rw.length === 1 && ps.scores.irt.rw[0] > 0 && ps.scores.irt.rw[0] < 1 && ps.scores.irt.math.length === 0 && !(ps.scores.rw || []).length && ps.scores.reading.length === 0 && ps.scores.writing.length === 0, "set recorded once under irt.rw", ps.scores);
   // Quick start with reading-only topics fetches only reading.json (fresh profile)
   {
     const b3 = await fresh({ "sat-prep-practice": JSON.stringify({ rw: { topics: ["main-idea", "tone"], difficulty: "mixed", length: 5 } }) });
@@ -303,13 +306,14 @@ scenarios.adaptive = async () => {
       fullTest.mod = mod;
       const m = fullTest.modules[mod];
       const qs = buildModule(m, fullTest.test, new Set(), new Set());
-      m.ids = qs.map(q => q._id); m.topics = qs.map(q => q._topic);
+      m.ids = qs.map(q => q._id); m.topics = qs.map(q => q._topic); m.pretest = qs.pretest; m.params = qs.map(compactParams);
       m.answers = qs.map((q, i) => (i < right ? (q._spr ? q.answers[0] : q.correct) : null));
       m.flagged = qs.map(() => false); m.struck = qs.map(() => []);
       submitModule(false);
-      return { tier: fullTest.modules[mod + 1].tier, correct: m.correct, n: m.ids.length };
+      return { tier: fullTest.modules[mod + 1].tier, correct: m.correct, n: m.ids.length, theta: m.theta, irt: IRT.route(IRT.eap(moduleResponses(m)).theta, m.section) };
     };
     out.rw18 = route(0, 18); out.rw17 = route(0, 17); out.m15 = route(2, 15); out.m14 = route(2, 14);
+    out.rwAll = route(0, 27); out.rwNone = route(0, 3); out.mAll = route(2, 22); out.mNone = route(2, 2);
     // Module 2 difficulty mix by tier, and the module mix (domains, typed answers)
     const mix = (section, n, tier, test) => {
       const qs = buildModule({ section, n, tier }, test || "psat89", new Set(), new Set());
@@ -333,16 +337,20 @@ scenarios.adaptive = async () => {
     return out;
   });
   info("routing: " + JSON.stringify({ rw18: res.rw18, rw17: res.rw17, m15: res.m15, m14: res.m14 }));
-  check(res.rw18.tier === "harder" && res.rw17.tier === "easier", "R&W: 18/27 (≥65%) → harder Module 2, 17/27 → easier", [res.rw18, res.rw17]);
-  check(res.m15.tier === "harder" && res.m14.tier === "easier", "Math: 15/22 → harder Module 2, 14/22 → easier", [res.m15, res.m14]);
+  // Phase 2C: the route comes from the Module 1 IRT estimate against the cut (irt.js), not a count of 65%.
+  check([res.rw18, res.rw17, res.m15, res.m14].every(r => r.tier === r.irt), "Module 2 route = IRT route of the Module 1 estimate", [res.rw18, res.rw17, res.m15, res.m14]);
+  check(res.rwAll.tier === "harder" && res.rwNone.tier === "easier" && res.mAll.tier === "harder" && res.mNone.tier === "easier", "all right → harder Module 2, almost none right → easier (both sections)", [res.rwAll, res.rwNone, res.mAll, res.mNone]);
   info("mixes: " + JSON.stringify({ rwStd: res.rwStd.d, rwHard: res.rwHard.d, rwEasy: res.rwEasy.d, m1: res.m1, m2: res.m2.d }));
-  check(res.rwStd.n === 27 && JSON.stringify(res.rwStd.dom) === JSON.stringify({ craft: 8, info: 7, conventions: 7, expression: 5 }) && JSON.stringify(res.rwStd.d) === JSON.stringify({ easy: 9, medium: 9, hard: 9 }), "R&W module: 27 questions, 8/7/7/5 by domain, 9/9/9 by difficulty", res.rwStd);
+  // Phase 2C: 25 scored questions per R&W module (7/7/6/5 in Module 1) plus 2 unscored pretest ones in any domain.
+  const atLeast = (a, b) => Object.keys(b).every(k => (a[k] || 0) >= b[k]);
+  check(res.rwStd.n === 27 && atLeast(res.rwStd.dom, { craft: 7, info: 7, conventions: 6, expression: 5 }) && Object.values(res.rwStd.dom).reduce((x, y) => x + y, 0) === 27 && JSON.stringify(res.rwStd.d) === JSON.stringify({ easy: 9, medium: 9, hard: 9 }), "R&W module: 27 questions (7/7/6/5 scored by domain + 2 pretest), 9/9/9 by difficulty", res.rwStd);
   check(res.rwStd.order.every((d, i) => i === 0 || res.rwStd.order[i - 1] <= d), "R&W module ordered by domain");
   check(res.rwStd.passages === res.rwStd.withPassage, "one question per passage in a module", [res.rwStd.passages, res.rwStd.withPassage]);
   check(res.rwHard.d.hard > res.rwStd.d.hard && res.rwEasy.d.easy > res.rwStd.d.easy && res.rwHard.d.hard > res.rwEasy.d.hard, "harder Module 2 has more hard questions, easier more easy ones", [res.rwStd.d, res.rwHard.d, res.rwEasy.d]);
   const same = (a, b) => Object.keys(b).every(k => a[k] === b[k]) && Object.keys(a).length === Object.keys(b).length;
-  check(res.m1.n === 22 && res.m1.spr === 6 && same(res.m1.dom, { algebra: 9, advanced: 4, psda: 6, geometry: 3 }), "PSAT 8/9 math module: 22 questions, 6 typed answers, domain mix", res.m1);
-  check(res.m2.spr === 5 && res.mSat.dom.advanced === 8, "Module 2 has 5 typed answers (11/44 = 25%); SAT mix weights Advanced Math", [res.m2.spr, res.mSat.dom]);
+  void same;
+  check(res.m1.n === 22 && res.m1.spr === 6 && atLeast(res.m1.dom, { algebra: 9, advanced: 4, psda: 5, geometry: 2 }), "PSAT 8/9 math module: 22 questions, 6 typed answers, domain mix (9/4/5/2 scored + 2 pretest)", res.m1);
+  check(res.m2.spr === 5 && res.mSat.dom.advanced >= 7 && res.mSat.dom.advanced > res.m1.dom.advanced, "Module 2 has 5 typed answers (11/44 = 25%); SAT mix weights Advanced Math", [res.m2.spr, res.mSat.dom]);
   const s = res.scores;
   info("score mapping: " + JSON.stringify(s));
   check(s.hardTop === 720 && s.easyTop === 570 && s.hard70 > s.easyTop - 10 && s.zero === 120, "mapping: harder route reaches 720; easier capped at 570; 70% on harder ≈ easier's best", s);
@@ -419,7 +427,9 @@ scenarios.fulltest = async () => {
   await page.click("#mrSubmit");
   await L.waitScreen(page, "testIntro");
   st = await page.evaluate(() => ({ title: document.getElementById("tiTitle").textContent, facts: document.getElementById("tiFacts").textContent, saved: JSON.parse(localStorage.getItem("sat-prep-fulltest")) }));
-  check(st.saved.modules[0].correct === 18 && st.saved.modules[1].tier === "harder" && /Harder module/.test(st.facts), "18/27 in Module 1 → harder Module 2", { correct: st.saved.modules[0].correct, tier: st.saved.modules[1].tier, facts: st.facts });
+  // Phase 2C: the route is the IRT route of the Module 1 estimate; the intro names it.
+  const m1s = st.saved.modules[0], m1route = await page.evaluate((m) => IRT.route(IRT.eap(moduleResponses(m)).theta, "rw"), m1s);
+  check(m1s.correct === m1s.results.filter((v, i) => v && !m1s.pretest.includes(i)).length && st.saved.modules[1].tier === m1route && new RegExp(TIER_NAME(m1route) + " module").test(st.facts), "Module 1 (18/27 answered right) → Module 2 by its IRT estimate, announced on the intro", { correct: m1s.correct, theta: m1s.theta, tier: st.saved.modules[1].tier, facts: st.facts });
   // Module 2: answer 3 right, then time runs out
   await page.click("#tiStart");
   await L.waitScreen(page, "quiz", 30000);
@@ -429,7 +439,7 @@ scenarios.fulltest = async () => {
   await page.evaluate(() => window.__advance(33 * 60 * 1000));
   await L.waitScreen(page, "testBreak", 5000);
   st = await page.evaluate(() => ({ note: document.getElementById("tbNote").textContent, clock: document.getElementById("tbClock").textContent, saved: JSON.parse(localStorage.getItem("sat-prep-fulltest")) }));
-  check(/Time ran out/.test(st.note) && st.saved.modules[1].timeUp && st.saved.modules[1].correct === 3 && st.saved.stage === "break", "time running out auto-submits Module 2 and starts the break", { note: st.note, m2: st.saved.modules[1].correct });
+  check(/Time ran out/.test(st.note) && st.saved.modules[1].timeUp && st.saved.modules[1].results.filter(Boolean).length === 3 && st.saved.stage === "break", "time running out auto-submits Module 2 and starts the break", { note: st.note, m2: st.saved.modules[1].correct });
   check(/^(10:00|9:5\d)$/.test(st.clock), "10-minute break clock", st.clock);
   await page.click("#tbResume"); // skip the break
   await L.waitScreen(page, "testIntro");
@@ -467,7 +477,8 @@ scenarios.fulltest = async () => {
   await L.waitScreen(page, "moduleReview");
   await page.click("#mrSubmit");
   await L.waitScreen(page, "testIntro");
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-fulltest")).modules[3].tier) === "easier", "14/22 in Math Module 1 → easier Module 2");
+  { const t = await page.evaluate(() => { const ft = JSON.parse(localStorage.getItem("sat-prep-fulltest")); return { tier: ft.modules[3].tier, irt: IRT.route(IRT.eap(moduleResponses(ft.modules[2])).theta, "math") }; });
+    check(t.tier === t.irt, "Math Module 1 (14/22 answered right) → Module 2 by its IRT estimate", t); }
   await page.click("#tiStart");
   await L.waitScreen(page, "quiz", 30000);
   for (let i = 0; i < 22; i++) { await testAnswer(page, true); if (i < 21) await page.click("#testNextBtn"); }
@@ -487,14 +498,15 @@ scenarios.fulltest = async () => {
     hist: JSON.parse(localStorage.getItem("sat-prep-tests")), inProgress: localStorage.getItem("sat-prep-fulltest"),
     bank: Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes") || "{}")).flat().length,
   }));
-  // Expected: R&W 21/54 harder: 120 + 600 × (0.2 + 0.8 × 21/54) = 426.7 → 430; Math 36/44 easier: 120 + 600 × 0.75 × 36/44 = 488.2 → 490
-  check(rep.total === "920" && rep.range === "/1440" && /430\/720/.test(rep.sections) && /490\/720/.test(rep.sections), "report: total and section scores on the PSAT 8/9 scale (430 + 490 = 920)", rep.sections);
-  check(/21 of 54 correct · Module 2: Harder/.test(rep.sections) && /36 of 44 correct · Module 2: Easier/.test(rep.sections), "report shows raw scores and the Module 2 route", rep.sections);
+  // Phase 2C: expected from the stored IRT estimates on the PSAT 8/9 scale (120 + f × 600, rounded to 10).
+  const H = rep.hist[0].sections, sc = (f) => Math.round((120 + f * 600) / 10) * 10, expTotal = String(sc(H.rw.f) + sc(H.math.f));
+  check(rep.total === expTotal && rep.range === "/1440" && rep.sections.includes(sc(H.rw.f) + "/720") && rep.sections.includes(sc(H.math.f) + "/720"), `report: total and section scores on the PSAT 8/9 scale (${sc(H.rw.f)} + ${sc(H.math.f)} = ${expTotal})`, rep.sections);
+  check(rep.sections.includes(H.rw.correct + " of 50 scored questions correct") && rep.sections.includes(H.math.correct + " of 40 scored questions correct") && /Module 2: (Harder|Easier)/.test(rep.sections), "report shows scored counts and the Module 2 route", rep.sections);
   check(/estimate/.test(rep.note) && /not an official/.test(rep.note), "report is labelled as an estimate", rep.note);
   check(rep.doms.length === 8 && rep.doms.includes("Craft and Structure") && rep.doms.includes("Problem-Solving and Data Analysis"), "per-domain performance for both sections", rep.doms);
   check(rep.times.length === 4 && /time ran out/.test(rep.times[1]) && /of 32:00/.test(rep.times[0]) && /of 35:00/.test(rep.times[2]), "time used per module (and the time-out)", rep.times);
-  check(rep.hist.length === 1 && rep.inProgress === null && rep.hist[0].sections.rw.route === "harder" && rep.hist[0].sections.math.correct === 36, "completed test stored in its own history; in-progress test cleared", rep.hist[0] && rep.hist[0].sections);
-  const missedN = 54 - 21 + 44 - 36;
+  check(rep.hist.length === 1 && rep.inProgress === null && rep.hist[0].v === 2 && Number.isFinite(H.rw.f) && Number.isFinite(H.math.lo), "completed test stored in its own history (with its IRT estimate); in-progress test cleared", rep.hist[0] && rep.hist[0].sections);
+  const missedN = rep.hist[0].modules.reduce((s, m) => s + m.results.filter(v => !v).length, 0);
   check(rep.bank === missedN && new RegExp(missedN + " missed").test(rep.missed), `all ${missedN} missed/unanswered questions went to the weak spots`, { bank: rep.bank, missed: rep.missed });
   // Answer review loads per module
   await page.click("#trReview details:nth-child(3) summary");
@@ -506,10 +518,10 @@ scenarios.fulltest = async () => {
   await page.click("#trMenu");
   await L.waitScreen(page, "landing");
   st = await page.evaluate(() => ({ hist: [...document.querySelectorAll("#ftHistory .ft-past")].map(b => b.textContent.replace(/\s+/g, " ")), diamonds: document.querySelectorAll("#progressSvg .chart-test").length, start: !document.getElementById("ftStart").hidden }));
-  check(st.hist.length === 1 && /920\/1440/.test(st.hist[0]) && st.diamonds === 2 && st.start, "landing lists the test; chart marks it with diamonds", st);
+  check(st.hist.length === 1 && st.hist[0].includes(expTotal + "/1440") && st.diamonds === 2 && st.start, "landing lists the test; chart marks it with diamonds", st);
   await page.click("#ftHistory .ft-past");
   await L.waitScreen(page, "testReport");
-  check(await page.$eval("#trTotal", e => e.textContent) === "920", "a past test's report reopens from the history");
+  check(await page.$eval("#trTotal", e => e.textContent) === expTotal, "a past test's report reopens from the history");
   await page.click("#trMenu");
   // Discard a test in progress
   await page.click("#ftStart");

@@ -48,6 +48,12 @@ scen.float = async () => {
           const r = await page.evaluate(() => {
             const f = document.getElementById("floatAction");
             if (f.hidden) return null;
+            // Phase 2C: the button sits in an opaque bar across the full width (#floatDock). Text
+            // scrolled under that bar is hidden like text below the fold, so it only counts as
+            // covered if the bar isn't a full-width opaque strip (content could show beside it).
+            const dock = document.getElementById("floatDock"), dr = dock.getBoundingClientRect();
+            const bg = getComputedStyle(dock).backgroundColor;
+            if (!dock.hidden && dr.left <= 0 && dr.right >= document.documentElement.clientWidth && !/rgba\(.*,\s*0(\.\d+)?\)$|transparent/.test(bg)) return { y: scrollY, float: [], hits: [] };
             const fr = f.getBoundingClientRect();
             const hits = [];
             const sel = "#options .option, #options .strike-btn, #sprInput, #sprPreview, .spr-help summary, #questionText, #feedback .feedback-title, #feedback .feedback-explanation, #feedback .feedback-why li, #hintBox, #passageBox";
@@ -107,7 +113,7 @@ scen.float = async () => {
     await browser.close();
   }
   const bad = results.filter(r => r.covers);
-  check(bad.length === 0, "floating button never covers question/choice/answer/feedback text", bad);
+  check(bad.length === 0, "floating button never covers question/choice/answer/feedback text (an opaque full-width bar hides what scrolls under it, like the screen edge)", bad);
 };
 
 scen.plan = async () => {

@@ -34,7 +34,7 @@ execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
 execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${WORK}/new/"`);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
-const deploy = (pub) => execSync(`rsync -a --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 const oldRen = JSON.parse(fs.readFileSync(path.join(OLD_PUB, "data/legacy/renames.json"))).ids;
 const newlyRenamed = Object.keys(renames).filter(k => !(k in oldRen)); // Phase 3's own renames (old IDs live in 2B data)

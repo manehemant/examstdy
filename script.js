@@ -7,6 +7,7 @@ const qNumEl = document.getElementById("qNum");
 const qTotalEl = document.getElementById("qTotal");
 const progressFill = document.getElementById("progressFill");
 const passageBox = document.getElementById("passageBox");
+const figureBox = document.getElementById("figureBox");
 const questionText = document.getElementById("questionText");
 const optionsEl = document.getElementById("options");
 const submitBtn = document.getElementById("submitBtn");
@@ -77,6 +78,9 @@ const TOPIC_NAMES = {
   "style":             "Style & Concision",
   "transitions":       "Transitions",
   "synthesis":         "Rhetorical Synthesis",
+  "cross-text":        "Cross-Text Connections",
+  "evidence-text":     "Command of Evidence: Textual",
+  "evidence-data":     "Command of Evidence: Quantitative",
   "linear-equations":  "Linear Equations",
   "geometry":          "Geometry",
   "percentages":       "Percentages & Rates",
@@ -90,6 +94,12 @@ const TOPIC_NAMES = {
   "systems":           "Systems of Equations",
   "quadratics":        "Quadratics",
   "probability":       "Probability",
+  "geo-figures":       "Geometry Figures",
+  "line-graphs":       "Graphs of Lines",
+  "parabola-graphs":   "Graphs of Parabolas",
+  "scatterplots":      "Scatterplots & Best Fit",
+  "data-displays":     "Bar Graphs & Histograms",
+  "two-way-tables":    "Two-Way Tables",
 };
 
 const TOPIC_ICONS = {
@@ -106,6 +116,9 @@ const TOPIC_ICONS = {
   "style":            "🪶",
   "transitions":      "🔀",
   "synthesis":        "🗒️",
+  "cross-text":       "🔗",
+  "evidence-text":    "🧾",
+  "evidence-data":    "📉",
   "linear-equations": "⚡",
   "geometry":         "📐",
   "percentages":      "💯",
@@ -119,6 +132,12 @@ const TOPIC_ICONS = {
   "systems":          "🤝",
   "quadratics":       "📈",
   "probability":      "🎲",
+  "geo-figures":      "🔺",
+  "line-graphs":      "📏",
+  "parabola-graphs":  "🌙",
+  "scatterplots":     "📍",
+  "data-displays":    "📶",
+  "two-way-tables":   "🔲",
 };
 
 // Speed-solving tips per topic — shown in feedback after every question.
@@ -149,6 +168,15 @@ const TOPIC_TIPS = {
   "systems":          "🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
   "quadratics":       "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — the SAT usually chooses nice factorings.",
   "probability":      "🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
+  "cross-text":       "🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part?",
+  "evidence-text":    "🧾 Restate the claim as \"more X goes with more Y\". The supporting finding links the same X and Y in that direction; a weakening one reverses it.",
+  "evidence-data":    "📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text.",
+  "geo-figures":      "🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+  "line-graphs":      "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+  "parabola-graphs":  "🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.",
+  "scatterplots":     "⚬ Predictions come from the line of best fit, not from the nearest dot.",
+  "data-displays":    "📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.",
+  "two-way-tables":   "🔲 Find the group the person is chosen from first. Its total is the denominator.",
 };
 
 // Fallback topic-based difficulty for hand-written questions (questions.js) that don't have _difficulty.
@@ -162,14 +190,18 @@ const TOPIC_DIFFICULTY = {
   "statistics": "easy", "exponents": "easy", "arithmetic": "easy",
   "numbers": "easy", "systems": "hard", "quadratics": "hard",
   "probability": "medium",
+  "cross-text": "hard", "evidence-text": "medium", "evidence-data": "medium",
+  "geo-figures": "medium", "line-graphs": "medium", "parabola-graphs": "hard",
+  "scatterplots": "medium", "data-displays": "easy", "two-way-tables": "medium",
 };
 
 // Which section each topic belongs to (topics never span sections).
 const SECTION_TOPICS = {
-  reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone"],
+  reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
   writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
   math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
-         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability"],
+         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability",
+         "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
 };
 const TOPIC_SECTION = {};
 for (const [section, topics] of Object.entries(SECTION_TOPICS)) {
@@ -180,18 +212,19 @@ for (const [section, topics] of Object.entries(SECTION_TOPICS)) {
 SECTION_TOPICS.rw = SECTION_TOPICS.reading.concat(SECTION_TOPICS.writing);
 
 // Content domains of the digital test. Reading and Writing sets and test
-// modules are ordered by domain in this order, as on the real test.
+// modules are ordered by domain in this order, as on the real test; in a test
+// module, questions of one type (topic) are grouped in the order listed here.
 const RW_DOMAINS = [
-  { key: "craft", name: "Craft and Structure", topics: ["vocabulary", "word-choice", "purpose", "tone"] },
-  { key: "info", name: "Information and Ideas", topics: ["main-idea", "detail", "inference"] },
+  { key: "craft", name: "Craft and Structure", topics: ["vocabulary", "word-choice", "purpose", "tone", "cross-text"] },
+  { key: "info", name: "Information and Ideas", topics: ["main-idea", "detail", "evidence-text", "evidence-data", "inference"] },
   { key: "conventions", name: "Standard English Conventions", topics: ["grammar", "punctuation", "structure"] },
   { key: "expression", name: "Expression of Ideas", topics: ["transitions", "synthesis", "style"] },
 ];
 const MATH_DOMAINS = [
-  { key: "algebra", name: "Algebra", topics: ["linear-equations", "systems", "algebra"] },
-  { key: "advanced", name: "Advanced Math", topics: ["functions", "quadratics", "exponents"] },
-  { key: "psda", name: "Problem-Solving and Data Analysis", topics: ["percentages", "ratios", "statistics", "probability", "arithmetic", "numbers"] },
-  { key: "geometry", name: "Geometry and Trigonometry", topics: ["geometry"] },
+  { key: "algebra", name: "Algebra", topics: ["linear-equations", "systems", "algebra", "line-graphs"] },
+  { key: "advanced", name: "Advanced Math", topics: ["functions", "quadratics", "exponents", "parabola-graphs"] },
+  { key: "psda", name: "Problem-Solving and Data Analysis", topics: ["percentages", "ratios", "statistics", "probability", "arithmetic", "numbers", "scatterplots", "data-displays", "two-way-tables"] },
+  { key: "geometry", name: "Geometry and Trigonometry", topics: ["geometry", "geo-figures"] },
 ];
 const TOPIC_DOMAIN = {};
 for (const d of RW_DOMAINS.concat(MATH_DOMAINS)) for (const t of d.topics) TOPIC_DOMAIN[t] = d;
@@ -233,8 +266,11 @@ function topicFor(q) {
 
 const SECTIONS = ["reading", "writing", "math"];
 // 2: typed-answer (SPR) math rows. Phase 3 only added optional fields (hint and
-// rationale codes), which older pages ignore, so it is still 2. See build-bank.js.
-const DATA_FORMAT = 2;
+// rationale codes), which older pages ignore, so it stayed 2.
+// 3 (Phase 2C): rows may carry a figure or data display (fig, see figures.js).
+// An older page would show those questions without their figure, so it must
+// not read these files: it sees format 3 and asks to reload. See build-bank.js.
+const DATA_FORMAT = 3;
 // The data's release, which is also in its path (data/v3/…). Raised whenever
 // question IDs change, so pages from different releases never read each
 // other's files (see DATA_RELEASE in build-bank.js; sw.js has the same DATA_DIR).
@@ -317,6 +353,7 @@ function expandSection(section, raw) {
     if (r.p !== undefined) q.passage = raw.passages[r.p];
     if (r.d) q._difficulty = r.d;
     if (r.tip) q.tip = r.tip;
+    if (r.fig && typeof r.fig === "object") q.fig = r.fig;
     const kit = r.k !== undefined ? kits[r.k] : null;
     if (Array.isArray(kit)) {
       if (codes[kit[0]]) q._hint = codes[kit[0]];
@@ -613,6 +650,9 @@ const sessionStats = {
     math:    { answered: 0, correct: 0 },
   },
   byTopic: {}, // topicKey -> { answered, correct }
+  // Every answer of the session with its item parameters, per test section,
+  // for the score estimate (irt.js): [{ a, b, c, u }].
+  responses: { rw: [], math: [] },
 };
 
 const sessionBlock = document.getElementById("sessionBlock");
@@ -1102,6 +1142,9 @@ function renderQuestion() {
     passageBox.textContent = "";
   }
 
+  figureBox.innerHTML = q.fig ? FIGURES.render(q.fig) : "";
+  figureBox.hidden = !q.fig;
+
   questionText.textContent = q.question;
   renderHint(q, st);
 
@@ -1229,18 +1272,26 @@ function sprAnswerSummary(answers) {
 
 // ── Floating action button (phones) ──
 // While the Submit / Next row is scrolled off the screen, a copy of its main
-// button floats in a corner so it stays in reach. It is only shown where it
-// covers no text and no control: each corner is tried (bottom right first) at
-// every scroll position, and if all four would cover something it stays hidden.
-// It is a normal button in the Tab order, labelled like the button it copies.
+// button sits in an opaque bar across the bottom edge (see .float-dock in
+// styles.css), so it stays in reach. Phase 3 floated a small button in a free
+// corner, which could sit over the empty right-hand side of an answer choice:
+// a tap meant for the choice submitted instead. The bar spans the full width
+// and nothing shows through or beside it, and the quiz screen keeps a gutter
+// of its height, so anything under it can be scrolled into view; a visible part
+// of a choice is therefore always the choice. It is a normal button in the Tab
+// order, labelled like the button it copies, and it steps aside for the update banner.
 const floatAction = document.getElementById("floatAction");
+const floatDock = document.getElementById("floatDock");
 const quizActions = document.querySelector(".quiz-actions");
 let actionsInView = true;
 if ("IntersectionObserver" in window) {
+  // In view = (almost) fully on screen; a row cut off at the bottom edge would
+  // sit under the bar, so the bar shows until the real buttons are clear of it.
   new IntersectionObserver((entries) => {
-    actionsInView = entries[entries.length - 1].isIntersecting;
+    const e = entries[entries.length - 1];
+    actionsInView = e.isIntersecting && e.intersectionRatio >= 0.98;
     syncFloatAction();
-  }).observe(quizActions);
+  }, { threshold: [0, 0.98, 1] }).observe(quizActions);
 }
 function primaryAction() {
   if (testMode) return testNextBtn.hidden ? null : testNextBtn;
@@ -1248,39 +1299,13 @@ function primaryAction() {
   if (!nextBtn.hidden) return nextBtn;
   return null;
 }
-const FLOAT_SPOTS = ["float-br", "float-bl", "float-tr", "float-tl"];
-// Text (and boxes of inputs and controls) the floating button must never cover.
-const FLOAT_TEXT = "#passageBox, #questionText, #hintBox, #options .option, #options .strike-btn, #sprPreview, .spr-help summary, .spr-label, #feedback, .quiz-top, #timeWarning";
-const FLOAT_BOXES = "#sprInput, .quiz-top button, .q-tools .tool-btn, #navPanel";
-function overlaps(a, b, pad) {
-  return a.right > b.left - pad && a.left < b.right + pad && a.bottom > b.top - pad && a.top < b.bottom + pad && a.width > 0 && a.height > 0;
-}
-function floatCovers(rect) {
-  for (const el of document.querySelectorAll(FLOAT_BOXES)) {
-    if (!el.closest("[hidden]") && overlaps(el.getBoundingClientRect(), rect, 4)) return true;
-  }
-  for (const el of document.querySelectorAll(FLOAT_TEXT)) {
-    if (el.closest("[hidden]") || !overlaps(el.getBoundingClientRect(), rect, 4)) continue;
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    for (const t of range.getClientRects()) if (overlaps(t, rect, 4)) return true;
-  }
-  return false;
-}
 function syncFloatAction() {
   const btn = quiz.hidden ? null : primaryAction();
   const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);
-  if (!(narrow && !!btn && !btn.disabled && !actionsInView)) { floatAction.hidden = true; return; }
-  floatAction.textContent = btn.textContent;
-  floatAction.style.visibility = "hidden";
-  floatAction.hidden = false;
-  for (const spot of FLOAT_SPOTS) {
-    floatAction.classList.remove(...FLOAT_SPOTS);
-    floatAction.classList.add(spot);
-    if (!floatCovers(floatAction.getBoundingClientRect())) { floatAction.style.visibility = ""; return; }
-  }
-  floatAction.hidden = true;
-  floatAction.style.visibility = "";
+  const show = narrow && !!btn && !btn.disabled && !actionsInView && !document.body.classList.contains("has-update-banner");
+  if (show) floatAction.textContent = btn.textContent;
+  floatAction.hidden = !show;
+  floatDock.hidden = !show;
 }
 let floatFrame = 0;
 const queueFloatSync = () => { if (!floatFrame) floatFrame = requestAnimationFrame(() => { floatFrame = 0; if (!quiz.hidden) syncFloatAction(); }); };
@@ -1487,6 +1512,7 @@ function handleSubmit() {
     secBucket.answered++;
     if (isCorrect) secBucket.correct++;
   }
+  sessionStats.responses[q._section === "math" ? "math" : "rw"].push({ ...IRT.itemParams(q), u: isCorrect ? 1 : 0 });
   if (topic) {
     if (!sessionStats.byTopic[topic]) sessionStats.byTopic[topic] = { answered: 0, correct: 0 };
     sessionStats.byTopic[topic].answered++;
@@ -1513,6 +1539,7 @@ function historyRecord(q, index, picked, response, isCorrect) {
     id: q._id,
     question: q.question,
     passage: q.passage || null,
+    fig: q.fig || null,
     options: q.options || null,
     correct: isSpr(q) ? null : q.correct,
     picked,
@@ -1655,14 +1682,16 @@ function reviewItemHtml(a, flagged) {
         `${note ? '<span class="detail-why">' + escapeHtml(note) + '</span>' : ''}</span></div>`;
     }).join("");
 
-  const passageHtml = a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
-    (!a.spr && a.passage.includes(BLANK) ? `<div class="detail-filled"><b>Completed text.</b> ${filledTextHtml(a.passage, a.options[a.correct])}</div>` : "") : "";
+  const passageHtml = (a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
+    (!a.spr && a.passage.includes(BLANK) ? `<div class="detail-filled"><b>Completed text.</b> ${filledTextHtml(a.passage, a.options[a.correct])}</div>` : "") : "") +
+    (a.fig ? FIGURES.render(a.fig) : "");
   const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
   const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
   const diffHtml = a.difficulty ? `<span class="difficulty-badge diff-${a.difficulty}" style="margin-left:0.5rem;">${difficultyLabel(a.difficulty)}</span>` : "";
   const flagHtml = flagged ? `<span class="review-flag">🔖 Marked for review</span>` : "";
+  const pretestHtml = a.pretest ? `<span class="review-pretest" title="Like the real test, each module had 2 questions that don't count toward the score. Missing one still adds it to your weak spots.">Unscored (pretest)</span>` : "";
   return `
-      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${flagHtml}${hintHtml}</div>
+      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
       <div class="review-a">
         ${a.isCorrect
           ? `Your answer: <b>${escapeHtml(yourAns)}</b> ✓`
@@ -1716,8 +1745,9 @@ function showResults() {
 
 // ── Tests and score scales ──
 // The questions are PSAT 8/9 level whichever test is chosen; the test only sets
-// the score scale and labels. Scores are linear estimates per section
-// (EBRW, Math): min + fraction correct × (max − min); the total is their sum.
+// the score scale and labels. Section scores (EBRW, Math) are estimates from
+// item response theory (irt.js), placed on the scale as min + f × (max − min)
+// with f from 0 to 1; the total is their sum.
 const TESTS = {
   psat89: { name: "PSAT 8/9", min: 120, max: 720 },
   psat:   { name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 },
@@ -1734,12 +1764,11 @@ function currentTest() {
 function sectionScore(fraction, t) {
   return Math.round(t.min + Math.min(1, Math.max(0, fraction)) * (t.max - t.min));
 }
-function scaledFrom(correct, total, t) {
-  return sectionScore(total ? correct / total : 0, t || currentTest());
-}
 
 // ── Score history (localStorage) for daily progress ──
-// Day -> { rw: [f, …], math: […] }: the fraction correct of each finished set,
+// Day -> { rw: [f, …], math: […] }: the score of each finished set as a
+// position on the scale (0–1; the fraction correct before Phase 2C, the IRT
+// estimate since, see recordDailyScores),
 // so the chart can be drawn on whichever scale is chosen. Before Phase 2B,
 // Reading and Writing were separate sections, recorded under reading / writing;
 // those entries are kept and drawn as part of the Reading and Writing line.
@@ -2221,6 +2250,9 @@ function loadScores() {
       clean[s] = Array.isArray(rec[s]) ? keep(rec[s]) : [];
     }
     if (Array.isArray(rec.rw)) clean.rw = keep(rec.rw);
+    // Since Phase 2C, sets scored with IRT are kept apart from the older
+    // fraction-correct values: { irt: { rw: [f…], math: [f…] } }.
+    if (rec.irt && typeof rec.irt === "object") clean.irt = { rw: Array.isArray(rec.irt.rw) ? keep(rec.irt.rw) : [], math: Array.isArray(rec.irt.math) ? keep(rec.irt.math) : [] };
     out[day] = clean;
   }
   return out;
@@ -2255,23 +2287,26 @@ function migrateHistory() {
 }
 
 // Records this set's own score per test section (not the running session
-// total): one fraction for its Reading and Writing questions, one for Math.
+// total): one value for its Reading and Writing questions, one for Math.
+// Since Phase 2C the value is the set's practice estimate as a position on the
+// scale (0–1, IRT.practiceEstimate), stored under day.irt so it is never mixed
+// up with the older fraction-correct values (day.rw / reading / writing / math),
+// which stay as they were and are drawn as "old scoring" (see the chart).
 function recordDailyScores() {
   const bySection = {};
   for (const a of answerHistory) {
     const key = a.section === "math" ? "math" : "rw";
-    const b = bySection[key] || (bySection[key] = { answered: 0, correct: 0 });
-    b.answered++;
-    if (a.isCorrect) b.correct++;
+    const q = questionById(a.id) || { _id: a.id, _topic: a.topic, _section: a.section, _difficulty: a.difficulty, _spr: a.spr };
+    (bySection[key] = bySection[key] || []).push({ ...IRT.itemParams(q), u: a.isCorrect ? 1 : 0 });
   }
   const scores = loadScores();
   const today = localDateString();
   if (!scores[today]) scores[today] = { reading: [], writing: [], math: [] };
   for (const key of ["rw", "math"]) {
-    const b = bySection[key];
-    if (!b || b.answered === 0) continue;
-    if (!scores[today][key]) scores[today][key] = [];
-    scores[today][key].push(roundFraction(b.correct / b.answered));
+    const list = bySection[key];
+    if (!list || list.length === 0) continue;
+    if (!scores[today].irt) scores[today].irt = { rw: [], math: [] };
+    scores[today].irt[key].push(roundFraction(IRT.practiceEstimate(list).f));
   }
   saveScores(scores);
 }
@@ -2317,25 +2352,38 @@ function renderProgressChart() {
     markup += `<text class="chart-axis" x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" font-family="system-ui, sans-serif">${s}</text>`;
   }
 
-  // Reading and Writing: today's sets plus the pre-2B separate reading/writing sets.
+  // Two kinds of practice point (Phase 2C). Sets since the update are IRT
+  // estimates (day.irt): filled dots joined into the trend line. Older days hold
+  // the fraction right, which ran higher for the same work (10/10 math plotted at
+  // the top), so they are drawn as hollow dots outside the trend line, labelled
+  // "old scoring". They can't be converted honestly: only the fraction right was
+  // saved, not which questions (or how hard) they were. A day with both kinds
+  // shows the new one.
+  // Reading and Writing old values include the pre-2B separate reading/writing sets.
   const bestOf = (keys, date) => {
     const rec = history[date] || {};
     const all = keys.flatMap(k => Array.isArray(rec[k]) ? rec[k] : []);
     return all.length ? sectionScore(Math.max(...all), test) : null;
   };
+  const bestIrt = (key, date) => {
+    const list = ((history[date] || {}).irt || {})[key] || [];
+    return list.length ? sectionScore(Math.max(...list), test) : null;
+  };
 
   const sections = [
-    { keys: ["rw", "reading", "writing"], color: CHART_COLORS.rw },
-    { keys: ["math"], color: CHART_COLORS.math },
+    { key: "rw", keys: ["rw", "reading", "writing"], color: CHART_COLORS.rw },
+    { key: "math", keys: ["math"], color: CHART_COLORS.math },
   ];
 
+  let anyOld = false;
   for (const sec of sections) {
-    const points = [];
+    const points = [], old = [];
     shown.forEach((date, i) => {
-      const score = bestOf(sec.keys, date);
-      if (score !== null) points.push([xFor(i), yFor(score), score]);
+      const now = bestIrt(sec.key, date);
+      if (now !== null) { points.push([xFor(i), yFor(now), now]); return; }
+      const before = bestOf(sec.keys, date);
+      if (before !== null) old.push([xFor(i), yFor(before), before]);
     });
-    if (points.length === 0) continue;
     if (points.length > 1) {
       const path = points.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
       markup += `<path d="${path}" fill="none" stroke="${sec.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
@@ -2343,19 +2391,28 @@ function renderProgressChart() {
     for (const p of points) {
       markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${sec.color}" class="chart-dot" stroke-width="1.5" />`;
     }
+    for (const p of old) {
+      anyOld = true;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${sec.color}" fill-opacity="0" stroke="${sec.color}" class="chart-dot-old" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
+    }
   }
 
   // Full practice tests: a diamond per section score (best test of the day),
-  // so they stand apart from the practice-set dots.
+  // so they stand apart from the practice-set dots. Tests scored the old way are hollow too.
   shown.forEach((date, i) => {
     const day = tests.filter(t => t.date === date);
     if (!day.length) return;
     for (const key of ["rw", "math"]) {
-      const score = Math.max(...day.map(t => testSectionScaled(t, key, test)));
+      const best = day.reduce((b, t) => (b === null || testSectionScaled(t, key, test) > testSectionScaled(b, key, test) ? t : b), null);
+      const score = testSectionScaled(best, key, test);
+      const isOld = !isIrtScored(best);
+      if (isOld) anyOld = true;
       const x = xFor(i), y = yFor(score), r = 5.5;
-      markup += `<path class="chart-test" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z" fill="${CHART_COLORS[key]}" stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}</title></path>`;
+      markup += `<path class="chart-test${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z" fill="${CHART_COLORS[key]}"${isOld ? ` fill-opacity="0" stroke="${CHART_COLORS[key]}"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
     }
   });
+  const legendOld = document.getElementById("legendOld");
+  if (legendOld) legendOld.hidden = !anyOld;
 
   // X labels
   shown.forEach((date, i) => {
@@ -2366,45 +2423,43 @@ function renderProgressChart() {
   svg.innerHTML = markup;
 }
 
+// Score estimate of the session's answers (irt.js), per test section, with a
+// ±1 standard-error range: wide after a short set, narrower as answers add up.
 function renderPsatScores() {
   const block = document.getElementById("psatBlock");
   if (!block) return;
-
-  // Only show if we have a section breakdown
-  const secs = ["reading", "writing", "math"];
-  const anyAnswered = secs.some(s => sessionStats.bySection[s].answered > 0);
-  if (!anyAnswered) { block.hidden = true; return; }
+  const resp = sessionStats.responses;
+  if (resp.rw.length === 0 && resp.math.length === 0) { block.hidden = true; return; }
   block.hidden = false;
 
-  const readingRaw = sessionStats.bySection.reading;
-  const writingRaw = sessionStats.bySection.writing;
-  const mathRaw    = sessionStats.bySection.math;
-
-  // Reading + Writing combine into EBRW on the real PSAT
-  let ebrwScore = null;
-  const rwAnswered = readingRaw.answered + writingRaw.answered;
-  const rwCorrect  = readingRaw.correct  + writingRaw.correct;
-  if (rwAnswered > 0) ebrwScore = scaledFrom(rwCorrect, rwAnswered);
-
-  let mathScore = null;
-  if (mathRaw.answered > 0) mathScore = scaledFrom(mathRaw.correct, mathRaw.answered);
-
   const test = currentTest();
+  const rwEst = resp.rw.length ? IRT.practiceEstimate(resp.rw, test) : null;
+  const mathEst = resp.math.length ? IRT.practiceEstimate(resp.math, test) : null;
   // Only one section practiced so far: that section's score on its own scale,
   // not a "total" out of the whole test.
-  const single = ebrwScore === null || mathScore === null;
-  const total = single ? (ebrwScore !== null ? ebrwScore : mathScore) : ebrwScore + mathScore;
-  const name = single ? (ebrwScore !== null ? "Reading and Writing" : "Math") + " " : "";
+  const single = !rwEst || !mathEst;
+  const one = rwEst || mathEst;
+  const total = single ? one.score : rwEst.score + mathEst.score;
+  const low = single ? one.low : rwEst.low + mathEst.low;
+  const high = single ? one.high : rwEst.high + mathEst.high;
+  const name = single ? (rwEst ? "Reading and Writing" : "Math") + " " : "";
   document.getElementById("psatTitle").textContent = "📋 " + test.name + " " + name + "score estimate";
   document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * 2);
   block.querySelector(".psat-breakdown").hidden = single;
   block.querySelectorAll("[data-section-range]").forEach(el => { el.textContent = "/" + test.max; });
+  const answered = resp.rw.length + resp.math.length;
+  const cappedHigh = [rwEst, mathEst].some(e => e && e.capped === "high");
+  document.getElementById("psatRangeNote").textContent = "Likely range " + low + "–" + high +
+    (answered < 30 ? ". " + plural(answered, "answer") + " can only narrow it down so far; more practice, or a full test, gives a tighter range." : ".") +
+    (cappedHigh ? " The estimate stays close to the hardest questions you got right: try harder questions to show a higher level." : "");
   document.getElementById("psatNote").textContent = test === TESTS.psat89
-    ? "A rough estimate from this session's answers, not an official score."
-    : "A rough estimate from PSAT 8/9-level practice questions, not an official " + test.name + " score.";
+    ? "An estimate from this session's answers, weighted by question difficulty. Not an official score."
+    : "An estimate from this session's PSAT 8/9-level practice answers, weighted by question difficulty. Not an official " + test.name + " score.";
   document.getElementById("psatTotal").textContent = total;
-  document.getElementById("psatEbrw").textContent = ebrwScore !== null ? ebrwScore : "—";
-  document.getElementById("psatMath").textContent = mathScore !== null ? mathScore : "—";
+  document.getElementById("psatEbrw").textContent = rwEst ? rwEst.score : "—";
+  document.getElementById("psatMath").textContent = mathEst ? mathEst.score : "—";
+  document.getElementById("psatEbrwRange").textContent = rwEst ? rwEst.low + "–" + rwEst.high : "";
+  document.getElementById("psatMathRange").textContent = mathEst ? mathEst.low + "–" + mathEst.high : "";
 }
 
 function renderSessionProgress() {
@@ -2498,48 +2553,32 @@ function buildRecommendation(strengths, weaknesses) {
 //   Reading and Writing: Module 1 and Module 2, 27 questions and 32 minutes each
 //   an optional 10-minute break
 //   Math: Module 1 and Module 2, 22 questions and 35 minutes each
-// Module 2 of each section is adaptive (see ADAPTIVE_THRESHOLD). Within a
-// module the student moves freely and can change answers until submitting it
-// (or until time runs out); earlier modules are closed. Nothing is graded
-// until a module is submitted, and no feedback is shown until the report.
-// The test in progress, including the time left on the current module, is saved
-// in localStorage after every change and every second, so a reload or an
-// accidental close can be resumed from the menu. Time only runs while a module
-// is on screen.
+// The blueprint (questions per content domain, typed answers, difficulty mix
+// and the 2 unscored pretest questions in each module) is the config table in
+// irt.js. Module 2 of each section is adaptive: the Module 1 estimate of θ
+// (item response theory, irt.js) against the section's cut decides the route.
+// Within a module the student moves freely and can change answers until
+// submitting it (or until time runs out); earlier modules are closed. Nothing
+// is graded until a module is submitted, and no feedback is shown until the
+// report. The test in progress, including the time left on the current module,
+// is saved in localStorage after every change and every second, so a reload or
+// an accidental close can be resumed from the menu. Time only runs while a
+// module is on screen.
 
 const FULLTEST_KEY = "sat-prep-fulltest";
 const TEST_HISTORY_KEY = "sat-prep-tests";
 const TEST_HISTORY_CAP = 20;
 const TEST_MODULES = [
-  { section: "rw", n: 1, count: 27, minutes: 32 },
-  { section: "rw", n: 2, count: 27, minutes: 32 },
-  { section: "math", n: 1, count: 22, minutes: 35 },
-  { section: "math", n: 2, count: 22, minutes: 35 },
+  { section: "rw", n: 1, count: IRT.CONFIG.module.rw.count, minutes: IRT.CONFIG.module.rw.minutes },
+  { section: "rw", n: 2, count: IRT.CONFIG.module.rw.count, minutes: IRT.CONFIG.module.rw.minutes },
+  { section: "math", n: 1, count: IRT.CONFIG.module.math.count, minutes: IRT.CONFIG.module.math.minutes },
+  { section: "math", n: 2, count: IRT.CONFIG.module.math.count, minutes: IRT.CONFIG.module.math.minutes },
 ];
 const BREAK_MS = 10 * 60 * 1000;
 const WARNING_MS = 5 * 60 * 1000;
-// Module 2 is the harder one when at least 65% of Module 1 is correct (18 of 27
-// in Reading and Writing, 15 of 22 in Math); otherwise it is the easier one.
-const ADAPTIVE_THRESHOLD = 0.65;
-// Difficulty mix of each kind of module (shares of easy / medium / hard).
-// Since Phase 3 every topic has hard questions, so these shares are what a
-// module really gets (before, hard slots in some topics fell back to easier ones).
-const TIER_MIX = {
-  standard: { easy: 1 / 3, medium: 1 / 3, hard: 1 / 3 },
-  harder:   { easy: 0.05, medium: 0.35, hard: 0.6 },
-  easier:   { easy: 0.5, medium: 0.4, hard: 0.1 },
-};
+// Difficulty mix of each kind of module (see irt.js).
+const TIER_MIX = IRT.CONFIG.tierMix;
 const TIER_LABELS = { standard: "Mixed difficulty", harder: "Harder", easier: "Easier" };
-// Questions per content domain in each module, close to the published test
-// specifications (Reading and Writing: about 28% / 26% / 26% / 20%; Math by test).
-const RW_MODULE_MIX = { craft: 8, info: 7, conventions: 7, expression: 5 };
-const MATH_MODULE_MIX = {
-  psat89: { algebra: 9, advanced: 4, psda: 6, geometry: 3 },
-  psat:   { algebra: 8, advanced: 7, psda: 4, geometry: 3 },
-  sat:    { algebra: 8, advanced: 8, psda: 3, geometry: 3 },
-};
-// Typed-answer questions in Math Module 1 and 2: 11 of 44, a quarter.
-const SPR_PER_MODULE = [6, 5];
 
 let fullTest = loadFullTest();   // the test in progress, or null
 let testMode = false;            // a module is on screen (quiz or its review page)
@@ -2576,22 +2615,67 @@ function saveTestHistory(list) {
 }
 
 // ── Scoring (an estimate, not the College Board's scale) ──
-// p = fraction correct over both modules of the section. The harder Module 2
-// opens the whole scale; the easier one is capped at three quarters of it:
+// Since Phase 2C a section is scored with item response theory (irt.js): an
+// EAP estimate of θ from every scored answer of both modules (pretest
+// questions left out), mapped onto the test's scale with a ±1 standard-error
+// range. The result is stored with the test as positions on the scale (f, lo,
+// hi from 0 to 1), so it can be shown on any test's scale and never changes if
+// the model is tuned later.
+//
+// Tests taken before Phase 2C have no stored score: they keep the score they
+// were shown, from the old formula below, and are marked as scored the old
+// way. p = fraction correct over both modules of the section:
 //   harder: min + (max − min) × (0.2 + 0.8p)
 //   easier: min + (max − min) × 0.75p
-// so a strong Module 1 is rewarded, and e.g. on the SAT scale the easier route
-// tops out at 650 while 70% correct on the harder route is about 640.
-// Scores are rounded to the nearest 10, like real section scores.
-function testSectionScore(correct, total, route, t) {
+// rounded to the nearest 10.
+function legacySectionScore(correct, total, route, t) {
   const p = total ? Math.min(1, Math.max(0, correct / total)) : 0;
   const f = route === "harder" ? 0.2 + 0.8 * p : 0.75 * p;
   return Math.round((t.min + f * (t.max - t.min)) / 10) * 10;
 }
+// Kept under its old name for anything (tests, older saved pages) that calls it.
+const testSectionScore = legacySectionScore;
+// Whether a stored test was scored with IRT (Phase 2C) or the old formula.
+function isIrtScored(entry) {
+  const s = entry && entry.sections;
+  return !!(s && s.rw && s.math && Number.isFinite(s.rw.f) && Number.isFinite(s.math.f));
+}
 // A stored test's section score on a scale (its own test's unless one is given).
 function testSectionScaled(entry, key, t) {
   const s = entry.sections[key];
-  return testSectionScore(s.correct, s.total, s.route, t || testInfo(entry.test));
+  t = t || testInfo(entry.test);
+  if (Number.isFinite(s.f)) return IRT.toScale(s.f, t);
+  return legacySectionScore(s.correct, s.total, s.route, t);
+}
+// Its ±1 standard-error range on a scale, or null for a test scored the old way.
+function testSectionRange(entry, key, t) {
+  const s = entry.sections[key];
+  t = t || testInfo(entry.test);
+  if (!Number.isFinite(s.lo) || !Number.isFinite(s.hi)) return null;
+  return [IRT.toScale(s.lo, t), IRT.toScale(s.hi, t)];
+}
+
+// Item parameters [a, b, c] of a question, rounded for storage with the test.
+function compactParams(q) {
+  const it = IRT.itemParams(q);
+  return [it.a, it.b, it.c];
+}
+// Scored responses of a module for the estimate: [{ a, b, c, u }], pretest left out.
+function moduleResponses(m) {
+  const pre = new Set(Array.isArray(m.pretest) ? m.pretest : []);
+  const out = [];
+  (m.ids || []).forEach((id, i) => {
+    if (pre.has(i)) return;
+    let p = Array.isArray(m.params) ? m.params[i] : null;
+    if (!Array.isArray(p)) {
+      // A module saved before Phase 2C: parameters from the question, or (if
+      // its data isn't loaded) a medium question of its topic.
+      const q = questionById(id);
+      p = compactParams(q || { _id: id, _topic: m.topics && m.topics[i], _section: m.section === "math" ? "math" : TOPIC_SECTION[m.topics && m.topics[i]] || "reading" });
+    }
+    out.push({ a: p[0], b: p[1], c: p[2], u: m.results && m.results[i] ? 1 : 0 });
+  });
+  return out;
 }
 
 // Largest-remainder split of n into parts proportional to weights.
@@ -2610,47 +2694,75 @@ function apportion(weights, n) {
   return out;
 }
 
-// Picks a module's questions: the domain mix of the real test, the module's
-// difficulty mix, a quarter typed answers in Math, one question per passage,
-// nothing used earlier in this test, unseen questions first. Topics are spread
-// evenly inside each domain. Seen lists only grow (never reset here), so a full
-// test doesn't use up the practice pools.
+// Picks a module's questions: the blueprint's operational questions per
+// content domain for the test (irt.js), plus the pretest questions, drawn
+// from the same pool (their domains in proportion to the module's), the
+// module's difficulty mix over all of them, a quarter typed answers in Math,
+// one question per passage, nothing used earlier in this test, unseen
+// questions first. Topics are spread evenly inside each domain. Seen lists
+// only grow (never reset here), so a full test doesn't use up the practice pools.
+// Order, as on the test: Reading and Writing by content domain, then by
+// question type (the topic order in RW_DOMAINS), easiest to hardest within
+// each type; Math from easiest to hardest across the module (by the item
+// difficulty b, so the order is finer than the three labels). Pretest
+// questions take their place in that order like any other question.
+// Returns the questions; the array's `pretest` property lists the positions of
+// the unscored ones.
 const DIFF_RANK = { easy: 0, medium: 1, hard: 2 };
 
 function buildModule(mod, testKey, usedIds, usedPassages) {
   const isMath = mod.section === "math";
   const domains = isMath ? MATH_DOMAINS : RW_DOMAINS;
-  const mix = isMath ? (MATH_MODULE_MIX[testKey] || MATH_MODULE_MIX.psat89) : RW_MODULE_MIX;
-  const sprPlan = isMath ? apportion(mix, SPR_PER_MODULE[mod.n - 1] || 0) : {};
+  const counts = IRT.domainCounts(mod.section, testKey, mod.n);
+  // Pretest questions go to domains at random, weighted by the operational counts.
+  const pretestPer = {};
+  const weights = domains.map(d => counts[d.key] || 0);
+  for (let k = 0; k < IRT.CONFIG.pretestPerModule; k++) {
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    const d = domains.find((_, i) => (r -= weights[i]) < 0) || domains[0];
+    pretestPer[d.key] = (pretestPer[d.key] || 0) + 1;
+  }
+  const slots = {};
+  for (const d of domains) slots[d.key] = (counts[d.key] || 0) + (pretestPer[d.key] || 0);
+  const total = Object.values(slots).reduce((a, b) => a + b, 0);
+  const sprPlan = isMath ? apportion(slots, IRT.CONFIG.sprPerModule[mod.n - 1] || 0) : {};
   // The difficulty mix is set for the whole module, then dealt out across domains.
-  const total = domains.reduce((s, d) => s + (mix[d.key] || 0), 0);
-  const diffs = shuffle(Object.entries(apportion(TIER_MIX[mod.tier], total)).flatMap(([diff, k]) => Array(k).fill(diff)));
+  const mix = TIER_MIX[mod.tier] || TIER_MIX.standard;
+  const diffs = shuffle(Object.entries(apportion(mix, total)).flatMap(([diff, k]) => Array(k).fill(diff)));
   let dealt = 0;
-  const out = [];
+  const picked = [];
   for (const d of domains) {
-    const n = mix[d.key] || 0;
-    const slots = diffs.slice(dealt, dealt + n);
+    const n = slots[d.key];
+    const domainDiffs = diffs.slice(dealt, dealt + n);
     dealt += n;
-    const picked = [];
-    slots.forEach((diff, k) => {
+    const got = [];
+    domainDiffs.forEach((diff, k) => {
       const wantSpr = isMath ? k < (sprPlan[d.key] || 0) : null;
       const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages);
       if (!q) return;
       usedIds.add(q._id);
       if (q.passage) usedPassages.add(q.passage);
-      picked.push(q);
+      got.push(q);
     });
-    // Inside a domain, easier questions first (as on the test).
-    picked.sort((a, b) => DIFF_RANK[difficultyFor(a)] - DIFF_RANK[difficultyFor(b)]);
-    out.push(...picked);
+    // Which of the domain's questions are pretest: random, so nothing marks them.
+    const pre = new Set(shuffle(got.map((_, i) => i)).slice(0, pretestPer[d.key] || 0));
+    got.forEach((q, i) => picked.push({ q, pretest: pre.has(i), b: IRT.itemParams(q).b }));
   }
+  const ranked = shuffle(picked);
   if (isMath) {
-    // Math modules run roughly from easier to harder across all domains.
-    const ranked = shuffle(out).map((q, i) => ({ q, i }));
-    ranked.sort((a, b) => DIFF_RANK[difficultyFor(a.q)] - DIFF_RANK[difficultyFor(b.q)] || a.i - b.i);
-    return ranked.map(x => x.q);
+    ranked.sort((a, b) => a.b - b.b);
+  } else {
+    ranked.sort((a, b) => domainRank(a.q) - domainRank(b.q) || typeRank(a.q) - typeRank(b.q) || a.b - b.b);
   }
+  const out = ranked.map(x => x.q);
+  out.pretest = ranked.map((x, i) => (x.pretest ? i : -1)).filter(i => i >= 0);
   return out;
+}
+
+// Position of a question's type (topic) inside its content domain.
+function typeRank(q) {
+  const d = TOPIC_DOMAIN[topicFor(q)];
+  return d ? d.topics.indexOf(topicFor(q)) : 99;
 }
 
 // One question from a domain: a random topic with candidates, then a random
@@ -2682,7 +2794,7 @@ function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages) {
 function newModuleState(m) {
   return {
     section: m.section, n: m.n, tier: m.n === 1 ? "standard" : null,
-    ids: [], topics: [], answers: [], flagged: [], struck: [], index: 0,
+    ids: [], topics: [], answers: [], flagged: [], struck: [], index: 0, pretest: [], params: [],
     limitMs: m.minutes * 60000, remainingMs: m.minutes * 60000, usedMs: 0,
     warned: false, submitted: false, timeUp: false, results: null, correct: null,
   };
@@ -2708,7 +2820,8 @@ const ftHistory = document.getElementById("ftHistory");
 function renderFullTestCard() {
   const t = currentTest();
   document.getElementById("ftDesc").textContent = t.name + " format: Reading and Writing (2 × 27 questions, 32 min each), " +
-    "a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1.";
+    "a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, " +
+    "and each module has 2 unscored questions, as on the real test.";
   ftResume.hidden = !fullTest;
   ftStart.hidden = !!fullTest;
   if (fullTest) {
@@ -2726,7 +2839,7 @@ function renderFullTestCard() {
       return `<li><button type="button" class="ft-past" data-test-id="${escapeHtmlAttr(String(e.id))}">` +
         `<span class="ft-past-date">${escapeHtml(e.date)} · ${escapeHtml(tt.name)}</span>` +
         `<span class="ft-past-score"><b>${rw + m}</b>/${tt.max * 2}</span>` +
-        `<span class="ft-past-parts">R&amp;W ${rw} · Math ${m}</span></button></li>`;
+        `<span class="ft-past-parts">R&amp;W ${rw} · Math ${m}${isIrtScored(e) ? "" : " · old scoring"}</span></button></li>`;
     }).join("");
 }
 
@@ -2819,6 +2932,8 @@ function beginModule() {
       saveSeen();
       mod.ids = qs.map(q => q._id);
       mod.topics = qs.map(q => q._topic);
+      mod.pretest = qs.pretest || [];
+      mod.params = qs.map(compactParams);
       mod.answers = qs.map(() => null);
       mod.flagged = qs.map(() => false);
       mod.struck = qs.map(q => (isSpr(q) ? [] : [false, false, false, false]));
@@ -3064,9 +3179,16 @@ function submitModule(timeUp) {
     if (!q || a === null || a === undefined || a === "") return 0;
     return (isSpr(q) ? SPR.check(String(a), q.answers, q.tolerance) : a === q.correct) ? 1 : 0;
   });
-  mod.correct = mod.results.reduce((s, v) => s + v, 0);
+  if (!Array.isArray(mod.params) || mod.params.length !== mod.ids.length) {
+    mod.params = mod.ids.map((id, i) => { const q = questionById(id); return q ? compactParams(q) : null; });
+  }
+  const pre = new Set(mod.pretest || []);
+  // Right answers to scored questions (pretest questions don't count).
+  mod.correct = mod.results.reduce((s, v, i) => s + (pre.has(i) ? 0 : v), 0);
   if (mod.n === 1) {
-    fullTest.modules[fullTest.mod + 1].tier = mod.correct / mod.ids.length >= ADAPTIVE_THRESHOLD ? "harder" : "easier";
+    // Route by the Module 1 estimate of θ against the section's cut (irt.js).
+    mod.theta = Math.round(IRT.eap(moduleResponses(mod)).theta * 1000) / 1000;
+    fullTest.modules[fullTest.mod + 1].tier = IRT.route(mod.theta, mod.section);
   }
   testMode = false;
   closePanels();
@@ -3118,22 +3240,29 @@ document.getElementById("tbMenu").addEventListener("click", leaveQuiz);
 
 // ── The end: record, weak spots, report ──
 
+// v2 (Phase 2C): sections hold the IRT estimate (theta, se and the scale
+// positions f / lo / hi) next to the counts; modules hold the pretest
+// positions and item parameters. correct / total count scored questions only.
+// Version-1 readers only need correct, total and route, which are still there.
 function finishFullTest() {
   const t = fullTest;
   const sections = {};
   for (const key of ["rw", "math"]) {
     const mods = t.modules.filter(m => m.section === key);
+    const est = IRT.estimate(mods.flatMap(moduleResponses));
     sections[key] = {
       correct: mods.reduce((s, m) => s + m.correct, 0),
-      total: mods.reduce((s, m) => s + m.ids.length, 0),
+      total: mods.reduce((s, m) => s + m.ids.length - (m.pretest || []).length, 0),
       route: mods[1].tier,
+      theta: est.theta, se: est.se, f: est.f, lo: est.lo, hi: est.hi,
     };
   }
   const entry = {
-    v: 1, id: t.startedAt, date: localDateString(), completedAt: Date.now(), test: t.test, sections,
+    v: 2, id: t.startedAt, date: localDateString(), completedAt: Date.now(), test: t.test, sections,
     modules: t.modules.map(m => ({
       section: m.section, n: m.n, tier: m.tier, ids: m.ids, topics: m.topics, answers: m.answers,
       flagged: m.flagged, results: m.results, usedMs: Math.round(m.usedMs), limitMs: m.limitMs, timeUp: m.timeUp,
+      pretest: m.pretest || [], params: m.params || [], theta: m.theta,
     })),
   };
   // Every missed or unanswered question goes to spaced review; a right answer
@@ -3165,29 +3294,40 @@ function finishFullTest() {
 function showTestReport(entry) {
   testReportView = entry;
   const t = testInfo(entry.test);
+  const irt = isIrtScored(entry);
   const rw = testSectionScaled(entry, "rw"), math = testSectionScaled(entry, "math");
   document.getElementById("trTitle").textContent = t.name + " practice test";
   document.getElementById("trDate").textContent = "Taken " + entry.date;
   document.getElementById("trTotal").textContent = rw + math;
   document.getElementById("trTotalRange").textContent = "/" + t.max * 2;
-  document.getElementById("trNote").textContent = "This is an estimate: " +
-    (entry.test === "psat89" ? "" : "the questions are PSAT 8/9-level practice and ") +
-    "the scoring is a simplified model of adaptive scoring (the harder Module 2 opens the top of the scale), not an official " + t.name + " score.";
+  const rr = testSectionRange(entry, "rw"), mr = testSectionRange(entry, "math");
+  const trRange = document.getElementById("trRange");
+  trRange.textContent = rr && mr ? "Likely range " + (rr[0] + mr[0]) + "–" + (rr[1] + mr[1]) + " (about ±1 standard error of each section estimate)" : "";
+  trRange.hidden = !(rr && mr);
+  document.getElementById("trNote").textContent = irt
+    ? "This is an estimate: " + (entry.test === "psat89" ? "" : "the questions are PSAT 8/9-level practice and ") +
+      "the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
+    : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
+      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.";
+  document.getElementById("trHow").hidden = !irt;
   const sectionHtml = (key, score) => {
     const s = entry.sections[key];
+    const range = testSectionRange(entry, key);
+    const pre = entry.modules.filter(m => m.section === key).reduce((n, m) => n + ((m.pretest || []).length), 0);
     return `<div class="tr-section">
       <div class="tr-section-name">${escapeHtml(SECTION_LABELS[key])}</div>
       <div class="tr-section-score"><b>${score}</b><span>/${t.max}</span></div>
-      <div class="tr-section-meta">${s.correct} of ${s.total} correct · Module 2: ${escapeHtml(TIER_LABELS[s.route] || "—")}</div>
+      ${range ? `<div class="tr-section-band">Range ${range[0]}–${range[1]}</div>` : `<div class="tr-section-band">Old scoring method</div>`}
+      <div class="tr-section-meta">${s.correct} of ${s.total} scored questions correct${pre ? " · " + pre + " unscored" : ""} · Module 2: ${escapeHtml(TIER_LABELS[s.route] || "—")}</div>
     </div>`;
   };
   document.getElementById("trSections").innerHTML = sectionHtml("rw", rw) + sectionHtml("math", math);
 
-  // Per-domain performance across both modules of each section.
+  // Per-domain performance across both modules of each section (scored questions only).
   const domainRows = (domains, key) => domains.map(d => {
     let right = 0, total = 0;
     entry.modules.filter(m => m.section === key).forEach(m => m.topics.forEach((topic, i) => {
-      if (!d.topics.includes(topic)) return;
+      if (!d.topics.includes(topic) || (m.pretest || []).includes(i)) return;
       total++;
       right += m.results[i] ? 1 : 0;
     }));
@@ -3208,11 +3348,15 @@ function showTestReport(entry) {
 
   // Answer review, one collapsible list per module, filled in when opened
   // (the question data may need loading first).
-  document.getElementById("trReview").innerHTML = entry.modules.map((m, k) =>
-    `<details class="review-details tr-module" data-module="${k}">
-      <summary>${escapeHtml(moduleLabel(m))} · ${m.results.reduce((a, b) => a + b, 0)}/${m.ids.length} correct</summary>
+  document.getElementById("trReview").innerHTML = entry.modules.map((m, k) => {
+    const pre = new Set(m.pretest || []);
+    const scored = m.ids.length - pre.size;
+    const right = m.results.reduce((a, v, i) => a + (pre.has(i) ? 0 : v), 0);
+    return `<details class="review-details tr-module" data-module="${k}">
+      <summary>${escapeHtml(moduleLabel(m))} · ${right}/${scored} correct${pre.size ? " · " + pre.size + " unscored" : ""}</summary>
       <ol class="review-list"><li class="tr-loading">Loading questions…</li></ol>
-    </details>`).join("");
+    </details>`;
+  }).join("");
   showScreen("testReport");
   document.getElementById("trTitle").focus({ preventScroll: true });
 }
@@ -3231,7 +3375,8 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
       const a = m.answers[i];
       const rec = historyRecord(q, i, isSpr(q) ? null : (Number.isInteger(a) ? a : null),
         isSpr(q) ? (typeof a === "string" ? a : null) : null, !!m.results[i]);
-      return `<li class="${m.results[i] ? "correct" : "wrong"}">${reviewItemHtml(rec, !!(m.flagged && m.flagged[i]))}</li>`;
+      rec.pretest = (m.pretest || []).includes(i);
+      return `<li class="${m.results[i] ? "correct" : "wrong"}${rec.pretest ? " pretest" : ""}">${reviewItemHtml(rec, !!(m.flagged && m.flagged[i]))}</li>`;
     }).join("");
     det.dataset.filled = "1";
   }).catch((err) => {
@@ -3948,10 +4093,15 @@ function levelEstimate() {
   const scores = loadScores();
   const days = Object.keys(scores).filter(d => COACH.isDay(d) && COACH.dayDiff(d, today) <= 14).sort();
   const fr = { rw: [], math: [] };
+  // Practice sets scored with IRT (day.irt) when there are any in the window;
+  // otherwise the older fraction-correct values.
+  const irt = { rw: [], math: [] };
   for (const d of days) {
     for (const k of ["rw", "reading", "writing"]) fr.rw.push(...(scores[d][k] || []));
     fr.math.push(...(scores[d].math || []));
+    if (scores[d].irt) { irt.rw.push(...scores[d].irt.rw); irt.math.push(...scores[d].irt.math); }
   }
+  for (const k of ["rw", "math"]) if (irt[k].length) fr[k] = irt[k];
   const tests = loadTestHistory().filter(e => COACH.isDay(e.date) && COACH.dayDiff(e.date, today) <= 30);
   const lastTest = tests.length ? tests[tests.length - 1] : null;
   const out = { rw: null, math: null, total: null };

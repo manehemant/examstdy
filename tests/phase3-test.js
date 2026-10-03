@@ -654,7 +654,7 @@ scenarios.stale = async () => {
 // changes the data format. Reload must activate the new worker and reload. ──
 scenarios.staleSW = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-stalesw-"));
-  for (const f of ["index.html", "styles.css", "spr.js", "coach.js", "script.js", "sw.js", "manifest.webmanifest"]) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  for (const f of ["index.html", "styles.css", "spr.js", "coach.js", "irt.js", "figures.js", "script.js", "sw.js", "manifest.webmanifest"]) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   fs.cpSync(path.join(ROOT, "icons"), path.join(dir, "icons"), { recursive: true });
   fs.cpSync(path.join(ROOT, "data"), path.join(dir, "data"), { recursive: true });
   const PORT = 5643;
@@ -783,21 +783,16 @@ scenarios.layout = async () => {
       await (await page.$$("#options .option"))[0].click();
       await page.evaluate(() => window.scrollTo(0, 0));
       await sleep(300);
-      // Submit is in reach without scrolling: the real button, or (phones) its floating copy.
-      // (The floating copy only shows where it covers no text; if every corner would, it stays hidden.)
+      // Submit is in reach without scrolling: the real button, or (phones) its copy in the bottom bar.
+      // Phase 2C: the bar is opaque and full width, so it is always shown when the real button is off-screen.
       const sub = await page.evaluate(() => {
         const vis = (e) => { const r = e.getBoundingClientRect(); return !e.hidden && r.top >= 0 && r.bottom <= innerHeight && r.height >= 44; };
-        const f = document.getElementById("floatAction");
-        const out = { real: vis(submitBtn), float: vis(f), floatText: f.textContent, covers: !f.hidden && floatCovers(f.getBoundingClientRect()) };
-        if (!out.real && !out.float) {
-          f.hidden = false; f.style.visibility = "hidden";
-          out.allCornersCover = FLOAT_SPOTS.every(s => { f.classList.remove(...FLOAT_SPOTS); f.classList.add(s); return floatCovers(f.getBoundingClientRect()); });
-          f.hidden = true; f.style.visibility = "";
-        }
-        return out;
+        const f = document.getElementById("floatAction"), dock = document.getElementById("floatDock");
+        const dr = dock.getBoundingClientRect();
+        return { real: vis(submitBtn), float: vis(f), floatText: f.textContent, fullWidth: dock.hidden || (dr.left <= 0 && dr.right >= document.documentElement.clientWidth) };
       });
-      check(sub.real || (sub.float && sub.floatText === "Submit answer") || sub.allCornersCover, `${w}px ${theme}: Submit is reachable without scrolling (or every corner holds text)`, sub);
-      check(!sub.covers, `${w}px ${theme}: the floating button covers no text`, sub);
+      check(sub.real || (sub.float && sub.floatText === "Submit answer"), `${w}px ${theme}: Submit is reachable without scrolling`, sub);
+      check(sub.fullWidth, `${w}px ${theme}: the floating button sits in a full-width bar (nothing shows beside it)`, sub);
       await L.shot(page, `p3-quiz-hint-${w}-${theme}`, false);
       if (sub.real) await page.click("#submitBtn"); else if (sub.float) await page.click("#floatAction"); else await page.evaluate(() => handleSubmit());
       check(await page.evaluate(() => !!qStates[0].answer), `${w}px ${theme}: the reachable Submit submits`);

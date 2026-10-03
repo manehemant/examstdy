@@ -36,7 +36,7 @@ const NEW_PUB = renderBuild(path.join(WORK, "new"));
 // python's http.server answers 304 to the browser's update check when the
 // new sw.js has the same Last-Modified second as the old one (the banner
 // check failed intermittently because of that, not because of the app).
-const deploy = (pub) => execSync(`rsync -a --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 // IDs Phase 2A renamed (float noise); later renames (Phase 2B) map them on further.
 const renames2A = JSON.parse(execSync(`git -C "${ROOT}" show 0a2c9a7:data/legacy/renames.json`).toString()).ids;

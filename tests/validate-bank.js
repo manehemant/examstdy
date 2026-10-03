@@ -17,6 +17,14 @@
  * checked against coach.js; no two math choices may have the same value
  * ("1/2" and "2/4"); the new harder templates are recomputed.
  *
+ * Phase 2C: data format 3 adds an optional figure or data display per row (fig,
+ * see figures.js) on new question types appended to reading and math. Figures
+ * are checked structurally here (independently of figures.js), and answers of
+ * several new templates are recomputed from the figure's own data: equations
+ * of graphed lines and parabolas, predictions from a line of best fit, bar
+ * graph differences, two-way-table probabilities, and every quantitative
+ * evidence choice is read back against its table or graph.
+ *
  * Exit code 1 on any hard failure.
  */
 const fs = require("fs");
@@ -28,11 +36,13 @@ const ROOT = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
 const SECTIONS = ["reading", "writing", "math"];
 const SECTION_TOPICS = {
-  reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone"],
+  reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
   writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
   math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
-         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability"],
+         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability",
+         "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
 };
+const FIG_TOPICS = new Set(["evidence-data", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"]);
 const ID_RE = { reading: /^r[0-9a-f]{10}$/, writing: /^w[0-9a-f]{10}$/, math: /^m[0-9a-f]{10}$/ };
 const BAD_TEXT = /undefined|NaN|\[object Object\]/;
 const FLOAT_ARTIFACT = /\d\.\d*0000000\d|\d\.\d*9999999\d/;
@@ -45,7 +55,7 @@ function warn(kind, msg) { (warnings[kind] = warnings[kind] || []).push(msg); }
 // ── Load new data ──
 function loadSection(section) {
   const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", section + ".json"), "utf8"));
-  if (raw.format !== 2) fail(section + ": format " + raw.format);
+  if (raw.format !== 3) fail(section + ": format " + raw.format);
   if (raw.section !== section) fail(section + ": section field " + raw.section);
   if (raw.count !== raw.questions.length) fail(section + ": count " + raw.count + " != " + raw.questions.length);
   const S = raw.strings, P = raw.passages;
@@ -61,6 +71,7 @@ function loadSection(section) {
         correct: r.c, explanation: S[r.e], tip: r.tip };
     if (spr && (r.o !== undefined || r.c !== undefined)) fail(section + "[" + i + "] typed-answer row also has choices");
     if (r.p !== undefined) q.passage = P[r.p];
+    if (r.fig !== undefined) q.fig = r.fig;
     if (r.k !== undefined) {
       const kit = (raw.kits || [])[r.k];
       if (!Array.isArray(kit) || kit.some(c => typeof (raw.codes || [])[c] !== "string")) fail(section + "[" + i + "] dangling kit " + r.k);
@@ -106,6 +117,23 @@ function choiceValue(o) {
 const coaching = { hints: 0, withWhy: 0, whyCodes: 0 };
 const MALFORMED_MATH = [[/\*/, "*"], [/\+ [-−]/, "+ -"], [/[-−] [-−]/, "- -"], [/(^|[\s(=+−-])[01][a-z](?![a-z])/, "1x/0x"]];
 const mathMalformed = { questions: 0, options: 0 };
+
+// ── Figures (Phase 2C): an independent structural check ──
+let figCount = 0;
+function figProblem(f) {
+  const fin = (v) => typeof v === "number" && Number.isFinite(v);
+  const axis = (a) => Array.isArray(a) && a.length === 3 && a.every(fin) && a[0] < a[1] && a[2] > 0;
+  switch (f && f.type) {
+    case "table": return Array.isArray(f.cols) && Array.isArray(f.rows) && f.rows.length > 0 && f.rows.every(r => Array.isArray(r) && r.length === f.cols.length && r.every(c => typeof c === "string" && c !== "")) ? null : "table shape";
+    case "bar": return axis(f.y) && f.cats.length > 1 && f.series.every(x => x.vals.length === f.cats.length && x.vals.every(v => fin(v) && v >= f.y[0] && v <= f.y[1])) ? null : "bar data";
+    case "line": return axis(f.y) && f.xs.length > 1 && f.series.every(x => x.vals.length === f.xs.length && x.vals.every(v => fin(v) && v >= f.y[0] && v <= f.y[1])) ? null : "line data";
+    case "hist": return axis(f.y) && f.bins.length === f.counts.length && f.counts.every(v => Number.isInteger(v) && v >= 0 && v <= f.y[1]) ? null : "hist data";
+    case "scatter": return axis(f.x) && axis(f.y) && f.pts.length >= 3 && f.pts.every(p => fin(p[0]) && fin(p[1]) && p[0] >= f.x[0] && p[0] <= f.x[1] && p[1] >= f.y[0] && p[1] <= f.y[1]) ? null : "scatter data";
+    case "xy": return axis(f.x) && axis(f.y) && f.curves.length > 0 && f.curves.every(c => (c.k === "line" && fin(c.m) && fin(c.b)) || (c.k === "quad" && fin(c.a) && c.a !== 0 && fin(c.h) && fin(c.v))) ? null : "xy curves";
+    case "geo": return f.w > 0 && f.h > 0 && typeof f.alt === "string" && f.alt.length >= 20 && Array.isArray(f.items) && f.items.length > 0 ? null : "geo shape";
+    default: return "unknown type " + (f && f.type);
+  }
+}
 
 // ── Per-question checks ──
 const allIds = new Map();
@@ -172,6 +200,8 @@ for (const s of SECTIONS) {
     if (q.hint) { coaching.hints++; if (!COACH.HINTS[q.hint]) fail(where + ": unknown hint code " + q.hint); }
     if (q.spr && q.why) fail(where + ": typed answer with choice rationales");
     if (!SECTION_TOPICS[s].includes(q.topic)) fail(where + ": unknown topic " + q.topic);
+    if (FIG_TOPICS.has(q.topic) !== !!q.fig) fail(where + ": " + (q.fig ? "figure on a topic without figures" : "figure missing"));
+    if (q.fig) { const bad = figProblem(q.fig); if (bad) fail(where + ": figure " + bad); figCount++; }
     if (q.difficulty !== undefined && !["easy", "medium", "hard"].includes(q.difficulty)) fail(where + ": difficulty " + q.difficulty);
     counts[s].topics[q.topic] = (counts[s].topics[q.topic] || 0) + 1;
     counts[s].difficulty[q.difficulty || "(none)"] = (counts[s].difficulty[q.difficulty || "(none)"] || 0) + 1;
@@ -182,7 +212,7 @@ for (const s of SECTIONS) {
 for (const s of SECTIONS) {
   const seen = new Map(); let dup = 0;
   for (const q of data[s]) {
-    const k = (q.passage || "") + "\u0001" + q.question + "\u0001" + (q.spr ? "spr:" + q.answers.join(",") : q.options.join("\u0002"));
+    const k = (q.passage || "") + "\u0001" + q.question + "\u0001" + (q.spr ? "spr:" + q.answers.join(",") : q.options.join("\u0002")) + (q.fig ? "\u0001" + JSON.stringify(q.fig) : "");
     if (seen.has(k)) dup++; else seen.set(k, q.id);
   }
   if (dup) warn("content duplicates (same passage+stem+options, different topic/correct)", s + ": " + dup);
@@ -297,6 +327,120 @@ for (const q of data.math.filter(x => !x.spr)) {
 }
 console.log("\nMath spot-check: " + mathStats.checked + " questions recomputed across " +
   Object.keys(mathStats.byTemplate).length + " templates, " + mathStats.wrong + " wrong");
+
+// ── Phase 2C: answers recomputed from the figures' own data ──
+{
+  const num = (t) => Number(String(t).replace(/−/g, "-"));
+  const fracVal = (t) => { const m = /^(-?\d+)\/(\d+)$/.exec(String(t).replace(/−/g, "-")); return m ? +m[1] / +m[2] : num(t); };
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  const stats = { checked: 0, wrong: 0, byKind: {} };
+  const bump = (k, ok, q, detail) => { stats.checked++; stats.byKind[k] = (stats.byKind[k] || 0) + 1; if (!ok) { stats.wrong++; fail("2C " + k + " " + q.id + " " + JSON.stringify(q.question).slice(0, 100) + " " + detail); } };
+  const key = (q) => (q.spr ? q.answers[0] : q.options[q.correct]);
+  // "y = −(2/3)x + 4" -> [m, b]
+  const parseLine = (t) => {
+    const m = /^(?:y|g\(x\)) = (−?)(?:\((\d+)\/(\d+)\)|(\d*))(x)?(?: ([+−]) (\d+))?$/.exec(t);
+    if (!m) return null;
+    let slope = m[5] ? (m[2] ? +m[2] / +m[3] : m[4] === "" ? 1 : +m[4]) : 0;
+    if (m[1]) slope = -slope;
+    let b = m[7] ? +m[7] * (m[6] === "−" ? -1 : 1) : 0;
+    if (!m[5]) b = num((m[1] || "") + (m[4] || "0"));
+    return [slope, b];
+  };
+  // "y = −2(x + 1)² − 4" -> [a, h, k]
+  const parseVertex = (t) => {
+    const m = /^y = (−?)(?:\((\d+)\/(\d+)\)|(\d*))(?:\(x ([+−]) (\d+)\)|x)²(?: ([+−]) (\d+))?$/.exec(t);
+    if (!m) return null;
+    let a = m[2] ? +m[2] / +m[3] : m[4] ? +m[4] : 1; if (m[1]) a = -a;
+    const h = m[6] ? +m[6] * (m[5] === "−" ? 1 : -1) : 0;     // (x − 3)² has h = 3
+    const k = m[8] ? +m[8] * (m[7] === "−" ? -1 : 1) : 0;
+    return [a, h, k];
+  };
+  for (const q of data.math) {
+    const f = q.fig;
+    if (!f) continue;
+    if (q.question.startsWith("Which equation could define the line shown")) {
+      const L = parseLine(key(q)), c = f.curves[0];
+      bump("line equation", !!L && close(L[0], c.m) && close(L[1], c.b), q, JSON.stringify([key(q), c]));
+    } else if (q.question.startsWith("Which equation could define the parabola shown") && /²/.test(key(q))) {
+      const V = parseVertex(key(q)), c = f.curves[0];
+      bump("parabola equation", !!V && close(V[0], c.a) && close(V[1], c.h) && close(V[2], c.v), q, JSON.stringify([key(q), c]));
+    } else if (q.question.startsWith("Which equation could define the parabola shown")) {
+      // Factored form: the graph is zero at both roots and the leading coefficients agree.
+      const m = /^y = (−?)(?:\((\d+)\/(\d+)\)|(\d*))(.*)$/.exec(key(q));
+      const roots = [...m[5].matchAll(/\(x ([+−]) (\d+)\)|x(?=\(|$)/g)].map(r => (r[1] ? +r[2] * (r[1] === "−" ? 1 : -1) : 0));
+      let a = m[2] ? +m[2] / +m[3] : m[4] ? +m[4] : 1; if (m[1]) a = -a;
+      const c = f.curves[0], y = (x) => c.a * (x - c.h) * (x - c.h) + c.v;
+      bump("parabola factored", roots.length === 2 && roots.every(r => close(y(r), 0)) && close(a, c.a), q, JSON.stringify([key(q), c]));
+    } else if (q.question.startsWith("What is the slope of the line shown")) {
+      bump("line slope", close(fracVal(key(q)), f.curves[0].m), q, key(q));
+    } else if (/minimum value of f\?|maximum value of f\?/.test(q.question)) {
+      bump("parabola min/max", close(num(key(q)), f.curves[0].v) && (/minimum/.test(q.question) === f.curves[0].a > 0), q, key(q));
+    } else if (/Based on the line of best fit, what is the predicted .* when the .* is (\d+(?:\.\d+)?)\?$/.test(q.question) && f.fit) {
+      const X = +/is (\d+(?:\.\d+)?)\?$/.exec(q.question)[1];
+      bump("scatter prediction", close(num(key(q)), Math.round((f.fit[0] * X + f.fit[1]) * 1e6) / 1e6), q, key(q) + " fit " + f.fit);
+    } else if (/^The bar graph shows .*How many more .* were there for (.+) than for (.+)\?$/.test(q.question)) {
+      const m = /were there for (.+) than for (.+)\?$/.exec(q.question);
+      const v = (c) => f.series[0].vals[f.cats.indexOf(c)];
+      bump("bar difference", num(key(q)) === v(m[1]) - v(m[2]), q, key(q));
+    } else if (f.type === "table" && q.topic === "two-way-tables" && /probability/.test(q.question)) {
+      // The keyed probability is some entry over some total in the table (the hidden entry recovered from its row total).
+      const rows = f.rows.map(r => r.slice(1));
+      const totalRow = rows[rows.length - 1].map(Number);
+      const body = rows.slice(0, -1).map(r => r.map(c => (c === "?" ? NaN : Number(c))));
+      body.forEach((r, i) => { const miss = r.findIndex(Number.isNaN); if (miss >= 0) r[miss] = r[r.length - 1] - r.slice(0, -1).filter((_, j) => j !== miss).reduce((a, b) => a + b, 0); });
+      const cells = body.flatMap(r => r.slice(0, -1)), totals = body.map(r => r[r.length - 1]).concat(totalRow);
+      const sums = body.every(r => r.slice(0, -1).reduce((a, b) => a + b, 0) === r[r.length - 1]) &&
+        totalRow.slice(0, -1).every((t, j) => body.reduce((s2, r) => s2 + r[j], 0) === t);
+      const val = fracVal(key(q));
+      bump("two-way table", sums && cells.some(n => totals.some(d => close(n / d, val))), q, key(q));
+    }
+  }
+  // Quantitative evidence: every choice is read back against the table or graph; the keyed one must be true.
+  for (const q of data.reading.filter(x => x.topic === "evidence-data")) {
+    const f = q.fig;
+    const val = (ent, period) => {
+      const E = ent.charAt(0).toUpperCase() + ent.slice(1);
+      if (f.type === "table") { const r = f.rows.find(row => row[0] === E); return r ? Number(r[f.cols.indexOf(period)]) : NaN; }
+      if (f.type === "bar") { const sr = f.series.find(x => x.name === period); return sr ? sr.vals[f.cats.indexOf(E)] : NaN; }
+      const sr = f.series.find(x => x.name === E); return sr ? sr.vals[f.xs.indexOf(period)] : NaN;
+    };
+    const ents = (f.type === "table" ? f.rows.map(r => r[0]) : f.type === "bar" ? f.cats : f.series.map(x => x.name));
+    const periods = f.type === "table" ? f.cols.slice(1) : f.type === "bar" ? f.series.map(x => x.name) : f.xs;
+    // Names as whole words ("Route 2" is not inside "Route 21"), in the order they appear.
+    const at = (t, e) => { const m = new RegExp("(^|[^\\w])" + e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])").exec(t); return m ? m.index + m[1].length : -1; };
+    const entIn = (t) => ents.map(e => e.replace(/^The /, "the ")).filter(e => at(t, e) >= 0).sort((a, b) => at(t, a) - at(t, b));
+    const truth = (t) => {
+      let m;
+      const es = entIn(t);
+      if ((m = / (rose|fell) from (\d+) in (\d{4}) to (\d+) in (\d{4})$/.exec(t))) { const a = val(es[0], m[3]), b = val(es[0], m[5]); return a === +m[2] && b === +m[4] && (m[1] === "rose" ? b > a : b < a); }
+      if ((m = / was (\d+) in (\d{4})$/.exec(t))) return val(es[0], m[2]) === +m[1];
+      if ((m = /^in (\d{4}), .* had the (highest|lowest) .*, (\d+)$/.exec(t))) { const v = val(es[0], m[1]); return v === +m[3] && ents.every(e => e.replace(/^The /, "the ") === es[0] || (m[2] === "highest" ? val(e, m[1]) < v : val(e, m[1]) > v)); }
+      if ((m = /was (higher|lower) than at .* in (?:both (\d{4}) and (\d{4})|every year shown)$/.exec(t))) { const ps = m[2] ? [m[2], m[3]] : periods; return ps.every(p => (m[1] === "higher" ? val(es[0], p) > val(es[1], p) : val(es[0], p) < val(es[1], p))); }
+      if ((m = /was (\d+) higher than .* in (\d{4}) but only (\d+) higher in (\d{4})$/.exec(t))) return val(es[0], m[2]) - val(es[1], m[2]) === +m[1] && val(es[0], m[4]) - val(es[1], m[4]) === +m[3];
+      if ((m = / (rose|fell) every year from (\d{4}) to (\d{4})$/.exec(t))) { const v = periods.map(p => val(es[0], p)); return v.every((x, i) => i === 0 || (m[1] === "rose" ? x > v[i - 1] : x < v[i - 1])); }
+      return null;
+    };
+    const verdicts = q.options.map(truth);
+    bump("quant evidence parse", verdicts.every(v => v !== null), q, JSON.stringify(q.options));
+    bump("quant evidence key true", verdicts[q.correct] === true, q, JSON.stringify([q.options[q.correct], verdicts]));
+    // Direction (independent table): for these metrics lower is better, for the rest higher.
+    // "Outperformed", "stood out" and the leader in "catching up" must be better in that
+    // direction, and so must a rise/fall the claim credits to a treatment.
+    const lowerBetter = /noise complaints|leaf spot|average delay|water use|reported injuries/.test(q.passage + " " + q.options.join(" "));
+    const key = q.options[q.correct], P = q.passage;
+    let dirOk = true, mm;
+    if (/stood out from the others/.test(P)) dirOk = /for its (high|low) /.exec(P)[1] === (lowerBetter ? "low" : "high") && new RegExp("had the " + (lowerBetter ? "lowest" : "highest")).test(key);
+    else if ((mm = /consistently outperformed .*?, with a (higher|lower) /.exec(P))) dirOk = mm[1] === (lowerBetter ? "lower" : "higher") && new RegExp("was " + mm[1] + " than at").test(key);
+    else if ((mm = /was catching up to (.+?), which had the (higher|lower) /.exec(P))) {
+      const leader = mm[1].replace(/^The /, "the "), gap = /^(.+?)'s .* was \d+ higher than (.+?)'s/.exec(key);
+      dirOk = mm[2] === (lowerBetter ? "lower" : "higher") && !!gap && (lowerBetter ? gap[2] : gap[1]) === leader;
+    } else if (/ (rose|fell) (from|every year)/.test(key)) dirOk = / (rose|fell) /.exec(key)[1] === (lowerBetter ? "fell" : "rose");
+    else dirOk = false;
+    bump("quant evidence direction", dirOk, q, JSON.stringify([P.slice(-160), key]));
+  }
+  console.log("\nPhase 2C: " + figCount + " questions with figures; " + stats.checked + " answers recomputed from figure data (" +
+    Object.entries(stats.byKind).map(([k, n]) => k + " " + n).join(", ") + "), " + stats.wrong + " wrong");
+}
 
 // ── HEAD comparison + legacy maps ──
 if (args.includes("--head")) {

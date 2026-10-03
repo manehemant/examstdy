@@ -61,7 +61,8 @@ scenarios.scale = async () => {
   await L.waitScreen(page, "quiz");
   await playAll(page, () => true);
   const res = await page.evaluate(() => ({ title: document.getElementById("psatTitle").textContent, total: document.getElementById("psatTotal").textContent, range: document.getElementById("psatTotalRange").textContent, math: document.getElementById("psatMath").textContent, parts: [...document.querySelectorAll("[data-section-range]")].map(e => e.textContent), note: document.getElementById("psatNote").textContent }));
-  check(res.title.includes("SAT Math score estimate") && res.total === "800" && res.range === "/800" && res.parts.every(p => p === "/800"), "results score block on SAT scale (single section on its own scale)", res);
+  // Phase 2C: 10/10 is an IRT estimate (high, but a short set can't reach the top), not 800.
+  check(res.title.includes("SAT Math score estimate") && +res.total >= 600 && +res.total < 800 && res.range === "/800" && res.parts.every(p => p === "/800"), "results score block on SAT scale (single section on its own scale)", res);
   check(/PSAT 8\/9-level/.test(res.note) && /estimate/.test(res.note), "results note calls the score an estimate from PSAT 8/9-level practice", res.note);
   await page.click("#menuBtn");
   const axisSat = await page.$$eval("#progressSvg text", t => t.map(x => x.textContent).filter(s => /^\d+$/.test(s)));
@@ -114,8 +115,11 @@ scenarios.history = async () => {
   await page.click("#againBtn");
   await L.waitScreen(page, "quiz");
   await playAll(page, (i) => i < 3);
-  const math = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()].math);
-  check(JSON.stringify(math) === "[0.8,1,0.3]", "each set records its own score", math);
+  const rec0 = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()]);
+  // Phase 2C: a set is recorded as its practice estimate's place on the scale (0–1) under day.irt;
+  // the migrated old value (fraction right) stays where it was.
+  const math = rec0.irt.math;
+  check(JSON.stringify(rec0.math) === "[0.8]" && math.length === 2 && math[0] > 0.5 && math[0] < 1 && math[1] < 0.5, "each set records its own score under irt (10/10 high but not 1, 3/10 low); the old value is kept", rec0);
   const sess = await page.$eval("#sessionCorrect", e => e.textContent);
   check(sess === "13", "session block still shows the running session total", sess);
   // Mixed set records one fraction per section it contained
@@ -127,11 +131,11 @@ scenarios.history = async () => {
   const today = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()]);
   // Phase 2B: Reading and Writing is one test section, recorded under "rw".
   const keyOf = (s) => (s === "math" ? "math" : "rw");
-  check(Object.keys(secs).every(s => today[keyOf(s)][today[keyOf(s)].length - 1] === 1), "mixed set adds 1.0 to each test section it covered", { secs, today });
+  check(Object.keys(secs).every(s => { const a = today.irt[keyOf(s)]; const v = a[a.length - 1]; return v > 0.5 && v < 1; }), "mixed set (all right) adds a high estimate to each test section it covered", { secs, today });
   // Reload: migration doesn't run again / nothing duplicated
   await page.reload({ waitUntil: "networkidle0" });
-  const again = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()].math.length);
-  check(again === today.math.length, "reload doesn't duplicate history");
+  const again = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-scores"))[localDateString()].irt.math.length);
+  check(again === today.irt.math.length, "reload doesn't duplicate history");
   check(log.errors.length === 0, "no errors in history scenario", log.errors);
   await browser.close();
 };
@@ -268,6 +272,10 @@ scenarios.tools = async () => {
   const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ onboarded: true }) }, { width: 360, height: 740 });
   await page.click(".section-card[data-section=rw]");
   await L.waitScreen(page, "quiz");
+  // Phase 2C: at phone widths an opaque bar holds Submit at the bottom edge while the real
+  // button is off-screen. Puppeteer only scrolls a target to the edge of the viewport, under
+  // the bar, so targets are scrolled to the middle first, as a person scrolls to what they tap.
+  const click = async (sel) => { await page.$eval(sel, e => e.scrollIntoView({ block: "center" })); await page.click(sel); };
   check(await page.$eval("#calcBtn", e => e.hidden) && await page.$eval("#refBtn", e => e.hidden), "no calculator/reference on reading and writing questions");
   check(await page.$$eval(".strike-btn", b => b.every(x => getComputedStyle(x).display === "none")), "cross-out buttons hidden until the eliminator is on");
   // Eliminator via toolbar
@@ -275,16 +283,16 @@ scenarios.tools = async () => {
   check(await page.$eval("#strikeModeBtn", e => e.getAttribute("aria-pressed")) === "true", "eliminator toggles on");
   const c = await page.evaluate(() => currentQuestions[currentIndex].correct);
   const w = (c + 1) % 4;
-  await page.click(`#options .option-row:nth-child(${w + 1}) .option`);
+  await click(`#options .option-row:nth-child(${w + 1}) .option`);
   check(await page.evaluate(() => selectedIdx) === w, "option selected");
-  await page.click(`#options .option-row:nth-child(${w + 1}) .strike-btn`);
+  await click(`#options .option-row:nth-child(${w + 1}) .strike-btn`);
   let st = await page.evaluate((w) => ({ sel: selectedIdx, struck: document.querySelectorAll("#options .option")[w].classList.contains("struck"), dis: document.getElementById("submitBtn").disabled, label: document.querySelectorAll(".strike-btn")[w].getAttribute("aria-label") }), w);
   check(st.sel === null && st.struck && st.dis && /Undo/.test(st.label), "striking the selected answer deselects it; Submit disabled", st);
   await page.focus("#questionCard");
   await page.keyboard.press("Enter");
   check(await page.evaluate(() => answerHistory.length) === 0, "Enter can't submit a struck answer");
   // Undo
-  await page.click(`#options .option-row:nth-child(${w + 1}) .strike-btn`);
+  await click(`#options .option-row:nth-child(${w + 1}) .strike-btn`);
   check(!(await page.evaluate((w) => document.querySelectorAll("#options .option")[w].classList.contains("struck"), w)), "Undo restores the choice");
   // Keyboard: Shift+letter strikes, plain letter on a struck option restores + selects
   const letter = "abcd"[w];
