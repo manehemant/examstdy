@@ -45,7 +45,7 @@ async function startServer() {
 }
 const newData = {};
 for (const s of ["reading", "writing", "math"]) {
-  const raw = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data", s + ".json")));
+  const raw = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data", "v3", s + ".json")));
   newData[s] = new Map(raw.questions.map(r => [r.id, { t: r.t, p: r.p !== undefined ? raw.passages[r.p] : "", q: raw.strings[r.q], o: r.o ? r.o.map(i => raw.strings[i]) : null, c: r.c }]));
 }
 
@@ -126,7 +126,7 @@ async function use2A(page) {
       bank: [...document.querySelectorAll(".mb-topic")].map(b => b.dataset.bankTopic + ":" + b.querySelector(".mb-topic-count").textContent),
     }));
     check(after.newApp, "Reload brings up 2B");
-    check(after.schema === "4", "schema 3 -> 4", after.schema);
+    check(after.schema === "5", "schema 3 -> 5 (Phase 3 is the working tree)", after.schema);
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
     check(dataReqs.filter(u => u.includes("renames")).length === 1, "renames.json fetched once", dataReqs);
     info("caches after: " + after.caches.join(" "));

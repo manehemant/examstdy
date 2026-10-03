@@ -101,7 +101,7 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), schema: localStorage.getItem("sat-prep-schema"), study: document.getElementById("studyTimerValue").textContent, dots: document.querySelectorAll("#progressSvg circle").length, xlabels: [...document.querySelectorAll("#progressSvg text")].map(t => t.textContent).filter(t => t.includes("/")) }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "4", "schema set to 4", st.schema);
+    check(st.schema === "5", "schema set to 5 (Phase 3)", st.schema);
     check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/renames.json", "data/legacy/writing.json"]), "only legacy maps + renames fetched for migration", dataReqs);
     const migrated = Object.entries(st.m).flatMap(([t, arr]) => arr.map(x => ({ ...x, topic: t })));
     check(migrated.length === picks.length, "all valid entries migrated, out-of-range dropped", migrated.length);
@@ -187,7 +187,7 @@ function loadHead() {
     const { browser, page, log } = await seeded({ "sat-prep-mistakes": "{}" });
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await sleep(2500);
-    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "4", "no-mistake user: schema 4 without fetch");
+    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "5", "no-mistake user: schema 5 without fetch");
     check(log.requests.filter(u => u.includes("/data/")).length === 0, "no-mistake user: no data requests");
     await browser.close();
   }
@@ -196,7 +196,7 @@ function loadHead() {
     const renamedOld = Object.keys(renames).filter(k => k[0] === "m").slice(0, 3);
     // An old ID no rebuild has renamed (Phase 2B renamed some math questions).
     const keepId = legacy.math.slice(3000).find(id => !renames[id]);
-    const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/math.json")));
+    const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/math.json")));
     const topicOfNew = Object.fromEntries(math.questions.map(r => [r.id, r.t]));
     const topic = topicOfNew[keepId];
     const seedMistakes = { [topic]: [{ id: keepId, timesMissed: 2, timesFixed: 1 }] };
@@ -210,7 +210,7 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), seen: JSON.parse(localStorage.getItem("sat-prep-seen")).math }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "4", "schema 2 -> 4", st.schema);
+    check(st.schema === "5", "schema 2 -> 5", st.schema);
     check(JSON.stringify(dataReqs) === JSON.stringify(["data/legacy/renames.json"]), "schema 2 user fetches only renames.json", dataReqs);
     const ids = Object.values(st.m).flat().map(x => x.id);
     check(renamedOld.every(id => ids.includes(renames[id]) && !ids.includes(id)) && ids.includes(keepId), "weak spots: renamed IDs mapped, others kept", st.m);

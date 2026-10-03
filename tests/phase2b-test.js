@@ -179,7 +179,7 @@ scenarios.spr = async () => {
 // ── Content: data-level checks of the Phase 2B fixes ──
 scenarios.content = async () => {
   const load = (s) => {
-    const r = JSON.parse(fs.readFileSync(path.join(ROOT, "data", s + ".json")));
+    const r = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", s + ".json")));
     return r.questions.map(x => ({ id: x.id, t: x.t, d: x.d, p: x.p !== undefined ? r.passages[x.p] : null, q: r.strings[x.q], o: x.o ? x.o.map(i => r.strings[i]) : null, c: x.c, a: x.a, e: r.strings[x.e] }));
   };
   const math = load("math"), writing = load("writing"), reading = load("reading");
@@ -203,7 +203,8 @@ scenarios.content = async () => {
   check(withBlank.length > writing.length * 0.6, `most writing questions are a text with a blank (${withBlank.length}/${writing.length})`);
   check(withBlank.every(q => q.p.split("______").length === 2), "exactly one blank per text");
   const eoi = writing.filter(q => q.t === "transitions" || q.t === "synthesis");
-  check(eoi.length === 3000 && eoi.every(q => q.p && q.o.length === 4), "3000 new Expression of Ideas questions (transitions, rhetorical synthesis)", eoi.length);
+  // Phase 3 appended 360 hard transitions questions to the 3000.
+  check(eoi.length === 3360 && eoi.every(q => q.p && q.o.length === 4), "3000 Expression of Ideas questions (transitions, rhetorical synthesis) + 360 hard transitions (Phase 3)", eoi.length);
   // Passages are short, one question each (R&W style), 25–150 words for the new ones
   const words = (t) => (t.match(/\S+/g) || []).length;
   const eoiWords = eoi.map(q => words(q.p));
@@ -219,7 +220,7 @@ scenarios.content = async () => {
   // Service worker and Render ship spr.js
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
-  check(/"spr\.js"/.test(sw) && /cp index\.html styles\.css spr\.js script\.js/.test(ry) && /^const SHELL_VERSION = "[^"]*";$/m.test(sw), "spr.js is a shell file (sw.js + render.yaml); SHELL_VERSION on one line");
+  check(/"spr\.js"/.test(sw) && /cp index\.html styles\.css spr\.js (coach\.js )?script\.js/.test(ry) && /^const SHELL_VERSION = "[^"]*";$/m.test(sw), "spr.js is a shell file (sw.js + render.yaml); SHELL_VERSION on one line");
 };
 
 // ── Merged Reading and Writing section ──
@@ -238,7 +239,7 @@ scenarios.merged = async () => {
   await L.waitScreen(page, "quiz", 60000);
   const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
   info("data requests for reading-only topics: " + reqs.join(", "));
-  check(reqs.includes("data/reading.json") && await page.evaluate(() => currentQuestions.every(q => ["main-idea", "inference"].includes(q._topic))), "reading-only topics: set limited to them");
+  check(reqs.includes("data/v3/reading.json") && await page.evaluate(() => currentQuestions.every(q => ["main-idea", "inference"].includes(q._topic))), "reading-only topics: set limited to them");
   await page.click("#backBtn");
   await page.click('[data-options-for="rw"]');
   await page.click('#topicList input[value="all"]');
@@ -258,7 +259,7 @@ scenarios.merged = async () => {
     await b3.page.click(".section-card[data-section=rw]");
     await L.waitScreen(b3.page, "quiz", 60000);
     const r3 = b3.log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(JSON.stringify(r3) === JSON.stringify(["data/reading.json"]), "Reading and Writing set with reading-only topics loads only reading.json", r3);
+    check(JSON.stringify(r3) === JSON.stringify(["data/v3/reading.json"]), "Reading and Writing set with reading-only topics loads only reading.json", r3);
     await b3.browser.close();
   }
   // Old topic keys keep working in the weak-spot bank (names, review)
@@ -279,14 +280,14 @@ scenarios.merged = async () => {
   const wOld = Object.keys(ren).filter(k => k[0] === "w" && !prev2A[k]).slice(0, 3);
   // Math IDs a 2A install can hold that 2B renamed (including 2A's own fixed IDs).
   const mOld = Object.keys(ren).filter(k => k[0] === "m" && !prev2A[k]).slice(0, 2);
-  const wr = JSON.parse(fs.readFileSync(path.join(ROOT, "data/writing.json"))), mt = JSON.parse(fs.readFileSync(path.join(ROOT, "data/math.json")));
+  const wr = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/writing.json"))), mt = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/math.json")));
   const topicOf = Object.fromEntries(wr.questions.concat(mt.questions).map(r => [r.id, r.t]));
   const mistakes = {};
   for (const id of wOld.concat(mOld)) (mistakes[topicOf[ren[id]]] = mistakes[topicOf[ren[id]]] || []).push({ id, timesMissed: 1, timesFixed: 0 });
   const b2 = await fresh({ "sat-prep-schema": "3", "sat-prep-mistakes": JSON.stringify(mistakes), "sat-prep-seen": JSON.stringify({ writing: wOld, math: mOld }) });
   await sleep(2500);
   const after = await b2.page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), ids: Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes"))).flat().map(x => x.id), seen: JSON.parse(localStorage.getItem("sat-prep-seen")) }));
-  check(after.schema === "4" && wOld.concat(mOld).every(id => after.ids.includes(ren[id])) && after.seen.writing.every((id, i) => id === ren[wOld[i]]), "Phase 2A user: renamed writing/math weak spots and seen lists migrate (schema 3 -> 4)", after);
+  check(after.schema === "5" && wOld.concat(mOld).every(id => after.ids.includes(ren[id])) && after.seen.writing.every((id, i) => id === ren[wOld[i]]), "Phase 2A user: renamed writing/math weak spots and seen lists migrate (schema 3 -> 5 since Phase 3)", after);
   await b2.browser.close();
 };
 
@@ -572,7 +573,8 @@ scenarios.fixes = async () => {
       const labels = [...document.querySelectorAll(".q-tools .tool-btn")].filter(b => !b.hidden).map(b => b.getAttribute("aria-label"));
       return { tops, submitBottom: Math.round(s.bottom), vh: innerHeight, labels };
     });
-    check(new Set(row.tops).size === 1 && row.tops.length === 4 && row.labels.every(Boolean), `360x640 (${fsz}): math tools fit on one row, each with a label`, row);
+    // Phase 3 added the Hint button (5 tools in practice).
+    check(new Set(row.tops).size === 1 && row.tops.length === 5 && row.labels.every(Boolean), `360x640 (${fsz}): math tools fit on one row, each with a label`, row);
     if (fsz === "m") check(row.submitBottom <= row.vh, "360x640 (m): Submit is above the fold on a short math question", row);
     else info(`360x640 large text: Submit bottom ${row.submitBottom} of ${row.vh}`);
     // Calculator sheet keeps the scroll position

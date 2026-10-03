@@ -232,8 +232,20 @@ function topicFor(q) {
 // letter is the section, so an ID alone tells us which file to load.
 
 const SECTIONS = ["reading", "writing", "math"];
-const DATA_FORMAT = 2; // 2: typed-answer (SPR) math rows, see build-bank.js
+// 2: typed-answer (SPR) math rows. Phase 3 only added optional fields (hint and
+// rationale codes), which older pages ignore, so it is still 2. See build-bank.js.
+const DATA_FORMAT = 2;
+// The data's release, which is also in its path (data/v3/…). Raised whenever
+// question IDs change, so pages from different releases never read each
+// other's files (see DATA_RELEASE in build-bank.js; sw.js has the same DATA_DIR).
+const DATA_RELEASE = 3;
+const DATA_DIR = "data/v3/";
 const ID_SECTION = { r: "reading", w: "writing", m: "math" };
+
+// The server has data this page can't read: the page is an older (or newer)
+// release than the files being served, e.g. a tab left open during a deploy.
+// Unlike a network error, trying again can't help; reloading the app can.
+class DataVersionError extends Error {}
 
 const sectionData = {};   // section -> { questions: [...], byId: Map, byTopic: { topic: [...] } }
 const sectionLoads = {};  // section -> in-flight Promise
@@ -244,7 +256,11 @@ function sectionOfId(id) {
 
 function fetchJson(url) {
   return fetch(url).then(res => {
-    if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);
+    if (!res.ok) {
+      const err = new Error("HTTP " + res.status + " for " + url);
+      err.status = res.status;
+      throw err;
+    }
     return res.json();
   });
 }
@@ -252,10 +268,15 @@ function fetchJson(url) {
 function loadSection(section) {
   if (sectionData[section]) return Promise.resolve(sectionData[section]);
   if (!sectionLoads[section]) {
-    sectionLoads[section] = fetchJson("data/" + section + ".json")
+    sectionLoads[section] = fetchJson(DATA_DIR + section + ".json")
+      .catch(err => {
+        // A data file that no longer exists means the app was updated on the server.
+        if (err && err.status === 404) throw new DataVersionError(DATA_DIR + section + ".json is gone (404)");
+        throw err;
+      })
       .then(raw => {
-        if (!raw || raw.format !== DATA_FORMAT || !Array.isArray(raw.questions)) {
-          throw new Error("Unexpected data format in " + section + ".json");
+        if (!raw || typeof raw !== "object" || raw.format !== DATA_FORMAT || !Array.isArray(raw.questions) || !Array.isArray(raw.strings)) {
+          throw new DataVersionError(DATA_DIR + section + ".json has format " + (raw && raw.format) + "; this page reads format " + DATA_FORMAT);
         }
         sectionData[section] = expandSection(section, raw);
         return sectionData[section];
@@ -270,8 +291,12 @@ function loadSections(sections) {
 }
 
 // Turns the compact build format back into the question objects the UI uses.
+// _hint and _why are code names (see coach.js); kits/codes are optional, so
+// files without them simply have no question-specific hints or notes.
 function expandSection(section, raw) {
   const S = raw.strings;
+  const codes = Array.isArray(raw.codes) ? raw.codes : [];
+  const kits = Array.isArray(raw.kits) ? raw.kits : [];
   const questions = raw.questions.map(r => {
     const q = {
       question: S[r.q],
@@ -292,6 +317,11 @@ function expandSection(section, raw) {
     if (r.p !== undefined) q.passage = raw.passages[r.p];
     if (r.d) q._difficulty = r.d;
     if (r.tip) q.tip = r.tip;
+    const kit = r.k !== undefined ? kits[r.k] : null;
+    if (Array.isArray(kit)) {
+      if (codes[kit[0]]) q._hint = codes[kit[0]];
+      if (kit.length > 1 && q.options && kit.length - 1 === q.options.length) q._why = kit.slice(1).map(c => codes[c] || "");
+    }
     return q;
   });
   const byId = new Map();
@@ -324,7 +354,8 @@ function ensureSections(sections) {
         .catch(err => {
           if (token !== loadToken) return resolve(false);
           console.warn("Question data failed to load:", err);
-          showLoadingError(navigator.onLine === false
+          if (err instanceof DataVersionError) showUpdateNeeded();
+          else showLoadingError(navigator.onLine === false
             ? "You're offline, and these questions haven't been saved on this device yet. Connect to the internet and try again."
             : "Couldn't load the questions. Check your connection and try again.", attempt);
         });
@@ -342,15 +373,50 @@ function showLoading(text) {
   showScreen("loading");
 }
 
-function showLoadingError(message, retry) {
+function showLoadingError(message, retry, retryLabel) {
   if (loading.hidden) showScreen("loading");
   loadingSpinner.hidden = true;
   loadingText.textContent = "";
   loadingError.textContent = message;
   loadingError.hidden = false;
   loadingRetry.hidden = false;
+  loadingRetry.disabled = false;
+  loadingRetry.textContent = retryLabel || "Try again";
   loadingRetry.onclick = retry;
   loadingRetry.focus();
+}
+
+const UPDATE_NEEDED_TEXT = "SAT Prep has been updated, and this page is from an older version, so it can't open these questions. Reload to get the new version. Your progress is saved on this device.";
+
+// The question files on the server are a different version from this page.
+function showUpdateNeeded() {
+  showLoadingError(UPDATE_NEEDED_TEXT, reloadForUpdate, "Reload");
+}
+
+// Reloads into the newest version. With a service worker, the new version has
+// to be activated first, or the reload would show the old cached page again.
+let reloadingForUpdate = false;
+function reloadForUpdate() {
+  if (reloadingForUpdate) return;
+  reloadingForUpdate = true;
+  loadingRetry.disabled = true;
+  loadingRetry.textContent = "Reloading…";
+  const reloadNow = () => { clearTimeout(fallback); window.location.reload(); };
+  const fallback = setTimeout(() => window.location.reload(), 8000);
+  const activate = (worker) => {
+    swUpdateRequested = true;
+    if (worker.state === "installed") worker.postMessage("skipWaiting");
+    else worker.addEventListener("statechange", () => { if (worker.state === "installed") worker.postMessage("skipWaiting"); });
+  };
+  if (pendingWorker) { activate(pendingWorker); return; }
+  if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) { reloadNow(); return; }
+  navigator.serviceWorker.getRegistration()
+    .then(reg => (reg ? reg.update().then(() => reg) : null))
+    .then(reg => {
+      const worker = reg && (reg.waiting || reg.installing);
+      if (worker) activate(worker); else reloadNow();
+    })
+    .catch(reloadNow);
 }
 
 function cancelLoading() {
@@ -369,9 +435,12 @@ function cancelLoading() {
 // Version 4 (Phase 2B): math distractors fixed and writing questions reworded
 // in the digital style; renames.json gained those IDs, so it is applied again
 // (applying it is idempotent: current IDs are never keys in it).
+// Version 5 (Phase 3): fixed probability, style and parallel-structure questions
+// got new IDs (renames.json applied again), and weak spots get a due date for
+// spaced review: all due now, at the step their correct-answer count reached.
 
 const SCHEMA_KEY = "sat-prep-schema";
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 const LEGACY_ID_RE = /^(reading|writing|math)-(\d+)$/;
 
 function loadSchemaVersion() {
@@ -405,7 +474,7 @@ function ensureMigrated() {
   if (migrationPromise) return migrationPromise;
   const mistakes = loadMistakes();
   const sections = legacySectionsInMistakes(mistakes);
-  const hasSavedIds = Object.keys(mistakes).length > 0 || SECTIONS.some(s => seenIds[s].size > 0);
+  const hasSavedIds = hasStoredQuestionIds(mistakes);
   if (!hasSavedIds) {
     saveSchemaVersion(SCHEMA_VERSION);
     return Promise.resolve();
@@ -416,12 +485,51 @@ function ensureMigrated() {
       const renames = (renamed && renamed.ids && typeof renamed.ids === "object") ? renamed.ids : {};
       const legacy = {};
       sections.forEach((s, i) => { legacy[s] = maps[i].ids || []; });
-      saveMistakes(migrateMistakeIds(loadMistakes(), legacy, renames));
+      saveMistakes(scheduleSavedReviews(migrateMistakeIds(loadMistakes(), legacy, renames)));
       renameSeenIds(renames);
+      renameTestIds(renames);
       saveSchemaVersion(SCHEMA_VERSION);
     })
     .finally(() => { migrationPromise = null; });
   return migrationPromise;
+}
+
+// Every place that stores question IDs: weak spots, seen lists, the full test in
+// progress and finished tests. Migration maps all of them.
+function hasStoredQuestionIds(mistakes) {
+  return Object.keys(mistakes).length > 0 || SECTIONS.some(s => seenIds[s].size > 0) ||
+    (!!fullTest && fullTest.modules.some(m => Array.isArray(m.ids) && m.ids.length > 0)) || loadTestHistory().length > 0;
+}
+
+// Renamed IDs in the full test in progress and in finished tests. A module keeps
+// answers, marks and cross-outs in lists by position, so only its ID list changes;
+// a renamed question keeps its choices in the same order (see build-bank.js).
+function renameTestIds(renames) {
+  const map = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(renames, id) ? renames[id] : id);
+  const mapModules = (mods) => {
+    let changed = false;
+    for (const m of mods || []) {
+      if (!Array.isArray(m.ids)) continue;
+      const ids = m.ids.map(map);
+      if (ids.some((x, i) => x !== m.ids[i])) { m.ids = ids; changed = true; }
+    }
+    return changed;
+  };
+  if (fullTest && mapModules(fullTest.modules)) saveFullTest();
+  const list = loadTestHistory();
+  if (list.some(e => mapModules(e.modules))) saveTestHistory(list);
+  if (testReportView) {
+    const fresh = list.find(e => String(e.id) === String(testReportView.id));
+    if (fresh) testReportView = fresh;
+  }
+}
+
+// Weak spots saved before spaced review get a due date (today).
+function scheduleSavedReviews(m) {
+  const today = localDateString();
+  const out = {};
+  for (const [topic, arr] of Object.entries(m)) out[topic] = arr.map(item => COACH.srsFromLegacy(item, today));
+  return out;
 }
 
 // Converts "section-index" IDs through the legacy maps and renamed IDs through
@@ -519,6 +627,8 @@ const weakList = document.getElementById("weakList");
 const recommendationEl = document.getElementById("recommendation");
 
 let currentSection = null;
+let currentPlanTask = null;  // ID of the study-plan task the current set completes, if any
+let lastPlanSet = null;      // the last planned set, for "New random set" on its results
 let currentQuestions = [];
 let currentIndex = 0;
 let selectedIdx = null;   // selection on the question being shown (mirrors qStates[currentIndex].selected)
@@ -537,6 +647,8 @@ const flagBtn = document.getElementById("flagBtn");
 const flagLabel = document.getElementById("flagLabel");
 const flagShort = document.getElementById("flagShort");
 const strikeModeBtn = document.getElementById("strikeModeBtn");
+const hintBtn = document.getElementById("hintBtn");
+const hintBox = document.getElementById("hintBox");
 const calcBtn = document.getElementById("calcBtn");
 const refBtn = document.getElementById("refBtn");
 
@@ -551,6 +663,8 @@ backBtn.addEventListener("click", leaveQuiz);
 menuBtn.addEventListener("click", () => showScreen("landing"));
 againBtn.addEventListener("click", () => {
   if (currentSection && currentSection.startsWith("bank:")) startBankReview(currentSection.slice(5));
+  else if (currentSection === "due") { if (dueItems().length) startDueReview(); else showScreen("landing"); }
+  else if (currentSection === "plan") startSection(lastPlanSet.section, { allowShort: true, opts: lastPlanSet.opts, label: lastPlanSet.label });
   else startSection(currentSection, { allowShort: true });
 });
 submitBtn.addEventListener("click", handleSubmit);
@@ -566,6 +680,7 @@ strikeModeBtn.addEventListener("click", () => {
   strikeMode = !strikeMode;
   syncTools();
 });
+hintBtn.addEventListener("click", showHint);
 navToggle.addEventListener("click", () => setNavOpen(navPanel.hidden));
 
 // "← Menu" and Esc: ask first if any question in the set has been answered.
@@ -610,6 +725,7 @@ function showScreen(name) {
   const active = document.activeElement;
   if (active && active !== document.body && active.closest(".screen[hidden]")) active.blur();
   syncUpdateBanner();
+  syncFloatAction();
 
   if (name === "quiz" || name === "moduleReview") {
     beginStudying();
@@ -621,6 +737,7 @@ function showScreen(name) {
   }
 
   if (name === "landing") {
+    renderToday();
     renderProgressChart();
     renderMistakeBank();
     renderGoal();
@@ -708,20 +825,27 @@ function renderSetupSummaries() {
 // Quick start (section card, "New random set") and the dialog's Start button.
 // When fewer questions match than the set length, the dialog explains and offers
 // what's available, unless the user already accepted that (allowShort).
-function startSection(section, { allowShort = false } = {}) {
-  const opts = loadPractice(section);
+// A set from the study plan passes its own options and label (the saved
+// practice options stay as they are), plus the plan task it completes.
+function startSection(section, { allowShort = false, opts: planOpts = null, label: planLabel = null, planTask = null } = {}) {
+  const opts = planOpts || loadPractice(section);
   ensureSections(sectionsFor(section, opts)).then(ready => {
     if (!ready) return;
-    const pool = practicePool(section, opts);
+    let pool = practicePool(section, opts);
+    // A planned set never stops for options: with nothing at that difficulty, any difficulty will do.
+    if (planOpts && pool.length === 0) pool = practicePool(section, { ...opts, difficulty: "mixed" });
     if (pool.length === 0 || (pool.length < opts.length && !allowShort)) {
       if (landing.hidden) showScreen("landing");
       openPractice(section);
       return;
     }
-    currentSection = section;
+    currentSection = planOpts ? "plan" : section;
+    currentPlanTask = planTask;
+    if (planOpts) lastPlanSet = { section, opts, label: planLabel };
     currentQuestions = pickPracticeSet(pool, opts.length, section);
     let label = SECTION_LABELS[section] || section;
-    if (!isDefaultPractice(opts)) {
+    if (planLabel) label = planLabel;
+    else if (!isDefaultPractice(opts)) {
       const bits = [];
       if (section !== "mixed" && opts.topics.length) bits.push(topicsSummary(opts));
       if (opts.difficulty !== "mixed") bits.push(difficultyLabel(opts.difficulty));
@@ -770,7 +894,7 @@ function loadForPracticeCount() {
   if (needed.length === 0) return;
   loadSections(needed)
     .then(() => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(); })
-    .catch(() => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(true); });
+    .catch((err) => { if (practiceDialog.open && practiceSection === section) updatePracticeAvail(err instanceof DataVersionError ? "update" : true); });
 }
 
 function closePractice() {
@@ -796,7 +920,9 @@ function updatePracticeAvail(loadFailed) {
   practiceStart.disabled = false;
   practiceStart.textContent = "Start " + plural(opts.length, "question");
   if (sectionsFor(practiceSection, opts).some(s => !sectionData[s])) {
-    practiceAvail.textContent = loadFailed
+    practiceAvail.textContent = loadFailed === "update"
+      ? "A new version of SAT Prep is available. Reload the app to practice with it."
+      : loadFailed
       ? "Couldn't count matching questions right now. You can still start."
       : "Counting matching questions…";
     if (!loadFailed) loadForPracticeCount();
@@ -861,9 +987,10 @@ function beginSet(label) {
   focusQuestion();
 }
 
-// selected: chosen option index; response: typed answer (SPR questions).
+// selected: chosen option index; response: typed answer (SPR questions);
+// hinted: the hint was shown before answering (recorded, never scored).
 function newQState(q) {
-  return { selected: null, response: "", struck: isSpr(q) ? [] : q.options.map(() => false), flagged: false, answer: null };
+  return { selected: null, response: "", struck: isSpr(q) ? [] : q.options.map(() => false), flagged: false, answer: null, hinted: false };
 }
 
 // Puts keyboard focus on the question so Enter / letter keys act on the quiz;
@@ -976,6 +1103,7 @@ function renderQuestion() {
   }
 
   questionText.textContent = q.question;
+  renderHint(q, st);
 
   if (isSpr(q)) renderSprEntry(q, st);
   else renderChoices(q);
@@ -1099,6 +1227,70 @@ function sprAnswerSummary(answers) {
   }).join(" or ");
 }
 
+// ── Floating action button (phones) ──
+// While the Submit / Next row is scrolled off the screen, a copy of its main
+// button floats in a corner so it stays in reach. It is only shown where it
+// covers no text and no control: each corner is tried (bottom right first) at
+// every scroll position, and if all four would cover something it stays hidden.
+// It is a normal button in the Tab order, labelled like the button it copies.
+const floatAction = document.getElementById("floatAction");
+const quizActions = document.querySelector(".quiz-actions");
+let actionsInView = true;
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver((entries) => {
+    actionsInView = entries[entries.length - 1].isIntersecting;
+    syncFloatAction();
+  }).observe(quizActions);
+}
+function primaryAction() {
+  if (testMode) return testNextBtn.hidden ? null : testNextBtn;
+  if (!submitBtn.hidden) return submitBtn;
+  if (!nextBtn.hidden) return nextBtn;
+  return null;
+}
+const FLOAT_SPOTS = ["float-br", "float-bl", "float-tr", "float-tl"];
+// Text (and boxes of inputs and controls) the floating button must never cover.
+const FLOAT_TEXT = "#passageBox, #questionText, #hintBox, #options .option, #options .strike-btn, #sprPreview, .spr-help summary, .spr-label, #feedback, .quiz-top, #timeWarning";
+const FLOAT_BOXES = "#sprInput, .quiz-top button, .q-tools .tool-btn, #navPanel";
+function overlaps(a, b, pad) {
+  return a.right > b.left - pad && a.left < b.right + pad && a.bottom > b.top - pad && a.top < b.bottom + pad && a.width > 0 && a.height > 0;
+}
+function floatCovers(rect) {
+  for (const el of document.querySelectorAll(FLOAT_BOXES)) {
+    if (!el.closest("[hidden]") && overlaps(el.getBoundingClientRect(), rect, 4)) return true;
+  }
+  for (const el of document.querySelectorAll(FLOAT_TEXT)) {
+    if (el.closest("[hidden]") || !overlaps(el.getBoundingClientRect(), rect, 4)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    for (const t of range.getClientRects()) if (overlaps(t, rect, 4)) return true;
+  }
+  return false;
+}
+function syncFloatAction() {
+  const btn = quiz.hidden ? null : primaryAction();
+  const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);
+  if (!(narrow && !!btn && !btn.disabled && !actionsInView)) { floatAction.hidden = true; return; }
+  floatAction.textContent = btn.textContent;
+  floatAction.style.visibility = "hidden";
+  floatAction.hidden = false;
+  for (const spot of FLOAT_SPOTS) {
+    floatAction.classList.remove(...FLOAT_SPOTS);
+    floatAction.classList.add(spot);
+    if (!floatCovers(floatAction.getBoundingClientRect())) { floatAction.style.visibility = ""; return; }
+  }
+  floatAction.hidden = true;
+  floatAction.style.visibility = "";
+}
+let floatFrame = 0;
+const queueFloatSync = () => { if (!floatFrame) floatFrame = requestAnimationFrame(() => { floatFrame = 0; if (!quiz.hidden) syncFloatAction(); }); };
+window.addEventListener("scroll", queueFloatSync, { passive: true });
+window.addEventListener("resize", queueFloatSync);
+floatAction.addEventListener("click", () => {
+  const btn = primaryAction();
+  if (btn && !btn.disabled) btn.click();
+});
+
 // Reflects selection and cross-outs (or the typed answer) of the current question.
 function syncOptions() {
   const st = qStates[currentIndex];
@@ -1108,6 +1300,7 @@ function syncOptions() {
     const input = document.getElementById("sprInput");
     if (input) input.disabled = answered;
     submitBtn.disabled = answered || !SPR.preview(st.response).valid;
+    syncFloatAction();
     return;
   }
   optionsEl.querySelectorAll(".option-row").forEach((row, i) => {
@@ -1125,6 +1318,7 @@ function syncOptions() {
     strike.innerHTML = struck ? "Undo" : `<span class="strike-letter" aria-hidden="true">${letter}</span>`;
   });
   submitBtn.disabled = answered || selectedIdx === null;
+  syncFloatAction();
 }
 
 function selectOption(idx) {
@@ -1169,7 +1363,29 @@ function toggleFlag() {
   if (testMode) saveTestProgress();
 }
 
-// Toolbar state: mark-for-review, eliminator mode, and the math-only tools.
+// ── Hints ──
+// Practice only (never in a full test): a short strategy prompt for the
+// question, from coach.js, that doesn't give the answer away. Using one is
+// recorded with the answer but doesn't change the score.
+
+function hintFor(q) { return COACH.hintText(q && q._hint, topicFor(q)); }
+
+function renderHint(q, st) {
+  const show = !testMode && !!(st && st.hinted);
+  hintBox.hidden = !show;
+  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${escapeHtml(hintFor(q))}` : "";
+}
+
+function showHint() {
+  const st = qStates[currentIndex];
+  const q = currentQuestions[currentIndex];
+  if (testMode || !st || st.answer || !q || !hintFor(q)) return;
+  st.hinted = true;
+  renderHint(q, st);
+  syncTools();
+}
+
+// Toolbar state: mark-for-review, eliminator mode, hint, and the math-only tools.
 // Cross-out has nothing to cross out on a typed-answer question.
 function syncTools() {
   const st = qStates[currentIndex];
@@ -1188,6 +1404,10 @@ function syncTools() {
   calcBtn.hidden = !isMath;
   refBtn.hidden = !isMath;
   if (!isMath) closePanels();
+  // Hint: offered before answering in practice sets; once shown, it stays in view.
+  hintBtn.hidden = testMode || !st || !!st.answer || !hintFor(q);
+  hintBtn.disabled = !!(st && st.hinted);
+  hintBtn.setAttribute("aria-expanded", st && st.hinted ? "true" : "false");
 }
 
 // ── Question navigator ──
@@ -1249,16 +1469,15 @@ function handleSubmit() {
 
   const topic = topicFor(q);
 
-  // Update mistake bank
-  if (q._fromBank) {
-    if (isCorrect) markFixed(q._id, topic);
-    else           resetFix(q._id, topic);
-  } else if (!isCorrect) {
-    addMistake(q._id, topic);
-  }
+  // Spaced review: a miss is due again tomorrow; a correct answer to a weak spot
+  // that is due moves it along (wherever the question came up).
+  updateReview(q._id, topic, isCorrect);
 
   st.answer = { picked, response, isCorrect };
-  answerHistory.push(historyRecord(q, currentIndex, picked, response, isCorrect));
+  const rec = historyRecord(q, currentIndex, picked, response, isCorrect);
+  rec.hinted = !!st.hinted;
+  answerHistory.push(rec);
+  recordAnswers([{ topic, isCorrect, hinted: !!st.hinted }]);
 
   // Update session stats immediately
   sessionStats.totalAnswered++;
@@ -1279,6 +1498,7 @@ function handleSubmit() {
   selectedIdx = null;
   showAnswered(q, st);
   syncOptions();
+  syncTools();
   updateProgress();
   renderNavigator();
   nextShownAt = Date.now();
@@ -1305,7 +1525,52 @@ function historyRecord(q, index, picked, response, isCorrect) {
     tip: q.tip || (topic && TOPIC_TIPS[topic]) || null,
     topic,
     difficulty: difficultyFor(q),
+    why: q._why || null,
   };
+}
+
+// ── Filling a blank ──
+// Digital-style texts have a blank ("______"). A choice that ends with a
+// punctuation mark the text already has right after the blank ("…by the
+// seasons." before ". In winter") is shown with just one mark.
+const BLANK = "______";
+function fillBlank(text, choice) {
+  const at = text.indexOf(BLANK);
+  if (at < 0) return text;
+  let after = text.slice(at + BLANK.length);
+  const c = String(choice);
+  if (/[.,;:!?]$/.test(c) && /^[.,;:!?]/.test(after)) after = after.slice(1);
+  return text.slice(0, at) + c + after;
+}
+// The text with the right choice in its blank, as HTML with the choice marked.
+function filledTextHtml(passage, choice) {
+  const filled = fillBlank(passage, choice);
+  const at = passage.indexOf(BLANK);
+  const c = String(choice);
+  return escapeHtml(filled.slice(0, at)) + "<mark>" + escapeHtml(c) + "</mark>" + escapeHtml(filled.slice(at + c.length));
+}
+
+// ── Why the wrong choices are wrong ──
+// Only choices whose distractor the build knows how it was made carry a code
+// (see coach.js); the others get no note rather than a guess.
+function choiceNotes(options, why, picked) {
+  if (!Array.isArray(why) || !Array.isArray(options)) return [];
+  const notes = [];
+  options.forEach((opt, i) => {
+    const text = why[i] ? COACH.rationaleText(why[i], opt) : "";
+    if (text) notes.push({ i, letter: String.fromCharCode(65 + i), text, picked: i === picked });
+  });
+  // The student's own wrong choice first.
+  return notes.sort((a, b) => (b.picked ? 1 : 0) - (a.picked ? 1 : 0) || a.i - b.i);
+}
+
+function choiceNotesHtml(options, why, picked, topic) {
+  const notes = choiceNotes(options, why, picked);
+  const guide = TOPIC_SECTION[topic] === "reading" ? COACH.READING_GUIDE[topic] : "";
+  if (!notes.length && !guide) return "";
+  return `<div class="feedback-why"><div class="why-title">Why the other choices are wrong</div>` +
+    (notes.length ? `<ul class="why-list">${notes.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${n.letter}</b> <span>${escapeHtml(n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("")}</ul>` : "") +
+    (guide ? `<p class="why-guide">${escapeHtml(guide)}</p>` : "") + `</div>`;
 }
 
 // The reviewed state of an answered question: marked options, feedback, Next.
@@ -1337,7 +1602,10 @@ function showAnswered(q, st) {
   const answerLine = isSpr(q)
     ? `<div class="feedback-answer">${q.answers.length > 1 ? "Correct answers" : "Correct answer"}: <b>${escapeHtml(sprAnswerSummary(q.answers))}</b></div>`
     : "";
-  feedbackExpl.innerHTML = answerLine + `<div class="feedback-explanation">${escapeHtml(q.explanation)}</div>` +
+  const filled = !isSpr(q) && q.passage && q.passage.includes(BLANK)
+    ? `<div class="feedback-filled"><span class="filled-label">Completed text</span> ${filledTextHtml(q.passage, q.options[q.correct])}</div>` : "";
+  feedbackExpl.innerHTML = answerLine + filled + `<div class="feedback-explanation">${escapeHtml(q.explanation)}</div>` +
+    (isSpr(q) ? "" : choiceNotesHtml(q.options, q._why, picked, topic)) +
     (tipText ? `<div class="feedback-tip"><span class="tip-label">💡 Speed tip</span> ${escapeHtml(tipText)}</div>` : "");
 
   submitBtn.hidden = true;
@@ -1382,15 +1650,19 @@ function reviewItemHtml(a, flagged) {
       if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
       else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
       const letter = String.fromCharCode(65 + i);
-      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${escapeHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}</span></div>`;
+      const note = a.why && a.why[i] ? COACH.rationaleText(a.why[i], opt) : "";
+      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${escapeHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
+        `${note ? '<span class="detail-why">' + escapeHtml(note) + '</span>' : ''}</span></div>`;
     }).join("");
 
-  const passageHtml = a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` : "";
+  const passageHtml = a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
+    (!a.spr && a.passage.includes(BLANK) ? `<div class="detail-filled"><b>Completed text.</b> ${filledTextHtml(a.passage, a.options[a.correct])}</div>` : "") : "";
+  const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
   const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
   const diffHtml = a.difficulty ? `<span class="difficulty-badge diff-${a.difficulty}" style="margin-left:0.5rem;">${difficultyLabel(a.difficulty)}</span>` : "";
   const flagHtml = flagged ? `<span class="review-flag">🔖 Marked for review</span>` : "";
   return `
-      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${flagHtml}</div>
+      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${flagHtml}${hintHtml}</div>
       <div class="review-a">
         ${a.isCorrect
           ? `Your answer: <b>${escapeHtml(yourAns)}</b> ✓`
@@ -1425,6 +1697,7 @@ function showResults() {
   setTimeout(() => { scoreBarInner.style.width = pct + "%"; }, 100);
 
   recordDailyScores();
+  recordSetFinished();
   renderPsatScores();
   renderSessionProgress();
   renderInsights();
@@ -1543,6 +1816,7 @@ function commitStudyElapsed() {
   const data = loadStudyData();
   data[today] = (data[today] || 0) + secs;
   saveStudyData(data);
+  if (loadGoal().type === "minutes") refreshGoalMet();
 }
 
 // ── Per-set timer (resets each time a new set/quiz starts) ──
@@ -1633,8 +1907,89 @@ function loadMistakes() {
   }
   return out;
 }
+// Weak spots are also written to a second key that only this version (and
+// later ones) uses. Pages from before Phase 3 deleted weak spots whose IDs were
+// missing from the data they had loaded, so a tab left open across an update
+// could throw away entries this version had already renamed. Whatever such a
+// tab removes is restored from the copy on the next load.
+const MISTAKES_COPY_KEY = "sat-prep-mistakes-copy";
+
 function saveMistakes(m) {
-  try { localStorage.setItem(MISTAKES_KEY, JSON.stringify(m)); } catch (_) {}
+  try {
+    const json = JSON.stringify(m);
+    localStorage.setItem(MISTAKES_KEY, json);
+    localStorage.setItem(MISTAKES_COPY_KEY, json);
+  } catch (_) {}
+}
+
+// Puts back weak spots that are in the copy but were removed from the main key
+// by someone other than this version. Returns how many came back.
+function restoreMistakesFromCopy() {
+  let copy = null;
+  try { copy = localStorage.getItem(MISTAKES_COPY_KEY); } catch (_) { return 0; }
+  if (copy === null) return 0;
+  const m = loadMistakes();
+  const have = new Set(Object.values(m).flat().map(x => x.id));
+  let back = 0;
+  const saved = parseStoredObject(MISTAKES_COPY_KEY);
+  for (const [topic, arr] of Object.entries(saved)) {
+    if (!TOPIC_SECTION[topic] || !Array.isArray(arr)) continue;
+    for (const item of arr) {
+      if (!item || typeof item.id !== "string" || !STABLE_ID_RE.test(item.id) || have.has(item.id)) continue;
+      (m[topic] = m[topic] || []).push(item);
+      have.add(item.id);
+      back++;
+    }
+  }
+  if (back) saveMistakes(m);
+  else if (JSON.stringify(m) !== copy) { try { localStorage.setItem(MISTAKES_COPY_KEY, JSON.stringify(m)); } catch (_) {} }
+  return back;
+}
+
+// ── Weak spots whose question isn't in the loaded data ──
+// Never deleted just for that: a renamed question is followed through
+// renames.json; an entry is only removed when it is confirmed gone: missing
+// from this release's data, not renamed, and saved by this release or an older
+// one (rel). An entry saved by a newer release (this tab has older data) or met
+// while the rename map can't be loaded is kept for later.
+let renamesLoad = null;
+function loadRenameMap() {
+  if (!renamesLoad) {
+    renamesLoad = fetchJson("data/legacy/renames.json")
+      .then(r => (r && r.ids && typeof r.ids === "object" ? r.ids : {}))
+      .catch(err => { renamesLoad = null; throw err; });
+  }
+  return renamesLoad;
+}
+
+// entries: [{ id, topic, … }] whose sections are loaded. Resolves to the
+// entries that can be reviewed now (renamed ones under their new ID).
+function reconcileMissing(entries) {
+  const missing = entries.filter(x => !questionById(x.id));
+  if (!missing.length) return Promise.resolve(entries);
+  return loadRenameMap().catch(() => null).then(ren => {
+    const m = loadMistakes();
+    const out = [];
+    const drop = new Set(), skip = new Set(), moved = new Map();
+    for (const x of missing) {
+      const to = ren && Object.prototype.hasOwnProperty.call(ren, x.id) ? ren[x.id] : null;
+      if (to && questionById(to)) moved.set(x.id, to);
+      else if (ren !== null && (Number.isInteger(x.rel) ? x.rel : 0) <= DATA_RELEASE) drop.add(x.id);
+      else skip.add(x.id);
+    }
+    for (const [topic, arr] of Object.entries(m)) {
+      const ids = new Set();
+      m[topic] = arr.filter(it => !drop.has(it.id)).map(it => (moved.has(it.id) ? { ...it, id: moved.get(it.id) } : it))
+        .filter(it => (ids.has(it.id) ? false : (ids.add(it.id), true)));
+      if (!m[topic].length) delete m[topic];
+    }
+    if (drop.size || moved.size) saveMistakes(m);
+    for (const x of entries) {
+      if (drop.has(x.id) || skip.has(x.id)) continue;
+      out.push(moved.has(x.id) ? { ...x, id: moved.get(x.id) } : x);
+    }
+    return out;
+  });
 }
 
 // Only finds questions whose section has been loaded (see loadSection).
@@ -1643,62 +1998,69 @@ function questionById(id) {
   return (data && data.byId.get(id)) || null;
 }
 
-function addMistake(id, topic) {
+// ── Spaced review of weak spots ──
+// Each saved weak spot is { id, timesMissed, timesFixed, due } (see coach.js):
+// a miss is due again the next day, then 3, 7, 14 and 30 days after each correct
+// review; the 30-day review answered right clears it; a wrong answer starts over.
+
+function addMistake(id, topic) { updateReview(id, topic, false); }
+
+// Applies one answer to the bank: a miss adds or reschedules the question; a
+// correct answer only matters for a question already in the bank.
+function updateReview(id, topic, isCorrect) {
   if (!id || !topic) return;
   const m = loadMistakes();
-  if (!m[topic]) m[topic] = [];
-  const existing = m[topic].find(x => x.id === id);
-  if (existing) {
-    existing.timesMissed = (existing.timesMissed || 0) + 1;
-    existing.timesFixed = 0;
+  const today = localDateString();
+  const list = m[topic] ? m[topic].slice() : [];
+  const i = list.findIndex(x => x.id === id);
+  if (isCorrect) {
+    if (i < 0) return;
+    const next = COACH.srsCorrect(COACH.srsFromLegacy(list[i], today), today);
+    if (next) list[i] = next === list[i] ? next : { ...next, rel: DATA_RELEASE }; else list.splice(i, 1);
   } else {
-    m[topic].push({ id, timesMissed: 1, timesFixed: 0 });
+    const item = { ...COACH.srsMiss(i >= 0 ? COACH.srsFromLegacy(list[i], today) : { id, timesMissed: 0 }, today), rel: DATA_RELEASE };
+    if (i >= 0) list[i] = item; else list.push(item);
   }
+  if (list.length) m[topic] = list; else delete m[topic];
   saveMistakes(m);
 }
 
-function markFixed(id, topic) {
-  if (!id || !topic) return;
-  const m = loadMistakes();
-  if (!m[topic]) return;
-  const item = m[topic].find(x => x.id === id);
-  if (!item) return;
-  item.timesFixed = (item.timesFixed || 0) + 1;
-  if (item.timesFixed >= 2) {
-    m[topic] = m[topic].filter(x => x.id !== id);
-    if (m[topic].length === 0) delete m[topic];
+// Weak spots due today (or overdue), oldest due date first.
+function dueItems(m) {
+  const today = localDateString();
+  const out = [];
+  for (const [topic, arr] of Object.entries(m || loadMistakes())) {
+    for (const item of arr) if (COACH.isDue(item, today)) out.push({ ...item, topic });
   }
-  saveMistakes(m);
-}
-
-function resetFix(id, topic) {
-  if (!id || !topic) return;
-  const m = loadMistakes();
-  if (!m[topic]) return;
-  const item = m[topic].find(x => x.id === id);
-  if (!item) return;
-  item.timesFixed = 0;
-  item.timesMissed = (item.timesMissed || 0) + 1;
-  saveMistakes(m);
+  const dueKey = (x) => (COACH.isDay(x.due) ? x.due : "0000-00-00");
+  return out.sort((a, b) => dueKey(a).localeCompare(dueKey(b)) || (b.timesMissed || 0) - (a.timesMissed || 0));
 }
 
 function renderMistakeBank() {
   const listEl = document.getElementById("mbTopicList");
   const wrap = document.getElementById("mistakeBank");
   const note = document.getElementById("mbNote");
+  const dueEl = document.getElementById("mbDue");
   if (!listEl || !wrap) return;
 
+  restoreMistakesFromCopy(); // undo anything an older tab removed meanwhile
   const m = loadMistakes();
   const entries = Object.entries(m).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+  const today = localDateString();
+  const dueTotal = dueItems(m).length;
+
+  wrap.hidden = false;
+  dueEl.hidden = dueTotal === 0;
+  dueEl.innerHTML = dueTotal ? `<span class="mb-due-count"><b>${dueTotal}</b> due today</span>` +
+    `<button type="button" id="mbReviewDue" class="btn btn-primary mb-due-btn">Review ${Math.min(dueTotal, DUE_REVIEW_MAX)} due</button>` : "";
+  if (dueTotal) document.getElementById("mbReviewDue").addEventListener("click", () => startDueReview());
 
   if (entries.length === 0) {
-    wrap.hidden = false;
     listEl.innerHTML = `<div class="mb-empty">No weak spots yet. Miss a question and it'll show up here for targeted review.</div>`;
     if (note) note.textContent = "";
     return;
   }
-  wrap.hidden = false;
-  if (note) note.textContent = "Get one right twice in a row to remove it from the bank.";
+  if (note) note.textContent = "Spaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.";
 
   entries.sort((a, b) => b[1].length - a[1].length);
 
@@ -1706,12 +2068,14 @@ function renderMistakeBank() {
     const name = TOPIC_NAMES[topic] || topic;
     const icon = TOPIC_ICONS[topic] || "📌";
     const n = arr.length;
+    const due = arr.filter(x => COACH.isDue(x, today)).length;
     return `
       <button class="mb-topic" data-bank-topic="${topic}">
         <span class="mb-topic-icon">${icon}</span>
         <span class="mb-topic-body">
           <span class="mb-topic-name">${escapeHtmlAttr(name)}</span>
           <span class="mb-topic-count">${n} question${n === 1 ? "" : "s"} to review</span>
+          <span class="mb-topic-due${due ? " has-due" : ""}">${due ? due + " due today" : "Next: " + escapeHtml(nextDueLabel(arr, today))}</span>
         </span>
         <span class="mb-topic-arrow">→</span>
       </button>
@@ -1723,9 +2087,19 @@ function renderMistakeBank() {
   });
 }
 
+// "tomorrow", "in 3 days", for the soonest review of a topic with nothing due.
+function nextDueLabel(arr, today) {
+  const days = arr.map(x => (COACH.isDay(x.due) ? COACH.dayDiff(today, x.due) : 0)).filter(d => d > 0);
+  if (!days.length) return "today";
+  const d = Math.min(...days);
+  return d === 1 ? "tomorrow" : "in " + d + " days";
+}
+
 function escapeHtmlAttr(s) {
   return String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
 }
+
+const DUE_REVIEW_MAX = 10;
 
 function startBankReview(topic) {
   const initial = loadMistakes()[topic];
@@ -1741,7 +2115,9 @@ function startBankReview(topic) {
       const sections = new Set(items.map(x => sectionOfId(x.id)).filter(Boolean));
       if (TOPIC_SECTION[topic]) sections.add(TOPIC_SECTION[topic]);
       return ensureSections([...sections]).then(ready => {
-        if (ready) runBankReview(topic, items);
+        if (!ready) return;
+        const now = loadToken; // ensureSections took a new token; still current unless the user left
+        return reconcileMissing(items).then(found => { if (now === loadToken) runBankReview(topic, found); });
       });
     })
     .catch(err => {
@@ -1753,20 +2129,18 @@ function startBankReview(topic) {
 }
 
 function runBankReview(topic, items) {
-  // Forget saved IDs that no longer match any question (e.g. removed in a rebuild).
-  const missing = items.filter(x => !questionById(x.id));
-  if (missing.length > 0) {
-    const m = loadMistakes();
-    const gone = new Set(missing.map(x => x.id));
-    m[topic] = (m[topic] || []).filter(x => !gone.has(x.id));
-    if (m[topic].length === 0) delete m[topic];
-    saveMistakes(m);
-    items = items.filter(x => !gone.has(x.id));
-  }
+  currentPlanTask = null;
+  // Entries without a question here were reconciled before (see reconcileMissing).
+  items = items.filter(x => questionById(x.id));
   if (items.length === 0) { showScreen("landing"); return; }
   const missedIds = new Set(items.map(x => x.id));
+  // Due ones first (oldest first), then the rest by when they come due.
+  const today = localDateString();
+  const order = (x) => (COACH.isDue(x, today) ? "0" : "1") + (COACH.isDay(x.due) ? x.due : "0000-00-00");
+  items = items.slice().sort((a, b) => order(a).localeCompare(order(b)));
+  const dueInSet = items.filter(x => COACH.isDue(x, today)).length;
 
-  // Layer 1: the exact questions you missed, tagged as bank items (mistake tracker will update on answer)
+  // Layer 1: the exact questions you missed, tagged as bank items (the review schedule updates on answer)
   const missedQuestions = items.map(item => {
     const q = questionById(item.id);
     if (!q) return null;
@@ -1778,9 +2152,9 @@ function runBankReview(topic, items) {
   const sameTopic = (sectionData[TOPIC_SECTION[topic]] || { byTopic: {} }).byTopic[topic] || [];
   const additionalQuestions = sameTopic.filter(q => !missedIds.has(q._id));
 
-  // Mix: keep all missed ones (so they can be graduated), then fill up to 10 with fresh same-topic questions
+  // Mix: missed ones first (due before not yet due), then fill up to 10 with fresh same-topic questions
   const target = 10;
-  const shuffledMissed = shuffle(missedQuestions);
+  const shuffledMissed = missedQuestions;
   let combined;
   if (shuffledMissed.length >= target) {
     combined = shuffledMissed.slice(0, target);
@@ -1799,7 +2173,38 @@ function runBankReview(topic, items) {
   currentSection = "bank:" + topic;
   currentQuestions = combined;
   beginSet("Weak spot · " + (TOPIC_NAMES[topic] || topic) +
-    "  (" + missedInSet + " missed + " + freshInSet + " new)");
+    "  (" + missedInSet + " missed" + (dueInSet ? ", " + Math.min(dueInSet, missedInSet) + " due" : "") + " + " + freshInSet + " new)");
+}
+
+// Every weak spot due today, across topics (up to DUE_REVIEW_MAX, oldest first).
+function startDueReview(planTaskId) {
+  if (dueItems().length === 0) { renderMistakeBank(); return; }
+  const token = ++loadToken;
+  if (loadSchemaVersion() < SCHEMA_VERSION) showLoading("Updating your saved progress…");
+  ensureMigrated()
+    .then(() => {
+      if (token !== loadToken) return;
+      const items = dueItems().slice(0, DUE_REVIEW_MAX);
+      const sections = [...new Set(items.map(x => sectionOfId(x.id)).filter(Boolean))];
+      return ensureSections(sections).then(ready => {
+        if (!ready) return;
+        const now = loadToken; // ensureSections took a new token; still current unless the user left
+        return reconcileMissing(items).then(found => {
+        if (now !== loadToken) return;
+        const qs = found.map(x => questionById(x.id)).filter(Boolean).map(q => ({ ...q, _fromBank: true }));
+        if (!qs.length) { showScreen("landing"); return; }
+        currentSection = "due";
+        currentQuestions = qs;
+        currentPlanTask = planTaskId || null;
+        beginSet("Spaced review · " + plural(qs.length, "due question"));
+        });
+      });
+    })
+    .catch(err => {
+      if (token !== loadToken) return;
+      console.warn("Saved-progress migration failed:", err);
+      showLoadingError("Couldn't update your saved weak spots. Check your connection and try again.", () => startDueReview(planTaskId));
+    });
 }
 
 const roundFraction = (f) => Math.round(f * 10000) / 10000;
@@ -2117,9 +2522,11 @@ const WARNING_MS = 5 * 60 * 1000;
 // in Reading and Writing, 15 of 22 in Math); otherwise it is the easier one.
 const ADAPTIVE_THRESHOLD = 0.65;
 // Difficulty mix of each kind of module (shares of easy / medium / hard).
+// Since Phase 3 every topic has hard questions, so these shares are what a
+// module really gets (before, hard slots in some topics fell back to easier ones).
 const TIER_MIX = {
   standard: { easy: 1 / 3, medium: 1 / 3, hard: 1 / 3 },
-  harder:   { easy: 0.1, medium: 0.4, hard: 0.5 },
+  harder:   { easy: 0.05, medium: 0.35, hard: 0.6 },
   easier:   { easy: 0.5, medium: 0.4, hard: 0.1 },
 };
 const TIER_LABELS = { standard: "Mixed difficulty", harder: "Harder", easier: "Easier" };
@@ -2376,10 +2783,27 @@ function showTestIntro() {
 }
 
 document.getElementById("tiStart").addEventListener("click", beginModule);
-document.getElementById("tiBack").addEventListener("click", () => showScreen("landing"));
+// The test is saved after every change, so leaving here needs no confirmation.
+document.getElementById("tiBack").addEventListener("click", () => {
+  showScreen("landing");
+  celebrate("💾", "Your practice test is saved", "Resume it anytime from Full practice test.");
+});
 
 function beginModule() {
   if (!fullTest) return;
+  // A test saved by an older version may hold renamed IDs: migrate them first.
+  if (loadSchemaVersion() < SCHEMA_VERSION) {
+    const token = ++loadToken;
+    showLoading("Updating your saved progress…");
+    ensureMigrated()
+      .then(() => { if (token === loadToken) beginModule(); })
+      .catch(err => {
+        if (token !== loadToken) return;
+        console.warn("Saved-progress migration failed:", err);
+        showLoadingError("Couldn't update your saved test for this version. Check your connection and try again.", beginModule);
+      });
+    return;
+  }
   const mod = fullTest.modules[fullTest.mod];
   ensureSections(moduleNeeds(mod)).then(ready => {
     if (!ready || !fullTest) return;
@@ -2481,6 +2905,7 @@ function syncTestNav() {
   if (!testMode) return;
   testBackBtn.disabled = currentIndex === 0;
   testNextBtn.textContent = currentIndex === currentQuestions.length - 1 ? "Review →" : "Next →";
+  syncFloatAction();
 }
 
 // ── Clock ──
@@ -2711,10 +3136,14 @@ function finishFullTest() {
       flagged: m.flagged, results: m.results, usedMs: Math.round(m.usedMs), limitMs: m.limitMs, timeUp: m.timeUp,
     })),
   };
-  // Every missed or unanswered question goes to the weak-spot bank.
+  // Every missed or unanswered question goes to spaced review; a right answer
+  // to a weak spot that is due counts as its review.
   let missed = 0;
+  const answered = [];
   entry.modules.forEach(m => m.ids.forEach((id, i) => {
-    if (m.results[i]) return;
+    const a = m.answers[i];
+    if (a !== null && a !== undefined && a !== "") answered.push({ topic: m.topics[i], isCorrect: !!m.results[i] });
+    if (m.results[i]) { updateReview(id, m.topics[i], true); return; }
     addMistake(id, m.topics[i]);
     missed++;
   }));
@@ -2724,6 +3153,12 @@ function finishFullTest() {
   saveTestHistory(list);
   fullTest = null;
   saveFullTest();
+  // The answers count toward today's goal, totals and badges (first test, target).
+  const st = loadStats();
+  st.tests++;
+  saveStats(st);
+  recordAnswers(answered);
+  checkBadges(true);
   showTestReport(entry);
 }
 
@@ -2785,9 +3220,10 @@ function showTestReport(entry) {
 document.getElementById("trReview").addEventListener("toggle", (e) => {
   const det = e.target;
   if (!det.open || det.dataset.filled || !testReportView) return;
-  const entry = testReportView;
-  const m = entry.modules[parseInt(det.dataset.module, 10)];
-  loadSections(moduleNeeds(m)).then(() => {
+  const k = parseInt(det.dataset.module, 10);
+  let m = testReportView.modules[k];
+  // Renamed questions of an older test are found once its IDs are migrated.
+  ensureMigrated().catch(() => {}).then(() => { m = testReportView.modules[k]; return loadSections(moduleNeeds(m)); }).then(() => {
     const list = det.querySelector(".review-list");
     list.innerHTML = m.ids.map((id, i) => {
       const q = questionById(id);
@@ -2798,8 +3234,10 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
       return `<li class="${m.results[i] ? "correct" : "wrong"}">${reviewItemHtml(rec, !!(m.flagged && m.flagged[i]))}</li>`;
     }).join("");
     det.dataset.filled = "1";
-  }).catch(() => {
-    det.querySelector(".review-list").innerHTML = `<li class="wrong"><div class="review-q">Couldn't load the questions. Check your connection and open this list again.</div></li>`;
+  }).catch((err) => {
+    det.querySelector(".review-list").innerHTML = err instanceof DataVersionError
+      ? `<li class="wrong"><div class="review-q">SAT Prep has been updated since this page was opened. Reload the app, then open this list again.</div></li>`
+      : `<li class="wrong"><div class="review-q">Couldn't load the questions. Check your connection and open this list again.</div></li>`;
   });
 }, true);
 
@@ -2829,7 +3267,7 @@ function enterAction() {
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const inSpr = !!(e.target && e.target.id === "sprInput");
-  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open) return;
+  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open || goalDialog.open || badgesDialog.open) return;
   const key = e.key;
   // Keys pressed inside the calculator or reference sheet belong to them.
   const inPanel = !!(e.target && e.target.closest && e.target.closest(".tool-panel"));
@@ -2876,6 +3314,11 @@ document.addEventListener("keydown", (e) => {
   if (lower === "f") {
     e.preventDefault();
     if (!e.repeat) toggleFlag();
+    return;
+  }
+  if (lower === "h" && !testMode) {
+    e.preventDefault();
+    if (!e.repeat) showHint();
     return;
   }
 
@@ -3273,6 +3716,578 @@ document.getElementById("onboardSkip").addEventListener("click", () => {
   showScreen("landing");
 });
 
+// ── Progress: daily goal, streak, badges and the study plan ──
+// The rules live in coach.js (shared with the tests); this part stores the
+// numbers and draws them. Everything is local to this device:
+//   sat-prep-stats   totals, sets, tests, hints, best streak, and per topic the
+//                    last 20 results ("0110…") for mastery and the plan
+//   sat-prep-daily   day -> { q answered, c correct, met: goal met that day }
+//   sat-prep-goal    { type: questions|minutes, amount, schedule: [{ from, days }] }
+//   sat-prep-badges  badge ID -> day earned
+//   sat-prep-plan    today's tasks and which are done, plus planned/done per past day
+
+const STATS_KEY = "sat-prep-stats";
+const DAILY_KEY = "sat-prep-daily";
+const GOAL_KEY = "sat-prep-goal";
+const BADGES_KEY = "sat-prep-badges";
+const PLAN_KEY = "sat-prep-plan";
+const DAILY_CAP = 400;   // days of daily records kept
+const PLAN_LOG_CAP = 60; // days of planned/done kept for the week view
+const GOAL_LIMITS = { questions: [5, 200], minutes: [5, 240] };
+const GOAL_AMOUNTS = { questions: [10, 20, 30, 40, 60], minutes: [15, 20, 30, 45, 60] };
+const GOAL_DEFAULTS = { questions: 20, minutes: 30 };
+
+const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
+function loadStats() {
+  const raw = parseStoredObject(STATS_KEY);
+  const topics = {};
+  if (raw.topics && typeof raw.topics === "object") {
+    for (const [t, v] of Object.entries(raw.topics)) {
+      if (!TOPIC_SECTION[t] || !v || typeof v !== "object") continue;
+      topics[t] = { n: count(v.n), c: count(v.c), r: typeof v.r === "string" ? v.r.replace(/[^01]/g, "").slice(-COACH.MASTERY_WINDOW) : "" };
+    }
+  }
+  return {
+    v: 1, total: count(raw.total), correct: count(raw.correct), sets: count(raw.sets), tests: count(raw.tests),
+    hints: count(raw.hints), bestStreak: count(raw.bestStreak), topics, since: COACH.isDay(raw.since) ? raw.since : null,
+  };
+}
+function saveStats(st) { try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (_) {} }
+
+function loadDaily() {
+  const out = {};
+  for (const [d, v] of Object.entries(parseStoredObject(DAILY_KEY))) {
+    if (!COACH.isDay(d) || !v || typeof v !== "object") continue;
+    out[d] = { q: count(v.q), c: count(v.c) };
+    if (v.met === true) out[d].met = true;
+    if (v.legacy === true) out[d].legacy = true;
+  }
+  return out;
+}
+function saveDaily(daily) {
+  const keep = Object.keys(daily).sort().slice(-DAILY_CAP);
+  const out = {};
+  for (const d of keep) out[d] = daily[d];
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify(out)); } catch (_) {}
+}
+
+function loadGoal() {
+  const g = parseStoredObject(GOAL_KEY);
+  const type = g.type === "minutes" ? "minutes" : "questions";
+  const [lo, hi] = GOAL_LIMITS[type];
+  const amount = Number.isInteger(g.amount) && g.amount >= lo && g.amount <= hi ? g.amount : GOAL_DEFAULTS[type];
+  const schedule = (Array.isArray(g.schedule) ? g.schedule : [])
+    .filter(e => e && COACH.isDay(e.from) && Array.isArray(e.days) && e.days.length > 0 && e.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6))
+    .map(e => ({ from: e.from, days: [...new Set(e.days)].sort() }))
+    .sort((a, b) => a.from.localeCompare(b.from));
+  return { type, amount, schedule };
+}
+function saveGoal(goal) { try { localStorage.setItem(GOAL_KEY, JSON.stringify(goal)); } catch (_) {} }
+
+// Answers count toward the totals, today's goal and each topic's recent record.
+// list: [{ topic, isCorrect, hinted }]
+function recordAnswers(list) {
+  if (!list.length) return;
+  const st = loadStats();
+  const today = localDateString();
+  const daily = loadDaily();
+  const day = daily[today] || (daily[today] = { q: 0, c: 0 });
+  if (!st.since) st.since = today;
+  for (const a of list) {
+    st.total++;
+    day.q++;
+    if (a.isCorrect) { st.correct++; day.c++; }
+    if (a.hinted) st.hints++;
+    if (a.topic && TOPIC_SECTION[a.topic]) {
+      const t = st.topics[a.topic] || (st.topics[a.topic] = { n: 0, c: 0, r: "" });
+      t.n++;
+      if (a.isCorrect) t.c++;
+      t.r = (t.r + (a.isCorrect ? "1" : "0")).slice(-COACH.MASTERY_WINDOW);
+    }
+  }
+  saveStats(st);
+  saveDaily(daily);
+  refreshGoalMet();
+  checkBadges(true);
+}
+
+// A practice set (or review) reached its results.
+function recordSetFinished() {
+  const st = loadStats();
+  st.sets++;
+  saveStats(st);
+  if (currentPlanTask) markPlanTaskDone(currentPlanTask);
+  currentPlanTask = null;
+  checkBadges(true);
+}
+
+function streakNow() {
+  return COACH.streakInfo(loadDaily(), loadGoal().schedule, localDateString());
+}
+
+// Marks today's goal as met once it is (never unmarks it), with a small celebration.
+function refreshGoalMet() {
+  const today = localDateString();
+  const daily = loadDaily();
+  const rec = daily[today] || { q: 0, c: 0 };
+  if (rec.met) return false;
+  if (!COACH.goalProgress(loadGoal(), rec, todayStudySeconds()).met) return false;
+  rec.met = true;
+  daily[today] = rec;
+  saveDaily(daily);
+  const info = streakNow();
+  celebrate("🔥", "Daily goal met!", info.current > 1 ? "That's a " + info.current + "-day streak." : "Your streak has started.");
+  checkBadges(true);
+  if (!landing.hidden) renderToday();
+  return true;
+}
+
+// ── Badges ──
+
+function loadBadges() {
+  const out = {};
+  for (const [id, d] of Object.entries(parseStoredObject(BADGES_KEY))) {
+    if (typeof d === "string" && (COACH.BADGES.some(b => b.id === id) || (id.startsWith("mastered:") && TOPIC_SECTION[id.slice(9)]))) out[id] = d;
+  }
+  return out;
+}
+function saveBadges(b) { try { localStorage.setItem(BADGES_KEY, JSON.stringify(b)); } catch (_) {} }
+
+function badgeInfo(id) {
+  if (id.startsWith("mastered:")) {
+    const name = TOPIC_NAMES[id.slice(9)] || id.slice(9);
+    return { icon: "🧠", name: "Mastered: " + name, desc: "At least 80% of your last 20 " + name + " questions right." };
+  }
+  return COACH.BADGES.find(b => b.id === id) || { icon: "🏅", name: id, desc: "" };
+}
+
+// A full practice test at or above the target score (on the test the target is for).
+function targetReached() {
+  const p = loadProfile();
+  if (p.targetScore === null) return false;
+  return loadTestHistory().some(e => e.test === p.test && testSectionScaled(e, "rw") + testSectionScaled(e, "math") >= p.targetScore);
+}
+
+// Awards every badge whose condition now holds; celebrates new ones if asked.
+function checkBadges(celebrateNew) {
+  const st = loadStats();
+  const info = streakNow();
+  const best = Math.max(st.bestStreak, info.best);
+  if (best > st.bestStreak) { st.bestStreak = best; saveStats(st); }
+  const earned = COACH.earnedBadges({
+    sets: st.sets, tests: st.tests, total: st.total, bestStreak: best,
+    targetReached: targetReached(), mastered: COACH.masteredTopics(st.topics),
+  });
+  const have = loadBadges();
+  const today = localDateString();
+  const fresh = earned.filter(id => !have[id]);
+  if (fresh.length === 0) return fresh;
+  for (const id of fresh) have[id] = today;
+  saveBadges(have);
+  if (celebrateNew) for (const id of fresh) { const b = badgeInfo(id); celebrate(b.icon, "Badge earned: " + b.name, b.desc); }
+  return fresh;
+}
+
+// ── Celebration (a small toast; no motion with prefers-reduced-motion) ──
+// It never takes a tap (taps go through to whatever is under it) and goes
+// away by itself, so it can't get in the way of answering.
+
+const toastEl = document.getElementById("toast");
+const toastQueue = [];
+let toastTimer = null;
+
+function celebrate(icon, title, text) {
+  toastQueue.push({ icon, title, text });
+  if (!toastTimer) nextToast();
+}
+function nextToast() {
+  clearTimeout(toastTimer);
+  const t = toastQueue.shift();
+  if (!t) { toastEl.hidden = true; toastTimer = null; return; }
+  toastEl.innerHTML = `<span class="toast-icon" aria-hidden="true">${t.icon}</span>` +
+    `<span class="toast-body"><b>${escapeHtml(t.title)}</b>${t.text ? `<span>${escapeHtml(t.text)}</span>` : ""}</span>`;
+  toastEl.hidden = false;
+  toastEl.classList.remove("toast-in");
+  void toastEl.offsetWidth; // restart the entrance animation
+  toastEl.classList.add("toast-in");
+  toastTimer = setTimeout(nextToast, 5000);
+}
+
+// ── Study plan ──
+
+function loadPlanStore() {
+  const p = parseStoredObject(PLAN_KEY);
+  const log = {};
+  if (p.log && typeof p.log === "object") {
+    for (const [d, v] of Object.entries(p.log)) if (COACH.isDay(d) && Array.isArray(v) && v.length === 2) log[d] = [count(v[0]), count(v[1])];
+  }
+  return {
+    day: COACH.isDay(p.day) ? p.day : null,
+    sig: typeof p.sig === "string" ? p.sig : "",
+    kind: typeof p.kind === "string" ? p.kind : "",
+    note: typeof p.note === "string" ? p.note : "",
+    tasks: Array.isArray(p.tasks) ? p.tasks.filter(t => t && typeof t.id === "string" && typeof t.label === "string") : null,
+    done: Array.isArray(p.done) ? p.done.filter(x => typeof x === "string") : [],
+    log,
+  };
+}
+function savePlanStore(p) {
+  const days = Object.keys(p.log).sort().slice(-PLAN_LOG_CAP);
+  const log = {};
+  for (const d of days) log[d] = p.log[d];
+  try { localStorage.setItem(PLAN_KEY, JSON.stringify({ ...p, log })); } catch (_) {}
+}
+
+// Estimated section scores on the chosen test's scale: the last 10 practice
+// sets of the past 2 weeks, averaged with the latest full test of the past 30
+// days when there is one.
+function levelEstimate() {
+  const t = currentTest();
+  const today = localDateString();
+  const scores = loadScores();
+  const days = Object.keys(scores).filter(d => COACH.isDay(d) && COACH.dayDiff(d, today) <= 14).sort();
+  const fr = { rw: [], math: [] };
+  for (const d of days) {
+    for (const k of ["rw", "reading", "writing"]) fr.rw.push(...(scores[d][k] || []));
+    fr.math.push(...(scores[d].math || []));
+  }
+  const tests = loadTestHistory().filter(e => COACH.isDay(e.date) && COACH.dayDiff(e.date, today) <= 30);
+  const lastTest = tests.length ? tests[tests.length - 1] : null;
+  const out = { rw: null, math: null, total: null };
+  for (const k of ["rw", "math"]) {
+    const last = fr[k].slice(-10);
+    const fromSets = last.length ? sectionScore(last.reduce((a, b) => a + b, 0) / last.length, t) : null;
+    const fromTest = lastTest ? testSectionScaled(lastTest, k, t) : null;
+    const v = fromSets !== null && fromTest !== null ? (fromSets + fromTest) / 2 : fromSets !== null ? fromSets : fromTest;
+    out[k] = v === null ? null : Math.round(v / 10) * 10;
+  }
+  if (out.rw !== null && out.math !== null) out.total = out.rw + out.math;
+  return out;
+}
+
+const PLAN_SECTION_NAMES = { rw: "Reading and Writing", math: "Math" };
+
+// Everything coach.js needs to plan today.
+function planState() {
+  const today = localDateString();
+  const p = loadProfile();
+  const goal = loadGoal();
+  const stats = loadStats();
+  let daysLeft = p.testDate ? COACH.dayDiff(today, p.testDate) : null;
+  if (daysLeft !== null && daysLeft < 0) daysLeft = null; // a test date in the past: plan as if none
+  const dates = loadTestHistory().map(e => e.date).filter(COACH.isDay).sort();
+  const topics = {};
+  for (const [t, v] of Object.entries(stats.topics)) topics[t] = { n: v.r.length, c: v.r.split("").filter(x => x === "1").length };
+  const level = levelEstimate();
+  // The section furthest below its share of the target (or the lower one) goes first.
+  let gapSection = null, gapWhy = "";
+  if (level.rw !== null && level.math !== null) {
+    const half = p.targetScore !== null ? p.targetScore / 2 : null;
+    const gap = (k) => (half !== null ? half - level[k] : -level[k]);
+    gapSection = gap("math") > gap("rw") ? "math" : gap("rw") > gap("math") ? "rw" : null;
+    if (gapSection) {
+      gapWhy = half !== null
+        ? PLAN_SECTION_NAMES[gapSection] + " is furthest below your target (about " + level[gapSection] + " of " + Math.round(half / 10) * 10 + ")."
+        : PLAN_SECTION_NAMES[gapSection] + " is your lower section right now (about " + level[gapSection] + ").";
+    }
+  }
+  return {
+    today, testDate: daysLeft === null ? null : p.testDate, daysLeft, targetScore: p.targetScore,
+    schedule: goal.schedule, goal, due: dueItems().length, lastTestDate: dates.length ? dates[dates.length - 1] : null,
+    testInProgress: !!fullTest, setsTotal: stats.sets, topics,
+    sectionTopics: { rw: SECTION_TOPICS.rw, math: SECTION_TOPICS.math }, sectionNames: PLAN_SECTION_NAMES, topicNames: TOPIC_NAMES,
+    gapSection, gapWhy, level,
+  };
+}
+
+// What today's plan depends on besides results; changing any of it re-plans the day.
+function planSig(st) {
+  return [loadProfile().test, st.goal.type, st.goal.amount, COACH.studyDaysOn(st.schedule, st.today).join(""), st.testDate || "", st.targetScore || ""].join("|");
+}
+
+// Today's plan: made once a day (or again when the goal or settings change),
+// then kept, so tasks can be checked off. The review task follows the number
+// of weak spots due; a full test finished today completes the test task.
+function currentPlan() {
+  const st = planState();
+  let store = loadPlanStore();
+  if (store.day !== st.today) {
+    if (store.day && store.tasks) store.log[store.day] = [store.tasks.length, store.tasks.filter(t => store.done.includes(t.id)).length];
+    store = { day: st.today, sig: "", kind: "", note: "", tasks: null, done: [], log: store.log };
+  }
+  const sig = planSig(st);
+  if (!store.tasks || store.sig !== sig) {
+    const plan = COACH.buildPlan(st);
+    const kept = (store.tasks || []).filter(t => store.done.includes(t.id));
+    store.tasks = kept.concat(plan.tasks.filter(t => !kept.some(k => k.id === t.id)));
+    store.kind = plan.kind;
+    store.note = plan.note;
+    store.sig = sig;
+  }
+  const testedToday = loadTestHistory().some(e => e.date === st.today);
+  for (const t of store.tasks) {
+    if (store.done.includes(t.id)) continue;
+    if ((t.kind === "review" && st.due === 0) || (t.kind === "test" && testedToday)) store.done.push(t.id);
+    else if (t.kind === "review" && st.due < t.count) {
+      t.count = st.due;
+      t.label = "Review " + st.due + " due weak spot" + (st.due === 1 ? "" : "s");
+    }
+  }
+  savePlanStore(store);
+  return { store, state: st };
+}
+
+function markPlanTaskDone(id) {
+  const store = loadPlanStore();
+  if (store.day !== localDateString() || !store.tasks || !store.tasks.some(t => t.id === id) || store.done.includes(id)) return;
+  store.done.push(id);
+  savePlanStore(store);
+}
+
+function startPlanTask(id) {
+  const { store } = currentPlan();
+  const t = store.tasks.find(x => x.id === id);
+  if (!t) return;
+  if (t.kind === "set") {
+    const label = "Plan · " + (t.section === "mixed" ? "Mixed" : (t.topics || []).map(x => TOPIC_NAMES[x] || x).join(", ")) + " · " + difficultyLabel(t.difficulty);
+    startSection(t.section, { allowShort: true, opts: { topics: t.topics || [], difficulty: t.difficulty, length: t.length }, label, planTask: t.id });
+  } else if (t.kind === "review") {
+    startDueReview(t.id);
+  } else if (t.kind === "test") {
+    if (fullTest) resumeFullTest(); else startFullTest();
+  }
+}
+
+// ── Landing: today's card ──
+
+const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const PLANNED_LABELS = { before: "before you started", study: "study day", rest: "rest day", test: "full practice test", taper: "light day before the test", testday: "test day", after: "after your test" };
+
+function renderToday() {
+  const today = localDateString();
+  refreshGoalMet(); // a minutes goal may have been met while studying
+  const goal = loadGoal();
+  const daily = loadDaily();
+  const prog = COACH.goalProgress(goal, daily[today], todayStudySeconds());
+  const unit = goal.type === "minutes" ? "minutes" : "questions";
+
+  // Progress ring
+  const ring = document.getElementById("goalRingFill");
+  const C = 2 * Math.PI * 26;
+  ring.setAttribute("stroke-dasharray", (C * prog.fraction).toFixed(1) + " " + C.toFixed(1));
+  ring.style.opacity = prog.fraction > 0 ? "1" : "0"; // a round cap would draw a dot at 0
+  document.getElementById("goalRing").classList.toggle("met", prog.met);
+  document.getElementById("goalRingText").textContent = prog.met ? "✓" : Math.round(prog.fraction * 100) + "%";
+  document.getElementById("goalRing").setAttribute("aria-label", "Daily goal: " + prog.done + " of " + prog.target + " " + unit + (prog.met ? ", met" : ""));
+  document.getElementById("goalText").textContent = prog.done + " of " + prog.target + " " + unit + " today";
+
+  const info = streakNow();
+  const bits = [info.current > 0 ? "🔥 " + info.current + "-day streak" : "🔥 No streak yet"];
+  if (info.freezes > 0) bits.push("❄️ " + plural(info.freezes, "freeze"));
+  if (info.restToday) bits.push("☾ Rest day");
+  document.getElementById("streakText").textContent = bits.join(" · ");
+  document.getElementById("streakText").title = "Streak: days in a row you met your daily goal (rest days don't break it). Best: " + Math.max(info.best, loadStats().bestStreak) + " days. You earn a streak freeze for every 7 days in a row (2 at most); it covers a missed study day.";
+  document.getElementById("badgesCount").textContent = Object.keys(loadBadges()).length;
+
+  // Plan
+  const { store, state } = currentPlan();
+  const lv = state.level;
+  const t = currentTest();
+  const parts = [];
+  if (lv.total !== null) parts.push("Estimated level <b>" + lv.total + "</b>/" + t.max * 2);
+  else if (lv.rw !== null || lv.math !== null) parts.push("Estimated " + (lv.rw !== null ? "Reading and Writing <b>" + lv.rw + "</b>" : "Math <b>" + lv.math + "</b>") + "/" + t.max);
+  if (state.targetScore !== null) parts.push("target <b>" + state.targetScore + "</b>");
+  if (state.daysLeft !== null) parts.push(state.daysLeft === 0 ? "test day" : "<b>" + state.daysLeft + "</b> day" + (state.daysLeft === 1 ? "" : "s") + " to go");
+  const levelEl = document.getElementById("planLevel");
+  levelEl.innerHTML = parts.length ? parts.join(" · ") : "Finish a set or a full test and your estimated level shows here.";
+
+  const tasksEl = document.getElementById("planTasks");
+  tasksEl.innerHTML = store.tasks.map(task => {
+    const done = store.done.includes(task.id);
+    const label = task.kind === "test" && fullTest && !done ? "Resume your full practice test" : task.label;
+    // Nothing to redo: a finished test, or a review with nothing due any more.
+    const noAgain = done && (task.kind === "test" || (task.kind === "review" && state.due === 0));
+    const btn = noAgain ? (task.kind === "review" ? `<span class="task-note">Nothing due now</span>` : "") :
+      `<button type="button" class="btn ${done ? "btn-secondary" : "btn-primary"} task-start" data-plan-task="${escapeHtmlAttr(task.id)}">${done ? "Again" : task.kind === "test" && fullTest ? "Resume" : "Start"}</button>`;
+    return `<li class="plan-task${done ? " done" : ""}">
+      <span class="task-check" aria-hidden="true">${done ? "✓" : ""}</span>
+      <div class="task-body"><div class="task-label">${escapeHtml(label)}${done ? '<span class="sr-only"> (done)</span>' : ""}</div>
+      <div class="task-why"><span class="why-word">Why:</span> ${escapeHtml(task.why || "")}</div></div>${btn}</li>`;
+  }).join("");
+  const doneCount = store.tasks.filter(x => store.done.includes(x.id)).length;
+  const note = document.getElementById("planNote");
+  const restReview = store.kind === "rest" && state.due > 0;
+  note.innerHTML = (store.tasks.length && doneCount === store.tasks.length ? "<b>All done for today.</b> " : "") + escapeHtml(store.note || "") +
+    (restReview ? ` <button type="button" class="link-btn" id="planRestReview">Review ${Math.min(state.due, DUE_REVIEW_MAX)} due</button>` : "");
+  note.hidden = !note.innerHTML;
+  if (restReview) document.getElementById("planRestReview").addEventListener("click", () => startDueReview());
+
+  // Week: planned vs done
+  const planLog = { ...store.log, [today]: [store.tasks.length, doneCount] };
+  const week = COACH.weekView(state, daily, planLog);
+  const since = loadStats().since;
+  document.getElementById("weekView").innerHTML = week.map(d => {
+    // Days before the app recorded anything aren't shown as missed.
+    if (since && d.past && !d.met && COACH.dayDiff(d.day, since) > 0) d.planned = "before";
+    const mark = d.planned === "before" ? "" : d.met ? "✓" : d.planned === "test" ? "📝" : d.planned === "testday" ? "🎯" : d.planned === "rest" ? "☾" : d.past && d.planned !== "after" ? "–" : "·";
+    const tasks = d.tasks && d.tasks.planned ? d.tasks.done + "/" + d.tasks.planned : "";
+    const desc = WEEKDAY_NAMES[d.weekday] + (d.today ? " (today)" : "") + ": " + PLANNED_LABELS[d.planned] +
+      (d.met ? ", goal met" : d.past && (d.planned === "study" || d.planned === "test" || d.planned === "taper") ? ", goal not met" : "") +
+      (tasks ? ", " + d.tasks.done + " of " + d.tasks.planned + " tasks done" : "");
+    return `<li class="wk-day wk-${d.planned}${d.met ? " met" : ""}${d.today ? " today" : ""}${d.past ? " past" : ""}" title="${escapeHtmlAttr(desc)}">` +
+      `<span class="sr-only">${escapeHtml(desc)}</span><span class="wk-letter" aria-hidden="true">${WEEKDAY_LETTERS[d.weekday]}</span>` +
+      `<span class="wk-mark" aria-hidden="true">${mark}</span><span class="wk-tasks" aria-hidden="true">${tasks}</span></li>`;
+  }).join("");
+}
+
+document.getElementById("planTasks").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-plan-task]");
+  if (btn) startPlanTask(btn.dataset.planTask);
+});
+
+// ── Daily goal and study days (dialog) ──
+
+const goalDialog = document.getElementById("goalDialog");
+const goalForm = document.getElementById("goalForm");
+const goalAmount = document.getElementById("goalAmount");
+
+function fillGoalAmounts(type, current) {
+  const list = GOAL_AMOUNTS[type].slice();
+  if (!list.includes(current)) list.push(current);
+  list.sort((a, b) => a - b);
+  goalAmount.innerHTML = list.map(n => `<option value="${n}"${n === current ? " selected" : ""}>${n} ${type === "minutes" ? "minutes" : "questions"}</option>`).join("");
+}
+
+function openGoalDialog() {
+  const goal = loadGoal();
+  goalForm.elements.goalType.value = goal.type;
+  fillGoalAmounts(goal.type, goal.amount);
+  const days = COACH.studyDaysOn(goal.schedule, localDateString());
+  goalForm.querySelectorAll('input[name="studyDay"]').forEach(i => { i.checked = days.includes(Number(i.value)); });
+  document.getElementById("goalError").hidden = true;
+  if (typeof goalDialog.showModal === "function") goalDialog.showModal(); else goalDialog.setAttribute("open", "");
+}
+function closeGoalDialog() {
+  if (typeof goalDialog.close === "function") goalDialog.close(); else goalDialog.removeAttribute("open");
+}
+
+goalForm.addEventListener("change", (e) => {
+  if (e.target.name === "goalType") fillGoalAmounts(e.target.value, GOAL_DEFAULTS[e.target.value]);
+});
+goalForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const type = goalForm.elements.goalType.value === "minutes" ? "minutes" : "questions";
+  const amount = Number(goalAmount.value);
+  const days = [...goalForm.querySelectorAll('input[name="studyDay"]:checked')].map(i => Number(i.value)).sort();
+  const err = document.getElementById("goalError");
+  if (days.length === 0) { err.textContent = "Choose at least one study day."; err.hidden = false; return; }
+  const goal = loadGoal();
+  const today = localDateString();
+  // Study days apply from today on; earlier days keep the schedule they had.
+  const before = COACH.studyDaysOn(goal.schedule, today);
+  let schedule = goal.schedule;
+  if (before.join() !== days.join()) schedule = goal.schedule.filter(s => s.from !== today).concat([{ from: today, days }]);
+  saveGoal({ type, amount: GOAL_LIMITS[type][0] <= amount && amount <= GOAL_LIMITS[type][1] ? amount : GOAL_DEFAULTS[type], schedule });
+  closeGoalDialog();
+  refreshGoalMet();
+  renderToday();
+});
+document.getElementById("goalEditPlan").addEventListener("click", openGoalDialog);
+document.getElementById("goalClose").addEventListener("click", closeGoalDialog);
+document.getElementById("goalCancel").addEventListener("click", closeGoalDialog);
+goalDialog.addEventListener("click", (e) => { if (e.target === goalDialog) closeGoalDialog(); });
+
+// ── Badges (dialog) ──
+
+const badgesDialog = document.getElementById("badgesDialog");
+
+function openBadges() {
+  const have = loadBadges();
+  const st = loadStats();
+  const mastered = Object.keys(have).filter(id => id.startsWith("mastered:"));
+  const items = COACH.BADGES.map(b => {
+    const got = b.id === "mastered" ? mastered.length > 0 : !!have[b.id];
+    const when = b.id === "mastered" ? (mastered.length ? mastered.map(id => have[id]).sort()[0] : null) : have[b.id];
+    let extra = "";
+    if (b.id === "mastered" && mastered.length) extra = mastered.map(id => TOPIC_NAMES[id.slice(9)] || id.slice(9)).join(", ");
+    else if (!got && /^q-\d+$/.test(b.id)) extra = Math.min(st.total, Number(b.id.slice(2))) + " of " + Number(b.id.slice(2)).toLocaleString() + " so far";
+    return `<li class="badge${got ? " earned" : ""}">
+      <span class="badge-icon" aria-hidden="true">${got ? b.icon : "🔒"}</span>
+      <span class="badge-body"><b>${escapeHtml(b.name)}</b><span>${escapeHtml(b.desc)}</span>${extra ? `<span class="badge-extra">${escapeHtml(extra)}</span>` : ""}
+      <span class="badge-when">${got ? "Earned " + escapeHtml(when === "earlier" ? "before" : when || "") : "Not earned yet"}</span></span></li>`;
+  });
+  document.getElementById("badgesList").innerHTML = items.join("");
+  document.getElementById("badgesSummary").textContent = plural(COACH.BADGES.filter(b => (b.id === "mastered" ? mastered.length : have[b.id])).length, "badge") +
+    " of " + COACH.BADGES.length + " earned · " + st.total.toLocaleString() + " questions answered · best streak " + plural(Math.max(st.bestStreak, streakNow().best), "day");
+  if (typeof badgesDialog.showModal === "function") badgesDialog.showModal(); else badgesDialog.setAttribute("open", "");
+}
+function closeBadges() {
+  if (typeof badgesDialog.close === "function") badgesDialog.close(); else badgesDialog.removeAttribute("open");
+}
+document.getElementById("badgesBtn").addEventListener("click", openBadges);
+document.getElementById("badgesClose").addEventListener("click", closeBadges);
+badgesDialog.addEventListener("click", (e) => { if (e.target === badgesDialog) closeBadges(); });
+
+// ── One-time setup from progress saved before Phase 3 ──
+// Totals, topic records and daily answers come from saved full tests (their
+// answers are stored); practice sets were saved as scores only, so they count
+// as sets (for the first-set badge and the plan) but not as questions. A past
+// day only counts toward the streak when the saved data shows the daily goal
+// was met: enough answered full-test questions that day (or, for a goal in
+// minutes, enough recorded study time). Days with only practice sets can't
+// show that, so they don't count. Badges this earns are awarded quietly.
+function migrateProgress() {
+  let present = false;
+  try { present = localStorage.getItem(STATS_KEY) !== null; } catch (_) { return; }
+  if (present) return;
+  const st = loadStats();
+  const daily = loadDaily();
+  const today = localDateString();
+  st.since = today;
+  for (const rec of Object.values(loadScores())) {
+    st.sets += ["rw", "reading", "writing", "math"].reduce((a, k) => a + (Array.isArray(rec[k]) ? rec[k].length : 0), 0);
+  }
+  for (const e of loadTestHistory()) {
+    st.tests++;
+    for (const m of e.modules || []) {
+      (m.ids || []).forEach((id, i) => {
+        const a = Array.isArray(m.answers) ? m.answers[i] : null;
+        if (a === null || a === undefined || a === "") return;
+        const ok = !!(Array.isArray(m.results) && m.results[i]);
+        st.total++;
+        if (ok) st.correct++;
+        const t = Array.isArray(m.topics) ? m.topics[i] : null;
+        if (t && TOPIC_SECTION[t]) {
+          const s = st.topics[t] || (st.topics[t] = { n: 0, c: 0, r: "" });
+          s.n++;
+          if (ok) s.c++;
+          s.r = (s.r + (ok ? "1" : "0")).slice(-COACH.MASTERY_WINDOW);
+        }
+        if (COACH.isDay(e.date)) {
+          const d = daily[e.date] || (daily[e.date] = { q: 0, c: 0 });
+          d.q++;
+          if (ok) d.c++;
+        }
+      });
+    }
+  }
+  const goal = loadGoal();
+  const study = loadStudyData();
+  for (const day of new Set(Object.keys(daily).concat(Object.keys(study)))) {
+    if (!COACH.isDay(day) || COACH.dayDiff(day, today) <= 0) continue;
+    if (!COACH.goalProgress(goal, daily[day], study[day] || 0).met) continue;
+    const d = daily[day] || (daily[day] = { q: 0, c: 0 });
+    d.met = true;
+    d.legacy = true;
+  }
+  saveDaily(daily);
+  saveStats(st);
+  const earned = checkBadges(false);
+  if (earned.length) celebrate("🏅", plural(earned.length, "badge") + " from your practice so far", "Open Badges to see them.");
+}
+
 // ── Offline support and updates (service worker, see sw.js) ──
 
 const updateBanner = document.getElementById("updateBanner");
@@ -3336,7 +4351,9 @@ function escapeHtml(s) {
 }
 
 // ── Start-up ──
+restoreMistakesFromCopy();
 migrateHistory();
+migrateProgress();
 syncTestFields(onboardForm);
 applySettings();
 registerServiceWorker();
@@ -3344,4 +4361,7 @@ if (!IS_RETURNING_USER && !loadProfile().onboarded) showScreen("onboarding");
 else showScreen("landing");
 // Convert saved weak spots from old index-based IDs, if any (fetches only the
 // small legacy ID maps, and only for users who have old data).
+// Nothing saved yet: mark the schema current right away, so a set started in
+// the next 1.5 s doesn't look like old data and fetch the rename map.
+if (loadSchemaVersion() < SCHEMA_VERSION && !hasStoredQuestionIds(loadMistakes())) saveSchemaVersion(SCHEMA_VERSION);
 setTimeout(() => { ensureMigrated().catch(err => console.warn("Migration postponed:", err)); }, 1500);

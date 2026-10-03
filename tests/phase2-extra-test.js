@@ -190,7 +190,7 @@ scen.practice = async () => {
   const b2 = await fresh();
   await b2.page.setBypassServiceWorker(true);
   await b2.page.setRequestInterception(true);
-  b2.page.on("request", r => (r.url().includes("/data/writing.json") ? r.abort() : r.continue()));
+  b2.page.on("request", r => (r.url().includes("/data/v3/writing.json") ? r.abort() : r.continue()));
   await b2.page.click('[data-options-for="rw"]');
   await b2.page.waitForFunction(() => /Couldn't count/.test(document.getElementById("practiceAvail").textContent), { timeout: 10000 }).catch(() => {});
   const off = await b2.page.evaluate(() => ({ avail: practiceAvail.textContent, dis: practiceStart.disabled }));

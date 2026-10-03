@@ -126,7 +126,7 @@ async function phase1Usage(page) {
     bank: [...document.querySelectorAll(".mb-topic")].map(b => b.dataset.bankTopic + ":" + b.querySelector(".mb-topic-count").textContent),
   }));
   check(after.newApp, "Reload brings up the Phase 2A app");
-  check(after.schema === "4", "schema 2 -> 4", after.schema);
+  check(after.schema === "5", "schema 2 -> 5 (Phase 3 is the working tree)", after.schema);
   const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
   check(dataReqs.filter(u => u.includes("renames")).length === 1 && !dataReqs.some(u => /legacy\/(reading|writing|math)/.test(u)), "renames.json fetched once, no legacy index maps", dataReqs);
   const newIds = Object.values(after.mistakes).flat().map(x => x.id);
@@ -205,7 +205,7 @@ async function phase1Usage(page) {
     await sleep(3000);
     const s2 = await p.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), hist: localStorage.getItem("sat-prep-history"), ids: Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes"))).flat().map(x => x.id) }));
     info("path B: " + JSON.stringify(st));
-    check(st.newApp && s2.schema === "4" && s2.hist === null && usedB.every(u => s2.ids.includes(renames[u.id])), "dismiss + close + return: new app, migrated", { st, s2: { schema: s2.schema, hist: s2.hist } });
+    check(st.newApp && s2.schema === "5" && s2.hist === null && usedB.every(u => s2.ids.includes(renames[u.id])), "dismiss + close + return: new app, migrated", { st, s2: { schema: s2.schema, hist: s2.hist } });
     check(lg.errors.length === 0, "no errors on path B", lg.errors);
     await b2.browser.close();
   }

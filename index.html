@@ -23,7 +23,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <main class="app">
@@ -87,6 +87,35 @@
         <button id="goalEditBtn" class="goal-edit" type="button">Set goal</button>
       </div>
 
+      <!-- TODAY: daily goal ring, streak, badges, the study plan and this week -->
+      <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
+        <div class="today-head">
+          <div id="goalRing" class="goal-ring" role="img" aria-label="Daily goal">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="ring-track" cx="32" cy="32" r="26" />
+              <circle id="goalRingFill" class="ring-fill" cx="32" cy="32" r="26" stroke-dasharray="0 163.4" transform="rotate(-90 32 32)" />
+            </svg>
+            <span id="goalRingText" class="ring-text" aria-hidden="true">0%</span>
+          </div>
+          <div class="today-meta">
+            <h2 id="todayTitle" class="today-title">Today's plan</h2>
+            <p id="goalText" class="today-goal"></p>
+            <p id="streakText" class="today-streak"></p>
+          </div>
+          <div class="today-buttons">
+            <button id="badgesBtn" class="icon-btn" type="button" aria-haspopup="dialog">🏅 <span>Badges</span> <span id="badgesCount" class="count-pill">0</span></button>
+            <button id="goalEditPlan" class="icon-btn" type="button" aria-haspopup="dialog">🎯 <span>Daily goal</span></button>
+          </div>
+        </div>
+        <p id="planLevel" class="plan-level"></p>
+        <ol id="planTasks" class="plan-tasks"></ol>
+        <p id="planNote" class="plan-note" hidden></p>
+        <div class="week">
+          <div class="week-head"><span class="week-title">This week</span><span class="week-legend" aria-hidden="true">✓ goal met · 📝 full test · ☾ rest</span></div>
+          <ol id="weekView" class="week-view" aria-label="This week: planned and done"></ol>
+        </div>
+      </section>
+
       <section class="section-picker">
         <div class="section-tile">
           <button class="section-card rw" data-section="rw">
@@ -147,8 +176,9 @@
       <section id="mistakeBank" class="mistake-bank" hidden>
         <div class="mb-head">
           <span class="mb-title">📚 Your weak spots</span>
-          <span class="mb-note" id="mbNote">Get one right twice in a row to remove it from the bank.</span>
+          <span class="mb-note" id="mbNote">Spaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.</span>
         </div>
+        <div id="mbDue" class="mb-due" hidden></div>
         <div id="mbTopicList" class="mb-topic-list"></div>
       </section>
 
@@ -216,6 +246,7 @@
       <div class="q-tools" role="toolbar" aria-label="Question tools">
         <button id="flagBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Mark for review" title="Mark for review (F)"><span aria-hidden="true">🔖</span> <span class="tool-text" aria-hidden="true"><span id="flagLabel" class="tool-long">Mark for review</span><span id="flagShort" class="tool-short">Mark</span></span></button>
         <button id="strikeModeBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Cross out" title="Cross out answer choices you've ruled out"><span class="abc-strike" aria-hidden="true">ABC</span> <span class="tool-text" aria-hidden="true">Cross out</span></button>
+        <button id="hintBtn" class="tool-btn" type="button" aria-controls="hintBox" aria-expanded="false" aria-label="Hint" title="Show a hint (H)" hidden><span aria-hidden="true">💡</span> <span class="tool-text" aria-hidden="true">Hint</span></button>
         <span class="tool-spacer"></span>
         <button id="calcBtn" class="tool-btn" type="button" aria-controls="calcPanel" aria-expanded="false" aria-label="Calculator" title="Graphing calculator" hidden><span aria-hidden="true">🧮</span> <span class="tool-text" aria-hidden="true"><span class="tool-long">Calculator</span><span class="tool-short">Calc</span></span></button>
         <button id="refBtn" class="tool-btn" type="button" aria-controls="refPanel" aria-expanded="false" aria-label="Reference sheet" title="Math reference sheet" hidden><span aria-hidden="true">📐</span> <span class="tool-text" aria-hidden="true"><span class="tool-long">Reference</span><span class="tool-short">Ref</span></span></button>
@@ -224,6 +255,7 @@
       <article id="questionCard" class="question-card" tabindex="-1">
         <div id="passageBox" class="passage" hidden></div>
         <p id="questionText" class="question-text"></p>
+        <div id="hintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
         <div id="options" class="options" role="group" aria-label="Answer choices"></div>
       </article>
 
@@ -233,9 +265,11 @@
         <button id="nextBtn" class="btn btn-secondary" hidden>Next →</button>
         <button id="testNextBtn" class="btn btn-primary" type="button" hidden>Next →</button>
       </div>
+      <!-- Phones: a copy of the main button while the real one is off the screen, placed where it covers nothing -->
+      <button id="floatAction" class="btn btn-primary float-action float-br" type="button" hidden>Submit answer</button>
 
       <p class="kbd-hint" aria-hidden="true">
-        <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu · typed answers: just type, <kbd>Enter</kbd> submits
+        <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu · typed answers: just type, <kbd>Enter</kbd> submits
       </p>
 
       <div id="feedback" class="feedback" hidden>
@@ -331,9 +365,10 @@
           <li id="tiMath" hidden>The graphing calculator and the reference sheet are available on every question. About a quarter of the questions ask you to type your answer.</li>
         </ul>
         <div class="onboard-actions">
-          <button id="tiBack" class="btn btn-secondary" type="button">Back to menu</button>
+          <button id="tiBack" class="btn btn-secondary" type="button">Save &amp; exit</button>
           <button id="tiStart" class="btn btn-primary" type="button">Start module</button>
         </div>
+        <p class="test-saved-note">💾 Your test is saved on this device. Leave anytime and resume it from the menu.</p>
       </div>
     </section>
 
@@ -502,6 +537,57 @@
     </form>
   </dialog>
 
+  <!-- DAILY GOAL AND STUDY DAYS (the study plan sizes tasks from these) -->
+  <dialog id="goalDialog" class="settings-dialog" aria-labelledby="goalTitle">
+    <form id="goalForm" class="settings-form" novalidate>
+      <div class="settings-head">
+        <h2 id="goalTitle" class="settings-title">Daily goal</h2>
+        <button type="button" id="goalClose" class="icon-btn" aria-label="Close daily goal">✕</button>
+      </div>
+      <fieldset class="settings-group">
+        <legend class="field-label">Count my goal in</legend>
+        <div class="segmented">
+          <label><input type="radio" name="goalType" value="questions" /><span>Questions</span></label>
+          <label><input type="radio" name="goalType" value="minutes" /><span>Minutes</span></label>
+        </div>
+      </fieldset>
+      <label class="field">
+        <span class="field-label">Each study day</span>
+        <select id="goalAmount" class="field-input"></select>
+      </label>
+      <fieldset class="settings-group">
+        <legend class="field-label">Study days</legend>
+        <div class="day-chips">
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="1" /><span>Mon</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="2" /><span>Tue</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="3" /><span>Wed</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="4" /><span>Thu</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="5" /><span>Fri</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="6" /><span>Sat</span></label>
+          <label class="day-chip"><input type="checkbox" name="studyDay" value="0" /><span>Sun</span></label>
+        </div>
+        <p class="field-note">Days you leave unticked are rest days: no tasks are planned and they never break your streak.</p>
+      </fieldset>
+      <p id="goalError" class="field-error" role="alert" hidden></p>
+      <div class="onboard-actions">
+        <button type="button" id="goalCancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- BADGES -->
+  <dialog id="badgesDialog" class="settings-dialog badges-dialog" aria-labelledby="badgesTitle">
+    <div class="settings-form">
+      <div class="settings-head">
+        <h2 id="badgesTitle" class="settings-title">🏅 Badges</h2>
+        <button type="button" id="badgesClose" class="icon-btn" aria-label="Close badges">✕</button>
+      </div>
+      <p id="badgesSummary" class="badges-summary"></p>
+      <ul id="badgesList" class="badges-list"></ul>
+    </div>
+  </dialog>
+
   <!-- GRAPHING CALCULATOR (Desmos, loaded on first open) -->
   <aside id="calcPanel" class="tool-panel" aria-labelledby="calcTitle" hidden>
     <div class="tool-panel-head">
@@ -573,6 +659,8 @@
     </div>
   </aside>
 
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <div id="updateBanner" class="update-banner" role="status" hidden>
     <span>A new version of SAT Prep is ready.</span>
     <button id="updateReload" class="btn btn-primary" type="button">Reload</button>
@@ -580,6 +668,7 @@
   </div>
 
   <script src="spr.js?v=5"></script>
-  <script src="script.js?v=5"></script>
+  <script src="coach.js?v=6"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>

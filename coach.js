@@ -1,0 +1,825 @@
+/*
+ * Study coach: the logic behind hints, wrong-answer explanations, spaced review,
+ * the daily goal and streak, badges and the personal study plan. Shared by the
+ * page (script.js), the build (build-bank.js, which checks that every code it
+ * writes has a template here) and the tests, so all three agree.
+ *
+ * Everything here is pure: functions take the saved data and "today" and
+ * return results; script.js does the storage and the drawing.
+ *
+ * Dates are local calendar days written "YYYY-MM-DD". Day arithmetic works on
+ * the calendar (via UTC on the date's own numbers), never on 24-hour steps, so
+ * a 23- or 25-hour day at a daylight-saving change can't skip or repeat a day.
+ */
+(function (root) {
+  "use strict";
+
+  // ── Hints (before answering) ──────────────────────────────
+  // Short strategy prompts that never give the answer. The data stores a code
+  // per question (see build-bank.js); questions without one use their topic's.
+
+  const HINTS = {
+    // Math
+    "lin-undo": "Undo the operations in reverse order: first the number added or subtracted, then the multiplication.",
+    "lin-paren": "Divide both sides by the number outside the parentheses first, then finish solving for x.",
+    "lin-both": "Collect the x-terms on one side and the plain numbers on the other, then divide.",
+    "lin-frac": "Undo the addition or subtraction first. Then multiply both sides to clear the fraction.",
+    "slope": "Slope = (change in y) ÷ (change in x). Subtract in the same order on the top and the bottom.",
+    "yint": "The y-intercept is where the line crosses the y-axis, so set x = 0 and solve for y.",
+    "perp": "Perpendicular slopes are negative reciprocals: flip the fraction and change the sign.",
+    "rect-area": "Area of a rectangle = length × width.",
+    "rect-perim": "Perimeter is the distance all the way around: add all four sides.",
+    "square": "All four sides of a square are equal. Find one side first.",
+    "tri-area": "Area of a triangle = ½ × base × height.",
+    "tri-angles": "The three angles of a triangle add up to 180°.",
+    "circle-area": "Area of a circle = πr². Square the radius.",
+    "circle-circ": "Circumference = 2πr (or π times the diameter).",
+    "pyth": "In a right triangle, leg² + leg² = hypotenuse². Square both legs, add, then take the square root.",
+    "comp-supp": "Complementary angles add up to 90°; supplementary angles add up to 180°.",
+    "cube": "A cube has 6 equal square faces. Volume uses s³; surface area adds up all 6 faces.",
+    "pct-of": "\"Percent of\" means multiply: turn the percent into a decimal first.",
+    "pct-what": "Divide the part by the whole, then turn the decimal into a percent.",
+    "pct-change": "Percent change = (amount of change ÷ original value) × 100.",
+    "pct-discount": "Find the amount of the discount or tax first, then subtract or add it.",
+    "pct-compound": "Each year's growth is on the new total, so multiply by (1 + rate) once per year.",
+    "fn-eval": "Replace every x with the given number, then follow the order of operations.",
+    "fn-solve": "Set the expression equal to the given output and solve for the input.",
+    "fn-comp": "Work from the inside out: find the inner function's value first.",
+    "fn-abs": "Work out the inside first. The absolute value is that number's distance from 0.",
+    "quad-factor": "Find two numbers that multiply to the constant and add to the x-coefficient.",
+    "quad-vertex": "The vertex's x-coordinate is −b/(2a). Substitute it to get y.",
+    "quad-sum": "For ax² + bx + c = 0, the sum of the solutions is −b/a and the product is c/a.",
+    "quad-sqrt": "A positive number has two square roots: one positive, one negative.",
+    "sys": "Add or subtract the equations so that one variable cancels.",
+    "sys-words": "Write one equation for each fact, then combine them so one unknown cancels.",
+    "prob": "Probability = favorable outcomes ÷ all equally likely outcomes. Count both carefully.",
+    "prob-indep": "For independent events, multiply the probabilities of each event.",
+    "prob-cards": "A standard deck has 52 cards: 4 suits of 13, 26 red, 12 face cards.",
+    "prob-noreplace": "Without replacement, the second draw has one fewer item in total, and maybe one fewer of the kind you want.",
+    "prob-complement": "\"At least one\" is often easiest as 1 − P(none).",
+    "prob-cond": "Only the group the person is chosen from counts: divide by the number in that group, not by everyone.",
+    "exp-mult": "Same base, multiplying: add the exponents.",
+    "exp-div": "Same base, dividing: subtract the exponents.",
+    "exp-pow": "A power raised to a power: multiply the exponents.",
+    "exp-solve": "Write both sides as powers of the same base, then set the exponents equal.",
+    "exp-zero": "Any nonzero number to the power 0 equals 1.",
+    "exp-frac": "A fractional exponent m/n means: take the nth root, then raise to the mth power.",
+    "exp-sci": "Multiply the decimal parts and add the powers of 10, then adjust so the decimal part is between 1 and 10.",
+    "stat-mean": "Mean = sum of the values ÷ how many values there are.",
+    "stat-median": "Put the numbers in order first; the median is the middle one.",
+    "stat-range": "Range = largest value − smallest value.",
+    "stat-mode": "The mode is the value that appears most often.",
+    "alg-like": "Only like terms combine: x-terms with x-terms, y-terms with y-terms.",
+    "alg-dist": "Multiply the number outside the parentheses by every term inside.",
+    "alg-mono": "Multiply the coefficients, then add the exponents of x.",
+    "alg-foil": "Multiply every term in the first parentheses by every term in the second (First, Outer, Inner, Last).",
+    "ratio-parts": "Add the parts of the ratio to find how many equal parts make up the total.",
+    "ratio-rate": "Find the cost of one unit first, then scale up.",
+    "arith-order": "Order of operations: parentheses, exponents, multiplication and division, then addition and subtraction.",
+    "arith-abs": "The absolute value of a number is its distance from 0, so it's never negative.",
+    "arith-signs": "Multiply first. Two negatives make a positive; one negative makes a negative.",
+    "arith-frac": "To divide by a fraction, multiply by its reciprocal.",
+    "arith-negsq": "The exponent applies only to what it touches: −3² is −(3²), but (−3)² is 9.",
+    "num-gcf": "List the prime factors of both numbers and multiply the ones they share.",
+    "num-lcm": "Use each prime factor the greatest number of times it appears in either number.",
+    "num-prime": "A prime has exactly two factors. Test small primes (2, 3, 5, 7) as divisors.",
+    "num-units": "Units digits of powers repeat in a cycle. Find the cycle, then where the exponent falls in it.",
+    "num-count": "Find the first and last multiples in the range, then count how many steps fit between them.",
+    "num-rem": "Find the largest multiple of the divisor that fits, then subtract.",
+    "geo-similar": "If lengths scale by k, areas scale by k² and volumes by k³.",
+    "geo-arc": "An arc is a fraction of the circle: (central angle ÷ 360) × circumference.",
+    "geo-dist": "Distance between points = √((change in x)² + (change in y)²), the Pythagorean theorem on a grid.",
+    "geo-cyl": "Volume of a cylinder = πr²h: the area of the circular base times the height.",
+    "geo-polygon": "The interior angles of an n-sided polygon add up to (n − 2) × 180°.",
+    "xint": "Where a graph crosses the x-axis, y = 0. Substitute 0 for y and solve.",
+    "trap": "Area of a trapezoid = ½ × (sum of the two parallel sides) × height.",
+    "box": "Volume of a rectangular box = length × width × height.",
+    "pct-whole": "Write part = percent × whole, with the percent as a decimal, and solve for the whole.",
+    "fn-linear": "Find the slope from the two known values first, then work back to x = 0.",
+    "sys-combo": "Look for a way to add or subtract the equations that gives exactly the expression asked for.",
+    "prob-dice": "Two dice have 6 × 6 = 36 equally likely outcomes. Count the pairs that work.",
+    "prob-not": "The probability that something doesn't happen = 1 − the probability that it does.",
+    "exp-neg": "A negative exponent means a reciprocal: a^(−n) = 1/aⁿ.",
+    "exp-rules": "Multiplying powers of the same base adds exponents; dividing subtracts them.",
+    "stat-mean-missing": "Mean × number of values = total. Subtract the values you know from the total.",
+    "stat-median-even": "With an even number of values, the median is the mean of the two middle values.",
+    "alg-sub": "Substitute each value in parentheses, then follow the order of operations.",
+    "rate-speed": "Speed = distance ÷ time.",
+    "proportion": "Multiply both sides by the number under x to get x by itself.",
+    "scale": "Multiply the map distance by the number of miles one inch stands for.",
+    "frac-add": "Rewrite both fractions with a common denominator, then add the numerators.",
+    "dec-mult": "Multiply as if there were no decimal point, then put back as many decimal places as the factors had.",
+    // Writing
+    "sv": "Find the subject of the verb. Skip any phrase between them, then ask: singular or plural?",
+    "sv-neither": "With either/or and neither/nor, the verb agrees with the subject closest to it.",
+    "pron-case": "Try the pronoun on its own (\"to ___\"). After a preposition, use an object pronoun.",
+    "homophone": "Expand any contraction (it's = it is, they're = they are) and see whether it still makes sense.",
+    "word-pair": "These words are often confused. Decide which part of speech or meaning the sentence needs.",
+    "comparison": "Ask what job the missing word does: is the sentence comparing two things, or saying when something happens?",
+    "modal": "After could, would or should, the helping verb is \"have,\" followed by a past participle.",
+    "punct-intro": "Find where the introductory phrase ends and the main sentence begins.",
+    "punct-semi": "A semicolon needs a complete sentence on each side.",
+    "punct-colon": "A colon must come after a complete sentence.",
+    "punct-apos": "Decide who owns what, and whether there is one owner or several.",
+    "punct-list": "List items are separated by commas, and nothing separates a verb from what it introduces.",
+    "punct-appos": "Extra information in the middle of a sentence needs the same mark at both ends.",
+    "punct-quote": "In American English, periods and commas go inside the closing quotation mark.",
+    "punct-splice": "Check whether each side could stand alone as a sentence.",
+    "punct-adverb": "Words like however and therefore don't join sentences on their own: check what comes before them.",
+    "punct-series": "When list items already contain commas, the items themselves are separated by semicolons.",
+    "punct-subj-verb": "Don't put punctuation between a subject and its verb, or between a verb and its object.",
+    "wc-tone": "Decide whether the sentence is positive or negative, then predict a word before looking.",
+    "wc-form": "The blank comes right before a noun. What part of speech describes a noun?",
+    "wc-precise": "Predict a word that fits the sentence's meaning, then match it to a choice.",
+    "parallel": "Every item in a list should have the same grammatical form.",
+    "combine": "Look for a way to join the ideas without a run-on or a comma splice.",
+    "modifier": "An opening phrase describes whatever comes right after the comma. Who is doing it?",
+    "transition": "Name the relationship between the sentences first (contrast, cause and effect, an example, or a sequence in time). Choose the word that signals it.",
+    "faulty-comp": "Make sure the sentence compares like with like: a thing with a thing, not a thing with a person.",
+    "concise": "If two choices say the same thing, the shorter clear one is usually better.",
+    "redundant": "Look for words that repeat a meaning another word already gives.",
+    "redundant-context": "Read the whole text: is any part of a choice already said somewhere else?",
+    "double-neg": "Words like hardly and barely already act as negatives.",
+    "synthesis": "Read the goal first. Pick the choice that does exactly that job, even if other choices are also true.",
+    "register": "Notice the text's tone. Formal writing avoids slang and casual phrases.",
+  };
+
+  // Fallback hint per topic (reading, hand-written and anything without a code).
+  const TOPIC_HINTS = {
+    "main-idea": "Ask what the whole passage is about, not just one sentence. The right answer covers all of it.",
+    "vocabulary": "Cover the choices and put your own word in place of the one asked about, then find the closest match.",
+    "detail": "Find the sentence the question points to. The right answer is stated there, often in other words.",
+    "inference": "Pick the choice the passage supports most directly. Avoid choices that go further than the text.",
+    "purpose": "Ask what this part does for the passage: introduce, explain, contrast or conclude?",
+    "tone": "Look at the emotionally loaded words. What attitude do they show?",
+    "grammar": HINTS.sv,
+    "punctuation": HINTS["punct-splice"],
+    "word-choice": HINTS["wc-precise"],
+    "structure": HINTS.combine,
+    "style": HINTS.concise,
+    "transitions": HINTS.transition,
+    "synthesis": HINTS.synthesis,
+    "linear-equations": "Isolate x: undo additions and subtractions first, then multiplication and division.",
+    "geometry": "Sketch the figure, label what you know and write down the formula you need.",
+    "percentages": "Turn percents into decimals. \"Of\" means multiply.",
+    "functions": "Substitute the input for x everywhere, then simplify step by step.",
+    "ratios": "Turn the ratio into parts and find the size of one part.",
+    "algebra": "Distribute first, then combine like terms.",
+    "statistics": "Mean, median, mode and range each have their own recipe. Which one is asked for?",
+    "exponents": "Same base: multiplying adds exponents, dividing subtracts, a power of a power multiplies.",
+    "arithmetic": "Follow the order of operations carefully, and watch the signs.",
+    "numbers": "Break the numbers into prime factors.",
+    "systems": "Use substitution or elimination so one variable disappears.",
+    "quadratics": "Try factoring first. Remember that a quadratic usually has two solutions.",
+    "probability": "Probability = favorable outcomes ÷ total outcomes.",
+  };
+
+  // ── Why a wrong choice is wrong (after answering) ─────────
+  // A code is only written where the build knows exactly how the distractor was
+  // made, so each sentence below is true of every choice that carries it.
+  // "{opt}" is replaced with the choice's own text. A function receives the
+  // choice text and returns the sentence, or "" to show nothing.
+
+  function smallestFactor(n) {
+    for (let p = 2; p * p <= n; p++) if (n % p === 0) return p;
+    return 0;
+  }
+
+  const RATIONALES = {
+    // Math: general
+    "neg": "This has the right size but the wrong sign.",
+    "lin-divfirst": "This divides before undoing the number that was added or subtracted.",
+    "lin-early": "This is the value of the whole expression in parentheses, not of x. One more step is needed.",
+    "slope-sign": "This has the wrong sign, which happens when the y-values and x-values are subtracted in different orders.",
+    "slope-run": "This is the change in x (the run), not rise ÷ run.",
+    "yint-c": "This is the constant on the right side; you still need to divide by the coefficient of y.",
+    "perp-same": "This line has the same slope, so it is parallel, not perpendicular.",
+    "perp-sign": "This only changes the sign; a perpendicular slope is also the reciprocal.",
+    "perp-recip": "This takes the reciprocal but keeps the sign; perpendicular slopes have opposite signs.",
+    "perim-not-area": "This is the perimeter, not the area.",
+    "area-not-perim": "This is the area, not the perimeter.",
+    "add-sides": "This adds the length and width; area multiplies them.",
+    "half-perim": "This counts each side only once; a rectangle has two lengths and two widths.",
+    "half-perim-sq": "This counts only two of the square's four sides.",
+    "perim-given": "This is the perimeter itself, not the area.",
+    "tri-half": "This is base × height; a triangle's area is half of that.",
+    "tri-add": "This adds the base and height instead of using ½ × base × height.",
+    "angle-one": "This subtracts only one of the two given angles from 180°.",
+    "angle-sum": "This is the sum of the two given angles, not the third angle.",
+    "circ-not-area": "This is the circumference (2πr), not the area.",
+    "area-nosq": "This forgets to square the radius.",
+    "area-not-circ": "This is the area (πr²), not the circumference.",
+    "circ-half": "This is πr; the circumference is 2πr.",
+    "circ-diam": "This puts the diameter into 2πr; with the diameter, the circumference is πd.",
+    "pyth-add": "This adds the legs; the hypotenuse is √(a² + b²).",
+    "pyth-nosqrt": "This is the square of the distance; take the square root.",
+    "pyth-nosq": "This adds the horizontal and vertical changes without squaring them.",
+    "supp-not-comp": "This uses 180°; complementary angles add up to 90°.",
+    "comp-not-supp": "This uses 90°; supplementary angles add up to 180°.",
+    "full-turn": "This uses 360°; supplementary angles add up to 180°.",
+    "same-angle": "This is the given angle itself.",
+    "vol-square": "This is the area of one face (s²), not the volume (s³).",
+    "sa-not-vol": "This is the surface area, not the volume.",
+    "vol-not-sa": "This is the volume, not the surface area.",
+    "sa-one-face": "This is the area of just one face; a cube has 6.",
+    "sa-four": "This counts only 4 of the cube's 6 faces.",
+    "sa-nosq": "This forgets to square the side length.",
+    "sim-linear": "This scales the area by the length ratio; areas scale by the square of it.",
+    "sim-cube": "This scales by the cube of the length ratio, which is how volumes scale, not areas.",
+    "arc-sector": "This is the sector's area, not the arc length.",
+    "arc-whole": "This is the whole circumference, not the arc.",
+    "cyl-lateral": "This is the curved surface area (2πrh), not the volume.",
+    "cyl-cone": "This is the volume of a cone (⅓πr²h), not a cylinder.",
+    "cyl-nosq": "This forgets to square the radius.",
+    "poly-exterior": "This is the exterior angle, not the interior angle.",
+    "poly-sum": "This is the sum of all the interior angles, not one angle.",
+    "pct-complement": "This is 100% minus the correct percent.",
+    "pct-amount": "This is the amount of the change, not the percent change.",
+    "pct-new-old": "This is the new value as a percent of the old one; subtract 100% to get the increase.",
+    "pct-remaining": "This is the percent that remains, not the percent decrease.",
+    "pct-newvalue": "This is the new value, not a percent change.",
+    "pct-rate-only": "This is just the percent itself, not a price.",
+    "pct-sub-pct": "This subtracts the percent as if it were dollars.",
+    "pct-add-pct": "This adds the percent as if it were dollars.",
+    "pct-simple": "This is simple growth: it adds the same amount each year instead of growing on the new total.",
+    "fn-add": "This adds the coefficient, the constant and the input instead of multiplying the coefficient by the input.",
+    "fn-dist": "This multiplies the coefficient by (x + the constant) instead of by x alone.",
+    "fn-double": "This doubles x instead of squaring it.",
+    "fn-output": "This is the output f(a), not the input a.",
+    "comp-skip": "This is f(x) at the original input, skipping g. Apply g first, then f.",
+    "comp-order": "This is g(f(x)): the functions were applied in the wrong order.",
+    "abs-drop": "This drops the absolute value bars; an absolute value is never negative.",
+    "roots-sign": "These are the opposites of the roots: if (x − p) is a factor, the root is p, not −p.",
+    "roots-one-sign": "One of these roots has the wrong sign.",
+    "vertex-x-sign": "The x-coordinate has the wrong sign: the vertex is at x = −b/(2a).",
+    "coords-swap": "The two coordinates are swapped.",
+    "vertex-c": "This uses the constant term as the y-coordinate; substitute the vertex's x-value to find y.",
+    "vieta-sign": "This is b/a; the sum of the roots is −b/a.",
+    "vieta-product": "This is the product of the roots, not their sum.",
+    "vieta-b": "This is the coefficient b itself; the sum of the roots is −b/a.",
+    "sqrt-both": "There is another solution: both the positive and the negative square root work.",
+    "sqrt-half": "This divides by 2 instead of taking the square root.",
+    "sys-swap": "The values of x and y are swapped.",
+    "sys-smaller": "This is the smaller number.",
+    "sys-sum": "This is the sum of the two numbers, not the larger one.",
+    "prob-one": "This is the probability of one particular outcome; count every outcome that fits.",
+    "prob-other": "This is the probability of the other color.",
+    "prob-ratio": "This compares one color to the other (a ratio); a probability compares to the total.",
+    "prob-one-flip": "This is the probability for a single flip.",
+    "prob-replace": "This treats the draws as if the first item were put back.",
+    "prob-first-only": "This is the probability of only the first event.",
+    "prob-exactly-none": "This is the probability of no successes at all, the opposite of what is asked.",
+    "prob-exactly-one": "This is the probability of exactly one head, not at least one.",
+    "prob-both": "This is the probability that both rolls are 6s.",
+    "prob-add": "This adds the probabilities; for both events to happen, multiply them.",
+    "prob-joint": "This divides by everyone surveyed; the student is chosen only from the group named.",
+    "prob-cond-group": "This divides by the wrong group: the student is chosen only from the students in the activity.",
+    "prob-ignore-cond": "This ignores which group the student is chosen from and uses all grade 8 students.",
+    "exp-mult-add": "This multiplies the exponents; when multiplying powers of the same base, add them.",
+    "exp-base-double": "This changes the base; when multiplying powers of the same base, the base stays the same.",
+    "exp-sub": "This subtracts the exponents; for multiplication, add them.",
+    "exp-add-div": "This adds the exponents; when dividing, subtract them.",
+    "exp-div-div": "This divides the exponents; when dividing powers, subtract them.",
+    "exp-mult-div": "This multiplies the exponents; when dividing powers, subtract them.",
+    "exp-sub-order": "This subtracts the exponents in the wrong order.",
+    "exp-pow-add": "This adds the exponents; a power raised to a power multiplies them.",
+    "exp-pow-coef": "This multiplies by the outer exponent instead of raising to it.",
+    "exp-pow-pow": "This raises the exponent to a power; the exponents should be multiplied.",
+    "exp-value": "This is the value of the power, not the exponent.",
+    "exp-zero-alone": "This leaves out the + 1.",
+    "exp-zero-base": "This treats the power 0 as the base itself; any nonzero number to the power 0 is 1.",
+    "exp-coef-nosq": "This doesn't apply the outer exponent to the coefficient.",
+    "exp-frac-mult": "This multiplies the base by the exponent instead of taking a root and a power.",
+    "exp-frac-root": "This only takes the root; it still needs to be raised to the power in the numerator.",
+    "exp-pow-dist": "This multiplies only x by the outer exponent, not the whole expression in parentheses.",
+    "sci-add-coef": "This adds the decimal parts; when multiplying, multiply them.",
+    "sci-mult-exp": "This multiplies the powers of 10; when multiplying, add the exponents.",
+    "sci-norm": "This is off by a factor of 10: after multiplying, the decimal part was not adjusted correctly.",
+    "stat-sum": "This is the sum; divide by how many numbers there are.",
+    "stat-max": "This is the largest number, not the mean.",
+    "stat-min": "This is the smallest value.",
+    "stat-largest": "This is the largest value.",
+    "stat-unsorted": "This is the first number as listed; sort the list before finding the middle.",
+    "range-add": "This adds the largest and smallest values; the range subtracts them.",
+    "like-mult": "This multiplies the coefficients; combining like terms adds them.",
+    "like-miss-x": "This leaves out one of the x-terms.",
+    "like-miss-y": "This leaves out one of the y-terms.",
+    "dist-partial": "This multiplies only the first term inside the parentheses; distribute to every term.",
+    "sub-as-add": "This adds a term that should be subtracted.",
+    "unlike": "This combines an x-term with a plain number; only like terms combine.",
+    "sub-order": "This subtracts the x-coefficients in the wrong order.",
+    "dist-add": "This adds instead of multiplying when distributing.",
+    "mono-add-coef": "This adds the coefficients; when multiplying, multiply them.",
+    "foil-middle": "This leaves out the middle term (the outer and inner products).",
+    "foil-swap": "The middle coefficient and the constant are swapped.",
+    "foil-mid-sign": "The middle term has the wrong sign.",
+    "foil-const-sign": "The constant term has the wrong sign.",
+    "ratio-larger": "This is the larger quantity, not the smaller one.",
+    "ratio-parts": "This is the number of parts in the ratio, not a quantity.",
+    "ratio-one-part": "This is the size of one part, not the total.",
+    "rate-unit": "This is the cost of one pound, not of the amount asked about.",
+    "pemdas-parens": "This ignores the parentheses: work inside them first.",
+    "pemdas-left": "This works strictly left to right; multiplication comes before subtraction.",
+    "pemdas-add-first": "This adds before multiplying; multiplication comes first.",
+    "sub-not-add": "This subtracts the last number instead of adding it.",
+    "pemdas-sub-first": "This subtracts first; division and multiplication come before subtraction.",
+    "div-mult-order": "This multiplies before dividing; division and multiplication are done left to right.",
+    "abs-forgot": "This forgets to take the absolute value of the negative number.",
+    "abs-neg": "Absolute values are never negative.",
+    "frac-no-flip": "This multiplies by the second fraction instead of by its reciprocal.",
+    "frac-flip-first": "This flips the first fraction instead of the second.",
+    "negsq": "This squares the negative sign too: −a² means −(a²).",
+    "lcm-add": "This adds the numbers instead of finding a common multiple.",
+    "lcm-product": "This is the product of the numbers, a common multiple but not the least one.",
+    "lcm-gcf": "This is the greatest common factor, not the least common multiple.",
+    "count-off-one": "This is off by one: count both the first and the last multiple.",
+    "count-from-one": "This counts every multiple from the first one up, not just those in the range.",
+    "cycle-other": "This digit is in the repeating pattern, but at a different place from the one this exponent lands on.",
+    "rem-not-reduced": "This is bigger than the divisor, so it isn't a remainder yet; divide once more.",
+    "rem-same": "This is the remainder of n itself, not of the new expression.",
+    "rem-no-add": "This leaves out the number that is added.",
+    "composite": (opt) => {
+      const n = Number(opt);
+      const p = Number.isInteger(n) && n > 3 ? smallestFactor(n) : 0;
+      return p ? n + " = " + p + " × " + n / p + ", so it isn't prime." : "";
+    },
+    // Writing: conventions
+    "sv-plural": "This verb is plural, but the subject is singular.",
+    "sv-nearer": "With neither…nor, the verb agrees with the nearer subject, which is singular.",
+    "sv-one-of": "The subject is \"one,\" which is singular.",
+    "pron-subject": "\"I\" is a subject pronoun; after a preposition, use an object pronoun.",
+    "pron-reflexive": "A reflexive pronoun like \"myself\" needs the same person earlier in the sentence as the subject.",
+    "pron-possessive": "\"Mine\" shows ownership; the sentence needs an object pronoun.",
+    "there": "\"There\" refers to a place, not ownership.",
+    "theyre": "\"They're\" means \"they are.\"",
+    "theirs": "\"Theirs\" stands alone and can't come before a noun.",
+    "its": "\"It's\" means \"it is.\"",
+    "not-word": "\"{opt}\" isn't a standard English word.",
+    "who-subject": "\"Who\" is a subject form; after the preposition \"to,\" use \"whom.\"",
+    "whose-poss": "\"Whose\" shows ownership, which the sentence doesn't need here.",
+    "whos": "\"Who's\" means \"who is\" or \"who has.\"",
+    "needs-poss": "The sentence needs a possessive word here (the author's book).",
+    "less": "\"Less\" is for amounts you can't count; students can be counted.",
+    "effect": "\"Effect\" is usually a noun; after \"will,\" the sentence needs a verb.",
+    "will-base": "After \"will,\" use the base form of the verb.",
+    "then": "\"Then\" is about time; comparisons use \"than.\"",
+    "more-as": "\"More\" pairs with \"than,\" not \"as.\"",
+    "lay": "\"Lay\" means to put something down and needs an object.",
+    "lied": "\"Lied\" means told a lie; after \"to,\" the base form is needed.",
+    "accept": "\"Accept\" means to receive; the sentence needs \"except\" (excluding).",
+    "between": "\"Between\" is for two; use \"among\" for three or more.",
+    "good": "\"Good\" is an adjective; to describe how someone did something, use the adverb \"well.\"",
+    "could-of": "\"Could of\" is a mistake for \"could have.\"",
+    "have-participle": "After \"have,\" use the past participle (\"finished\").",
+    "could-had": "After \"could,\" the helping verb is \"have,\" not \"had.\"",
+    "comma-intro-missing": "An introductory phrase needs a comma before the main part of the sentence.",
+    "comma-split": "This comma splits the introductory phrase in two.",
+    "comma-misplaced": "The comma is in the wrong place: it cuts the phrase off from its object.",
+    "semi-dependent": "A semicolon must join two complete sentences, and the part after it can't stand alone.",
+    "semi-and": "Use either a semicolon or a comma with \"and\" between two sentences, not a semicolon and \"and\" together.",
+    "comma-subj-verb": "There shouldn't be a comma between a subject and its verb.",
+    "colon-after-verb": "A colon must follow a complete sentence; here it cuts the verb off from what it introduces.",
+    "colon-subj-verb": "A colon can't separate a subject from its verb.",
+    "comma-adj-noun": "There shouldn't be a comma between a number and the noun it describes.",
+    "apos-thing": "The apostrophe belongs on the owner, not on the thing that is owned.",
+    "apos-singular": "This makes the owner singular, but there are several owners.",
+    "apos-extra-s": "This adds an extra s to a noun that is already plural.",
+    "comma-verb-obj": "There shouldn't be a comma between a verb and what follows it.",
+    "list-commas": "Items in a list need commas between them.",
+    "appos-pair": "Extra information in the middle of a sentence needs a comma on both sides.",
+    "dash-pair": "A phrase that starts with a dash must end with a dash too; don't mix a dash and a comma.",
+    "dash-missing": "The closing dash is missing.",
+    "quote-outside": "In American English, the period goes inside the closing quotation mark.",
+    "quote-comma": "A comma is needed after \"said\" to introduce the quotation.",
+    "quote-end-comma": "The sentence has to end with a period, not a comma.",
+    "apos-plural": "\"s'\" shows plural ownership, but the owner is one person.",
+    "apos-missing": "Ownership needs an apostrophe.",
+    "apos-extra": "There's an extra apostrophe.",
+    "splice": "Two complete sentences can't be joined with only a comma.",
+    "run-on": "Two complete sentences can't run together without punctuation.",
+    "comma-after-conj": "The comma belongs before the joining word, not after it.",
+    "adverb-comma-splice": "A comma alone can't join two sentences, even with a word like this one after it.",
+    "adverb-no-comma": "The word that starts the second sentence needs a comma after it.",
+    "adverb-run-on": "Without a semicolon or period, the two sentences run together.",
+    "series-semi": "The other items in this list are separated by semicolons, so this one must be too.",
+    "series-colon": "A colon can't separate two items in a list.",
+    "subj-verb-punct": "No punctuation belongs between a subject and its verb.",
+    "verb-obj-punct": "No punctuation belongs between a verb and the clause that completes it.",
+    "wc-adverb": "This is an adverb; the noun needs an adjective in front of it.",
+    "wc-noun": "This is a noun, but the blank needs an adjective to describe the noun after it.",
+    "wc-article": "\"A\" or \"an\" can't come before a plural noun.",
+    "parallel": "This breaks the pattern: every item in the list should have the same form.",
+    "dangling": "This still has the bag doing the rushing; the opening phrase must describe a person.",
+    "misplaced": "The opening phrase ends up describing the wrong noun; it must come right before the thing it describes.",
+    "comma-after-but": "There shouldn't be a comma after \"but\".",
+    "faulty-comp": "This compares the item to a person instead of to the other person's item.",
+    "comp-verb": "This uses a plural verb with a singular subject.",
+    // Writing: expression of ideas
+    "wordy": "This says the same thing in more words.",
+    "passive": "Passive voice (\"was written by\") takes more words to say the same thing.",
+    "double-neg": "This uses two negatives together.",
+    "not-redundant": "Nothing in this phrase repeats itself.",
+    "repeats-context": "This repeats information that the text already gives.",
+    "register": "This is too casual for the formal tone of the text.",
+    "tr-contrast": "\"{opt}\" signals a contrast, which isn't how these sentences are related.",
+    "tr-cause": "\"{opt}\" signals a result, which isn't how these sentences are related.",
+    "tr-example": "\"{opt}\" introduces an example, but the sentence after the blank isn't an example of the one before it.",
+    "tr-sequence": "\"{opt}\" signals the next step in time, which isn't how these sentences are related.",
+    "tr-similarity": "\"{opt}\" signals a similarity, which isn't how these sentences are related.",
+    "tr-addition": "\"{opt}\" adds a further point in the same direction, which isn't how these sentences are related.",
+    "tr-restate": "\"{opt}\" signals a restatement, but the sentence after the blank doesn't say the same thing in other words.",
+    "syn-difference": "This compares when the two were built or opened, which isn't what the goal asks for.",
+    "syn-similarity": "This states a feature the two share, which isn't what the goal asks for.",
+    "syn-location": "This only says where one of them is, which isn't what the goal asks for.",
+    "syn-introduce": "This introduces just one of them, which isn't what the goal asks for.",
+    // Reading
+    "rd-contradicts": "The passage says the opposite.",
+    "rd-unsupported": "Nothing in the passage says or suggests this.",
+    "rd-not-stated": "The passage doesn't give this reason or detail.",
+    "rd-wrong-def": "This isn't how the passage defines the term.",
+    "rd-context": "This meaning doesn't fit how the word is used in the passage.",
+    "rd-new-topic": "The final sentence stays on the same topic; it names what was just described.",
+  };
+
+  // Topic-level advice for Reading questions, shown after answering.
+  const READING_GUIDE = {
+    "main-idea": "Wrong answers to main-idea questions are usually too narrow (one detail), too broad, or say something the passage doesn't.",
+    "vocabulary": "Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place.",
+    "detail": "Wrong answers often use words from the passage but change what it says, or come from a different part of it.",
+    "inference": "Wrong answers usually go too far: they could be true, but the passage doesn't support them.",
+    "purpose": "Wrong answers often describe what the part says instead of what it does in the passage.",
+    "tone": "Wrong answers often have the right topic but the wrong strength or attitude.",
+  };
+
+  // Text for one choice's rationale ("" when there's nothing reliable to say).
+  function rationaleText(code, optionText) {
+    const t = RATIONALES[code];
+    if (!t) return "";
+    if (typeof t === "function") return t(String(optionText)) || "";
+    return t.replace(/\{opt\}/g, String(optionText));
+  }
+  function hintText(code, topic) {
+    return (code && HINTS[code]) || (topic && TOPIC_HINTS[topic]) || "";
+  }
+
+  // ── Calendar days ─────────────────────────────────────────
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function dayKey(d) {
+    const x = d || new Date();
+    return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
+  }
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function isDay(s) { return typeof s === "string" && DAY_RE.test(s); }
+  function parts(key) { return key.split("-").map(Number); }
+  function addDays(key, n) {
+    const [y, m, d] = parts(key);
+    const t = new Date(Date.UTC(y, m - 1, d + n));
+    return t.getUTCFullYear() + "-" + pad(t.getUTCMonth() + 1) + "-" + pad(t.getUTCDate());
+  }
+  function dayDiff(a, b) { // days from a to b
+    const [y1, m1, d1] = parts(a), [y2, m2, d2] = parts(b);
+    return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+  }
+  function weekday(key) { const [y, m, d] = parts(key); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); } // 0 = Sunday
+  // Monday of the week containing key.
+  function weekStart(key) { return addDays(key, -((weekday(key) + 6) % 7)); }
+  const DAY_SHORT = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // "Saturday, Oct 10"
+  function formatDay(key) { const [, m, d] = parts(key); return DAY_SHORT[weekday(key)] + ", " + MONTHS[m - 1] + " " + d; }
+
+  // ── Spaced review ─────────────────────────────────────────
+  // A missed question is due 1 day later; each correct review on or after the
+  // due date moves it to the next interval (3, 7, 14, 30 days). A correct answer
+  // to the 30-day review clears it. A wrong answer at any time starts over at 1 day.
+  // Answering correctly before it is due changes nothing.
+  // Saved weak spots keep their pre-Phase-3 shape { id, timesMissed, timesFixed }
+  // plus due: timesFixed now counts the correct reviews since the last miss,
+  // which is exactly the step in SRS_INTERVALS the item has reached.
+
+  const SRS_INTERVALS = [1, 3, 7, 14, 30];
+
+  function srsStep(item) {
+    const n = item && Number.isInteger(item.timesFixed) ? item.timesFixed : 0;
+    return Math.max(0, Math.min(n, SRS_INTERVALS.length - 1));
+  }
+  function srsMiss(item, today) {
+    const it = item ? { ...item } : {};
+    it.timesMissed = (it.timesMissed || 0) + 1;
+    it.timesFixed = 0;
+    it.due = addDays(today, SRS_INTERVALS[0]);
+    return it;
+  }
+  // Returns the updated item, or null when it is cleared.
+  function srsCorrect(item, today) {
+    if (!item) return null;
+    if (isDay(item.due) && dayDiff(today, item.due) > 0) return item; // early: no change
+    const step = srsStep(item);
+    if (step >= SRS_INTERVALS.length - 1) return null;
+    return { ...item, timesFixed: step + 1, due: addDays(today, SRS_INTERVALS[step + 1]) };
+  }
+  function isDue(item, today) { return !!item && (!isDay(item.due) || dayDiff(today, item.due) <= 0); }
+  // Weak spots saved before spaced review (no due date) are all due now, at the
+  // step their correct-answer count had reached.
+  function srsFromLegacy(item, today) {
+    if (item && isDay(item.due)) return item;
+    return { ...item, timesMissed: (item && item.timesMissed) || 1, timesFixed: srsStep(item), due: today };
+  }
+
+  // ── Daily goal and streak ─────────────────────────────────
+  // A day counts when its goal was met (stored per day as met: true). Days the
+  // plan marks as rest days never break the streak. One freeze is earned each
+  // time the streak reaches a multiple of 7 days (at most 2 held); a missed
+  // study day uses one automatically instead of ending the streak. Today only
+  // counts once it's met; until then the streak still shows yesterday's.
+
+  const MAX_FREEZES = 2;
+  const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+  // schedule: [{ from: "YYYY-MM-DD", days: [weekday…] }] in order; before the
+  // first entry, every day is a study day.
+  function studyDaysOn(schedule, key) {
+    let days = ALL_DAYS;
+    for (const s of schedule || []) {
+      if (s && isDay(s.from) && dayDiff(s.from, key) >= 0 && Array.isArray(s.days)) days = s.days;
+    }
+    return days;
+  }
+  function isRestDay(schedule, key) { return !studyDaysOn(schedule, key).includes(weekday(key)); }
+
+  function streakInfo(log, schedule, today) {
+    const keys = Object.keys(log || {}).filter(isDay).sort();
+    let current = 0, best = 0, freezes = 0;
+    const frozen = [];
+    if (keys.length && dayDiff(keys[0], today) >= 0) {
+      for (let d = keys[0]; dayDiff(d, today) >= 0; d = addDays(d, 1)) {
+        const met = !!(log[d] && log[d].met);
+        if (met) {
+          current++;
+          if (current > best) best = current;
+          if (current % 7 === 0 && freezes < MAX_FREEZES) freezes++;
+        } else if (d === today || isRestDay(schedule, d)) {
+          // today isn't over; rest days don't count either way
+        } else if (current > 0 && freezes > 0) {
+          freezes--;
+          frozen.push(d);
+        } else {
+          current = 0;
+        }
+      }
+    }
+    return { current, best, freezes, frozen, todayMet: !!(log && log[today] && log[today].met), restToday: isRestDay(schedule, today) };
+  }
+
+  function goalProgress(goal, dayRec, studySeconds) {
+    const target = Math.max(1, goal.amount);
+    const done = goal.type === "minutes" ? Math.floor((studySeconds || 0) / 60) : ((dayRec && dayRec.q) || 0);
+    return { done, target, fraction: Math.min(1, done / target), met: done >= target };
+  }
+
+  // ── Badges ────────────────────────────────────────────────
+
+  const BADGES = [
+    { id: "first-set", icon: "🎯", name: "First set", desc: "Finish your first practice set." },
+    { id: "first-test", icon: "📝", name: "Test taker", desc: "Finish your first full practice test." },
+    { id: "streak-3", icon: "🔥", name: "3-day streak", desc: "Meet your daily goal 3 days in a row." },
+    { id: "streak-7", icon: "🔥", name: "7-day streak", desc: "Meet your daily goal 7 days in a row." },
+    { id: "streak-30", icon: "🏆", name: "30-day streak", desc: "Meet your daily goal 30 days in a row." },
+    { id: "q-100", icon: "💯", name: "100 questions", desc: "Answer 100 questions." },
+    { id: "q-500", icon: "🚀", name: "500 questions", desc: "Answer 500 questions." },
+    { id: "q-1000", icon: "🌟", name: "1,000 questions", desc: "Answer 1,000 questions." },
+    { id: "target", icon: "🎉", name: "Target reached", desc: "Reach your target score on a full practice test." },
+    { id: "mastered", icon: "🧠", name: "Topic mastered", desc: "Get at least 80% of your last 20 questions in a topic right." },
+  ];
+  const MASTERY_WINDOW = 20;
+  const MASTERY_SHARE = 0.8;
+
+  // Topics whose last 20 answers are at least 80% right. recent: "0110…" (1 = right), newest last.
+  function masteredTopics(topics) {
+    const out = [];
+    for (const [t, s] of Object.entries(topics || {})) {
+      const r = s && typeof s.r === "string" ? s.r.slice(-MASTERY_WINDOW) : "";
+      if (r.length < MASTERY_WINDOW) continue;
+      const right = r.split("").filter(c => c === "1").length;
+      if (right / r.length >= MASTERY_SHARE) out.push(t);
+    }
+    return out.sort();
+  }
+
+  // Badge IDs earned by the given facts (a superset check; the caller keeps the dates).
+  // facts: { sets, tests, total, bestStreak, targetReached, mastered: [topic…] }
+  function earnedBadges(f) {
+    const ids = [];
+    if (f.sets >= 1) ids.push("first-set");
+    if (f.tests >= 1) ids.push("first-test");
+    if (f.bestStreak >= 3) ids.push("streak-3");
+    if (f.bestStreak >= 7) ids.push("streak-7");
+    if (f.bestStreak >= 30) ids.push("streak-30");
+    if (f.total >= 100) ids.push("q-100");
+    if (f.total >= 500) ids.push("q-500");
+    if (f.total >= 1000) ids.push("q-1000");
+    if (f.targetReached) ids.push("target");
+    for (const t of f.mastered || []) ids.push("mastered:" + t);
+    return ids;
+  }
+
+  // ── Personal study plan ───────────────────────────────────
+  // Today's 1–3 tasks from: the test date (days left), the target and current
+  // estimated level, accuracy per topic, weak spots due for review, the last
+  // full test, and the daily goal. Full tests come round more often as the test
+  // nears and never in the last 2 days; the last days before the test are kept
+  // light. Every task says why it was chosen.
+
+  const PLAN_SECONDS_PER_QUESTION = 90;
+
+  function testInterval(daysLeft) {
+    if (daysLeft === null) return 14;
+    if (daysLeft > 56) return 14;
+    if (daysLeft > 28) return 10;
+    if (daysLeft > 14) return 7;
+    return 5;
+  }
+
+  // The day the next full test is planned for, or null. A test in progress is
+  // always "today". The rule depends only on the last test's date and the test
+  // date, so the answer is the same on every day until that test is taken:
+  //  - the earliest day is the first day whose distance from the last test
+  //    reaches the interval for the days left on that day (testInterval);
+  //  - then the first Saturday or Sunday study day not far after it (up to 6
+  //    days for a first test and the 10- and 14-day intervals, 3 for the
+  //    shorter ones), else the first study day;
+  //  - never within 2 days of the test; never in the past (an overdue test is
+  //    planned from today).
+  function nextFullTestDay(s) {
+    if (s.testInProgress) return s.today;
+    const left = s.daysLeft;
+    if (left !== null && left <= 2) return null;
+    const leftOn = (d) => (s.testDate ? dayDiff(d, s.testDate) : null);
+    let earliest, interval;
+    if (s.lastTestDate && isDay(s.lastTestDate)) {
+      for (let k = 1; k <= 120; k++) {
+        const d = addDays(s.lastTestDate, k);
+        interval = testInterval(leftOn(d));
+        if (k >= interval) { earliest = d; break; }
+      }
+    } else {
+      // No test yet: a first one once there's some practice to compare with, or
+      // right away when the test is close.
+      earliest = (s.setsTotal >= 3 || (left !== null && left <= 21)) ? s.today : addDays(s.today, 7);
+      interval = testInterval(left);
+    }
+    if (dayDiff(earliest, s.today) > 0) earliest = s.today;
+    const lastOk = s.testDate ? addDays(s.testDate, -3) : null;
+    const ok = (d) => !isRestDay(s.schedule, d) && (lastOk === null || dayDiff(d, lastOk) >= 0);
+    // A first test, or a 10- or 14-day spacing, can wait up to 6 days for a weekend.
+    const slack = !s.lastTestDate || interval >= 10 ? 6 : 3;
+    let firstStudy = null;
+    for (let i = 0; i <= 6; i++) {
+      const d = addDays(earliest, i);
+      if (!ok(d)) continue;
+      if (firstStudy === null) firstStudy = d;
+      const wd = weekday(d);
+      if (i <= slack && (wd === 0 || wd === 6)) return d;
+    }
+    return firstStudy;
+  }
+
+  function planQuestions(goal) {
+    if (!goal) return 20;
+    if (goal.type === "minutes") return Math.max(5, Math.round(goal.amount * 60 / PLAN_SECONDS_PER_QUESTION));
+    return Math.max(5, goal.amount);
+  }
+
+  // Small deterministic hash so ties rotate from day to day.
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+
+  // Topics of a section ranked weakest first. Little data (< 5 answers) counts
+  // as "not practiced much yet", ranked after clearly weak topics.
+  function rankTopics(s, section) {
+    const list = (s.sectionTopics[section] || []).map(t => {
+      const st = (s.topics && s.topics[t]) || { n: 0, c: 0 };
+      const n = st.n || 0;
+      const acc = n ? st.c / n : null;
+      const score = n >= 5 ? 1 - acc : 0.42;
+      return { topic: t, n, acc, score, tie: hash(s.today + t) };
+    });
+    list.sort((a, b) => b.score - a.score || a.tie - b.tie);
+    return list;
+  }
+
+  function difficultyForAcc(acc, n) {
+    if (n < 5 || acc === null) return "medium";
+    if (acc < 0.5) return "easy";
+    if (acc < 0.8) return "medium";
+    return "hard";
+  }
+
+  function pct(x) { return Math.round(x * 100) + "%"; }
+
+  function setTask(s, section, pick, length, firstOfDay) {
+    const why = pick.n >= 5
+      ? (pick.acc < 0.7 ? "Your weakest area lately: " : "Keep it sharp: ") + pct(pick.acc) + " right on your last " + pick.n + " " + s.topicNames[pick.topic] + " questions."
+      : "You haven't practiced " + s.topicNames[pick.topic] + " much yet" + (pick.n ? " (" + pick.n + " so far)." : ".");
+    const difficulty = difficultyForAcc(pick.acc, pick.n);
+    return {
+      id: "set:" + section + ":" + pick.topic + ":" + difficulty + ":" + length,
+      kind: "set", section, topics: [pick.topic], difficulty, length,
+      label: length + "-question " + s.sectionNames[section] + " set: " + s.topicNames[pick.topic] + ", " + difficulty,
+      why: why + (firstOfDay && s.gapSection === section ? " " + s.gapWhy : ""),
+    };
+  }
+
+  function buildPlan(s) {
+    const left = s.daysLeft;
+    const tasks = [];
+    if (left === 0) {
+      return { kind: "testday", tasks, note: "Test day! No practice planned. Get some rest, eat well and bring what you need. Good luck!" };
+    }
+    const rest = isRestDay(s.schedule, s.today);
+    const due = Math.min(s.due || 0, 10);
+    const reviewTask = due > 0 ? {
+      id: "review", kind: "review", count: due,
+      label: "Review " + due + " due weak spot" + (due === 1 ? "" : "s"),
+      why: "Spaced review: " + (due === 1 ? "this question you missed is" : "these questions you missed are") + " due again today, so " + (due === 1 ? "it sticks" : "they stick") + ".",
+    } : null;
+    if (rest) {
+      return { kind: "rest", tasks: [], note: "Rest day in your plan." + (due ? " " + due + " weak spot" + (due === 1 ? " is" : "s are") + " due if you'd like a short review." : "") };
+    }
+    if (left !== null && left <= 2) {
+      if (reviewTask && due > 5) { reviewTask.count = 5; reviewTask.label = "Review 5 due weak spots"; }
+      if (reviewTask) { reviewTask.why += " Kept short: your test is in " + left + " day" + (left === 1 ? "" : "s") + "."; tasks.push(reviewTask); }
+      tasks.push({
+        id: "set:mixed:light", kind: "set", section: "mixed", topics: [], difficulty: "medium", length: 5,
+        label: "5-question Mixed set, medium (light warm-up)",
+        why: "Taper: your test is in " + left + " day" + (left === 1 ? "" : "s") + ". A short warm-up keeps you sharp without tiring you out.",
+      });
+      return { kind: "taper", tasks, note: "Keep it light before the test. No full practice test in the last 2 days." };
+    }
+    const testDay = nextFullTestDay(s);
+    if (testDay === s.today) {
+      const intro = s.testInProgress ? "Resume your full practice test" : "Full practice test";
+      const why = s.testInProgress ? "You have a practice test in progress."
+        : !s.lastTestDate ? "Your first full test shows your starting level on every domain."
+        : "It's been " + dayDiff(s.lastTestDate, s.today) + " days since your last full test" + (left !== null ? ", and your test is in " + left + " days." : ".");
+      tasks.push({ id: "test", kind: "test", label: intro + (s.testInProgress ? "" : " (about 2 hours 15 minutes)"), why });
+      if (reviewTask) tasks.push(reviewTask);
+      return { kind: "test", tasks, note: "" };
+    }
+    if (reviewTask) tasks.push(reviewTask);
+    let budget = planQuestions(s.goal) - (reviewTask ? due : 0);
+    const order = s.gapSection === "math" ? ["math", "rw"] : s.gapSection === "rw" ? ["rw", "math"]
+      : (hash(s.today) % 2 ? ["math", "rw"] : ["rw", "math"]);
+    const lengths = budget <= 0 ? [] : budget <= 7 ? [5] : budget <= 14 ? [10] : budget <= 24 ? [10, 10] : [20, 10];
+    lengths.slice(0, 3 - tasks.length).forEach((len, i) => {
+      const section = order[i % 2];
+      const pick = rankTopics(s, section)[0];
+      if (pick) tasks.push(setTask(s, section, pick, len, i === 0));
+    });
+    if (tasks.length === 0) {
+      const pick = rankTopics(s, order[0])[0];
+      if (pick) tasks.push(setTask(s, order[0], pick, 5, true));
+    }
+    let note = "";
+    if (left !== null && left <= 7) note = "Your test is in " + left + " days: sets stay at your usual size, with no full test in the last 2 days.";
+    else if (testDay) note = "Next full practice test: " + (dayDiff(s.today, testDay) === 1 ? "tomorrow" : formatDay(testDay)) + ".";
+    return { kind: "study", tasks, note };
+  }
+
+  // Seven days from the week's Monday: what's planned and what was done.
+  // log: { day: { met } }, planLog: { day: [planned, done] }.
+  function weekView(s, log, planLog) {
+    const start = weekStart(s.today);
+    const testDay = nextFullTestDay(s);
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(start, i);
+      const diff = dayDiff(s.today, d);
+      const left = s.testDate ? dayDiff(d, s.testDate) : null;
+      let planned = isRestDay(s.schedule, d) ? "rest" : "study";
+      if (left === 0) planned = "testday";
+      else if (left !== null && left < 0) planned = "after";
+      else if (planned === "study" && d === testDay) planned = "test";
+      else if (planned === "study" && left !== null && left <= 2) planned = "taper";
+      const pl = planLog && planLog[d];
+      out.push({ day: d, weekday: weekday(d), past: diff < 0, today: diff === 0, planned,
+        met: !!(log && log[d] && log[d].met), tasks: Array.isArray(pl) ? { planned: pl[0], done: pl[1] } : null });
+    }
+    return out;
+  }
+
+  const COACH = {
+    HINTS, TOPIC_HINTS, RATIONALES, READING_GUIDE, rationaleText, hintText,
+    dayKey, isDay, addDays, dayDiff, weekday, weekStart, formatDay,
+    SRS_INTERVALS, srsStep, srsMiss, srsCorrect, isDue, srsFromLegacy,
+    MAX_FREEZES, studyDaysOn, isRestDay, streakInfo, goalProgress,
+    BADGES, MASTERY_WINDOW, masteredTopics, earnedBadges,
+    testInterval, nextFullTestDay, buildPlan, weekView, rankTopics, planQuestions,
+  };
+  root.COACH = COACH;
+  if (typeof module !== "undefined" && module.exports) module.exports = COACH;
+})(typeof self !== "undefined" ? self : globalThis);

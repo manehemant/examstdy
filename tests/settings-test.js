@@ -70,7 +70,7 @@ const { check, info, sleep, BASE } = L;
   await page.click('.mb-topic[data-bank-topic="geometry"]');
   await L.waitScreen(page, "quiz", 10000).catch(() => {});
   const lab = await page.$eval("#sectionLabel", e => e.textContent);
-  check(/1 missed \+ 9 new/.test(lab), "review contains the 1 real missed question + 9 new", lab);
+  check(/1 missed(, 1 due)? \+ 9 new/.test(lab), "review contains the 1 real missed question + 9 new", lab);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-mistakes")));
   check(JSON.stringify(Object.keys(stored)) === '["geometry"]' && stored.geometry.length === 1, "storage pruned to the resolvable entry", stored);
   check(log.errors.length === 0, "no page errors in settings test", log.errors);

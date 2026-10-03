@@ -2,16 +2,18 @@
  * Service worker: offline support for SATPrep.
  *
  * - The app shell (page, styles, scripts, manifest, icons) is precached on install.
- * - Question data (data/*.json) is cached the first time a section is opened,
- *   so any section opened once keeps working offline.
+ * - Question data (data/v<release>/*.json, see DATA_DIR) is cached the first
+ *   time a section is opened, so any section opened once keeps working offline.
  * - Both caches are versioned. Bump SHELL_VERSION whenever a shell file changes;
  *   `node build-bank.js` rewrites DATA_VERSION automatically. A changed sw.js is
  *   what makes browsers pick up a new deploy; the page then offers a reload.
  * - All paths are relative to this file, so the app works from any sub-path.
  */
 
-const SHELL_VERSION = "1";
-const DATA_VERSION = "3d27b439eb3d";
+const SHELL_VERSION = "2";
+// Where the current question files live; matches script.js (build-bank.js checks).
+const DATA_DIR = "data/v3/";
+const DATA_VERSION = "04f5afad1098";
 
 const CACHE_PREFIX = "satprep-";
 const SHELL_CACHE = CACHE_PREFIX + "shell-" + SHELL_VERSION;
@@ -22,6 +24,7 @@ const SHELL_FILES = [
   "index.html",
   "styles.css",
   "spr.js",
+  "coach.js",
   "script.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
@@ -43,13 +46,18 @@ self.addEventListener("install", (event) => {
 });
 
 // Sections cached by an older version are re-downloaded now (best effort), so a
-// data update doesn't silently take away offline access to them.
+// data update doesn't silently take away offline access to them. A section file
+// cached under an older data path is fetched from the current one.
+const SECTION_FILE = /\/data\/(?:v\d+\/)?(reading|writing|math)\.json$/;
 async function refreshPreviouslyCachedData() {
   const names = (await caches.keys()).filter(n => n.startsWith(CACHE_PREFIX + "data-") && n !== DATA_CACHE);
   const urls = new Set();
   for (const name of names) {
     const old = await caches.open(name);
-    for (const req of await old.keys()) urls.add(req.url);
+    for (const req of await old.keys()) {
+      const m = SECTION_FILE.exec(new URL(req.url).pathname);
+      urls.add(m ? new URL(DATA_DIR + m[1] + ".json", scopeUrl).href : req.url);
+    }
   }
   if (urls.size === 0) return;
   const fresh = await caches.open(DATA_CACHE);

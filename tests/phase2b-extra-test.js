@@ -70,9 +70,10 @@ scen.offline = async () => {
   srv.kill(); await sleep(500);
   log.responses.length = 0; log.failed.length = 0;
   await page.reload({ waitUntil: "networkidle0" });
-  const shell = log.responses.filter(r => /(styles\.css|spr\.js|script\.js)\?v=5/.test(r.url));
+  // Phase 3: coach.js joined the shell and styles/script moved to ?v=6.
+  const shell = log.responses.filter(r => /(styles\.css|spr\.js|coach\.js|script\.js)\?v=\d+/.test(r.url));
   info("offline shell responses: " + shell.map(r => r.url.replace(base, "") + " " + r.status + (r.fromSW ? " SW" : "")).join(", "));
-  check(shell.length === 3 && shell.every(r => r.status === 200 && r.fromSW), "offline: styles.css?v=5, spr.js?v=5, script.js?v=5 served by the service worker", shell);
+  check(shell.length === 4 && shell.every(r => r.status === 200 && r.fromSW), "offline: styles.css, spr.js, coach.js, script.js (versioned URLs) served by the service worker", shell);
   const ok = await page.evaluate(() => ({ spr: typeof SPR === "object" && typeof SPR.check === "function", styled: getComputedStyle(document.querySelector(".section-card")).borderRadius !== "0px", screen: !document.getElementById("landing").hidden }));
   check(ok.spr && ok.styled && ok.screen, "offline: app shell fully loads (SPR defined, styles applied, menu shown)", ok);
   // typed-answer math question offline

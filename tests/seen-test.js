@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const L = require("./lib");
 const { check, info, BASE } = L;
-const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "math.json"))).questions.map(q => q.id);
+const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v3", "math.json"))).questions.map(q => q.id);
 (async () => {
   const { browser } = await L.launch();
   const page = await browser.newPage();
@@ -14,7 +14,7 @@ const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "math
   await page.click(".section-card[data-section=mixed]");
   await L.waitScreen(page, "quiz");
   const fetched = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
-  check(JSON.stringify(fetched) === JSON.stringify(["data/math.json", "data/reading.json", "data/writing.json"]), "fresh Mixed fetches all three sections", fetched);
+  check(JSON.stringify(fetched) === JSON.stringify(["data/v3/math.json", "data/v3/reading.json", "data/v3/writing.json"]), "fresh Mixed fetches all three sections", fetched);
   await page.click("#backBtn");
   // cap: seed 3500 seen math IDs
   await page.evaluate((ids) => localStorage.setItem("sat-prep-seen", JSON.stringify({ math: ids })), math.slice(0, 3500));

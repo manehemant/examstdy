@@ -63,6 +63,51 @@ function poly(terms) {
 // Coefficient in front of a variable inside a stem: coef(1, "x") -> "x", coef(-1, "y") -> "−y".
 function coef(c, v) { return term(c, v, true); }
 
+// ── Worked steps in explanations ────────────────────────────
+// Explanations aren't hashed, so they can be reworded freely; these keep them
+// in the same notation as the stems: no "1(−3)", "+ -4" or "Subtract -7".
+
+// A number inside a worked step: negatives in parentheses, "(0 − (-9))".
+function par(n) { return n < 0 ? "(" + n + ")" : String(n); }
+// "Subtract 5 from both sides" / "Add 5 to both sides" for removing "+ b".
+function undoConst(b) { return b >= 0 ? `Subtract ${b} from both sides` : `Add ${-b} to both sides`; }
+// c times a substituted value: mul(1, "(3)") -> "(3)", mul(-1, "(3)²") -> "−(3)²", mul(2, "(3)") -> "2(3)".
+function mul(c, inner) { return c === 1 ? inner : c === -1 ? "−" + inner : c + inner; }
+// a·x² + b·x + c written out with x substituted, zero terms left out:
+// subst([1, -6, 9], 2) -> "(2)² − 6(2) + 9".
+function subst(coefs, x) {
+  const deg = coefs.length - 1;
+  let out = "";
+  coefs.forEach((c, i) => {
+    if (c === 0) return;
+    const p = deg - i;
+    const inner = p === 0 ? "" : "(" + x + ")" + (p === 2 ? "²" : p === 3 ? "³" : "");
+    const mag = Math.abs(c);
+    const body = p === 0 ? String(mag) : (mag === 1 ? inner : mag + inner);
+    out += out === "" ? (c < 0 ? "−" : "") + body : (c < 0 ? " − " : " + ") + body;
+  });
+  return out || "0";
+}
+// Steps joined with " = ", leaving out a step that repeats the one before it.
+function chain(...steps) {
+  const out = [];
+  for (const st of steps.map(String)) if (out[out.length - 1] !== st) out.push(st);
+  return out.join(" = ");
+}
+// A sum of already-computed numbers, signs folded in: sumOf([4, -12, 9]) -> "4 − 12 + 9".
+function sumOf(nums) {
+  const kept = nums.filter((n, i) => n !== 0 || nums.length === 1);
+  if (kept.length === 0) return "0";
+  return kept.map((n, i) => (i === 0 ? String(n) : (n < 0 ? "− " + Math.abs(n) : "+ " + n))).join(" ");
+}
+
+// A wrong answer together with the reason it is wrong (a rationale code from
+// coach.js), for the "why not this choice" notes shown after answering. Only
+// distractors built from a specific, known mistake get a code; null = no note.
+// Codes are not part of a question's ID.
+function why(v, code) { return { __why: true, v, code: code || null }; }
+function wv(w) { return w && w.__why ? w.v : w; }
+
 // Safety net for option text that was assembled by hand: fixes "+ -", "- -",
 // "1x" and "0x" left over from a template.
 function normalizeMath(s) {
@@ -134,12 +179,23 @@ function makeQ(question, correct, wrongs, explanation, topic) {
   const key = isMath ? normalizeMath(String(correct)) : String(correct);
   const uniq = [];
   const seen = new Set([isMath ? canonicalMath(key) : key]);
+  // A wrong choice that has the same value as the key or as a choice already
+  // taken ("2/4" next to "1/2", "0.5" next to "1/2") is skipped like a duplicate.
+  const values = new Set();
+  const keyVal = isMath ? mathValue(key) : null;
+  if (keyVal !== null) values.add(keyVal);
+  const codes = new Map();
   const take = (w) => {
-    const s = isMath ? normalizeMath(String(w)) : String(w);
+    const raw = wv(w);
+    const s = isMath ? normalizeMath(String(raw)) : String(raw);
     const k = isMath ? canonicalMath(s) : s;
     if (seen.has(k) || (isMath && mathFormatDefect(s))) return;
+    const val = isMath ? mathValue(s) : null;
+    if (val !== null && values.has(val)) return;
     seen.add(k);
+    if (val !== null) values.add(val);
     uniq.push(s);
+    if (w && w.__why && w.code) codes.set(s, w.code);
   };
   for (const w of wrongs) {
     take(w);
@@ -156,10 +212,28 @@ function makeQ(question, correct, wrongs, explanation, topic) {
   }
   const opts = shuf([key, ...uniq]);
   const idx = opts.indexOf(key);
-  return { question, options: opts, correct: idx, explanation, _topic: topic };
+  const q = { question, options: opts, correct: idx, explanation, _topic: topic };
+  if (codes.size) q._why = opts.map(o => codes.get(o) || "");
+  return q;
 }
 
-function fingerprint(q) { return q._topic + "|" + q.question + "|" + q.options.join(","); }
+// The numeric value a math choice stands for, with its unit, or null when it
+// isn't a single number: "2/4" and "1/2" -> "0.5", "$12" -> "$12", "45°" -> "45°",
+// "3π" -> "3π". Two choices with the same value would both be right (or both wrong).
+function mathValue(s) {
+  const t = String(s).trim().replace(/−/g, "-");
+  const m = /^(\$?)(-?)(\d+(?:\.\d+)?)(?:\/(\d+))?\s*(%|°|π)?$/.exec(t);
+  if (!m) return null;
+  const num = Number(m[3]) / (m[4] ? Number(m[4]) : 1);
+  if (!Number.isFinite(num)) return null;
+  const v = Math.round((m[2] ? -num : num) * 1e9) / 1e9;
+  return m[1] + v + (m[5] || "");
+}
+
+// _fpOptions: the option texts an older version of a template used, so a
+// template whose wrong choices were rewritten keeps the same de-duplication
+// decisions (and every later question keeps its position).
+function fingerprint(q) { return q._topic + "|" + q.question + "|" + (q._fpOptions || q.options).join(","); }
 
 // ── Math generators ─────────────────────────────────────────
 
@@ -175,8 +249,8 @@ G.linear_equations = [
     return makeQ(
       `If  ${a}x ${signed(b)} = ${c},  what is the value of x?`,
       x,
-      [x + 1, x - 1, -x, Math.round(c / a)],
-      `Move ${b} to the right: ${a}x = ${c - b}. Divide by ${a}: x = ${x}.`,
+      [x + 1, x - 1, why(-x, "neg"), why(Math.round(c / a), c % a === 0 ? "lin-divfirst" : null)],
+      `${undoConst(b)}: ${a}x = ${c - b}. Divide by ${a}: x = ${x}.`,
       "linear-equations"
     );
   },
@@ -189,8 +263,8 @@ G.linear_equations = [
     return makeQ(
       `Solve for x:   ${a}(x ${signed(b)}) = ${c}`,
       x,
-      [x + 1, x + b, -x, x - 1],
-      `Divide by ${a}: x ${signed(b)} = ${c / a}. So x = ${x}.`,
+      [x + 1, why(x + b, "lin-early"), why(-x, "neg"), x - 1],
+      `Divide by ${a}: x ${signed(b)} = ${c / a}. ${undoConst(b)}: x = ${x}.`,
       "linear-equations"
     );
   },
@@ -204,8 +278,8 @@ G.linear_equations = [
     return makeQ(
       `Solve for x:   ${poly([[a, "x"], [b, ""]])} = ${poly([[c, "x"], [d, ""]])}`,
       x,
-      [x + 1, x - 1, -x, x + 2],
-      `Subtract ${coef(c, "x")} from both sides: ${poly([[a - c, "x"], [b, ""]])} = ${d}. Then ${coef(a - c, "x")} = ${d - b}, so x = ${x}.`,
+      [x + 1, x - 1, why(-x, "neg"), x + 2],
+      `Subtract ${coef(c, "x")} from both sides: ${poly([[a - c, "x"], [b, ""]])} = ${d}.${b ? " " + undoConst(b) + ": " + coef(a - c, "x") + " = " + (d - b) + "." : ""}${a - c === 1 ? "" : " Divide by " + (a - c) + "."} So x = ${x}.`,
       "linear-equations"
     );
   },
@@ -218,8 +292,8 @@ G.linear_equations = [
     return makeQ(
       `If  x/${a} ${signed(b)} = ${c},  what is x?`,
       x,
-      [x + a, x - a, -x, x + 1],
-      `Subtract ${b}: x/${a} = ${c - b}. Multiply by ${a}: x = ${x}.`,
+      [x + a, x - a, why(-x, "neg"), x + 1],
+      `${b ? undoConst(b) + ": " : ""}x/${a} = ${c - b}. Multiply by ${a}: x = ${x}.`,
       "linear-equations"
     );
   },
@@ -234,8 +308,8 @@ G.linear_equations = [
     return makeQ(
       `A line passes through the points  (${x1}, ${y1})  and  (${x2}, ${y2}).  What is its slope?`,
       m,
-      [-m, m + 1, m - 1, dx],
-      `Slope = (${y2} − ${y1}) / (${x2} − ${x1}) = ${y2 - y1}/${dx} = ${m}.`,
+      [why(-m, "slope-sign"), m + 1, m - 1, why(dx, "slope-run")],
+      `Slope = (${y2} − ${par(y1)}) / (${x2} − ${par(x1)}) = ${y2 - y1}/${dx} = ${m}.`,
       "linear-equations"
     );
   },
@@ -248,7 +322,7 @@ G.linear_equations = [
     return makeQ(
       `The equation of a line is  ${A}x ${signed(B)}y = ${C}.  What is its y-intercept?`,
       b0,
-      [-b0, b0 + 1, b0 - 1, C],
+      [why(-b0, "neg"), b0 + 1, b0 - 1, why(C, "yint-c")],
       `Set x = 0: ${B}y = ${C}, so y = ${b0}.`,
       "linear-equations"
     );
@@ -262,8 +336,8 @@ G.linear_equations = [
     return makeQ(
       `If  ${a}x − ${b} = ${c},  what is x?`,
       x,
-      [x + 1, x - 1, -x, c / a],
-      `Add ${b}: ${a}x = ${c + b}. Divide by ${a}: x = ${x}.`,
+      [x + 1, x - 1, why(-x, "neg"), why(c / a, "lin-divfirst")],
+      `Add ${b} to both sides: ${a}x = ${c + b}. Divide by ${a}: x = ${x}.`,
       "linear-equations"
     );
   },
@@ -272,7 +346,7 @@ G.linear_equations = [
     const m = choose([2, 3, 4, 5, -2, -3, -4]);
     const perpStr = m > 0 ? `y = −x/${m}` : `y = x/${-m}`;
     // Same slope, opposite slope, and the reciprocal without the sign change.
-    const wrongs = [`y = ${coef(m, "x")}`, `y = ${coef(-m, "x")}`, m > 0 ? `y = x/${m}` : `y = −x/${-m}`];
+    const wrongs = [why(`y = ${coef(m, "x")}`, "perp-same"), why(`y = ${coef(-m, "x")}`, "perp-sign"), why(m > 0 ? `y = x/${m}` : `y = −x/${-m}`, "perp-recip")];
     return makeQ(
       `Line ℓ has slope ${m}. What is the equation of the line through the origin perpendicular to ℓ?`,
       perpStr,
@@ -292,7 +366,7 @@ G.geometry = [
     return makeQ(
       `A rectangle has length ${l} and width ${w}. What is its area?`,
       area,
-      [area + l, 2 * (l + w), l + w, area - w],
+      [area + l, why(2 * (l + w), "perim-not-area"), why(l + w, "add-sides"), area - w],
       `Area = length × width = ${l} × ${w} = ${area}.`,
       "geometry"
     );
@@ -305,7 +379,7 @@ G.geometry = [
     return makeQ(
       `A rectangle has length ${l} and width ${w}. What is its perimeter?`,
       p,
-      [l * w, l + w, p + 2, p - 2],
+      [why(l * w, "area-not-perim"), why(l + w, "half-perim"), p + 2, p - 2],
       `Perimeter = 2(length + width) = 2(${l} + ${w}) = ${p}.`,
       "geometry"
     );
@@ -316,7 +390,7 @@ G.geometry = [
     return makeQ(
       `A square has side length ${s}. What is its perimeter?`,
       4 * s,
-      [s * s, 2 * s, 4 * s + 2, s * s + 4],
+      [why(s * s, "area-not-perim"), why(2 * s, "half-perim-sq"), 4 * s + 2, s * s + 4],
       `Perimeter = 4 × side = 4 × ${s} = ${4 * s}.`,
       "geometry"
     );
@@ -328,7 +402,7 @@ G.geometry = [
     return makeQ(
       `A square has perimeter ${p}. What is its area?`,
       s * s,
-      [p / 2, p, s * 2, s * s + s],
+      [p / 2, why(p, "perim-given"), s * 2, s * s + s],
       `Side = ${p}/4 = ${s}. Area = ${s}² = ${s * s}.`,
       "geometry"
     );
@@ -341,7 +415,7 @@ G.geometry = [
     return makeQ(
       `A triangle has base ${b} and height ${h}. What is its area?`,
       area,
-      [b * h, area + b, b + h, area - 1],
+      [why(b * h, "tri-half"), area + b, why(b + h, "tri-add"), area - 1],
       `Area = ½ × base × height = ½ × ${b} × ${h} = ${area}.`,
       "geometry"
     );
@@ -355,7 +429,7 @@ G.geometry = [
     return makeQ(
       `A triangle has two angles measuring ${a}° and ${b}°. What is the third angle?`,
       c + "°",
-      [(180 - a) + "°", (180 - b) + "°", (a + b) + "°", (c + 10) + "°"],
+      [why((180 - a) + "°", "angle-one"), why((180 - b) + "°", "angle-one"), why((a + b) + "°", "angle-sum"), (c + 10) + "°"],
       `Sum of interior angles = 180°. Third = 180 − ${a} − ${b} = ${c}°.`,
       "geometry"
     );
@@ -366,7 +440,7 @@ G.geometry = [
     return makeQ(
       `A circle has radius ${r}. What is its area, in terms of π?`,
       `${r * r}π`,
-      [`${2 * r}π`, `${r}π`, `${4 * r}π`, `${r * r + r}π`, `${2 * r * r}π`],
+      [why(`${2 * r}π`, "circ-not-area"), why(`${r}π`, "area-nosq"), `${4 * r}π`, `${r * r + r}π`, `${2 * r * r}π`],
       `Area = πr² = π × ${r}² = ${r * r}π.`,
       "geometry"
     );
@@ -377,7 +451,7 @@ G.geometry = [
     return makeQ(
       `A circle has radius ${r}. What is its circumference, in terms of π?`,
       `${2 * r}π`,
-      [`${r * r}π`, `${r}π`, `${4 * r}π`, `${r + 2}π`, `${3 * r}π`, `${2 * r * r}π`],
+      [why(`${r * r}π`, "area-not-circ"), why(`${r}π`, "circ-half"), why(`${4 * r}π`, "circ-diam"), `${r + 2}π`, `${3 * r}π`, `${2 * r * r}π`],
       `Circumference = 2πr = ${2 * r}π.`,
       "geometry"
     );
@@ -392,7 +466,7 @@ G.geometry = [
     return makeQ(
       `A right triangle has legs of length ${a} and ${b}. What is the length of the hypotenuse?`,
       c,
-      [a + b, c + 1, c - 1, a * b],
+      [why(a + b, "pyth-add"), c + 1, c - 1, a * b],
       `Pythagorean theorem: ${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c}. Hypotenuse = √${c * c} = ${c}.`,
       "geometry"
     );
@@ -403,7 +477,7 @@ G.geometry = [
     return makeQ(
       `Two angles are complementary. If one measures ${a}°, what is the other?`,
       (90 - a) + "°",
-      [(180 - a) + "°", a + "°", (90 + a) + "°", (100 - a) + "°", (80 - a) + "°", (180 - 2 * a) + "°"].filter(w => parseInt(w, 10) > 0),
+      [why((180 - a) + "°", "supp-not-comp"), why(a + "°", "same-angle"), (90 + a) + "°", (100 - a) + "°", (80 - a) + "°", (180 - 2 * a) + "°"].filter(w => parseInt(wv(w), 10) > 0),
       `Complementary angles sum to 90°: 90 − ${a} = ${90 - a}°.`,
       "geometry"
     );
@@ -415,7 +489,7 @@ G.geometry = [
       `Two angles are supplementary. If one measures ${a}°, what is the other?`,
       (180 - a) + "°",
       // |90 − a| is the "used 90 instead of 180" slip; angles are never negative.
-      [Math.abs(90 - a) + "°", a + "°", (360 - a) + "°", (200 - a) + "°", (190 - a) + "°"].filter(w => parseInt(w, 10) > 0),
+      [why(Math.abs(90 - a) + "°", a < 90 ? "comp-not-supp" : null), why(a + "°", "same-angle"), why((360 - a) + "°", "full-turn"), (200 - a) + "°", (190 - a) + "°"].filter(w => parseInt(wv(w), 10) > 0),
       `Supplementary angles sum to 180°: 180 − ${a} = ${180 - a}°.`,
       "geometry"
     );
@@ -426,7 +500,7 @@ G.geometry = [
     return makeQ(
       `A cube has side length ${s}. What is its volume?`,
       s * s * s,
-      [s * s, 6 * s * s, 4 * s, s * s * s + s],
+      [why(s * s, "vol-square"), why(6 * s * s, "sa-not-vol"), 4 * s, s * s * s + s],
       `Volume = s³ = ${s}³ = ${s * s * s}.`,
       "geometry"
     );
@@ -437,7 +511,7 @@ G.geometry = [
     return makeQ(
       `A cube has side length ${s}. What is its total surface area?`,
       6 * s * s,
-      [s * s * s, s * s, 4 * s * s, 6 * s],
+      [why(s * s * s, "vol-not-sa"), why(s * s, "sa-one-face"), why(4 * s * s, "sa-four"), why(6 * s, "sa-nosq")],
       `Surface area = 6s² = 6 × ${s}² = ${6 * s * s}.`,
       "geometry"
     );
@@ -468,7 +542,7 @@ G.percentages = [
     return makeQ(
       `${a} is what percent of ${b}?`,
       p + "%",
-      [(p + 5) + "%", (p - 5) + "%", (100 - p) + "%", (p * 2) + "%"],
+      [(p + 5) + "%", (p - 5) + "%", why((100 - p) + "%", "pct-complement"), (p * 2) + "%"],
       `${a} / ${b} = ${p / 100} = ${p}%.`,
       "percentages"
     );
@@ -482,7 +556,7 @@ G.percentages = [
       `A value increases from ${old} to ${now}. What is the percent increase?`,
       p + "%",
       // makeQ keeps the first three distinct wrong answers; the last one covers p = 10 from 100.
-      [(p + 10) + "%", (p - 5) + "%", (p * 2) + "%", dec(now - old) + "%", (100 + p) + "%"],
+      [(p + 10) + "%", (p - 5) + "%", (p * 2) + "%", why(dec(now - old) + "%", "pct-amount"), why((100 + p) + "%", "pct-new-old")],
       `Increase = ${dec(now - old)}. Percent = ${dec(now - old)}/${old} × 100 = ${p}%.`,
       "percentages"
     );
@@ -495,7 +569,7 @@ G.percentages = [
     return makeQ(
       `A value decreases from ${old} to ${now}. What is the percent decrease?`,
       p + "%",
-      [(p + 5) + "%", (p - 5) + "%", (100 - p) + "%", (now) + "%"],
+      [(p + 5) + "%", (p - 5) + "%", why((100 - p) + "%", "pct-remaining"), why((now) + "%", "pct-newvalue")],
       `Decrease = ${dec(old - now)}. Percent = ${dec(old - now)}/${old} × 100 = ${p}%.`,
       "percentages"
     );
@@ -508,7 +582,7 @@ G.percentages = [
     return makeQ(
       `A $${price} item is on sale for ${d}% off. What is the sale price, in dollars?`,
       sale,
-      [d, price - d, dec(sale + 5), dec(sale + 10)],
+      [why(d, "pct-rate-only"), why(price - d, "pct-sub-pct"), dec(sale + 5), dec(sale + 10)],
       `Discount = ${d / 100} × ${price} = ${price * d / 100}. Sale = ${price} − ${price * d / 100} = ${sale}.`,
       "percentages"
     );
@@ -521,7 +595,7 @@ G.percentages = [
     return makeQ(
       `An item costs $${price} before tax. If the tax rate is ${t}%, what is the total cost, in dollars?`,
       total,
-      [t, price + t, dec(total + 1), dec(total - 1)],
+      [why(t, "pct-rate-only"), why(price + t, "pct-add-pct"), dec(total + 1), dec(total - 1)],
       `Tax = ${t / 100} × ${price} = ${price * t / 100}. Total = ${price} + ${price * t / 100} = ${total}.`,
       "percentages"
     );
@@ -537,7 +611,7 @@ G.percentages = [
     return makeQ(
       `An investment of $${P} grows by ${r}% each year. What is its value after ${yrs} years, in dollars?`,
       final,
-      [P * (100 + r * yrs) / 100, P + r, dec(final + 100), dec(final - 100)],
+      [why(P * (100 + r * yrs) / 100, "pct-simple"), why(P + r, "pct-add-pct"), dec(final + 100), dec(final - 100)],
       `Value = ${P} × (1 + ${r}/100)^${yrs} = ${P} × ${factor} = ${final}.`,
       "percentages"
     );
@@ -554,8 +628,8 @@ G.functions = [
     return makeQ(
       `If  f(x) = ${poly([[a, "x"], [b, ""]])},  what is  f(${x})?`,
       fx,
-      [fx + 1, fx - 1, a + b + x, a * (x + b)],
-      `f(${x}) = ${a}(${x}) ${signed(b)} = ${a * x} ${signed(b)} = ${fx}.`,
+      [fx + 1, fx - 1, why(a + b + x, "fn-add"), why(a * (x + b), "fn-dist")],
+      `f(${x}) = ${chain(subst([a, b], x), sumOf([a * x, b]), fx)}.`,
       "functions"
     );
   },
@@ -568,8 +642,8 @@ G.functions = [
     return makeQ(
       `If  g(x) = ${poly([[a, "x²"], [b, ""]])},  what is  g(${x})?`,
       fx,
-      [fx + 1, fx - 1, a * (x + b), 2 * x + b],
-      `g(${x}) = ${a}·(${x})² ${signed(b)} = ${a * x * x} ${signed(b)} = ${fx}.`,
+      [fx + 1, fx - 1, a * (x + b), why(2 * x + b, a === 1 ? "fn-double" : null)],
+      `g(${x}) = ${chain(subst([a, 0, b], x), sumOf([a * x * x, b]), fx)}.`,
       "functions"
     );
   },
@@ -582,7 +656,7 @@ G.functions = [
     return makeQ(
       `If  f(x) = ${poly([[a, "x"], [b, ""]])}  and  f(a) = ${k},  what is a?`,
       x,
-      [x + 1, x - 1, k, -x],
+      [x + 1, x - 1, why(k, "fn-output"), why(-x, "neg")],
       `${poly([[a, "a"], [b, ""]])} = ${k} → ${a}a = ${k - b} → a = ${x}.`,
       "functions"
     );
@@ -597,7 +671,7 @@ G.functions = [
     return makeQ(
       `If  f(x) = ${a}x² + 1  and  g(x) = 2x,  what is  f(g(${x}))?`,
       fgx,
-      [fgx + 1, fgx - 1, a * x * x + 1, 2 * (a * x * x + 1)],
+      [fgx + 1, fgx - 1, why(a * x * x + 1, "comp-skip"), why(2 * (a * x * x + 1), "comp-order")],
       `g(${x}) = 2(${x}) = ${gx}. f(${gx}) = ${a}·${gx}² + 1 = ${a * gx * gx + 1}.`,
       "functions"
     );
@@ -610,7 +684,7 @@ G.functions = [
     return makeQ(
       `If  f(x) = |x − ${c}|,  what is  f(${x})?`,
       fx,
-      [fx + 1, x - c, fx - 1, -(x - c) + 1],
+      [fx + 1, why(x - c, "abs-drop"), fx - 1, -(x - c) + 1],
       `f(${x}) = |${x} − ${c}| = |${x - c}| = ${fx}.`,
       "functions"
     );
@@ -630,11 +704,11 @@ G.quadratics = [
       `Solve:   ${poly([[1, "x²"], [b, "x"], [c, ""]])} = 0`,
       `x = ${lo} or x = ${hi}`,
       [
-        `x = ${-lo} or x = ${-hi}`,
+        why(`x = ${-lo} or x = ${-hi}`, "roots-sign"),
         `x = ${lo + 1} or x = ${hi + 1}`,
-        `x = ${lo} or x = ${-hi}`,
+        why(`x = ${lo} or x = ${-hi}`, "roots-one-sign"),
       ],
-      `Factor: (x − ${p})(x − ${q}) = 0. Solutions: x = ${p} or x = ${q}.`,
+      `Factor: (${poly([[1, "x"], [-p, ""]])})(${poly([[1, "x"], [-q, ""]])}) = 0. Solutions: x = ${p} or x = ${q}.`,
       "quadratics"
     );
   },
@@ -650,15 +724,15 @@ G.quadratics = [
       `What is the vertex of the parabola  y = ${poly([[1, "x²"], [b, "x"], [c, ""]])}?`,
       `(${vx}, ${vy})`,
       [
-        `(${-vx}, ${vy})`,
+        why(`(${-vx}, ${vy})`, "vertex-x-sign"),
         `(${vx}, ${-vy})`,
         `(${vx + 1}, ${vy})`,
-        `(${vy}, ${vx})`,
-        `(${vx}, ${c})`,
+        why(`(${vy}, ${vx})`, "coords-swap"),
+        why(`(${vx}, ${c})`, "vertex-c"),
         `(${-vx}, ${-vy})`,
         `(${vx}, ${vy + 1})`,
       ],
-      `Vertex x = −b/(2a) = ${-b}/2 = ${vx}. Then y = (${vx})² ${signed(b)}·(${vx}) ${signed(c)} = ${vy}.`,
+      `Vertex x = −b/(2a) = ${-b}/2 = ${vx}. Then y = ${subst([1, b, c], vx)} = ${vy}.`,
       "quadratics"
     );
   },
@@ -672,7 +746,7 @@ G.quadratics = [
     return makeQ(
       `What is the sum of the roots of  ${poly([[a, "x²"], [b, "x"], [c, ""]])} = 0?`,
       p + q,
-      [p + q + 1, -(p + q), p * q, b],
+      [p + q + 1, why(-(p + q), "vieta-sign"), why(p * q, "vieta-product"), why(b, "vieta-b")],
       `Sum of roots = −b/a = ${-b}/${a} = ${p + q}.`,
       "quadratics"
     );
@@ -684,7 +758,7 @@ G.quadratics = [
     return makeQ(
       `Solve:  x² = ${k}`,
       `x = ${r} or x = ${-r}`,
-      [`x = ${r} only`, `x = ${-r} only`, `x = ${k / 2}`],
+      [why(`x = ${r} only`, "sqrt-both"), why(`x = ${-r} only`, "sqrt-both"), why(`x = ${k / 2}`, "sqrt-half")],
       `Both ${r} and ${-r} square to ${k}.`,
       "quadratics"
     );
@@ -706,7 +780,7 @@ G.systems = [
       `Solve the system:   ${poly([[a, "x"], [b, "y"]])} = ${e1}   and   ${poly([[c, "x"], [-d, "y"]])} = ${e2}`,
       `x = ${x}, y = ${y}`,
       [
-        `x = ${y}, y = ${x}`,
+        why(`x = ${y}, y = ${x}`, "sys-swap"),
         `x = ${x + 1}, y = ${y}`,
         `x = ${-x}, y = ${-y}`,
         `x = ${x}, y = ${y + 1}`,
@@ -724,7 +798,7 @@ G.systems = [
     return makeQ(
       `The sum of two numbers is ${x + y} and their difference is ${x - y}. What is the larger number?`,
       x,
-      [y, x + 1, x - 1, x + y],
+      [why(y, "sys-smaller"), x + 1, x - 1, why(x + y, "sys-sum")],
       `Let the numbers be L and S. L + S = ${x + y}, L − S = ${x - y}. Add: 2L = ${2 * x}, so L = ${x}.`,
       "systems"
     );
@@ -744,7 +818,7 @@ G.probability = [
     return makeQ(
       `A fair six-sided die is rolled once. What is the probability of rolling a number ${type}?`,
       "1/2",
-      ["1/3", "1/6", "2/3", "1/4"],
+      ["1/3", why("1/6", "prob-one"), "2/3", "1/4"],
       `Favorable outcomes / total = ${count}/6 = 1/2.`,
       "probability"
     );
@@ -762,7 +836,7 @@ G.probability = [
       `A bag contains ${r} red and ${bl} blue marbles. What is the probability of drawing a red marble at random?`,
       simplified,
       // Blue instead of red, red-to-blue ratio (not a probability when equal), off-by-one total.
-      [reduce(bl, total), ...(r === bl ? [] : [`${r}/${bl}`]), "1/2", reduce(r, total + 1), reduce(1, total), reduce(r, 2 * total)],
+      [why(reduce(bl, total), "prob-other"), ...(r === bl ? [] : [why(`${r}/${bl}`, "prob-ratio")]), "1/2", reduce(r, total + 1), why(reduce(1, total), "prob-one"), reduce(r, 2 * total)],
       `Favorable / total = ${r}/${total} = ${simplified}.`,
       "probability"
     );
@@ -774,7 +848,7 @@ G.probability = [
     return makeQ(
       `A fair coin is flipped ${n} times. What is the probability that all flips come up heads?`,
       ans,
-      [n === 2 ? "1/2" : "1/2", n === 2 ? "1/3" : "1/4", n === 2 ? "1/8" : "1/16"],
+      [why("1/2", "prob-one-flip"), n === 2 ? "1/3" : "1/4", n === 2 ? "1/8" : "1/16"],
       `Each flip is 1/2 independently. Probability = (1/2)^${n} = ${ans}.`,
       "probability"
     );
@@ -806,7 +880,7 @@ G.exponents = [
     return makeQ(
       `Simplify:  ${base}^${a} · ${base}^${b}`,
       `${base}^${a + b}`,
-      [`${base}^${a * b}`, `${base * 2}^${a + b}`, `${base}^${a - b}`, `${base * base}^${a + b}`, `${base}^${a + b + 1}`],
+      [why(`${base}^${a * b}`, "exp-mult-add"), why(`${base * 2}^${a + b}`, "exp-base-double"), why(`${base}^${a - b}`, "exp-sub"), why(`${base * base}^${a + b}`, "exp-base-double"), `${base}^${a + b + 1}`],
       `Multiplying powers of the same base: add exponents. ${base}^(${a} + ${b}) = ${base}^${a + b}.`,
       "exponents"
     );
@@ -820,7 +894,7 @@ G.exponents = [
       `Simplify:  ${base}^${a} / ${base}^${b}`,
       `${base}^${a - b}`,
       // Dividing the exponents is the classic slip; when that isn't a whole number, multiplying them is used instead.
-      [`${base}^${a + b}`, a % b === 0 ? `${base}^${a / b}` : `${base}^${a * b}`, `${base}^${b - a}`],
+      [why(`${base}^${a + b}`, "exp-add-div"), a % b === 0 ? why(`${base}^${a / b}`, "exp-div-div") : why(`${base}^${a * b}`, "exp-mult-div"), why(`${base}^${b - a}`, "exp-sub-order")],
       `Dividing powers of the same base: subtract exponents. ${base}^(${a} − ${b}) = ${base}^${a - b}.`,
       "exponents"
     );
@@ -833,7 +907,7 @@ G.exponents = [
     return makeQ(
       `Simplify:  (${base}^${a})^${b}`,
       `${base}^${a * b}`,
-      [`${base}^${a + b}`, `${base}^${a - b}`, `${b}${base}^${a}`, `${base}^${Math.pow(a, b)}`, `${a * b}${base}`],
+      [why(`${base}^${a + b}`, "exp-pow-add"), `${base}^${a - b}`, why(`${b}${base}^${a}`, "exp-pow-coef"), why(`${base}^${Math.pow(a, b)}`, "exp-pow-pow"), `${a * b}${base}`],
       `Power of a power: multiply exponents. ${base}^(${a} × ${b}) = ${base}^${a * b}.`,
       "exponents"
     );
@@ -846,7 +920,7 @@ G.exponents = [
     return makeQ(
       `Solve for x:  ${base}^x = ${value}`,
       x,
-      [x + 1, x - 1, value, base * x],
+      [x + 1, x - 1, why(value, "exp-value"), base * x],
       `${value} = ${base}^${x}, so x = ${x}.`,
       "exponents"
     );
@@ -857,7 +931,7 @@ G.exponents = [
     return makeQ(
       `What is  ${base}^0 + 1?`,
       2,
-      [1, base, base + 1, 0],
+      [why(1, "exp-zero-alone"), base, why(base + 1, "exp-zero-base"), 0],
       `Any nonzero base to the 0 is 1: 1 + 1 = 2.`,
       "exponents"
     );
@@ -881,7 +955,8 @@ G.statistics = [
     return makeQ(
       `What is the mean of the numbers  ${nums.join(", ")}?`,
       mean,
-      [mean + 1, mean - 1, sum, Math.max(...nums)],
+            // sum is the total of the first four numbers only, so it gets no "this is the sum" note.
+      [mean + 1, mean - 1, sum, why(Math.max(...nums), "stat-max")],
       `Sum = ${nums.reduce((a, b) => a + b, 0)}. Mean = sum / ${n} = ${mean}.`,
       "statistics"
     );
@@ -894,7 +969,7 @@ G.statistics = [
     return makeQ(
       `What is the median of the numbers  ${nums.join(", ")}?`,
       sorted[2],
-      [sorted[0], sorted[4], nums[0], sorted[1]],
+      [why(sorted[0], "stat-min"), why(sorted[4], "stat-largest"), why(nums[0], "stat-unsorted"), sorted[1]],
       `Sort ascending: ${sorted.join(", ")}. Middle value = ${sorted[2]}.`,
       "statistics"
     );
@@ -908,7 +983,7 @@ G.statistics = [
     return makeQ(
       `What is the range of the numbers  ${nums.join(", ")}?`,
       max - min,
-      [max, min, max + min, max - min + 1],
+      [why(max, "stat-largest"), why(min, "stat-min"), why(max + min, "range-add"), max - min + 1],
       `Range = max − min = ${max} − ${min} = ${max - min}.`,
       "statistics"
     );
@@ -943,7 +1018,7 @@ G.algebra = [
     return makeQ(
       `Simplify:  ${xy(a, b)}${term(c, "x")}${term(d, "y")}`,
       xy(a + c, b + d),
-      [xy(a * c, b * d), xy(a + c + 1, b + d), xy(a + c, b), xy(a, b + d), xy(a + c, b + d + 1)],
+      [why(xy(a * c, b * d), "like-mult"), xy(a + c + 1, b + d), why(xy(a + c, b), "like-miss-y"), why(xy(a, b + d), "like-miss-x"), xy(a + c, b + d + 1)],
       `Combine like terms: (${a} + ${c})x + (${b} + ${d})y = ${xy(a + c, b + d)}.`,
       "algebra"
     );
@@ -959,7 +1034,7 @@ G.algebra = [
       `Expand and simplify:  ${a}(x + ${b}) − ${coef(c, "x")}`,
       ans,
       // Forgot to distribute, added instead of subtracting, subtracted c from the constant, distributed only to x.
-      [lin(a - c, b), lin(a + c, a * b), lin(a, a * b - c), lin(c - a, a * b), lin(a - c, a + b)],
+      [why(lin(a - c, b), "dist-partial"), why(lin(a + c, a * b), "sub-as-add"), why(lin(a, a * b - c), "unlike"), why(lin(c - a, a * b), "sub-order"), why(lin(a - c, a + b), "dist-add")],
       `Distribute: ${a}x + ${a * b} − ${coef(c, "x")} = (${a} − ${c})x + ${a * b} = ${ans}.`,
       "algebra"
     );
@@ -974,7 +1049,7 @@ G.algebra = [
     return makeQ(
       `Simplify:  (${mono(a, m)})(${mono(b, n)})`,
       mono(a * b, m + n),
-      [mono(a + b, m + n), mono(a * b, m * n), ...(m > n ? [mono(a * b, m - n)] : []),
+      [why(mono(a + b, m + n), "mono-add-coef"), why(mono(a * b, m * n), "exp-mult-add"), ...(m > n ? [why(mono(a * b, m - n), "exp-sub")] : []),
         mono(a * b, m + n + 1), mono(a + b, m * n)],
       `Multiply coefficients (${a}×${b} = ${a * b}) and add exponents (${m}+${n} = ${m + n}).`,
       "algebra"
@@ -992,7 +1067,7 @@ G.algebra = [
       `Expand:  (x ${bStr})(x ${cStr})`,
       ans,
       // Off-by-one middle term, dropped the middle term, swapped sum and product, sign slips.
-      [quad(a + b + 1, a * b), quad(0, a * b), quad(a * b, a + b), quad(-(a + b), a * b), quad(a + b, -(a * b))],
+      [quad(a + b + 1, a * b), why(quad(0, a * b), "foil-middle"), why(quad(a * b, a + b), "foil-swap"), why(quad(-(a + b), a * b), "foil-mid-sign"), why(quad(a + b, -(a * b)), "foil-const-sign")],
       `FOIL: x·x + x·(${b}) + (${a})·x + (${a})(${b}) = ${ans}.`,
       "algebra"
     );
@@ -1011,7 +1086,7 @@ G.ratios = [
     return makeQ(
       `Two quantities are in the ratio ${r} : ${s}. If the total is ${total}, what is the smaller quantity?`,
       smaller,
-      [Math.max(r, s) * k, total - smaller, r + s, r * s],
+      [why(Math.max(r, s) * k, "ratio-larger"), total - smaller, why(r + s, "ratio-parts"), r * s],
       `Total parts = ${r + s}. Each part = ${total}/${r + s} = ${k}. Smaller = ${Math.min(r, s)} × ${k} = ${smaller}.`,
       "ratios"
     );
@@ -1026,7 +1101,7 @@ G.ratios = [
     return makeQ(
       `Two quantities are in the ratio ${a} : ${b}. If the larger exceeds the smaller by ${diff}, what is the total?`,
       total,
-      [diff * 2, a + b, k, total + 10],
+      [diff * 2, why(a + b, "ratio-parts"), why(k, "ratio-one-part"), total + 10],
       `Difference in parts = ${b - a}, so each part = ${diff}/${b - a} = ${k}. Total = (${a} + ${b}) × ${k} = ${total}.`,
       "ratios"
     );
@@ -1042,7 +1117,7 @@ G.ratios = [
     return makeQ(
       `If ${qty} pounds of apples cost $${price}, what is the cost of ${qty2} pounds at the same rate?`,
       "$" + price2,
-      ["$" + (price + qty2), "$" + per, "$" + (price2 + 1), "$" + (price2 - 1)],
+      ["$" + (price + qty2), why("$" + per, "rate-unit"), "$" + (price2 + 1), "$" + (price2 - 1)],
       `Rate = $${price}/${qty} = $${per} per pound. Cost of ${qty2} lb = ${qty2} × $${per} = $${price2}.`,
       "ratios"
     );
@@ -1060,7 +1135,7 @@ G.arithmetic = [
     return makeQ(
       `Evaluate:  (${a} + ${b}) × ${c} − ${d}`,
       ans,
-      [a + b * c - d, (a + b) * c + d, ans + 1, a + b + c - d],
+      [why(a + b * c - d, "pemdas-parens"), why((a + b) * c + d, "sub-as-add"), ans + 1, a + b + c - d],
       `Parentheses first: ${a} + ${b} = ${a + b}. Multiply: × ${c} = ${(a + b) * c}. Subtract ${d}: ${ans}.`,
       "arithmetic"
     );
@@ -1074,7 +1149,7 @@ G.arithmetic = [
     return makeQ(
       `Evaluate:  ${a} − ${b} × ${c}`,
       ans,
-      [(a - b) * c, a * b - c, ans + 1, ans - 1],
+      [why((a - b) * c, "pemdas-left"), a * b - c, ans + 1, ans - 1],
       `Multiply before subtracting: ${b} × ${c} = ${b * c}. Then ${a} − ${b * c} = ${ans}.`,
       "arithmetic"
     );
@@ -1086,7 +1161,7 @@ G.arithmetic = [
     return makeQ(
       `What is  |${a}| + |${b}|?`,
       Math.abs(a) + Math.abs(b),
-      [a + b, Math.abs(a - b), a - b, -(Math.abs(a) + Math.abs(b))],
+      [why(a + b, "abs-forgot"), Math.abs(a - b), a - b, why(-(Math.abs(a) + Math.abs(b)), "abs-neg")],
       `|${a}| = ${Math.abs(a)}, |${b}| = ${b}. Sum = ${Math.abs(a) + b}.`,
       "arithmetic"
     );
@@ -1100,7 +1175,7 @@ G.arithmetic = [
     return makeQ(
       `Evaluate:  (${a})(${b}) + (${c})`,
       ans,
-      [a * b - c, a * (b + c), ans + 1, ans - 1],
+      [why(a * b - c, "sub-not-add"), why(a * (b + c), "pemdas-add-first"), ans + 1, ans - 1],
       `${a} × ${b} = ${a * b}. Then ${a * b} + (${c}) = ${ans}.`,
       "arithmetic"
     );
@@ -1134,7 +1209,7 @@ G.numbers = [
     return makeQ(
       `What is the least common multiple (LCM) of ${a} and ${b}?`,
       a * b,
-      [a + b, Math.abs(a - b), a * b + 1, a * b - 1],
+      [why(a + b, "lcm-add"), Math.abs(a - b), a * b + 1, a * b - 1],
       `Since ${a} and ${b} are coprime, LCM = ${a} × ${b} = ${a * b}.`,
       "numbers"
     );
@@ -1152,6 +1227,7 @@ G.numbers = [
       correct: opts.indexOf(String(p)),
       explanation: `${p} has no factors other than 1 and itself.`,
       _topic: "numbers",
+      _why: opts.map(o => (o === String(p) ? "" : "composite")),
     };
   },
 ];
@@ -1201,6 +1277,13 @@ const TRANSITIONS = [
   { word: "Hence", meaning: "cause-effect" },
 ];
 
+// Rationale code for a word from TRANSITIONS used as a wrong choice.
+function transitionCode(word) {
+  if (word === "Similarly") return "tr-similarity";
+  const t = TRANSITIONS.find(x => x.word === word);
+  return t ? { contrast: "tr-contrast", "cause-effect": "tr-cause", addition: "tr-addition", time: "tr-sequence" }[t.meaning] : null;
+}
+
 G.grammar = [
   // Subject-verb with intervening phrase
   () => {
@@ -1209,7 +1292,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct verb:\n\n"The ${noun}, along with the ${other}, ___ on the shelf."`,
       "is",
-      ["are", "were", "have"],
+      [why("are", "sv-plural"), why("were", "sv-plural"), why("have", "sv-plural")],
       `The subject is "the ${noun}" (singular). "Along with the ${other}" is a prepositional phrase and doesn't change agreement.`,
       "grammar"
     );
@@ -1220,7 +1303,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct verb:\n\n"Every one of the ${noun} ___ prepared for the meeting."`,
       "was",
-      ["were", "are", "have"],
+      [why("were", "sv-plural"), why("are", "sv-plural"), why("have", "sv-plural")],
       `"Every one" is grammatically singular, so use "was."`,
       "grammar"
     );
@@ -1231,7 +1314,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct pronoun:\n\n"The prize was awarded to ${p} and ___."`,
       "me",
-      ["I", "myself", "mine"],
+      [why("I", "pron-subject"), why("myself", "pron-reflexive"), why("mine", "pron-possessive")],
       `After the preposition "to," use the object pronoun "me."`,
       "grammar"
     );
@@ -1242,7 +1325,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"The ${n} finished ___ project on time."`,
       "their",
-      ["there", "they're", "theirs"],
+      [why("there", "there"), why("they're", "theyre"), why("theirs", "theirs")],
       `"Their" is the possessive pronoun. "There" = place; "They're" = they are.`,
       "grammar"
     );
@@ -1253,7 +1336,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."`,
       "its",
-      ["it's", "its'", "his"],
+      [why("it's", "its"), why("its'", "not-word"), "his"],
       `"Its" (no apostrophe) is the possessive form. "It's" always means "it is."`,
       "grammar"
     );
@@ -1263,7 +1346,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"To ___ should the letter be sent?"`,
       "whom",
-      ["who", "whose", "who's"],
+      [why("who", "who-subject"), why("whose", "whose-poss"), why("who's", "whos")],
       `"Whom" is the object of the preposition "to." Rule of thumb: if you can substitute "him/her," use "whom."`,
       "grammar"
     );
@@ -1273,7 +1356,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"There are ___ students in the class this year than last year."`,
       "fewer",
-      ["less", "least", "lesser"],
+      [why("less", "less"), "least", "lesser"],
       `"Fewer" is for countable nouns (students). "Less" is for uncountable nouns (water, time).`,
       "grammar"
     );
@@ -1283,7 +1366,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"The new policy will ___ every department."`,
       "affect",
-      ["effect", "affects", "affected"],
+      [why("effect", "effect"), why("affects", "will-base"), why("affected", "will-base")],
       `"Affect" is usually the verb (to influence). "Effect" is usually the noun (a result).`,
       "grammar"
     );
@@ -1295,7 +1378,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct verb:\n\n"Neither ${p1} nor ${p2} ___ available on Thursday."`,
       "is",
-      ["are", "were", "have been"],
+      [why("are", "sv-nearer"), why("were", "sv-nearer"), why("have been", "sv-nearer")],
       `With "neither...nor," the verb agrees with the nearer subject (${p2}, singular), so use "is."`,
       "grammar"
     );
@@ -1307,7 +1390,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"${p}'s ${n} is more detailed ___ mine."`,
       "than",
-      ["then", "that", "as"],
+      [why("then", "then"), "that", why("as", "more-as")],
       `"Than" introduces a comparison. "Then" refers to time or sequence.`,
       "grammar"
     );
@@ -1317,7 +1400,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"After the long hike, she decided to ___ down and rest."`,
       "lie",
-      ["lay", "lied", "layed"],
+      [why("lay", "lay"), why("lied", "lied"), why("layed", "not-word")],
       `"Lie" (lie, lay, lain) means to recline and takes no object. "Lay" (lay, laid, laid) means to put something down and needs an object.`,
       "grammar"
     );
@@ -1328,7 +1411,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"Every one of the ${n} attended the ceremony ___ one, who was sick."`,
       "except",
-      ["accept", "excepting", "accepting"],
+      [why("accept", "accept"), "excepting", "accepting"],
       `"Except" means "excluding." "Accept" means "to receive or agree to."`,
       "grammar"
     );
@@ -1339,7 +1422,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"The author ___ ${n} won the award will speak tonight."`,
       "whose",
-      ["who's", "who is", "whom's"],
+      [why("who's", "needs-poss"), why("who is", "needs-poss"), why("whom's", "not-word")],
       `"Whose" is the possessive form. "Who's" always means "who is" or "who has."`,
       "grammar"
     );
@@ -1351,9 +1434,9 @@ G.grammar = [
       `Choose the correctly written sentence.`,
       `${p} could have finished earlier if the printer had worked.`,
       [
-        `${p} could of finished earlier if the printer had worked.`,
-        `${p} could have finish earlier if the printer had worked.`,
-        `${p} could had finished earlier if the printer had worked.`,
+        why(`${p} could of finished earlier if the printer had worked.`, "could-of"),
+        why(`${p} could have finish earlier if the printer had worked.`, "have-participle"),
+        why(`${p} could had finished earlier if the printer had worked.`, "could-had"),
       ],
       `"Could have" (not "could of") is the correct modal construction — "of" is never a helping verb.`,
       "grammar"
@@ -1366,7 +1449,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."`,
       "among",
-      ["between", "amongst each", "betwixt"],
+      [why("between", "between"), "amongst each", "betwixt"],
       `"Among" is used for three or more; "between" is reserved for exactly two.`,
       "grammar"
     );
@@ -1377,7 +1460,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct verb:\n\n"One of the ${n} ___ responsible for locking up."`,
       "is",
-      ["are", "were", "have been"],
+      [why("are", "sv-one-of"), why("were", "sv-one-of"), why("have been", "sv-one-of")],
       `The subject is "one" (singular), not "${n}." "Of the ${n}" is a prepositional phrase.`,
       "grammar"
     );
@@ -1388,7 +1471,7 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"${p} performed ___ on the final exam."`,
       "well",
-      ["good", "gooder", "best"],
+      [why("good", "good"), why("gooder", "not-word"), "best"],
       `"Well" is the adverb form used to describe how an action is performed. "Good" is an adjective describing a noun.`,
       "grammar"
     );
@@ -1403,9 +1486,9 @@ G.punctuation = [
       `Which sentence is punctuated correctly?`,
       `After finishing the report, ${p} left the office.`,
       [
-        `After finishing the report ${p} left the office.`,
-        `After, finishing the report, ${p} left the office.`,
-        `After finishing, the report ${p} left the office.`,
+        why(`After finishing the report ${p} left the office.`, "comma-intro-missing"),
+        why(`After, finishing the report, ${p} left the office.`, "comma-split"),
+        why(`After finishing, the report ${p} left the office.`, "comma-misplaced"),
       ],
       `An introductory phrase is followed by a comma before the main clause.`,
       "punctuation"
@@ -1418,9 +1501,9 @@ G.punctuation = [
       `Which sentence uses the semicolon correctly?`,
       `${p} was tired; she finished the assignment anyway.`,
       [
-        `${p} was tired; because she finished the assignment.`,
-        `${p} was tired; and she finished the assignment.`,
-        `${p}, was tired; she finished the assignment.`,
+        why(`${p} was tired; because she finished the assignment.`, "semi-dependent"),
+        why(`${p} was tired; and she finished the assignment.`, "semi-and"),
+        why(`${p}, was tired; she finished the assignment.`, "comma-subj-verb"),
       ],
       `A semicolon joins two independent clauses. Both sides of the semicolon must be complete sentences.`,
       "punctuation"
@@ -1432,28 +1515,32 @@ G.punctuation = [
       `Which sentence uses the colon correctly?`,
       `The recipe requires three ingredients: flour, sugar, and butter.`,
       [
-        `The recipe requires: flour, sugar, and butter.`,
-        `The recipe: requires flour, sugar, and butter.`,
-        `The recipe requires three, ingredients: flour, sugar, and butter.`,
+        why(`The recipe requires: flour, sugar, and butter.`, "colon-after-verb"),
+        why(`The recipe: requires flour, sugar, and butter.`, "colon-subj-verb"),
+        why(`The recipe requires three, ingredients: flour, sugar, and butter.`, "comma-adj-noun"),
       ],
       `A colon follows a complete independent clause and can introduce a list.`,
       "punctuation"
     );
   },
-  // Apostrophe plural possessive
+  // Apostrophe plural possessive. "All three" makes the owners plural (Phase 3:
+  // with just "The", the singular "employee's testimony" was right too).
   () => {
     const n = choose(["witnesses", "employees", "teachers", "students", "athletes"]);
-    return makeQ(
+    const q = makeQ(
       `Which sentence uses the apostrophe correctly?`,
-      `The ${n}' testimony was consistent.`,
+      `All three ${n}' testimony was consistent.`,
       [
-        `The ${n} testimony's was consistent.`,
-        `The ${n.slice(0, -1)}'s testimony was consistent.`,
-        `The ${n}s' testimony was consistent.`,
+        why(`All three ${n} testimony's was consistent.`, "apos-thing"),
+        why(`All three ${n.slice(0, -1)}'s testimony was consistent.`, "apos-singular"),
+        why(`All three ${n}s' testimony was consistent.`, "apos-extra-s"),
       ],
-      `A plural noun ending in -s takes the apostrophe after the s.`,
+      `"All three" means several owners, and a plural noun ending in -s takes the apostrophe after the s.`,
       "punctuation"
     );
+    q._fpOptions = q.options.map(o => o.replace(/^All three /, "The "));
+    q._fixed = true;
+    return q;
   },
   // Comma in a list
   () => {
@@ -1461,9 +1548,9 @@ G.punctuation = [
       `Which sentence is properly punctuated?`,
       `My favorite subjects are math, science, and history.`,
       [
-        `My favorite subjects are, math, science, and history.`,
-        `My favorite subjects are math science, and history.`,
-        `My favorite subjects are: math science and history.`,
+        why(`My favorite subjects are, math, science, and history.`, "comma-verb-obj"),
+        why(`My favorite subjects are math science, and history.`, "list-commas"),
+        why(`My favorite subjects are: math science and history.`, "colon-after-verb"),
       ],
       `Items in a list are separated by commas; no comma is needed after "are."`,
       "punctuation"
@@ -1477,9 +1564,9 @@ G.punctuation = [
       `Which sentence is punctuated correctly?`,
       `${p}, a talented ${prof}, agreed to lead the workshop.`,
       [
-        `${p} a talented ${prof}, agreed to lead the workshop.`,
-        `${p}, a talented ${prof} agreed to lead the workshop.`,
-        `${p} a talented ${prof} agreed, to lead the workshop.`,
+        why(`${p} a talented ${prof}, agreed to lead the workshop.`, "appos-pair"),
+        why(`${p}, a talented ${prof} agreed to lead the workshop.`, "appos-pair"),
+        why(`${p} a talented ${prof} agreed, to lead the workshop.`, "appos-pair"),
       ],
       `A nonessential appositive ("a talented ${prof}") is set off by a comma on both sides.`,
       "punctuation"
@@ -1492,9 +1579,9 @@ G.punctuation = [
       `Which sentence uses dashes correctly?`,
       `The final draft — the one she'd rewritten three times — finally felt right.`,
       [
-        `The final draft — the one she'd rewritten three times, finally felt right.`,
-        `The final draft, the one she'd rewritten three times — finally felt right.`,
-        `The final draft — the one she'd rewritten three times finally felt right.`,
+        why(`The final draft — the one she'd rewritten three times, finally felt right.`, "dash-pair"),
+        why(`The final draft, the one she'd rewritten three times — finally felt right.`, "dash-pair"),
+        why(`The final draft — the one she'd rewritten three times finally felt right.`, "dash-missing"),
       ],
       `A parenthetical remark set off by dashes needs a dash on both sides, matching the ${n} of the sentence's structure.`,
       "punctuation"
@@ -1507,9 +1594,9 @@ G.punctuation = [
       `Which sentence punctuates the quotation correctly?`,
       `${p} said, "The meeting starts at noon."`,
       [
-        `${p} said, "The meeting starts at noon".`,
-        `${p} said "The meeting starts at noon."`,
-        `${p} said, "The meeting starts at noon,"`,
+        why(`${p} said, "The meeting starts at noon".`, "quote-outside"),
+        why(`${p} said "The meeting starts at noon."`, "quote-comma"),
+        why(`${p} said, "The meeting starts at noon,"`, "quote-end-comma"),
       ],
       `In American English, commas and periods go inside the closing quotation mark.`,
       "punctuation"
@@ -1523,9 +1610,9 @@ G.punctuation = [
       `Which sentence uses the apostrophe correctly?`,
       `${p}'s ${n} was returned with detailed comments.`,
       [
-        `${p}s' ${n} was returned with detailed comments.`,
-        `${p}s ${n} was returned with detailed comments.`,
-        `${p}'s' ${n} was returned with detailed comments.`,
+        why(`${p}s' ${n} was returned with detailed comments.`, "apos-plural"),
+        why(`${p}s ${n} was returned with detailed comments.`, "apos-missing"),
+        why(`${p}'s' ${n} was returned with detailed comments.`, "apos-extra"),
       ],
       `A singular noun (${p}) takes 's to show possession.`,
       "punctuation"
@@ -1539,9 +1626,9 @@ G.punctuation = [
       `Which choice corrects the comma splice?\n\n"${p} likes to ${v} every morning, it helps her focus."`,
       `${p} likes to ${v} every morning; it helps her focus.`,
       [
-        `${p} likes to ${v} every morning, it helps her focus.`,
-        `${p} likes to ${v} every morning it helps her focus.`,
-        `${p} likes to ${v} every morning, and, it helps her focus.`,
+        why(`${p} likes to ${v} every morning, it helps her focus.`, "splice"),
+        why(`${p} likes to ${v} every morning it helps her focus.`, "run-on"),
+        why(`${p} likes to ${v} every morning, and, it helps her focus.`, "comma-after-conj"),
       ],
       `Two independent clauses joined only by a comma is a comma splice. Use a semicolon, a period, or a coordinating conjunction.`,
       "punctuation"
@@ -1555,9 +1642,9 @@ G.punctuation = [
       `Which sentence is punctuated correctly?`,
       `${p1} finished the proposal early, and ${p2} reviewed it that afternoon.`,
       [
-        `${p1} finished the proposal early and, ${p2} reviewed it that afternoon.`,
-        `${p1} finished the proposal early ${p2} reviewed it that afternoon.`,
-        `${p1} finished the proposal early, and, ${p2} reviewed it that afternoon.`,
+        why(`${p1} finished the proposal early and, ${p2} reviewed it that afternoon.`, "comma-after-conj"),
+        why(`${p1} finished the proposal early ${p2} reviewed it that afternoon.`, "run-on"),
+        why(`${p1} finished the proposal early, and, ${p2} reviewed it that afternoon.`, "comma-after-conj"),
       ],
       `When "and" joins two independent clauses, the comma goes before "and," not after it.`,
       "punctuation"
@@ -1605,12 +1692,12 @@ const WORD_CHOICE_NEGATIVE = [
   { correct: "duplicitous", wrongs: ["honest", "forthright", "sincere"] },
 ];
 const WORD_CHOICE_FORMS = [
-  { correct: "objective", wrongs: ["objectively", "objection", "an objective"], noun: "criteria" },
-  { correct: "unanimous", wrongs: ["unanimously", "unanimity", "a unanimous"], noun: "criteria" },
-  { correct: "comprehensive", wrongs: ["comprehensively", "comprehension", "a comprehensive"], noun: "data" },
-  { correct: "rigorous", wrongs: ["rigorously", "rigor", "a rigorous"], noun: "standards" },
-  { correct: "consistent", wrongs: ["consistently", "consistency", "a consistent"], noun: "results" },
-  { correct: "definitive", wrongs: ["definitively", "definition", "a definitive"], noun: "findings" },
+  { correct: "objective", wrongs: [why("objectively", "wc-adverb"), why("objection", "wc-noun"), why("an objective", "wc-article")], noun: "criteria" },
+  { correct: "unanimous", wrongs: [why("unanimously", "wc-adverb"), why("unanimity", "wc-noun"), why("a unanimous", "wc-article")], noun: "criteria" },
+  { correct: "comprehensive", wrongs: [why("comprehensively", "wc-adverb"), why("comprehension", "wc-noun"), why("a comprehensive", "wc-article")], noun: "data" },
+  { correct: "rigorous", wrongs: [why("rigorously", "wc-adverb"), why("rigor", "wc-noun"), why("a rigorous", "wc-article")], noun: "standards" },
+  { correct: "consistent", wrongs: [why("consistently", "wc-adverb"), why("consistency", "wc-noun"), why("a consistent", "wc-article")], noun: "results" },
+  { correct: "definitive", wrongs: [why("definitively", "wc-adverb"), why("definition", "wc-noun"), why("a definitive", "wc-article")], noun: "findings" },
 ];
 
 G.word_choice = [
@@ -1687,6 +1774,14 @@ G.word_choice = [
 ];
 
 const GERUNDS = ["hiking", "biking", "sketching", "swimming", "running", "painting", "reading", "cooking", "climbing", "writing", "dancing", "coding", "gardening", "fishing", "sailing", "camping", "rowing", "skating", "juggling", "singing"];
+// Real verb forms for the parallel-structure distractors (Phase 3: they used to
+// be made by cutting off "ing", which gave misspellings like "to juggl").
+const GERUND_BASE = { hiking: "hike", biking: "bike", sketching: "sketch", swimming: "swim", running: "run", painting: "paint", reading: "read",
+  cooking: "cook", climbing: "climb", writing: "write", dancing: "dance", coding: "code", gardening: "garden", fishing: "fish", sailing: "sail",
+  camping: "camp", rowing: "row", skating: "skate", juggling: "juggle", singing: "sing" };
+const GERUND_PAST = { hiking: "hiked", biking: "biked", sketching: "sketched", swimming: "swam", running: "ran", painting: "painted", reading: "read",
+  cooking: "cooked", climbing: "climbed", writing: "wrote", dancing: "danced", coding: "coded", gardening: "gardened", fishing: "fished", sailing: "sailed",
+  camping: "camped", rowing: "rowed", skating: "skated", juggling: "juggled", singing: "sang" };
 
 G.structure = [
   // Parallel structure
@@ -1696,9 +1791,9 @@ G.structure = [
       `Which sentence maintains parallel structure?`,
       `The trip involved ${verbs[0]}, ${verbs[1]}, and ${verbs[2]}.`,
       [
-        `The trip involved ${verbs[0]}, ${verbs[1]}, and to ${verbs[2].replace(/ing$/, "")}.`,
-        `The trip involved to ${verbs[0].replace(/ing$/, "")}, ${verbs[1]}, and ${verbs[2]}.`,
-        `The trip involved ${verbs[0].replace(/ing$/, "s")}, ${verbs[1]}, and ${verbs[2]}.`,
+        why(`The trip involved ${verbs[0]}, ${verbs[1]}, and to ${GERUND_BASE[verbs[2]]}.`, "parallel"),
+        why(`The trip involved to ${GERUND_BASE[verbs[0]]}, ${verbs[1]}, and ${verbs[2]}.`, "parallel"),
+        why(`The trip involved ${GERUND_PAST[verbs[0]]}, ${verbs[1]}, and ${verbs[2]}.`, "parallel"),
       ],
       `Parallel structure requires all list items to share the same grammatical form.`,
       "structure"
@@ -1711,8 +1806,8 @@ G.structure = [
       `Which choice best combines the sentences?\n\n"${p} enjoys running. She practices every morning."`,
       `${p}, who enjoys running, practices every morning.`,
       [
-        `${p} enjoys running she practices every morning.`,
-        `${p} enjoys running; because she practices every morning.`,
+        why(`${p} enjoys running she practices every morning.`, "run-on"),
+        why(`${p} enjoys running; because she practices every morning.`, "semi-dependent"),
         `${p} enjoys running, and she practices every morning, too.`,
       ],
       `A relative clause is the cleanest way to combine the two ideas without losing meaning.`,
@@ -1726,9 +1821,9 @@ G.structure = [
       `Which sentence fixes the dangling modifier?\n\n"Rushing to catch the train, ${p}'s bag fell open."`,
       `Rushing to catch the train, ${p} felt their bag fall open.`,
       [
-        `${p}'s bag rushed to catch the train and fell open.`,
-        `Rushing to catch the train, the bag of ${p} fell open.`,
-        `The bag of ${p} rushing to catch the train fell open.`,
+        why(`${p}'s bag rushed to catch the train and fell open.`, "dangling"),
+        why(`Rushing to catch the train, the bag of ${p} fell open.`, "dangling"),
+        why(`The bag of ${p} rushing to catch the train fell open.`, "dangling"),
       ],
       `A bag can't rush — the modifier must attach to a person (${p}).`,
       "structure"
@@ -1741,7 +1836,7 @@ G.structure = [
     return makeQ(
       `Which transition best fits?\n\n"${p} studied for hours. ___, she still felt unprepared for the test."`,
       t.word,
-      shuf(TRANSITIONS.filter(x => x.meaning !== "contrast").map(x => x.word)).slice(0, 3),
+      shuf(TRANSITIONS.filter(x => x.meaning !== "contrast").map(x => x.word)).slice(0, 3).map(w => why(w, transitionCode(w))),
       `The two clauses contrast, so a contrastive transition ("${t.word}") is right.`,
       "structure"
     );
@@ -1754,7 +1849,7 @@ G.structure = [
     return makeQ(
       `Which transition best fits?\n\n"${p} missed the deadline for the ${n}. ___, the project was delayed by a week."`,
       t.word,
-      shuf(TRANSITIONS.filter(x => x.meaning !== "cause-effect").map(x => x.word)).slice(0, 3),
+      shuf(TRANSITIONS.filter(x => x.meaning !== "cause-effect").map(x => x.word)).slice(0, 3).map(w => why(w, transitionCode(w))),
       `The second clause is a direct consequence of the first, so a cause-effect transition ("${t.word}") is right.`,
       "structure"
     );
@@ -1768,7 +1863,7 @@ G.structure = [
       `Written entirely in one weekend, the ${n} surprised everyone who read it.`,
       [
         `The ${n} surprised everyone who read it, written entirely in one weekend, ${p} said.`,
-        `Written entirely in one weekend, everyone who read the ${n} was surprised.`,
+        why(`Written entirely in one weekend, everyone who read the ${n} was surprised.`, "misplaced"),
         `Surprising everyone who read it, the ${n} was written entirely, in one weekend.`,
       ],
       `The introductory modifier ("Written entirely in one weekend") must be immediately followed by the noun it describes — the ${n}.`,
@@ -1783,9 +1878,9 @@ G.structure = [
       `Which choice best combines the sentences?\n\n"${p} wanted to ${v} every day. The weather rarely cooperated."`,
       `Although ${p} wanted to ${v} every day, the weather rarely cooperated.`,
       [
-        `${p} wanted to ${v} every day the weather rarely cooperated.`,
-        `${p} wanted to ${v} every day, the weather rarely cooperated.`,
-        `${p} wanted to ${v} every day, but, the weather rarely cooperated.`,
+        why(`${p} wanted to ${v} every day the weather rarely cooperated.`, "run-on"),
+        why(`${p} wanted to ${v} every day, the weather rarely cooperated.`, "splice"),
+        why(`${p} wanted to ${v} every day, but, the weather rarely cooperated.`, "comma-after-but"),
       ],
       `Subordinating one clause with "Although" cleanly shows the contrast without creating a run-on or comma splice.`,
       "structure"
@@ -1800,9 +1895,9 @@ G.structure = [
       `Which sentence makes a logical comparison?`,
       `${p1}'s ${n} was more detailed than ${p2}'s.`,
       [
-        `${p1}'s ${n} was more detailed than ${p2}.`,
-        `${p1}'s ${n} was more detailed than ${p2}'s ${n} were.`,
-        `${p1}'s ${n} were more detailed than ${p2}.`,
+        why(`${p1}'s ${n} was more detailed than ${p2}.`, "faulty-comp"),
+        why(`${p1}'s ${n} was more detailed than ${p2}'s ${n} were.`, "comp-verb"),
+        why(`${p1}'s ${n} were more detailed than ${p2}.`, "faulty-comp"),
       ],
       `The comparison must be between two like things — ${p1}'s ${n} and ${p2}'s (${n}), not ${p1}'s ${n} and ${p2} as a person.`,
       "structure"
@@ -1817,9 +1912,9 @@ G.style = [
       `Which choice is the most concise?`,
       `Because it was raining, we postponed the game.`,
       [
-        `Due to the fact that it was raining, we postponed the game.`,
-        `Owing to the fact that it was raining, we decided to postpone the game.`,
-        `On account of the rain, we made the decision to postpone the game.`,
+        why(`Due to the fact that it was raining, we postponed the game.`, "wordy"),
+        why(`Owing to the fact that it was raining, we decided to postpone the game.`, "wordy"),
+        why(`On account of the rain, we made the decision to postpone the game.`, "wordy"),
       ],
       `"Because" is direct and short. Wordy stand-ins like "due to the fact that" pad the sentence.`,
       "style"
@@ -1828,14 +1923,17 @@ G.style = [
   // Redundancy
   () => {
     const rs = ["two twins", "return back", "final outcome", "end result", "past history"];
+    const plain = ["two cousins", "return home", "final exam", "end zone", "recent history"];
     const pick = choose(rs);
-    return makeQ(
+    const q = makeQ(
       `Which phrase contains redundancy?`,
       pick,
-      shuf(rs.filter(x => x !== pick)).slice(0, 3),
+      shuf(plain.filter((x, i) => rs[i] !== pick)).slice(0, 3).map(w => why(w, "not-redundant")),
       `${pick} says the same thing twice.`,
       "style"
     );
+    q._fpOptions = q.options.map(o => (plain.includes(o) ? rs[plain.indexOf(o)] : o));
+    return q;
   },
   // Passive to active
   () => {
@@ -1845,9 +1943,9 @@ G.style = [
       `Which sentence is most concise?`,
       `${p} wrote the ${n}.`,
       [
-        `The ${n} was written by ${p}.`,
-        `The ${n}, which was written, was by ${p}.`,
-        `It was ${p} who was the writer of the ${n}.`,
+        why(`The ${n} was written by ${p}.`, "passive"),
+        why(`The ${n}, which was written, was by ${p}.`, "wordy"),
+        why(`It was ${p} who was the writer of the ${n}.`, "wordy"),
       ],
       `Active voice ("${p} wrote the ${n}") is more direct than passive ("was written by").`,
       "style"
@@ -1870,9 +1968,9 @@ G.style = [
       `Which choice is the most concise?`,
       `${p} ${pick.concise} the ${obj} needed revisions.`,
       [
-        `${p} ${pick.wordy} that the ${obj} needed revisions.`,
-        `${p} was of the opinion, after some thought, that the ${obj} needed revisions.`,
-        `It was ${p} who ${pick.wordy} regarding the ${obj} needing revisions.`,
+        why(`${p} ${pick.wordy} that the ${obj} needed revisions.`, "wordy"),
+        why(`${p} was of the opinion, after some thought, that the ${obj} needed revisions.`, "wordy"),
+        why(`It was ${p} who ${pick.wordy} regarding the ${obj} needing revisions.`, "wordy"),
       ],
       `A single strong verb ("${pick.concise}") replaces the wordy phrase "${pick.wordy}."`,
       "style"
@@ -1884,9 +1982,9 @@ G.style = [
       `Which sentence avoids a double negative?`,
       `She hardly ever misses practice.`,
       [
-        `She hardly never misses practice.`,
-        `She doesn't hardly ever miss practice.`,
-        `She hardly ever doesn't miss practice.`,
+        why(`She hardly never misses practice.`, "double-neg"),
+        why(`She doesn't hardly ever miss practice.`, "double-neg"),
+        why(`She hardly ever doesn't miss practice.`, "double-neg"),
       ],
       `"Hardly" already carries negative force; pairing it with another negative ("never," "doesn't") creates a double negative.`,
       "style"
@@ -1895,14 +1993,18 @@ G.style = [
   // Redundant intensifiers / clichés
   () => {
     const cliches = ["at this point in time", "in this day and age", "each and every one", "first and foremost", "true facts", "unexpected surprise"];
+    // Same length as the list above, so the shuffle draws exactly as before; none repeats itself.
+    const plain = ["at the start of the day", "in this part of the city", "each of the players", "first in the line", "new facts", "pleasant surprise"];
     const pick = choose(cliches);
-    return makeQ(
+    const q = makeQ(
       `Which phrase is redundant and should be trimmed?`,
       pick,
-      shuf(cliches.filter(x => x !== pick)).slice(0, 3),
+      shuf(plain.filter((x, i) => cliches[i] !== pick)).slice(0, 3).map(w => why(w, "not-redundant")),
       `"${pick}" repeats an idea that a single word already conveys.`,
       "style"
     );
+    q._fpOptions = q.options.map(o => (plain.includes(o) ? cliches[plain.indexOf(o)] : o));
+    return q;
   },
   // Concision: cutting unnecessary clauses
   () => {
@@ -1912,9 +2014,9 @@ G.style = [
       `Which sentence is the most concise version?`,
       `${p} revised the ${n} quickly.`,
       [
-        `${p} revised the ${n} in a quick and rapid manner.`,
-        `${p} revised the ${n}, and the revision was done quickly.`,
-        `${p} did a quick revision of the ${n} in a short amount of time.`,
+        why(`${p} revised the ${n} in a quick and rapid manner.`, "wordy"),
+        why(`${p} revised the ${n}, and the revision was done quickly.`, "wordy"),
+        why(`${p} did a quick revision of the ${n} in a short amount of time.`, "wordy"),
       ],
       `The shortest version keeps the meaning without repeating "quick" or padding the sentence.`,
       "style"
@@ -2123,6 +2225,7 @@ function genShapeA() {
         `${subjCap} is no longer discussed or used by anyone.`,
         `${cap(expert)} unanimously reject the value of ${subject}.`,
       ],
+      whys: ["rd-contradicts", "rd-unsupported", "rd-unsupported"],
       e: `The passage traces a change from "${oldState}" through a triggering event to two downstream effects — that arc is the main idea.`,
       t: "main-idea",
     },
@@ -2130,6 +2233,7 @@ function genShapeA() {
       q: `As used in the passage, "${termPick.term}" most nearly means`,
       correct: termPick.def,
       wrongs: otherTerms.map(t => t.def),
+      whys: ["rd-wrong-def", "rd-wrong-def", "rd-wrong-def"],
       e: `The passage defines the term directly in its final clause: "${termPick.def}."`,
       t: "vocabulary",
     },
@@ -2141,6 +2245,7 @@ function genShapeA() {
         "contradict the claim made earlier in the passage",
         "provide a statistic that had not yet been mentioned",
       ],
+      whys: ["rd-new-topic", null, null],
       e: `The last sentence labels the chain of events with a term ("${termPick.term}") and immediately defines it.`,
       t: "purpose",
     },
@@ -2152,6 +2257,7 @@ function genShapeA() {
         "has changed less than most observers expected",
         "remains almost entirely unknown to the public",
       ],
+      whys: ["rd-unsupported", "rd-unsupported", "rd-unsupported"],
       e: `Since the passage opens with "once ${oldState}" and then describes a real shift, it implies the current view differs sharply from the old one.`,
       t: "inference",
     },
@@ -2398,6 +2504,7 @@ function genShapeB() {
       q: `According to the passage, ${name}`,
       correct: opener.fact,
       wrongs: otherOpeners.length >= 3 ? otherOpeners.map(o => o.fact) : otherOpeners.map(o => o.fact).concat(shuf(data.closings.filter(c => c !== closing)).slice(0, 3 - otherOpeners.length).map(c => c.fact)),
+      whys: ["rd-not-stated", "rd-not-stated", "rd-not-stated"],
       e: `The passage states directly that ${name} ${opener.fact}.`,
       t: "detail",
     },
@@ -2492,6 +2599,7 @@ function genShapeC() {
         "historians agree on precisely why every tradition started",
         `${itemCap} is a completely modern invention`,
       ],
+      whys: ["rd-contradicts", "rd-unsupported", "rd-contradicts"],
       e: `The final two sentences make this point directly: the practical reason faded while the habit continued.`,
       t: "main-idea",
     },
@@ -2499,6 +2607,7 @@ function genShapeC() {
       q: `As used in the passage, "${vocab.word}" most nearly means`,
       correct: vocab.def,
       wrongs: vocab.wrongs,
+      whys: ["rd-context", "rd-context", "rd-context"],
       e: `In context, "${vocab.word}" describes how the original motive changed over time — that's "${vocab.def}."`,
       t: "vocabulary",
     },
@@ -2506,6 +2615,7 @@ function genShapeC() {
       q: `According to the passage, ${item} began because`,
       correct: reason.fact,
       wrongs: otherReasons.map(r => r.fact),
+      whys: ["rd-not-stated", "rd-not-stated", "rd-not-stated"],
       e: `The passage states directly that ${reason.s}.`,
       t: "detail",
     },
@@ -2534,8 +2644,6 @@ function frac(n, d) {
 }
 // Exact decimal text for a value with at most a few decimal places.
 function decText(x) { return String(dec(x)); }
-// A number inside a worked step: negatives in parentheses, "(0 − (-9))".
-function par(n) { return n < 0 ? "(" + n + ")" : String(n); }
 // "n/d = reduced" when reducing changes it, else just "n/d".
 function fracStep(n, d) { const r = frac(n, d); return r === n + "/" + d ? r : n + "/" + d + " = " + r; }
 
@@ -2553,7 +2661,7 @@ SPR_GEN["linear-equations"] = [
     if (n % a === 0) return null;
     const c = n + b; // a·x = n
     return makeSpr(`If  ${a}x ${signed(b)} = ${c},  what is the value of x?`, [frac(n, a)],
-      `Subtract ${b} from both sides: ${a}x = ${n}. Divide by ${a}: x = ${frac(n, a)}.`, "linear-equations", "medium");
+      `${undoConst(b)}: ${a}x = ${n}. Divide by ${a}: x = ${frac(n, a)}.`, "linear-equations", "medium");
   },
   // a(x − b) = c, whole-number solution
   () => {
@@ -2657,20 +2765,20 @@ SPR_GEN.functions = [
     const a = nonzero(-3, 4), b = ri(-6, 6), c = ri(-9, 9), x = nonzero(-4, 4);
     const fx = a * x * x + b * x + c;
     return makeSpr(`The function f is defined by  f(x) = ${poly([[a, "x²"], [b, "x"], [c, ""]])}.  What is the value of  f(${x})?`, [String(fx)],
-      `f(${x}) = ${a}(${x})² ${signed(b)}(${x}) ${signed(c)} = ${a * x * x} ${signed(b * x)} ${signed(c)} = ${fx}.`, "functions", "medium");
+      `f(${x}) = ${chain(subst([a, b, c], x), sumOf([a * x * x, b * x, c]), fx)}.`, "functions", "medium");
   },
   () => {
     const a = ri(2, 7), b = ri(-9, 9), d = ri(2, 6), x = ri(-5, 9);
     const n = a * x + b;
     if (n % d === 0) return null;
     return makeSpr(`If  g(x) = (${poly([[a, "x"], [b, ""]])})/${d},  what is the value of  g(${x})?`, [frac(n, d)],
-      `g(${x}) = (${a}·${par(x)} ${signed(b)})/${d} = ${fracStep(n, d)}.`, "functions", "medium");
+      `g(${x}) = (${a}·${par(x)}${b ? " " + signed(b) : ""})/${d} = ${fracStep(n, d)}.`, "functions", "medium");
   },
   () => {
     const m = nonzero(-5, 6), b = ri(-10, 10);
     const x1 = ri(1, 4), x2 = x1 + ri(1, 5);
     return makeSpr(`For the linear function h, h(${x1}) = ${m * x1 + b} and h(${x2}) = ${m * x2 + b}. What is the value of h(0)?`, [String(b)],
-      `The slope is (${m * x2 + b} − ${m * x1 + b})/(${x2} − ${x1}) = ${m}. Then h(0) = h(${x1}) − ${m}·${x1} = ${b}.`, "functions", "hard");
+      `The slope is (${m * x2 + b} − ${par(m * x1 + b)})/(${x2} − ${x1}) = ${m}. Then h(0) = h(${x1}) − ${par(m)} × ${x1} = ${m * x1 + b} − ${par(m * x1)} = ${b}.`, "functions", "hard");
   },
 ];
 
@@ -2806,7 +2914,7 @@ SPR_GEN.algebra = [
   () => {
     const a = nonzero(-9, 9), b = nonzero(-9, 9);
     return makeSpr(`The expression  (x ${signed(a)})(x ${signed(b)})  is equivalent to  x² + kx ${signed(a * b)},  where k is a constant. What is the value of k?`, [String(a + b)],
-      `Expanding gives x² + (${a} + ${b})x + ${a * b}, so k = ${a + b}.`, "algebra", "medium");
+      `Expanding gives x² + (${a} ${signed(b)})x ${signed(a * b)}, so k = ${a + b}.`, "algebra", "medium");
   },
   () => {
     const p = ri(2, 6), q = nonzero(-9, 9), r = ri(1, 5);
@@ -2887,6 +2995,29 @@ SPR_GEN.numbers = [
       `${d} × ${q} = ${d * q}, and ${d * q + r} − ${d * q} = ${r}.`, "numbers", "easy");
   },
 ];
+
+// Hint code per typed-answer generator, in the order of SPR_GEN[topic].
+const SPR_HINTS = {
+  "linear-equations": ["lin-undo", "lin-paren", "slope", "xint"],
+  "geometry": ["rect-perim", "tri-angles", "pyth", "trap", "box", "circle-area", "circle-circ"],
+  "percentages": ["pct-of", "pct-change", "pct-discount", "pct-whole"],
+  "functions": ["fn-eval", "fn-eval", "fn-linear"],
+  "quadratics": ["quad-factor", "quad-sqrt", "quad-sum", "quad-vertex"],
+  "systems": ["sys", "sys-combo", "sys-words"],
+  "probability": ["prob", "prob-dice", "prob-indep", "prob-not"],
+  "exponents": ["exp-mult", "exp-solve", "exp-neg", "exp-rules"],
+  "statistics": ["stat-mean", "stat-mean-missing", "stat-median-even", "stat-range"],
+  "algebra": ["alg-foil", "alg-dist", "alg-sub"],
+  "ratios": ["ratio-parts", "rate-speed", "proportion", "scale"],
+  "arithmetic": ["arith-order", "frac-add", "dec-mult"],
+  "numbers": ["num-gcf", "num-lcm", "num-rem"],
+};
+for (const [topic, gens] of Object.entries(SPR_GEN)) {
+  gens.forEach((orig, i) => {
+    const h = (SPR_HINTS[topic] || [])[i];
+    if (h) gens[i] = () => { const q = orig(); if (q) q._hint = h; return q; };
+  });
+}
 
 const SPR_TARGETS = {
   "linear-equations": 260, "geometry": 240, "percentages": 200, "functions": 220, "quadratics": 200,
@@ -2973,11 +3104,12 @@ function genTransition() {
   const passage = tpl(name, slots);
   const correct = choose(TRANSITION_WORDS[rel]);
   const wrongRels = shuf(TRANSITION_DISTRACTORS[rel]).slice(0, 3);
-  const wrongs = wrongRels.map(r => choose(TRANSITION_WORDS[r]));
+  const wrongs = wrongRels.map(r => why(choose(TRANSITION_WORDS[r]), "tr-" + r));
   const q = makeQ("Which choice completes the text with the most logical transition?", correct, wrongs,
     `${TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions");
   q.passage = passage;
   q._difficulty = rel === "example" ? "medium" : rel === "sequence" ? "easy" : "medium";
+  q._hint = "transition";
   return q;
 }
 
@@ -3035,15 +3167,428 @@ function genSynthesis() {
   };
   const goal = choose(Object.keys(goals));
   const q = makeQ(`The student wants to ${goals[goal].text}. Which choice most effectively uses relevant information from the notes to accomplish this goal?`,
-    sentences[goal], Object.keys(sentences).filter(k => k !== goal).map(k => sentences[k]),
+    sentences[goal], Object.keys(sentences).filter(k => k !== goal).map(k => why(sentences[k], "syn-" + k)),
     `Only this choice does what the goal asks: ${goal === "difference" ? "it gives both dates as a comparison of age" : goal === "similarity" ? "it presents a feature the two share" : goal === "location" ? "it states where " + name2 + " is" : "it identifies what " + name1 + " is, where it is and when it was " + kind.verb}. The other choices are accurate but serve a different purpose.`,
     "synthesis");
   q.passage = "While researching a topic, a student has taken the following notes:\n• " + notes.join("\n• ");
   q._difficulty = goals[goal].diff;
+  q._hint = "synthesis";
   return q;
 }
 
 const EOI_TARGETS = { transitions: 1500, synthesis: 1500 };
+
+// ── Harder questions (Phase 3) ──────────────────────────────
+// Some topics had no hard questions at all, so a "Hard" set or the harder
+// Module 2 of a full test fell back to easier ones. These generators add
+// genuinely harder questions, appended after everything else in their section
+// (own seeded streams, see APPENDIX_SEEDS) so no existing position moves.
+// Every answer is computed; every rationale code names the exact slip that
+// produced its choice.
+
+function piStr(c) { return c === 1 ? "π" : c + "π"; }
+function hardQ(q, hint) { if (q) { q._difficulty = "hard"; if (hint) q._hint = hint; } return q; }
+
+const HARD_MATH = {
+  geometry: [
+    // Similar figures: areas scale by the square of the length ratio.
+    () => {
+      const k = choose([2, 3, 4]), a = ri(2, 9), area = ri(3, 15);
+      const big = area * k * k;
+      const shape = choose(["triangles", "rectangles", "pentagons"]);
+      return hardQ(makeQ(
+        `Two similar ${shape} have corresponding sides of lengths ${a} and ${a * k}. The area of the smaller one is ${area} square units. What is the area of the larger one, in square units?`,
+        big, [why(area * k, "sim-linear"), why(area * k * k * k, "sim-cube"), area + a * k - a],
+        `The scale factor is ${a * k}/${a} = ${k}, so areas scale by ${k}² = ${k * k}: ${area} × ${k * k} = ${big}.`, "geometry"), "geo-similar");
+    },
+    // Arc length from a central angle.
+    () => {
+      const r = ri(2, 12), angle = choose([30, 45, 60, 90, 120, 135, 150, 240, 270]);
+      if ((angle * r) % 180 !== 0) return null;
+      const arc = angle * r / 180;
+      const sector = (angle * r * r) % 360 === 0 ? angle * r * r / 360 : null;
+      return hardQ(makeQ(
+        `A circle has a radius of ${r}. What is the length of the arc intercepted by a central angle of ${angle}°, in terms of π?`,
+        piStr(arc), [sector !== null ? why(piStr(sector), "arc-sector") : null, why(piStr(2 * r), "arc-whole"), piStr(arc * 2), piStr(arc + 1), piStr(arc + 2), piStr(arc * 3)].filter(Boolean),
+        `The arc is ${angle}/360 of the circumference. The circumference is 2π(${r}) = ${piStr(2 * r)}, so the arc length is ${angle}/360 × ${piStr(2 * r)} = ${piStr(arc)}.`, "geometry"), "geo-arc");
+    },
+    // Distance between two points.
+    () => {
+      const [p, q, h] = choose([[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [12, 16, 20]]);
+      const flip = rand() < 0.5;
+      const dx = flip ? q : p, dy = flip ? p : q;
+      const x1 = ri(-6, 6), y1 = ri(-6, 6);
+      const x2 = x1 + choose([1, -1]) * dx, y2 = y1 + choose([1, -1]) * dy;
+      return hardQ(makeQ(
+        `In the xy-plane, what is the distance between the points (${x1}, ${y1}) and (${x2}, ${y2})?`,
+        h, [why(dx + dy, "pyth-nosq"), why(h * h, "pyth-nosqrt"), Math.abs(dx - dy)],
+        `The horizontal change is ${dx} and the vertical change is ${dy}. Distance = √(${dx}² + ${dy}²) = √${h * h} = ${h}.`, "geometry"), "geo-dist");
+    },
+    // Volume of a cylinder.
+    () => {
+      const r = ri(2, 6), h = ri(2, 12);
+      const v = r * r * h;
+      return hardQ(makeQ(
+        `A cylinder has a radius of ${r} centimeters and a height of ${h} centimeters. What is its volume, in cubic centimeters, in terms of π?`,
+        piStr(v), [why(piStr(2 * r * h), "cyl-lateral"), v % 3 === 0 ? why(piStr(v / 3), "cyl-cone") : null, why(piStr(r * h), "cyl-nosq"), piStr(2 * v)].filter(Boolean),
+        `Volume = πr²h = π × ${r}² × ${h} = ${piStr(v)}.`, "geometry"), "geo-cyl");
+    },
+    // Interior angle of a regular polygon.
+    () => {
+      const [n, name] = choose([[5, "pentagon"], [6, "hexagon"], [8, "octagon"], [9, "nonagon"], [10, "decagon"], [12, "dodecagon"]]);
+      const sum = (n - 2) * 180, each = sum / n;
+      return hardQ(makeQ(
+        `What is the measure of each interior angle of a regular ${name} (a polygon with ${n} equal sides and ${n} equal angles)?`,
+        each + "°", [why(360 / n + "°", "poly-exterior"), why(sum + "°", "poly-sum"), (180 - 360 / n + 10) + "°"],
+        `The interior angles of an n-sided polygon add up to (n − 2) × 180°, here (${n} − 2) × 180° = ${sum}°. Each of the ${n} equal angles is ${sum}° ÷ ${n} = ${each}°.`, "geometry"), "geo-polygon");
+    },
+  ],
+  arithmetic: [
+    // Dividing fractions.
+    () => {
+      const b = ri(2, 9), a = ri(1, b - 1), d = ri(2, 9), c = ri(1, d - 1);
+      if (gcdInt(a, b) !== 1 || gcdInt(c, d) !== 1 || a * d === b * c) return null;
+      return hardQ(makeQ(
+        `What is the value of  ${a}/${b} ÷ ${c}/${d}?`,
+        frac(a * d, b * c), [why(frac(a * c, b * d), "frac-no-flip"), why(frac(b * c, a * d), "frac-flip-first"), frac(a + c, b + d)],
+        `Dividing by ${c}/${d} is the same as multiplying by ${d}/${c}: ${a}/${b} × ${d}/${c} = ${fracStep(a * d, b * c)}.`, "arithmetic"), "arith-frac");
+    },
+    // A negative sign before a power, then parentheses.
+    () => {
+      const a = ri(2, 6), b = ri(2, 5), c = ri(1, 6), d = ri(c + 1, 12);
+      const ans = -a * a + b * (c - d);
+      return hardQ(makeQ(
+        `What is the value of  −${a}² + ${b} × (${c} − ${d})?`,
+        ans, [why(a * a + b * (c - d), "negsq"), why((-a * a + b) * (c - d), "pemdas-add-first"), why(-a * a + b * c - d, "pemdas-parens")],
+        `The exponent applies only to ${a}: −${a}² = −${a * a}. Inside the parentheses, ${c} − ${d} = ${c - d}, and ${b} × ${par(c - d)} = ${b * (c - d)}. So −${a * a} − ${Math.abs(b * (c - d))} = ${ans}.`, "arithmetic"), "arith-negsq");
+    },
+    // Division and multiplication left to right before subtraction.
+    () => {
+      const c = ri(2, 6), d = ri(2, 6), b = c * ri(2, 9), a = ri(10, 60);
+      const ans = a - b / c * d;
+      const wrongs = [why((a - b) / c * d, (a - b) % c === 0 ? "pemdas-sub-first" : null)];
+      if (b % (c * d) === 0) wrongs.push(why(a - b / (c * d), "div-mult-order"));
+      wrongs.push(ans + d, a + b / c * d);
+      return hardQ(makeQ(
+        `What is the value of  ${a} − ${b} ÷ ${c} × ${d}?`,
+        ans, wrongs.filter(w => Number.isInteger(wv(w))),
+        `Division and multiplication come before subtraction, and they are done left to right: ${b} ÷ ${c} = ${b / c}, then ${b / c} × ${d} = ${b / c * d}. Finally ${a} − ${b / c * d} = ${ans}.`, "arithmetic"), "arith-order");
+    },
+  ],
+  numbers: [
+    // Least common multiple of numbers that share a factor, in context.
+    () => {
+      const g = ri(2, 6), m = ri(2, 7), n = ri(2, 7);
+      if (m === n || gcdInt(m, n) !== 1) return null;
+      const a = g * m, b = g * n, l = g * m * n;
+      const ctx = choose([
+        [`One bus leaves the station every ${a} minutes and another leaves every ${b} minutes. Both leave at 8:00 a.m. How many minutes later will they next leave at the same time?`, "minutes"],
+        [`One light blinks every ${a} seconds and another blinks every ${b} seconds. They blink together now. After how many seconds will they next blink together?`, "seconds"],
+        [`Hot dogs come in packs of ${a} and buns come in packs of ${b}. What is the smallest number of hot dogs that can be bought so that there is exactly one bun for each hot dog, with none left over?`, null],
+      ]);
+      return hardQ(makeQ(ctx[0], l, [why(a * b, "lcm-product"), why(g, "lcm-gcf"), why(a + b, "lcm-add")],
+        `This asks for the least common multiple. ${a} = ${g} × ${m} and ${b} = ${g} × ${n}, so the LCM is ${g} × ${m} × ${n} = ${l}.`, "numbers"), "num-lcm");
+    },
+    // Units digit of a large power.
+    () => {
+      const base = choose([2, 3, 7, 8]), e = ri(21, 99);
+      const cycle = [1, 2, 3, 4].map(k => Math.pow(base, k) % 10);
+      const r = e % 4;
+      const ans = cycle[(r + 3) % 4];
+      return hardQ(makeQ(
+        `What is the units digit of ${base}^${e}?`,
+        ans, cycle.filter(x => x !== ans).map(x => why(x, "cycle-other")),
+        `The units digits of ${base}^1, ${base}^2, ${base}^3, ${base}^4 are ${cycle.join(", ")}, and then the pattern repeats every 4 powers. ${e} = 4 × ${Math.floor(e / 4)} + ${r}, so ${base}^${e} ends like ${base}^${r || 4}: its units digit is ${ans}.`, "numbers"), "num-units");
+    },
+    // How many multiples in a range.
+    () => {
+      const k = ri(3, 12), i = ri(2, 15), j = i + ri(5, 30);
+      const lo = k * i, hi = k * j, ans = j - i + 1;
+      return hardQ(makeQ(
+        `How many integers from ${lo} to ${hi}, inclusive, are multiples of ${k}?`,
+        ans, [why(j - i, "count-off-one"), why(j, "count-from-one"), ans + 1],
+        `The multiples of ${k} in that range are ${k} × ${i} = ${lo} through ${k} × ${j} = ${hi}, which is ${j} − ${i} + 1 = ${ans} numbers.`, "numbers"), "num-count");
+    },
+    // Remainders of an expression.
+    () => {
+      const d = ri(5, 11), r = ri(1, d - 1), a = ri(2, 5), b = ri(1, 9);
+      const ans = (a * r + b) % d;
+      return hardQ(makeQ(
+        `When the positive integer n is divided by ${d}, the remainder is ${r}. What is the remainder when ${a}n + ${b} is divided by ${d}?`,
+        ans, [why(a * r + b, a * r + b >= d ? "rem-not-reduced" : null), why(r, "rem-same"), why((a * r) % d, "rem-no-add")],
+        `Write n = ${d}q + ${r}. Then ${a}n + ${b} = ${d}(${a}q) + ${a * r + b}. ${a * r + b} divided by ${d} leaves a remainder of ${ans}, so that is the remainder.`, "numbers"), "num-rem");
+    },
+  ],
+  exponents: [
+    // Solving with a common base.
+    () => {
+      const base = choose([2, 3]), m = choose([2, 3]), p = ri(1, 9), q = ri(1, 6);
+      if ((p + m * q) % (m - 1) !== 0) return null;
+      const x = (p + m * q) / (m - 1);
+      const big = Math.pow(base, m);
+      const slip = (p + q) % (m - 1) === 0 ? (p + q) / (m - 1) : null;
+      return hardQ(makeQ(
+        `If  ${base}^(x + ${p}) = ${big}^(x − ${q}),  what is the value of x?`,
+        x, [slip !== null ? why(slip, "exp-pow-dist") : null, x + 1, x - 1, -x].filter(w => w !== null),
+        `Write ${big} as ${base}^${m}: ${big}^(x − ${q}) = ${base}^(${m}x − ${m * q}). The bases match, so x + ${p} = ${m}x − ${m * q}. Then ${p + m * q} = ${m === 2 ? "x" : (m - 1) + "x"}, so x = ${x}.`, "exponents"), "exp-solve");
+    },
+    // Power of a product, times another power.
+    () => {
+      const a = choose([2, 3, 5]), n = choose([2, 3]), m = ri(2, 4), k = ri(1, 5);
+      if (a === 5 && n === 3) return null;
+      const mono = (c, e) => c + "x^" + e;
+      return hardQ(makeQ(
+        `Which expression is equivalent to  (${a}x^${m})^${n} · x^${k}?`,
+        mono(Math.pow(a, n), m * n + k),
+        [why(mono(a, m * n + k), "exp-coef-nosq"), why(mono(Math.pow(a, n), m + n + k), "exp-pow-add"), why(mono(a * n, m * n + k), "exp-pow-coef"), mono(Math.pow(a, n), m * n * k)],
+        `Raise each factor to the power ${n}: (${a}x^${m})^${n} = ${a}^${n} · x^(${m}·${n}) = ${mono(Math.pow(a, n), m * n)}. Then multiply by x^${k} by adding exponents: ${mono(Math.pow(a, n), m * n + k)}.`, "exponents"), "exp-pow");
+    },
+    // Fractional exponents.
+    () => {
+      const [q, p] = choose([[2, 3], [3, 2], [4, 3], [3, 4], [2, 5]]);
+      const r = q === 2 ? ri(2, 6) : q === 3 ? ri(2, 4) : ri(2, 3);
+      const b = Math.pow(r, q), ans = Math.pow(r, p);
+      if (ans > 1000) return null;
+      return hardQ(makeQ(
+        `What is the value of  ${b}^(${p}/${q})?`,
+        ans, [(b * p) % q === 0 ? why(b * p / q, "exp-frac-mult") : null, why(r, "exp-frac-root"), ans * r].filter(w => w !== null),
+        `${b}^(${p}/${q}) means the ${q === 2 ? "square" : q === 3 ? "cube" : "fourth"} root of ${b}, raised to the power ${p}. The root is ${r}, and ${r}^${p} = ${ans}.`, "exponents"), "exp-frac");
+    },
+    // Scientific notation.
+    () => {
+      const a = ri(2, 9), b = ri(2, 9), m = ri(3, 6), n = ri(2, 5);
+      if (a * b < 10) return null;
+      const c = dec(a * b / 10);
+      return hardQ(makeQ(
+        `What is the product  (${a} × 10^${m})(${b} × 10^${n})  written in scientific notation?`,
+        `${c} × 10^${m + n + 1}`,
+        [why(`${c} × 10^${m + n}`, "sci-norm"), why(`${a + b} × 10^${m + n}`, "sci-add-coef"), why(`${c} × 10^${m * n + 1}`, "sci-mult-exp")],
+        `Multiply the decimal parts and add the exponents: ${a} × ${b} = ${a * b} and 10^${m} × 10^${n} = 10^${m + n}. So the product is ${a * b} × 10^${m + n} = ${c} × 10^${m + n + 1}.`, "exponents"), "exp-sci");
+    },
+  ],
+  probability: [
+    // Two draws without replacement.
+    () => {
+      const r = ri(3, 8), bl = ri(2, 8), n = r + bl;
+      const ans = frac(r * (r - 1), n * (n - 1));
+      const add = r * (n - 1) + (r - 1) * n < n * (n - 1) ? frac(r * (n - 1) + (r - 1) * n, n * (n - 1)) : null;
+      return hardQ(makeQ(
+        `A bag contains ${r} red marbles and ${bl} blue marbles. Two marbles are drawn at random, one after the other, without replacement. What is the probability that both marbles are red?`,
+        ans, [why(frac(r * r, n * n), "prob-replace"), why(frac(r, n), "prob-first-only"), add !== null ? why(add, "prob-add") : null, frac(r - 1, n - 1)].filter(w => w !== null),
+        `First draw: ${r}/${n}. After one red marble is gone, the second draw is ${r - 1}/${n - 1}. Multiply: ${r}/${n} × ${r - 1}/${n - 1} = ${fracStep(r * (r - 1), n * (n - 1))}.`, "probability"), "prob-noreplace");
+    },
+    // At least one success.
+    () => {
+      if (rand() < 0.5) {
+        const k = choose([3, 4]), all = Math.pow(2, k);
+        return hardQ(makeQ(
+          `A fair coin is flipped ${k} times. What is the probability of getting at least one head?`,
+          frac(all - 1, all), [why(frac(1, all), "prob-exactly-none"), why("1/2", "prob-one-flip"), why(frac(k, all), "prob-exactly-one")],
+          `The only way to get no heads is all tails, with probability (1/2)^${k} = 1/${all}. So P(at least one head) = 1 − 1/${all} = ${all - 1}/${all}.`, "probability"), "prob-complement");
+      }
+      return hardQ(makeQ(
+        `A fair six-sided die is rolled twice. What is the probability that at least one of the rolls is a 6?`,
+        "11/36", [why("25/36", "prob-exactly-none"), why("1/3", "prob-add"), why("1/36", "prob-both")],
+        `P(no 6 on a roll) = 5/6, so P(no 6 on either roll) = 5/6 × 5/6 = 25/36. P(at least one 6) = 1 − 25/36 = 11/36.`, "probability"), "prob-complement");
+    },
+    // Conditional probability from survey counts.
+    () => {
+      const a = ri(4, 20), b = ri(4, 20), c = ri(4, 20), d = ri(4, 20);
+      const g8 = a + b, N = a + b + c + d, club = a + c;
+      const act = choose(["in a club", "in the band", "on a sports team", "on the robotics team"]);
+      return hardQ(makeQ(
+        `In a survey of ${N} students, ${g8} are in grade 8 and the rest are in grade 9. Of the grade 8 students, ${a} are ${act}. Of the grade 9 students, ${c} are ${act}. One student who is ${act} is chosen at random. What is the probability that this student is in grade 8?`,
+        frac(a, club), [why(frac(a, N), "prob-joint"), why(frac(a, g8), "prob-cond-group"), why(frac(g8, N), "prob-ignore-cond")],
+        `The student is chosen from the ${a} + ${c} = ${club} students ${act}. ${a} of them are in grade 8, so the probability is ${fracStep(a, club)}.`, "probability"), "prob-cond");
+    },
+    // Two independent events.
+    () => {
+      const k = choose([4, 5, 8]), m = ri(1, k - 1), t = ri(2, 5);
+      const ans = frac(m * t, k * 6);
+      const add = m * 6 + t * k < k * 6 ? frac(m * 6 + t * k, k * 6) : null;
+      return hardQ(makeQ(
+        `A spinner has ${k} equal sections, ${m} of which ${m === 1 ? "is" : "are"} red. The spinner is spun once and a fair six-sided die is rolled once. What is the probability that the spinner lands on red and the die shows a number less than ${t + 1}?`,
+        ans, [add !== null ? why(add, "prob-add") : null, why(frac(m, k), "prob-first-only"), frac(m + t, k + 6), frac(t, 6)].filter(w => w !== null),
+        `The spinner and the die don't affect each other, so multiply: P(red) = ${m}/${k} and P(less than ${t + 1}) = ${t}/6, so the probability is ${m}/${k} × ${t}/6 = ${fracStep(m * t, k * 6)}.`, "probability"), "prob-indep");
+    },
+  ],
+};
+const HARD_MATH_TARGETS = { geometry: 220, arithmetic: 160, numbers: 180, exponents: 200, probability: 200 };
+
+// Writing: punctuation that needs the whole sentence's structure, redundancy
+// and register that need the whole text, and transitions inside longer texts.
+const PUNCT_ADVERB_TEXTS = [
+  ["The first test of the prototype lasted only ten", "minutes", "however", "the second test, run a week later, lasted the full hour."],
+  ["{N} forgot to water the seedlings for an entire", "week", "consequently", "most of them wilted before the science fair."],
+  ["Heavy snow closed the only road through the mountain", "pass", "therefore", "the delivery trucks had to take a much longer route."],
+  ["Many desert plants store water in unusual", "ways", "for example", "the barrel cactus holds water in its thick, ribbed stem."],
+  ["The bridge was closed for most of the summer for", "repairs", "as a result", "traffic on the nearby side streets doubled."],
+  ["{N} had never cooked for more than four", "people", "nevertheless", "the dinner for twenty guests went smoothly."],
+  ["Most of the club members expected the vote to be", "close", "however", "the proposal passed by a wide margin."],
+  ["The old library had no space for group", "projects", "therefore", "the new building includes six study rooms."],
+];
+const SERIES_CITIES = [["Austin", "Texas"], ["Denver", "Colorado"], ["Portland", "Oregon"], ["Boise", "Idaho"], ["Tulsa", "Oklahoma"],
+  ["Omaha", "Nebraska"], ["Reno", "Nevada"], ["Tampa", "Florida"], ["Mobile", "Alabama"], ["Salem", "Massachusetts"], ["Dayton", "Ohio"], ["Fresno", "California"]];
+const STUDY_FINDINGS = [
+  ["city parks", "neighborhoods with more trees stay cooler in summer"],
+  ["sleep habits", "students who sleep more tend to remember more of what they study"],
+  ["migrating songbirds", "some species now leave their winter homes earlier than they once did"],
+  ["school gardens", "students eat more vegetables when they help grow them"],
+  ["river otters", "the animals return to a stream soon after its pollution is reduced"],
+  ["bus routes", "riders value reliable schedules more than shorter trips"],
+];
+const HABITS = [
+  { lead: "jogs every morning", blank: "before school", right: "runs about two miles", wrong: ["jogs daily", "jogs each morning", "goes for a morning jog"] },
+  { lead: "practices the violin every evening", blank: "after dinner", right: "plays scales for ten minutes", wrong: ["practices nightly", "practices each evening", "spends every evening practicing"] },
+  { lead: "reads the news every morning", blank: "at breakfast", right: "listens to a science podcast", wrong: ["reads the news daily", "reads it each morning", "does this every morning"] },
+  { lead: "visits the library every Saturday", blank: "in the afternoon", right: "borrows two or three novels", wrong: ["goes there weekly", "visits it each Saturday", "returns there every weekend"] },
+];
+const REGISTER_TEXTS = [
+  { text: "The committee's report, released in March, ______ the city's water supply was at risk.", right: "concluded that", wrong: ["pretty much said", "was like, saying", "totally figured out that"] },
+  { text: "Early results from the trial ______ the new treatment shortens recovery time.", right: "indicate that", wrong: ["kind of show", "make it super clear", "are basically saying"] },
+  { text: "The historian argues that the treaty ______ trade between the two nations for decades.", right: "shaped", wrong: ["messed with", "was a big deal for", "did a number on"] },
+  { text: "According to the survey, most residents ______ the proposal to extend library hours.", right: "support", wrong: ["are totally into", "are cool with", "dig"] },
+  { text: "The engineers ______ the design after the first prototype failed a stress test.", right: "revised", wrong: ["totally redid", "fixed up", "tweaked around with"] },
+];
+const HARD_TRANSITIONS = {
+  contrast: [
+    (x) => `Researchers once believed that ${x.animal}s rely mainly on sight to find food. Recent experiments, ______ show that they track prey mostly by smell.`,
+    (x) => `The trail to the summit is steep and rocky in several places. ______ families with young children hike it every weekend.`,
+    (x) => `${x.name}'s first design for the ${x.thing} looked simple on paper. Building it, ______ took most of the semester.`,
+  ],
+  cause: [
+    (x) => `The new irrigation system cut the farm's water use in half. The farm's monthly costs, ______ dropped sharply.`,
+    (x) => `The ${x.group} discovered that the old sensors gave unreliable readings in cold weather. ______ they replaced every sensor before winter.`,
+  ],
+  example: [
+    (x) => `Some cities have found inexpensive ways to cool their streets. ______ Los Angeles has coated several roads with a light-gray paint that reflects sunlight.`,
+    (x) => `Many inventions grew out of earlier, unrelated work. ______ the microwave oven came from research on radar equipment.`,
+  ],
+  restate: [
+    (x) => `The museum's collection has been growing faster than its storage space. ______ the museum now owns more objects than it can store.`,
+    (x) => `${x.name} finished the ${x.project} two days before the deadline and well under budget. ______ the work was both early and inexpensive.`,
+  ],
+  sequence: [
+    (x) => `The ${x.group} first collected soil samples from twelve sites around the lake. ______ they tested each sample for nitrogen.`,
+    (x) => `${x.name} sketched three possible layouts for the ${x.thing}. ______ ${x.name} built a cardboard model of the best one.`,
+  ],
+};
+// Inside a sentence ("Building it, ______ took…") only these read naturally.
+const HARD_TRANSITION_MID = {
+  contrast: ["however", "nevertheless"],
+  cause: ["therefore", "as a result", "consequently"],
+  example: ["for example", "for instance"],
+  restate: ["in other words", "that is"],
+  similarity: ["similarly", "likewise"],
+};
+const HARD_TRANSITION_WORDS = {
+  contrast: ["However", "Nevertheless", "Even so", "Still"],
+  cause: ["Therefore", "As a result", "Consequently", "Thus"],
+  example: ["For example", "For instance"],
+  restate: ["In other words", "That is"],
+  sequence: ["Next", "Afterward", "Then"],
+  similarity: ["Similarly", "Likewise"],
+};
+// Relationships that can't fit the blank, by the one that does.
+const HARD_TRANSITION_DISTRACTORS = {
+  contrast: ["cause", "example", "similarity", "restate"],
+  cause: ["contrast", "example", "restate"],
+  example: ["contrast", "sequence", "restate"],
+  restate: ["contrast", "example", "sequence"],
+  sequence: ["contrast", "example", "restate"],
+};
+const HARD_TRANSITION_EXPLAIN = {
+  contrast: "The second part goes against what the first part leads the reader to expect",
+  cause: "The second part describes a result of the first",
+  example: "The second sentence gives a specific example of the general claim before it",
+  restate: "The second sentence says the same thing as the first in plainer words",
+  sequence: "The second sentence describes the next step in a process that happens in order",
+};
+
+const HARD_WRITING = {
+  punctuation: [
+    // A conjunctive adverb between two sentences: "; however,".
+    () => {
+      const [lead, word, adv, rest] = choose(PUNCT_ADVERB_TEXTS);
+      const passage = `${lead.replace("{N}", choose(NAMES))} ${BLANK} ${rest}`;
+      const q = makeQ(Q_CONVENTIONS, `${word}; ${adv},`,
+        [why(`${word}, ${adv},`, "adverb-comma-splice"), why(`${word}; ${adv}`, "adverb-no-comma"), why(`${word} ${adv},`, "adverb-run-on")],
+        `"${cap(adv)}" begins a new complete sentence, so a semicolon (or a period) must come before it, and a comma after it.`, "punctuation");
+      q.passage = passage;
+      return hardQ(q, "punct-adverb");
+    },
+    // Semicolons separating list items that contain commas.
+    () => {
+      const [c1, c2, c3] = shuf(SERIES_CITIES).slice(0, 3);
+      const group = choose(["school orchestra", "debate team", "robotics club", "choir", "jazz band"]);
+      const q = makeQ(Q_CONVENTIONS, `${c1[1]};`,
+        [why(`${c1[1]},`, "series-semi"), why(`${c1[1]}:`, "series-colon"), why(c1[1], "series-semi")],
+        `Each item in this list already contains a comma (city, state), so the items are separated by semicolons, as between ${c2[1]} and ${c3[0]}.`, "punctuation");
+      q.passage = `During its spring tour, the ${group} performed in ${c1[0]}, ${BLANK} ${c2[0]}, ${c2[1]}; and ${c3[0]}, ${c3[1]}.`;
+      return hardQ(q, "punct-series");
+    },
+    // Nothing between a subject and its verb, even after a long title and name.
+    () => {
+      const name = choose(NAMES), prof = choose(PROFESSIONS_S);
+      const adj = choose(["Award-winning", "Self-taught", "Longtime", "Celebrated", "Young"]);
+      const verb = choose([["designed", "the first solar-powered ferry in the region"], ["founded", "a free summer program for local students"], ["published", "a detailed history of the town's harbor"], ["organized", "the city's first science fair"]]);
+      const year = ri(1985, 2022);
+      const q = makeQ(Q_CONVENTIONS, `${name} ${verb[0]}`,
+        [why(`${name}, ${verb[0]}`, "subj-verb-punct"), why(`${name}: ${verb[0]}`, "subj-verb-punct"), why(`${name}; ${verb[0]}`, "subj-verb-punct")],
+        `"${adj.toLowerCase()} ${prof} ${name}" is the subject and "${verb[0]}" is its verb. No punctuation belongs between them.`, "punctuation");
+      q.passage = `In ${year}, ${adj.toLowerCase()} ${prof} ${BLANK} ${verb[1]}.`;
+      return hardQ(q, "punct-subj-verb");
+    },
+    // Nothing between a verb and the "that" clause it introduces.
+    () => {
+      const [topic, finding] = choose(STUDY_FINDINGS);
+      const verb = choose(["suggests", "shows", "indicates", "confirms"]);
+      const years = ri(3, 20);
+      const q = makeQ(Q_CONVENTIONS, verb,
+        [why(verb + ",", "verb-obj-punct"), why(verb + ":", "verb-obj-punct"), why(verb + ";", "verb-obj-punct")],
+        `The clause "that ${finding}" is what the study ${verb}, so nothing separates the verb from it.`, "punctuation");
+      q.passage = `A ${years}-year study of ${topic} ${BLANK} that ${finding}.`;
+      return hardQ(q, "punct-subj-verb");
+    },
+  ],
+  style: [
+    // Repetition of something the text already said; the right choice adds new information.
+    () => {
+      const h = choose(HABITS), name = choose(NAMES);
+      const q = makeQ("Which choice completes the text without repeating information already given?", h.right,
+        h.wrong.map(w => why(w, "repeats-context")),
+        `The first sentence already says that ${name} ${h.lead}. Only "${h.right}" adds new information instead of repeating that.`, "style");
+      q.passage = `${name} ${h.lead}. ${name} ${BLANK} ${h.blank}.`;
+      return hardQ(q, "redundant-context");
+    },
+    // Register: the choice that matches the text's formal tone.
+    () => {
+      const t = choose(REGISTER_TEXTS);
+      const q = makeQ("Which choice best maintains the formal tone of the text?", t.right,
+        t.wrong.map(w => why(w, "register")),
+        `The text is written in a formal, academic register. "${t.right}" fits it; the other choices are casual or slang.`, "style");
+      q.passage = t.text;
+      return hardQ(q, "register");
+    },
+  ],
+  transitions: [
+    () => {
+      const rel = choose(Object.keys(HARD_TRANSITIONS));
+      const x = { name: choose(NAMES), animal: choose(TRANSITION_SLOTS.animal), thing: choose(TRANSITION_SLOTS.thing), group: choose(TRANSITION_SLOTS.group), project: choose(TRANSITION_SLOTS.project) };
+      const text = choose(HARD_TRANSITIONS[rel])(x);
+      // A blank inside a sentence takes a lowercase transition followed by a comma.
+      const mid = !/(^|[.!?]\s+)______/.test(text);
+      const words = mid ? HARD_TRANSITION_MID : HARD_TRANSITION_WORDS;
+      const correct = choose(words[rel]);
+      const wrongRels = shuf(HARD_TRANSITION_DISTRACTORS[rel].filter(r => words[r])).slice(0, 3);
+      const q = makeQ(Q_TRANSITION, correct + ",", wrongRels.map(r => why(choose(words[r]) + ",", "tr-" + r)),
+        `${HARD_TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions");
+      q.passage = text;
+      return hardQ(q, "transition");
+    },
+  ],
+};
+const HARD_WRITING_TARGETS = { punctuation: 400, style: 260, transitions: 360 };
 
 // ── Digital-style writing ───────────────────────────────────
 // The digital test shows a short text with a blank and asks which choice fills
@@ -3176,15 +3721,41 @@ const TEMPLATE_DIFFICULTY = {
   style:            ["medium", "easy", "medium"],
 };
 
-// Wrap each generator so it stamps a _difficulty on every question it produces.
+// Hint code per template (see HINTS in coach.js), in the same order. Not hashed.
+const TEMPLATE_HINTS = {
+  linear_equations: ["lin-undo", "lin-paren", "lin-both", "lin-frac", "slope", "yint", "lin-undo", "perp"],
+  geometry:         ["rect-area", "rect-perim", "square", "square", "tri-area", "tri-angles", "circle-area", "circle-circ", "pyth", "comp-supp", "comp-supp", "cube", "cube"],
+  percentages:      ["pct-of", "pct-what", "pct-change", "pct-change", "pct-discount", "pct-discount", "pct-compound"],
+  functions:        ["fn-eval", "fn-eval", "fn-solve", "fn-comp", "fn-abs"],
+  quadratics:       ["quad-factor", "quad-vertex", "quad-sum", "quad-sqrt"],
+  systems:          ["sys", "sys-words"],
+  probability:      ["prob", "prob", "prob-indep", "prob-cards"],
+  exponents:        ["exp-mult", "exp-div", "exp-pow", "exp-solve", "exp-zero"],
+  statistics:       ["stat-mean", "stat-median", "stat-range", "stat-mode"],
+  algebra:          ["alg-like", "alg-dist", "alg-mono", "alg-foil"],
+  ratios:           ["ratio-parts", "ratio-parts", "ratio-rate"],
+  arithmetic:       ["arith-order", "arith-order", "arith-abs", "arith-signs"],
+  numbers:          ["num-gcf", "num-lcm", "num-prime"],
+  grammar:          ["sv", "sv", "pron-case", "homophone", "homophone", "pron-case", "word-pair", "word-pair", "sv-neither",
+                     "comparison", "word-pair", "word-pair", "homophone", "modal", "word-pair", "sv", "word-pair"],
+  punctuation:      ["punct-intro", "punct-semi", "punct-colon", "punct-apos", "punct-list", "punct-appos", "punct-appos",
+                     "punct-quote", "punct-apos", "punct-splice", "punct-splice"],
+  word_choice:      ["wc-tone", "wc-tone", "wc-form", "wc-precise"],
+  structure:        ["parallel", "combine", "modifier", "transition", "transition", "modifier", "combine", "faulty-comp"],
+  style:            ["concise", "redundant", "concise", "concise", "double-neg", "redundant", "concise"],
+};
+
+// Wrap each generator so it stamps a _difficulty (and its hint) on every question it produces.
 for (const key of Object.keys(TEMPLATE_DIFFICULTY)) {
   const gens = G[key];
   const diffs = TEMPLATE_DIFFICULTY[key];
   if (!gens) continue;
+  if (TEMPLATE_HINTS[key] && TEMPLATE_HINTS[key].length !== gens.length) throw new Error("TEMPLATE_HINTS." + key + " has " + TEMPLATE_HINTS[key].length + " entries for " + gens.length + " templates");
   for (let i = 0; i < gens.length; i++) {
     const orig = gens[i];
     const d = diffs[i] || "medium";
-    gens[i] = () => { const q = orig(); if (q) q._difficulty = d; return q; };
+    const h = (TEMPLATE_HINTS[key] || [])[i] || null;
+    gens[i] = () => { const q = orig(); if (q) { q._difficulty = d; if (h) q._hint = h; } return q; };
   }
 }
 
@@ -3235,6 +3806,7 @@ function generateForTopic(section, topic, target, generators) {
     try { q = gen(); } catch (e) { continue; }
     if (!q) continue;
     const fp = fingerprint(q);
+    delete q._fpOptions;
     if (seen.has(fp)) continue;
     seen.add(fp);
     bucket.push(q);
@@ -3326,6 +3898,10 @@ while (!readingTargetsMet() && readingAttempts < maxReadingAttempts) {
       _difficulty: READING_TOPIC_DIFFICULTY[topic] || "medium",
     };
     q.correct = q.options.indexOf(String(qq.correct));
+    if (Array.isArray(qq.whys)) {
+      const byText = new Map(qq.wrongs.map((w, i) => [String(w), qq.whys[i] || ""]));
+      q._why = q.options.map((o, i) => (i === q.correct ? "" : byText.get(o) || ""));
+    }
     const qfp = topic + "|" + qq.q + "|" + passage.text;
     if (readingSeenQuestions.has(qfp)) continue;
     readingSeenQuestions.add(qfp);
@@ -3366,6 +3942,27 @@ for (const topic of Object.keys(EOI_TARGETS)) {
   }
 }
 
+// Harder questions (Phase 3): after everything above, one seeded stream per
+// topic, so a later change to one topic's generators can't move another's.
+const HARD_SEEDS = { math: 20261006, writing: 20261007 };
+const hardAppended = new Set();
+function appendHard(list, topic, gens, target, seed, keyOf) {
+  useStream(seed);
+  const seen = new Set();
+  let n = 0;
+  for (let attempts = 0; n < target && attempts < target * 80; attempts++) {
+    const q = choose(gens)();
+    if (!q || seen.has(keyOf(q))) continue;
+    seen.add(keyOf(q));
+    list.push(q);
+    hardAppended.add(q);
+    n++;
+  }
+  if (n < target) throw new Error("Only " + n + " of " + target + " hard " + topic + " questions generated");
+}
+Object.keys(HARD_MATH_TARGETS).forEach((topic, i) => appendHard(appendix.math, topic, HARD_MATH[topic], HARD_MATH_TARGETS[topic], HARD_SEEDS.math + i, q => q.question));
+Object.keys(HARD_WRITING_TARGETS).forEach((topic, i) => appendHard(appendix.writing, topic, HARD_WRITING[topic], HARD_WRITING_TARGETS[topic], HARD_SEEDS.writing + i, q => q.passage + "|" + q.question));
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {
@@ -3375,10 +3972,13 @@ for (const section of Object.keys(output)) {
     console.log(`  ${topic.padEnd(20)}  ${arr.length}`);
   }
   const extra = {};
-  for (const q of appendix[section]) extra[q._topic] = (extra[q._topic] || 0) + 1;
-  for (const [topic, n] of Object.entries(extra)) {
+  for (const q of appendix[section]) {
+    const label = q._spr ? q._topic + " (typed answer)" : hardAppended.has(q) ? q._topic + " (hard)" : q._topic;
+    extra[label] = (extra[label] || 0) + 1;
+  }
+  for (const [label, n] of Object.entries(extra)) {
     total += n;
-    console.log(`  + ${(section === "math" ? topic + " (typed answer)" : topic).padEnd(18)}  ${n}`);
+    console.log(`  + ${label.padEnd(18)}  ${n}`);
   }
 }
 console.log("\nGENERATED TOTAL: " + total);
@@ -3394,6 +3994,14 @@ console.log("\nGENERATED TOTAL: " + total);
 //     o = four indexes into strings for the options.
 //     Typed-answer (SPR) math questions have no o / c; instead a = the exact
 //     accepted answers (strings, see spr.js) and tol = an optional tolerance.
+//     k (Phase 3, optional) = index into kits: [hint, why A, why B, why C, why D]
+//     as indexes into codes (0 = none; the why entries are left out when no
+//     choice has one). Code names are expanded into text by coach.js.
+//   Readers check `format`. Phase 3 only added optional fields (codes, kits, k),
+//   which a format-2 reader ignores, so it is still format 2: pages still open
+//   from the previous release keep working with these files. A change that an
+//   older reader can't handle must raise DATA_FORMAT; current pages then ask the
+//   user to reload for the update instead of reporting a connection problem.
 //   Passages and strings are de-duplicated tables: generated questions reuse a
 //   small set of stems, explanations and options, which halves the raw size.
 //   data/legacy/<section>.json   (frozen, written once; see LEGACY_COUNTS)
@@ -3410,8 +4018,20 @@ const vm = require("vm");
 
 // 2: rows may be typed-answer (SPR) questions without options (Phase 2B).
 const DATA_FORMAT = 2;
-const DATA_DIR = path.join(__dirname, "data");
-const LEGACY_DIR = path.join(DATA_DIR, "legacy");
+// Release of the question data, which is also part of its path: data/v3/math.json.
+// RULE: whenever hashed content changes (any question ID changes), raise
+// DATA_RELEASE. The files then move to a new path, so a page still open from
+// the previous release gets a 404 for them instead of new questions under its
+// old IDs. Old pages then report an error and change nothing; current pages
+// ask the user to reload. Older pages also deleted saved weak spots whose IDs
+// were missing from the data they loaded; with the new path that can't happen.
+// The old paths are removed, never reused. script.js and sw.js have the same
+// DATA_DIR; the build checks that.
+const DATA_RELEASE = 3;
+const DATA_ROOT = path.join(__dirname, "data");
+const DATA_DIR = path.join(DATA_ROOT, "v" + DATA_RELEASE);
+const DATA_DIR_URL = "data/v" + DATA_RELEASE + "/";
+const LEGACY_DIR = path.join(DATA_ROOT, "legacy");
 const ID_PREFIX = { reading: "r", writing: "w", math: "m" };
 
 // Section sizes of the last index-ID build (bank.js of 2026-09-17 + questions.js).
@@ -3428,7 +4048,7 @@ function loadHandWritten() {
 }
 
 const KNOWN_FIELDS = new Set(["passage", "question", "options", "correct", "explanation", "_topic", "_difficulty", "tip",
-  "answers", "tolerance", "_spr"]);
+  "answers", "tolerance", "_spr", "_why", "_hint", "_fixed"]);
 
 const FLOAT_NOISE = /\d\.\d{7,}/;
 
@@ -3448,9 +4068,64 @@ function validateQuestion(q, where, section) {
     if (!ok) throw new Error(where + ": invalid question " + JSON.stringify(q).slice(0, 200));
     if (section === "math") validateMathOptions(q, where);
   }
+  validateCoaching(q, where);
+  if (section === "math") {
+    const bad = explanationDefect(q.explanation);
+    if (bad) throw new Error(where + ": explanation notation (" + bad + ") " + JSON.stringify(q.explanation));
+  }
   // Floating-point noise such as "44.800000000000004" must be fixed in the generator (see dec()).
   const noisy = [q.question, q.explanation, q.passage || "", ...(q.options || []), ...(q.answers || [])].find(t => FLOAT_NOISE.test(t));
   if (noisy) throw new Error(where + ": floating-point artifact in " + JSON.stringify(noisy).slice(0, 160));
+}
+
+// Hint and rationale codes must exist in coach.js; only wrong choices carry a
+// rationale (the right one never does), one entry per choice.
+const COACH = require("./coach.js");
+// A hint must not contain the answer: the keyed choice (or an accepted typed
+// answer) as a whole word or phrase. Single characters such as "x" or "0" can
+// appear in a hint by coincidence, so they are allowed.
+const HINT_TOKEN_ALLOW = /^.$/;
+function containsWhole(hay, needle) {
+  const h = hay.toLowerCase().replace(/−/g, "-"), n = needle.toLowerCase().replace(/−/g, "-").trim();
+  for (let at = h.indexOf(n); at >= 0; at = h.indexOf(n, at + 1)) {
+    const before = h.charAt(at - 1), after = h.charAt(at + n.length);
+    if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+  }
+  return false;
+}
+function hintGivesAway(q) {
+  const hint = COACH.hintText(q._hint, q._topic);
+  if (!hint) return null;
+  const keys = q._spr ? q.answers : [q.options[q.correct]];
+  return keys.find(k => k && !HINT_TOKEN_ALLOW.test(String(k).trim()) && containsWhole(hint, String(k))) || null;
+}
+function validateCoaching(q, where) {
+  if (q._hint !== undefined && !COACH.HINTS[q._hint]) throw new Error(where + ": unknown hint code " + JSON.stringify(q._hint));
+  const leak = hintGivesAway(q);
+  if (leak) throw new Error(where + ": hint " + JSON.stringify(q._hint || q._topic) + " contains the answer " + JSON.stringify(leak));
+  if (q._why === undefined) return;
+  if (!Array.isArray(q._why) || !Array.isArray(q.options) || q._why.length !== q.options.length) throw new Error(where + ": _why must have one entry per choice");
+  q._why.forEach((code, i) => {
+    if (code === "") return;
+    if (i === q.correct) throw new Error(where + ": the keyed answer has a rationale code " + JSON.stringify(code));
+    if (!COACH.RATIONALES[code]) throw new Error(where + ": unknown rationale code " + JSON.stringify(code));
+    if (!COACH.rationaleText(code, q.options[i])) throw new Error(where + ": rationale " + code + " has no text for " + JSON.stringify(q.options[i]));
+  });
+}
+
+// Worked steps in math explanations use the stems' notation: no "1(−3)" or
+// "1x" coefficients, no "+ -4" / "− -4", no "Subtract -7" or "Subtract 0".
+const EXPLANATION_DEFECTS = [
+  [/(^|[^\d.])[-−]?1[(·]/, "coefficient 1 written out"],
+  [/(^|[\s(=+−-])[-−]?1[a-z](?![a-z])/, "1x coefficient"],
+  [/[+−-] [-−]\d/, "\"+ -\" or \"− -\""],
+  [/\b(Subtract|Add|Move) [-−(]/, "subtracting or adding a negative"],
+  [/\b(Subtract|Add|Move) 0\b/, "subtracting or adding 0"],
+  [/ [+−] 0(?= =|\.$|\.\s)/, "\"+ 0\" term"],
+];
+function explanationDefect(e) {
+  for (const [re, what] of EXPLANATION_DEFECTS) if (re.test(e)) return what;
+  return null;
 }
 
 // Math choices must look like real answers: no "*" filler, no "+ -" / "- -",
@@ -3468,6 +4143,8 @@ function validateMathOptions(q, where) {
     }
   });
   if (new Set(q.options.map(canonicalMath)).size !== 4) throw new Error(where + ": two options differ only in formatting " + JSON.stringify(q.options));
+  const vals = q.options.map(mathValue).filter(v => v !== null);
+  if (new Set(vals).size !== vals.length) throw new Error(where + ": two options have the same value " + JSON.stringify(q.options));
   const defect = mathFormatDefect(q.question.replace(/\*/g, ""));
   if (defect) throw new Error(where + ": malformed stem (" + defect + ") " + JSON.stringify(q.question));
 }
@@ -3556,14 +4233,32 @@ function sameQuestionApartFromFix(a, b, math) {
 }
 
 // Previous build of a section, expanded to { id, topic, passage, question, options, correct }.
+// The previous build is in the current data directory, or else in the newest
+// older one (data/v2…, then the unversioned data/<section>.json of release 2).
+function previousSectionFile(section) {
+  for (let r = DATA_RELEASE; r >= 3; r--) {
+    const f = path.join(DATA_ROOT, "v" + r, section + ".json");
+    if (fs.existsSync(f)) return f;
+  }
+  const flat = path.join(DATA_ROOT, section + ".json");
+  return fs.existsSync(flat) ? flat : null;
+}
 function loadPreviousSection(section) {
   let raw;
-  try { raw = JSON.parse(fs.readFileSync(path.join(DATA_DIR, section + ".json"), "utf8")); } catch (_) { return null; }
+  const f = previousSectionFile(section);
+  if (!f) return null;
+  try { raw = JSON.parse(fs.readFileSync(f, "utf8")); } catch (_) { return null; }
   if (!raw || !Array.isArray(raw.questions)) return null;
   return raw.questions.map(r => ({
     id: r.id, topic: r.t || null, passage: r.p !== undefined ? raw.passages[r.p] : undefined,
     question: raw.strings[r.q], options: r.o ? r.o.map(i => raw.strings[i]) : null, correct: r.c,
   }));
+}
+
+// The page and the service worker must look for the data where it is written.
+for (const f of ["script.js", "sw.js"]) {
+  const src = fs.readFileSync(path.join(__dirname, f), "utf8");
+  if (!src.includes(`const DATA_DIR = "${DATA_DIR_URL}";`)) throw new Error(f + " must declare const DATA_DIR = \"" + DATA_DIR_URL + "\"; (DATA_RELEASE " + DATA_RELEASE + ")");
 }
 
 const handWritten = loadHandWritten();
@@ -3604,6 +4299,22 @@ for (const section of Object.keys(output)) {
     if (!stringIndex.has(text)) { stringIndex.set(text, strings.length); strings.push(text); }
     return stringIndex.get(text);
   };
+  // Hint and rationale codes (see the format notes above): "codes" lists the
+  // code names, "kits" the distinct [hint, why A, why B, why C, why D] combinations
+  // as indexes into codes; a row's k points at its kit. codes[0] is "" (none).
+  const codes = [""];
+  const codeIndex = new Map([["", 0]]);
+  const internCode = (c) => {
+    if (!codeIndex.has(c)) { codeIndex.set(c, codes.length); codes.push(c); }
+    return codeIndex.get(c);
+  };
+  const kits = [];
+  const kitIndex = new Map();
+  const internKit = (kit) => {
+    const key = kit.join(",");
+    if (!kitIndex.has(key)) { kitIndex.set(key, kits.length); kits.push(kit); }
+    return kitIndex.get(key);
+  };
   const seenIds = new Map();
   const rows = merged.map((q, i) => {
     validateQuestion(q, section + "[" + i + "]", section);
@@ -3629,6 +4340,9 @@ for (const section of Object.keys(output)) {
     }
     row.e = intern(q.explanation);
     if (q.tip) row.tip = q.tip;
+    if (q._hint || (q._why && q._why.some(Boolean))) {
+      row.k = internKit([internCode(q._hint || "")].concat(q._why && q._why.some(Boolean) ? q._why.map(internCode) : []));
+    }
     return row;
   });
 
@@ -3645,7 +4359,10 @@ for (const section of Object.keys(output)) {
       changed++;
       const q = merged[i];
       const reformatted = i < baseIds.length && old.id === baseIds[i];
-      if (reformatted || sameQuestionApartFromFix(old, { topic: q._topic || null, passage: q.passage, question: q.question, options: q.options, correct: q.correct }, section === "math")) {
+      // A template fixed on purpose (marked _fixed) keeps its positions, so the
+      // question at this position is the same question with corrected text.
+      const fixedTemplate = merged[i]._fixed && old.topic === (merged[i]._topic || null);
+      if (reformatted || fixedTemplate || sameQuestionApartFromFix(old, { topic: q._topic || null, passage: q.passage, question: q.question, options: q.options, correct: q.correct }, section === "math")) {
         addRename(renames, old.id, rows[i].id);
         renamed++;
       } else if (changed - renamed <= 5) {
@@ -3656,7 +4373,7 @@ for (const section of Object.keys(output)) {
     if (previous.length !== rows.length) console.log(`  ${section}: ${rows.length - previous.length} questions appended (${previous.length} -> ${rows.length})`);
   }
 
-  const json = JSON.stringify({ format: DATA_FORMAT, section, count: rows.length, passages, strings, questions: rows });
+  const json = JSON.stringify({ format: DATA_FORMAT, release: DATA_RELEASE, section, count: rows.length, passages, strings, codes, kits, questions: rows });
   const file = path.join(DATA_DIR, section + ".json");
   pendingWrites.push([file, json]);
   dataHash.update(json);
@@ -3685,7 +4402,15 @@ foldRenames(renames);
 const sortedRenames = {};
 for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
 const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
+fs.mkdirSync(DATA_DIR, { recursive: true });
 for (const [file, json] of pendingWrites) fs.writeFileSync(file, json);
+// Old data paths are removed, never reused (see DATA_RELEASE).
+for (const section of Object.keys(output)) {
+  for (const f of [path.join(DATA_ROOT, section + ".json")].concat(Array.from({ length: DATA_RELEASE - 3 }, (_, k) => path.join(DATA_ROOT, "v" + (k + 3), section + ".json")))) {
+    if (fs.existsSync(f)) { fs.unlinkSync(f); console.log("removed old " + path.relative(__dirname, f)); }
+  }
+}
+for (let r = 3; r < DATA_RELEASE; r++) { try { fs.rmdirSync(path.join(DATA_ROOT, "v" + r)); } catch (_) {} }
 fs.writeFileSync(RENAMES_FILE, renamesJson);
 dataHash.update(renamesJson);
 console.log("legacy/renames.json: " + Object.keys(sortedRenames).length + " renamed IDs");

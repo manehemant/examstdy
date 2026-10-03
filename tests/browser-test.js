@@ -153,7 +153,7 @@ scenarios.flows = async () => {
     await page.click(`.section-card[data-section=${section}]`);
     await L.waitScreen(page, "quiz");
     const fetched = log.requests.slice(before).filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
-    const files = section === "rw" ? ["data/reading.json", "data/writing.json"] : ["data/math.json"];
+    const files = section === "rw" ? ["data/v3/reading.json", "data/v3/writing.json"] : ["data/v3/math.json"];
     check(JSON.stringify(fetched) === JSON.stringify(files), `${section}: only its JSON fetched`, fetched);
     const secs = await page.evaluate(() => [...new Set(currentQuestions.map(q => q._section))]);
     check(secs.every(s => (section === "rw" ? ["reading", "writing"] : [section]).includes(s)), `${section}: set is all ${section}`, secs);
@@ -447,7 +447,14 @@ scenarios.bank = async () => {
     const left = await page.evaluate((t) => (JSON.parse(localStorage.getItem("sat-prep-mistakes"))[t] || []).map(x => x.timesFixed), topic);
     info(`after round ${round}: remaining in ${topic}: ${JSON.stringify(left)}`);
     if (round === 1) {
-      check(left.length === topicIds.length && left.every(x => x === 1), "after 1 correct review: still in bank with timesFixed=1");
+      // Phase 3: spaced review. Right answers before the due date (tomorrow) don't move a weak spot.
+      check(left.length === topicIds.length && left.every(x => x === 0), "after 1 correct review before it's due: still in bank, unchanged (spaced review)");
+      // Make them due at their last (30-day) step: one more correct review clears them.
+      await page.evaluate((t) => {
+        const m = JSON.parse(localStorage.getItem("sat-prep-mistakes"));
+        m[t] = m[t].map(x => ({ ...x, timesFixed: 4, due: localDateString() }));
+        localStorage.setItem("sat-prep-mistakes", JSON.stringify(m));
+      }, topic);
       // New random set button from bank results should start another bank review
       await page.click("#againBtn");
       await L.waitScreen(page, "quiz");
@@ -457,7 +464,7 @@ scenarios.bank = async () => {
       for (let i = 0; i < set2; i++) { await L.answer(page, true); await L.next(page); }
       await L.waitScreen(page, "results");
       const left2 = await page.evaluate((t) => JSON.parse(localStorage.getItem("sat-prep-mistakes"))[t], topic);
-      check(left2 === undefined, "after 2 correct reviews topic cleared from bank", left2);
+      check(left2 === undefined, "correct answer to the due 30-day review clears the topic from the bank", left2);
       await page.click("#menuBtn");
       const btn = await page.$(`.mb-topic[data-bank-topic="${topic}"]`);
       check(!btn, "topic button gone from landing");
