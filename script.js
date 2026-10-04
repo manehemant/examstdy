@@ -10,6 +10,8 @@ const passageBox = document.getElementById("passageBox");
 const figureBox = document.getElementById("figureBox");
 const questionText = document.getElementById("questionText");
 const optionsEl = document.getElementById("options");
+const stimulusPane = document.getElementById("stimulusPane");
+const itemPane = document.getElementById("itemPane");
 const submitBtn = document.getElementById("submitBtn");
 const nextBtn = document.getElementById("nextBtn");
 const feedback = document.getElementById("feedback");
@@ -49,6 +51,13 @@ const SECTION_LABELS = {
   math: "Math",
   mixed: "Mixed",
 };
+// Layout breakpoints (match styles.css): phones scroll one column with the
+// floating Submit bar; from 768px the quiz has fixed top and bottom bars;
+// from 1024px a passage or figure sits beside the question.
+const media = (q) => (window.matchMedia ? window.matchMedia(q) : null);
+const PHONE_QUERY = media("(max-width: 767.98px)");
+const SHELL_QUERY = media("(min-width: 768px)");
+
 const QUESTIONS_PER_SET = 10;
 const NEXT_GUARD_MS = 400;
 let nextShownAt = 0; // when the Next button last appeared (see the nextBtn click guard)
@@ -754,6 +763,8 @@ function showScreen(name) {
   testBreak.hidden = name !== "testBreak";
   moduleReview.hidden = name !== "moduleReview";
   testReport.hidden = name !== "testReport";
+  // The screen on show, for layout: from 768px the quiz is a fixed app screen (styles.css).
+  document.body.dataset.screen = name;
   // Practice-set timer vs the test's countdown in the quiz header.
   setTimerEl.hidden = testMode;
   testTimerWrap.hidden = !testMode;
@@ -774,6 +785,10 @@ function showScreen(name) {
     endStudying();
     stopSetTimerLoop();
     closePanels();
+  }
+  if (name !== "quiz") {
+    quiz.classList.remove("kbd-open");
+    document.getElementById("kbdToggle").setAttribute("aria-expanded", "false");
   }
 
   if (name === "landing") {
@@ -1035,9 +1050,12 @@ function newQState(q) {
 
 // Puts keyboard focus on the question so Enter / letter keys act on the quiz;
 // on a typed-answer question with a real keyboard, straight into the answer box.
+// From 768px that is the question pane (a scroll region), so the scroll keys
+// work as well as the shortcuts; its scroll position is left as it is.
 function focusQuestion() {
   const input = document.getElementById("sprInput");
   if (input && !input.disabled && FINE_POINTER) input.focus({ preventScroll: true });
+  else if (isShell()) itemPane.focus({ preventScroll: true });
   else questionCard.focus({ preventScroll: true });
 }
 const FINE_POINTER = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
@@ -1144,6 +1162,14 @@ function renderQuestion() {
 
   figureBox.innerHTML = q.fig ? FIGURES.render(q.fig) : "";
   figureBox.hidden = !q.fig;
+  // Desktop: the passage or figure gets its own pane beside the question.
+  const changed = quiz.dataset.qid !== String(q._id) + ":" + currentIndex;
+  quiz.dataset.qid = String(q._id) + ":" + currentIndex;
+  quiz.classList.toggle("has-stimulus", !!(q.passage || q.fig));
+  stimulusPane.setAttribute("aria-label", q.passage && q.fig ? "Passage and figure" : q.fig ? "Figure" : "Passage");
+  document.getElementById("qStripNum").textContent = currentIndex + 1;
+  if (changed) for (const el of [questionCard, stimulusPane, itemPane]) el.scrollTop = 0;
+  fitPanes();
 
   questionText.textContent = q.question;
   renderHint(q, st);
@@ -1177,7 +1203,7 @@ function renderChoices(q) {
     btn.className = "option";
     btn.setAttribute("data-idx", i);
     btn.setAttribute("aria-pressed", "false");
-    btn.innerHTML = `<span class="option-letter">${letter}</span><span class="option-text">${escapeHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
+    btn.innerHTML = `<span class="option-letter" title="Press ${letter} or ${i + 1}">${letter}</span><span class="option-text">${escapeHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
     btn.addEventListener("click", () => selectOption(i));
     const strike = document.createElement("button");
     strike.type = "button";
@@ -1301,7 +1327,7 @@ function primaryAction() {
 }
 function syncFloatAction() {
   const btn = quiz.hidden ? null : primaryAction();
-  const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);
+  const narrow = !!(PHONE_QUERY && PHONE_QUERY.matches);
   const show = narrow && !!btn && !btn.disabled && !actionsInView && !document.body.classList.contains("has-update-banner");
   if (show) floatAction.textContent = btn.textContent;
   floatAction.hidden = !show;
@@ -1311,9 +1337,12 @@ let floatFrame = 0;
 const queueFloatSync = () => { if (!floatFrame) floatFrame = requestAnimationFrame(() => { floatFrame = 0; if (!quiz.hidden) syncFloatAction(); }); };
 window.addEventListener("scroll", queueFloatSync, { passive: true });
 window.addEventListener("resize", queueFloatSync);
-floatAction.addEventListener("click", () => {
+floatAction.addEventListener("click", (e) => {
   const btn = primaryAction();
-  if (btn && !btn.disabled) btn.click();
+  if (!btn || btn.disabled) return;
+  // Like the real Next: the second click of a double-click on Submit doesn't skip the feedback.
+  if (btn === nextBtn && e.detail >= 2 && Date.now() - nextShownAt < NEXT_GUARD_MS) return;
+  btn.click();
 });
 
 // Reflects selection and cross-outs (or the typed answer) of the current question.
@@ -1340,6 +1369,7 @@ function syncOptions() {
     strike.hidden = answered;
     strike.setAttribute("aria-pressed", struck ? "true" : "false");
     strike.setAttribute("aria-label", struck ? "Undo cross out of choice " + letter : "Cross out choice " + letter);
+    strike.title = (struck ? "Undo cross out" : "Cross out " + letter) + " (Shift+" + letter + ")";
     strike.innerHTML = struck ? "Undo" : `<span class="strike-letter" aria-hidden="true">${letter}</span>`;
   });
   submitBtn.disabled = answered || selectedIdx === null;
@@ -1410,9 +1440,21 @@ function showHint() {
   syncTools();
 }
 
+// Test modules from 768px: like Bluebook, the question number and Mark for
+// review sit in a strip above the question; otherwise Mark is the first tool.
+const qStrip = document.getElementById("qStrip");
+const qTools = document.querySelector(".q-tools");
+function placeFlag() {
+  const strip = testMode && isShell();
+  qStrip.hidden = !strip;
+  if (strip && flagBtn.parentElement !== qStrip) qStrip.appendChild(flagBtn);
+  else if (!strip && flagBtn.parentElement !== qTools) qTools.prepend(flagBtn);
+}
+
 // Toolbar state: mark-for-review, eliminator mode, hint, and the math-only tools.
 // Cross-out has nothing to cross out on a typed-answer question.
 function syncTools() {
+  placeFlag();
   const st = qStates[currentIndex];
   const flagged = !!(st && st.flagged);
   flagBtn.setAttribute("aria-pressed", flagged ? "true" : "false");
@@ -1451,7 +1493,7 @@ function renderNavigator() {
     if (i === currentIndex) words.push("current");
     return `<button type="button" class="nav-q${cls}" data-nav="${i}"` +
       `${i === currentIndex ? ' aria-current="step"' : ""} aria-label="Question ${i + 1}, ${words.join(", ")}">` +
-      `${i + 1}${st.flagged ? '<span class="nav-flag" aria-hidden="true">🔖</span>' : ""}</button>`;
+      `${i + 1}${st.flagged ? '<span class="nav-flag" aria-hidden="true"></span>' : ""}</button>`;
   }).join("") + (testMode ? `<button type="button" class="btn btn-secondary nav-review" data-nav-review>Go to review page</button>` : "");
 }
 
@@ -1529,6 +1571,109 @@ function handleSubmit() {
   renderNavigator();
   nextShownAt = Date.now();
   if (focusWasInQuiz) nextBtn.focus({ preventScroll: true });
+  revealFeedback();
+}
+
+// ── Desktop panes and bars ──
+// From 768px the quiz is an app screen (styles.css). A few pieces move in the
+// DOM so that reading order and Tab order follow the screen, top bar → panes →
+// bottom bar; on phones they go back where they were:
+// - the feedback shows in the question pane, under the choices (the bottom bar
+//   keeps Next in view); on phones it stays after the buttons;
+// - "Question x of N" and its navigator popover sit in the bottom bar;
+// - the passage and question panes are focusable scroll regions, so the
+//   keyboard can scroll them (see paneScrollKey).
+const quizBottom = document.getElementById("quizBottom");
+const quizMeta = document.querySelector(".quiz-meta");
+const quizProgress = document.querySelector("#quiz .progress");
+const quizActionsRow = quizBottom.querySelector(".quiz-actions");
+function isShell() { return !!(SHELL_QUERY && SHELL_QUERY.matches); }
+function placeQuizChrome() {
+  const shell = isShell();
+  if (shell) {
+    if (navToggle.parentElement !== quizBottom) {
+      quizBottom.insertBefore(navToggle, quizActionsRow);
+      quizBottom.insertBefore(navPanel, quizActionsRow);
+    }
+  } else if (navToggle.parentElement !== quizMeta) {
+    quizMeta.appendChild(navToggle);
+    quizProgress.after(navPanel);
+  }
+  const home = shell ? itemPane : quiz;
+  if (feedback.parentElement !== home) home.appendChild(feedback);
+  for (const pane of [stimulusPane, itemPane]) {
+    if (shell) pane.tabIndex = 0; else pane.removeAttribute("tabindex");
+  }
+  placeResultActions();
+  if (!quiz.hidden) { syncTools(); }
+}
+
+// Desktop results: the buttons sit under the score, in the summary column; on
+// phones after "Where you stand", as before.
+const resultActions = document.querySelector("#results .result-actions");
+const DESK_QUERY = media("(min-width: 1024px)");
+function placeResultActions() {
+  const desk = !!(DESK_QUERY && DESK_QUERY.matches);
+  const summary = document.querySelector("#results .result-summary");
+  if (desk && resultActions.parentElement !== summary) summary.appendChild(resultActions);
+  else if (!desk && resultActions.parentElement === summary) insightsBlock.after(resultActions);
+}
+placeQuizChrome();
+if (SHELL_QUERY) SHELL_QUERY.addEventListener("change", placeQuizChrome);
+if (DESK_QUERY) DESK_QUERY.addEventListener("change", placeResultActions);
+
+// Keyboard scrolling of the panes. Chrome and Firefox scroll a focused scroll
+// region by themselves; WebKit doesn't, so the keys are handled here for all
+// browsers alike: PageUp/PageDown, Space (Shift+Space up), the up/down arrows,
+// Home and End scroll the pane (or, between 768 and 1023px, the question area)
+// that has focus or contains it. Keys on controls (choices, buttons, the answer
+// box, the divider) keep their own meaning; the shortcut letters, Enter and Esc
+// are handled further down as before.
+function scrollRegionFor(el) {
+  for (let e = el; e && e !== quiz; e = e.parentElement) {
+    if (e === stimulusPane || e === itemPane || e === questionCard) {
+      const oy = getComputedStyle(e).overflowY;
+      if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight + 1) return e;
+    }
+  }
+  return null;
+}
+document.addEventListener("keydown", (e) => {
+  if (quiz.hidden || !isShell() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (!t || !t.closest || !questionCard.contains(t)) return;
+  if (t.closest("button, input, select, textarea, summary, a, [role=separator]")) return;
+  const region = scrollRegionFor(t);
+  if (!region) return;
+  const page = Math.max(40, region.clientHeight - 48);
+  const by = { PageDown: page, PageUp: -page, ArrowDown: 40, ArrowUp: -40, " ": e.shiftKey ? -page : page }[e.key];
+  if (by === undefined && e.key !== "Home" && e.key !== "End") return; // not a scroll key
+  e.preventDefault();
+  if (e.key === "Home") region.scrollTop = 0;
+  else if (e.key === "End") region.scrollTop = region.scrollHeight;
+  else region.scrollTop += by;
+}, true);
+
+// A click in a pane's text (not on a control) gives that pane the focus, so the
+// scroll keys work straight away (WebKit doesn't focus it on its own).
+questionCard.addEventListener("mousedown", (e) => {
+  if (!isShell() || e.button !== 0) return;
+  const pane = e.target.closest && e.target.closest(".q-pane");
+  if (!pane || e.target.closest("button, input, select, textarea, summary, a, [role=separator], [tabindex]:not(.q-pane)")) return;
+  requestAnimationFrame(() => {
+    const sel = window.getSelection && window.getSelection();
+    if (document.activeElement !== pane && !(sel && String(sel).length)) pane.focus({ preventScroll: true });
+  });
+});
+
+// Scrolls the question pane so the new feedback is in view (its top, if it's taller than the pane).
+function revealFeedback() {
+  if (!(SHELL_QUERY && SHELL_QUERY.matches) || feedback.hidden) return;
+  const pane = quiz.classList.contains("has-stimulus") && getComputedStyle(itemPane).overflowY === "auto" ? itemPane : questionCard;
+  const p = pane.getBoundingClientRect(), f = feedback.getBoundingClientRect();
+  if (f.bottom <= p.bottom && f.top >= p.top) return;
+  const delta = f.height > p.height - 24 ? f.top - p.top - 16 : f.bottom - p.bottom + 16;
+  pane.scrollTop += delta;
 }
 
 // One answered question as the results review and the score report show it.
@@ -1621,7 +1766,7 @@ function showAnswered(q, st) {
   feedback.hidden = false;
   feedback.classList.remove("correct", "wrong");
   feedback.classList.add(isCorrect ? "correct" : "wrong");
-  feedbackIcon.textContent = isCorrect ? "🎉" : "❌";
+  feedbackIcon.textContent = isCorrect ? "✓" : "✕";
   const diff = difficultyFor(q);
   feedbackTitle.innerHTML = (isCorrect ? "Correct!" : "Not quite.") +
     `<span class="difficulty-badge diff-${diff}" title="Question difficulty">${difficultyLabel(diff)}</span>`;
@@ -1688,7 +1833,7 @@ function reviewItemHtml(a, flagged) {
   const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
   const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
   const diffHtml = a.difficulty ? `<span class="difficulty-badge diff-${a.difficulty}" style="margin-left:0.5rem;">${difficultyLabel(a.difficulty)}</span>` : "";
-  const flagHtml = flagged ? `<span class="review-flag">🔖 Marked for review</span>` : "";
+  const flagHtml = flagged ? `<span class="review-flag">Marked for review</span>` : "";
   const pretestHtml = a.pretest ? `<span class="review-pretest" title="Like the real test, each module had 2 questions that don't count toward the score. Missing one still adds it to your weak spots.">Unscored (pretest)</span>` : "";
   return `
       <div class="review-q">${escapeHtml(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
@@ -1699,12 +1844,14 @@ function reviewItemHtml(a, flagged) {
       </div>
       <details class="review-inline-details">
         <summary>Show detailed explanation</summary>
-        <div class="detail-body">
-          ${passageHtml}
-          <div class="detail-question">${escapeHtml(a.question)}</div>
-          <div class="detail-options">${optionsHtml}</div>
-          <div class="detail-explanation"><b>Explanation.</b> ${escapeHtml(a.explanation || "")}</div>
-          ${tipHtml}
+        <div class="detail-body${passageHtml ? " has-stim" : ""}">
+          ${passageHtml ? `<div class="detail-stim">${passageHtml}</div>` : ""}
+          <div class="detail-main">
+            <div class="detail-question">${escapeHtml(a.question)}</div>
+            <div class="detail-options">${optionsHtml}</div>
+            <div class="detail-explanation"><b>Explanation.</b> ${escapeHtml(a.explanation || "")}</div>
+            ${tipHtml}
+          </div>
         </div>
       </details>
     `;
@@ -1735,12 +1882,16 @@ function showResults() {
   // In question order, whatever order they were answered in.
   answerHistory.slice().sort((a, b) => a.index - b.index).forEach((a) => {
     const li = document.createElement("li");
-    li.className = a.isCorrect ? "correct" : "wrong";
-    li.innerHTML = reviewItemHtml(a, !!(qStates[a.index] && qStates[a.index].flagged));
+    const flagged = !!(qStates[a.index] && qStates[a.index].flagged);
+    li.className = (a.isCorrect ? "correct" : "wrong") + (flagged ? " flagged" : "");
+    li.innerHTML = reviewItemHtml(a, flagged);
     reviewList.appendChild(li);
   });
+  setReviewFilter(document.querySelector('[data-filter-for="reviewList"]'), "all");
 
   showScreen("results");
+  // Keyboard and screen-reader users start at the result, not at the top of the page.
+  resultTitle.focus({ preventScroll: true });
 }
 
 // ── Tests and score scales ──
@@ -2087,6 +2238,7 @@ function renderMistakeBank() {
   if (entries.length === 0) {
     listEl.innerHTML = `<div class="mb-empty">No weak spots yet. Miss a question and it'll show up here for targeted review.</div>`;
     if (note) note.textContent = "";
+    syncMbMore();
     return;
   }
   if (note) note.textContent = "Spaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.";
@@ -2114,7 +2266,24 @@ function renderMistakeBank() {
   listEl.querySelectorAll("[data-bank-topic]").forEach(btn => {
     btn.addEventListener("click", () => startBankReview(btn.dataset.bankTopic));
   });
+  syncMbMore();
 }
+
+// Desktop: the weak-spot list scrolls inside the side column. While more rows
+// are below, it fades out at the bottom and a line says how many more there are.
+function syncMbMore() {
+  const list = document.getElementById("mbTopicList"), more = document.getElementById("mbMore");
+  if (!list || !more) return;
+  const rows = [...list.querySelectorAll(".mb-topic")];
+  const box = list.getBoundingClientRect();
+  const below = rows.filter(r => r.getBoundingClientRect().bottom > box.bottom + 1).length;
+  const scrolls = list.scrollHeight > list.clientHeight + 1;
+  list.classList.toggle("has-more", scrolls && below > 0);
+  more.hidden = !(scrolls && below > 0);
+  more.textContent = below > 0 ? plural(below, "more topic") + " below · scroll the list" : "";
+}
+document.getElementById("mbTopicList").addEventListener("scroll", () => syncMbMore(), { passive: true });
+window.addEventListener("resize", () => { if (!landing.hidden) syncMbMore(); });
 
 // "tomorrow", "in 3 days", for the soonest review of a topic with nothing due.
 function nextDueLabel(arr, today) {
@@ -2311,7 +2480,8 @@ function recordDailyScores() {
   saveScores(scores);
 }
 
-const CHART_COLORS = { rw: "#ec4899", math: "#10b981" };
+// Series colours come from the theme (--chart-rw / --chart-math in styles.css),
+// through the classes chart-rw and chart-math.
 
 function renderProgressChart() {
   const svg = document.getElementById("progressSvg");
@@ -2322,10 +2492,12 @@ function renderProgressChart() {
   const history = loadScores();
   const tests = loadTestHistory();
   const dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
+  const tableEl = document.getElementById("chartTable");
   if (dates.length === 0) {
     chartBlock.hidden = false;
     if (emptyMsg) emptyMsg.hidden = false;
-    svg.innerHTML = "";
+    svg.innerHTML = `<desc id="chartDesc">No scores yet.</desc>`;
+    if (tableEl) tableEl.innerHTML = "";
     return;
   }
 
@@ -2371,29 +2543,32 @@ function renderProgressChart() {
   };
 
   const sections = [
-    { key: "rw", keys: ["rw", "reading", "writing"], color: CHART_COLORS.rw },
-    { key: "math", keys: ["math"], color: CHART_COLORS.math },
+    { key: "rw", keys: ["rw", "reading", "writing"] },
+    { key: "math", keys: ["math"] },
   ];
+  const dayLabel = (date) => new Date(date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const rows = shown.map(date => ({ date, rw: null, math: null, rwOld: false, mathOld: false, test: null }));
 
   let anyOld = false;
   for (const sec of sections) {
     const points = [], old = [];
     shown.forEach((date, i) => {
       const now = bestIrt(sec.key, date);
-      if (now !== null) { points.push([xFor(i), yFor(now), now]); return; }
+      if (now !== null) { points.push([xFor(i), yFor(now), now, date]); rows[i][sec.key] = now; return; }
       const before = bestOf(sec.keys, date);
-      if (before !== null) old.push([xFor(i), yFor(before), before]);
+      if (before !== null) { old.push([xFor(i), yFor(before), before]); rows[i][sec.key] = before; rows[i][sec.key + "Old"] = true; }
     });
+    const name = SECTION_LABELS[sec.key];
     if (points.length > 1) {
       const path = points.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-      markup += `<path d="${path}" fill="none" stroke="${sec.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
+      markup += `<path class="chart-line chart-${sec.key}" d="${path}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
     }
     for (const p of points) {
-      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${sec.color}" class="chart-dot" stroke-width="1.5" />`;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="chart-dot chart-${sec.key}" stroke-width="1.5"><title>${escapeHtml(name)}, ${escapeHtml(dayLabel(p[3]))}: ${p[2]}</title></circle>`;
     }
     for (const p of old) {
       anyOld = true;
-      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${sec.color}" fill-opacity="0" stroke="${sec.color}" class="chart-dot-old" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill-opacity="0" class="chart-dot-old chart-${sec.key}" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
     }
   }
 
@@ -2408,7 +2583,8 @@ function renderProgressChart() {
       const isOld = !isIrtScored(best);
       if (isOld) anyOld = true;
       const x = xFor(i), y = yFor(score), r = 5.5;
-      markup += `<path class="chart-test${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z" fill="${CHART_COLORS[key]}"${isOld ? ` fill-opacity="0" stroke="${CHART_COLORS[key]}"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
+      markup += `<path class="chart-test chart-${key}${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
+      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + SECTION_LABELS[key] + " " + score + (isOld ? " (old scoring)" : "");
     }
   });
   const legendOld = document.getElementById("legendOld");
@@ -2420,7 +2596,21 @@ function renderProgressChart() {
     markup += `<text class="chart-axis" x="${xFor(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" font-family="system-ui, sans-serif">${label}</text>`;
   });
 
-  svg.innerHTML = markup;
+  // Text alternative: a summary (the chart's description) and the numbers as a table for screen readers.
+  const latest = (key) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] !== null) return rows[i]; return null; };
+  const summary = ["rw", "math"].map(key => {
+    const r = latest(key);
+    return r ? `${SECTION_LABELS[key]} ${r[key]} on ${dayLabel(r.date)}${r[key + "Old"] ? " (old scoring)" : ""}` : `no ${SECTION_LABELS[key]} scores yet`;
+  });
+  const desc = `Best score estimate per day on the ${test.min}–${test.max} scale, last ${plural(shown.length, "day")} with scores. Latest: ${summary.join("; ")}. The table that follows lists every day.`;
+  svg.innerHTML = `<desc id="chartDesc">${escapeHtml(desc)}</desc>` + markup;
+  if (tableEl) {
+    const cell = (r, key) => (r[key] === null ? "—" : r[key] + (r[key + "Old"] ? " (old scoring)" : ""));
+    tableEl.innerHTML = `<table><caption>Daily progress, ${escapeHtml(test.name)} score estimates</caption>` +
+      `<thead><tr><th scope="col">Day</th><th scope="col">${escapeHtml(SECTION_LABELS.rw)}</th><th scope="col">${escapeHtml(SECTION_LABELS.math)}</th><th scope="col">Full test</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th><td>${cell(r, "rw")}</td><td>${cell(r, "math")}</td><td>${r.test ? escapeHtml(r.test) : "—"}</td></tr>`).join("") +
+      `</tbody></table>`;
+  }
 }
 
 // Score estimate of the session's answers (irt.js), per test section, with a
@@ -2890,6 +3080,15 @@ function showTestIntro() {
   note.textContent = fullTest.note || "";
   note.hidden = !fullTest.note;
   document.getElementById("tiMath").hidden = mod.section !== "math";
+  // Desktop: the module at a glance, beside the directions.
+  const glance = [
+    ["Section", SECTION_LABELS[mod.section]],
+    ["Module", mod.n + " of 2"],
+    ["Questions", String(plan.count)],
+    [started ? "Time left" : "Time", started ? formatClock(mod.remainingMs) : plan.minutes + " minutes"],
+  ];
+  if (mod.n === 2) glance.push(["Difficulty", TIER_LABELS[mod.tier] || "—"]);
+  document.getElementById("tiGlance").innerHTML = glance.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join("");
   document.getElementById("tiStart").textContent = started ? "Resume module" : "Start module";
   showScreen("testIntro");
   document.getElementById("tiStart").focus({ preventScroll: true });
@@ -2972,7 +3171,10 @@ function enterModule() {
     return st;
   });
   currentIndex = Math.min(Math.max(0, mod.index || 0), currentQuestions.length - 1);
-  sectionLabel.textContent = moduleLabel(mod);
+  // Section and module as two parts (same text), so the desktop bar can show
+  // "Module 1" clearly next to the section name.
+  const [secName, modName] = moduleLabel(mod).split(" · ");
+  sectionLabel.innerHTML = `<span class="lbl-sec">${escapeHtml(secName)}</span><span class="lbl-sep"> · </span><span class="lbl-mod">${escapeHtml(modName || "")}</span>`;
   qTotalEl.textContent = currentQuestions.length;
   setNavOpen(false);
   resetCalculator();
@@ -3130,7 +3332,7 @@ function showModuleReview() {
     const words = [done ? "answered" : "unanswered"];
     if (st.flagged) words.push("marked for review");
     return `<button type="button" class="nav-q ${done ? "answered" : "open"}${st.flagged ? " flagged" : ""}" data-review-q="${i}" ` +
-      `aria-label="Question ${i + 1}, ${words.join(", ")}">${i + 1}${st.flagged ? '<span class="nav-flag" aria-hidden="true">🔖</span>' : ""}</button>`;
+      `aria-label="Question ${i + 1}, ${words.join(", ")}">${i + 1}${st.flagged ? '<span class="nav-flag" aria-hidden="true"></span>' : ""}</button>`;
   }).join("");
   document.getElementById("mrSubmit").textContent = "Submit " + moduleLabel(mod).replace(" · ", " ");
   showScreen("moduleReview");
@@ -3357,13 +3559,14 @@ function showTestReport(entry) {
       <ol class="review-list"><li class="tr-loading">Loading questions…</li></ol>
     </details>`;
   }).join("");
+  setReviewFilter(document.querySelector('[data-filter-for="trReview"]'), "all");
   showScreen("testReport");
   document.getElementById("trTitle").focus({ preventScroll: true });
 }
 
 document.getElementById("trReview").addEventListener("toggle", (e) => {
   const det = e.target;
-  if (!det.open || det.dataset.filled || !testReportView) return;
+  if (!det.matches || !det.matches(".tr-module") || !det.open || det.dataset.filled || !testReportView) return;
   const k = parseInt(det.dataset.module, 10);
   let m = testReportView.modules[k];
   // Renamed questions of an older test are found once its IDs are migrated.
@@ -3376,7 +3579,8 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
       const rec = historyRecord(q, i, isSpr(q) ? null : (Number.isInteger(a) ? a : null),
         isSpr(q) ? (typeof a === "string" ? a : null) : null, !!m.results[i]);
       rec.pretest = (m.pretest || []).includes(i);
-      return `<li class="${m.results[i] ? "correct" : "wrong"}${rec.pretest ? " pretest" : ""}">${reviewItemHtml(rec, !!(m.flagged && m.flagged[i]))}</li>`;
+      const flagged = !!(m.flagged && m.flagged[i]);
+      return `<li class="${m.results[i] ? "correct" : "wrong"}${rec.pretest ? " pretest" : ""}${flagged ? " flagged" : ""}">${reviewItemHtml(rec, flagged)}</li>`;
     }).join("");
     det.dataset.filled = "1";
   }).catch((err) => {
@@ -3387,6 +3591,29 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
 }, true);
 
 document.getElementById("trMenu").addEventListener("click", () => showScreen("landing"));
+
+// ── Answer review filters (practice results and the score report) ──
+// All / missed / marked (/ unscored in a test): CSS hides the other rows
+// (data-filter on the list). Counts show next to each choice in a practice review.
+function setReviewFilter(group, value) {
+  if (!group) return;
+  const target = document.getElementById(group.dataset.filterFor);
+  const radio = group.querySelector(`input[value="${value}"]`);
+  if (radio) radio.checked = true;
+  target.dataset.filter = value;
+  const rows = [...target.querySelectorAll(":scope > li, .review-list > li")].filter(li => !li.classList.contains("tr-loading"));
+  for (const c of group.querySelectorAll("[data-count]")) {
+    const k = c.dataset.count;
+    c.textContent = String(k === "all" ? rows.length : rows.filter(li => li.classList.contains(k)).length);
+  }
+  const empty = target.parentElement.querySelector(".review-empty");
+  if (empty) empty.hidden = value === "all" || rows.some(li => li.classList.contains(value));
+  // In a test review, a filter opens every module's list so nothing matching is hidden away.
+  if (target.id === "trReview" && value !== "all") target.querySelectorAll("details.tr-module").forEach(d => { d.open = true; });
+}
+document.querySelectorAll(".review-filter").forEach(group => {
+  group.addEventListener("change", (e) => { if (e.target.matches("input[type=radio]")) setReviewFilter(group, e.target.value); });
+});
 
 // ── Keyboard shortcuts (quiz) ──
 // A–D or 1–4 pick an option, Shift+A–D crosses one out, F marks for review,
@@ -3418,7 +3645,10 @@ document.addEventListener("keydown", (e) => {
   const inPanel = !!(e.target && e.target.closest && e.target.closest(".tool-panel"));
 
   if (key === "Escape") {
-    if (openPanelName) {
+    if (quiz.classList.contains("kbd-open")) {
+      e.preventDefault();
+      setKbdOpen(false, true);
+    } else if (openPanelName) {
       e.preventDefault();
       closePanels(true);
     } else if (!quiz.hidden && !navPanel.hidden) {
@@ -3517,7 +3747,7 @@ let calculator = null;   // Desmos.GraphingCalculator, kept for the whole set
 
 // On phones a panel is a full-screen sheet; where the page was scrolled to is
 // put back when it closes.
-const SHEET_QUERY = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+const SHEET_QUERY = PHONE_QUERY;
 let scrollBeforePanel = null;
 
 function openPanel(name) {
@@ -3528,7 +3758,9 @@ function openPanel(name) {
   }
   openPanelName = name;
   document.body.classList.add("panel-open");
-  PANELS[name].panel.querySelector(".tool-panel-head .icon-btn").focus({ preventScroll: true });
+  syncPanelAria(panelWidthNow());
+  fitPanes();
+  PANELS[name].panel.querySelector(".tool-panel-head .icon-btn:not([data-dock])").focus({ preventScroll: true });
 }
 
 // returnFocus: put focus back on the tool button (when closed by the user).
@@ -3541,6 +3773,7 @@ function closePanels(returnFocus) {
   }
   openPanelName = null;
   document.body.classList.remove("panel-open");
+  fitPanes();
   if (scrollBeforePanel !== null) {
     window.scrollTo({ top: scrollBeforePanel, behavior: "instant" });
     scrollBeforePanel = null;
@@ -3637,6 +3870,153 @@ function resetCalculator() {
   closePanels();
   if (calculator && typeof calculator.setBlank === "function") calculator.setBlank();
 }
+
+// ── Desktop layout: shortcut list, pane divider, side-panel size and side ──
+// Layout preferences only (split and panel width, which side), kept on this device.
+
+const LAYOUT_KEY = "sat-prep-layout";
+function loadLayout() {
+  try { const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (_) { return {}; }
+}
+function saveLayout(patch) {
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...loadLayout(), ...patch })); } catch (_) {}
+}
+
+const kbdToggle = document.getElementById("kbdToggle");
+function setKbdOpen(open, returnFocus) {
+  quiz.classList.toggle("kbd-open", open);
+  kbdToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (!open && returnFocus) kbdToggle.focus({ preventScroll: true });
+}
+kbdToggle.addEventListener("click", () => setKbdOpen(!quiz.classList.contains("kbd-open")));
+document.addEventListener("click", (e) => {
+  if (quiz.classList.contains("kbd-open") && !e.target.closest("#kbdToggle, #kbdHint")) setKbdOpen(false);
+});
+
+// Passage | question divider: drag it, or focus it and use the arrow keys (Home/End: the limits).
+const paneDivider = document.getElementById("paneDivider");
+const SPLIT_MIN = 30, SPLIT_MAX = 70;
+function setSplit(pct, save) {
+  const v = Math.round(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, pct)));
+  questionCard.style.setProperty("--split", v + "%");
+  paneDivider.setAttribute("aria-valuenow", String(v));
+  paneDivider.setAttribute("aria-valuetext", v + "% passage, " + (100 - v) + "% question");
+  if (save) saveLayout({ split: v });
+}
+// Default: half and half; on very wide screens a little more room for the question.
+function defaultSplit() { return window.innerWidth >= 1600 ? 45 : 50; }
+function savedSplit() { const v = Number(loadLayout().split); return v >= SPLIT_MIN && v <= SPLIT_MAX ? v : null; }
+setSplit(savedSplit() || defaultSplit(), false);
+
+// Drags a handle with the pointer; onMove gets the pointer's x.
+function dragHandle(handle, onMove, onEnd) {
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("dragging");
+    document.body.classList.add("resizing");
+    const move = (ev) => onMove(ev.clientX);
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      handle.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+      onEnd();
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+}
+dragHandle(paneDivider, (x) => {
+  const r = questionCard.getBoundingClientRect();
+  setSplit((x - r.left) / r.width * 100, false);
+}, () => saveLayout({ split: Number(paneDivider.getAttribute("aria-valuenow")) }));
+paneDivider.addEventListener("keydown", (e) => {
+  const now = Number(paneDivider.getAttribute("aria-valuenow"));
+  const step = e.shiftKey ? 10 : 5;
+  const to = { ArrowLeft: now - step, ArrowRight: now + step, Home: SPLIT_MIN, End: SPLIT_MAX }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  setSplit(to, true);
+});
+paneDivider.addEventListener("dblclick", () => setSplit(defaultSplit(), true));
+
+// Calculator / reference side panel: width (drag its inner edge, or arrow keys) and side.
+const PANEL_MIN = 300;
+function panelMax() { return Math.max(PANEL_MIN, Math.round(window.innerWidth * 0.6)); }
+function setPanelWidth(px, save) {
+  const w = Math.round(Math.min(panelMax(), Math.max(PANEL_MIN, px)));
+  document.documentElement.style.setProperty("--panel-w", w + "px");
+  syncPanelAria(w);
+  if (calculator && typeof calculator.resize === "function") calculator.resize();
+  fitPanes();
+  if (save) saveLayout({ panelW: w });
+}
+// The resize grips' values are the panel width in pixels, between the same
+// limits the width is clamped to at this window size.
+function syncPanelAria(w) {
+  const max = panelMax();
+  const now = Math.round(Math.min(max, Math.max(PANEL_MIN, w)));
+  document.querySelectorAll(".panel-resize").forEach(h => {
+    h.setAttribute("aria-valuemin", String(PANEL_MIN));
+    h.setAttribute("aria-valuemax", String(max));
+    h.setAttribute("aria-valuenow", String(now));
+    h.setAttribute("aria-valuetext", now + " pixels wide");
+  });
+}
+
+// With a side panel open, a narrow question area can't hold two usable panes
+// (240px for the passage or figure, 320px for the question): the passage then
+// goes above the question in one scrolling column until there's room again.
+const SPLIT_NEEDS = 240 + 24 + 320;
+function fitPanes() {
+  const desk = !!(DESK_QUERY && DESK_QUERY.matches);
+  const stack = desk && !!openPanelName && quiz.classList.contains("has-stimulus") &&
+    questionCard.getBoundingClientRect().width < SPLIT_NEEDS;
+  quiz.classList.toggle("stack-panes", stack);
+}
+function setPanelSide(left, save) {
+  document.body.classList.toggle("panel-left", left);
+  document.querySelectorAll("[data-dock]").forEach(b => b.setAttribute("aria-label", "Move the panel to the " + (left ? "right" : "left") + " side"));
+  if (calculator && typeof calculator.resize === "function") calculator.resize();
+  if (save) saveLayout({ panelLeft: left });
+}
+{
+  const saved = loadLayout();
+  if (Number(saved.panelW) > 0) setPanelWidth(Number(saved.panelW), false);
+  setPanelSide(saved.panelLeft === true, false);
+}
+// A saved width wider than 60% of a smaller window is narrowed to fit; the
+// default split follows the window when none is saved.
+window.addEventListener("resize", () => {
+  const w = parseFloat(document.documentElement.style.getPropertyValue("--panel-w"));
+  if (w > panelMax()) setPanelWidth(w, false);
+  else if (openPanelName) syncPanelAria(panelWidthNow());
+  if (!savedSplit()) setSplit(defaultSplit(), false);
+  fitPanes();
+});
+function panelWidthNow() {
+  const p = openPanelName ? PANELS[openPanelName].panel : null;
+  return p ? p.getBoundingClientRect().width : 440;
+}
+document.querySelectorAll(".panel-resize").forEach(handle => {
+  dragHandle(handle, (x) => {
+    setPanelWidth(document.body.classList.contains("panel-left") ? x : window.innerWidth - x, false);
+  }, () => saveLayout({ panelW: Math.round(panelWidthNow()) }));
+  handle.addEventListener("keydown", (e) => {
+    const left = document.body.classList.contains("panel-left");
+    const grow = { ArrowLeft: left ? -1 : 1, ArrowRight: left ? 1 : -1 }[e.key];
+    if (grow === undefined) return;
+    e.preventDefault();
+    setPanelWidth(panelWidthNow() + grow * (e.shiftKey ? 80 : 40), true);
+  });
+});
+document.querySelectorAll("[data-dock]").forEach(b => b.addEventListener("click", () => {
+  setPanelSide(!document.body.classList.contains("panel-left"), true);
+}));
 
 // ── Settings: theme and text size ──
 
@@ -3807,7 +4187,7 @@ function renderTestLabels() {
   const note = document.getElementById("levelNote");
   note.hidden = psat89;
   note.textContent = psat89 ? "" : "You're practicing with PSAT 8/9-level questions. Scores on the " + t.name + " scale are estimates.";
-  document.getElementById("chartTitle").textContent = "📈 Daily progress · " + t.name + " score estimate";
+  document.getElementById("chartTitle").textContent = "Daily progress · " + t.name + " score estimate";
 }
 
 function daysUntil(dateStr) {

@@ -67,9 +67,13 @@ scen.chart = async () => {
     await L.sleep(300);
     const c = await page.evaluate(() => {
       const svg = document.getElementById("progressSvg");
-      const pink = "#ec4899", green = "#10b981";
-      const pts = (cls, col) => [...svg.querySelectorAll("circle." + cls)].filter(e => e.getAttribute("fill") === col || e.getAttribute("stroke") === col);
-      const lines = [...svg.querySelectorAll("path:not(.chart-test)")].map(p => ({ col: p.getAttribute("stroke"), n: p.getAttribute("d").split(/[ML]/).filter(Boolean).length }));
+      // Phase 4: series colours are theme tokens (--chart-rw / --chart-math), so a
+      // series is found by its class (chart-rw / chart-math), and its contrast is
+      // measured from the colour actually drawn.
+      const pink = "chart-rw", green = "chart-math";
+      const pts = (cls, series) => [...svg.querySelectorAll("circle." + cls + "." + series)];
+      const lines = [...svg.querySelectorAll("path:not(.chart-test)")].map(p => ({ col: p.classList.contains("chart-rw") ? "chart-rw" : p.classList.contains("chart-math") ? "chart-math" : null, n: p.getAttribute("d").split(/[ML]/).filter(Boolean).length }));
+      const drawn = (series) => { const e = svg.querySelector(".chart-dot-old." + series) || svg.querySelector(".chart-dot." + series); return e ? getComputedStyle(e)[e.classList.contains("chart-dot-old") ? "stroke" : "fill"] : null; };
       const hollow = [...svg.querySelectorAll("circle.chart-dot-old")];
       // Effective background colour behind the chart.
       const bgOf = (el) => { while (el) { const b = getComputedStyle(el).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) return b; el = el.parentElement; } return "rgb(255, 255, 255)"; };
@@ -93,26 +97,26 @@ scen.chart = async () => {
         legendHollowBorder: hr ? getComputedStyle(hr).borderTopColor : null,
         svgRole: svg.getAttribute("role"), svgLabel: svg.getAttribute("aria-label") || svg.getAttribute("aria-labelledby") || (svg.querySelector(":scope > title") || {}).textContent || null,
         svgW: svg.getBoundingClientRect().width,
+        rwColor: drawn("chart-rw"), mathColor: drawn("chart-math"),
         scrollW: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
       };
     });
     info(tag + " " + JSON.stringify(c));
     check(c.rwNew === exp.rw.now && c.mathNew === exp.math.now && c.rwOld === exp.rw.old && c.mathOld === exp.math.old,
       `${tag}: filled = IRT days, hollow = old-only days per section (a day with both shows the new one)`, { got: [c.rwNew, c.mathNew, c.rwOld, c.mathOld], exp });
-    check(c.lines.length === 2 && c.lines.find(l => l.col === "#ec4899").n === exp.rw.now && c.lines.find(l => l.col === "#10b981").n === exp.math.now,
+    check(c.lines.length === 2 && c.lines.find(l => l.col === "chart-rw").n === exp.rw.now && c.lines.find(l => l.col === "chart-math").n === exp.math.now,
       `${tag}: trend lines go through the new points only`, c.lines);
     check(c.hollowTitled && c.hollowFillOpacity.join() === "0", `${tag}: hollow markers are unfilled and each has an "Old scoring" title`, c);
     check(c.oldDiamonds === 2 && c.diamondsTitled, `${tag}: the old full test is a hollow diamond per section, with a title`, c.oldDiamonds);
     check(c.legendShown && /Old scoring/.test(c.legendText) && c.legendInside, `${tag}: legend shows the old-scoring entry, inside the card`, [c.legendText, c.legendInside]);
     check(c.scrollW <= c.vw, `${tag}: no horizontal overflow`, [c.scrollW, c.vw]);
     // Contrast of the hollow strokes (non-text graphic, WCAG 1.4.11: 3:1).
-    const contrast = await page.evaluate((bg) => {
+    const contrast = await page.evaluate((bg, rw, math) => {
       const rgb = (s) => { const m = s.match(/[\d.]+/g).map(Number); return m.slice(0, 3); };
-      const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
       const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
       const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
-      return { pink: ratio(hex("#ec4899"), rgb(bg)), green: ratio(hex("#10b981"), rgb(bg)) };
-    }, c.bg);
+      return { pink: ratio(rgb(rw), rgb(bg)), green: ratio(rgb(math), rgb(bg)) };
+    }, c.bg, c.rwColor, c.mathColor);
     info(`${tag}: stroke contrast against ${c.bg}: pink ${contrast.pink}, green ${contrast.green}`);
     check(contrast.pink >= 3 && contrast.green >= 3, `${tag}: hollow marker strokes have ≥ 3:1 contrast with the chart background`, contrast);
     if (tag === "360-light-m") {

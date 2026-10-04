@@ -23,14 +23,14 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <main class="app">
     <!-- ONBOARDING (first run only) -->
     <section id="onboarding" class="screen" hidden>
       <div class="onboard-card">
-        <div class="hero-badge">👋 Welcome</div>
+        <div class="hero-badge">Welcome</div>
         <h1 class="onboard-title">Let's set your goal</h1>
         <p class="onboard-sub">A few quick questions so we can count down to test day. You can change them any time in Settings.</p>
         <form id="onboardForm" class="goal-form" novalidate>
@@ -60,144 +60,158 @@
       </div>
     </section>
 
-    <!-- LANDING -->
+    <!-- LANDING: header, then a dashboard (status and weak spots in the side column on desktop) -->
     <section id="landing" class="screen">
-      <div class="landing-toolbar">
-        <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog">⚙️ <span>Settings</span></button>
-      </div>
-      <header class="hero">
+      <header class="app-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span class="brand-name">SAT Prep</span></div>
         <div id="heroBadge" class="hero-badge">🎯 PSAT 8/9 · Practice</div>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+      </header>
+      <div class="hero">
         <h1 class="hero-title">SAT Prep for Grade&nbsp;8 &amp; 9</h1>
         <p class="hero-sub">Real-style questions. Instant feedback. New set every refresh.</p>
         <p id="levelNote" class="level-note" hidden></p>
-      </header>
-
-      <div class="study-timer">
-        <span class="study-timer-icon">⏱️</span>
-        <div class="study-timer-body">
-          <div class="study-timer-label">Today's study time</div>
-          <div class="study-timer-value" id="studyTimerValue">0s</div>
-        </div>
-        <div class="study-timer-reset">Resets at midnight</div>
       </div>
 
-      <div id="goalCard" class="goal-card">
-        <div id="goalCountdown" class="goal-countdown"></div>
-        <div id="goalTarget" class="goal-target"></div>
-        <button id="goalEditBtn" class="goal-edit" type="button">Set goal</button>
-      </div>
-
-      <!-- TODAY: daily goal ring, streak, badges, the study plan and this week -->
-      <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
-        <div class="today-head">
-          <div id="goalRing" class="goal-ring" role="img" aria-label="Daily goal">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <circle class="ring-track" cx="32" cy="32" r="26" />
-              <circle id="goalRingFill" class="ring-fill" cx="32" cy="32" r="26" stroke-dasharray="0 163.4" transform="rotate(-90 32 32)" />
-            </svg>
-            <span id="goalRingText" class="ring-text" aria-hidden="true">0%</span>
-          </div>
-          <div class="today-meta">
-            <h2 id="todayTitle" class="today-title">Today's plan</h2>
-            <p id="goalText" class="today-goal"></p>
-            <p id="streakText" class="today-streak"></p>
+      <div class="dash">
+        <!-- STATUS: daily goal ring, streak, badges, countdown and study time -->
+        <section class="dash-status status-card" aria-labelledby="statusTitle">
+          <h2 id="statusTitle" class="dash-title">Today</h2>
+          <div class="today-head">
+            <div id="goalRing" class="goal-ring" role="img" aria-label="Daily goal">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="ring-track" cx="32" cy="32" r="26" />
+                <circle id="goalRingFill" class="ring-fill" cx="32" cy="32" r="26" stroke-dasharray="0 163.4" transform="rotate(-90 32 32)" />
+              </svg>
+              <span id="goalRingText" class="ring-text" aria-hidden="true">0%</span>
+            </div>
+            <div class="today-meta">
+              <p id="goalText" class="today-goal"></p>
+              <p id="streakText" class="today-streak"></p>
+            </div>
           </div>
           <div class="today-buttons">
             <button id="badgesBtn" class="icon-btn" type="button" aria-haspopup="dialog">🏅 <span>Badges</span> <span id="badgesCount" class="count-pill">0</span></button>
             <button id="goalEditPlan" class="icon-btn" type="button" aria-haspopup="dialog">🎯 <span>Daily goal</span></button>
           </div>
-        </div>
-        <p id="planLevel" class="plan-level"></p>
-        <ol id="planTasks" class="plan-tasks"></ol>
-        <p id="planNote" class="plan-note" hidden></p>
-        <div class="week">
-          <div class="week-head"><span class="week-title">This week</span><span class="week-legend" aria-hidden="true">✓ goal met · 📝 full test · ☾ rest</span></div>
-          <ol id="weekView" class="week-view" aria-label="This week: planned and done"></ol>
-        </div>
-      </section>
-
-      <section class="section-picker">
-        <div class="section-tile">
-          <button class="section-card rw" data-section="rw">
-            <div class="section-emoji">📖</div>
-            <div class="section-body">
-              <div class="section-name">Reading and Writing</div>
-              <div class="section-desc">Short passages, one question each</div>
-              <div class="section-setup" data-setup-for="rw"></div>
-            </div>
-          </button>
-          <button class="section-options" type="button" data-options-for="rw" aria-haspopup="dialog" aria-label="Reading and Writing practice options">Options</button>
-        </div>
-        <div class="section-tile">
-          <button class="section-card math" data-section="math">
-            <div class="section-emoji">🧮</div>
-            <div class="section-body">
-              <div class="section-name">Math</div>
-              <div class="section-desc">Algebra, geometry, data</div>
-              <div class="section-setup" data-setup-for="math"></div>
-            </div>
-          </button>
-          <button class="section-options" type="button" data-options-for="math" aria-haspopup="dialog" aria-label="Math practice options">Options</button>
-        </div>
-        <div class="section-tile">
-          <button class="section-card mixed" data-section="mixed">
-            <div class="section-emoji">🎲</div>
-            <div class="section-body">
-              <div class="section-name">Mixed Set</div>
-              <div class="section-desc">Reading, writing and math shuffled</div>
-              <div class="section-setup" data-setup-for="mixed"></div>
-            </div>
-          </button>
-          <button class="section-options" type="button" data-options-for="mixed" aria-haspopup="dialog" aria-label="Mixed Set practice options">Options</button>
-        </div>
-      </section>
-
-      <p class="hint">Tap a section to start right away with its saved options, or choose <b>Options</b> to pick topics, difficulty and set length. Sets skip questions you've seen recently.</p>
-
-      <section id="fullTest" class="full-test-card" aria-labelledby="ftTitle">
-        <div class="ft-head">
-          <div class="section-emoji ft-emoji" aria-hidden="true">📝</div>
-          <div class="ft-body">
-            <h2 id="ftTitle" class="section-name">Full practice test</h2>
-            <p id="ftDesc" class="section-desc"></p>
+          <div id="goalCard" class="goal-card">
+            <div id="goalCountdown" class="goal-countdown"></div>
+            <div id="goalTarget" class="goal-target"></div>
+            <button id="goalEditBtn" class="goal-edit" type="button">Set goal</button>
           </div>
-        </div>
-        <div id="ftResume" class="ft-resume" hidden>
-          <p id="ftResumeText" class="ft-resume-text"></p>
-          <div class="ft-actions">
-            <button id="ftResumeBtn" class="btn btn-primary" type="button">Resume test</button>
-            <button id="ftDiscardBtn" class="btn btn-secondary" type="button">Discard</button>
+          <div class="study-timer">
+            <span class="study-timer-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span>
+            <div class="study-timer-body">
+              <div class="study-timer-label">Today's study time</div>
+              <div class="study-timer-value" id="studyTimerValue">0s</div>
+            </div>
+            <div class="study-timer-reset">Resets at midnight</div>
           </div>
-        </div>
-        <button id="ftStart" class="btn btn-primary ft-start" type="button">Start full test</button>
-        <ul id="ftHistory" class="ft-history" hidden></ul>
-      </section>
+        </section>
 
-      <section id="mistakeBank" class="mistake-bank" hidden>
-        <div class="mb-head">
-          <span class="mb-title">📚 Your weak spots</span>
-          <span class="mb-note" id="mbNote">Spaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.</span>
-        </div>
-        <div id="mbDue" class="mb-due" hidden></div>
-        <div id="mbTopicList" class="mb-topic-list"></div>
-      </section>
+        <div class="dash-main">
+          <!-- TODAY'S PLAN and this week -->
+          <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
+            <h2 id="todayTitle" class="today-title">Today's plan</h2>
+            <p id="planLevel" class="plan-level"></p>
+            <ol id="planTasks" class="plan-tasks"></ol>
+            <p id="planNote" class="plan-note" hidden></p>
+            <div class="week">
+              <div class="week-head"><span class="week-title">This week</span><span class="week-legend" aria-hidden="true">✓ goal met · 📝 full test · ☾ rest</span></div>
+              <ol id="weekView" class="week-view" aria-label="This week: planned and done"></ol>
+            </div>
+          </section>
 
-      <section id="progressChart" class="progress-chart" hidden>
-        <div class="chart-head">
-          <span id="chartTitle" class="chart-title">📈 Daily progress · PSAT 8/9 score estimate</span>
-          <span class="chart-note">Best score per section per day · ◆ full practice test</span>
+          <section class="practice-block" aria-labelledby="practiceHead">
+            <h2 id="practiceHead" class="dash-title">Practice</h2>
+            <div class="section-picker">
+              <div class="section-tile">
+                <button class="section-card rw" data-section="rw">
+                  <div class="section-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3M8 7h8M8 11h6"/></svg></div>
+                  <div class="section-body">
+                    <div class="section-name">Reading and Writing</div>
+                    <div class="section-desc">Short passages, one question each</div>
+                    <div class="section-setup" data-setup-for="rw"></div>
+                  </div>
+                </button>
+                <button class="section-options" type="button" data-options-for="rw" aria-haspopup="dialog" aria-label="Reading and Writing practice options">Options</button>
+              </div>
+              <div class="section-tile">
+                <button class="section-card math" data-section="math">
+                  <div class="section-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h1M11.5 12h1M14.5 12h1M8.5 16h1M11.5 16h1M14.5 16h1"/></svg></div>
+                  <div class="section-body">
+                    <div class="section-name">Math</div>
+                    <div class="section-desc">Algebra, geometry, data</div>
+                    <div class="section-setup" data-setup-for="math"></div>
+                  </div>
+                </button>
+                <button class="section-options" type="button" data-options-for="math" aria-haspopup="dialog" aria-label="Math practice options">Options</button>
+              </div>
+              <div class="section-tile">
+                <button class="section-card mixed" data-section="mixed">
+                  <div class="section-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h3.5l11 10H21M3 17h3.5l3.5-3.2M14 10.2 17.5 7H21M18.5 4 21 7l-2.5 3M18.5 14l2.5 3-2.5 3"/></svg></div>
+                  <div class="section-body">
+                    <div class="section-name">Mixed Set</div>
+                    <div class="section-desc">Reading, writing and math shuffled</div>
+                    <div class="section-setup" data-setup-for="mixed"></div>
+                  </div>
+                </button>
+                <button class="section-options" type="button" data-options-for="mixed" aria-haspopup="dialog" aria-label="Mixed Set practice options">Options</button>
+              </div>
+            </div>
+            <p class="hint">Choose a section to start right away with its saved options, or choose <b>Options</b> to pick topics, difficulty and set length. Sets skip questions you've seen recently.</p>
+          </section>
+
+          <section id="fullTest" class="full-test-card" aria-labelledby="ftTitle">
+            <div class="ft-head">
+              <div class="section-emoji ft-emoji" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 9h7M8.5 13h7M8.5 17h4"/></svg></div>
+              <div class="ft-body">
+                <h2 id="ftTitle" class="section-name">Full practice test</h2>
+                <p id="ftDesc" class="section-desc"></p>
+              </div>
+            </div>
+            <div id="ftResume" class="ft-resume" hidden>
+              <p id="ftResumeText" class="ft-resume-text"></p>
+              <div class="ft-actions">
+                <button id="ftResumeBtn" class="btn btn-primary" type="button">Resume test</button>
+                <button id="ftDiscardBtn" class="btn btn-secondary" type="button">Discard</button>
+              </div>
+            </div>
+            <button id="ftStart" class="btn btn-primary ft-start" type="button">Start full test</button>
+            <ul id="ftHistory" class="ft-history" hidden></ul>
+          </section>
+
+          <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
+            <div class="chart-head">
+              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT 8/9 score estimate</h2>
+              <span class="chart-note">Best score per section per day · ◆ full practice test</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot legend-rw"></span> Reading and Writing</span>
+              <span class="legend-item"><span class="legend-dot legend-math"></span> Math</span>
+              <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
+              <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
+            </div>
+            <div id="chartTable" class="sr-only"></div>
+            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
+          </section>
         </div>
-        <div class="chart-wrap">
-          <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet"></svg>
+
+        <div class="dash-side">
+          <section id="mistakeBank" class="mistake-bank" aria-labelledby="mbTitle" hidden>
+            <div class="mb-head">
+              <h2 id="mbTitle" class="mb-title">Your weak spots</h2>
+              <span class="mb-note" id="mbNote">Spaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.</span>
+            </div>
+            <div id="mbDue" class="mb-due" hidden></div>
+            <div id="mbTopicList" class="mb-topic-list"></div>
+            <p id="mbMore" class="mb-more" aria-hidden="true" hidden></p>
+          </section>
         </div>
-        <div class="chart-legend">
-          <span class="legend-item"><span class="legend-dot" style="background:#ec4899"></span> Reading and Writing</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span> Math</span>
-          <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
-          <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
-        </div>
-        <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
-      </section>
+      </div>
     </section>
 
     <!-- LOADING (question data is fetched per section on first use) -->
@@ -213,10 +227,11 @@
       </div>
     </section>
 
-    <!-- QUIZ -->
+    <!-- QUIZ: phones scroll one column; from 768px a fixed top bar (tools, timer) and bottom bar
+         (navigator, Back / Next / Submit), and from 1024px passage and question side by side -->
     <section id="quiz" class="screen" hidden>
       <div class="quiz-top">
-        <button id="backBtn" class="back-btn">← Menu</button>
+        <button id="backBtn" class="back-btn" title="Back to the menu (Esc)">← Menu</button>
         <div class="quiz-meta">
           <span id="sectionLabel" class="section-label">Reading</span>
           <button id="navToggle" class="qcount nav-toggle" type="button" aria-expanded="false" aria-controls="navPanel">Question <span id="qNum">1</span> of <span id="qTotal">10</span> <span class="nav-caret" aria-hidden="true">▾</span></button>
@@ -239,33 +254,46 @@
           <span><i class="nav-key key-current"></i>Current</span>
           <span><i class="nav-key key-answered"></i>Answered</span>
           <span><i class="nav-key key-open"></i>Unanswered</span>
-          <span>🔖 Marked</span>
+          <span><i class="nav-key key-flag"></i>Marked</span>
         </div>
         <div id="navGrid" class="nav-grid"></div>
       </section>
 
       <div class="q-tools" role="toolbar" aria-label="Question tools">
-        <button id="flagBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Mark for review" title="Mark for review (F)"><span aria-hidden="true">🔖</span> <span class="tool-text" aria-hidden="true"><span id="flagLabel" class="tool-long">Mark for review</span><span id="flagShort" class="tool-short">Mark</span></span></button>
-        <button id="strikeModeBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Cross out" title="Cross out answer choices you've ruled out"><span class="abc-strike" aria-hidden="true">ABC</span> <span class="tool-text" aria-hidden="true">Cross out</span></button>
-        <button id="hintBtn" class="tool-btn" type="button" aria-controls="hintBox" aria-expanded="false" aria-label="Hint" title="Show a hint (H)" hidden><span aria-hidden="true">💡</span> <span class="tool-text" aria-hidden="true">Hint</span></button>
+        <button id="flagBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Mark for review" title="Mark for review (F)"><svg class="ico ico-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg> <span class="tool-text" aria-hidden="true"><span id="flagLabel" class="tool-long">Mark for review</span><span id="flagShort" class="tool-short">Mark</span></span></button>
+        <button id="strikeModeBtn" class="tool-btn" type="button" aria-pressed="false" aria-label="Cross out" title="Cross out answer choices you've ruled out (Shift+A–D)"><span class="abc-strike" aria-hidden="true">ABC</span> <span class="tool-text" aria-hidden="true">Cross out</span></button>
+        <button id="hintBtn" class="tool-btn" type="button" aria-controls="hintBox" aria-expanded="false" aria-label="Hint" title="Show a hint (H)" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5h5M10.5 21h3M12 3a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.6 1.3 2.6v1.3h5v-1.3c0-1 .5-1.9 1.3-2.6A6 6 0 0 0 12 3z"/></svg> <span class="tool-text" aria-hidden="true">Hint</span></button>
         <span class="tool-spacer"></span>
-        <button id="calcBtn" class="tool-btn" type="button" aria-controls="calcPanel" aria-expanded="false" aria-label="Calculator" title="Graphing calculator" hidden><span aria-hidden="true">🧮</span> <span class="tool-text" aria-hidden="true"><span class="tool-long">Calculator</span><span class="tool-short">Calc</span></span></button>
-        <button id="refBtn" class="tool-btn" type="button" aria-controls="refPanel" aria-expanded="false" aria-label="Reference sheet" title="Math reference sheet" hidden><span aria-hidden="true">📐</span> <span class="tool-text" aria-hidden="true"><span class="tool-long">Reference</span><span class="tool-short">Ref</span></span></button>
+        <button id="calcBtn" class="tool-btn" type="button" aria-controls="calcPanel" aria-expanded="false" aria-label="Calculator" title="Graphing calculator" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h1M11.5 12h1M14.5 12h1M8.5 16h1M11.5 16h1M14.5 16h1"/></svg> <span class="tool-text" aria-hidden="true"><span class="tool-long">Calculator</span><span class="tool-short">Calc</span></span></button>
+        <button id="refBtn" class="tool-btn" type="button" aria-controls="refPanel" aria-expanded="false" aria-label="Reference sheet" title="Math reference sheet" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5l15 15zM8 16h3l-3-3z"/></svg> <span class="tool-text" aria-hidden="true"><span class="tool-long">Reference</span><span class="tool-short">Ref</span></span></button>
       </div>
 
       <article id="questionCard" class="question-card" tabindex="-1">
-        <div id="passageBox" class="passage" hidden></div>
-        <div id="figureBox" class="figure-box" hidden></div>
-        <p id="questionText" class="question-text"></p>
-        <div id="hintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
-        <div id="options" class="options" role="group" aria-label="Answer choices"></div>
+        <div id="stimulusPane" class="q-pane q-stimulus" role="region" aria-label="Passage">
+          <div id="passageBox" class="passage" hidden></div>
+          <div id="figureBox" class="figure-box" hidden></div>
+        </div>
+        <div id="paneDivider" class="pane-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="stimulusPane"
+          aria-label="Resize the passage and question panes" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50" title="Drag, or use the arrow keys, to resize"></div>
+        <div id="itemPane" class="q-pane q-item" role="region" aria-label="Question">
+          <!-- Test modules on desktop: question number and Mark for review above the question, as in Bluebook -->
+          <div id="qStrip" class="q-strip" hidden><span class="q-strip-num" aria-hidden="true"><span id="qStripNum">1</span></span></div>
+          <p id="questionText" class="question-text"></p>
+          <div id="hintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
+          <div id="options" class="options" role="group" aria-label="Answer choices"></div>
+        </div>
       </article>
 
+      <!-- Bottom bar (768px and up). The navigator button and its popover move in here from the
+           header on those widths (script.js), so Tab runs top bar → panes → bottom bar. -->
+      <div id="quizBottom" class="quiz-bottom">
+      <button id="kbdToggle" class="kbd-toggle" type="button" aria-expanded="false" aria-controls="kbdHint"><kbd aria-hidden="true">⌨</kbd> Shortcuts</button>
       <div class="quiz-actions">
-        <button id="testBackBtn" class="btn btn-secondary" type="button" hidden>← Back</button>
-        <button id="submitBtn" class="btn btn-primary" disabled>Submit answer</button>
-        <button id="nextBtn" class="btn btn-secondary" hidden>Next →</button>
-        <button id="testNextBtn" class="btn btn-primary" type="button" hidden>Next →</button>
+        <button id="testBackBtn" class="btn btn-secondary" type="button" title="Previous question" hidden>← Back</button>
+        <button id="submitBtn" class="btn btn-primary" title="Submit answer (Enter)" disabled>Submit answer</button>
+        <button id="nextBtn" class="btn btn-secondary" title="Next question (Enter)" hidden>Next →</button>
+        <button id="testNextBtn" class="btn btn-primary" type="button" title="Next question (Enter)" hidden>Next →</button>
+      </div>
       </div>
       <!-- Phones: while the real button is off the screen, a copy of it in an opaque bar across the bottom.
            The quiz screen keeps a gutter of the bar's height, so everything can be scrolled clear of it. -->
@@ -273,13 +301,14 @@
         <button id="floatAction" class="btn btn-primary float-action" type="button" hidden>Submit answer</button>
       </div>
 
-      <p class="kbd-hint" aria-hidden="true">
+      <!-- Desktop: the shortcut list opens from the bottom bar; narrower screens show it in place. -->
+      <p id="kbdHint" class="kbd-hint">
         <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Shift</kbd>+<kbd>A</kbd>–<kbd>D</kbd> cross out · <kbd>F</kbd> mark for review · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> menu · typed answers: just type, <kbd>Enter</kbd> submits
       </p>
 
       <div id="feedback" class="feedback" hidden>
-        <div id="feedbackIcon" class="feedback-icon"></div>
-        <div>
+        <div id="feedbackIcon" class="feedback-icon" aria-hidden="true"></div>
+        <div class="feedback-body">
           <div id="feedbackTitle" class="feedback-title"></div>
           <div id="feedbackExpl" class="feedback-expl"></div>
         </div>
@@ -289,8 +318,10 @@
     <!-- RESULTS -->
     <section id="results" class="screen" hidden>
       <div class="result-card">
-        <div class="result-emoji" id="resultEmoji">🎉</div>
-        <h2 class="result-title" id="resultTitle">Practice complete!</h2>
+        <div class="result-layout">
+        <div class="result-summary">
+        <div class="result-emoji" id="resultEmoji" aria-hidden="true">🎉</div>
+        <h2 class="result-title" id="resultTitle" tabindex="-1">Practice complete!</h2>
         <div class="result-score">
           <div class="score-big"><span id="scoreCorrect">7</span> / <span id="scoreTotal">10</span></div>
           <div class="score-pct" id="scorePct">70%</div>
@@ -300,6 +331,9 @@
         </div>
         <p class="result-msg" id="resultMsg">Solid work! Keep going.</p>
 
+        </div>
+
+        <div class="result-detail">
         <section id="psatBlock" class="psat-block" hidden>
           <div class="psat-head">
             <span id="psatTitle" class="psat-title">📋 PSAT 8/9 score estimate</span>
@@ -343,15 +377,15 @@
 
         <section id="insightsBlock" class="insights" hidden>
           <div class="insights-head">
-            <span class="insights-title">📊 Where you stand</span>
+            <h3 class="insights-title">Where you stand</h3>
           </div>
           <div class="insights-grid">
             <div class="insight-col strengths">
-              <div class="insight-col-title">💪 Strengths</div>
+              <div class="insight-col-title">Strengths</div>
               <ul id="strengthList" class="insight-list"></ul>
             </div>
             <div class="insight-col weaknesses">
-              <div class="insight-col-title">🎯 To work on</div>
+              <div class="insight-col-title">To work on</div>
               <ul id="weakList" class="insight-list"></ul>
             </div>
           </div>
@@ -360,41 +394,55 @@
 
         <div class="result-actions">
           <button id="againBtn" class="btn btn-primary">New random set</button>
-          <button id="menuBtn" class="btn btn-secondary">Back to menu</button>
+          <button id="menuBtn" class="btn btn-secondary" title="Back to the menu (Esc)">Back to menu</button>
         </div>
 
         <details class="review-details">
           <summary>Review answers</summary>
-          <ol id="reviewList" class="review-list"></ol>
+          <div class="review-filter segmented" role="radiogroup" aria-label="Show questions" data-filter-for="reviewList">
+            <label><input type="radio" name="reviewFilter" value="all" checked /><span>All <b class="filter-count" data-count="all"></b></span></label>
+            <label><input type="radio" name="reviewFilter" value="wrong" /><span>Missed <b class="filter-count" data-count="wrong"></b></span></label>
+            <label><input type="radio" name="reviewFilter" value="flagged" /><span>Marked <b class="filter-count" data-count="flagged"></b></span></label>
+          </div>
+          <ol id="reviewList" class="review-list" data-filter="all"></ol>
+          <p class="review-empty" hidden>No questions match this filter.</p>
         </details>
+        </div>
+        </div>
       </div>
     </section>
 
     <!-- FULL TEST: before each module -->
     <section id="testIntro" class="screen" hidden>
-      <div class="test-card">
+      <div class="test-card test-intro">
+        <div class="ti-main">
         <div id="tiLabel" class="hero-badge">PSAT 8/9 practice test</div>
         <h2 id="tiTitle" class="test-card-title">Reading and Writing · Module 1</h2>
         <p id="tiFacts" class="test-card-facts"></p>
         <p id="tiNote" class="test-note" role="status" hidden></p>
         <ul class="test-rules">
           <li>Move between the questions of this module and change answers until you submit it. You can't go back to an earlier module.</li>
-          <li>There's no feedback until the end. Use 🔖 Mark for review for questions you want to come back to.</li>
+          <li>There's no feedback until the end. Use Mark for review for questions you want to come back to.</li>
           <li>The timer runs while the module is on screen. When time runs out, the module is submitted for you.</li>
           <li id="tiMath" hidden>The graphing calculator and the reference sheet are available on every question. About a quarter of the questions ask you to type your answer.</li>
         </ul>
-        <div class="onboard-actions">
-          <button id="tiBack" class="btn btn-secondary" type="button">Save &amp; exit</button>
-          <button id="tiStart" class="btn btn-primary" type="button">Start module</button>
         </div>
-        <p class="test-saved-note">💾 Your test is saved on this device. Leave anytime and resume it from the menu.</p>
+        <!-- Desktop: the module at a glance beside the directions (filled in by script.js; hidden on phones) -->
+        <aside class="ti-side" aria-label="This module">
+          <dl id="tiGlance" class="ti-glance"></dl>
+          <div class="onboard-actions">
+            <button id="tiBack" class="btn btn-secondary" type="button">Save &amp; exit</button>
+            <button id="tiStart" class="btn btn-primary" type="button">Start module</button>
+          </div>
+          <p class="test-saved-note">Your test is saved on this device. Leave anytime and resume it from the menu.</p>
+        </aside>
       </div>
     </section>
 
     <!-- FULL TEST: break between the sections -->
     <section id="testBreak" class="screen" hidden>
-      <div class="test-card">
-        <div class="hero-badge">☕ Break</div>
+      <div class="test-card test-break">
+        <div class="hero-badge">Break</div>
         <h2 class="test-card-title">Take a 10-minute break</h2>
         <p id="tbNote" class="test-note" role="status" hidden></p>
         <p class="test-card-facts">Math starts after the break. Stretch, get some water, rest your eyes.</p>
@@ -408,7 +456,7 @@
 
     <!-- FULL TEST: review page at the end of a module -->
     <section id="moduleReview" class="screen" hidden>
-      <div class="test-card">
+      <div class="test-card module-review">
         <div class="review-top">
           <h2 id="mrTitle" class="test-card-title" tabindex="-1">Check your work</h2>
           <span id="reviewTimer" class="review-timer" role="timer"></span>
@@ -418,7 +466,7 @@
         <div class="nav-legend" aria-hidden="true">
           <span><i class="nav-key key-answered"></i>Answered</span>
           <span><i class="nav-key key-open"></i>Unanswered</span>
-          <span>🔖 Marked</span>
+          <span><i class="nav-key key-flag"></i>Marked</span>
         </div>
         <div id="mrGrid" class="nav-grid"></div>
         <div class="onboard-actions review-actions">
@@ -432,46 +480,62 @@
     <!-- FULL TEST: score report -->
     <section id="testReport" class="screen" hidden>
       <div class="result-card test-report">
-        <div class="hero-badge">📋 Score report · estimate</div>
-        <h2 id="trTitle" class="result-title" tabindex="-1">Practice test</h2>
-        <p id="trDate" class="tr-date"></p>
-        <div class="psat-block">
-          <div class="psat-head">
-            <span class="psat-title">Total score estimate</span>
-            <span class="psat-total-wrap"><span id="trTotal" class="psat-total">0</span><span id="trTotalRange" class="psat-total-range">/1440</span></span>
+        <header class="tr-header">
+          <div class="tr-heading">
+            <div class="hero-badge">Score report · estimate</div>
+            <h2 id="trTitle" class="result-title" tabindex="-1">Practice test</h2>
+            <p id="trDate" class="tr-date"></p>
           </div>
-          <p id="trRange" class="psat-range-note"></p>
-          <div id="trSections" class="psat-breakdown"></div>
-          <p id="trNote" class="psat-note"></p>
-          <details id="trHow" class="score-how">
-            <summary>How scoring works</summary>
-            <ul>
-              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
-              <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
-              <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
-              <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
-              <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
-            </ul>
-            <p>This imitates how the digital SAT and PSAT are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
-          </details>
-        </div>
-        <section class="insights">
-          <div class="insights-head"><span class="insights-title">📊 By content domain</span></div>
-          <div class="insights-grid">
-            <div class="insight-col"><div class="insight-col-title">Reading and Writing</div><ul id="trDomainsRw" class="insight-list"></ul></div>
-            <div class="insight-col"><div class="insight-col-title">Math</div><ul id="trDomainsMath" class="insight-list"></ul></div>
+          <div class="result-actions">
+            <button id="trMenu" class="btn btn-primary" type="button" title="Back to the menu (Esc)">Back to menu</button>
           </div>
-        </section>
-        <section class="session-block">
-          <div class="session-head"><span class="session-title">⏱️ Time used</span></div>
-          <ul id="trTimes" class="tr-times"></ul>
-        </section>
-        <p id="trMissed" class="recommendation"></p>
-        <div class="result-actions">
-          <button id="trMenu" class="btn btn-primary" type="button">Back to menu</button>
+        </header>
+        <div class="tr-grid">
+          <div class="psat-block">
+            <div class="psat-head">
+              <span class="psat-title">Total score estimate</span>
+              <span class="psat-total-wrap"><span id="trTotal" class="psat-total">0</span><span id="trTotalRange" class="psat-total-range">/1440</span></span>
+            </div>
+            <p id="trRange" class="psat-range-note"></p>
+            <div id="trSections" class="psat-breakdown"></div>
+            <p id="trNote" class="psat-note"></p>
+            <details id="trHow" class="score-how">
+              <summary>How scoring works</summary>
+              <ul>
+                <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+                <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
+                <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+                <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+                <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
+              </ul>
+              <p>This imitates how the digital SAT and PSAT are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
+            </details>
+          </div>
+          <div class="tr-side">
+            <section class="insights">
+              <div class="insights-head"><h3 class="insights-title">By content domain</h3></div>
+              <div class="insights-grid">
+                <div class="insight-col"><div class="insight-col-title">Reading and Writing</div><ul id="trDomainsRw" class="insight-list"></ul></div>
+                <div class="insight-col"><div class="insight-col-title">Math</div><ul id="trDomainsMath" class="insight-list"></ul></div>
+              </div>
+            </section>
+            <section class="session-block">
+              <div class="session-head"><h3 class="session-title">Time used</h3></div>
+              <ul id="trTimes" class="tr-times"></ul>
+            </section>
+            <p id="trMissed" class="recommendation"></p>
+          </div>
         </div>
-        <h3 class="tr-review-title">Answer review</h3>
-        <div id="trReview"></div>
+        <div class="tr-review-head">
+          <h3 class="tr-review-title">Answer review</h3>
+          <div class="review-filter segmented" role="radiogroup" aria-label="Show questions" data-filter-for="trReview">
+            <label><input type="radio" name="trFilter" value="all" checked /><span>All</span></label>
+            <label><input type="radio" name="trFilter" value="wrong" /><span>Missed</span></label>
+            <label><input type="radio" name="trFilter" value="flagged" /><span>Marked</span></label>
+            <label><input type="radio" name="trFilter" value="pretest" /><span>Unscored</span></label>
+          </div>
+        </div>
+        <div id="trReview" data-filter="all"></div>
       </div>
     </section>
   </main>
@@ -611,7 +675,7 @@
   <dialog id="badgesDialog" class="settings-dialog badges-dialog" aria-labelledby="badgesTitle">
     <div class="settings-form">
       <div class="settings-head">
-        <h2 id="badgesTitle" class="settings-title">🏅 Badges</h2>
+        <h2 id="badgesTitle" class="settings-title">Badges</h2>
         <button type="button" id="badgesClose" class="icon-btn" aria-label="Close badges">✕</button>
       </div>
       <p id="badgesSummary" class="badges-summary"></p>
@@ -621,9 +685,12 @@
 
   <!-- GRAPHING CALCULATOR (Desmos, loaded on first open) -->
   <aside id="calcPanel" class="tool-panel" aria-labelledby="calcTitle" hidden>
+    <div class="panel-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the calculator panel"
+      aria-valuemin="20" aria-valuemax="60" aria-valuenow="35" title="Drag, or use the arrow keys, to resize"></div>
     <div class="tool-panel-head">
-      <h2 id="calcTitle" class="tool-panel-title">🧮 Graphing calculator</h2>
-      <button type="button" id="calcClose" class="icon-btn" aria-label="Close calculator">✕</button>
+      <h2 id="calcTitle" class="tool-panel-title">Graphing calculator</h2>
+      <button type="button" class="icon-btn panel-dock" data-dock aria-label="Move the panel to the left side" title="Move the panel to the other side">⇄</button>
+      <button type="button" id="calcClose" class="icon-btn" aria-label="Close calculator" title="Close (Esc)">✕</button>
     </div>
     <div id="calcStatus" class="tool-panel-status" role="status" hidden></div>
     <div id="calcContainer" class="calc-container"></div>
@@ -631,9 +698,12 @@
 
   <!-- MATH REFERENCE SHEET -->
   <aside id="refPanel" class="tool-panel" aria-labelledby="refTitle" hidden>
+    <div class="panel-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the reference panel"
+      aria-valuemin="20" aria-valuemax="60" aria-valuenow="35" title="Drag, or use the arrow keys, to resize"></div>
     <div class="tool-panel-head">
-      <h2 id="refTitle" class="tool-panel-title">📐 Reference</h2>
-      <button type="button" id="refClose" class="icon-btn" aria-label="Close reference sheet">✕</button>
+      <h2 id="refTitle" class="tool-panel-title">Reference</h2>
+      <button type="button" class="icon-btn panel-dock" data-dock aria-label="Move the panel to the left side" title="Move the panel to the other side">⇄</button>
+      <button type="button" id="refClose" class="icon-btn" aria-label="Close reference sheet" title="Close (Esc)">✕</button>
     </div>
     <div class="ref-body">
       <div class="ref-grid">
@@ -702,6 +772,6 @@
   <script src="coach.js?v=7"></script>
   <script src="irt.js?v=2"></script>
   <script src="figures.js?v=1"></script>
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>

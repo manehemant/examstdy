@@ -343,6 +343,8 @@ scen.figures = async () => {
   await L.answer(page, false);
   await page.click("#nextBtn");
   await L.waitScreen(page, "results");
+  // Open "Review answers" first, as a user would (its rows are inside that collapsed section).
+  await page.click("#results .review-details > summary");
   await page.click("#reviewList li .review-inline-details summary");
   check(await page.$eval("#reviewList li .detail-body", e => !!e.querySelector("table.fig-table")), "answer review shows the question's figure");
   check(realErrors(log).length === 0, "review figure: no page errors", realErrors(log));

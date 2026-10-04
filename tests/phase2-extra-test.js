@@ -55,7 +55,8 @@ scen.nav = async () => {
   // Tab to nav button 5 and press Enter
   await page.focus('[data-nav="4"]'); await page.keyboard.press("Enter");
   s = await q(page);
-  check(s.num === "5" && s.active.includes("questionCard"), "Enter on navigator button 5 jumps there, focus on question", s);
+  // Phase 4: from 768px the question pane (a focusable scroll region inside the card) takes the focus.
+  check(s.num === "5" && /questionCard|itemPane/.test(s.active), "Enter on navigator button 5 jumps there, focus on question", s);
   // skip Q2-4: answer Q5, Next -> Q6
   await page.keyboard.press(await wrongKey(page)); await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");

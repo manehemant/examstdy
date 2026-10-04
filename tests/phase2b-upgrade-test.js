@@ -151,12 +151,13 @@ async function use2A(page) {
     page._dialogAction = "accept";
     await page.click("#backBtn"); await L.waitScreen(page, "landing");
     // Chart: one R&W line = best of the day's reading and writing sets; Math line
-    const ch = await page.evaluate(() => ({ dots: [...document.querySelectorAll("#progressSvg circle")].map(c => ({ fill: c.getAttribute("fill"), cy: +c.getAttribute("cy") })), legend: [...document.querySelectorAll(".chart-legend .legend-item")].map(e => e.textContent.trim()) }));
+    // Phase 4: the series colour comes from the theme, so a point's series is its class (chart-rw / chart-math).
+    const ch = await page.evaluate(() => ({ dots: [...document.querySelectorAll("#progressSvg circle")].map(c => ({ fill: c.classList.contains("chart-rw") ? "rw" : c.classList.contains("chart-math") ? "math" : null, cy: +c.getAttribute("cy") })), legend: [...document.querySelectorAll(".chart-legend .legend-item")].map(e => e.textContent.trim()) }));
     const today = Object.keys(before.scores).sort().pop();
     const rwBest = Math.max(...before.scores[today].reading, ...before.scores[today].writing);
     const mBest = Math.max(...before.scores[today].math);
     const yFor = (f) => +(12 + 160 * (1 - (Math.round(120 + f * 600) - 120) / 600)).toFixed(1);
-    const rwDot = ch.dots.filter(d => d.fill === "#ec4899").map(d => d.cy), mDot = ch.dots.filter(d => d.fill === "#10b981").map(d => d.cy);
+    const rwDot = ch.dots.filter(d => d.fill === "rw").map(d => d.cy), mDot = ch.dots.filter(d => d.fill === "math").map(d => d.cy);
     check(rwDot.length === 1 && Math.abs(rwDot[0] - yFor(rwBest)) < 0.2 && mDot.length === 1 && Math.abs(mDot[0] - yFor(mBest)) < 0.2, "chart: one R&W point at the best of reading/writing, one Math point", { rwDot, want: yFor(rwBest), mDot, wantM: yFor(mBest), legend: ch.legend });
     // Second reload: no second migration
     log.requests.length = 0;

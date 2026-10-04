@@ -78,6 +78,19 @@
   --chart-grid: #ececf5;
   --chart-axis: #6e6985;
   --chart-dot-stroke: #fff;
+  /* Chart series: at least 4.5:1 on the chart background (graphics need 3:1). */
+  --chart-rw: #db2777;
+  --chart-math: #047857;
+  --flag: #b45309;
+  --focus-color: #6d28d9;
+
+  /* Spacing scale, radii and layout (Phase 4: desktop first) */
+  --sp-1: 0.25rem; --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem; --sp-7: 3rem;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --content-max: 1280px;  /* landing, results and report on desktop */
+  --measure: 34em;        /* passage line length: about 70 characters of prose */
+  --tap: 44px;            /* touch targets; denser with a fine pointer (below) */
 }
 
 /* Dark theme: data-theme is set from settings (System follows prefers-color-scheme). */
@@ -147,6 +160,10 @@
   --chart-grid: #2f2b4d;
   --chart-axis: #a9a4c2;
   --chart-dot-stroke: #1a1830;
+  --chart-rw: #f472b6;
+  --chart-math: #34d399;
+  --flag: #fbbf24;
+  --focus-color: #c4b5fd;
 }
 
 /* Text size (Settings): everything is sized in rem, so this scales the whole UI. */
@@ -195,7 +212,7 @@ body::before {
 
 .hero {
   text-align: center;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 }
 
 .hero-badge {
@@ -615,7 +632,20 @@ body::before {
 .feedback.correct { background: var(--ok-bg); border-color: var(--ok-border); }
 .feedback.wrong   { background: var(--bad-bg); border-color: var(--bad-border); }
 
-.feedback-icon { font-size: 1.4rem; line-height: 1.2; flex-shrink: 0; }
+.feedback-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.feedback.correct .feedback-icon { background: var(--ok-solid); color: var(--on-ok-solid); }
+.feedback.wrong   .feedback-icon { background: var(--bad-solid); color: var(--on-bad-solid); }
+.feedback-body { min-width: 0; }
 .feedback-title {
   font-weight: 700;
   font-size: 0.95rem;
@@ -1427,22 +1457,16 @@ body::before {
 
 /* ── FOCUS (keyboard users) ── */
 
-:where(button, a, summary, input, [tabindex]):focus { outline: none; }
-:where(button, a, summary, input, [tabindex]):focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+:where(button, a, summary, input, select, [tabindex]):focus { outline: none; }
+:where(button, a, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
 }
 .option:focus-visible { border-color: var(--purple); }
-.option.selected:focus-visible { box-shadow: var(--focus-ring); }
-.question-card:focus-visible { box-shadow: var(--shadow-sm); }
+/* The question card is only a focus target for the shortcuts, not a control. */
+.question-card:focus-visible { outline: none; }
 
-/* ── LANDING: toolbar + goal ── */
-
-.landing-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin: -2rem 0 1rem;
-}
+/* ── LANDING: goal ── */
 
 .icon-btn {
   display: inline-flex;
@@ -1914,7 +1938,16 @@ body.has-update-banner .app { padding-bottom: 9rem; }
 .nav-q.open     { background: var(--surface); color: var(--ink); border: 1px dashed var(--ink-muted); }
 .nav-q.answered { background: var(--btn-primary-bg); color: var(--btn-primary-ink); border: 1px solid var(--btn-primary-bg); }
 .nav-q.current  { box-shadow: 0 0 0 3px var(--accent-solid); }
-.nav-flag { position: absolute; top: -8px; right: -6px; font-size: 0.8rem; line-height: 1; }
+/* A small bookmark shape (the marked-for-review flag). */
+.nav-flag, .key-flag {
+  display: inline-block;
+  width: 10px;
+  height: 13px;
+  background: var(--flag);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.nav-flag { position: absolute; top: -5px; right: -3px; }
+.key-flag { border-radius: 0; }
 
 /* ── QUIZ: tools (mark for review, eliminator, calculator, reference) ── */
 
@@ -2004,7 +2037,7 @@ body.has-update-banner .app { padding-bottom: 9rem; }
   box-shadow: var(--shadow-lg);
 }
 /* Keep the question visible beside the panel. */
-body.panel-open .app { margin-right: min(440px, 46vw); }
+body.panel-open .app { margin-right: var(--panel-w, min(440px, 46vw)); }
 
 .tool-panel-head {
   display: flex;
@@ -2075,7 +2108,7 @@ body.panel-open .app { margin-right: min(440px, 46vw); }
   gap: 0.35rem;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   .tool-panel { left: 0; width: auto; border-left: none; }
   body.panel-open .app { margin-right: auto; }
   body.panel-open { overflow: hidden; }
@@ -2100,7 +2133,6 @@ body.panel-open .app { margin-right: min(440px, 46vw); }
 
 @media (max-width: 500px) {
   .app { padding: 2.5rem 1rem 3rem; }
-  .landing-toolbar { margin-top: -1.5rem; }
   .question-card { padding: 1.15rem; }
   .result-card { padding: 1.75rem 1.1rem; }
   .onboard-card { padding: 1.5rem 1.1rem; }
@@ -2632,12 +2664,12 @@ body.panel-open .app { margin-right: min(440px, 46vw); }
 }
 .float-action { min-width: 9rem; }
 body.has-update-banner .float-dock { display: none !important; }
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   #quiz { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom: calc(var(--dock-h) + 0.5rem); }
 }
-@media (min-width: 761px) { .float-dock { display: none !important; } }
-@media (max-width: 760px) {
+@media (min-width: 768px) { .float-dock { display: none !important; } }
+@media (max-width: 767.98px) {
   .today-buttons { width: 100%; }
   .today-buttons .icon-btn { flex: 1; }
 }
@@ -2650,4 +2682,710 @@ body.has-update-banner .float-dock { display: none !important; }
 }
 @media (max-width: 400px) {
   .day-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   PHASE 4: DESKTOP FIRST
+   Breakpoints: phones < 768px keep the one-column layout above (floating
+   Submit bar, gutter, full-screen tool sheets). From 768px (tablets) the quiz
+   is an app screen with a fixed top bar and bottom bar; from 1024px (laptops
+   and desktops) the passage or figure and the question sit side by side, and
+   the landing page becomes a dashboard. Content is at most 1280px wide.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* Denser controls with a mouse or trackpad; touch keeps 44px targets. */
+@media (min-width: 768px) and (pointer: fine) {
+  :root { --tap: 36px; }
+}
+
+/* Line icons (inline SVG, colour from the text) */
+.ico {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.2em;
+}
+.tool-btn[aria-pressed="true"] .ico-flag { fill: var(--flag); stroke: var(--flag); }
+.section-emoji .ico { width: 1.4rem; height: 1.4rem; }
+.section-card.rw .section-emoji    { color: var(--chart-rw); }
+.section-card.math .section-emoji  { color: var(--chart-math); }
+.section-card.mixed .section-emoji, .ft-emoji { color: var(--accent-ink); }
+.study-timer-icon { color: var(--accent-ink); font-size: 1.25rem; }
+
+/* ── Landing: header and dashboard (all widths) ── */
+
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "brand settings" "badge badge";
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  margin: -1.5rem 0 var(--sp-5);
+}
+.brand { grid-area: brand; display: inline-flex; align-items: center; gap: var(--sp-2); font-weight: 800; font-size: 1rem; letter-spacing: -0.01em; color: var(--ink); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.app-header .hero-badge { grid-area: badge; justify-self: center; margin: 0; }
+.app-header #settingsBtn { grid-area: settings; }
+
+.dash, .dash-main, .dash-side { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.dash .today-card, .dash .section-picker, .dash .full-test-card,
+.dash .progress-chart, .dash .mistake-bank, .dash .hint { margin: 0; }
+.practice-block { display: flex; flex-direction: column; gap: var(--sp-3); }
+.dash-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.status-card {
+  padding: 1.1rem 1.15rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+/* Inside the status card the goal and study time are rows, not cards. */
+.status-card .goal-card,
+.status-card .study-timer {
+  margin: 0;
+  padding: var(--sp-3) 0 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0;
+  box-shadow: none;
+}
+.status-card .study-timer-icon { width: 36px; height: 36px; }
+.today-meta p { margin: 0; }
+.mb-title { font-size: 0.85rem; }
+.chart-title { font-size: 0.85rem; }
+.insights-title, .session-title { margin: 0; }
+
+/* Chart series (colours from the theme; see --chart-rw / --chart-math) */
+.chart-rw   { --series: var(--chart-rw); }
+.chart-math { --series: var(--chart-math); }
+.chart-line { fill: none; stroke: var(--series); }
+.chart-dot { fill: var(--series); stroke: var(--chart-dot-stroke); }
+.chart-dot-old { fill: var(--series); stroke: var(--series); }
+.chart-test { fill: var(--series); stroke: var(--chart-dot-stroke); }
+.chart-test.chart-test-old { stroke: var(--series); }
+.legend-rw { background: var(--chart-rw); }
+.legend-math { background: var(--chart-math); }
+
+/* ── Quiz: shortcuts popover toggle (desktop), feedback inside the question pane ── */
+
+.kbd-toggle { display: none; }
+.pane-divider { display: none; }
+.panel-resize, .panel-dock { display: none; }
+
+/* Practice results: filters on the answer review */
+.review-filter { margin: var(--sp-3) 0 var(--sp-2); }
+.review-filter span { min-height: var(--tap); gap: 0.35rem; font-size: 0.82rem; }
+.filter-count { font-weight: 700; opacity: 0.85; }
+.filter-count:empty { display: none; }
+[data-filter="wrong"] > li:not(.wrong),
+[data-filter="flagged"] > li:not(.flagged),
+[data-filter="pretest"] > li:not(.pretest),
+#trReview[data-filter="wrong"] .review-list > li:not(.wrong),
+#trReview[data-filter="flagged"] .review-list > li:not(.flagged),
+#trReview[data-filter="pretest"] .review-list > li:not(.pretest) { display: none; }
+#trReview .review-list > li.tr-loading { display: block; }
+.review-empty { font-size: 0.85rem; color: var(--ink-muted); font-style: italic; padding: var(--sp-2) 0; }
+.tr-header { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.tr-heading { display: flex; flex-direction: column; align-items: center; }
+.tr-header .result-title { margin-bottom: 0.4rem; }
+.tr-header .tr-date { margin-bottom: 0; }
+.tr-review-head { margin-top: var(--sp-5); text-align: left; }
+.tr-review-head .tr-review-title { margin: 0 0 var(--sp-2); }
+
+/* Hover and pointer polish (any width) */
+.nav-q:hover { border-color: var(--accent-solid); }
+.review-list li { transition: border-color 0.15s ease; }
+.review-list li:hover { border-color: var(--border); }
+.option-letter { cursor: inherit; }
+
+/* ════ Tablets and up (≥ 768px) ════ */
+@media (min-width: 768px) {
+  .app { max-width: 920px; }
+
+  .app-header { grid-template-columns: auto auto 1fr auto; grid-template-areas: "brand badge . settings"; margin-top: -2rem; }
+  .app-header .hero-badge { justify-self: start; }
+
+  /* Smaller, denser controls with a fine pointer */
+  .tool-btn, .back-btn, .nav-toggle, .test-timer-toggle, .kbd-toggle,
+  .tool-panel-head .icon-btn, .settings-head .icon-btn,
+  .section-options, .goal-edit, .nav-q, .day-chip span, .topic-chip,
+  .segmented span, .review-details summary, .review-inline-details summary,
+  .score-how summary, .spr-help summary { min-height: var(--tap); }
+  .tool-btn, .back-btn, .tool-panel-head .icon-btn, .settings-head .icon-btn,
+  .test-timer-toggle, .nav-q { min-width: var(--tap); }
+
+  /* ── QUIZ SHELL: fixed top bar · panes · fixed bottom bar ── */
+  :root { --qpad: 1.25rem; --qbar-top: 3.75rem; --qbar-bottom: 4.25rem; --panel-w: min(440px, 46vw); }
+  body[data-screen="quiz"] { overflow: hidden; }
+  #quiz {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    grid-template-rows: var(--qbar-top) 3px auto minmax(0, 1fr) var(--qbar-bottom);
+    column-gap: var(--sp-3);
+    padding: 0 var(--qpad);
+    background: var(--card);
+  }
+  /* The two bars: painted behind the controls placed in their rows. */
+  #quiz::before, #quiz::after {
+    content: "";
+    grid-column: 1 / -1;
+    margin: 0 calc(-1 * var(--qpad));
+    background: var(--surface-2);
+  }
+  #quiz::before { grid-row: 1; order: -2; border-bottom: 1px solid var(--border); }
+  #quiz::after  { grid-row: 5; order: -1; border-top: 1px solid var(--border); }
+  #quiz .quiz-top, #quiz .quiz-meta { display: contents; }
+  #quiz #backBtn { grid-row: 1; grid-column: 1; align-self: center; }
+  #quiz #sectionLabel {
+    grid-row: 1; grid-column: 2; align-self: center; justify-self: start;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.78rem;
+  }
+  #quiz #setTimer, #quiz #testTimerWrap { grid-row: 1; grid-column: 4; align-self: center; justify-self: center; }
+  #quiz .q-tools { grid-row: 1; grid-column: 6; align-self: center; margin: 0; flex-wrap: nowrap; gap: var(--sp-2); }
+  #quiz .tool-spacer { display: none; }
+  #quiz .progress { grid-row: 2; grid-column: 1 / -1; margin: 0 calc(-1 * var(--qpad)); height: 3px; border-radius: 0; background: var(--border-soft); }
+  #quiz .progress-fill { border-radius: 0; }
+  #quiz #timeWarning { grid-row: 3; grid-column: 1 / -1; justify-self: center; margin: var(--sp-3) 0 0; }
+  /* Bottom bar: Shortcuts | Question x of N | Back / Next, Submit. The side
+     columns share the leftover width equally (so the navigator button is
+     centred) but never get narrower than their contents, so nothing overlaps. */
+  #quiz .quiz-bottom {
+    grid-row: 5;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    align-items: center;
+    column-gap: var(--sp-3);
+  }
+  #quiz #kbdToggle { grid-column: 1; justify-self: start; }
+  #quiz #navToggle { grid-column: 2; justify-self: center; }
+  #quiz .quiz-actions { grid-column: 3; justify-self: end; margin: 0; }
+  #quiz .quiz-actions .btn { min-width: 7.5rem; }
+
+  /* Navigator: a popover above the bottom bar */
+  #quiz .nav-panel {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--qbar-bottom) + var(--sp-2));
+    transform: translateX(-50%);
+    z-index: 9;
+    width: min(38rem, calc(100vw - 2rem));
+    max-height: calc(100vh - var(--qbar-top) - var(--qbar-bottom) - 2rem);
+    overflow-y: auto;
+    margin: 0;
+    box-shadow: var(--shadow-lg);
+  }
+  #quiz .nav-q { min-width: 40px; min-height: 40px; }
+
+  /* Keyboard shortcuts: a button in the bottom bar opens the list */
+  #quiz .kbd-hint { display: none; }
+  #quiz.kbd-open .kbd-hint {
+    display: block;
+    position: fixed;
+    left: var(--qpad);
+    bottom: calc(var(--qbar-bottom) + var(--sp-2));
+    z-index: 9;
+    max-width: min(30rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    text-align: left;
+    line-height: 2;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* The question area: one scroll region on tablets */
+  #quiz #questionCard {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    margin: 0 calc(-1 * var(--qpad));
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--card);
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  #quiz .q-pane { max-width: 46rem; margin: 0 auto; padding: var(--sp-5) var(--qpad); }
+  #quiz .q-stimulus:not(:has(> :not([hidden]))) { display: none; }
+  #quiz .q-stimulus { padding-bottom: 0; }
+  #quiz .feedback { margin-top: var(--sp-5); }
+
+  /* Tools: icons only until there is room for labels (labels stay in aria-label and the tooltip) */
+  #quiz .q-tools .tool-text { display: none; }
+  #quiz .q-tools .tool-btn { justify-content: center; padding: 0.3rem 0.55rem; }
+
+  /* Calculator and reference: a side panel between the bars, next to the question */
+  body[data-screen="quiz"] .tool-panel {
+    top: var(--qbar-top);
+    bottom: var(--qbar-bottom);
+    width: var(--panel-w);
+    z-index: 7;
+    box-shadow: none;
+  }
+  body.panel-open .app { margin-right: auto; }
+  body.panel-open #quiz #questionCard { margin-right: calc(var(--panel-w) - var(--qpad)); }
+  body.panel-open.panel-left #quiz #questionCard { margin-left: calc(var(--panel-w) - var(--qpad)); margin-right: calc(-1 * var(--qpad)); }
+  body.panel-left .tool-panel { left: 0; right: auto; border-left: 0; border-right: 1px solid var(--border); }
+  .panel-resize {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -5px;
+    width: 10px;
+    z-index: 1;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  body.panel-left .panel-resize { left: auto; right: -5px; }
+  .panel-resize::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 4px;
+    height: 2.5rem;
+    margin-top: -1.25rem;
+    border-radius: 2px;
+    background: var(--ink-muted);
+    opacity: 0.6;
+  }
+  .panel-resize:hover::after, .panel-resize:focus-visible::after, .panel-resize.dragging::after { background: var(--accent-solid); opacity: 1; }
+  .tool-panel-head .tool-panel-title { flex: 1; }
+  .tool-panel-head .panel-dock { display: inline-flex; }
+}
+
+/* Tool labels as room allows */
+@media (min-width: 1200px) {
+  #quiz .q-tools .tool-text { display: inline; }
+  #quiz .q-tools .tool-btn { padding: 0.3rem 0.7rem; }
+  #quiz .q-tools .tool-long { display: none; }
+  #quiz .q-tools .tool-short { display: inline; }
+  #quiz #calcBtn .tool-long, #quiz #refBtn .tool-long { display: inline; }
+  #quiz #calcBtn .tool-short, #quiz #refBtn .tool-short { display: none; }
+}
+@media (min-width: 1440px) {
+  #quiz .q-tools .tool-long { display: inline; }
+  #quiz .q-tools .tool-short { display: none; }
+}
+
+/* Keyboard shortcuts: only offered with a mouse/trackpad (a keyboard is likely) */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  #quiz .kbd-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #quiz .kbd-toggle:hover, #quiz .kbd-toggle[aria-expanded="true"] { border-color: var(--border); background: var(--surface); color: var(--ink); }
+  #quiz .kbd-toggle kbd { font: inherit; font-size: 1rem; line-height: 1; }
+}
+
+/* ════ Laptops and desktops (≥ 1024px) ════ */
+@media (min-width: 1024px) {
+  /* A slightly smaller base than the phone scale; Settings › Text size still scales it. */
+  html { font-size: 93.75%; }
+  :root[data-font-size="s"] { font-size: 84.375%; }
+  :root[data-font-size="l"] { font-size: 107.8125%; }
+
+  .app { max-width: var(--content-max); padding: 3rem 2rem 4rem; }
+  body::before { background: var(--bg); }
+
+  /* ── Landing: dashboard ── */
+  .app-header {
+    margin: -1.5rem 0 var(--sp-5);
+    padding-bottom: var(--sp-4);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero { text-align: left; margin: 0 0 var(--sp-5); }
+  .hero-title { font-size: 1.75rem; margin-bottom: 0.25rem; }
+  .hero-sub { margin: 0; max-width: none; }
+  .level-note { margin-top: var(--sp-3); }
+  .dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-areas: "main status" "main side";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: var(--sp-5) 1.75rem;
+  }
+  .dash-status { grid-area: status; }
+  .dash-main { grid-area: main; gap: var(--sp-5); }
+  .dash-side { grid-area: side; }
+  .section-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+  .section-card { padding: 1.15rem 1rem; }
+  .section-tile .section-body { padding-right: 0; }
+  .section-tile .section-card { padding-bottom: 3.6rem; }
+  .section-tile .section-options { top: auto; bottom: 0.75rem; right: auto; left: 1rem; }
+  .hint { text-align: left; margin: 0; }
+  .today-card, .full-test-card, .progress-chart, .mistake-bank, .status-card { padding: 1.25rem 1.4rem; border-radius: 14px; }
+  .plan-task { padding: 0.75rem 0.9rem; }
+  .full-test-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-3) var(--sp-5); }
+  .full-test-card .ft-head { grid-column: 1; }
+  .full-test-card .ft-start { grid-column: 2; grid-row: 1; align-self: center; }
+  .full-test-card .ft-resume, .full-test-card .ft-history { grid-column: 1 / -1; }
+  .ft-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .ft-history-head { grid-column: 1 / -1; }
+  .mb-topic-list { max-height: 36rem; overflow-y: auto; padding-right: 2px; }
+  .mb-topic { padding: 0.55rem 0.7rem; gap: 0.6rem; }
+  .mb-topic-icon { width: 32px; height: 32px; font-size: 1.1rem; }
+  .mb-topic-name { font-size: 0.88rem; }
+  .chart-legend { justify-content: flex-start; }
+  .goal-card { font-size: 0.88rem; }
+
+  /* ── Quiz: two panes when there is a passage or a figure ── */
+  :root { --qpad: 1.5rem; --panel-w: clamp(320px, 34vw, 560px); }
+  #quiz .q-pane { padding: var(--sp-6) var(--qpad); }
+  #quiz.has-stimulus #questionCard {
+    display: grid;
+    /* The passage gets the split, but never less than 240px, and the question keeps at least 320px. */
+    grid-template-columns: minmax(240px, min(var(--split, 50%), calc(100% - 344px))) auto minmax(320px, 1fr);
+    overflow: hidden;
+  }
+  #quiz.has-stimulus .q-pane {
+    max-width: none;
+    margin: 0;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-6) 2rem;
+  }
+  #quiz.has-stimulus .q-stimulus { display: block; background: var(--surface-2); }
+  #quiz.has-stimulus .q-item > * { max-width: 44rem; }
+  #quiz.has-stimulus .pane-divider {
+    display: block;
+    position: relative;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    background: var(--card);
+  }
+  .pane-divider::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 5px;
+    width: 2px;
+    background: var(--border);
+  }
+  .pane-divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 6px;
+    height: 2.75rem;
+    margin-top: -1.375rem;
+    border-radius: 3px;
+    background: var(--ink-muted);
+  }
+  .pane-divider:hover::before, .pane-divider:focus-visible::before, .pane-divider.dragging::before { background: var(--accent-solid); }
+  .pane-divider:hover::after, .pane-divider:focus-visible::after, .pane-divider.dragging::after { background: var(--accent-solid); }
+  .pane-divider:focus-visible { outline-offset: -2px; }
+  body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
+  body.resizing iframe, body.resizing .calc-container { pointer-events: none; }
+
+  /* Reading measure and size: comfortable lines, no boxed-in passage */
+  #quiz .passage {
+    max-width: var(--measure);
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  #quiz .passage + .figure-box:not([hidden]) { margin-top: var(--sp-5); }
+  #quiz .figure-box { max-width: var(--measure); margin: 0; }
+  #quiz .fig-svg { max-width: 560px; }
+  #quiz .fig-geo { max-width: 420px; }
+  #quiz .question-text { font-size: 1.0625rem; line-height: 1.6; }
+  #quiz .option { font-size: 1rem; padding: 0.7rem 0.95rem; }
+  #quiz .options { gap: 0.6rem; }
+
+  /* ── Results: summary beside the details ── */
+  #results .result-card {
+    max-width: none;
+    margin: 0;
+    padding: 2rem;
+    text-align: left;
+    box-shadow: var(--shadow-sm);
+  }
+  .result-layout { display: grid; grid-template-columns: 23rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+  /* Not sticky: the summary can be taller than the window, and its end must stay reachable. */
+  /* The score card stays in view beside the long column (it is short enough to). */
+  .result-summary { position: sticky; top: 1.5rem; text-align: center; padding: var(--sp-5) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+  .result-summary .result-actions { margin: var(--sp-4) 0 0; }
+  .result-detail .psat-block, .result-detail .session-block { margin-bottom: var(--sp-4); }
+  .result-detail { min-width: 0; }
+  .result-detail .review-details { margin-top: 0; }
+  .result-detail .insights { margin-bottom: var(--sp-5); }
+
+  /* ── Score report ── */
+  #testReport .result-card { max-width: none; margin: 0; padding: 2rem; text-align: left; box-shadow: var(--shadow-sm); }
+  .tr-header { flex-direction: row; justify-content: space-between; align-items: flex-end; padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border); margin-bottom: var(--sp-5); }
+  .tr-heading { align-items: flex-start; }
+  .tr-header .result-actions { margin: 0; }
+  .tr-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  .tr-grid .psat-block { margin: 0; }
+  .tr-side { display: flex; flex-direction: column; gap: var(--sp-4); }
+  .tr-side .insights, .tr-side .session-block { margin: 0; }
+  .tr-review-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
+  .tr-review-head .review-filter { margin: 0; min-width: 24rem; }
+
+  /* Answer review: wider rows; the explanation beside its passage */
+  .review-list li { padding: 0.85rem 1rem 0.85rem 2.75rem; }
+  .detail-body.has-stim { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  .detail-body.has-stim .detail-stim { position: sticky; top: var(--sp-4); max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .detail-passage { font-size: 0.88rem; line-height: 1.65; max-width: var(--measure); }
+
+  /* ── Full-test screens between modules ── */
+  .test-card { max-width: 46rem; margin: 2rem auto; padding: 2.25rem 2.5rem; }
+  .onboard-card { max-width: 34rem; margin: 3rem auto; padding: 2.5rem; }
+  .loading-card { margin-top: 4rem; }
+}
+
+@media (min-width: 1440px) {
+  :root { --qpad: 2rem; }
+  .dash { grid-template-columns: minmax(0, 1fr) 24rem; }
+}
+
+/* ════ Dialogs: desktop modals with multi-column forms ════ */
+@media (min-width: 768px) {
+  .settings-dialog { width: min(480px, calc(100vw - 3rem)); max-height: calc(100vh - 3rem); max-height: calc(100dvh - 3rem); border-radius: 14px; }
+  .settings-form { padding: 1.4rem 1.6rem 1.6rem; }
+  #settingsDialog, #practiceDialog, #badgesDialog { width: min(780px, calc(100vw - 3rem)); }
+  #settingsForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.1rem 2rem; align-items: start; }
+  #settingsForm > .settings-head { grid-column: 1 / -1; }
+  #settingsForm > fieldset:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+  #settingsForm > fieldset:nth-of-type(2) { grid-column: 1; grid-row: 3; }
+  #settingsForm { grid-template-rows: auto auto auto 1fr; }
+  #settingsForm > .goal-form { grid-column: 2; grid-row: 2 / span 3; }
+  #practiceForm { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.1rem 1.75rem; align-items: start; }
+  #practiceForm > .settings-head, #practiceForm > .practice-avail, #practiceForm > .onboard-actions { grid-column: 1 / -1; }
+  #practiceForm { grid-template-rows: auto auto auto 1fr auto auto; }
+  #practiceForm > #topicGroup { grid-column: 1; grid-row: 2 / span 3; }
+  #practiceForm > fieldset:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+  #practiceForm > fieldset:nth-of-type(3) { grid-column: 2; grid-row: 3; }
+  #practiceDialog:has(#topicGroup[hidden]) { width: min(480px, calc(100vw - 3rem)); }
+  #practiceForm:has(#topicGroup[hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  #practiceForm:has(#topicGroup[hidden]) > fieldset { grid-column: 1; grid-row: auto; }
+  #goalDialog { width: min(520px, calc(100vw - 3rem)); }
+  .badges-list { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  #onboardForm { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  #onboardForm > .field:first-child, #onboardForm > .field-error, #onboardForm > .onboard-actions { grid-column: 1 / -1; }
+}
+
+@media (min-width: 768px) {
+  /* Celebrations show just above the bottom bar, clear of the question and the tools. */
+  body[data-screen="quiz"] .toast { top: auto; bottom: calc(var(--qbar-bottom) + 0.75rem); }
+}
+.mb-topic { flex-shrink: 0; }
+
+/* ════ Phase 4 retest fixes ════ */
+
+/* Phones: the bottom-bar wrapper is no box at all (its buttons flow as before). */
+.quiz-bottom { display: contents; }
+
+/* Panes are focusable scroll regions from 768px: a visible ring when focused from the keyboard. */
+.q-pane:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -3px; }
+
+/* Test modules: section and module as two parts in the label (one line on phones). */
+@media (min-width: 768px) {
+  #quiz.test-mode #sectionLabel {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.05rem;
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    line-height: 1.2;
+    font-size: 0.82rem;
+    letter-spacing: 0;
+  }
+  #quiz.test-mode .lbl-sep { display: none; }
+  #quiz.test-mode .lbl-sec { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #quiz.test-mode .lbl-mod { font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); }
+
+  /* Bluebook-style strip above the question: number box and Mark for review. */
+  .q-strip {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+    padding-bottom: var(--sp-3);
+    border-bottom: 2px dashed var(--border);
+  }
+  .q-strip-num {
+    display: grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.4rem;
+    border-radius: 4px;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+  .q-strip .tool-btn { border-color: transparent; background: transparent; padding-left: 0.4rem; }
+  .q-strip .tool-btn:hover { border-color: var(--border); background: var(--surface); }
+  .q-strip .tool-btn[aria-pressed="true"] { border-color: transparent; background: transparent; }
+  .q-strip .tool-text { display: inline !important; }
+  .q-strip .tool-long { display: inline !important; }
+  .q-strip .tool-short { display: none !important; }
+}
+
+/* Large text: the top bar keeps icons only until 1440px (labels need more room). */
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+  :root[data-font-size="l"] #quiz .q-tools .tool-text { display: none; }
+  :root[data-font-size="l"] #quiz .q-tools .tool-btn { padding: 0.3rem 0.55rem; }
+}
+
+@media (min-width: 1024px) {
+  /* A side panel left too little room for two panes: one scrolling column. */
+  #quiz.has-stimulus.stack-panes #questionCard { display: block; overflow-y: auto; }
+  #quiz.has-stimulus.stack-panes .q-pane { height: auto; overflow: visible; padding: var(--sp-5) 1.5rem; }
+  #quiz.has-stimulus.stack-panes .q-stimulus { padding-bottom: var(--sp-5); }
+  #quiz.has-stimulus.stack-panes .pane-divider { display: none; }
+
+  /* The divider's touch target: 24px wide with a coarse pointer (the line stays thin). */
+  @media (pointer: coarse) {
+    #quiz.has-stimulus .pane-divider { width: 24px; }
+    .pane-divider::before { left: 11px; }
+    .pane-divider::after { left: 8px; width: 8px; }
+  }
+
+  /* Question pane content: left-aligned, a little wider. */
+  #quiz.has-stimulus .q-item > * { max-width: 46rem; }
+}
+/* Very wide screens: a slightly larger reading size (the measure stays about 70 characters). */
+@media (min-width: 1600px) {
+  #quiz .passage { font-size: 1.125rem; }
+  #quiz.has-stimulus .q-pane { padding: var(--sp-6) 2.5rem; }
+}
+
+/* ── Full test between modules (desktop) ── */
+@media (min-width: 1024px) {
+  #testIntro:not([hidden]), #testBreak:not([hidden]), #moduleReview:not([hidden]) {
+    min-height: calc(100vh - 7rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #testIntro .test-card, #testBreak .test-card, #moduleReview .test-card { width: 100%; margin: 0 auto; }
+
+  /* Intro: directions on the left, the module at a glance and Start on the right. */
+  .test-intro { max-width: 64rem; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2.5rem; padding: 2.5rem 3rem; align-items: start; }
+  .ti-main { display: flex; flex-direction: column; gap: var(--sp-4); }
+  .ti-main .test-card-title { font-size: 1.75rem; }
+  .ti-main .test-rules { font-size: 0.98rem; gap: var(--sp-3); line-height: 1.6; }
+  .ti-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+    padding: var(--sp-5);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .ti-glance { display: grid; gap: var(--sp-3); }
+  .ti-glance div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--border-soft); }
+  .ti-glance dt { font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.3px; }
+  .ti-glance dd { font-size: 1.05rem; font-weight: 800; color: var(--ink); text-align: right; }
+  .ti-side .onboard-actions { flex-direction: column-reverse; margin: 0; }
+  .ti-side .onboard-actions .btn { width: 100%; }
+  .ti-side .test-saved-note { margin: 0; text-align: left; }
+
+  /* Break: a large clock, centred in the window. */
+  .test-break { max-width: 40rem; text-align: center; align-items: center; padding: 3rem; gap: var(--sp-4); }
+  .test-break .hero-badge { align-self: center; }
+  .test-break .break-clock { font-size: 5rem; line-height: 1.1; margin: var(--sp-3) 0; }
+  .test-break .onboard-actions { justify-content: center; }
+
+  /* Module review ("check your work"): a wide page with a large question grid. */
+  .module-review { max-width: 72rem; padding: 2.5rem 3rem; gap: var(--sp-4); }
+  .module-review .test-card-title { font-size: 1.6rem; }
+  .module-review .review-timer { font-size: 1.25rem; }
+  .module-review .nav-legend { font-size: 0.85rem; gap: var(--sp-2) var(--sp-5); margin: var(--sp-2) 0 0; padding: var(--sp-3) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .module-review .nav-key { width: 16px; height: 16px; }
+  .module-review #mrGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+    gap: var(--sp-3);
+    padding: var(--sp-4) 0;
+  }
+  .module-review #mrGrid .nav-q { min-width: 0; width: 100%; aspect-ratio: 1; min-height: 3.5rem; font-size: 1.05rem; border-radius: 8px; }
+  .module-review #mrGrid .nav-flag { width: 13px; height: 17px; top: -6px; right: -3px; }
+  .module-review .review-actions { justify-content: space-between; margin-top: var(--sp-2); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+  .module-review .review-actions #mrMenu { margin-right: auto; }
+  .module-review .review-actions #mrSubmit { min-width: 16rem; }
+}
+
+/* Phones and tablets: the test intro's glance box is a desktop extra. */
+@media (max-width: 1023.98px) {
+  .ti-glance { display: none; }
+  .test-intro, .ti-main, .ti-side { display: contents; }
+}
+
+/* Phones and tablets: weak spots come before the progress chart, as before the redesign. */
+@media (max-width: 1023.98px) {
+  .dash-main, .dash-side { display: contents; }
+  #progressChart { order: 1; } /* its parent is display: contents, so it orders within .dash */
+}
+
+/* Desktop weak-spot list: a fade and a "more below" line while it scrolls. */
+.mb-more { margin-top: var(--sp-2); font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
+.mb-topic-list.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
 }
