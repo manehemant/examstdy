@@ -88,7 +88,7 @@
   --sp-1: 0.25rem; --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem; --sp-7: 3rem;
   --radius: 12px;
   --radius-sm: 8px;
-  --content-max: 1280px;  /* landing, results and report on desktop */
+  --content-max: 1280px;  /* landing, results and report on desktop (wider from 1600px) */
   --measure: 34em;        /* passage line length: about 70 characters of prose */
   --tap: 44px;            /* touch targets; denser with a fine pointer (below) */
 }
@@ -210,11 +210,6 @@ body::before {
 
 /* ── LANDING ── */
 
-.hero {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
 .hero-badge {
   display: inline-flex;
   align-items: center;
@@ -229,22 +224,6 @@ body::before {
   letter-spacing: 0.5px;
   margin-bottom: 1.25rem;
   box-shadow: var(--shadow-sm);
-}
-
-.hero-title {
-  font-size: clamp(1.85rem, 5vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  margin-bottom: 0.6rem;
-  line-height: 1.1;
-}
-
-.hero-sub {
-  font-size: 1rem;
-  color: var(--ink-muted);
-  max-width: 480px;
-  margin: 0 auto;
 }
 
 .study-timer {
@@ -3041,10 +3020,6 @@ body.has-update-banner .float-dock { display: none !important; }
     padding-bottom: var(--sp-4);
     border-bottom: 1px solid var(--border);
   }
-  .hero { text-align: left; margin: 0 0 var(--sp-5); }
-  .hero-title { font-size: 1.75rem; margin-bottom: 0.25rem; }
-  .hero-sub { margin: 0; max-width: none; }
-  .level-note { margin-top: var(--sp-3); }
   .dash {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 22rem;
@@ -3382,6 +3357,78 @@ body.has-update-banner .float-dock { display: none !important; }
   .dash-main, .dash-side { display: contents; }
   #progressChart { order: 1; } /* its parent is display: contents, so it orders within .dash */
 }
+
+/* ── Phase 4a: grade prompt, skill level, compact empty chart, wide screens ── */
+
+/* The test-scale note sits between the header and the dashboard. */
+#landing > .level-note { display: block; max-width: none; margin: 0 0 var(--sp-4); }
+
+/* One-time grade question (non-blocking card above the dashboard) */
+.grade-prompt {
+  margin: 0 0 var(--sp-4);
+  padding: 1rem 1.15rem;
+  background: var(--tint);
+  border: 1px solid var(--tint-border);
+  border-radius: 14px;
+}
+.gp-step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
+.gp-text { flex: 1 1 16rem; min-width: 0; }
+.gp-title { font-size: 1rem; font-weight: 800; color: var(--ink); margin: 0 0 0.2rem; }
+.gp-sub { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; margin: 0; flex: 1 1 16rem; }
+.gp-sub:focus { outline: none; }
+.gp-grades { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gp-grade { padding: 0.5rem 0.85rem; min-height: 44px; }
+.gp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gp-dismiss { margin-left: auto; }
+@media (max-width: 500px) {
+  .gp-grades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .gp-grade { padding: 0.5rem 0.4rem; }
+  .gp-actions .btn { flex: 1 1 100%; }
+}
+
+/* Skill level line under "Practice" */
+.skill-level { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; font-size: 0.85rem; color: var(--ink-soft); margin: 0; }
+.skill-item b { color: var(--ink); }
+.skill-trend { color: var(--ink-muted); }
+.skill-rising .skill-trend, .skill-top .skill-trend { color: var(--ok-ink); font-weight: 600; }
+
+/* Difficulty choices: five, so they wrap to two rows when narrow. */
+.segmented.seg-wrap { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+#practiceLevelNote { margin-top: 0.25rem; }
+
+/* Daily progress before any score: one line, no empty chart. */
+.progress-chart.is-empty { padding-top: 0.85rem; padding-bottom: 0.85rem; }
+.progress-chart.is-empty .chart-head { margin-bottom: 0.15rem; }
+.progress-chart.is-empty .chart-note,
+.progress-chart.is-empty .chart-wrap,
+.progress-chart.is-empty .chart-legend { display: none; }
+.progress-chart.is-empty .chart-empty { text-align: left; padding: 0; }
+
+/* Onboarding: grade and test side by side, then date and target. */
+@media (min-width: 768px) {
+  #onboardForm > .field:first-child { grid-column: auto; }
+}
+
+/* Very wide screens: the page keeps growing with the window (88% of it, so
+   each side margin is 6%), always in two columns, so the main column only ever
+   gets wider (a third dashboard column would make it narrower than just below
+   the switch). From 2048px the main column is wide enough (~1270px) to hold the
+   plan and the progress chart side by side, with Practice and the full test
+   across both. The side column stays 24rem, so the status labels don't wrap. */
+@media (min-width: 1600px) {
+  :root { --content-max: min(88vw, 2400px); }
+  #progressSvg { max-height: 24rem; }
+}
+@media (min-width: 2048px) {
+  .dash-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .dash-main > #todayCard { grid-column: 1; grid-row: 1; }
+  .dash-main > #progressChart { grid-column: 2; grid-row: 1; }
+  .dash-main > .practice-block, .dash-main > #fullTest { grid-column: 1 / -1; }
+}
+
+/* A target score converted to another test's scale (dashboard goal card) */
+.goal-note { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--ink-soft); line-height: 1.4; }
+.goal-note .link-btn { padding: 0.3rem 0.2rem; }
 
 /* Desktop weak-spot list: a fade and a "more below" line while it scrolls. */
 .mb-more { margin-top: var(--sp-2); font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); text-align: center; }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAT Prep · Grade 8 & 9</title>
-  <meta name="description" content="PSAT 8/9 practice for Grade 8 &amp; 9: reading and writing and math questions with instant feedback, plus timed full-length practice tests." />
+  <title>SAT Prep</title>
+  <meta name="description" content="SAT Prep: PSAT and SAT-style reading and writing and math practice with instant feedback, practice that adapts to your level, and timed full-length practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -23,7 +23,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <main class="app">
@@ -32,8 +32,20 @@
       <div class="onboard-card">
         <div class="hero-badge">Welcome</div>
         <h1 class="onboard-title">Let's set your goal</h1>
-        <p class="onboard-sub">A few quick questions so we can count down to test day. You can change them any time in Settings.</p>
+        <p class="onboard-sub">A few quick questions so we can pick your starting level and count down to test day. You can change them any time in Settings.</p>
         <form id="onboardForm" class="goal-form" novalidate>
+          <label class="field">
+            <span class="field-label">What grade are you in?</span>
+            <select id="onboardGrade" class="field-input" data-grade-select>
+              <option value="">Choose your grade</option>
+              <option value="8">Grade 8</option>
+              <option value="9">Grade 9</option>
+              <option value="10">Grade 10</option>
+              <option value="11">Grade 11</option>
+              <option value="12">Grade 12</option>
+            </select>
+            <span class="field-note" data-grade-note hidden></span>
+          </label>
           <label class="field">
             <span class="field-label">Which test are you taking?</span>
             <select id="onboardTest" class="field-input" data-test-select>
@@ -50,6 +62,7 @@
           <label class="field">
             <span class="field-label">Target score <span class="field-hint" data-target-hint>(240–1440)</span></span>
             <input type="number" id="onboardTarget" class="field-input" min="240" max="1440" step="10" inputmode="numeric" placeholder="e.g. 1000" />
+            <span class="field-note" data-target-note role="status" hidden></span>
           </label>
           <p id="onboardError" class="field-error" role="alert" hidden></p>
           <div class="onboard-actions">
@@ -67,11 +80,33 @@
         <div id="heroBadge" class="hero-badge">🎯 PSAT 8/9 · Practice</div>
         <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
       </header>
-      <div class="hero">
-        <h1 class="hero-title">SAT Prep for Grade&nbsp;8 &amp; 9</h1>
-        <p class="hero-sub">Real-style questions. Instant feedback. New set every refresh.</p>
-        <p id="levelNote" class="level-note" hidden></p>
-      </div>
+      <h1 class="sr-only">SAT Prep dashboard</h1>
+      <p id="levelNote" class="level-note" hidden></p>
+
+      <!-- One-time question for users from before grades existed (non-blocking; Settings can change it) -->
+      <section id="gradePrompt" class="grade-prompt" aria-labelledby="gradePromptTitle" hidden>
+        <div id="gradeAsk" class="gp-step">
+          <div class="gp-text">
+            <h2 id="gradePromptTitle" class="gp-title">What grade are you in?</h2>
+            <p class="gp-sub">Your practice starts at a level that fits, then adapts as you go. You can change it in Settings.</p>
+          </div>
+          <div class="gp-grades" role="group" aria-labelledby="gradePromptTitle">
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="8">Grade 8</button>
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="9">Grade 9</button>
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="10">Grade 10</button>
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="11">Grade 11</button>
+            <button type="button" class="btn btn-secondary gp-grade" data-grade="12">Grade 12</button>
+          </div>
+          <button type="button" id="gradeNotNow" class="link-btn gp-dismiss">Not now</button>
+        </div>
+        <div id="gradeOffer" class="gp-step" hidden>
+          <p id="gradeOfferText" class="gp-sub" tabindex="-1"></p>
+          <div class="gp-actions">
+            <button type="button" id="gradeOfferSwitch" class="btn btn-primary"></button>
+            <button type="button" id="gradeOfferKeep" class="btn btn-secondary"></button>
+          </div>
+        </div>
+      </section>
 
       <div class="dash">
         <!-- STATUS: daily goal ring, streak, badges, countdown and study time -->
@@ -97,6 +132,7 @@
           <div id="goalCard" class="goal-card">
             <div id="goalCountdown" class="goal-countdown"></div>
             <div id="goalTarget" class="goal-target"></div>
+            <p id="goalNote" class="goal-note" role="status" hidden><span id="goalNoteText"></span> <button type="button" id="goalNoteEdit" class="link-btn">Edit</button></p>
             <button id="goalEditBtn" class="goal-edit" type="button">Set goal</button>
           </div>
           <div class="study-timer">
@@ -124,6 +160,7 @@
 
           <section class="practice-block" aria-labelledby="practiceHead">
             <h2 id="practiceHead" class="dash-title">Practice</h2>
+            <p id="skillLevel" class="skill-level"></p>
             <div class="section-picker">
               <div class="section-tile">
                 <button class="section-card rw" data-section="rw">
@@ -569,6 +606,18 @@
       <fieldset class="settings-group goal-form">
         <legend class="field-label">Your goal</legend>
         <label class="field">
+          <span class="field-sub">Grade</span>
+          <select id="settingsGrade" class="field-input" data-grade-select>
+            <option value="">Not set</option>
+            <option value="8">Grade 8</option>
+            <option value="9">Grade 9</option>
+            <option value="10">Grade 10</option>
+            <option value="11">Grade 11</option>
+            <option value="12">Grade 12</option>
+          </select>
+          <span class="field-note" data-grade-note hidden></span>
+        </label>
+        <label class="field">
           <span class="field-sub">Test</span>
           <select id="settingsTest" class="field-input" data-test-select>
             <option value="psat89">PSAT 8/9</option>
@@ -584,6 +633,7 @@
         <label class="field">
           <span class="field-sub">Target score <span class="field-hint" data-target-hint>(240–1440)</span></span>
           <input type="number" id="settingsTarget" class="field-input" min="240" max="1440" step="10" inputmode="numeric" placeholder="e.g. 1000" />
+          <span class="field-note" data-target-note role="status" hidden></span>
         </label>
         <p id="settingsError" class="field-error" role="alert" hidden></p>
         <button type="submit" class="btn btn-primary">Save goal</button>
@@ -607,12 +657,14 @@
 
       <fieldset class="settings-group">
         <legend class="field-label">Difficulty</legend>
-        <div class="segmented">
+        <div class="segmented seg-wrap">
+          <label><input type="radio" name="difficulty" value="auto" /><span>Auto</span></label>
           <label><input type="radio" name="difficulty" value="mixed" /><span>Mixed</span></label>
           <label><input type="radio" name="difficulty" value="easy" /><span>Easy</span></label>
           <label><input type="radio" name="difficulty" value="medium" /><span>Medium</span></label>
           <label><input type="radio" name="difficulty" value="hard" /><span>Hard</span></label>
         </div>
+        <p id="practiceLevelNote" class="field-note"></p>
       </fieldset>
 
       <fieldset class="settings-group">
@@ -769,9 +821,9 @@
   </div>
 
   <script src="spr.js?v=5"></script>
-  <script src="coach.js?v=7"></script>
+  <script src="coach.js?v=8"></script>
   <script src="irt.js?v=2"></script>
   <script src="figures.js?v=1"></script>
-  <script src="script.js?v=10"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>

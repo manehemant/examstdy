@@ -824,11 +824,131 @@
 
   function pct(x) { return Math.round(x * 100) + "%"; }
 
+  // ── Skill level (per test section: "rw" and "math") ──
+  // A level is a difficulty mix for "Auto" practice sets plus the difficulty
+  // the study plan suggests. It starts from the student's grade and moves one
+  // step after sustained strong or weak results on practice sets.
+  //   mix   share of easy / medium / hard questions in an Auto set
+  //   plan  plan-set difficulty for a topic: none (< 5 answers on it yet),
+  //         weak (< 50% right), mid (50–79%), strong (80% or more)
+  //   up    move up when the recent sets' mean ability θ is at least this
+  //   down  move down when it is at most this
+  // θ is the practice-set estimate of irt.js (EAP, 0 = an average result on
+  // this bank). Each level is centred near easy −0.75, medium 0, medium–hard
+  // 0.5, hard 1.0. The up threshold of one level sits 0.65–1.0 above the down
+  // threshold of the next, and a move needs about 40 answers of evidence (see
+  // LEVEL_RULES), so a student near a boundary doesn't flip back and forth:
+  // simulated (3PL, 10-question Auto sets), students between θ −0.6 and 0.3
+  // reverse direction under 0.5 times in 30 sets, while a strong grade 8 student
+  // still reaches hard, and a struggling grade 11 one easy, within 15 sets. Tiers are ordered; Phase 4b adds harder ones after "hard" (with new
+  // difficulty ids in their mix) and marks them ready once that content exists.
+  // Until then grades 10–12 top out at "hard", the bank's hardest questions.
+  const LEVELS = [
+    { id: "easy", label: "Easy", ready: true, mix: { easy: 0.5, medium: 0.4, hard: 0.1 },
+      plan: { none: "easy", weak: "easy", mid: "easy", strong: "medium" }, up: -0.1, down: null },
+    { id: "medium", label: "Medium", ready: true, mix: { easy: 0.25, medium: 0.5, hard: 0.25 },
+      plan: { none: "medium", weak: "easy", mid: "medium", strong: "hard" }, up: 0.6, down: -0.75 },
+    { id: "medium-hard", label: "Medium–hard", ready: true, mix: { easy: 0.1, medium: 0.45, hard: 0.45 },
+      plan: { none: "medium", weak: "medium", mid: "hard", strong: "hard" }, up: 0.95, down: -0.05 },
+    { id: "hard", label: "Hard", ready: true, mix: { easy: 0.05, medium: 0.3, hard: 0.65 },
+      plan: { none: "hard", weak: "medium", mid: "hard", strong: "hard" }, up: 1.4, down: 0.35 },
+  ];
+  const GRADES = [8, 9, 10, 11, 12];
+  const GRADE_LEVEL = { 8: "easy", 9: "medium", 10: "medium-hard", 11: "hard", 12: "hard" };
+  // No grade given: medium, which plans exactly as before levels existed.
+  const DEFAULT_LEVEL = "medium";
+  const LEVEL_RULES = {
+    window: 40,      // a move needs the newest sets since the last move holding at least this many answers (4 sets of 10, 8 of 5, 2 of 20)
+    minAnswers: 5,   // a set counts for a section when it had at least this many of its questions
+    maxAge: 30,      // days a set counts for
+    upAcc: 0.6,      // and the share right over the window must be at least this to move up…
+    downAcc: 0.55,   // …or at most this to move down
+    spread: 1.0,     // and no set in the window may point the other way: a move up needs every set's θ above up − spread, a move down every set's θ below down + spread
+    keep: 12,        // sets kept per section
+  };
+
+  function isGrade(g) { return GRADES.includes(g); }
+  function levelIndex(id) { return LEVELS.findIndex(l => l.id === id && l.ready); }
+  function gradeLevel(grade) { return isGrade(grade) ? GRADE_LEVEL[grade] : DEFAULT_LEVEL; }
+
+  // A stored section record, cleaned: { tier (null: the grade's level), sets: [{ d, n, c, th }], moved, dir }.
+  function cleanLevelRec(rec, today) {
+    const r = rec && typeof rec === "object" ? rec : {};
+    const sets = (Array.isArray(r.sets) ? r.sets : []).filter(x => x && isDay(x.d) && Number.isInteger(x.n) && x.n > 0 &&
+      Number.isInteger(x.c) && x.c >= 0 && x.c <= x.n && typeof x.th === "number" && Number.isFinite(x.th) &&
+      (!today || (dayDiff(x.d, today) >= 0 && dayDiff(x.d, today) <= LEVEL_RULES.maxAge)));
+    return {
+      tier: levelIndex(r.tier) >= 0 ? r.tier : null,
+      sets: sets.slice(-LEVEL_RULES.keep),
+      moved: isDay(r.moved) ? r.moved : null,
+      dir: r.dir === "up" || r.dir === "down" ? r.dir : null,
+    };
+  }
+
+  // Where the recent sets point: "up", "down" or null, judged on the last
+  // `window` sets (fewer when `partial`, for the trend shown on the dashboard).
+  function levelSignal(lv, sets, partial) {
+    // The newest sets (since the last move) that together hold at least
+    // LEVEL_RULES.window answers; fewer only for the dashboard trend.
+    const recent = [];
+    let n = 0;
+    for (let i = sets.length - 1; i >= 0 && n < LEVEL_RULES.window; i--) { recent.unshift(sets[i]); n += sets[i].n; }
+    if (!recent.length || (!partial && n < LEVEL_RULES.window)) return null;
+    const c = recent.reduce((a, x) => a + x.c, 0);
+    // Each set's θ weighted by its number of answers.
+    const th = recent.reduce((a, x) => a + x.th * x.n, 0) / n;
+    if (lv.up !== null && th >= lv.up && c / n >= LEVEL_RULES.upAcc && recent.every(x => x.th > lv.up - LEVEL_RULES.spread)) return "up";
+    if (lv.down !== null && th <= lv.down && c / n <= LEVEL_RULES.downAcc && recent.every(x => x.th < lv.down + LEVEL_RULES.spread)) return "down";
+    return null;
+  }
+
+  // The level of one section now. trend: "rising" / "falling" (recent sets
+  // point that way), "top" (strong, at the highest level there is), "steady",
+  // or "new" (no recent sets yet). from: "grade", "default" (no grade) or "progress".
+  function levelState(rec, grade, today) {
+    const r = cleanLevelRec(rec, today);
+    const id = r.tier || gradeLevel(grade);
+    const index = levelIndex(id);
+    const lv = LEVELS[index];
+    const sig = levelSignal(lv, r.sets, true);
+    const hasUp = index + 1 < LEVELS.length && LEVELS[index + 1].ready;
+    const trend = !r.sets.length ? "new" : sig === "up" ? (hasUp ? "rising" : "top") : sig === "down" && index > 0 ? "falling" : "steady";
+    return { id, label: lv.label, index, mix: lv.mix, plan: lv.plan, trend, sets: r.sets.length,
+      from: r.tier ? "progress" : isGrade(grade) ? "grade" : "default", moved: r.moved, dir: r.dir };
+  }
+
+  // Adds a finished practice set ({ n, c, th }) to a section record and moves
+  // the level one step when the last `window` sets since the last move agree.
+  // Returns { rec, moved: "up" | "down" | null, from, to } (rec is a new object).
+  function recordLevelSet(rec, grade, set, today) {
+    const r = cleanLevelRec(rec, today);
+    const from = r.tier || gradeLevel(grade);
+    if (!set || !(set.n >= LEVEL_RULES.minAnswers)) return { rec: r, moved: null, from, to: from };
+    r.sets = r.sets.concat([{ d: today, n: set.n, c: set.c, th: Math.round(set.th * 1000) / 1000 }]).slice(-LEVEL_RULES.keep);
+    const index = levelIndex(from);
+    const sig = levelSignal(LEVELS[index], r.sets, false);
+    let to = from;
+    if (sig === "up" && index + 1 < LEVELS.length && LEVELS[index + 1].ready) to = LEVELS[index + 1].id;
+    if (sig === "down" && index > 0) to = LEVELS[index - 1].id;
+    if (to === from) return { rec: r, moved: null, from, to };
+    // A move starts a fresh window, so the next one needs `window` new sets.
+    return { rec: { tier: to, sets: [], moved: today, dir: sig }, moved: sig, from, to };
+  }
+
+  // Plan-set difficulty for a topic at a level (see LEVELS[].plan).
+  function planDifficulty(level, acc, n) {
+    const p = (level && level.plan) || LEVELS[levelIndex(DEFAULT_LEVEL)].plan;
+    if (n < 5 || acc === null || acc === undefined) return p.none;
+    return acc < 0.5 ? p.weak : acc < 0.8 ? p.mid : p.strong;
+  }
+
   function setTask(s, section, pick, length, firstOfDay) {
     const why = pick.n >= 5
       ? (pick.acc < 0.7 ? "Your weakest area lately: " : "Keep it sharp: ") + pct(pick.acc) + " right on your last " + pick.n + " " + s.topicNames[pick.topic] + " questions."
       : "You haven't practiced " + s.topicNames[pick.topic] + " much yet" + (pick.n ? " (" + pick.n + " so far)." : ".");
-    const difficulty = difficultyForAcc(pick.acc, pick.n);
+    // The section's skill level when known; otherwise the medium level, which
+    // is the same as difficultyForAcc (kept for reference and the tests).
+    const difficulty = s.skill && s.skill[section] ? planDifficulty(s.skill[section], pick.acc, pick.n) : difficultyForAcc(pick.acc, pick.n);
     return {
       id: "set:" + section + ":" + pick.topic + ":" + difficulty + ":" + length,
       kind: "set", section, topics: [pick.topic], difficulty, length,
@@ -922,6 +1042,8 @@
     MAX_FREEZES, studyDaysOn, isRestDay, streakInfo, goalProgress,
     BADGES, MASTERY_WINDOW, masteredTopics, earnedBadges,
     testInterval, nextFullTestDay, buildPlan, weekView, rankTopics, planQuestions,
+    LEVELS, GRADES, GRADE_LEVEL, DEFAULT_LEVEL, LEVEL_RULES, isGrade, levelIndex, gradeLevel,
+    cleanLevelRec, levelState, recordLevelSet, planDifficulty,
   };
   root.COACH = COACH;
   if (typeof module !== "undefined" && module.exports) module.exports = COACH;

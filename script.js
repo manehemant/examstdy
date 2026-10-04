@@ -798,6 +798,8 @@ function showScreen(name) {
     renderGoal();
     renderTestLabels();
     renderSetupSummaries();
+    renderSkillLevel();
+    renderGradePrompt();
     renderFullTestCard();
     startStudyDisplayLoop();
   } else {
@@ -809,24 +811,31 @@ function showScreen(name) {
 // Saved per section; tapping a section card starts straight away with them
 // (the one-tap path), the Options button opens the dialog to change them.
 // Mixed sets only have difficulty and length.
+// Difficulty "auto" (the default since Phase 4a) follows the student's skill
+// level per section (see "Skill level" below); "mixed" is the whole bank as it
+// comes. Before Phase 4a "mixed" was the default, so a saved "mixed" without
+// the v: 2 mark (written by this version) reads as "auto"; easy, medium and
+// hard were always explicit choices and stay as they are.
 
 const PRACTICE_KEY = "sat-prep-practice";
 const SET_LENGTHS = [5, 10, 20];
-const DIFFICULTIES = ["mixed", "easy", "medium", "hard"];
+const DIFFICULTIES = ["auto", "mixed", "easy", "medium", "hard"];
 
 function loadPractice(section) {
   const all = parseStoredObject(PRACTICE_KEY);
   const o = all[section] && typeof all[section] === "object" ? all[section] : {};
   const allowed = SECTION_TOPICS[section] || [];
+  let difficulty = DIFFICULTIES.includes(o.difficulty) ? o.difficulty : "auto";
+  if (difficulty === "mixed" && o.v !== 2) difficulty = "auto";
   return {
     topics: Array.isArray(o.topics) ? [...new Set(o.topics.filter(t => allowed.includes(t)))] : [],
-    difficulty: DIFFICULTIES.includes(o.difficulty) ? o.difficulty : "mixed",
+    difficulty,
     length: SET_LENGTHS.includes(o.length) ? o.length : QUESTIONS_PER_SET,
   };
 }
 function savePractice(section, opts) {
   const all = parseStoredObject(PRACTICE_KEY);
-  all[section] = opts;
+  all[section] = { ...opts, v: 2 };
   try { localStorage.setItem(PRACTICE_KEY, JSON.stringify(all)); } catch (_) {}
 }
 
@@ -848,14 +857,25 @@ function practicePool(section, opts) {
     const data = sectionData[s];
     const source = opts.topics.length ? opts.topics.flatMap(t => data.byTopic[t] || []) : data.questions;
     for (const q of source) {
-      if (opts.difficulty === "mixed" || difficultyFor(q) === opts.difficulty) pool.push(q);
+      if (opts.difficulty === "mixed" || opts.difficulty === "auto" || difficultyFor(q) === opts.difficulty) pool.push(q);
     }
   }
   return pool;
 }
 
 function isDefaultPractice(opts) {
-  return opts.topics.length === 0 && opts.difficulty === "mixed";
+  return opts.topics.length === 0 && opts.difficulty === "auto";
+}
+
+// How a difficulty choice reads in summaries and set labels ("auto" names the
+// level it follows: one section's, or both when the set mixes them).
+function difficultySummary(section, d) {
+  if (d === "mixed") return "Mixed difficulty";
+  if (d !== "auto") return difficultyLabel(d);
+  const lv = skillLevels();
+  if (section === "math") return "Auto · " + lv.math.label;
+  if (section === "rw" || section === "reading" || section === "writing") return "Auto · " + lv.rw.label;
+  return lv.rw.id === lv.math.id ? "Auto · " + lv.rw.label : "Auto (your levels)";
 }
 
 function topicsSummary(opts) {
@@ -867,7 +887,7 @@ function topicsSummary(opts) {
 function setupSummary(section, opts) {
   const parts = [opts.length + " questions"];
   if (section !== "mixed") parts.push(topicsSummary(opts));
-  parts.push(opts.difficulty === "mixed" ? "Mixed difficulty" : difficultyLabel(opts.difficulty));
+  parts.push(difficultySummary(section, opts.difficulty));
   return parts.join(" · ");
 }
 
@@ -897,14 +917,15 @@ function startSection(section, { allowShort = false, opts: planOpts = null, labe
     currentSection = planOpts ? "plan" : section;
     currentPlanTask = planTask;
     if (planOpts) lastPlanSet = { section, opts, label: planLabel };
-    currentQuestions = pickPracticeSet(pool, opts.length, section);
+    currentQuestions = pickPracticeSet(pool, opts.length, section, opts.difficulty === "auto");
     let label = SECTION_LABELS[section] || section;
     if (planLabel) label = planLabel;
     else if (!isDefaultPractice(opts)) {
+      // Only what differs from the default (all topics, Auto); never a bare " · ".
       const bits = [];
       if (section !== "mixed" && opts.topics.length) bits.push(topicsSummary(opts));
-      if (opts.difficulty !== "mixed") bits.push(difficultyLabel(opts.difficulty));
-      label += " · " + bits.join(" · ");
+      if (opts.difficulty !== "auto") bits.push(difficultySummary(section, opts.difficulty));
+      if (bits.length) label += " · " + bits.join(" · ");
     }
     beginSet(label);
   });
@@ -962,15 +983,27 @@ function readPracticeForm() {
     .map(i => i.value).filter(v => v !== "all");
   return {
     topics,
-    difficulty: DIFFICULTIES.includes(practiceForm.elements.difficulty.value) ? practiceForm.elements.difficulty.value : "mixed",
+    difficulty: DIFFICULTIES.includes(practiceForm.elements.difficulty.value) ? practiceForm.elements.difficulty.value : "auto",
     length: SET_LENGTHS.includes(Number(practiceForm.elements.setLength.value)) ? Number(practiceForm.elements.setLength.value) : QUESTIONS_PER_SET,
   };
+}
+
+// What "Auto" means for this section, under the difficulty choices.
+function syncPracticeLevelNote(opts) {
+  const lv = skillLevels();
+  const names = practiceSection === "math" ? "Math: " + lv.math.label
+    : practiceSection === "mixed" ? "Reading and Writing: " + lv.rw.label + ", Math: " + lv.math.label
+    : "Reading and Writing: " + lv.rw.label;
+  document.getElementById("practiceLevelNote").textContent = opts.difficulty === "auto"
+    ? "Auto mixes difficulties around your level (" + names + ") and adapts as your results change."
+    : "This difficulty stays as you set it. Choose Auto to follow your level (" + names + ").";
 }
 
 function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
 function updatePracticeAvail(loadFailed) {
   const opts = readPracticeForm();
+  syncPracticeLevelNote(opts);
   practiceAvail.classList.remove("warn");
   practiceStart.disabled = false;
   practiceStart.textContent = "Start " + plural(opts.length, "question");
@@ -1085,18 +1118,60 @@ function pickRandomQuestions(pool, n) {
 // Reading and Writing sets are ordered by content domain, as on the test.
 const SPR_SHARE = 0.25;
 
-function pickPracticeSet(pool, n, section) {
+// byLevel: an "auto" set, whose difficulty mix follows the skill level of each
+// question's section (pickByLevel); otherwise questions come as the pool has them.
+function pickPracticeSet(pool, n, section, byLevel) {
   let picked;
+  const pick = byLevel ? pickByLevel : pickRandomQuestions;
   const spr = pool.filter(isSpr);
   if (spr.length > 0 && spr.length < pool.length && pool.every(q => q._section === "math")) {
     const choices = pool.filter(q => !isSpr(q));
     const mcN = Math.min(choices.length, n - Math.round(n * SPR_SHARE));
     const sprN = Math.min(spr.length, n - mcN);
-    picked = shuffle(pickRandomQuestions(choices, Math.min(choices.length, n - sprN)).concat(pickRandomQuestions(spr, sprN)));
+    picked = shuffle(pick(choices, Math.min(choices.length, n - sprN)).concat(pick(spr, sprN)));
   } else {
-    picked = pickRandomQuestions(pool, n);
+    picked = pick(pool, n);
   }
   return section === "rw" || section === "reading" || section === "writing" ? orderByDomain(picked) : picked;
+}
+
+// n questions from the pool in the difficulty mix of the student's level: the
+// pool is split by level section (Reading and Writing / Math) and difficulty;
+// each section keeps its share of the pool (so a Mixed set stays as mixed as
+// before) and splits it by its level's mix. A part with too few questions
+// passes what it can't fill to the others.
+function pickByLevel(pool, n) {
+  if (n <= 0 || pool.length === 0) return [];
+  const levels = skillLevels();
+  const parts = {};
+  for (const q of pool) {
+    const sec = q._section === "math" ? "math" : "rw";
+    const key = sec + ":" + difficultyFor(q);
+    (parts[key] = parts[key] || []).push(q);
+  }
+  const secCount = { rw: 0, math: 0 };
+  for (const [key, qs] of Object.entries(parts)) secCount[key.split(":")[0]] += qs.length;
+  const want = {};
+  for (const key of Object.keys(parts)) {
+    const [sec, diff] = key.split(":");
+    const mix = levels[sec].mix;
+    // Present difficulties of the section share its part of the set.
+    const present = Object.keys(mix).filter(d => parts[sec + ":" + d]);
+    const total = present.reduce((a, d) => a + mix[d], 0);
+    want[key] = (secCount[sec] / pool.length) * (total > 0 ? (mix[diff] || 0) / total : 1 / Object.keys(parts).filter(k => k.startsWith(sec + ":")).length);
+  }
+  const counts = apportion(want, Math.min(n, pool.length));
+  let short = 0;
+  for (const key of Object.keys(counts)) {
+    if (counts[key] > parts[key].length) { short += counts[key] - parts[key].length; counts[key] = parts[key].length; }
+  }
+  while (short > 0) {
+    const room = Object.keys(counts).filter(k => counts[k] < parts[k].length).sort((a, b) => want[b] - want[a]);
+    if (!room.length) break;
+    counts[room[0]]++;
+    short--;
+  }
+  return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key]) : [])));
 }
 
 // n random items without replacement, without shuffling the whole (large) pool.
@@ -1588,7 +1663,11 @@ const quizMeta = document.querySelector(".quiz-meta");
 const quizProgress = document.querySelector("#quiz .progress");
 const quizActionsRow = quizBottom.querySelector(".quiz-actions");
 function isShell() { return !!(SHELL_QUERY && SHELL_QUERY.matches); }
+// Moving a node out of the document and back drops keyboard focus inside it
+// (the navigator button, the feedback, the result buttons), so whatever had
+// focus gets it back after the move, without scrolling.
 function placeQuizChrome() {
+  const active = document.activeElement;
   const shell = isShell();
   if (shell) {
     if (navToggle.parentElement !== quizBottom) {
@@ -1606,6 +1685,11 @@ function placeQuizChrome() {
   }
   placeResultActions();
   if (!quiz.hidden) { syncTools(); }
+  restoreFocus(active);
+}
+
+function restoreFocus(el) {
+  if (el && el !== document.body && el.isConnected && document.activeElement !== el) el.focus({ preventScroll: true });
 }
 
 // Desktop results: the buttons sit under the score, in the summary column; on
@@ -1613,10 +1697,12 @@ function placeQuizChrome() {
 const resultActions = document.querySelector("#results .result-actions");
 const DESK_QUERY = media("(min-width: 1024px)");
 function placeResultActions() {
+  const active = document.activeElement;
   const desk = !!(DESK_QUERY && DESK_QUERY.matches);
   const summary = document.querySelector("#results .result-summary");
   if (desk && resultActions.parentElement !== summary) summary.appendChild(resultActions);
   else if (!desk && resultActions.parentElement === summary) insightsBlock.after(resultActions);
+  restoreFocus(active);
 }
 placeQuizChrome();
 if (SHELL_QUERY) SHELL_QUERY.addEventListener("change", placeQuizChrome);
@@ -1873,6 +1959,7 @@ function showResults() {
   setTimeout(() => { scoreBarInner.style.width = pct + "%"; }, 100);
 
   recordDailyScores();
+  recordLevelSets();
   recordSetFinished();
   renderPsatScores();
   renderSessionProgress();
@@ -2461,13 +2548,19 @@ function migrateHistory() {
 // scale (0–1, IRT.practiceEstimate), stored under day.irt so it is never mixed
 // up with the older fraction-correct values (day.rw / reading / writing / math),
 // which stay as they were and are drawn as "old scoring" (see the chart).
-function recordDailyScores() {
+// This set's answers as IRT responses per test section: { rw: [...], math: [...] }.
+function setResponses() {
   const bySection = {};
   for (const a of answerHistory) {
     const key = a.section === "math" ? "math" : "rw";
     const q = questionById(a.id) || { _id: a.id, _topic: a.topic, _section: a.section, _difficulty: a.difficulty, _spr: a.spr };
     (bySection[key] = bySection[key] || []).push({ ...IRT.itemParams(q), u: a.isCorrect ? 1 : 0 });
   }
+  return bySection;
+}
+
+function recordDailyScores() {
+  const bySection = setResponses();
   const scores = loadScores();
   const today = localDateString();
   if (!scores[today]) scores[today] = { reading: [], writing: [], math: [] };
@@ -2493,6 +2586,8 @@ function renderProgressChart() {
   const tests = loadTestHistory();
   const dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
   const tableEl = document.getElementById("chartTable");
+  // A fresh profile gets a one-line card (styles.css: .is-empty), not an empty chart.
+  chartBlock.classList.toggle("is-empty", dates.length === 0);
   if (dates.length === 0) {
     chartBlock.hidden = false;
     if (emptyMsg) emptyMsg.hidden = false;
@@ -4029,6 +4124,7 @@ const settingsDialog = document.getElementById("settingsDialog");
 const settingsForm = document.getElementById("settingsForm");
 const settingsDate = document.getElementById("settingsDate");
 const settingsTest = document.getElementById("settingsTest");
+const settingsGrade = document.getElementById("settingsGrade");
 const settingsTarget = document.getElementById("settingsTarget");
 const settingsError = document.getElementById("settingsError");
 const settingsSaved = document.getElementById("settingsSaved");
@@ -4066,8 +4162,12 @@ function openSettings() {
   settingsForm.elements.theme.value = st.theme;
   settingsForm.elements.fontSize.value = st.fontSize;
   const p = loadProfile();
+  settingsGrade.value = p.grade ? String(p.grade) : "";
   settingsTest.value = p.test;
+  settingsTest.dataset.prev = p.test;
+  settingsForm.querySelector("[data-target-note]").hidden = true;
   syncTestFields(settingsForm);
+  syncGradeNote(settingsForm);
   settingsDate.value = p.testDate || "";
   settingsTarget.value = p.targetScore !== null ? String(p.targetScore) : "";
   settingsError.hidden = true;
@@ -4089,7 +4189,8 @@ settingsDialog.addEventListener("close", renderGoal);
 settingsDialog.addEventListener("click", (e) => { if (e.target === settingsDialog) closeSettings(); });
 
 settingsForm.addEventListener("change", (e) => {
-  if (e.target === settingsTest) { syncTestFields(settingsForm); settingsSaved.hidden = true; return; }
+  if (e.target === settingsTest) { syncTestFields(settingsForm); syncGradeNote(settingsForm); settingsSaved.hidden = true; return; }
+  if (e.target === settingsGrade) { syncGradeNote(settingsForm); settingsSaved.hidden = true; return; }
   if (e.target.name !== "theme" && e.target.name !== "fontSize") return;
   saveSettings({ theme: settingsForm.elements.theme.value, fontSize: settingsForm.elements.fontSize.value });
   applySettings();
@@ -4100,12 +4201,14 @@ settingsForm.addEventListener("submit", (e) => {
   settingsSaved.hidden = true;
   const goal = readGoalInputs(settingsDate, settingsTarget, settingsError, settingsTest.value);
   if (!goal) return;
-  saveProfile({ ...goal, onboarded: true });
+  const grade = readGrade(settingsGrade);
+  saveProfile({ ...loadProfile(), ...goal, grade, gradeAsked: loadProfile().gradeAsked || grade !== null, onboarded: true });
+  goalNoteText = "";
   settingsSaved.hidden = false;
   renderGoal();
-  // The chart and labels follow the chosen test's scale.
+  // The chart and labels follow the chosen test's scale; levels and the plan follow the grade.
   renderTestLabels();
-  if (!landing.hidden) renderProgressChart();
+  if (!landing.hidden) { renderProgressChart(); renderToday(); renderSkillLevel(); renderSetupSummaries(); renderGradePrompt(); }
 });
 
 // ── Goal: test date and target score (first-run onboarding + landing countdown) ──
@@ -4128,7 +4231,10 @@ function isValidTarget(n, test) {
   return Number.isInteger(n) && n >= t.min * 2 && n <= t.max * 2 && n % 10 === 0;
 }
 
-// Users from before the test choice existed stay on PSAT 8/9.
+// Users from before the test choice existed stay on PSAT 8/9. Since Phase 4a
+// the profile may also hold the student's grade (8–12) and gradeAsked (the
+// one-time dashboard question about it was answered or dismissed); profiles
+// without them load as before.
 function loadProfile() {
   const p = parseStoredObject(PROFILE_KEY);
   const test = TESTS[p.test] ? p.test : DEFAULT_TEST;
@@ -4137,6 +4243,8 @@ function loadProfile() {
     testDate: parseLocalDate(p.testDate) ? p.testDate : null,
     targetScore: isValidTarget(p.targetScore, test) ? p.targetScore : null,
     onboarded: p.onboarded === true,
+    grade: COACH.isGrade(p.grade) ? p.grade : null,
+    gradeAsked: p.gradeAsked === true,
   };
 }
 function saveProfile(p) {
@@ -4164,8 +4272,38 @@ function readGoalInputs(dateInput, targetInput, errorEl, test) {
 
 const LEVEL_NOTE = "Questions are PSAT 8/9-level practice, so scores on this scale are estimates.";
 
+// A target score moved to another test's scale by its position in the old
+// range (e.g. 1000 of PSAT 8/9's 240–1440 → 1100 of the SAT's 400–1600),
+// rounded to 10 and kept inside the new range.
+function convertTarget(n, from, to) {
+  const a = testInfo(from), b = testInfo(to);
+  const f = (n - a.min * 2) / ((a.max - a.min) * 2);
+  const v = Math.round((b.min * 2 + f * (b.max - b.min) * 2) / 10) * 10;
+  return Math.min(b.max * 2, Math.max(b.min * 2, v));
+}
+
+// When a form's test changes (by hand, by its grade or the grade's offer), a
+// target already typed for the old test is converted, with a note saying so.
+function retargetForm(form) {
+  const select = form.querySelector("[data-test-select]");
+  const input = form.querySelector('input[type="number"]');
+  const note = form.querySelector("[data-target-note]");
+  const prev = select.dataset.prev;
+  select.dataset.prev = select.value;
+  if (!prev || prev === select.value || !input || !TESTS[select.value]) return;
+  const n = Number(input.value.trim());
+  if (input.value.trim() === "" || !isValidTarget(n, prev)) return;
+  const m = convertTarget(n, prev, select.value);
+  input.value = String(m);
+  if (note) {
+    note.textContent = "Target changed from " + n + " (" + testInfo(prev).name + ") to " + m + " on the " + testInfo(select.value).name + " scale.";
+    note.hidden = false;
+  }
+}
+
 // Target hint, min/max and the practice-level note follow the test picked in a form.
 function syncTestFields(form) {
+  retargetForm(form);
   const select = form.querySelector("[data-test-select]");
   const key = TESTS[select.value] ? select.value : DEFAULT_TEST;
   const t = testInfo(key);
@@ -4176,6 +4314,120 @@ function syncTestFields(form) {
     el.hidden = key === DEFAULT_TEST;
   });
 }
+
+// ── Grade (8–12) ──
+// The grade sets the starting skill level (coach.js) and suggests a test
+// scale. The scale only follows it on its own in onboarding, until the test
+// is picked by hand; anywhere else a different grade offers the switch.
+const GRADE_TEST = { 8: "psat89", 9: "psat89", 10: "psat", 11: "sat", 12: "sat" };
+
+function readGrade(select) {
+  const g = Number(select.value);
+  return COACH.isGrade(g) ? g : null;
+}
+
+// The note under a grade field: which test the grade usually takes, with a
+// button to switch the form's test when it differs.
+function syncGradeNote(form) {
+  const grade = readGrade(form.querySelector("[data-grade-select]"));
+  const testSel = form.querySelector("[data-test-select]");
+  const note = form.querySelector("[data-grade-note]");
+  if (!note) return;
+  const want = grade ? GRADE_TEST[grade] : null;
+  if (!want || testSel.value === want) { note.hidden = true; note.innerHTML = ""; return; }
+  note.innerHTML = "Students in grade " + grade + " usually take the " + escapeHtml(testInfo(want).name) + ". " +
+    `<button type="button" class="link-btn" data-grade-switch="${want}">Use the ${escapeHtml(testInfo(want).name)} scale</button>`;
+  note.hidden = false;
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-grade-switch]");
+  if (!btn) return;
+  const form = btn.closest("form");
+  const testSel = form.querySelector("[data-test-select]");
+  testSel.value = btn.dataset.gradeSwitch;
+  testSel.dataset.touched = "1";
+  syncTestFields(form);
+  syncGradeNote(form);
+  if (form === settingsForm) settingsSaved.hidden = true;
+  testSel.focus({ preventScroll: true });
+});
+
+// The one-time dashboard question for users with no grade yet (from before
+// grades existed, or who left it blank). Answering or "Not now" stores
+// gradeAsked, so it doesn't come back; Settings can set the grade any time.
+const gradePrompt = document.getElementById("gradePrompt");
+function renderGradePrompt() {
+  const p = loadProfile();
+  const show = p.grade === null && !p.gradeAsked;
+  // An answered prompt stays up while it offers the test switch.
+  if (!show && document.getElementById("gradeOffer").hidden) gradePrompt.hidden = true;
+  else if (show) {
+    gradePrompt.hidden = false;
+    document.getElementById("gradeAsk").hidden = false;
+    document.getElementById("gradeOffer").hidden = true;
+  }
+}
+function closeGradePrompt() {
+  const hadFocus = gradePrompt.contains(document.activeElement);
+  gradePrompt.hidden = true;
+  document.getElementById("gradeOffer").hidden = true;
+  if (hadFocus) document.getElementById("practiceHead").closest("section").querySelector(".section-card").focus({ preventScroll: true });
+}
+// Changes the saved test scale; a target score moves with it (convertTarget)
+// and the goal card says so until Edit is chosen or the page reloads.
+let goalNoteText = "";
+function switchTest(test) {
+  const p = loadProfile();
+  if (!TESTS[test] || test === p.test) return;
+  const next = { ...p, test };
+  if (p.targetScore !== null) {
+    next.targetScore = convertTarget(p.targetScore, p.test, test);
+    goalNoteText = "Target changed to " + next.targetScore + " on the " + testInfo(test).name + " scale.";
+  }
+  saveProfile(next);
+}
+document.getElementById("goalNoteEdit").addEventListener("click", () => { goalNoteText = ""; renderGoal(); openSettings(); });
+
+function refreshLandingForProfile() {
+  renderGoal();
+  renderTestLabels();
+  renderToday();
+  renderSkillLevel();
+  renderSetupSummaries();
+  renderProgressChart();
+}
+gradePrompt.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-grade]");
+  if (g) {
+    const grade = Number(g.dataset.grade);
+    const p = loadProfile();
+    saveProfile({ ...p, grade, gradeAsked: true });
+    refreshLandingForProfile();
+    const want = GRADE_TEST[grade];
+    if (want === p.test) { closeGradePrompt(); return; }
+    // Offer, don't force, the grade's usual test scale.
+    document.getElementById("gradeAsk").hidden = true;
+    document.getElementById("gradeOffer").hidden = false;
+    const text = document.getElementById("gradeOfferText");
+    text.textContent = "Students in grade " + grade + " usually take the " + testInfo(want).name + ". Show your scores on that scale? You're on " + testInfo(p.test).name + " now.";
+    document.getElementById("gradeOfferSwitch").textContent = "Switch to " + testInfo(want).name;
+    document.getElementById("gradeOfferSwitch").dataset.test = want;
+    document.getElementById("gradeOfferKeep").textContent = "Keep " + testInfo(p.test).name;
+    text.focus({ preventScroll: true });
+    return;
+  }
+  if (e.target.id === "gradeNotNow") {
+    saveProfile({ ...loadProfile(), gradeAsked: true });
+    closeGradePrompt();
+  } else if (e.target.id === "gradeOfferSwitch") {
+    switchTest(e.target.dataset.test);
+    closeGradePrompt();
+    refreshLandingForProfile();
+  } else if (e.target.id === "gradeOfferKeep") {
+    closeGradePrompt();
+  }
+});
 
 // Landing labels that name the chosen test.
 function renderTestLabels() {
@@ -4199,6 +4451,9 @@ function daysUntil(dateStr) {
 
 function renderGoal() {
   const p = loadProfile();
+  const goalNote = document.getElementById("goalNote");
+  document.getElementById("goalNoteText").textContent = goalNoteText;
+  goalNote.hidden = !goalNoteText;
   const editBtn = document.getElementById("goalEditBtn");
   if (!p.testDate && p.targetScore === null) {
     goalCountdown.textContent = "🗓️ Add your test date and target score";
@@ -4223,21 +4478,31 @@ function renderGoal() {
 
 document.getElementById("goalEditBtn").addEventListener("click", openSettings);
 
+// The grade asked here counts as asked even when left blank (the dashboard
+// doesn't ask again; Settings can set it).
 onboardForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const goal = readGoalInputs(document.getElementById("onboardDate"), document.getElementById("onboardTarget"),
     document.getElementById("onboardError"), document.getElementById("onboardTest").value);
   if (!goal) return;
-  saveProfile({ ...goal, onboarded: true });
+  saveProfile({ ...loadProfile(), ...goal, grade: readGrade(onboardGrade), gradeAsked: true, onboarded: true });
   showScreen("landing");
 });
 
-document.getElementById("onboardTest").addEventListener("change", () => syncTestFields(onboardForm));
+const onboardGrade = document.getElementById("onboardGrade");
+const onboardTest = document.getElementById("onboardTest");
+onboardTest.addEventListener("change", () => { onboardTest.dataset.touched = "1"; syncTestFields(onboardForm); syncGradeNote(onboardForm); });
+// Until the test is picked by hand, it follows the grade.
+onboardGrade.addEventListener("change", () => {
+  const grade = readGrade(onboardGrade);
+  if (grade && !onboardTest.dataset.touched) { onboardTest.value = GRADE_TEST[grade]; syncTestFields(onboardForm); }
+  syncGradeNote(onboardForm);
+});
 
-// Skipping keeps the test picked here (everything else stays unset).
+// Skipping keeps the grade and test picked here (everything else stays unset).
 document.getElementById("onboardSkip").addEventListener("click", () => {
-  const test = document.getElementById("onboardTest").value;
-  saveProfile({ ...loadProfile(), test: TESTS[test] ? test : DEFAULT_TEST, onboarded: true });
+  const test = onboardTest.value;
+  saveProfile({ ...loadProfile(), test: TESTS[test] ? test : DEFAULT_TEST, grade: readGrade(onboardGrade), gradeAsked: true, onboarded: true });
   showScreen("landing");
 });
 
@@ -4439,6 +4704,69 @@ function nextToast() {
   toastTimer = setTimeout(nextToast, 5000);
 }
 
+// ── Skill level (per section; the rules are in coach.js) ──
+// sat-prep-level { rw: { tier, sets: [{ d, n, c, th }], moved, dir }, math: … }
+// tier is null (or missing) while the level is still the one the grade gives,
+// so a grade entered or changed later moves a level that results haven't
+// moved yet. Written only when a practice set finishes.
+
+const LEVEL_KEY = "sat-prep-level";
+const LEVEL_SECTIONS = ["rw", "math"];
+
+function skillLevels() {
+  const raw = parseStoredObject(LEVEL_KEY);
+  const grade = loadProfile().grade;
+  const today = localDateString();
+  return { rw: COACH.levelState(raw.rw, grade, today), math: COACH.levelState(raw.math, grade, today) };
+}
+
+// Practice sets (from the cards, Options or the plan) move the level; reviews of
+// missed questions (a hard-for-you selection) and full tests don't.
+function countsForLevel(section) {
+  return !!section && section !== "due" && section !== "test" && !String(section).startsWith("bank:");
+}
+
+function recordLevelSets() {
+  if (!countsForLevel(currentSection)) return;
+  const bySection = setResponses();
+  const raw = parseStoredObject(LEVEL_KEY);
+  const grade = loadProfile().grade;
+  const today = localDateString();
+  let changed = false;
+  for (const key of LEVEL_SECTIONS) {
+    const list = bySection[key];
+    if (!list || list.length < COACH.LEVEL_RULES.minAnswers) continue;
+    const res = COACH.recordLevelSet(raw[key], grade, { n: list.length, c: list.filter(r => r.u).length, th: IRT.practiceEstimate(list).theta }, today);
+    raw[key] = res.rec;
+    changed = true;
+    if (res.moved) {
+      const to = COACH.LEVELS[COACH.levelIndex(res.to)].label;
+      if (res.moved === "up") celebrate("📈", PLAN_SECTION_NAMES[key] + " level up: " + to, "Your recent sets were strong, so Auto sets now include more harder questions.");
+      else celebrate("🧭", PLAN_SECTION_NAMES[key] + " level: " + to, "Auto sets ease off a little for now, so you can build back up.");
+    }
+  }
+  if (changed) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(raw)); } catch (_) {} }
+}
+
+const LEVEL_TREND_TEXT = { rising: "rising", falling: "easing", steady: "steady", top: "top level for now", new: "starting point" };
+
+// The dashboard's level line: "Math level: Medium → rising".
+function renderSkillLevel() {
+  const el = document.getElementById("skillLevel");
+  if (!el) return;
+  const lv = skillLevels();
+  const arrow = { rising: "↗", falling: "↘" };
+  const item = (key) => {
+    const l = lv[key];
+    const why = l.trend === "new" ? (l.from === "grade" ? "starting point from your grade" : "starting point") : LEVEL_TREND_TEXT[l.trend];
+    return `<span class="skill-item skill-${l.trend}"><span class="skill-name">${PLAN_SECTION_NAMES[key]} level:</span> <b>${escapeHtml(l.label)}</b> ` +
+      `<span class="skill-trend">${arrow[l.trend] ? '<span aria-hidden="true">' + arrow[l.trend] + "</span> " : "· "}${escapeHtml(why)}</span></span>`;
+  };
+  el.innerHTML = item("rw") + item("math");
+  el.title = "Auto sets and the study plan follow these levels. A level moves after about " + COACH.LEVEL_RULES.window +
+    " questions of consistently strong (or weak) practice; reviews and full tests don't move it.";
+}
+
 // ── Study plan ──
 
 function loadPlanStore() {
@@ -4527,13 +4855,19 @@ function planState() {
     schedule: goal.schedule, goal, due: dueItems().length, lastTestDate: dates.length ? dates[dates.length - 1] : null,
     testInProgress: !!fullTest, setsTotal: stats.sets, topics,
     sectionTopics: { rw: SECTION_TOPICS.rw, math: SECTION_TOPICS.math }, sectionNames: PLAN_SECTION_NAMES, topicNames: TOPIC_NAMES,
-    gapSection, gapWhy, level,
+    gapSection, gapWhy, level, skill: skillLevels(),
   };
 }
 
 // What today's plan depends on besides results; changing any of it re-plans the day.
+// The skill levels are added only when they differ from the default (medium,
+// which plans as before levels existed), so a saved plan from before Phase 4a
+// is kept as it is.
 function planSig(st) {
-  return [loadProfile().test, st.goal.type, st.goal.amount, COACH.studyDaysOn(st.schedule, st.today).join(""), st.testDate || "", st.targetScore || ""].join("|");
+  const sig = [loadProfile().test, st.goal.type, st.goal.amount, COACH.studyDaysOn(st.schedule, st.today).join(""), st.testDate || "", st.targetScore || ""];
+  const lv = st.skill;
+  if (lv && (lv.rw.id !== COACH.DEFAULT_LEVEL || lv.math.id !== COACH.DEFAULT_LEVEL)) sig.push("lv:" + lv.rw.id + "," + lv.math.id);
+  return sig.join("|");
 }
 
 // Today's plan: made once a day (or again when the goal or settings change),

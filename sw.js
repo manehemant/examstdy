@@ -10,7 +10,7 @@
  * - All paths are relative to this file, so the app works from any sub-path.
  */
 
-const SHELL_VERSION = "6";
+const SHELL_VERSION = "7";
 // Where the current question files live; matches script.js (build-bank.js checks).
 const DATA_DIR = "data/v3/";
 const DATA_VERSION = "1661da29c36e";

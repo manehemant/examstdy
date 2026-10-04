@@ -289,9 +289,11 @@ scenarios.dash = async () => {
       return { cols: cols.length, mainLeftOfStatus: main.right <= status.left + 1, sideUnderStatus: side.top >= status.bottom - 1 && Math.abs(side.left - status.left) < 2,
         practiceRow: new Set(picks).size === 1 && picks.length === 3, appW: Math.round(r(".app").width), chartW: Math.round(r("#progressSvg").width) };
     });
+    // Phase 4a: from 1600px the page grows with the window (88vw), still in two columns.
     check(g.cols === 2 && g.mainLeftOfStatus && g.sideUnderStatus, `${tag}: dashboard with a main column and a side column (status, weak spots)`, g);
     check(g.practiceRow, `${tag}: the three practice cards share a row`, g);
-    check(g.appW <= 1280 && g.appW >= Math.min(vp[0] - 40, 980), `${tag}: content uses the width, up to 1280px`, g.appW);
+    const cap = vp[0] >= 1600 ? Math.round(vp[0] * 0.88) : 1280;
+    check(g.appW <= cap + 1 && g.appW >= Math.min(vp[0] - 40, 980, cap - 1), `${tag}: content uses the width, up to ${cap}px`, g.appW);
     check(g.chartW >= 560, `${tag}: the progress chart is large`, g.chartW);
     check(realErrors(log).length === 0, `${tag}: no page errors`, realErrors(log));
     if (vp[0] === 1440) await L.shot(page, "desktop-test-dash-1440", false);
@@ -328,7 +330,10 @@ scenarios.focus = async () => {
     check(missing.length === 0, `${theme}: every control tabbed to on the landing page shows a focus ring`, missing.length ? missing : seen.map(s => s.el));
     await page.click(".section-card[data-section=rw]"); await L.waitScreen(page, "quiz", 60000);
     const q = [];
-    for (let i = 0; i < 12; i++) { await page.keyboard.press("Tab"); q.push(await ring()); }
+    // 16 presses: from the question pane the cycle runs through the choices, the bottom bar, the
+    // page itself, the top bar and the passage pane before the divider; 12 presses could stop
+    // one or two short of it.
+    for (let i = 0; i < 16; i++) { await page.keyboard.press("Tab"); q.push(await ring()); }
     const qmiss = q.filter(s => !s.outline && !s.shadow && s.el !== "BODY");
     check(qmiss.length === 0, `${theme}: every quiz control tabbed to shows a focus ring`, qmiss.length ? qmiss : q.map(s => s.el));
     check(q.some(s => /option/.test(s.el)) && q.some(s => s.el === "paneDivider"), `${theme}: Tab reaches the choices and the pane divider`, q.map(s => s.el));

@@ -72,9 +72,13 @@ scenarios.scale = async () => {
   await page.click("#settingsBtn");
   await page.select("#settingsTest", "psat89");
   check(await page.$eval("#settingsForm [data-target-hint]", e => e.textContent) === "(240–1440)", "settings hint follows the test picked");
+  // Phase 4a: the target moves with the scale (SAT 1500 → PSAT 8/9 1340) instead of failing validation.
+  const conv = await page.evaluate(() => ({ v: document.getElementById("settingsTarget").value, note: document.querySelector("#settingsForm [data-target-note]").textContent }));
+  check(conv.v === "1340" && /to 1340 on the PSAT 8\/9 scale/.test(conv.note), "switching to PSAT 8/9 converts target 1500 to 1340, with a note", conv);
+  await page.$eval("#settingsTarget", el => { el.value = "1500"; });
   await page.click("#settingsForm button[type=submit]");
   const err = await page.$eval("#settingsError", e => e.hidden ? null : e.textContent);
-  check(err && /240 to 1440/.test(err), "switching to PSAT 8/9 with target 1500 asks for a valid target", err);
+  check(err && /240 to 1440/.test(err), "a typed target outside PSAT 8/9's range still asks for a valid target", err);
   await page.$eval("#settingsTarget", el => { el.value = "1400"; });
   await page.click("#settingsForm button[type=submit]");
   check(await page.$eval("#settingsSaved", e => !e.hidden), "PSAT 8/9 + 1400 saved");
@@ -143,7 +147,7 @@ scenarios.history = async () => {
 // ── Practice options ──
 scenarios.practice = async () => {
   const { browser, page, log } = await fresh({ "sat-prep-profile": JSON.stringify({ onboarded: true }) });
-  check(await page.$eval('[data-setup-for="math"]', e => e.textContent) === "10 questions · All topics · Mixed difficulty", "card shows default options");
+  check(await page.$eval('[data-setup-for="math"]', e => e.textContent) === "10 questions · All topics · Auto · Medium", "card shows default options (Phase 4a: Auto at the Medium level)");
   // Options dialog (data not loaded yet → counted after a quiet fetch, no loading screen)
   // Phase 2B: Reading and Writing is one card; writing topics are picked in its dialog.
   await page.click('[data-options-for="rw"]');
