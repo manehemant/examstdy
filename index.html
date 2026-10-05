@@ -23,7 +23,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <main class="app">
@@ -53,7 +53,6 @@
               <option value="psat">PSAT/NMSQT &amp; PSAT 10</option>
               <option value="sat">SAT</option>
             </select>
-            <span class="field-note" data-level-note hidden></span>
           </label>
           <label class="field">
             <span class="field-label">When is your test?</span>
@@ -81,7 +80,6 @@
         <button id="settingsBtn" class="icon-btn" type="button" aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
       </header>
       <h1 class="sr-only">SAT Prep dashboard</h1>
-      <p id="levelNote" class="level-note" hidden></p>
 
       <!-- One-time question for users from before grades existed (non-blocking; Settings can change it) -->
       <section id="gradePrompt" class="grade-prompt" aria-labelledby="gradePromptTitle" hidden>
@@ -624,7 +622,6 @@
             <option value="psat">PSAT/NMSQT &amp; PSAT 10</option>
             <option value="sat">SAT</option>
           </select>
-          <span class="field-note" data-level-note hidden></span>
         </label>
         <label class="field">
           <span class="field-sub">Test date</span>
@@ -824,6 +821,6 @@
   <script src="coach.js?v=8"></script>
   <script src="irt.js?v=2"></script>
   <script src="figures.js?v=1"></script>
-  <script src="script.js?v=11"></script>
+  <script src="script.js?v=12"></script>
 </body>
 </html>

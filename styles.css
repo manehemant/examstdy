@@ -1728,18 +1728,6 @@ body.has-update-banner .app { padding-bottom: 9rem; }
 
 /* ── LANDING: chosen test + practice options ── */
 
-.level-note {
-  display: inline-block;
-  max-width: 520px;
-  margin-top: 0.9rem;
-  padding: 0.5rem 0.85rem;
-  background: var(--tint);
-  border: 1px solid var(--tint-border);
-  border-radius: 10px;
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-}
-
 .section-tile { position: relative; display: flex; }
 .section-tile .section-card { flex: 1; }
 /* Room on the right of the card for the Options button. */
@@ -3361,7 +3349,6 @@ body.has-update-banner .float-dock { display: none !important; }
 /* ── Phase 4a: grade prompt, skill level, compact empty chart, wide screens ── */
 
 /* The test-scale note sits between the header and the dashboard. */
-#landing > .level-note { display: block; max-width: none; margin: 0 0 var(--sp-4); }
 
 /* One-time grade question (non-blocking card above the dashboard) */
 .grade-prompt {

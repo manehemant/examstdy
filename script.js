@@ -2737,9 +2737,8 @@ function renderPsatScores() {
   document.getElementById("psatRangeNote").textContent = "Likely range " + low + "–" + high +
     (answered < 30 ? ". " + plural(answered, "answer") + " can only narrow it down so far; more practice, or a full test, gives a tighter range." : ".") +
     (cappedHigh ? " The estimate stays close to the hardest questions you got right: try harder questions to show a higher level." : "");
-  document.getElementById("psatNote").textContent = test === TESTS.psat89
-    ? "An estimate from this session's answers, weighted by question difficulty. Not an official score."
-    : "An estimate from this session's PSAT 8/9-level practice answers, weighted by question difficulty. Not an official " + test.name + " score.";
+  document.getElementById("psatNote").textContent = "An estimate from this session's answers, weighted by question difficulty. Not an official " +
+    (test === TESTS.psat89 ? "" : test.name + " ") + "score.";
   document.getElementById("psatTotal").textContent = total;
   document.getElementById("psatEbrw").textContent = rwEst ? rwEst.score : "—";
   document.getElementById("psatMath").textContent = mathEst ? mathEst.score : "—";
@@ -3602,8 +3601,7 @@ function showTestReport(entry) {
   trRange.textContent = rr && mr ? "Likely range " + (rr[0] + mr[0]) + "–" + (rr[1] + mr[1]) + " (about ±1 standard error of each section estimate)" : "";
   trRange.hidden = !(rr && mr);
   document.getElementById("trNote").textContent = irt
-    ? "This is an estimate: " + (entry.test === "psat89" ? "" : "the questions are PSAT 8/9-level practice and ") +
-      "the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
+    ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
     : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
       "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.";
   document.getElementById("trHow").hidden = !irt;
@@ -4270,8 +4268,6 @@ function readGoalInputs(dateInput, targetInput, errorEl, test) {
   return { test: TESTS[test] ? test : DEFAULT_TEST, testDate: dateVal || null, targetScore: targetVal === "" ? null : Number(targetVal) };
 }
 
-const LEVEL_NOTE = "Questions are PSAT 8/9-level practice, so scores on this scale are estimates.";
-
 // A target score moved to another test's scale by its position in the old
 // range (e.g. 1000 of PSAT 8/9's 240–1440 → 1100 of the SAT's 400–1600),
 // rounded to 10 and kept inside the new range.
@@ -4301,7 +4297,7 @@ function retargetForm(form) {
   }
 }
 
-// Target hint, min/max and the practice-level note follow the test picked in a form.
+// Target hint and min/max follow the test picked in a form.
 function syncTestFields(form) {
   retargetForm(form);
   const select = form.querySelector("[data-test-select]");
@@ -4309,10 +4305,6 @@ function syncTestFields(form) {
   const t = testInfo(key);
   form.querySelectorAll("[data-target-hint]").forEach(el => { el.textContent = "(" + t.min * 2 + "–" + t.max * 2 + ")"; });
   form.querySelectorAll('input[type="number"]').forEach(el => { el.min = t.min * 2; el.max = t.max * 2; });
-  form.querySelectorAll("[data-level-note]").forEach(el => {
-    el.textContent = LEVEL_NOTE;
-    el.hidden = key === DEFAULT_TEST;
-  });
 }
 
 // ── Grade (8–12) ──
@@ -4432,13 +4424,7 @@ gradePrompt.addEventListener("click", (e) => {
 // Landing labels that name the chosen test.
 function renderTestLabels() {
   const t = currentTest();
-  const psat89 = t === TESTS.psat89;
-  document.getElementById("heroBadge").textContent = psat89
-    ? "🎯 PSAT 8/9 · Practice"
-    : "🎯 " + t.name + " · PSAT 8/9-level practice";
-  const note = document.getElementById("levelNote");
-  note.hidden = psat89;
-  note.textContent = psat89 ? "" : "You're practicing with PSAT 8/9-level questions. Scores on the " + t.name + " scale are estimates.";
+  document.getElementById("heroBadge").textContent = "🎯 " + t.name + " · Practice";
   document.getElementById("chartTitle").textContent = "Daily progress · " + t.name + " score estimate";
 }
 
