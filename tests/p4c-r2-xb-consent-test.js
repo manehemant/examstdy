@@ -9,7 +9,7 @@
  *   PLAYWRIGHT=/path/to/node_modules/playwright node tests/p4c-r2-xb-consent-test.js
  */
 const path = require("path");
-const pw = require(process.env.PLAYWRIGHT || "playwright");
+const pw = require("./lib").playwright(); // PLAYWRIGHT, else tests/ or SATPREP_TOOLS
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 const SHOTS = path.join(__dirname, "screenshots");
 const YEAR = new Date().getFullYear();

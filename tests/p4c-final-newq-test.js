@@ -12,7 +12,6 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
 const L = require("./lib");
 const { check, info, sleep } = L;
 const ROOT = path.resolve(__dirname, "..");
@@ -20,7 +19,7 @@ function newIds() {
   if (process.env.IDS_FILE) { const j = JSON.parse(fs.readFileSync(process.env.IDS_FILE, "utf8")); const o = {}; for (const s of ["reading", "writing", "math"]) o[s] = [].concat(j.new[s] || [], j.renamed[s] || []); return o; }
   const o = {};
   for (const s of ["reading", "writing", "math"]) {
-    const old = new Set(JSON.parse(execSync(`git -C "${ROOT}" show master:data/v3/${s}.json`, { maxBuffer: 1 << 30 }).toString()).questions.map(q => q.id));
+    const old = new Set(JSON.parse(L.gitShow("master", `data/v3/${s}.json`)).questions.map(q => q.id));
     o[s] = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4", s + ".json"), "utf8")).questions.map(q => q.id).filter(id => !old.has(id));
   }
   return o;

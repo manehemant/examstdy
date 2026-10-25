@@ -8,15 +8,15 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { check, info, summary } = require("./lib");
+const { check, info, summary, pgliteDir, fileUrl } = require("./lib");
 const ROOT = path.resolve(__dirname, "..");
 const MIG = path.join(ROOT, "supabase", "migrations");
-const PGLITE_DIR = process.env.PGLITE_DIR || path.join(__dirname, "node_modules", "@electric-sql", "pglite");
+const PGLITE_DIR = pgliteDir(); // PGLITE_DIR, tests/node_modules or SATPREP_TOOLS
 const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dirname, "phase4c-sql-test.js"), "utf8"))[1];
 
 (async () => {
-  const { PGlite } = await import(path.join(PGLITE_DIR, "dist", "index.js"));
-  const { pgcrypto } = await import(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js"));
+  const { PGlite } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "index.js")));
+  const { pgcrypto } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js")));
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
   for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) {

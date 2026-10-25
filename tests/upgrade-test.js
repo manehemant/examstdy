@@ -10,9 +10,8 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
-const { check, info, sleep } = L;
+const { check, info, sleep, renderBuild } = L;
 
 const ROOT = path.resolve(__dirname, "..");
 const OLD_REF = process.env.OLD_REF || "c1f9dd7";
@@ -21,31 +20,25 @@ const BASE = `http://127.0.0.1:${PORT}/`;
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-upgrade-"));
 const SITE = path.join(WORK, "site");
 
-function renderBuild(dir) {
-  const y = fs.readFileSync(path.join(dir, "render.yaml"), "utf8");
-  const cmd = /buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" ");
-  execSync(cmd, { cwd: dir, shell: "/bin/bash" });
-  return path.join(dir, "public");
-}
 fs.mkdirSync(path.join(WORK, "old")); fs.mkdirSync(path.join(WORK, "new")); fs.mkdirSync(SITE);
-execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
-execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${WORK}/new/"`);
+L.gitArchive(OLD_REF, path.join(WORK, "old"));
+L.copyTree(ROOT, path.join(WORK, "new"), ["tests", ".git", ".claude"]);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
 // Fresh mtimes on every deploy: both builds run within the same second, and
 // python's http.server answers 304 to the browser's update check when the
 // new sw.js has the same Last-Modified second as the old one (the banner
 // check failed intermittently because of that, not because of the app).
-const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => L.mirror(pub, SITE);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 // Data release 4 (2026-10): weak spots on removed questions are dropped by the schema-6 migration.
 const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
 // IDs Phase 2A renamed (float noise); later renames (Phase 2B) map them on further.
-const renames2A = JSON.parse(execSync(`git -C "${ROOT}" show 0a2c9a7:data/legacy/renames.json`).toString()).ids;
+const renames2A = JSON.parse(L.gitShow("0a2c9a7", "data/legacy/renames.json")).ids;
 
 let server;
 async function startServer() {
-  server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" });
+  server = L.serveStatic(SITE, PORT);
   for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } }
 }
 

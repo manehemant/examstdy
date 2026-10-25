@@ -8,7 +8,8 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { check, info, summary } = require("./lib");
+const { check, info, summary, fileUrl, noWebLocks } = require("./lib");
+noWebLocks(); // simulated devices share this process (see lib.js)
 
 const ROOT = path.resolve(__dirname, "..");
 const C = require(path.join(ROOT, "consent.js"));
@@ -333,8 +334,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(d6 && d6.q === 20 && eq(d6.rw, [12, 9]) && d6.secs === 1830 && d6.est.rw === 530 && d6.est.math === 650 && d6.sets === 3, "digest: per-day counts and SAT-scale estimates", d6);
   check(digest.streak && digest.streak.current === 3 && digest.test.name === "SAT", "digest: streak from coach.js", digest.streak);
 
-  const core = await import(path.join(ROOT, "supabase", "functions", "_shared", "report-core.js"));
-  const tpl = await import(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"));
+  const core = await import(fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "report-core.js")));
+  const tpl = await import(fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "templates.js")));
   const sum = core.buildSummary(digest, "2026-10-06");
   check(sum.answered === 20 && sum.accuracy === 75 && sum.sections.rw.accuracy === 75 && sum.sections.math.accuracy === 75 && sum.minutes === 31, "summary: answered, accuracy by section, minutes", sum);
   check(sum.estimate.rw === 530 && sum.estimate.math === 650 && sum.estimate.total === 1180 && sum.estimate.trend.rw === 90 && sum.estimate.trend.math === 150, "summary: estimate and trend against the week before", sum.estimate);
@@ -384,7 +385,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(!inv.subject.includes("kid@example.com") && /parent or guardian approved/.test(inv.text), "contact invite: student's email not in the subject; says the parent approved");
 
   // The contact rules (contacts-core.js), shared by the Edge Function and the mock.
-  const K = await import(path.join(ROOT, "supabase", "functions", "_shared", "contacts-core.js"));
+  const K = await import(fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "contacts-core.js")));
   const par = { id: "p1", email: "mum@example.com", kind: "parent", approval: "none" };
   const tut = { id: "t1", email: "tutor@example.com", kind: "contact", approval: "approved" };
   const plan = (o) => K.planContacts({ existing: [par, tut], ownEmail: "kid@example.com", consentStatus: "confirmed", consentMethod: "card", shareAllowed: true, ...o });

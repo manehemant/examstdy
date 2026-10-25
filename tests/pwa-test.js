@@ -8,7 +8,6 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
 const { check, info, sleep } = L;
 
@@ -16,14 +15,15 @@ const ROOT = path.resolve(__dirname, "..");
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-pwa-"));
 const SITE = path.join(WORK, "site");
 const PARENT = path.join(WORK, "parent");
-execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${SITE}/"`);
+L.copyTree(ROOT, SITE, ["tests", ".git", ".claude"]);
 fs.mkdirSync(PARENT);
-fs.symlinkSync(SITE, path.join(PARENT, "site"));
+// Windows: a directory junction (a directory symlink needs admin rights there).
+fs.symlinkSync(SITE, path.join(PARENT, "site"), L.IS_WIN ? "junction" : undefined);
 
 const OLD_SHELL = /const SHELL_VERSION = "([^"]*)";/.exec(fs.readFileSync(path.join(SITE, "sw.js"), "utf8"))[1];
 const servers = {};
 async function startServer(port, dir) {
-  const p = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore" });
+  const p = L.serveStatic(dir, port);
   servers[port] = p;
   for (let i = 0; i < 50; i++) {
     try { const r = await fetch(`http://127.0.0.1:${port}/`); if (r.ok || r.status === 404) return; } catch (_) {}
@@ -33,7 +33,7 @@ async function startServer(port, dir) {
 }
 async function stopServer(port) {
   const p = servers[port]; if (!p) return;
-  p.kill(); delete servers[port];
+  await L.stopServer(p); delete servers[port];
   await sleep(300);
 }
 

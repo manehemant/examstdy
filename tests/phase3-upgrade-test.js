@@ -20,9 +20,8 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
-const { check, info, sleep } = L;
+const { check, info, sleep, renderBuild } = L;
 
 const ROOT = path.resolve(__dirname, "..");
 const OLD_REF = process.env.OLD_REF || "9664e89";
@@ -30,17 +29,12 @@ const PORT = 5670;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-p3-upgrade-"));
 const SITE = path.join(WORK, "site");
-function renderBuild(dir) {
-  const y = fs.readFileSync(path.join(dir, "render.yaml"), "utf8");
-  execSync(/buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" "), { cwd: dir, shell: "/bin/bash" });
-  return path.join(dir, "public");
-}
 fs.mkdirSync(path.join(WORK, "old")); fs.mkdirSync(path.join(WORK, "new")); fs.mkdirSync(SITE);
-execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
-execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${WORK}/new/"`);
+L.gitArchive(OLD_REF, path.join(WORK, "old"));
+L.copyTree(ROOT, path.join(WORK, "new"), ["tests", ".git", ".claude"]);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
-const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => L.mirror(pub, SITE);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 const oldRen = JSON.parse(fs.readFileSync(path.join(OLD_PUB, "data/legacy/renames.json"))).ids;
 const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
@@ -59,7 +53,7 @@ info(`renames since 2B of IDs live in 2B: ${newlyRenamed.length} (probability ${
 
 let server;
 async function startServer() {
-  server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" });
+  server = L.serveStatic(SITE, PORT);
   for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } }
 }
 const DAY = 86400000;
@@ -392,7 +386,7 @@ scen.copy = async () => {
 
 // A 2B user with sections cached upgrades, then goes offline.
 scen.offline = async () => {
-  const files = execSync(`cd "${NEW_PUB}" && find data -type f | sort`).toString().trim().split("\n");
+  const files = L.listFiles(NEW_PUB, "data");
   info("public/data: " + files.join(" "));
   check(files.some(f => f.startsWith("data/v4/")) && files.some(f => f.startsWith("data/legacy/")) && !files.some(f => /^data\/([a-z]+\.json|v3\/)/.test(f)), "public/ has data/v4/ and data/legacy/, no stale data/*.json or data/v3/");
   deploy(OLD_PUB);
@@ -415,7 +409,7 @@ scen.offline = async () => {
   check(cachesAfter.filter(c => !/satprep-lib-/.test(c)).length === 2 && cachesAfter.some(c => /shell-/.test(c) && /coach\.js/.test(c)) && cachesAfter.some(c => /data\/v4\/math\.json/.test(c) && /data\/v4\/reading\.json/.test(c) && /data\/v4\/writing\.json/.test(c)), "previously cached sections re-fetched from data/v4/; old caches deleted", cachesAfter);
   check(!cachesAfter.some(c => /\/data\/(math|reading|writing)\.json/.test(c)), "no old data/*.json entries left in any cache");
   // offline: stop the server
-  server.kill(); await sleep(500);
+  await L.stopServer(server); await sleep(500);
   log.failed.length = 0;
   await page.reload({ waitUntil: "networkidle0" });
   check(await page.evaluate(() => typeof COACH === "object" && !document.getElementById("landing").hidden), "offline: Phase 3 shell loads");

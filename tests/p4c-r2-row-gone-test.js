@@ -9,7 +9,8 @@
  *   node tests/p4c-r2-row-gone-test.js
  */
 const path = require("path");
-const { check, info, summary } = require("./lib");
+const { check, info, summary, noWebLocks } = require("./lib");
+noWebLocks(); // simulated devices share this process (see lib.js)
 const S = require(path.join(__dirname, "..", "sync.js"));
 
 class MemStorage {

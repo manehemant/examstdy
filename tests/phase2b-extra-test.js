@@ -13,7 +13,6 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
 const { check, info, sleep, BASE } = L;
 const ROOT = path.resolve(__dirname, "..");
@@ -51,13 +50,11 @@ const scen = {};
 // ── Offline with versioned shell URLs ──
 scen.offline = async () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-off-"));
-  execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${work}/"`);
-  const y = fs.readFileSync(path.join(work, "render.yaml"), "utf8");
-  execSync(/buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" "), { cwd: work, shell: "/bin/bash" });
-  const pub = path.join(work, "public");
+  L.copyTree(ROOT, work, ["tests", ".git", ".claude"]);
+  const pub = L.renderBuild(work);
   const port = 5650, base = `http://127.0.0.1:${port}/`;
-  const start = () => spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: pub, stdio: "ignore" });
-  let srv = start(); await sleep(800);
+  const start = () => L.serveStatic(pub, port);
+  let srv = start(); await sleep(800); await L.waitServer(base);
   const { browser, page, log } = await fresh({ base });
   await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 20000 });
   const cached = await page.evaluate(async () => { const out = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname + new URL(r.url).search); return out; });
@@ -67,7 +64,7 @@ scen.offline = async () => {
   await page.click(".section-card[data-section=math]"); await L.waitScreen(page, "quiz");
   await L.answer(page, true); await L.next(page);
   page._dialogAction = "accept"; await page.click("#backBtn"); await L.waitScreen(page, "landing");
-  srv.kill(); await sleep(500);
+  await L.stopServer(srv); await sleep(500);
   log.responses.length = 0; log.failed.length = 0;
   await page.reload({ waitUntil: "networkidle0" });
   // Phase 3: coach.js joined the shell and styles/script moved to ?v=6.

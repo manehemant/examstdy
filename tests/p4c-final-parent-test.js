@@ -24,7 +24,7 @@
 const path = require("path");
 const fs = require("fs");
 const { start } = require("./csp-server");
-const PW = require(process.env.PLAYWRIGHT || "playwright");
+const PW = require("./lib").playwright(); // PLAYWRIGHT, else tests/ or SATPREP_TOOLS
 const SHOTS = path.join(__dirname, "screenshots");
 const PORT = Number(process.env.CSP_PORT || 5530);
 const BASE = `http://127.0.0.1:${PORT}/`;

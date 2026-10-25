@@ -16,13 +16,13 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { check, info, summary } = require("./lib");
+const { check, info, summary, pgliteDir, fileUrl } = require("./lib");
 
 const ROOT = path.resolve(__dirname, "..");
 // The links function's keyed hash of an address (HMAC with TOKEN_SECRET; H2).
 const H = (e) => require("crypto").createHmac("sha256", "test-secret").update("access:" + e).digest("hex");
 const MIG = path.join(ROOT, "supabase", "migrations");
-const PGLITE_DIR = process.env.PGLITE_DIR || path.join(__dirname, "node_modules", "@electric-sql", "pglite");
+const PGLITE_DIR = pgliteDir(); // PGLITE_DIR, tests/node_modules or SATPREP_TOOLS
 
 const STUBS = `
 create schema if not exists extensions;
@@ -69,8 +69,8 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
 (async () => {
   let PGlite, pgcrypto;
   try {
-    ({ PGlite } = await import(path.join(PGLITE_DIR, "dist", "index.js")));
-    ({ pgcrypto } = await import(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js")));
+    ({ PGlite } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "index.js"))));
+    ({ pgcrypto } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js"))));
   } catch (e) {
     console.log("PGlite not found (" + PGLITE_DIR + "). Install it: cd tests && npm i --no-save @electric-sql/pglite");
     process.exit(2);

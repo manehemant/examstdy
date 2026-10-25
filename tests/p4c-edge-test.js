@@ -29,13 +29,13 @@ if (!process.execArgv.includes("--experimental-strip-types")) {
   process.exit(r.status === null ? 1 : r.status);
 }
 
-const { check, info, summary } = require("./lib");
+const { check, info, summary, pgliteDir } = require("./lib");
 const { pathToFileURL } = require("url");
 require("node:module").register(pathToFileURL(path.join(__dirname, "edge", "hooks.mjs")).href);
 
 const ROOT = path.resolve(__dirname, "..");
 const FN = path.join(ROOT, "supabase", "functions");
-const PGLITE_DIR = process.env.PGLITE_DIR || path.join(__dirname, "node_modules", "@electric-sql", "pglite");
+const PGLITE_DIR = pgliteDir(); // PGLITE_DIR, tests/node_modules or SATPREP_TOOLS
 const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dirname, "phase4c-sql-test.js"), "utf8"))[1];
 
 const ENV = {
@@ -115,8 +115,8 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
 (async () => {
   let PGlite, pgcrypto;
   try {
-    ({ PGlite } = await import(path.join(PGLITE_DIR, "dist", "index.js")));
-    ({ pgcrypto } = await import(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js")));
+    ({ PGlite } = await import(pathToFileURL(path.join(PGLITE_DIR, "dist", "index.js")).href));
+    ({ pgcrypto } = await import(pathToFileURL(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js")).href));
   } catch (e) {
     console.log("PGlite not found (" + PGLITE_DIR + "). Install it: cd tests && npm i --no-save @electric-sql/pglite");
     process.exit(2);

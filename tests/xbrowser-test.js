@@ -8,7 +8,7 @@
  * a math figure, the reference side panel, results, no page errors. Screenshots xb-*.
  */
 const path = require("path");
-const pw = require(process.env.PLAYWRIGHT || "playwright");
+const pw = require("./lib").playwright(); // PLAYWRIGHT, else tests/ or SATPREP_TOOLS
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 const SHOTS = path.join(__dirname, "screenshots");
 let pass = 0, fail = 0; const fails = [];

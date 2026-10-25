@@ -12,9 +12,8 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
-const { check, info, sleep } = L;
+const { check, info, sleep, renderBuild } = L;
 
 const ROOT = path.resolve(__dirname, "..");
 const OLD_REF = process.env.OLD_REF || "97b9038";
@@ -22,23 +21,18 @@ const PORT = 5700;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-2c-upgrade-"));
 const SITE = path.join(WORK, "site");
-function renderBuild(dir) {
-  const y = fs.readFileSync(path.join(dir, "render.yaml"), "utf8");
-  execSync(/buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" "), { cwd: dir, shell: "/bin/bash" });
-  return path.join(dir, "public");
-}
 fs.mkdirSync(path.join(WORK, "old")); fs.mkdirSync(path.join(WORK, "new")); fs.mkdirSync(SITE);
-execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
-execSync(`rsync -a --exclude tests --exclude .git --exclude .claude "${ROOT}/" "${WORK}/new/"`);
+L.gitArchive(OLD_REF, path.join(WORK, "old"));
+L.copyTree(ROOT, path.join(WORK, "new"), ["tests", ".git", ".claude"]);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
-const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => L.mirror(pub, SITE);
 // Data release 4: renamed IDs and the IDs of removed (retired) questions.
 const newRen = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
 const cur = (id) => newRen[id] || id;
 let server;
-async function startServer() { server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" }); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
+async function startServer() { server = L.serveStatic(SITE, PORT); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
 const DAY = 86400000;
 const FAKE_CLOCK = `(() => { const RealDate = Date; const get = () => Number(sessionStorage.getItem("__off") || 0);
   window.__setOffset = (ms) => sessionStorage.setItem("__off", String(ms));
@@ -138,7 +132,7 @@ scen.upgrade = async () => {
   info(`weak-spot topic ${topic}: ${JSON.stringify(wsr)} failed: ${log.failed.slice(-4).join(" | ")}`);
   info("cached formats: " + JSON.stringify(await page.evaluate(async () => { const out = {}; for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (/v4\/\w+\.json/.test(r.url)) { const j = await (await c.match(r)).json(); out[k + " " + new URL(r.url).pathname] = j.format; } } return out; })));
   info("network format of writing.json: " + await page.evaluate(async () => (await (await fetch("data/v4/writing.json?x=" + Math.random(), { cache: "no-store" })).json()).format));
-  info("served files: " + execSync(`cd "${SITE}" && find data -type f | sort | tr "\\n" " "`).toString());
+  info("served files: " + L.listFiles(SITE, "data").join(" ") + " ");
   info("caches: " + JSON.stringify(await page.evaluate(async () => Promise.all((await caches.keys()).map(async k => k + "[" + (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname).join(",") + "]")))));
   check(wsr.screen === "quiz", "a weak-spot review opens", wsr);
   page._dialogAction = "accept"; await page.click("#backBtn"); await L.waitScreen(page, "landing");

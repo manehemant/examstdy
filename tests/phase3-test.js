@@ -664,7 +664,7 @@ scenarios.staleSW = async () => {
   fs.mkdirSync(path.join(dir, "supabase", "functions", "_shared"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, "supabase", "functions", "_shared", "brand.js"), path.join(dir, "supabase", "functions", "_shared", "brand.js"));
   const PORT = 5643;
-  const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore" });
+  const server = L.serveStatic(dir, PORT);
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PORT}/`); break; } catch (_) { await sleep(100); } }
     const { browser } = await L.launch();
@@ -678,7 +678,7 @@ scenarios.staleSW = async () => {
     // Deploy: a data format this page can't read, and a new service worker.
     fs.writeFileSync(path.join(dir, "data", "v4", "math.json"), JSON.stringify({ format: 3, section: "math", items: [] }));
     fs.writeFileSync(path.join(dir, "sw.js"), fs.readFileSync(path.join(dir, "sw.js"), "utf8").replace(/const SHELL_VERSION = "[^"]*";/, 'const SHELL_VERSION = "stale-test";'));
-    execSync(`find "${dir}" -type f -exec touch {} +`);
+    L.touchTree(dir);
     await sleep(1100);
     await page.click('.section-card[data-section="math"]');
     await page.waitForFunction(() => !document.getElementById("loadingError").hidden, { timeout: 20000 });
@@ -702,15 +702,15 @@ scenarios.staleSW = async () => {
 scenarios.oldclient = async () => {
   const OLD = process.env.OLD_REF || "9664e89";
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-oldclient-"));
-  execSync(`git -C "${ROOT}" archive ${OLD} | tar -x -C "${dir}"`);
+  L.gitArchive(OLD, dir);
   fs.rmSync(path.join(dir, "data"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "data"), path.join(dir, "data"), { recursive: true });
   fs.rmSync(path.join(dir, "sw.js"));
   const ren = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
-  const prevIds = JSON.parse(execSync(`git -C "${ROOT}" show ${OLD}:data/legacy/renames.json`).toString()).ids;
+  const prevIds = JSON.parse(L.gitShow(OLD, "data/legacy/renames.json")).ids;
   const oldProb = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
   const PORT = 5642;
-  const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore" });
+  const server = L.serveStatic(dir, PORT);
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PORT}/`); break; } catch (_) { await sleep(100); } }
     check(!fs.existsSync(path.join(dir, "data", "math.json")) && fs.existsSync(path.join(dir, "data", "v4", "math.json")), "new data only under data/v4/ (old paths gone)");

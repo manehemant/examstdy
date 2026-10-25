@@ -12,9 +12,8 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
-const { check, info, sleep } = L;
+const { check, info, sleep, renderBuild } = L;
 
 const ROOT = path.resolve(__dirname, "..");
 const OLD_REF = process.env.OLD_REF || "4fe45e4";
@@ -22,19 +21,14 @@ const PORT = 5741;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-p4a-upgrade-"));
 const SITE = path.join(WORK, "site");
-function renderBuild(dir) {
-  const y = fs.readFileSync(path.join(dir, "render.yaml"), "utf8");
-  execSync(/buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" "), { cwd: dir, shell: "/bin/bash" });
-  return path.join(dir, "public");
-}
 fs.mkdirSync(path.join(WORK, "old")); fs.mkdirSync(path.join(WORK, "new")); fs.mkdirSync(SITE);
-execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
-execSync(`rsync -a --exclude tests --exclude .git --exclude .claude --exclude public "${ROOT}/" "${WORK}/new/"`);
+L.gitArchive(OLD_REF, path.join(WORK, "old"));
+L.copyTree(ROOT, path.join(WORK, "new"), ["tests", ".git", ".claude", "public"]);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
-const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => L.mirror(pub, SITE);
 let server;
-async function startServer() { server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" }); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
+async function startServer() { server = L.serveStatic(SITE, PORT); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
 async function playSet(page, section, right) {
   await page.click(`.section-card[data-section=${section}]`); await L.waitScreen(page, "quiz", 60000);
   const n = await page.evaluate(() => currentQuestions.length);

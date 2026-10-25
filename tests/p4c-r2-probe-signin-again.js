@@ -4,7 +4,7 @@
 // in Chrome, Firefox or WebKit. Prints which panel shows after "sign in again"
 // and samples it over 20 s.
 //   PLAYWRIGHT=/path/to/playwright node tests/p4c-r2-probe-signin-again.js [chromium|firefox|webkit] [nocontact]
-const pw = require(process.env.PLAYWRIGHT || "playwright");
+const pw = require("./lib").playwright(); // PLAYWRIGHT, else tests/ or SATPREP_TOOLS
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 const YEAR = new Date().getFullYear();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

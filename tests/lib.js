@@ -2,9 +2,155 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const puppeteer = require("puppeteer-core");
+const { spawn, execFileSync } = require("child_process");
+const { pathToFileURL } = require("url");
 
-const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// ── Platform (the suites were written on macOS and also run on Windows) ──
+// Everything that differs between the two is resolved here, so a suite never
+// names a shell utility, a /tmp path or an install location itself.
+const IS_WIN = process.platform === "win32";
+const ROOT = path.resolve(__dirname, "..");
+// Test tooling (puppeteer-core, Playwright and its browsers) that isn't in
+// tests/node_modules: SATPREP_TOOLS, default ~/satprep-ops/tools (the ops PC).
+const TOOLS = process.env.SATPREP_TOOLS || path.join(os.homedir(), "satprep-ops", "tools");
+function requireTool(name) {
+  try { return require(name); } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; }
+  return require(require.resolve(name, { paths: [TOOLS] }));
+}
+let puppeteer = null;
+const pptr = () => puppeteer || (puppeteer = requireTool("puppeteer-core"));
+// Playwright: PLAYWRIGHT (path to the package) first, then tests/ or TOOLS.
+// Its browsers come from TOOLS/pw-browsers when PLAYWRIGHT_BROWSERS_PATH isn't set.
+function playwright() {
+  const browsers = path.join(TOOLS, "pw-browsers");
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync(browsers)) process.env.PLAYWRIGHT_BROWSERS_PATH = browsers;
+  return process.env.PLAYWRIGHT ? require(process.env.PLAYWRIGHT) : requireTool("playwright");
+}
+// PGlite for the SQL suites: PGLITE_DIR, then tests/node_modules, then TOOLS.
+function pgliteDir() {
+  if (process.env.PGLITE_DIR) return process.env.PGLITE_DIR;
+  const c = [path.join(__dirname, "node_modules", "@electric-sql", "pglite"), path.join(TOOLS, "node_modules", "@electric-sql", "pglite")];
+  return c.find(p => fs.existsSync(p)) || c[0];
+}
+// import() takes a URL, not a Windows path ("C:\..." reads as scheme "c:").
+const fileUrl = (p) => pathToFileURL(p).href;
+
+function findChrome() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const c = [];
+  if (IS_WIN) {
+    for (const base of [process.env.PROGRAMFILES || "C:\\Program Files", process.env["PROGRAMFILES(X86)"], process.env.LOCALAPPDATA])
+      if (base) c.push(path.join(base, "Google", "Chrome", "Application", "chrome.exe"));
+  }
+  c.push("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+  return c.find(p => fs.existsSync(p)) || c[c.length - 1];
+}
+const CHROME = findChrome();
+
+const PYTHON = process.env.PYTHON || (IS_WIN ? "python" : "python3");
+// Static servers a suite starts itself (python -m http.server on its own port).
+// Only these PIDs are ever stopped, and any still running when the suite exits
+// (also on a crash) are stopped then.
+const servers = new Set();
+function serveStatic(dir, port) {
+  const p = spawn(PYTHON, ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore", windowsHide: true });
+  servers.add(p);
+  p.on("exit", () => servers.delete(p));
+  return p;
+}
+// Resolves once url answers (any status), or after ms.
+async function waitServer(url, ms = 10000) {
+  for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise(r => setTimeout(r, 100))) {
+    try { await fetch(url); return true; } catch (_) {}
+  }
+  return false;
+}
+function stopServer(p) {
+  if (!p || p.exitCode !== null || p.signalCode !== null) return Promise.resolve();
+  return new Promise((resolve) => { p.once("exit", () => resolve()); p.kill(); });
+}
+process.on("exit", () => { for (const p of servers) try { p.kill(); } catch (_) {} });
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(130));
+
+// git: a branch the Mac has locally (e.g. master) may only be a remote-tracking
+// ref on another clone, so a ref that doesn't resolve falls back to origin/<ref>.
+function gitRef(ref) {
+  const ok = (r) => { try { execFileSync("git", ["-C", ROOT, "rev-parse", "--verify", "-q", r + "^{commit}"], { stdio: "ignore" }); return true; } catch (_) { return false; } };
+  if (ok(ref) || ref.includes("/") || !ok("origin/" + ref)) return ref;
+  return "origin/" + ref;
+}
+const gitShow = (ref, file) => execFileSync("git", ["-C", ROOT, "show", gitRef(ref) + ":" + file], { maxBuffer: 1 << 30 }).toString("utf8");
+// `git archive <ref> | tar -x -C dest`, through a file (no shell pipe). On
+// Windows, the system bsdtar (understands C:\ paths, unlike Git's GNU tar).
+function gitArchive(ref, dest) {
+  const tarFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "satprep-archive-")), "a.tar");
+  execFileSync("git", ["-C", ROOT, "archive", "--format=tar", "-o", tarFile, gitRef(ref)]);
+  const sysTar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+  fs.mkdirSync(dest, { recursive: true });
+  execFileSync(IS_WIN && fs.existsSync(sysTar) ? sysTar : "tar", ["-xf", tarFile, "-C", dest]);
+  fs.rmSync(path.dirname(tarFile), { recursive: true, force: true });
+}
+
+// File copies without rsync/cp/find. copyTree is `rsync -a --exclude N ...`
+// (N matches a file or folder name at any depth); mirror is
+// `rsync -a --delete src/ dst/` followed by `touch` of every file (fresh
+// mtimes, so python's http.server never answers 304 to an update check).
+function copyTree(src, dst, exclude = []) {
+  const skip = new Set(exclude);
+  fs.cpSync(src, dst, { recursive: true, filter: (s) => !skip.has(path.basename(s)) || path.resolve(s) === path.resolve(src) });
+}
+function touchTree(dir) {
+  const now = new Date();
+  for (const f of listFiles(dir)) fs.utimesSync(path.join(dir, f), now, now);
+}
+function mirror(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  // Empty dst but keep the folder itself: it is the running server's cwd, which
+  // Windows won't delete.
+  for (const e of fs.readdirSync(dst)) fs.rmSync(path.join(dst, e), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  fs.cpSync(src, dst, { recursive: true });
+  touchTree(dst);
+}
+// Files under dir (or dir/sub), as sorted "/"-separated paths relative to dir.
+function listFiles(dir, sub = "") {
+  const out = [];
+  const walk = (rel) => {
+    for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      const r = rel ? rel + "/" + e.name : e.name;
+      if (e.isDirectory()) walk(r); else out.push(r);
+    }
+  };
+  walk(sub);
+  return out.sort();
+}
+
+// Runs a POSIX shell script (render.yaml's buildCommand is one; Render runs it
+// with bash on Linux). Windows: Git for Windows' bash, which brings sed, cksum...
+function findBash() {
+  if (process.env.SATPREP_BASH) return process.env.SATPREP_BASH;
+  if (!IS_WIN) return "/bin/bash";
+  const c = [process.env.PROGRAMFILES || "C:\\Program Files", process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs")]
+    .filter(Boolean).map(b => path.join(b, "Git", "bin", "bash.exe"));
+  return c.find(p => fs.existsSync(p)) || "bash";
+}
+const bash = (script, cwd) => execFileSync(findBash(), [], { cwd, input: script, stdio: ["pipe", "pipe", "inherit"] }).toString();
+// Builds dir the way Render does (dir/render.yaml's buildCommand); returns dir/public.
+function renderBuild(dir) {
+  const y = fs.readFileSync(path.join(dir, "render.yaml"), "utf8").replace(/\r\n/g, "\n");
+  bash(/buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" "), dir);
+  return path.join(dir, "public");
+}
+
+// Node 24 has the browser's Web Locks API (navigator.locks); earlier Node has
+// none. sync.js runs a sync under navigator.locks when it exists. The Node
+// suites simulate several devices (one user) in one process, where all of them
+// would share the one lock: a device syncing inside another's sync then waits
+// forever and the suite stops without a summary. Real devices never share a
+// lock, so these suites hide it, as on the Node they were written with.
+function noWebLocks() {
+  if (typeof navigator !== "undefined" && navigator.locks) Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+}
+
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 const SHOTS = path.join(__dirname, "screenshots");
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -33,7 +179,7 @@ const AUTOLOGIN = process.env.SATPREP_AUTOLOGIN === undefined ? "9" : process.en
 
 async function launch(opts = {}) {
   const userDataDir = opts.userDataDir || fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-"));
-  const browser = await puppeteer.launch({
+  const browser = await pptr().launch({
     executablePath: CHROME,
     headless: opts.headful ? false : true,
     userDataDir,
@@ -45,15 +191,35 @@ async function launch(opts = {}) {
         // SATPREP_PERSIST=1: the test account lives in localStorage/IndexedDB like a
         // real one (owner tag, write guard, sync state all real) instead of memory.
         ...(process.env.SATPREP_PERSIST === "1" ? { persist: true } : {}), ...(opts.hook || {}) };
-  if (hook) {
-    const newPage = browser.newPage.bind(browser);
-    browser.newPage = async (...args) => {
-      const page = await newPage(...args);
-      await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
-      return page;
-    };
-  }
+  const newPage = browser.newPage.bind(browser);
+  browser.newPage = async (...args) => {
+    const page = await newPage(...args);
+    clickCountCompat(page.mouse);
+    if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    return page;
+  };
   return { browser, userDataDir };
+}
+
+// The suites use click(..., { clickCount: n }) as puppeteer-core 23 (tests/
+// package-lock.json) does it: one press and release with click count n, so
+// { clickCount: 2 } is the second click of a double-click and { clickCount: 3 }
+// selects a field's text. Newer puppeteer-core (25 in the ops PC's tools)
+// ignores clickCount and sends a plain click. This restores the 23 behaviour
+// for every page (all pages share Mouse's prototype); `count` is untouched.
+function clickCountCompat(mouse) {
+  const proto = Object.getPrototypeOf(mouse);
+  if (proto.__satprepClickCount) return;
+  const orig = proto.click;
+  proto.click = async function (x, y, options = {}) {
+    if (options.clickCount === undefined || options.count !== undefined) return orig.call(this, x, y, options);
+    const { delay, clickCount, ...rest } = options;
+    await this.move(x, y);
+    await this.down({ ...rest, clickCount });
+    if (typeof delay === "number") await sleep(delay);
+    await this.up({ ...rest, clickCount });
+  };
+  proto.__satprepClickCount = true;
 }
 
 // Attaches listeners that collect console errors, page errors and failed requests.
@@ -175,4 +341,6 @@ async function noTyped(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, BASE, SHOTS };
+module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, BASE, SHOTS,
+  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
+  gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks };

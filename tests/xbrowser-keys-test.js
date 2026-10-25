@@ -11,7 +11,7 @@
  *  - after Next, focus is on the question pane (not scrolled), and A–D / Enter still work
  *  - Space on a focused pane scrolls; it doesn't select a choice
  */
-const pw = require(process.env.PLAYWRIGHT || "playwright");
+const pw = require("./lib").playwright(); // PLAYWRIGHT, else tests/ or SATPREP_TOOLS
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 let pass = 0, fail = 0; const fails = [];
 const check = (c, n, d) => { if (c) { pass++; console.log("  PASS " + n); } else { fail++; fails.push(n); console.log("  FAIL " + n + (d !== undefined ? "  " + JSON.stringify(d).slice(0, 500) : "")); } };

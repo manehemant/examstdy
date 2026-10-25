@@ -12,7 +12,9 @@ let seed = +(args[args.indexOf("--seed") + 1] || 7) || 7;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 
 const SECTION = args.includes("--section") ? args[args.indexOf("--section") + 1] : null;
-const dict = new Set(fs.readFileSync("/usr/share/dict/words", "utf8").split("\n").map(w => w.toLowerCase()));
+// A system word list (macOS/Linux; WORDS_FILE elsewhere). Optional: no check uses it now, and Windows has none.
+const WORDS = process.env.WORDS_FILE || "/usr/share/dict/words";
+const dict = new Set(fs.existsSync(WORDS) ? fs.readFileSync(WORDS, "utf8").split("\n").map(w => w.toLowerCase()) : []);
 const num = (t) => { t = String(t).replace(/−/g, "-").replace(/[$%°,\s]/g, "").replace(/π$/, ""); let m; if ((m = /^(-?\d+(?:\.\d+)?)$/.exec(t))) return +m[1]; if ((m = /^(-?\d+)\/(\d+)$/.exec(t))) return m[1] / m[2]; return null; };
 const TR = {
   "tr-contrast": ["however", "nevertheless", "even so", "in contrast", "on the other hand", "still", "nonetheless", "yet", "but", "instead", "conversely", "by contrast", "on the contrary", "rather"],

@@ -16,8 +16,17 @@
 // links), never show the manage or withdraw page. A token that still opens one
 // is a leak. Also checked: the expired link and a garbage token.
 //   PLAYWRIGHT=/path/to/node_modules/playwright node tests/p4c-final-history-probe.js [chrome] [firefox]
-const PW = require(process.env.PLAYWRIGHT || "playwright");
-const fs = require("fs"), os = require("os"), path = require("path"), { execSync } = require("child_process");
+// (PLAYWRIGHT is optional, see playwright() in lib.js.)
+const PW = require("./lib").playwright();
+const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
+// The history DB's URLs: Node's built-in SQLite (Node 22.13+), else the sqlite3 CLI.
+function sqliteUrls(file, sql) {
+  let sqlite = null;
+  try { sqlite = require("node:sqlite"); } catch (_) {}
+  if (!sqlite) return execFileSync("sqlite3", [file, sql]).toString().split("\n");
+  const db = new sqlite.DatabaseSync(file, { readOnly: true });
+  try { return db.prepare(sql).all().map(r => r.url); } finally { db.close(); }
+}
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
 const ENGINES = process.argv.slice(2).filter(a => a === "chrome" || a === "firefox");
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -77,7 +86,7 @@ const launch = (engine, dir) => engine === "chrome"
 
     const db = engine === "chrome" ? path.join(dir, "Default", "History") : path.join(dir, "places.sqlite");
     fs.copyFileSync(db, path.join(dir, "copy.sqlite"));
-    const urls = execSync(`sqlite3 "${path.join(dir, "copy.sqlite")}" "${engine === "chrome" ? "select url from urls" : "select url from moz_places"}"`).toString().split("\n").filter(u => u.includes("confirm.html"));
+    const urls = sqliteUrls(path.join(dir, "copy.sqlite"), engine === "chrome" ? "select url from urls" : "select url from moz_places").filter(u => u && u.includes("confirm.html"));
     const withTok = urls.filter(u => tokOf(u));
     const revokeEntries = urls.filter(u => /a=revoke/.test(u));
     if (revokeEntries.some(u => tokOf(u))) fail(engine, "a withdraw address in history carries a token", revokeEntries);

@@ -25,9 +25,8 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn, execSync } = require("child_process");
 const L = require("./lib");
-const { check, info, sleep } = L;
+const { check, info, sleep, renderBuild } = L;
 
 const ROOT = path.resolve(__dirname, "..");
 const OLD_REF = process.env.OLD_REF || "master";
@@ -35,17 +34,12 @@ const PORT = Number(process.env.PORT || 5760);
 const BASE = `http://127.0.0.1:${PORT}/`;
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-final-upgrade-"));
 const SITE = path.join(WORK, "site");
-function renderBuild(dir) {
-  const y = fs.readFileSync(path.join(dir, "render.yaml"), "utf8");
-  execSync(/buildCommand: >-\n([\s\S]*?)\n    staticPublishPath/.exec(y)[1].split("\n").map(s => s.trim()).join(" "), { cwd: dir, shell: "/bin/bash" });
-  return path.join(dir, "public");
-}
 fs.mkdirSync(path.join(WORK, "old")); fs.mkdirSync(path.join(WORK, "new")); fs.mkdirSync(SITE);
-execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
-execSync(`rsync -a --exclude tests --exclude .git --exclude .claude --exclude public --exclude reports "${ROOT}/" "${WORK}/new/"`);
+L.gitArchive(OLD_REF, path.join(WORK, "old"));
+L.copyTree(ROOT, path.join(WORK, "new"), ["tests", ".git", ".claude", "public", "reports"]);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
-const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
+const deploy = (pub) => L.mirror(pub, SITE);
 const ren = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 const retiredList = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids;
 const retired = new Set(retiredList);
@@ -59,7 +53,7 @@ for (const s of ["reading", "writing", "math"]) {
 const renamedList = Object.keys(ren);
 
 let server;
-async function startServer() { server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" }); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
+async function startServer() { server = L.serveStatic(SITE, PORT); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
 const DAY = 86400000;
 const FAKE_CLOCK = `(() => { const RealDate = Date; const get = () => Number(sessionStorage.getItem("__off") || 0);
   window.__setOffset = (ms) => sessionStorage.setItem("__off", String(ms));
