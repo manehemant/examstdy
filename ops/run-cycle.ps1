@@ -49,6 +49,10 @@ try {
   $env:PLAYWRIGHT  = Join-Path $Tools "node_modules\playwright"
   $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $Tools "pw-browsers"
   $env:BASE_URL    = "http://127.0.0.1:5500/"
+  # In -p mode Claude stops background subagents 10 minutes after its last
+  # turn unless told to wait; the operator delegates everything to them. The
+  # $MaxHours job timeout below is the backstop.
+  $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = "0"
 
   # Static server for the browser tests.
   $pm2 = Join-Path $env:APPDATA "npm\pm2.cmd"

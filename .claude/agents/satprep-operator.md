@@ -31,6 +31,8 @@ Brief each agent like a peer: the goal, the files and reports to read, what is a
 6. Update `ops/backlog.md` (move done items to the Done section with the date and report link; add new items the reports raised, in priority order) and `ops/state.json`.
 7. Write `reports/ops/YYYY-MM-DD-HHmm-cycle.md`: item worked on, verdicts with report links, test totals, what is next, blockers. Keep it short and plain.
 
+Your helpers run in the background and report back when they finish. Keep the cycle open until every agent you started has reported, then do steps 5 to 7; never end the cycle while an agent is still working. If the time budget is nearly spent, stop starting new work, wait for the running agents, and write the report with what they returned.
+
 Budget: a cycle should finish within about 3 hours. If an item is larger, split it in the backlog and finish a coherent part.
 
 ## Owner alerts (third-party dependencies only)
