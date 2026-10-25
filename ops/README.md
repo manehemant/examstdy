@@ -6,7 +6,7 @@ SATPrep's agent team runs unattended on Dhruv's PC (Windows 11, Tailscale name `
 | Path | What |
 |---|---|
 | `%USERPROFILE%\Projects\SATPrep` | Clone of the private GitHub repo, on the work branch |
-| `%USERPROFILE%\satprep-ops\tools` | Test tooling: puppeteer-core, Playwright 1.63.0 and its browsers |
+| `%USERPROFILE%\satprep-ops\tools` | Test tooling: puppeteer-core, Playwright 1.63.0 and its browsers, and @electric-sql/pglite 0.5 for the SQL suites (`npm i --prefix %USERPROFILE%\satprep-ops\tools @electric-sql/pglite`) |
 | `%USERPROFILE%\satprep-ops\logs` | One log per cycle |
 | `%USERPROFILE%\satprep-ops\secrets\claude-token.txt` | Claude Code token from `claude setup-token` (owner supplies) |
 | `%USERPROFILE%\.ssh\satprep_deploy` | SSH deploy key for the GitHub repo (owner adds the public half on GitHub) |

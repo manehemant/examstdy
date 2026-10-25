@@ -183,7 +183,11 @@ async function launch(opts = {}) {
     executablePath: CHROME,
     headless: opts.headful ? false : true,
     userDataDir,
-    args: ["--no-first-run", "--no-default-browser-check", "--disable-features=Translate"],
+    // A PC with no mouse or trackpad makes headless Chrome report (pointer: none),
+    // which hides the desktop-only UI: ask for a fine, hovering pointer. Touch
+    // emulation (hasTouch / page.emulate) still overrides it (coarse, no hover).
+    args: ["--no-first-run", "--no-default-browser-check", "--disable-features=Translate",
+      "--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2"],
     defaultViewport: opts.viewport || { width: 1280, height: 800 },
   });
   const hook = opts.autologin === false || AUTOLOGIN === "off" ? null

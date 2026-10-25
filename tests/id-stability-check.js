@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
  * ID stability check for a rebuilt bank (written for the 2026-10 content-audit
- * fixes). Compares data/v4/*.json (via audit-lib) with a baseline (data/v3 at git HEAD, read with
- * `git show`, so it needs no data/v3 in the working tree; or --base DIR) and accounts for every
+ * fixes). Compares data/v4/*.json (via audit-lib) with a baseline (data/v3 on master, or origin/master if
+ * there is no local master, read with `git show`, so it needs no data/v3 in the working tree; or --base DIR) and accounts for every
  * baseline question ID:
  *   unchanged  the same ID is in the new data (IDs hash the content, so the
  *              question is the same; difficulty and explanation aren't hashed)
@@ -15,15 +15,15 @@
  * Also checks renames.json: every target exists, no source still exists, and
  * every baseline entry still resolves unless its old target was removed.
  *
- *   node tests/id-stability-check.js              baseline = the files at git HEAD
+ *   node tests/id-stability-check.js              baseline = the files on master
  *   node tests/id-stability-check.js --base DIR   baseline = DIR/{reading,writing,math,renames}.json
  *
  * Exit code 1 on any failure.
  */
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
 const { loadSection, ROOT } = require("./audit-lib");
+const { gitShow } = require("./lib");
 
 const args = process.argv.slice(2);
 const baseDir = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
@@ -33,7 +33,7 @@ function fail(msg) { failures++; if (failures <= (process.env.SHOW_ALL ? 1e9 : 4
 
 function readBase(rel, file) {
   if (baseDir) return fs.readFileSync(path.join(baseDir, file), "utf8");
-  return execFileSync("git", ["show", "HEAD:" + rel], { cwd: ROOT, maxBuffer: 1 << 28 }).toString("utf8");
+  return gitShow("master", rel); // falls back to origin/master
 }
 // Same decoding as audit-lib's loadSection, from text.
 function decode(section, text) {

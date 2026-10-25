@@ -412,7 +412,10 @@ scen.tablet = async () => {
     if (t.split) {
       const sp = await page.$eval("#stimulusPane", e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
       const cdp = await page.target().createCDPSession();
-      await cdp.send("Input.synthesizeScrollGesture", { x: Math.round(sp[0]), y: Math.round(sp[1]), yDistance: -400, gestureSourceType: "touch" });
+      // A real touch drag (a touch-source synthesizeScrollGesture scrolls 0px on some Windows PCs).
+      await page.touchscreen.touchStart(sp[0], sp[1] + 150);
+      for (let k = 1; k <= 10; k++) await page.touchscreen.touchMove(sp[0], sp[1] + 150 - k * 30);
+      await page.touchscreen.touchEnd();
       await sleep(400);
       const sc = await page.evaluate(() => ({ stim: stimulusPane.scrollTop, item: itemPane.scrollTop, win: scrollY }));
       check(sc.stim > 0 && sc.win === 0, `${tag}: a swipe on the passage scrolls only the passage`, sc);

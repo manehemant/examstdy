@@ -39,7 +39,9 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 function makeServer(rand) {
   const server = { rows: new Map(), clock: Date.parse("2026-10-07T00:00:00Z"), hooks: [] };
   const delay = async () => {
-    await new Promise(r => setTimeout(r, Math.floor(rand() * 4)));
+    // 1-3 event-loop turns (setTimeout 0 and 1 are the same in Node), not real
+    // milliseconds: only the order matters here, and a Windows timer tick is ~15 ms.
+    for (let n = Math.max(1, Math.floor(rand() * 4)); n > 0; n--) await new Promise(r => setImmediate(r));
     // Writes by the page while a request is in flight.
     for (const h of server.hooks.splice(0)) h();
   };

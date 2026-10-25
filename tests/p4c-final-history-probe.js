@@ -64,7 +64,7 @@ const launch = (engine, dir) => engine === "chrome"
     const manageTok = tokOf(links.manage);
     // The parent opens the manage link from the email.
     await p.goto(links.manage, { waitUntil: "load" });
-    await p.waitForFunction(() => /Manage your consent|link/.test(document.getElementById("cfTitle").textContent), null, { timeout: 8000 }).catch(() => {});
+    await p.waitForFunction(() => /Manage your consent|This link/.test(document.getElementById("cfTitle").textContent), null, { timeout: 8000 }).catch(() => {});
     const first = await p.evaluate(() => ({ title: document.getElementById("cfTitle").textContent, url: location.href }));
     if (first.title !== "Manage your consent") fail(engine, "the manage link didn't open the manage page", first);
     if (first.url.includes(manageTok)) fail(engine, "the token is still in the address bar", first.url);

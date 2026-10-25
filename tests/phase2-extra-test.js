@@ -109,7 +109,7 @@ scen.nav = async () => {
   check(JSON.stringify(order) === JSON.stringify(["2", "3", "4", "6", "7", "8", "9"]), "remaining questions visited in order 2,3,4,6,7,8,9", order);
   s = await q(page);
   check(s.screen === "results", "results after all 10 answered");
-  const res = await page.evaluate(() => ({ c: document.getElementById("scoreCorrect").textContent, t: document.getElementById("scoreTotal").textContent, flags: document.querySelectorAll(".review-flag").length, firstQ: document.querySelector("#reviewList li .review-q").textContent.slice(0, 30), q1: currentQuestions[0].question.slice(0, 30) }));
+  const res = await page.evaluate(() => ({ c: document.getElementById("scoreCorrect").textContent, t: document.getElementById("scoreTotal").textContent, flags: document.querySelectorAll(".review-flag").length, firstQ: document.querySelector("#reviewList li .review-q").textContent.slice(0, 30), q1: currentQuestions[0].question.replace(/\^/g, "").slice(0, 30) })); // the review shows x^2 as a superscript
   check(res.c === "9" && res.t === "10" && res.flags === 1 && res.firstQ.startsWith(res.q1.slice(0, 20)), "score 9/10, 1 marked in review, review in question order", res);
   // Leaving with no answers but strikes/flags: no confirm
   await page.click("#againBtn");

@@ -1,7 +1,16 @@
 {
   "workBranch": "phase-4c",
-  "lastCycle": null,
+  "lastCycle": {
+    "id": "2026-10-25-2322",
+    "item": "1. Make every test suite run on Windows",
+    "result": "done",
+    "report": "reports/ops/2026-10-25-2322-cycle.md",
+    "verdicts": {
+      "tester": "PASS reports/testing/2026-10-26-windows-suites-recheck.md"
+    }
+  },
+  "next": "2. Close Phase 4c fix round 5",
   "inFlight": [],
   "ownerBlocked": [],
-  "notes": "Handed over from the owner's Mac session on 2026-10-27. App fix round 5 and content re-audit 4 were run there; check their reports before item 2."
+  "notes": "Handed over from the owner's Mac session on 2026-10-27. App fix round 5 and content re-audit 4 were run there; check their reports before item 2. Cycle 2026-10-25-2244 left harness work and marketing drafts uncommitted with no cycle report; they were committed as 'uncommitted work at cycle end', and this cycle finished the harness part. Use `node tests/run-suites.js` for runs on this PC, one batch at a time (parallel browser batches overload the 5500 server). ownerBlocked items are listed in reports/ops/needs-owner.md once that file exists; the [owner] items in the backlog came from the Mac session."
 }

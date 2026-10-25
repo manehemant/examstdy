@@ -15,8 +15,14 @@ const PGLITE_DIR = pgliteDir(); // PGLITE_DIR, tests/node_modules or SATPREP_TOO
 const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dirname, "phase4c-sql-test.js"), "utf8"))[1];
 
 (async () => {
-  const { PGlite } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "index.js")));
-  const { pgcrypto } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js")));
+  let PGlite, pgcrypto;
+  try {
+    ({ PGlite } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "index.js"))));
+    ({ pgcrypto } = await import(fileUrl(path.join(PGLITE_DIR, "dist", "contrib", "pgcrypto.js"))));
+  } catch (e) {
+    console.log("PGlite not found (" + PGLITE_DIR + "). Install it: cd tests && npm i --no-save @electric-sql/pglite");
+    process.exit(2);
+  }
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
   for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) {

@@ -903,6 +903,7 @@ scenarios.sbreal = async () => {
   check(leaked.length === 0, "[sbreal] nothing of the first account uploaded to the other", F.srv.rows[uid2]["sat-prep-stats"]);
   check(log1.errors.length === 0 && log2.errors.length === 0, "[sbreal] no page errors", log1.errors.concat(log2.errors));
   info("[sbreal] console: " + JSON.stringify(log1.console.concat(log2.console).slice(0, 6)));
+  await p1.bringToFront(); // a background tab's screenshot never returns (seen on Windows)
   await L.shot(p1, "p4c-t-sbreal-tab1-locked");
   await browser.close();
 };

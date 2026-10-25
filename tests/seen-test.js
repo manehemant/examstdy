@@ -26,7 +26,10 @@ const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v4",
   await L.waitScreen(page, "quiz");
   const r1 = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("sat-prep-seen")).math; return { len: s.length, picked: currentQuestions.map(q => q._id) }; });
   check(r1.len === 3000, "seen list capped at 3000", r1.len);
-  check(r1.picked.every(id => !seed.includes(id)), "picked questions avoid the seeded seen list", r1.picked.filter(id => seed.includes(id)));
+  // saveSeen() trims to the newest 3000 after each pool a set draws from, so the oldest
+  // 500 seeded IDs may be forgotten (on purpose) before the later draws.
+  const kept = seed.slice(-3000);
+  check(r1.picked.every(id => !kept.includes(id)), "picked questions avoid the newest 3000 seeded seen IDs", r1.picked.filter(id => kept.includes(id)));
   // exhaustion: everything but 5 seen (cap means only 3000 can be stored -> exhaustion can't be reached for math)
   await page.click("#backBtn");
   await page.evaluate((ids) => localStorage.setItem("sat-prep-seen", JSON.stringify({ math: ids })), math.slice(5));
