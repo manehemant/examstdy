@@ -30,5 +30,11 @@ SATPrep's agent team runs unattended on Dhruv's PC (Windows 11, Tailscale name `
 ## Permissions for unattended runs
 `ops/ops-settings.json` is passed to Claude Code with `--settings` only by `run-cycle.ps1`, so it doesn't change interactive sessions. It allows editing inside the repo, running node, python, npm/npx and local git commands, and denies pushing (`run-cycle.ps1` does the one allowed push), history rewrites, `gh` writes and network tools other than web search and fetch. Anything not allowed is refused, never prompted, so a cycle can't stall waiting for approval.
 
+## PC quirks
+- Windows' built-in `C:\WINDOWS\System32\OpenSSH\ssh.exe` authenticates to GitHub and then never exits. Git's bundled ssh (the default when `core.sshCommand` and `GIT_SSH*` are unset) works, so leave those unset.
+- The PC sets `core.autocrlf=true` system-wide; the clone overrides it with `core.autocrlf false` so files keep the LF endings the Mac commits.
+- Windows ends every process started inside an SSH session when the session closes, so pm2 or servers started over SSH don't survive. `run-cycle.ps1` starts the 5500 server itself when it is down.
+- Don't kill processes by name over SSH: a filter that matches the session's own PowerShell crashes it, and the PC's SSH server then refused logins until `sshd` was restarted at the PC.
+
 ## Setup and refresh
 Run the `satprep-ops-deployer` agent from the Mac. It is safe to re-run: it checks every step and only fixes what is missing.
