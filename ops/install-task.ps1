@@ -7,8 +7,12 @@ param([int]$EveryHours = 4)
 $Name   = "SATPrep Operator Cycle"
 $Script = Join-Path $env:USERPROFILE "Projects\SATPrep\ops\run-cycle.ps1"
 
+# The script's raw output (including errors before it opens its own log) goes
+# to logs\task-output.log.
+$Out = Join-Path $env:USERPROFILE "satprep-ops\logs\task-output.log"
+New-Item -ItemType Directory -Force -Path (Split-Path $Out) | Out-Null
 $action  = New-ScheduledTaskAction -Execute "powershell.exe" `
-  -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$Script`""
+  -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$Script' *>> '$Out'; exit `$LASTEXITCODE`""
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(10) `
   -RepetitionInterval (New-TimeSpan -Hours $EveryHours) -RepetitionDuration (New-TimeSpan -Days 3650)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
