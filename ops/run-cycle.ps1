@@ -102,7 +102,7 @@ try {
   # Commit whatever the operator didn't, then push the work branch only.
   if (git status --porcelain) {
     git add -A
-    git commit -q -m "Cycle $Stamp: uncommitted work at cycle end`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+    git commit -q -m "Cycle ${Stamp}: uncommitted work at cycle end`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
   }
   git push -q origin "HEAD:refs/heads/$WorkBranch"
   if ($LASTEXITCODE -ne 0) { Alert "Push of '$WorkBranch' failed; work is committed on the PC only. Check the deploy key." }
