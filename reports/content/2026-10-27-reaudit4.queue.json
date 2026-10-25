@@ -1,0 +1,103 @@
+[
+ {
+  "id": "m95e255420e",
+  "section": "math",
+  "topic": "percentages",
+  "difficulty": "medium",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "m.percent-subgroup-question-ambiguous",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Ambiguous stem: 'x% of the members check out books online, and y% of those members also use the music service. What percent of all the members use the music service?' Members outside the first group may also use the service, so the asked-for percent is not determined; the key x*y% answers a different question.",
+    "fix": "Ask 'What percent of all the members check out books online and also use the music service?' (as the park-bicycle frame does).",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w448b4f4999",
+  "section": "writing",
+  "topic": "transitions",
+  "difficulty": "hard",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w2b51df55f4",
+  "section": "writing",
+  "topic": "transitions",
+  "difficulty": "medium",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "tr.planned-carefully-cause-distractor",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Two defensible answers: 'expected the project to take at least a week. They planned every step carefully. ______, the work was finished in just two days.' The keyed contrast word answers the expectation, but the cause distractor ('As a result', 'For this reason', 'Thus') answers the sentence right before the blank: careful planning explains the fast finish.",
+    "fix": "Drop the 'They planned every step carefully' sentence (or move it before the expectation), and exclude cause words from this frame's distractors as NO_CAUSE_DISTRACTOR does.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w1668051547",
+  "section": "writing",
+  "topic": "transitions",
+  "difficulty": "medium",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "tr.planned-carefully-cause-distractor",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Two defensible answers: 'expected the project to take at least a week. They planned every step carefully. ______, the work was finished in just two days.' The keyed contrast word answers the expectation, but the cause distractor ('As a result', 'For this reason', 'Thus') answers the sentence right before the blank: careful planning explains the fast finish.",
+    "fix": "Drop the 'They planned every step carefully' sentence (or move it before the expectation), and exclude cause words from this frame's distractors as NO_CAUSE_DISTRACTOR does.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r6fdaf9d12e",
+  "section": "reading",
+  "topic": "detail",
+  "difficulty": "easy",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "r.shapeB-guessed-heard-overlap",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: the middle line ('the kind of moment that had happened before', 'simply repeated themselves') partly supports the distractor 'had heard the same explanation before'; the key 'knew what would be said before hearing it' overstates 'had already guessed'.",
+    "fix": "Exclude 'had heard the same explanation before' as a miss when the middle line is a repetition line, or key 'guessed what would be said'.",
+    "template": true
+   }
+  ]
+ }
+]

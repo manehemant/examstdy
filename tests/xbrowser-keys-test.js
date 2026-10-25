@@ -18,7 +18,10 @@ const check = (c, n, d) => { if (c) { pass++; console.log("  PASS " + n); } else
 
 async function run(name, vp) {
   const browser = await pw[name].launch();
-  const page = await (await browser.newContext({ viewport: { width: vp[0], height: vp[1] } })).newPage();
+  const ctx = await browser.newContext({ viewport: { width: vp[0], height: vp[1] } });
+  // Phase 4c: the app needs an account; the mock backend's test hook signs in (see tests/lib.js).
+  await ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" }; });
+  const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message || e)));
   page.on("dialog", d => d.accept());
@@ -33,7 +36,7 @@ async function run(name, vp) {
   await page.evaluate(() => {
     const qs = sectionData.reading.questions.filter(q => q.passage);
     let q = qs[0]; for (const x of qs) if (x.passage.length > q.passage.length) q = x;
-    const long = { ...q, passage: Array(5).fill(q.passage).join("\n\n") };
+    const long = { ...q, passage: Array(Math.max(5, Math.ceil(5000 / q.passage.length))).fill(q.passage).join("\n\n") }; // fixture: at least ~5000 characters (several pages tall)
     currentQuestions[0] = long; qStates[0] = newQState(long);
     currentQuestions[1] = { ...long, _id: long._id + "b" }; qStates[1] = newQState(currentQuestions[1]);
     renderQuestion(); focusQuestion();

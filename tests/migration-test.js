@@ -44,8 +44,20 @@ function loadHead() {
   info("renamed legacy position: math-" + renamedPos + " " + legacy.math[renamedPos] + " -> " + renames[legacy.math[renamedPos]]);
 
   // Old-format mistakes: hand-written + generated positions, plus one out-of-range ID.
-  const picks = [["reading", 3], ["reading", 14000], ["reading", 25028], ["writing", 0], ["writing", 20000],
-    ["math", 1], ["math", 40], ["math", 7924], ["math", 3000], ["math", renamedPos]];
+  // 2026-10: retired templates and duplicate copies were removed from the bank, so
+  // each generated position is moved to the nearest old position whose question
+  // is still there (a removed one is dropped on its own; see reconcileMissing).
+  const liveIds = new Set();
+  for (const s of ["reading", "writing", "math"]) for (const r of JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4", s + ".json"))).questions) liveIds.add(r.id);
+  const live = (s, i) => {
+    for (let d = 0; d < legacy[s].length; d++) for (const j of [i + d, i - d]) if (j >= 0 && j < legacy[s].length && liveIds.has(current(legacy[s][j]))) return [s, j];
+    throw new Error("no live question near " + s + "-" + i);
+  };
+  // writing-0's sentence was corrected in 2026-10 ("The team won their" -> "The
+  // players won their"), so it is no longer the HEAD question; writing-1 is.
+  const picks = [["reading", 3], live("reading", 14000), live("reading", 25028), ["writing", 1], live("writing", 20000),
+    ["math", 1], ["math", 40], live("math", 7924), ["math", 3000], ["math", renamedPos]];
+  info("picks: " + picks.map(p => p.join("-")).join(", "));
   const oldMistakes = {};
   picks.forEach(([s, i], k) => {
     const t = topicOf(s, i);
@@ -101,8 +113,8 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), schema: localStorage.getItem("sat-prep-schema"), study: document.getElementById("studyTimerValue").textContent, dots: document.querySelectorAll("#progressSvg circle").length, xlabels: [...document.querySelectorAll("#progressSvg text")].map(t => t.textContent).filter(t => t.includes("/")) }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "5", "schema set to 5 (Phase 3)", st.schema);
-    check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/renames.json", "data/legacy/writing.json"]), "only legacy maps + renames fetched for migration", dataReqs);
+    check(st.schema === "6", "schema set to 6 (data release 4)", st.schema);
+    check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/renames.json", "data/legacy/retired-v4.json", "data/legacy/writing.json"]), "only legacy maps + renames + retired list fetched for migration", dataReqs);
     const migrated = Object.entries(st.m).flatMap(([t, arr]) => arr.map(x => ({ ...x, topic: t })));
     check(migrated.length === picks.length, "all valid entries migrated, out-of-range dropped", migrated.length);
     for (const x of migrated) {
@@ -142,6 +154,9 @@ function loadHead() {
     const { browser, page, log } = await seeded();
     await page.goto(BASE, { waitUntil: "domcontentloaded" });
     const t = Object.keys(oldMistakes).find(k => k === "geometry") || Object.keys(oldMistakes)[0];
+    // Phase 4c: the dashboard appears once the account gate has loaded script.js
+    // (which also starts the 1.5 s timer), not at DOMContentLoaded.
+    await page.waitForSelector(`.mb-topic[data-bank-topic="${t}"]`, { visible: true });
     await page.click(`.mb-topic[data-bank-topic="${t}"]`);
     const sawUpdating = await page.evaluate(() => document.getElementById("loadingText").textContent);
     info("immediate weak-spot click loading text: " + sawUpdating);
@@ -150,7 +165,7 @@ function loadHead() {
     check(set.length === oldMistakes[t].length, "early click: missed questions present", set);
     await sleep(2500);
     const legacyFetches = log.requests.filter(u => u.includes("/data/legacy")).length;
-    check(legacyFetches <= 4, "early click + timer do not double-migrate (3 legacy maps + renames)", legacyFetches);
+    check(legacyFetches <= 5, "early click + timer do not double-migrate (3 legacy maps + renames + retired list)", legacyFetches);
     const m = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-mistakes")));
     check(Object.values(m).flat().every(x => /^[rwm][0-9a-f]{10}$/.test(x.id)), "all IDs new-format after race");
     check(log.errors.length === 0, "no errors in race", log.errors);
@@ -187,7 +202,7 @@ function loadHead() {
     const { browser, page, log } = await seeded({ "sat-prep-mistakes": "{}" });
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await sleep(2500);
-    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "5", "no-mistake user: schema 5 without fetch");
+    check(await page.evaluate(() => localStorage.getItem("sat-prep-schema")) === "6", "no-mistake user: schema 6 without fetch");
     check(log.requests.filter(u => u.includes("/data/")).length === 0, "no-mistake user: no data requests");
     await browser.close();
   }
@@ -195,8 +210,8 @@ function loadHead() {
   {
     const renamedOld = Object.keys(renames).filter(k => k[0] === "m").slice(0, 3);
     // An old ID no rebuild has renamed (Phase 2B renamed some math questions).
-    const keepId = legacy.math.slice(3000).find(id => !renames[id]);
-    const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/math.json")));
+    const keepId = legacy.math.slice(3000).find(id => !renames[id] && liveIds.has(id));
+    const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
     const topicOfNew = Object.fromEntries(math.questions.map(r => [r.id, r.t]));
     const topic = topicOfNew[keepId];
     const seedMistakes = { [topic]: [{ id: keepId, timesMissed: 2, timesFixed: 1 }] };
@@ -210,12 +225,12 @@ function loadHead() {
     await sleep(2500);
     const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), seen: JSON.parse(localStorage.getItem("sat-prep-seen")).math }));
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-    check(st.schema === "5", "schema 2 -> 5", st.schema);
-    check(JSON.stringify(dataReqs) === JSON.stringify(["data/legacy/renames.json"]), "schema 2 user fetches only renames.json", dataReqs);
+    check(st.schema === "6", "schema 2 -> 6", st.schema);
+    check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/renames.json", "data/legacy/retired-v4.json"]), "schema 2 user fetches only renames.json and the retired list", dataReqs);
     const ids = Object.values(st.m).flat().map(x => x.id);
     check(renamedOld.every(id => ids.includes(renames[id]) && !ids.includes(id)) && ids.includes(keepId), "weak spots: renamed IDs mapped, others kept", st.m);
     check(Object.values(st.m).flat().find(x => x.id === keepId).timesFixed === 1, "counters kept through renames");
-    check(JSON.stringify(st.seen) === JSON.stringify(seenOrder.map(current)), "seen list: renamed IDs mapped in place, order kept", st.seen);
+    check(JSON.stringify(st.seen) === JSON.stringify(seenOrder.map(current).filter(id => liveIds.has(id))), "seen list: renamed IDs mapped in place, order kept, retired left out", st.seen);
     check(log.errors.length === 0, "no errors in schema 2 -> 4 migration", log.errors);
     await browser.close();
   }

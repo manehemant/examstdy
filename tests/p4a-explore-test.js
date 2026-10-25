@@ -201,7 +201,7 @@ scen.convert = async () => {
   await page.select("#settingsTest", "sat"); await sleep(100);
   let st = await page.evaluate(() => ({ v: settingsTarget.value, note: document.querySelector("#settingsForm [data-target-note]"), }));
   st = await page.evaluate(() => { const n = document.querySelector("#settingsForm [data-target-note]"); return { v: settingsTarget.value, hidden: n.hidden, t: n.textContent }; });
-  check(st.v === "1360" && !st.hidden && /1200 \(PSAT 8\/9\) to 1360/.test(st.t), "Settings manual test change converts with a note", st);
+  check(st.v === "1360" && !st.hidden && /1200 \(PSAT 8\/9 scale\) to 1360/.test(st.t), "Settings manual test change converts with a note", st);
   await page.select("#settingsTest", "psat89"); await sleep(100);
   st = await page.evaluate(() => ({ v: settingsTarget.value, t: document.querySelector("#settingsForm [data-target-note]").textContent }));
   check(st.v === "1200", "switching back restores 1200", st);

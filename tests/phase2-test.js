@@ -52,7 +52,7 @@ scenarios.scale = async () => {
   await L.waitScreen(page, "landing");
   const land = await page.evaluate(() => ({ badge: document.getElementById("heroBadge").textContent, note: !!document.getElementById("levelNote") || /8\/9-level/.test(document.body.innerText), goal: document.getElementById("goalTarget").textContent, chart: document.getElementById("chartTitle").textContent, profile: JSON.parse(localStorage.getItem("sat-prep-profile")) }));
   check(land.profile.test === "sat" && land.profile.targetScore === 1500, "profile stores test + target", land.profile);
-  check(land.badge === "🎯 SAT · Practice" && !land.note, "landing names the SAT with no PSAT 8/9-level note", land);
+  check(land.badge === "🎯 SAT® practice" && !land.note, "landing names the SAT (with its mark, as an adjective) with no PSAT 8/9-level note", land);
   check(/1500\/1600/.test(land.goal.replace(/\s/g, "")) && /SAT score estimate/.test(land.chart), "goal and chart title use the SAT scale", land);
 
   // Results block on the SAT scale: 10/10 math -> 800. Phase 2B: with only one section
@@ -62,7 +62,7 @@ scenarios.scale = async () => {
   await playAll(page, () => true);
   const res = await page.evaluate(() => ({ title: document.getElementById("psatTitle").textContent, total: document.getElementById("psatTotal").textContent, range: document.getElementById("psatTotalRange").textContent, math: document.getElementById("psatMath").textContent, parts: [...document.querySelectorAll("[data-section-range]")].map(e => e.textContent), note: document.getElementById("psatNote").textContent }));
   // Phase 2C: 10/10 is an IRT estimate (high, but a short set can't reach the top), not 800.
-  check(res.title.includes("SAT Math score estimate") && +res.total >= 600 && +res.total < 800 && res.range === "/800" && res.parts.every(p => p === "/800"), "results score block on SAT scale (single section on its own scale)", res);
+  check(res.title.includes("SAT® Math score estimate") && +res.total >= 600 && +res.total < 800 && res.range === "/800" && res.parts.every(p => p === "/800"), "results score block on SAT scale (single section on its own scale)", res);
   check(!/8\/9-level/.test(res.note) && /estimate/.test(res.note) && /official SAT score/.test(res.note), "results note calls the score an estimate, not an official SAT score", res.note);
   await page.click("#menuBtn");
   const axisSat = await page.$$eval("#progressSvg text", t => t.map(x => x.textContent).filter(s => /^\d+$/.test(s)));
@@ -87,7 +87,7 @@ scenarios.scale = async () => {
   const dot89 = await page.$eval("#progressSvg circle", c => +c.getAttribute("cy"));
   check(axis89[axis89.length - 1] === "720" && axis89[0] === "240", "chart re-renders on PSAT 8/9 scale", axis89);
   check(Math.abs(dotSat - dot89) < 0.01, "same stored result sits at the top of either scale (scale-independent history)", { dotSat, dot89 });
-  check(await page.$eval("#heroBadge", e => e.textContent) === "🎯 PSAT 8/9 · Practice", "PSAT 8/9 labels restored");
+  check(await page.$eval("#heroBadge", e => e.textContent) === "🎯 PSAT™ 8/9 practice", "PSAT 8/9 labels restored");
   // PSAT/NMSQT range
   await page.click("#settingsBtn");
   await page.select("#settingsTest", "psat");

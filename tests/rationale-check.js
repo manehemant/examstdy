@@ -50,7 +50,7 @@ function mech(code, q, k) {
 
 const res = {}; const unchecked = []; const fails = [];
 for (const s of ["reading", "writing", "math"]) {
-  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", s + ".json")));
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v4", s + ".json")));
   const S = raw.strings, codes = raw.codes || [], kits = raw.kits || [];
   for (const r of raw.questions) {
     if (r.k === undefined) continue;

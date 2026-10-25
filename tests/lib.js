@@ -24,6 +24,13 @@ function summary() {
 }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+// Phase 4c: the app needs a signed-in account. Every page a test opens gets the
+// mock backend's test hook before any script runs (see backend.js): an adult
+// test account, kept in memory only, so localStorage and the existing flows are
+// exactly as before. SATPREP_AUTOLOGIN=<grade> picks the hook's grade (default 9);
+// SATPREP_AUTOLOGIN=off, or launch({ autologin: false }), shows the real sign-in.
+const AUTOLOGIN = process.env.SATPREP_AUTOLOGIN === undefined ? "9" : process.env.SATPREP_AUTOLOGIN;
+
 async function launch(opts = {}) {
   const userDataDir = opts.userDataDir || fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-"));
   const browser = await puppeteer.launch({
@@ -33,6 +40,19 @@ async function launch(opts = {}) {
     args: ["--no-first-run", "--no-default-browser-check", "--disable-features=Translate"],
     defaultViewport: opts.viewport || { width: 1280, height: 800 },
   });
+  const hook = opts.autologin === false || AUTOLOGIN === "off" ? null
+    : { backend: "mock", autologin: String(opts.autologin === undefined || opts.autologin === true ? AUTOLOGIN : opts.autologin),
+        // SATPREP_PERSIST=1: the test account lives in localStorage/IndexedDB like a
+        // real one (owner tag, write guard, sync state all real) instead of memory.
+        ...(process.env.SATPREP_PERSIST === "1" ? { persist: true } : {}), ...(opts.hook || {}) };
+  if (hook) {
+    const newPage = browser.newPage.bind(browser);
+    browser.newPage = async (...args) => {
+      const page = await newPage(...args);
+      await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+      return page;
+    };
+  }
   return { browser, userDataDir };
 }
 

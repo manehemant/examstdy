@@ -38,6 +38,8 @@ const NEW_PUB = renderBuild(path.join(WORK, "new"));
 // check failed intermittently because of that, not because of the app).
 const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
+// Data release 4 (2026-10): weak spots on removed questions are dropped by the schema-6 migration.
+const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
 // IDs Phase 2A renamed (float noise); later renames (Phase 2B) map them on further.
 const renames2A = JSON.parse(execSync(`git -C "${ROOT}" show 0a2c9a7:data/legacy/renames.json`).toString()).ids;
 
@@ -60,7 +62,9 @@ async function phase1Usage(page) {
   // Math set where the old app shows questions Phase 2A renames; answer them all wrong
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
-  const oldIds = Object.keys(renames2A).filter(k => k[0] === "m");
+  // Only IDs whose rename still resolves: 2026-10 removed exact duplicate copies,
+  // and a rename whose question was removed is dropped from renames.json.
+  const oldIds = Object.keys(renames2A).filter(k => k[0] === "m" && renames[k]);
   const used = await page.evaluate((ids) => {
     const qs = ids.map(id => sectionData.math.byId.get(id)).filter(Boolean).slice(0, 10);
     currentQuestions = qs.map(q => ({ ...q }));
@@ -126,13 +130,14 @@ async function phase1Usage(page) {
     bank: [...document.querySelectorAll(".mb-topic")].map(b => b.dataset.bankTopic + ":" + b.querySelector(".mb-topic-count").textContent),
   }));
   check(after.newApp, "Reload brings up the Phase 2A app");
-  check(after.schema === "5", "schema 2 -> 5 (Phase 3 is the working tree)", after.schema);
+  check(after.schema === "6", "schema 2 -> 6 (data release 4 is the working tree)", after.schema);
   const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
   check(dataReqs.filter(u => u.includes("renames")).length === 1 && !dataReqs.some(u => /legacy\/(reading|writing|math)/.test(u)), "renames.json fetched once, no legacy index maps", dataReqs);
   const newIds = Object.values(after.mistakes).flat().map(x => x.id);
   check(used.every(u => newIds.includes(renames[u.id]) && !newIds.includes(u.id)), "weak spots: renamed IDs mapped to the fixed questions");
-  check(oldMistakeIds.filter(id => !renames[id]).every(id => newIds.includes(id)), "weak spots: other IDs kept");
-  check(newIds.length === oldMistakeIds.length, "no weak spot lost or duplicated", { before: oldMistakeIds.length, after: newIds.length });
+  check(oldMistakeIds.filter(id => !renames[id] && !retired.has(id)).every(id => newIds.includes(id)), "weak spots: other IDs kept (except retired ones)");
+  const liveCount = oldMistakeIds.filter(id => !retired.has(renames[id] || id)).length;
+  check(newIds.length === liveCount, "no weak spot lost or duplicated (only those on retired questions dropped)", { before: oldMistakeIds.length, live: liveCount, after: newIds.length });
   const seenMath = after.seen.math;
   check(used.every(u => seenMath.includes(renames[u.id]) && !seenMath.includes(u.id)), "seen list: renamed IDs mapped");
   check(after.history === null, "old sat-prep-history removed");
@@ -205,7 +210,7 @@ async function phase1Usage(page) {
     await sleep(3000);
     const s2 = await p.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), hist: localStorage.getItem("sat-prep-history"), ids: Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes"))).flat().map(x => x.id) }));
     info("path B: " + JSON.stringify(st));
-    check(st.newApp && s2.schema === "5" && s2.hist === null && usedB.every(u => s2.ids.includes(renames[u.id])), "dismiss + close + return: new app, migrated", { st, s2: { schema: s2.schema, hist: s2.hist } });
+    check(st.newApp && s2.schema === "6" && s2.hist === null && usedB.every(u => s2.ids.includes(renames[u.id])), "dismiss + close + return: new app, migrated", { st, s2: { schema: s2.schema, hist: s2.hist } });
     check(lg.errors.length === 0, "no errors on path B", lg.errors);
     await b2.browser.close();
   }

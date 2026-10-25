@@ -1,0 +1,4366 @@
+[
+ {
+  "id": "m3b4bff0794",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m4b09f583bb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m4e18eca8d5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "md5d84527e4",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m5625536590",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m4783473a20",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "madaf20d555",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m3b4badb25e",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "CARET",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "Exponents shown as a raw caret ('7^10', '2^-3'), unlike SAT typesetting; other items use superscripts.",
+    "fix": "Render ^n as superscript.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m9bca808cf4",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m1076bcdfc2",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "CARET",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "Exponents shown as a raw caret ('7^10', '2^-3'), unlike SAT typesetting; other items use superscripts.",
+    "fix": "Render ^n as superscript.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mfab9fe20de",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "CARET",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "Exponents shown as a raw caret ('7^10', '2^-3'), unlike SAT typesetting; other items use superscripts.",
+    "fix": "Render ^n as superscript.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "mefa29fc08e",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m41cf0bc1e5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m3b703dce67",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mcd2a69aba9",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m4096a83ddc",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "meaafe602a2",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m21de187a5b",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m4c341555ea",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m73282b81b8",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "me8ea238ba2",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m8873220701",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "med12b8db9c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m7aaa16cd1c",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Both (0, −1) and (1, 2) lie on y = 3x − 1: two correct answers.",
+    "fix": "Replace (1, 2) with a point off the line, e.g. (1, 3).",
+    "template": false
+   },
+   {
+    "fid": "ITEM",
+    "cat": "explanation",
+    "sev": "minor",
+    "what": "Hint is the generic 'Isolate x' (topic hint).",
+    "fix": "Give it a point-on-line hint.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "m085275d563",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mf4be753bdb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m0cec790062",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mff464af28a",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m78dc1942fe",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mcd6b3acdf7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "madf5ea4a56",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "md544aaf522",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mb187d606c7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mb9b408a6f6",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mc3371d19a7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mbd47ef121c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "ma31b3e81f0",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m7d557b61b1",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mb2d18802a7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m37feaf2b5b",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m358a5ad0a6",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "me6b8c33c9f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "mea22e19d0f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m1c3ba77bee",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m921d1674b2",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m4490c3cfef",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "m8f6d05ffd5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "ra3a5eba817",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "XT-ELSEWHERE",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Cross-text 'qualify' passage limits a cause to a time ('during the first half of each year', 'on weekdays') and then says 'elsewhere' / 'anywhere else'.",
+    "fix": "Use 'at other times' for time scopes.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged easy; reviewer toughness 3 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r6d896bd67c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "XT-ELSEWHERE",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Cross-text 'qualify' passage limits a cause to a time ('during the first half of each year', 'on weekdays') and then says 'elsewhere' / 'anywhere else'.",
+    "fix": "Use 'at other times' for time scopes.",
+    "template": true
+   },
+   {
+    "fid": "XT-AGREEMENT",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "Passage or choice has a plural cause with a singular verb ('large dark spots ... explains', 'drier summers is the real cause').",
+    "fix": "Inflect the verb from the cause's number.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "wording",
+    "sev": "major",
+    "what": "'large dark spots ... explains the dimming during the first half of each year, but elsewhere ...': agreement error and a time scope with 'elsewhere'.",
+    "fix": "See XT-ELSEWHERE / XT-AGREEMENT.",
+    "template": false
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged hard; reviewer toughness 2 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rcbb09f1ad9",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "XT-AGREE-CASE",
+    "cat": "choices",
+    "sev": "major",
+    "what": "In 'would most likely agree that' items the key is the only choice that starts in lowercase (it continues the stem); the distractors are capitalized full sentences: a giveaway.",
+    "fix": "Format all four choices the same way.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Key is the only lowercase choice.",
+    "fix": "See XT-AGREE-CASE.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r79341bea85",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "XT-ELSEWHERE",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Cross-text 'qualify' passage limits a cause to a time ('during the first half of each year', 'on weekdays') and then says 'elsewhere' / 'anywhere else'.",
+    "fix": "Use 'at other times' for time scopes.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r4315a1a790",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r562054f845",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r0fdd8a6362",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rfa8170ee47",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "re32a31f16a",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r0ee2d131de",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r94788b7527",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rc280e9e19f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-SELF-CONTRADICT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The vocabulary slot makes the passage contradict itself ('the reasoning behind it slowly became apparent', 'the original purpose had turned enduring', then 'few could explain why').",
+    "fix": "Only slot words meaning faded or unclear (obscure, elusive, nebulous, tenuous).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rb7cb311126",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "ra53d7b1757",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "QE-CATCHING-UP",
+    "cat": "key",
+    "sev": "major",
+    "what": "'Catching up' claim where the catching-up side got worse; the gap closed only because the leader declined.",
+    "fix": "Generate catching-up data where the trailing entity improves.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r9ac71820e9",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r23bcb39d05",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r3771ab250d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rcba9eb42d5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r6a8fcfd83f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r369dd556ad",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   },
+   {
+    "fid": "ET-NO-COMPARATIVE",
+    "cat": "choices",
+    "sev": "minor",
+    "what": "A distractor is ungrammatical ('practiced in several short sessions than ...'), so it is eliminated on grammar alone.",
+    "fix": "Insert the comparative in the third-variable distractor template.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "choices",
+    "sev": "minor",
+    "what": "Distractor 'owned their own pianos practiced in several short sessions than ...' is ungrammatical.",
+    "fix": "See ET-NO-COMPARATIVE.",
+    "template": false
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r961c0b2b6f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r2927e79c0b",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r90fe449683",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rb016836022",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "ET-RESTATE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Support/weaken key restates the hypothesis word for word (or its exact reverse); toughness 1 at any tag.",
+    "fix": "Make findings test the hypothesis indirectly, with distractors that share one variable.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rde41e5890a",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-B-LAUGH",
+    "cat": "key",
+    "sev": "major",
+    "what": "Key says the character 'is able to laugh at the situation' but the passage has no laughing or joking.",
+    "fix": "Pick the inference from the sentences actually drawn, or only use closings that support it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rf34552fef9",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "ra0fd624cd9",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r17b660ef59",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rcf8b10dd1e",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r1909a6723a",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "raa528f9c57",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rbc02fd0fb8",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "ra609ecac22",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rf36fbf411e",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r49416dc3f2",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "reb6f8d8965",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r69c2f985d5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r79f7e576dc",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-INFERENCE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A inference item has the same key ('is now viewed very differently than it once was') and the same absurd distractors; toughness 1.",
+    "fix": "Write inferences tied to the specific details of each passage.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r2b18ef87e8",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "SHAPE-C-MODERN-DISTRACTOR",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Distractor 'X is a completely modern invention' is arguably true when the passage dates X to the 19th or early 20th century, and the keyed main idea generalizes from one custom to 'many long-running customs'.",
+    "fix": "Retire or rewrite Shape C; at least restrict eras to pre-modern and key a claim about the custom itself.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r61232ee417",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "SHAPE-C-MODERN-DISTRACTOR",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Distractor 'X is a completely modern invention' is arguably true when the passage dates X to the 19th or early 20th century, and the keyed main idea generalizes from one custom to 'many long-running customs'.",
+    "fix": "Retire or rewrite Shape C; at least restrict eras to pre-modern and key a claim about the custom itself.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-SELF-CONTRADICT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The vocabulary slot makes the passage contradict itself ('the reasoning behind it slowly became apparent', 'the original purpose had turned enduring', then 'few could explain why').",
+    "fix": "Only slot words meaning faded or unclear (obscure, elusive, nebulous, tenuous).",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r9573844863",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-MAIN-IDEA",
+    "cat": "key",
+    "sev": "major",
+    "what": "Keyed main idea generalizes from one custom to 'many long-running customs'; the passage only discusses one.",
+    "fix": "Key a statement about the custom in the passage.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r515ef52cf4",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-MAIN-IDEA",
+    "cat": "key",
+    "sev": "major",
+    "what": "Keyed main idea generalizes from one custom to 'many long-running customs'; the passage only discusses one.",
+    "fix": "Key a statement about the custom in the passage.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r56635706cf",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "SHAPE-C-MODERN-DISTRACTOR",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Distractor 'X is a completely modern invention' is arguably true when the passage dates X to the 19th or early 20th century, and the keyed main idea generalizes from one custom to 'many long-running customs'.",
+    "fix": "Retire or rewrite Shape C; at least restrict eras to pre-modern and key a claim about the custom itself.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r35bee17db7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-MAIN-IDEA",
+    "cat": "key",
+    "sev": "major",
+    "what": "Keyed main idea generalizes from one custom to 'many long-running customs'; the passage only discusses one.",
+    "fix": "Key a statement about the custom in the passage.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r8e20555053",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-SELF-CONTRADICT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The vocabulary slot makes the passage contradict itself ('the reasoning behind it slowly became apparent', 'the original purpose had turned enduring', then 'few could explain why').",
+    "fix": "Only slot words meaning faded or unclear (obscure, elusive, nebulous, tenuous).",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-MAIN-IDEA",
+    "cat": "key",
+    "sev": "major",
+    "what": "Keyed main idea generalizes from one custom to 'many long-running customs'; the passage only discusses one.",
+    "fix": "Key a statement about the custom in the passage.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r351e0ef6eb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-MAIN-IDEA",
+    "cat": "key",
+    "sev": "major",
+    "what": "Keyed main idea generalizes from one custom to 'many long-running customs'; the passage only discusses one.",
+    "fix": "Key a statement about the custom in the passage.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rd035f731de",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r8288a0ae17",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rf7ab119414",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rcb7c5cbd8c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r7ad3d83c89",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rb78b064b83",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r24e4e7a610",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rab3c8f5e4c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r710d37b5ec",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rb907df9d74",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "re656f3e75c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r57ca547f31",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r825af9585b",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r361f0e225d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r70b6ff4d42",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r94bcaa1048",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-MAIN-IDEA",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A main-idea key is ungrammatical ('producing effects such as <clause> and <clause>'), is always much longer than the other choices, and the distractors are absurd extremes; toughness 1.",
+    "fix": "Rewrite the key as a noun phrase summary; use plausible too-narrow / too-broad distractors.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r8d31b37439",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r4f5d6bcd6a",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rd1d326ab4f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rcce66d9b55",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rfa98ac5da5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r3a7605f901",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "re3c8b3ac49",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "A-ADOPTION",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "'a \"adoption curve\"'.",
+    "fix": "Choose a/an from the term.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rd049bf51db",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "ra5aab21200",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r08fd5140ca",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "ra50ae9ede1",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r638788fe5b",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r1a9fcc84ad",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r153aa2d32f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r8ac553da37",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r457d499186",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rc2501c5338",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rcbeaf5600d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "rcaf676b46c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r026a649064",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r76335bfd09",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-PURPOSE",
+    "cat": "level",
+    "sev": "major",
+    "what": "Every Shape A purpose item has the same key ('name and define the pattern the passage has just described') and the same three distractors; once seen, it is answered by recognition.",
+    "fix": "Vary the targeted sentence and the function choices, or retire the item type.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SIGN-LANGUAGE",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Calls sign language 'a minor hobby' whose 'costs fell as scale increased': inappropriate for Deaf and hard-of-hearing students.",
+    "fix": "Remove sign language from the Shape A subject list.",
+    "template": true
+   },
+   {
+    "fid": "A-ADOPTION",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "'a \"adoption curve\"'.",
+    "fix": "Choose a/an from the term.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "r5a8be1c0a1",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r05ae9b75de",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r7f9220a63c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-C-SELF-CONTRADICT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The vocabulary slot makes the passage contradict itself ('the reasoning behind it slowly became apparent', 'the original purpose had turned enduring', then 'few could explain why').",
+    "fix": "Only slot words meaning faded or unclear (obscure, elusive, nebulous, tenuous).",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rc90ea6785d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r3ddff5f2c8",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r221a10adeb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r3a76086be7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r51d155a747",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-C-FALSE-HISTORY",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape C presents invented origins of real words and customs as what 'most historians agree' (the doorbell began as a superstition in 17th-century England; New Year's resolutions began because sailors needed to signal across distance); students learn false facts.",
+    "fix": "Use fictional customs and words, or retire Shape C.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rab08a34c11",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "A-ADOPTION",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "'a \"adoption curve\"'.",
+    "fix": "Choose a/an from the term.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r1344261599",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r754e1cad84",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r6016844c7f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rf0bcdb0ee4",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r2683656153",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r34b2239056",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "SHAPE-A-NEAR-SYN",
+    "cat": "key",
+    "sev": "critical",
+    "what": "A distractor definition is a near-paraphrase of the keyed definition (diffusion pattern / adoption curve, ripple / spillover, slow burn / quiet revolution).",
+    "fix": "Never draw these pairs together as key and distractor.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r74f5a9588d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r92e4e7f069",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r6d44a18bf3",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "A-ADOPTION",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "'a \"adoption curve\"'.",
+    "fix": "Choose a/an from the term.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rab70cd7213",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "SHAPE-A-NEAR-SYN",
+    "cat": "key",
+    "sev": "critical",
+    "what": "A distractor definition is a near-paraphrase of the keyed definition (diffusion pattern / adoption curve, ripple / spillover, slow burn / quiet revolution).",
+    "fix": "Never draw these pairs together as key and distractor.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r39eedb3189",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r5d2f70aed0",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rfe87d28f79",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r56f99caa50",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-SUBJECT",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Shape A slots real things into a generic 'once ignored, now booming' story, producing false or nonsensical claims (the printing press 'dismissed by most experts' fifty years ago, the smartphone 'restricted mostly to rural areas', the gray wolf 'ignored by policymakers' with 'schools offering formal instruction in it').",
+    "fix": "Use fictional subjects, or restrict each subject to states and events that are true of it.",
+    "template": true
+   },
+   {
+    "fid": "A-ADOPTION",
+    "cat": "wording",
+    "sev": "minor",
+    "what": "'a \"adoption curve\"'.",
+    "fix": "Choose a/an from the term.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r009c82fec8",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "SHAPE-A-VOCAB-VERBATIM",
+    "cat": "level",
+    "sev": "major",
+    "what": "The passage defines the term in its last clause and the key copies that definition word for word: a matching task, not words in context; toughness 1 whatever the tag.",
+    "fix": "Do not define the term in the passage, or ask about a word whose meaning must be inferred.",
+    "template": true
+   },
+   {
+    "fid": "SHAPE-A-TERM-CONTRADICTS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "The term the passage names ('market correction', 'long tail') does not describe the growth story it tells, so the passage is incoherent.",
+    "fix": "Choose the term from the events, not at random.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged vocabulary; the item tests detail.",
+    "fix": "Re-tag as detail.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wfeba3a95da",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w5bb3a34ae7",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "key",
+    "sev": "critical",
+    "what": "'Everyone should bring ___ own lunch': 'his or her' (key) and 'their' are both accepted Standard English today; the explanation admits it. Hint is a subject-verb hint.",
+    "fix": "Rewrite with a clearly singular antecedent (e.g. 'Each boy ... his') or drop the item.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wabdd22777c",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Keyed 'are' is wrong; the explanation itself says 'Are' is the incorrect fit. 'is', 'has' and 'was' are all grammatical, so three choices are correct.",
+    "fix": "Key a single correct form and make the others plural/ungrammatical (e.g. 'has' vs 'have', 'are', 'were').",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w2d48cc7622",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wea00da8483",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w15dd44cdc9",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w9ad9c32dd4",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wcc6e51f0e3",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w1181d7cae7",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-SHELF",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Subject-verb template puts people on a shelf ('The memo, along with the coaches, is on the shelf').",
+    "fix": "Use a predicate that fits both nouns, or inanimate 'other' nouns.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wedce9ba55d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-SHELF",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Subject-verb template puts people on a shelf ('The memo, along with the coaches, is on the shelf').",
+    "fix": "Use a predicate that fits both nouns, or inanimate 'other' nouns.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w0a238bb827",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-SHELF",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Subject-verb template puts people on a shelf ('The memo, along with the coaches, is on the shelf').",
+    "fix": "Use a predicate that fits both nouns, or inanimate 'other' nouns.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wd0ff26351c",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w38322bba2d",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "webd146ea08",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w5327d9f6d5",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wf5cfc441a0",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w39f4abd2eb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged structure; the item tests transitions.",
+    "fix": "Re-tag as transitions.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w0be55b8ad1",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged structure; the item tests transitions.",
+    "fix": "Re-tag as transitions.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w0a878f2d01",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w31373b1947",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w7c5fb8841e",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-PARALLEL-HINT",
+    "cat": "explanation",
+    "sev": "major",
+    "what": "The hint for parallel-structure items is the geometry hint about a line crossing parallel lines (hint-code collision 'parallel').",
+    "fix": "Give writing parallelism its own hint code.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged hard; reviewer toughness 2 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w11637e5c53",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-PARALLEL-HINT",
+    "cat": "explanation",
+    "sev": "major",
+    "what": "The hint for parallel-structure items is the geometry hint about a line crossing parallel lines (hint-code collision 'parallel').",
+    "fix": "Give writing parallelism its own hint code.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged hard; reviewer toughness 2 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w6b63b6d8f6",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-CONTRAST-CONCESSION",
+    "cat": "key",
+    "sev": "major",
+    "what": "Keys 'In contrast' / 'On the other hand' for a concession ('studied for hours. ___, she still felt unprepared'); the logical word ('Nevertheless') is not offered.",
+    "fix": "Use concession words for concession frames; reserve 'In contrast' for two-subject comparisons.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "key",
+    "sev": "major",
+    "what": "'In contrast' keyed for a concession; no 'Nevertheless'.",
+    "fix": "See W-CONTRAST-CONCESSION.",
+    "template": false
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged structure; the item tests transitions.",
+    "fix": "Re-tag as transitions.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w469b1930d2",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Choices are sentence fragments that drop 'the outdoor event until next weekend', and the key changes 'unfavorable' to 'bad', so it does change the meaning the stem says to keep.",
+    "fix": "Give complete-sentence choices that keep all content.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w51fb7323de",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wec386ad05f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wf02bc74617",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "weae0c523bb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w3fbbe4321a",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w758ee2e820",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w1ecd22d647",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wad65d6ccec",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-WROTE",
+    "cat": "wording",
+    "sev": "major",
+    "what": "Passive-to-active template has people 'write' a costume, sketch, prototype or photograph.",
+    "fix": "Pair each noun with its own verb (designed, drew, built, took).",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "wording",
+    "sev": "major",
+    "what": "'Kai wrote the costume'.",
+    "fix": "See W-WROTE.",
+    "template": false
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wf95e6acfd0",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "CONCISE-KEY-UNGRAMMATICAL",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Nominalization template keys an ungrammatical sentence ('Carla analyzed the map needed revisions'), so no choice is correct.",
+    "fix": "Drop 'analyzed' and 'recommended' or give them a grammatical frame ('recommended revising the map').",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w236e735284",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "CONCISE-KEY-UNGRAMMATICAL",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Nominalization template keys an ungrammatical sentence ('Carla analyzed the map needed revisions'), so no choice is correct.",
+    "fix": "Drop 'analyzed' and 'recommended' or give them a grammatical frame ('recommended revising the map').",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w33163a8dcb",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wa02544d3d6",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w9cf47284a3",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged word-choice; the item tests grammar.",
+    "fix": "Re-tag as grammar.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w37ebbbe0d8",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   },
+   {
+    "fid": "ITEM",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Key 'methodologically fragile' makes the sentence redundant ('The study's methodology was methodologically fragile'); 'somewhat flimsy' is a defensible formal choice.",
+    "fix": "Key a word without the root repetition, e.g. 'unsound'.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wdd94d3b35f",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w24cd581f87",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "NO-DIFFICULTY",
+    "cat": "level",
+    "sev": "major",
+    "what": "No difficulty tag, so the adaptive level logic cannot place the item.",
+    "fix": "Tag it.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w98a3f01792",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged word-choice; the item tests grammar.",
+    "fix": "Re-tag as grammar.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "wf5c3129a47",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged word-choice; the item tests grammar.",
+    "fix": "Re-tag as grammar.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w632b073179",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-UNANIMOUS",
+    "cat": "wording",
+    "sev": "major",
+    "what": "'based on unanimous criteria' is not meaningful (criteria cannot be unanimous).",
+    "fix": "Pair 'unanimous' with 'decision' or 'vote'.",
+    "template": true
+   },
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged word-choice; the item tests grammar.",
+    "fix": "Re-tag as grammar.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w2a2d112991",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "major",
+    "what": "Tagged hard but reviewer toughness is 1 of 5.",
+    "fix": "Re-tag from toughness (or from IRT once live data exist).",
+    "template": false
+   },
+   {
+    "fid": "SKILL",
+    "cat": "skill",
+    "sev": "minor",
+    "what": "Tagged word-choice; the item tests grammar.",
+    "fix": "Re-tag as grammar.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "w3174cbfcee",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "WC-NEG-FRAME",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Negative word-choice template pairs a frame with an unrelated word set; the keyed word does not fit the sentence (e.g. a lecture so 'belligerent' that students grew drowsy) and sometimes a distractor fits better.",
+    "fix": "Bind each negative word list to the frames it fits; regenerate.",
+    "template": true
+   },
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w5bc584d178",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "WC-NEG-FRAME",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Negative word-choice template pairs a frame with an unrelated word set; the keyed word does not fit the sentence (e.g. a lecture so 'belligerent' that students grew drowsy) and sometimes a distractor fits better.",
+    "fix": "Bind each negative word list to the frames it fits; regenerate.",
+    "template": true
+   },
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "w9bbe6a5534",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "WC-NEG-FRAME",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Negative word-choice template pairs a frame with an unrelated word set; the keyed word does not fit the sentence (e.g. a lecture so 'belligerent' that students grew drowsy) and sometimes a distractor fits better.",
+    "fix": "Bind each negative word list to the frames it fits; regenerate.",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ },
+ {
+  "id": "wd5d5ce92fd",
+  "verdict": "fail",
+  "faults": [
+   {
+    "fid": "WC-NEG-FRAME",
+    "cat": "key",
+    "sev": "critical",
+    "what": "Negative word-choice template pairs a frame with an unrelated word set; the keyed word does not fit the sentence (e.g. a lecture so 'belligerent' that students grew drowsy) and sometimes a distractor fits better.",
+    "fix": "Bind each negative word list to the frames it fits; regenerate.",
+    "template": true
+   },
+   {
+    "fid": "W-DUPLICATE",
+    "cat": "originality",
+    "sev": "minor",
+    "what": "Exact duplicate of another item (same text and choices, only shuffled).",
+    "fix": "Deduplicate (see bank-level fault).",
+    "template": true
+   },
+   {
+    "fid": "LEVEL",
+    "cat": "level",
+    "sev": "minor",
+    "what": "Tagged medium; reviewer toughness 1 is one step outside that band.",
+    "fix": "Re-tag.",
+    "template": false
+   }
+  ]
+ }
+]

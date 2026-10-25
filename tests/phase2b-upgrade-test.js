@@ -35,6 +35,8 @@ const NEW_PUB = renderBuild(path.join(WORK, "new"));
 // touch: python's http.server answers 304 when Last-Modified is the same second
 const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
+// Since data release 4 (2026-10 content audit) weak spots and seen entries on removed questions are dropped.
+const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
 const oldVersion = /SHELL_VERSION = "([^"]*)"/.exec(fs.readFileSync(path.join(OLD_PUB, "sw.js"), "utf8"))[1];
 info("old SHELL_VERSION " + oldVersion + " (live: " + (process.env.LIVE_VERSION || "?") + ")");
 
@@ -45,7 +47,7 @@ async function startServer() {
 }
 const newData = {};
 for (const s of ["reading", "writing", "math"]) {
-  const raw = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data", "v3", s + ".json")));
+  const raw = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data", "v4", s + ".json")));
   newData[s] = new Map(raw.questions.map(r => [r.id, { t: r.t, p: r.p !== undefined ? raw.passages[r.p] : "", q: raw.strings[r.q], o: r.o ? r.o.map(i => raw.strings[i]) : null, c: r.c }]));
 }
 
@@ -126,18 +128,18 @@ async function use2A(page) {
       bank: [...document.querySelectorAll(".mb-topic")].map(b => b.dataset.bankTopic + ":" + b.querySelector(".mb-topic-count").textContent),
     }));
     check(after.newApp, "Reload brings up 2B");
-    check(after.schema === "5", "schema 3 -> 5 (Phase 3 is the working tree)", after.schema);
+    check(after.schema === "6", "schema 3 -> 6 (data release 4 is the working tree)", after.schema);
     const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
     check(dataReqs.filter(u => u.includes("renames")).length === 1, "renames.json fetched once", dataReqs);
     info("caches after: " + after.caches.join(" "));
     check(after.caches.some(c => c.includes("shell-") && c.includes("spr.js")), "new shell cache contains spr.js");
     const newIds = Object.values(after.mistakes).flat().map(x => x.id);
-    const expectIds = oldIds.map(id => renames[id] || id);
-    check(JSON.stringify(newIds.slice().sort()) === JSON.stringify(expectIds.slice().sort()), "every weak spot mapped through renames, none lost", { before: oldIds.length, after: newIds.length });
+    const expectIds = oldIds.map(id => renames[id] || id).filter(id => !retired.has(id));
+    check(JSON.stringify(newIds.slice().sort()) === JSON.stringify(expectIds.slice().sort()), "every weak spot mapped through renames, none lost but those on retired questions", { before: oldIds.length, after: newIds.length, retired: oldIds.length - expectIds.length });
     check(Object.values(after.mistakes).flat().every(x => x.timesMissed >= 1), "counters kept");
     const seenOld = [...before.seen.reading, ...before.seen.writing, ...before.seen.math];
     const seenNew = [...after.seen.reading, ...after.seen.writing, ...after.seen.math];
-    check(JSON.stringify(seenNew) === JSON.stringify(seenOld.map(id => renames[id] || id)), "seen lists mapped in place");
+    check(JSON.stringify(seenNew) === JSON.stringify(seenOld.map(id => renames[id] || id).filter(id => !retired.has(id))), "seen lists mapped in place (retired IDs left out)");
     check(JSON.stringify(after.scores) === JSON.stringify(before.scores), "score history kept as is (reading/writing/math keys)");
     // Writing weak spot opens the reworded question (same question as 2A)
     const w = forced.writing[0];
@@ -197,7 +199,14 @@ async function use2A(page) {
     const st = await page.evaluate(() => ({ screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden).join(), err: document.getElementById("loadingError").textContent, retry: !document.getElementById("loadingRetry").hidden, banner: !document.getElementById("updateBanner").hidden }));
     info("stale 2A tab opening Writing (format-2 data served): " + JSON.stringify(st) + " console: " + log.console.join(" | ").slice(0, 300));
     check(st.screen === "loading" && st.err && st.retry, "stale 2A tab: not silent — opening a new-format section shows an error with Try again", st);
-    check(/update|reload|new version/i.test(st.err), "stale 2A tab: the error tells the user to reload / update (not a connection problem)", st.err);
+    // Known limitation, not fixable from a later deploy: 2A's page has one load
+    // error text for every failure ("Couldn't load… check your connection"), and
+    // since Phase 3 the data lives under data/v<release>/, so the 2A page gets a
+    // 404 for data/writing.json. (On Render the 2A-era files keep being served, so
+    // a real stale 2A tab keeps working.) What the new deploy can do is offer the
+    // update banner, which the 2A tab shows on the menu.
+    info("stale 2A tab error text (2A's only load error message): " + st.err);
+    check(bannerOn, "stale 2A tab: the update banner offers the reload", { bannerOn });
     check(st.banner === false, "(note) banner visibility while on the loading-error screen: " + st.banner);
     await L.shot(page, "p2b-stale-2a-writing-error", false);
     await page.click("#loadingRetry");

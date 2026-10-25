@@ -1,0 +1,1299 @@
+/*
+ * Backend adapter: accounts and server-side progress behind one interface,
+ * with two implementations.
+ *
+ *   supabase  the real thing: Supabase Auth + Postgres (supabase/migrations)
+ *             + Edge Functions (supabase/functions). supabase-js is a pinned
+ *             copy served with the site (vendor/, checked with an integrity
+ *             hash; no CDN), loaded only when this backend is in use; sw.js
+ *             caches it for offline use.
+ *   mock      a fake server inside the browser (IndexedDB), with fake users
+ *             and a fake inbox, so every flow works with no network and no
+ *             keys. Emails go to the inbox panel (account.js) and the console.
+ *
+ * Which one: ?backend=mock|supabase, else the test hook, else supabase when
+ * config.js has a URL and key, else mock. The mock (and the autologin hook)
+ * only ever runs on a local page (localhost, 127.0.0.1, [::1] or file:): a
+ * deployed site without a URL and key gets "unconfigured", and account.js
+ * shows a "not set up" screen instead of a fake server.
+ *
+ * Test hook (tests/lib.js sets it before the page loads; see supabase/README.md):
+ *   ?backend=mock&autologin=<grade>      signs in an adult test account
+ *   &consent=pending                     ...a student who still needs consent
+ *   &persist=1                           ...kept in IndexedDB (default: memory
+ *                                        only, so every load starts empty and
+ *                                        localStorage is never touched)
+ *   window.SATPREP_TEST_HOOK = { backend, autologin, consent, persist }
+ *
+ * Interface (every method returns a Promise; errors are BackendError with a
+ * code: network, invalid-credentials, email-not-confirmed, weak-password,
+ * consent-required, sharing-off, rate-limited, invalid, not-signed-in,
+ * account-deleted (currentUser: the saved session's account no longer exists;
+ * err.userId says which), unknown):
+ *   auth   init, signUp, signInWithPassword, signInWithMagicLink,
+ *          signInWithGoogle, requestPasswordReset, updatePassword,
+ *          resendVerification, signOut, onAuthChange (sync), currentUser,
+ *          sessionUserId (no network), storedUserId (synchronous: the saved
+ *          session's user, which another tab may have changed), completeProfile,
+ *          setTimezone
+ *   data   loadProgress, saveProgress, setParentContacts, setReportEnabled,
+ *          requestConsent, exportMyData, deleteMyAccount, confirmLink
+ */
+(function (root) {
+  "use strict";
+
+  // The UMD build of @supabase/supabase-js, byte for byte the npm release
+  // (vendor/README.md says how to update it). Relative to the page.
+  const SUPABASE_JS = {
+    version: "2.117.2",
+    url: "vendor/supabase-js-2.117.2.js",
+    integrity: "sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok",
+  };
+  const MAX_CONTACTS = 3;
+  const CONSENT_TTL_DAYS = 7; // consents.expires_at in the schema
+  // The keys the server stores (progress_key_ok() in the schema; sync.js
+  // STRATEGY plus "_digest"). tests/phase4c-unit-test.js checks all three agree.
+  const PROGRESS_KEYS = new Set(["_digest",
+    "sat-prep-scores", "sat-prep-seen", "sat-prep-mistakes", "sat-prep-tests", "sat-prep-badges",
+    "sat-prep-stats", "sat-prep-daily", "sat-prep-study-time", "sat-prep-activity",
+    "sat-prep-profile", "sat-prep-goal", "sat-prep-practice", "sat-prep-settings",
+    "sat-prep-level", "sat-prep-plan", "sat-prep-fulltest"]);
+  const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone";
+
+  class BackendError extends Error {
+    constructor(code, message) { super(message || code); this.code = code; this.name = "BackendError"; }
+  }
+
+  const NETWORK_RE = /failed to fetch|networkerror|load failed|network request failed|fetch failed|err_internet|offline/i;
+  function toError(e, fallback) {
+    if (e instanceof BackendError) return e;
+    const msg = (e && (e.message || e.msg || e.error_description)) || String(e || fallback || "unknown");
+    if ((e && e.name === "TypeError") || NETWORK_RE.test(msg) || (e && e.name === "AuthRetryableFetchError") || (e && e.name === "FunctionsFetchError")) return new BackendError("network", msg);
+    if (/invalid login credentials/i.test(msg)) return new BackendError("invalid-credentials", msg);
+    if (/email not confirmed/i.test(msg)) return new BackendError("email-not-confirmed", msg);
+    if (/password should be|weak password|password is too/i.test(msg) || (e && e.code === "weak_password")) return new BackendError("weak-password", msg);
+    if (/consent_required/i.test(msg)) return new BackendError("consent-required", msg);
+    if (/rate limit|too many|over_email_send_rate_limit|rate_limited/i.test(msg) || (e && e.status === 429)) return new BackendError("rate-limited", msg);
+    if (/invalid|validation|must be|locked/i.test(msg)) return new BackendError("invalid", msg);
+    return new BackendError(fallback || "unknown", msg);
+  }
+
+  const cfg = () => root.SATPREP_CONFIG || {};
+  const brandName = () => (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "the app";
+  function siteUrl() {
+    const c = cfg();
+    if (c.SITE_URL) return c.SITE_URL.replace(/\/?$/, "/");
+    return location.origin + location.pathname.replace(/[^/]*$/, "");
+  }
+  const isLocalHost = () => location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const browserTimeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (_) { return null; } };
+
+  // ── Which backend ──
+  function choose() {
+    const params = new URLSearchParams(location.search);
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    const c = cfg();
+    const configured = !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY);
+    const asked = params.get("backend") || hook.backend || "";
+    const mockAllowed = isLocalHost();
+    let kind = configured ? "supabase" : mockAllowed ? "mock" : "unconfigured";
+    if (asked === "mock" && mockAllowed) kind = "mock";
+    if (asked === "supabase" && configured) kind = "supabase";
+    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "")) : "";
+    return {
+      kind,
+      autologin,
+      consent: params.get("consent") || hook.consent || "",
+      persist: params.get("persist") === "1" || hook.persist === true,
+    };
+  }
+
+  function create() {
+    const pick = choose();
+    if (pick.kind === "unconfigured") return createUnconfigured();
+    return pick.kind === "supabase" ? createSupabase() : createMock(pick);
+  }
+
+  // A deployed site whose config.js is empty: every call fails with
+  // "not-configured" (account.js and confirm.html say so).
+  function createUnconfigured() {
+    const no = async () => { throw new BackendError("not-configured", "No server is configured"); };
+    return new Proxy({ kind: "unconfigured", isMock: false, ephemeral: false, autologin: false, recovery: false,
+      onAuthChange() { return () => {}; },
+      storedUserId() { return null; },
+    }, { get: (t, k) => (k in t ? t[k] : typeof k === "string" && k !== "then" ? no : undefined) });
+  }
+
+  // ════════════════════════ Supabase ════════════════════════
+
+  function loadScript(src, integrity) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      if (integrity) { s.integrity = integrity; s.crossOrigin = "anonymous"; }
+      s.onload = resolve;
+      s.onerror = () => reject(new BackendError("network", "Couldn't load " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  function createSupabase() {
+    const c = cfg();
+    const STORAGE_KEY = "satprep:sb-auth";
+    let sb = null;
+    const listeners = new Set();
+    // Supabase puts type=recovery in the URL hash of password-reset links and
+    // clears the hash while starting, so it is read first.
+    const recovery = /type=recovery/.test(location.hash);
+
+    const emit = (event, uid) => listeners.forEach(f => { try { f(event, uid); } catch (_) {} });
+    const unwrap = ({ data, error }, fallback) => { if (error) throw toError(error, fallback); return data; };
+
+    async function uid() {
+      const { data } = await sb.auth.getSession();
+      if (!data || !data.session) throw new BackendError("not-signed-in");
+      return data.session.user.id;
+    }
+
+    // Edge Function errors come back as { error: { code, message } } with a non-2xx status.
+    async function invoke(name, body) {
+      const { data, error } = await sb.functions.invoke(name, { body });
+      if (!error) return data;
+      let detail = null;
+      try { if (error.context && typeof error.context.json === "function") detail = await error.context.json(); } catch (_) {}
+      if (detail && detail.error) throw new BackendError(detail.error.code || "unknown", detail.error.message || "");
+      throw toError(error);
+    }
+
+    const api = {
+      kind: "supabase", isMock: false, ephemeral: false,
+      recovery,
+
+      async init() {
+        if (!root.supabase || !root.supabase.createClient) await loadScript(SUPABASE_JS.url, SUPABASE_JS.integrity);
+        sb = root.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: STORAGE_KEY },
+        });
+        sb.auth.onAuthStateChange((event, session) => emit(event, session ? session.user.id : null));
+      },
+
+      async signUp({ email, password, birthYear, country, grade, parentEmail }) {
+        const data = unwrap(await sb.auth.signUp({
+          email, password,
+          options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null } },
+        }));
+        return { needsVerification: !data.session };
+      },
+      async signInWithPassword({ email, password }) {
+        unwrap(await sb.auth.signInWithPassword({ email, password }));
+      },
+      async signInWithMagicLink({ email }) {
+        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: siteUrl(), shouldCreateUser: true } }));
+      },
+      async signInWithGoogle() {
+        unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl() } }));
+        return { redirected: true };
+      },
+      async requestPasswordReset(email) {
+        unwrap(await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() }));
+      },
+      async updatePassword(password) {
+        unwrap(await sb.auth.updateUser({ password }));
+      },
+      async resendVerification(email) {
+        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: siteUrl() } }));
+      },
+      async signOut() {
+        try { await sb.auth.signOut({ scope: "local" }); } catch (_) {}
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      },
+      onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
+
+      // The saved session's user ID: synchronous, no network, never refreshes.
+      storedUserId() {
+        try {
+          const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          return (s && s.user && s.user.id) || null;
+        } catch (_) { return null; }
+      },
+
+      // The signed-in user's ID from the saved session, without the network.
+      async sessionUserId() {
+        try {
+          const { data } = await sb.auth.getSession();
+          if (data && data.session) return data.session.user.id;
+        } catch (_) {}
+        try {
+          const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          return (s && s.user && s.user.id) || null;
+        } catch (_) { return null; }
+      },
+
+      async currentUser() {
+        const { data, error } = await sb.auth.getSession();
+        if (error && NETWORK_RE.test(error.message || "")) throw toError(error);
+        const session = data && data.session;
+        if (!session) return null;
+        const u = session.user;
+        const [prof, contacts, consents] = await Promise.all([
+          sb.from("profiles").select(PROFILE_COLS).eq("id", u.id).maybeSingle(),
+          sb.from("parent_contacts").select("id,email,kind,approval,confirmed_at,unsubscribed_at").eq("user_id", u.id).order("created_at"),
+          sb.from("consents").select("parent_email,method,sent_at,confirmed_at").eq("user_id", u.id).order("sent_at", { ascending: false }).limit(1),
+        ]);
+        for (const r of [prof, contacts, consents]) if (r.error) throw toError(r.error);
+        if (!prof.data) {
+          // Every account has a profile, so none means the account may have
+          // been deleted (a parent withdrew consent, or another device deleted
+          // it) while this device kept its session. Auth says for sure.
+          const { error: gone } = await sb.auth.getUser();
+          if (gone && (gone.status === 403 || gone.status === 404 || /user_not_found|does not exist/i.test((gone.code || "") + " " + (gone.message || "")))) {
+            await api.signOut();
+            const e = new BackendError("account-deleted", "This account no longer exists");
+            e.userId = u.id;
+            throw e;
+          }
+        }
+        const p = prof.data || {};
+        const meta = u.user_metadata || {};
+        const last = consents.data && consents.data[0];
+        return {
+          id: u.id,
+          email: u.email,
+          provider: (u.app_metadata && u.app_metadata.provider) || "email",
+          profile: {
+            birthYear: p.birth_year || null, country: p.country || null, grade: p.grade || null,
+            consentStatus: p.consent_status || "incomplete", consentMethod: p.consent_method || null, shareAllowed: p.share_allowed === true,
+            reportEnabled: p.report_enabled !== false, timezone: p.timezone || null,
+          },
+          consent: last ? { parentEmail: last.parent_email, method: last.method, sentAt: last.sent_at, confirmedAt: last.confirmed_at } : null,
+          contacts: (contacts.data || []).map(contactOut),
+          parentEmailHint: typeof meta.parent_email === "string" ? meta.parent_email : null,
+        };
+      },
+
+      async completeProfile({ birthYear, country, grade, parentEmail }) {
+        unwrap(await sb.rpc("complete_profile", { p_birth_year: birthYear, p_country: country, p_grade: grade || null, p_timezone: browserTimeZone(), p_parent_email: parentEmail || null }));
+      },
+      async setTimezone(tz) {
+        const id = await uid();
+        unwrap(await sb.from("profiles").update({ timezone: tz }).eq("id", id));
+      },
+
+      async loadProgress({ since } = {}) {
+        let q = sb.from("progress").select("key,value,meta,rev,updated_at");
+        if (since) q = q.gt("updated_at", since);
+        return { rows: unwrap(await q) || [] };
+      },
+      async saveProgress({ key, value, meta, baseRev }) {
+        const res = unwrap(await sb.rpc("save_progress", { p_key: key, p_value: value, p_meta: meta || {}, p_base_rev: baseRev || 0 }));
+        return { ok: !!res.ok, row: res.row || null };
+      },
+      async setParentContacts(emails) {
+        const res = await invoke("account", { action: "set-contacts", emails });
+        return (res.contacts || []).map(contactOut);
+      },
+      async setReportEnabled(on) {
+        const id = await uid();
+        unwrap(await sb.from("profiles").update({ report_enabled: !!on }).eq("id", id));
+      },
+      async requestConsent(parentEmail) {
+        return invoke("account", { action: "request-consent", parent_email: parentEmail, site_url: siteUrl() });
+      },
+      async exportMyData() {
+        const id = await uid();
+        const { data: { user } } = await sb.auth.getUser();
+        const [profile, progress, contacts, consents, reports] = await Promise.all([
+          sb.from("profiles").select(PROFILE_COLS + ",created_at,last_active_at").eq("id", id).maybeSingle(),
+          sb.from("progress").select("key,value,updated_at"),
+          sb.from("parent_contacts").select("email,kind,approval,approved_at,created_at,confirmed_at,unsubscribed_at"),
+          sb.from("consents").select("parent_email,method,notice_version,share_allowed,sent_at,confirmed_at,plus_sent_at"),
+          sb.from("report_log").select("report_day,status,created_at"),
+        ]);
+        for (const r of [profile, progress, contacts, consents, reports]) if (r.error) throw toError(r.error);
+        const p = profile.data || {};
+        const meta = (user && user.user_metadata) || {};
+        return {
+          account: { id, email: user && user.email, created_at: user && user.created_at, provider: user && user.app_metadata && user.app_metadata.provider },
+          // What the sign-in system (Supabase Auth) holds about the account.
+          auth: authRecord({
+            email: user && user.email, provider: user && user.app_metadata && user.app_metadata.provider,
+            providers: (user && user.identities || []).map(i => i.provider),
+            created_at: user && user.created_at, email_confirmed_at: user && user.email_confirmed_at, last_sign_in_at: user && user.last_sign_in_at,
+            parent_email: typeof meta.parent_email === "string" ? meta.parent_email : null, metadata: meta,
+            consent_status: p.consent_status, consent_method: p.consent_method, share_allowed: p.share_allowed,
+          }),
+          profile: profile.data, server_progress: progress.data, parent_contacts: contacts.data, consents: consents.data, report_log: reports.data,
+        };
+      },
+      async deleteMyAccount() {
+        await invoke("account", { action: "delete-account" });
+        await api.signOut();
+      },
+      // Consent, approval, report and unsubscribe links (confirm.html). No
+      // sign-in needed. opts: { share } (consent: the parent's sharing
+      // choice), { session } (card-return, consent-card-verify: the Stripe
+      // Checkout session), { op, contact } (manage), { email } (parent-access).
+      async confirmLink(action, token, preview, opts) {
+        const o = opts || {};
+        let res;
+        try {
+          res = await fetch(c.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/links", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: c.SUPABASE_ANON_KEY },
+            body: JSON.stringify({ action, token: token || "", preview: !!preview, share: o.share === true, session: o.session || "", op: o.op || "view", contact: o.contact || "", email: o.email || "" }),
+          });
+        } catch (e) { throw toError(e); }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new BackendError((body.error && body.error.code) || "unknown", (body.error && body.error.message) || "");
+        return body;
+      },
+    };
+    return api;
+  }
+
+  // Same as contactStatus() in supabase/functions/_shared/contacts-core.js.
+  function contactOut(r) {
+    return {
+      id: r.id, email: r.email, kind: r.kind,
+      status: r.approval === "requested" ? "awaiting-parent" : r.unsubscribed_at ? "unsubscribed" : r.confirmed_at ? "active" : "invited",
+    };
+  }
+
+  // The export's "auth" section: the sign-in record, in the same shape for
+  // both backends. Profile fields a provider might send (name, picture) are
+  // listed if present, so an export never hides what is held.
+  function authRecord(a) {
+    const meta = a.metadata || {};
+    const extra = Object.keys(meta).filter(k => !["birth_year", "country", "grade", "timezone", "parent_email", "sub", "iss", "provider_id", "email", "email_verified", "phone_verified"].includes(k));
+    return {
+      email: a.email || null, provider: a.provider || "email", providers: a.providers && a.providers.length ? a.providers : [a.provider || "email"],
+      created_at: a.created_at || null, email_confirmed_at: a.email_confirmed_at || null, last_sign_in_at: a.last_sign_in_at || null,
+      parent_email: a.parent_email || null,
+      consent_status: a.consent_status || "incomplete", consent_method: a.consent_method || null, share_allowed: a.share_allowed === true,
+      other_profile_fields: extra.length ? Object.fromEntries(extra.map(k => [k, meta[k]])) : null,
+    };
+  }
+
+  // ════════════════════════ Mock ════════════════════════
+
+  const IDB_NAME = "satprep-mock";
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const r = indexedDB.open(IDB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  async function idbGet(key) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("kv", "readonly");
+      const q = tx.objectStore("kv").get(key);
+      q.onsuccess = () => resolve(q.result);
+      q.onerror = () => reject(q.error);
+      tx.oncomplete = () => db.close();
+    });
+  }
+  async function idbSet(key, value) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(value, key);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function randomToken() {
+    const b = new Uint8Array(24);
+    crypto.getRandomValues(b);
+    return [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  async function hashPassword(pw, salt) {
+    const text = salt + ":" + pw;
+    if (crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return "djb2:" + h;
+  }
+
+  const emptyDb = () => ({ v: 1, users: {}, profiles: {}, progress: {}, contacts: {}, consents: [], tokens: {}, links: {}, outbox: [], reportLog: [], consentRecords: [], cardSessions: {}, cardRefunds: {}, linkRequests: [], clock: 0 });
+  // Email plus: how long after a parent confirms the mock sends the
+  // confirmatory email (the server waits 24 hours; see the daily-report function).
+  const MOCK_PLUS_DELAY_MS = 30 * 1000;
+  const INVITE_TTL_DAYS = 14; // as in supabase/functions/_shared/contacts-core.js
+  // Emailed links (link_tokens in the schema; H1), as in contacts-core.js:
+  // each email gets its own, each works once (exchanged for a page session
+  // when confirm.html opens it) and expires; unsubscribe links are reusable.
+  const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
+  const SESSION_MINUTES = 30;
+  const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", contact: "contact", unsubscribe: "unsubscribe" };
+  const SESSION_PURPOSES = {
+    consent: ["consent"], "consent-card": ["consent"], "consent-card-verify": ["consent"],
+    manage: ["manage"], revoke: ["revoke", "manage"], approve: ["approve"], decline: ["approve"],
+    contact: ["contact", "unsubscribe"], unsubscribe: ["unsubscribe"],
+  };
+  // As in supabase/functions/_shared/stripe.ts; the owner's alert address
+  // (the OPS_ALERT_EMAIL secret on the server) is a stand-in here.
+  const MOCK_REFUND_ALERT_ATTEMPTS = 3, MOCK_REFUND_MAX_ATTEMPTS = 48;
+  const MOCK_OPS_ALERT_EMAIL = "owner-alerts@example.com";
+  const normEmail = (e) => String(e || "").trim().toLowerCase();
+
+  function computeConsent(p) {
+    if (p.consentStatus === "confirmed") return "confirmed";
+    if (!p.birthYear || !p.country) return "incomplete";
+    return root.CONSENT.needsConsent(p.birthYear, p.country) ? "pending" : "not_required";
+  }
+  const canSyncStatus = (s) => s === "not_required" || s === "confirmed";
+
+  function createMock(pick) {
+    const SESSION_KEY = "satprep:mock-session";
+    const ephemeral = !!pick.autologin && !pick.persist;
+    let memDb = ephemeral ? emptyDb() : null;
+    let memSession = null;
+    let simulatedOffline = false;
+    let refundsFail = false; // mockFailRefunds(): Stripe refuses refunds (R3 tests)
+    const listeners = new Set();
+    const inboxListeners = new Set();
+    let templates = null;
+
+    const emit = (event, uid) => listeners.forEach(f => { try { f(event, uid); } catch (_) {} });
+
+    async function load() {
+      if (ephemeral) return memDb;
+      const db = await idbGet("db");
+      if (!db || db.v !== 1) return emptyDb();
+      // Saved before these existed.
+      if (!db.consentRecords) db.consentRecords = [];
+      if (!db.cardSessions) db.cardSessions = {};
+      if (!db.cardRefunds) db.cardRefunds = {};
+      if (!db.linkRequests) db.linkRequests = [];
+      if (!db.links) db.links = {};
+      return db;
+    }
+    async function save(db) { if (!ephemeral) await idbSet("db", db); }
+    // Every change: read, change, write, one at a time. The whole "server" is
+    // one IndexedDB value, so two changes that overlapped (two calls in this
+    // page, or one in another tab) would each write back their own copy and
+    // the first would be lost. Calls in this page queue on `queue`; other tabs
+    // wait on a Web Lock of the same name (where the browser has them). A
+    // change never calls tx() again (that would wait for itself).
+    let queue = Promise.resolve();
+    const LOCK = "satprep-mock-db";
+    function tx(fn) {
+      const run = async () => {
+        const db = await load();
+        const out = await fn(db);
+        await save(db);
+        return out;
+      };
+      const locked = () => (!ephemeral && typeof navigator !== "undefined" && navigator.locks && navigator.locks.request
+        ? navigator.locks.request(LOCK, run) : run());
+      const p = queue.then(locked, locked);
+      queue = p.catch(() => {});
+      return p;
+    }
+    const stamp = (db) => { const t = Math.max(Date.now(), (db.clock || 0) + 1); db.clock = t; return new Date(t).toISOString(); };
+
+    function getSession() {
+      if (ephemeral) return memSession;
+      try { return localStorage.getItem(SESSION_KEY); } catch (_) { return null; }
+    }
+    function setSession(uid) {
+      if (ephemeral) { memSession = uid; return; }
+      try { if (uid) localStorage.setItem(SESSION_KEY, uid); else localStorage.removeItem(SESSION_KEY); } catch (_) {}
+    }
+    function net() {
+      if (simulatedOffline || (typeof navigator !== "undefined" && navigator.onLine === false)) throw new BackendError("network", "Mock server unreachable (offline)");
+    }
+    async function me(db) {
+      const uid = getSession();
+      if (!uid || !db.users[uid]) throw new BackendError("not-signed-in");
+      return uid;
+    }
+
+    async function loadTemplates() {
+      if (!templates) {
+        const base = siteUrl();
+        templates = Promise.all([
+          import(new URL("supabase/functions/_shared/templates.js", base).href),
+          import(new URL("supabase/functions/_shared/report-core.js", base).href),
+          import(new URL("supabase/functions/_shared/contacts-core.js", base).href),
+        ]).then(([t, r, k]) => ({ ...t, ...r, ...k })).catch(() => null);
+      }
+      return templates;
+    }
+
+    const authLink = (action, token) => siteUrl() + "index.html?backend=mock&mocklink=" + action + "&token=" + token;
+    // The token goes after the #, as in the real emails (see confirm.html).
+    const pageLink = (action, token) => siteUrl() + "confirm.html?backend=mock&a=" + action + "#t=" + token;
+
+    function deliver(db, to, msg, links) {
+      const mail = { id: randomToken().slice(0, 12), to, subject: msg.subject, text: msg.text, html: msg.html || null, links: links || [], at: new Date().toISOString() };
+      db.outbox.push(mail);
+      if (db.outbox.length > 200) db.outbox = db.outbox.slice(-200);
+      // Shown in the mock inbox (account.js); the console line helps when it's closed.
+      console.info("[mock email] to " + to + ": " + msg.subject + (links && links[0] ? " -> " + links[0].url : ""));
+      setTimeout(() => inboxListeners.forEach(f => { try { f(); } catch (_) {} }), 0);
+      return mail;
+    }
+    function authEmail(db, to, kind, url) {
+      const name = brandName();
+      const texts = {
+        verify: [`Confirm your ${name} email`, `Confirm your email to finish creating your ${name} account.`, "Confirm email"],
+        magic: [`Your ${name} sign-in link`, `Use this link to sign in to ${name}. It works once.`, "Sign in"],
+        reset: [`Reset your ${name} password`, "Use this link to choose a new password.", "Reset password"],
+      }[kind];
+      deliver(db, to, { subject: texts[0], text: texts[1] + "\n\n" + url }, [{ label: texts[2], url }]);
+    }
+    function issueToken(db, action, uid, days) {
+      const token = randomToken();
+      db.tokens[token] = { action, uid, exp: Date.now() + (days || 1) * 86400000 };
+      return token;
+    }
+
+    // mintLink() in _shared/util.ts: a fresh link for one email. The mock
+    // keeps the token itself (the server keeps only its SHA-256).
+    function mintLink(db, purpose, uid, contactId) {
+      const now = Date.now();
+      for (const [k, v] of Object.entries(db.links)) if (v.exp < now - 86400000) delete db.links[k];
+      const token = randomToken();
+      db.links[token] = { kind: "link", purpose, uid, contactId, exp: now + LINK_TTL_DAYS[purpose] * 86400000, usedAt: null };
+      return token;
+    }
+    function parentLinks(db, uid, pc) {
+      return { manageUrl: pageLink("manage", mintLink(db, "manage", uid, pc.id)), revokeUrl: pageLink("revoke", mintLink(db, "revoke", uid, pc.id)) };
+    }
+    const contactOf = (db, uid, id) => (db.contacts[uid] || []).find(x => x.id === id) || null;
+    function newSession(db, entry) {
+      const s = randomToken();
+      db.links[s] = { ...entry, kind: "session", exp: Date.now() + SESSION_MINUTES * 60000, usedAt: null };
+      return s;
+    }
+    // open_link() in the schema.
+    function openLink(db, token, purpose) {
+      if (!/^[0-9a-f]{48}$/.test(token || "")) return { state: "invalid" };
+      if (purpose === "consent") {
+        const c = db.consents.find(x => x.token === token);
+        if (!c) return { state: "invalid" };
+        if (c.confirmedAt || (db.profiles[c.uid] && db.profiles[c.uid].consentStatus === "confirmed")) return { state: "done" };
+        if (c.tokenUsedAt) return { state: "used" };
+        if (Date.parse(c.expiresAt) < Date.now()) return { state: "expired" };
+        c.tokenUsedAt = new Date().toISOString();
+        return { state: "ready", session: newSession(db, { purpose: "consent", uid: c.uid, consentId: c.id }) };
+      }
+      const l = db.links[token];
+      if (!l || l.kind !== "link" || l.purpose !== purpose) return { state: "invalid" };
+      if (l.usedAt) return { state: "used" };
+      if (l.exp < Date.now()) return { state: "expired" };
+      if (!db.users[l.uid] || !contactOf(db, l.uid, l.contactId)) return { state: "gone" };
+      if (purpose !== "unsubscribe") l.usedAt = new Date().toISOString();
+      return { state: "ready", session: newSession(db, { purpose, uid: l.uid, contactId: l.contactId }) };
+    }
+    // link_session() in the schema.
+    function linkSession(db, token, purposes) {
+      const l = /^[0-9a-f]{48}$/.test(token || "") ? db.links[token] : null;
+      if (!l || l.kind !== "session" || !purposes.includes(l.purpose)) return { state: "invalid" };
+      if (l.exp < Date.now()) return { state: "timeout" };
+      l.exp = Date.now() + SESSION_MINUTES * 60000;
+      return { state: "ready", ...l };
+    }
+
+    function userOut(db, uid) {
+      const u = db.users[uid];
+      const p = db.profiles[uid] || {};
+      const consents = db.consents.filter(x => x.uid === uid).sort((a, b) => (a.sentAt < b.sentAt ? 1 : -1));
+      return {
+        id: uid, email: u.email, provider: u.provider,
+        profile: {
+          birthYear: p.birthYear || null, country: p.country || null, grade: p.grade || null, consentStatus: p.consentStatus || "incomplete",
+          consentMethod: p.consentMethod || null, shareAllowed: p.shareAllowed === true, reportEnabled: p.reportEnabled !== false, timezone: p.timezone || null,
+        },
+        consent: consents[0] ? { parentEmail: consents[0].parentEmail, method: consents[0].method, sentAt: consents[0].sentAt, confirmedAt: consents[0].confirmedAt || null } : null,
+        contacts: (db.contacts[uid] || []).map(x => contactOut({ id: x.id, email: x.email, kind: x.kind, approval: x.approval, confirmed_at: x.confirmedAt, unsubscribed_at: x.unsubscribedAt })),
+        parentEmailHint: u.parentEmail || null,
+        mockAutologin: !!u.autologin,
+      };
+    }
+
+    function newUser(db, email, extra) {
+      const id = "mock-" + randomToken().slice(0, 16);
+      db.users[id] = { id, email, provider: "email", confirmed: false, createdAt: new Date().toISOString(), ...extra };
+      db.profiles[id] = { birthYear: null, country: null, grade: null, consentStatus: "incomplete", reportEnabled: true, timezone: browserTimeZone(), createdAt: new Date().toISOString() };
+      db.progress[id] = {};
+      db.contacts[id] = [];
+      return id;
+    }
+    const findUser = (db, email) => Object.values(db.users).find(u => u.email === normEmail(email)) || null;
+
+    function setProfile(db, uid, { birthYear, country, grade, timezone }) {
+      const p = db.profiles[uid];
+      if (p.birthYear) throw new BackendError("invalid", "Birth year and country are locked once set");
+      if (!root.CONSENT.isBirthYear(birthYear)) throw new BackendError("invalid", "Invalid birth year");
+      if (!root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Invalid country");
+      p.birthYear = birthYear; p.country = country; p.grade = grade || null;
+      if (timezone) p.timezone = timezone;
+      p.consentStatus = computeConsent(p);
+    }
+
+    async function sendConsent(db, uid, parentEmail) {
+      const u = db.users[uid], p = db.profiles[uid];
+      if (p.consentStatus !== "pending") throw new BackendError("invalid", "This account doesn't need consent");
+      const to = normEmail(parentEmail);
+      if (!root.CONSENT.isEmail(to)) throw new BackendError("invalid", "Enter a valid email");
+      if (to === u.email) throw new BackendError("invalid", "Use a parent's email, not your own");
+      const day = Date.now() - 86400000;
+      if (db.consents.filter(x => x.uid === uid && Date.parse(x.sentAt) > day).length >= 5) throw new BackendError("rate-limited", "Too many requests today");
+      const token = randomToken();
+      const sentAt = new Date().toISOString();
+      const method = root.CONSENT.consentMethod(p.country);
+      db.consents.push({ id: randomToken().slice(0, 12), uid, parentEmail: to, token, method, sentAt, confirmedAt: null, expiresAt: new Date(Date.now() + CONSENT_TTL_DAYS * 86400000).toISOString() });
+      u.parentEmail = to;
+      const t = await loadTemplates();
+      const url = pageLink("consent", token);
+      const msg = t ? t.consentRequestEmail({ studentEmail: u.email, confirmUrl: url, privacyUrl: siteUrl() + "privacy.html", consentAge: root.CONSENT.consentAge(p.country), countryName: countryNameOf(p.country), method })
+        : { subject: "Please confirm your child's account", text: url };
+      deliver(db, to, msg, [{ label: method === "card" ? "Review and continue to the card check" : "Review and confirm", url }]);
+      return { sentAt, parentEmail: to };
+    }
+    function countryNameOf(code) {
+      try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; } catch (_) { return code; }
+    }
+
+    // Like confirm_consent() in the schema: the request, the profile, the
+    // parent as first contact and a consent record, all at once. Sharing only
+    // with a card check (email plus can't cover a disclosure). The
+    // confirmation email is due at once for a card check, later for email plus.
+    async function confirmConsent(db, c, method, wantShare) {
+      const p = db.profiles[c.uid];
+      if (!p || !db.users[c.uid]) return "invalid";
+      if (c.confirmedAt || p.consentStatus === "confirmed") return "done";
+      if (Date.parse(c.expiresAt) < Date.now()) return "expired";
+      if (p.consentStatus !== "pending" || method !== c.method) return "invalid";
+      const now = new Date().toISOString();
+      const share = !!wantShare && root.CONSENT.sharingAllowedFor(method);
+      c.confirmedAt = now;
+      c.noticeVersion = root.CONSENT.CONSENT_NOTICE_VERSION;
+      c.shareAllowed = share;
+      c.plusDueAt = method === "email_plus" ? new Date(Date.now() + MOCK_PLUS_DELAY_MS).toISOString() : now;
+      p.consentStatus = "confirmed";
+      p.consentMethod = method;
+      p.shareAllowed = !!share;
+      await inviteContact(db, c.uid, c.parentEmail, "parent", true);
+      const age = new Date().getFullYear() - p.birthYear;
+      db.consentRecords.push({
+        subjectHash: await subjectHash(c.uid), country: p.country,
+        ageBand: age <= 12 ? "under-13" : age <= 15 ? "13-15" : age <= 17 ? "16-17" : "18+",
+        method, noticeVersion: c.noticeVersion, shareAllowed: !!share, givenAt: now, withdrawnAt: null, deletedAt: null,
+      });
+      return "confirmed";
+    }
+    // consent_subject() in the schema: SHA-256 of a prefix and the user id.
+    async function subjectHash(uid) {
+      const text = "satprep-consent:" + uid;
+      if (!crypto.subtle) return "h:" + uid;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+
+    // The consent confirmation emails that are due (_shared/consent-mail.ts;
+    // the server's daily-report function runs it hourly): a card check's at
+    // once, email plus's confirmatory email (step two) later. Returns how many
+    // were sent. onlyId: just that consent (straight after a card check).
+    async function sendFollowUps(db, now, onlyId) {
+      const t = await loadTemplates();
+      let n = 0;
+      for (const c of db.consents) {
+        if (onlyId && c.id !== onlyId) continue;
+        if (!c.confirmedAt || c.plusSentAt || !c.plusDueAt || Date.parse(c.plusDueAt) > now) continue;
+        c.plusSentAt = new Date(now).toISOString();
+        const parent = (db.contacts[c.uid] || []).find(x => x.kind === "parent" && x.email === c.parentEmail);
+        if (!parent || !db.users[c.uid]) continue;
+        const { revokeUrl, manageUrl } = parentLinks(db, c.uid, parent); // fresh one-use links
+        const msg = t ? t.consentFollowUpEmail({ studentEmail: db.users[c.uid].email, confirmedAt: c.confirmedAt, revokeUrl, manageUrl, privacyUrl: siteUrl() + "privacy.html", method: c.method, shareAllowed: c.shareAllowed === true })
+          : { subject: "You confirmed your child's account", text: revokeUrl };
+        deliver(db, c.parentEmail, msg, [{ label: "Withdraw consent", url: revokeUrl }, { label: "Manage your consent", url: manageUrl }]);
+        n++;
+      }
+      return n;
+    }
+
+    // card_refunds in the schema (_shared/stripe.ts refundCardCheck): a
+    // refund is recorded, then cleared once "Stripe" confirms it.
+    function refund(db, sess) {
+      if (sess.refunded) return true;
+      const r = db.cardRefunds[sess.id] || (db.cardRefunds[sess.id] = { session: sess.id, attempts: 0, lastError: null, createdAt: new Date().toISOString() });
+      if (refundsFail) { r.attempts++; r.lastError = "mock: refund refused"; return false; }
+      sess.refunded = true;
+      delete db.cardRefunds[sess.id];
+      return true;
+    }
+    function retryRefunds(db) {
+      const out = { retried: 0, refunded: 0, stuck: 0 };
+      for (const id of Object.keys(db.cardRefunds)) {
+        const sess = db.cardSessions[id];
+        if (!sess) { delete db.cardRefunds[id]; continue; }
+        if (db.cardRefunds[id].attempts >= MOCK_REFUND_MAX_ATTEMPTS) { out.stuck++; continue; }
+        out.retried++;
+        if (refund(db, sess)) out.refunded++;
+      }
+      return out;
+    }
+    // alertStuckRefunds() in _shared/stripe.ts (F-R3): a refund that failed 3
+    // times or more is emailed to the owner (OPS_ALERT_EMAIL on the server;
+    // MOCK_OPS_ALERT_EMAIL in this inbox), at most once a day per refund.
+    async function alertStuckRefunds(db, now) {
+      const due = Object.values(db.cardRefunds).filter(r => r.attempts >= MOCK_REFUND_ALERT_ATTEMPTS && (!r.alertedAt || now - Date.parse(r.alertedAt) >= 86400000));
+      if (!due.length) return { due: 0, alerted: 0 };
+      const t = await loadTemplates();
+      const msg = t ? t.refundAlertEmail({ rows: due.map(r => ({ paymentIntent: r.session, createdAt: r.createdAt, attempts: r.attempts, lastError: r.lastError || "" })), maxAttempts: MOCK_REFUND_MAX_ATTEMPTS })
+        : { subject: "Action needed: card check refunds failed", text: due.map(r => r.session).join("\n") };
+      deliver(db, MOCK_OPS_ALERT_EMAIL, msg, []);
+      for (const r of due) r.alertedAt = new Date(now).toISOString();
+      return { due: due.length, alerted: due.length };
+    }
+    // finishCardCheck() in _shared/stripe.ts: confirm with the sharing choice
+    // the session was started with, email the parent, refund.
+    async function finishCard(db, c, sess) {
+      const state = await confirmConsent(db, c, "card", sess.share === true);
+      if (state === "confirmed") await sendFollowUps(db, Date.now(), c.id);
+      refund(db, sess);
+      return state;
+    }
+
+    // Adds a contact (or finds it). approval "requested": nothing goes to the
+    // adult; the consenting parent gets the approve/decline email instead.
+    async function inviteContact(db, uid, email, kind, confirmed, approval) {
+      const list = db.contacts[uid] || (db.contacts[uid] = []);
+      let c = list.find(x => x.email === email);
+      if (!c) {
+        c = { id: randomToken().slice(0, 12), email, kind, approval: approval || "none", createdAt: new Date().toISOString(), approvedAt: null, confirmedAt: null, unsubscribedAt: null };
+        list.push(c);
+      }
+      // Saved before fix round 5: every email had the same never-expiring links.
+      delete c.token; delete c.revokeToken; delete c.approvalToken;
+      if (!c.approval) c.approval = "none";
+      if (confirmed) { c.confirmedAt = c.confirmedAt || new Date().toISOString(); c.unsubscribedAt = null; c.kind = kind; c.approval = "none"; return c; }
+      const t = await loadTemplates();
+      if (c.approval === "requested") {
+        const parent = list.find(x => x.kind === "parent");
+        if (!parent) throw new BackendError("unknown", "No consenting parent on record");
+        const approveUrl = pageLink("approve", mintLink(db, "approve", uid, c.id)), declineUrl = pageLink("decline", mintLink(db, "approve", uid, c.id));
+        const msg = t ? t.contactApprovalEmail({ studentEmail: db.users[uid].email, contactEmail: email, approveUrl, declineUrl, privacyUrl: siteUrl() + "privacy.html",
+          ...parentLinks(db, uid, parent) })
+          : { subject: "Approve a tutor or teacher?", text: approveUrl };
+        deliver(db, parent.email, msg, [{ label: "Approve", url: approveUrl }, { label: "Decline", url: declineUrl }]);
+        return c;
+      }
+      if (!c.confirmedAt) sendInvite(db, t, uid, c);
+      return c;
+    }
+    function sendInvite(db, t, uid, c) {
+      const url = pageLink("contact", mintLink(db, "contact", uid, c.id));
+      const msg = t ? t.contactInviteEmail({ studentEmail: db.users[uid].email, confirmUrl: url, privacyUrl: siteUrl() + "privacy.html", parentApproved: c.approval === "approved" })
+        : { subject: "Get progress reports?", text: url };
+      deliver(db, c.email, msg, [{ label: "Yes, send me reports", url }]);
+    }
+
+    // parent_manage() in the schema: the consenting parent's own page.
+    // op: view | reports-on | reports-off | sharing-off | remove | approve |
+    // decline (contactId).
+    async function manage(db, uid, pc, op, contactId, t) {
+      if (!pc || !db.users[uid] || pc.kind !== "parent" || !pc.confirmedAt) return { ok: false, state: "invalid" };
+      const p = db.profiles[uid];
+      const list = db.contacts[uid];
+      if (op === "reports-on") pc.unsubscribedAt = null;
+      else if (op === "reports-off") pc.unsubscribedAt = pc.unsubscribedAt || new Date().toISOString();
+      else if (op === "sharing-off") {
+        p.shareAllowed = false;
+        db.contacts[uid] = list.filter(x => x.kind === "parent");
+        const h = await subjectHash(uid);
+        for (const r of db.consentRecords) if (r.subjectHash === h && r.shareAllowed && !r.shareWithdrawnAt && !r.withdrawnAt) r.shareWithdrawnAt = new Date().toISOString();
+      } else if (op === "remove") db.contacts[uid] = list.filter(x => x.kind === "parent" || x.id !== contactId);
+      else if (op === "decline") db.contacts[uid] = list.filter(x => x.kind === "parent" || x.id !== contactId || x.approval !== "requested");
+      else if (op === "approve") {
+        const a = list.find(x => x.id === contactId && x.kind === "contact" && x.approval === "requested");
+        if (a && p.shareAllowed === true && p.consentMethod === "card") {
+          a.approval = "approved"; a.approvedAt = new Date().toISOString();
+          sendInvite(db, t, uid, a); // only now does the adult hear from us
+        }
+      } else if (op !== "view") return { ok: false, state: "invalid" };
+      return {
+        ok: true, state: "ready", done: op, studentEmail: db.users[uid].email, method: p.consentMethod || null,
+        reports: !pc.unsubscribedAt, shareAllowed: p.shareAllowed === true,
+        contacts: db.contacts[uid].filter(x => x.kind !== "parent").map(x => { const c = contactOut({ id: x.id, email: x.email, kind: x.kind, approval: x.approval, confirmed_at: x.confirmedAt, unsubscribed_at: x.unsubscribedAt }); return { id: c.id, email: c.email, status: c.status }; }),
+      };
+    }
+
+    // Consent records stay, marked deleted (the schema's consent_records_on_delete).
+    async function deleteUser(db, uid) {
+      const h = await subjectHash(uid);
+      for (const r of db.consentRecords) if (r.subjectHash === h && !r.deletedAt) r.deletedAt = new Date().toISOString();
+      delete db.users[uid]; delete db.profiles[uid]; delete db.progress[uid]; delete db.contacts[uid];
+      db.consents = db.consents.filter(x => x.uid !== uid);
+      db.reportLog = db.reportLog.filter(x => x.uid !== uid);
+      for (const [t, v] of Object.entries(db.tokens)) if (v.uid === uid) delete db.tokens[t];
+      // Emailed links and open pages stay, pointing at nothing ("gone"), as on the server.
+    }
+
+    async function autologin() {
+      const grade = parseInt(pick.autologin, 10);
+      const pending = pick.consent === "pending";
+      const email = (pending ? "student" : "autologin") + (Number.isInteger(grade) ? "-grade" + grade : "") + "@example.test";
+      await tx(async (db) => {
+        let u = findUser(db, email);
+        if (!u) {
+          const id = newUser(db, email, { confirmed: true, autologin: true });
+          u = db.users[id];
+          const year = new Date().getFullYear();
+          // Adult by default; a 14-year-old in India (consent age 18) for consent=pending.
+          db.profiles[id] = { ...db.profiles[id], birthYear: pending ? year - 14 : year - 30, country: pending ? "IN" : "US", grade: COACHGrade(grade), consentStatus: "incomplete" };
+          db.profiles[id].consentStatus = computeConsent(db.profiles[id]);
+          if (pending) u.parentEmail = "parent@example.test";
+        }
+        setSession(u.id);
+      });
+    }
+    const COACHGrade = (g) => (Number.isInteger(g) && g >= 1 && g <= 12 ? g : null);
+
+    const api = {
+      kind: "mock", isMock: true, ephemeral, recovery: false,
+      autologin: !!pick.autologin,
+
+      async init() {
+        if (pick.autologin) await autologin();
+      },
+
+      async signUp({ email, password, birthYear, country, grade, parentEmail }) {
+        net();
+        email = normEmail(email);
+        if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
+        if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
+        return tx(async (db) => {
+          const existing = findUser(db, email);
+          // Like Supabase: the same answer whether or not the email is taken.
+          if (existing && existing.confirmed) return { needsVerification: true };
+          const id = existing ? existing.id : newUser(db, email);
+          const u = db.users[id];
+          u.salt = randomToken().slice(0, 8);
+          u.password = await hashPassword(password, u.salt);
+          u.parentEmail = parentEmail ? normEmail(parentEmail) : null;
+          db.profiles[id].birthYear = null;
+          setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          return { needsVerification: true };
+        });
+      },
+      async signInWithPassword({ email, password }) {
+        net();
+        await tx(async (db) => {
+          const u = findUser(db, email);
+          if (!u || !u.password || (await hashPassword(password || "", u.salt)) !== u.password) throw new BackendError("invalid-credentials", "Invalid login credentials");
+          if (!u.confirmed) throw new BackendError("email-not-confirmed", "Email not confirmed");
+          setSession(u.id);
+        });
+        emit("SIGNED_IN", getSession());
+      },
+      async signInWithMagicLink({ email }) {
+        net();
+        email = normEmail(email);
+        if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
+        await tx(async (db) => {
+          const u = findUser(db, email);
+          const id = u ? u.id : newUser(db, email);
+          authEmail(db, email, "magic", authLink("magic", issueToken(db, "magic", id, 1)));
+        });
+      },
+      // The mock has no Google: account.js asks which (fake) Google email to use.
+      async signInWithGoogle({ email } = {}) {
+        net();
+        email = normEmail(email);
+        if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
+        await tx(async (db) => {
+          const u = findUser(db, email);
+          const id = u ? u.id : newUser(db, email, { provider: "google" });
+          db.users[id].confirmed = true;
+          setSession(id);
+        });
+        emit("SIGNED_IN", getSession());
+        return { redirected: false };
+      },
+      async requestPasswordReset(email) {
+        net();
+        await tx(async (db) => {
+          const u = findUser(db, email);
+          if (u) authEmail(db, u.email, "reset", authLink("reset", issueToken(db, "reset", u.id, 1)));
+        });
+      },
+      async updatePassword(password) {
+        net();
+        if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
+        await tx(async (db) => {
+          const u = db.users[await me(db)];
+          u.salt = randomToken().slice(0, 8);
+          u.password = await hashPassword(password, u.salt);
+          u.confirmed = true;
+        });
+      },
+      async resendVerification(email) {
+        net();
+        await tx(async (db) => {
+          const u = findUser(db, email);
+          if (u && !u.confirmed) authEmail(db, u.email, "verify", authLink("verify", issueToken(db, "verify", u.id, 2)));
+        });
+      },
+      async signOut() {
+        setSession(null);
+        emit("SIGNED_OUT", null);
+      },
+      onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
+      storedUserId() { return getSession() || null; },
+      async sessionUserId() { return getSession(); },
+
+      async currentUser() {
+        const uid = getSession();
+        if (!uid) return null;
+        net();
+        const db = await load();
+        if (!db.users[uid]) {
+          // The saved session's account was deleted (a parent withdrew consent,
+          // or another device deleted it).
+          setSession(null);
+          const e = new BackendError("account-deleted", "This account no longer exists");
+          e.userId = uid;
+          throw e;
+        }
+        return userOut(db, uid);
+      },
+      async completeProfile({ birthYear, country, grade, parentEmail }) {
+        net();
+        await tx(async (db) => {
+          const uid = await me(db);
+          setProfile(db, uid, { birthYear, country, grade, timezone: browserTimeZone() });
+          if (parentEmail) db.users[uid].parentEmail = normEmail(parentEmail);
+        });
+      },
+      async setTimezone(tz) {
+        net();
+        await tx(async (db) => { db.profiles[await me(db)].timezone = tz; });
+      },
+
+      async loadProgress({ since } = {}) {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        const rows = Object.entries(db.progress[uid] || {})
+          .filter(([, r]) => !since || Date.parse(r.updated_at) > Date.parse(since))
+          .map(([key, r]) => ({ key, ...r }));
+        return { rows: JSON.parse(JSON.stringify(rows)) };
+      },
+      async saveProgress({ key, value, meta, baseRev }) {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!canSyncStatus(db.profiles[uid].consentStatus)) throw new BackendError("consent-required", "consent_required");
+          if (!PROGRESS_KEYS.has(key)) throw new BackendError("invalid", "invalid key"); // progress_key_ok()
+          const rows = db.progress[uid] || (db.progress[uid] = {});
+          const cur = rows[key];
+          if ((cur ? cur.rev : 0) !== (baseRev || 0)) return { ok: false, row: cur ? { key, ...JSON.parse(JSON.stringify(cur)) } : null };
+          rows[key] = { value: JSON.parse(JSON.stringify(value)), meta: meta || {}, rev: (cur ? cur.rev : 0) + 1, updated_at: stamp(db) };
+          db.profiles[uid].lastActiveAt = new Date().toISOString();
+          return { ok: true, row: { key, ...JSON.parse(JSON.stringify(rows[key])) } };
+        });
+      },
+      async setParentContacts(emails) {
+        net();
+        const t = await loadTemplates();
+        if (!t) throw new BackendError("unknown", "Contact rules didn't load");
+        return tx(async (db) => {
+          const uid = await me(db);
+          const p = db.profiles[uid];
+          const existing = db.contacts[uid] || [];
+          // The same rules as the account Edge Function (contacts-core.js).
+          const plan = t.planContacts({ existing, want: emails, ownEmail: db.users[uid].email, consentStatus: p.consentStatus, consentMethod: p.consentMethod || null, shareAllowed: p.shareAllowed === true });
+          if (plan.error) throw new BackendError(plan.error.code, plan.error.message);
+          db.contacts[uid] = existing.filter(c => c.kind === "parent" || !plan.drop.includes(c.id));
+          for (const a of plan.add) await inviteContact(db, uid, a.email, "contact", false, a.approval);
+          return userOut(db, uid).contacts;
+        });
+      },
+      async setReportEnabled(on) {
+        net();
+        await tx(async (db) => { db.profiles[await me(db)].reportEnabled = !!on; });
+      },
+      async requestConsent(parentEmail) {
+        net();
+        return tx(async (db) => sendConsent(db, await me(db), parentEmail));
+      },
+      async exportMyData() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        const u = db.users[uid];
+        const p = db.profiles[uid];
+        return {
+          account: { id: uid, email: u.email, created_at: u.createdAt, provider: u.provider },
+          auth: authRecord({
+            email: u.email, provider: u.provider, providers: [u.provider], created_at: u.createdAt, email_confirmed_at: u.confirmed ? u.createdAt : null,
+            last_sign_in_at: null, parent_email: u.parentEmail || null, metadata: {},
+            consent_status: p.consentStatus, consent_method: p.consentMethod, share_allowed: p.shareAllowed,
+          }),
+          profile: p,
+          server_progress: Object.entries(db.progress[uid] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })),
+          parent_contacts: (db.contacts[uid] || []).map(c => ({ email: c.email, kind: c.kind, approval: c.approval || "none", approved_at: c.approvedAt || null, created_at: c.createdAt, confirmed_at: c.confirmedAt, unsubscribed_at: c.unsubscribedAt })),
+          consents: db.consents.filter(x => x.uid === uid).map(x => ({ parent_email: x.parentEmail, method: x.method || "email_plus", notice_version: x.noticeVersion || null, share_allowed: x.shareAllowed === true, sent_at: x.sentAt, confirmed_at: x.confirmedAt, plus_sent_at: x.plusSentAt || null })),
+          report_log: db.reportLog.filter(x => x.uid === uid).map(x => ({ report_day: x.day, status: x.status, created_at: x.at })),
+        };
+      },
+      async deleteMyAccount() {
+        net();
+        await tx(async (db) => deleteUser(db, await me(db)));
+        await api.signOut();
+      },
+
+      async confirmLink(action, token, preview, opts) {
+        net();
+        const o = opts || {};
+        const t = await loadTemplates();
+        const mask = (e) => (e ? root.CONSENT.maskEmail(e) : null);
+        return tx(async (db) => {
+          const studentOf = (uid) => (db.users[uid] ? db.users[uid].email : null);
+          // Back from the (fake) checkout: only the session id (links "card-return").
+          if (action === "card-return") {
+            const sess = db.cardSessions[o.session || ""];
+            const c = sess && db.consents.find(x => x.id === sess.consentId);
+            if (!sess || !c || sess.status !== "paid") return { ok: false, state: "card-failed" };
+            const state = await finishCard(db, c, sess);
+            return { ok: state === "confirmed" || state === "done", state, method: "card", shared: sess.share === true };
+          }
+          // A parent asks for their links again (links "parent-access").
+          if (action === "parent-access") {
+            const to = normEmail(o.email);
+            if (!root.CONSENT.isEmail(to)) return { ok: false, state: "invalid" };
+            const day = Date.now() - 86400000;
+            db.linkRequests = db.linkRequests.filter(x => x.at > day);
+            if (db.linkRequests.filter(x => x.email === to).length >= 3) return { ok: true, state: "sent" };
+            db.linkRequests.push({ email: to, at: Date.now() });
+            const accounts = [];
+            for (const [uid, list] of Object.entries(db.contacts)) {
+              const pc = list.find(x => x.kind === "parent" && x.email === to && x.confirmedAt);
+              if (pc && db.users[uid]) accounts.push({ studentEmail: db.users[uid].email, ...parentLinks(db, uid, pc) });
+            }
+            if (accounts.length && t) deliver(db, to, t.parentAccessEmail({ accounts, privacyUrl: siteUrl() + "privacy.html" }),
+              accounts.flatMap(a => [{ label: "Manage your consent", url: a.manageUrl }, { label: "Withdraw consent", url: a.revokeUrl }]));
+            return { ok: true, state: "sent" };
+          }
+          // An emailed link is opened (links "open"): used up, a page session starts.
+          if (action === "open") {
+            const purpose = LINK_PURPOSE[o.purpose || ""];
+            if (!purpose) return { ok: false, state: "invalid" };
+            const r = openLink(db, token, purpose);
+            return r.state === "ready" ? { ok: true, state: "ready", session: r.session } : { ok: r.state === "done", state: r.state };
+          }
+          // Everything else: the page's session (links "link_session").
+          const allowed = SESSION_PURPOSES[action];
+          if (!allowed) return { ok: false, state: "invalid" };
+          const ls = linkSession(db, token, allowed);
+          if (ls.state !== "ready") return { ok: false, state: ls.state === "timeout" ? "timeout" : "invalid" };
+          if (action === "consent" || action === "consent-card" || action === "consent-card-verify") {
+            const c = db.consents.find(x => x.id === ls.consentId);
+            if (!c || !db.users[c.uid]) return { ok: false, state: "invalid" };
+            const p = db.profiles[c.uid];
+            const method = c.method || "email_plus";
+            // A used or expired link answers with its state only.
+            if (c.confirmedAt || p.consentStatus === "confirmed") return { ok: true, state: "done", method: p.consentMethod };
+            if (Date.parse(c.expiresAt) < Date.now()) return { ok: false, state: "expired" };
+            const studentEmail = studentOf(c.uid);
+            if (action === "consent" && preview) {
+              const notice = t ? t.consentNotice({ studentEmail, consentAge: root.CONSENT.consentAge(p.country), countryName: countryNameOf(p.country), method, privacyUrl: siteUrl() + "privacy.html" }) : [];
+              return { ok: true, state: "ready", studentEmail: mask(studentEmail), method, sharing: root.CONSENT.sharingAllowedFor(method), notice, noticeVersion: root.CONSENT.CONSENT_NOTICE_VERSION };
+            }
+            if (action === "consent") {
+              if (method !== "email_plus") return { ok: false, state: "card-required" };
+              const state = await confirmConsent(db, c, "email_plus", false); // email plus never allows sharing
+              return { ok: state === "confirmed" || state === "done", state, method, shared: false };
+            }
+            if (method !== "card") return { ok: false, state: "invalid" };
+            if (action === "consent-card") {
+              // Stands in for a Stripe Checkout Session; the fake checkout page
+              // (confirm.html?a=card-checkout) pays or declines it. The sharing
+              // choice belongs to the session, like Stripe's metadata.
+              const id = "cs_mock_" + randomToken().slice(0, 16);
+              db.cardSessions[id] = { id, consentId: c.id, share: o.share === true, status: "open", amount: 50, currency: "usd", refunded: false, createdAt: new Date().toISOString() };
+              c.cardSessionId = id;
+              return { ok: true, state: "redirect", url: siteUrl() + "confirm.html?backend=mock&a=card-checkout&session=" + id };
+            }
+            // consent-card-verify: back from the (fake) checkout with the consent link.
+            const sess = db.cardSessions[o.session || ""];
+            if (!sess || sess.consentId !== c.id || sess.status !== "paid") return { ok: false, state: "card-failed" };
+            const state = await finishCard(db, c, sess);
+            return { ok: state === "confirmed" || state === "done", state, method: "card", shared: sess.share === true };
+          }
+          const owner = ls.uid;
+          const contact = db.users[owner] ? contactOf(db, owner, ls.contactId) : null;
+          const gone = action === "revoke" || action === "decline";
+          if (!contact) return { ok: gone, state: gone ? "done" : "invalid" };
+          const studentEmail = studentOf(owner);
+          const parent = contact.kind === "parent";
+          if (action === "approve" || action === "decline") {
+            const a = contact;
+            if (a.approval !== "requested") return { ok: true, state: "done", studentEmail, contactEmail: a.email };
+            if (preview) return { ok: true, state: "ready", studentEmail, contactEmail: a.email };
+            if (action === "decline") {
+              db.contacts[owner] = db.contacts[owner].filter(x => x !== a);
+              return { ok: true, state: "confirmed", studentEmail, contactEmail: a.email };
+            }
+            const pr = db.profiles[owner];
+            if (!pr || pr.shareAllowed !== true || pr.consentMethod !== "card") return { ok: false, state: "invalid" };
+            a.approval = "approved";
+            a.approvedAt = new Date().toISOString();
+            sendInvite(db, t, owner, a); // only now does the adult hear from us
+            return { ok: true, state: "confirmed", studentEmail, contactEmail: a.email };
+          }
+          if (action === "manage") return manage(db, owner, contact, preview ? "view" : o.op || "view", o.contact, t);
+          if (action === "contact") {
+            if (contact.approval === "requested") return { ok: false, state: "invalid" };
+            if (contact.confirmedAt && !contact.unsubscribedAt) return { ok: true, state: "done", studentEmail, parent };
+            if (preview) return { ok: true, state: "ready", studentEmail, parent };
+            contact.confirmedAt = new Date().toISOString(); contact.unsubscribedAt = null;
+            return { ok: true, state: "confirmed", studentEmail, parent };
+          }
+          if (action === "unsubscribe") {
+            if (contact.unsubscribedAt) return { ok: true, state: "done", studentEmail, parent };
+            if (preview) return { ok: true, state: "ready", studentEmail, parent };
+            contact.unsubscribedAt = new Date().toISOString();
+            return { ok: true, state: "confirmed", studentEmail, parent };
+          }
+          if (action === "revoke") {
+            if (contact.kind !== "parent" || !contact.confirmedAt) return { ok: false, state: "invalid" };
+            if (preview) return { ok: true, state: "ready", studentEmail };
+            const h = await subjectHash(owner);
+            for (const r of db.consentRecords) if (r.subjectHash === h && !r.withdrawnAt) r.withdrawnAt = new Date().toISOString();
+            await deleteUser(db, owner);
+            return { ok: true, state: "confirmed", studentEmail };
+          }
+          return { ok: false, state: "invalid" };
+        });
+      },
+
+      // ── Mock only ──
+
+      // Sign-up, sign-in and reset links (index.html?mocklink=…). Resolves to
+      // { event } like the Supabase auth events, or throws "invalid".
+      async handleAuthLink(action, token) {
+        const event = await tx(async (db) => {
+          const t = db.tokens[token];
+          if (!t || t.action !== action || t.exp < Date.now() || !db.users[t.uid]) throw new BackendError("invalid", "This link has expired or was already used.");
+          delete db.tokens[token];
+          db.users[t.uid].confirmed = true;
+          setSession(t.uid);
+          return action === "reset" ? "PASSWORD_RECOVERY" : "SIGNED_IN";
+        });
+        emit(event, getSession());
+        return { event };
+      },
+      // Opening the inbox also sends any email-plus follow-ups that are due.
+      async outbox() {
+        const db = await tx(async (d) => { await sendFollowUps(d, Date.now()); return d; });
+        return db.outbox.slice().reverse();
+      },
+      // The fake Stripe Checkout (confirm.html?a=card-checkout): the parent
+      // "pays" (ok) or the card is declined. Returns where Stripe would send
+      // them next: back to confirm.html (card-return).
+      async mockPay(sessionId, ok) {
+        return tx(async (db) => {
+          const sess = db.cardSessions[sessionId];
+          if (!sess || sess.status !== "open") throw new BackendError("invalid", "This checkout has ended");
+          sess.status = ok ? "paid" : "failed";
+          // Like Stripe's success_url: the session id, no consent token.
+          const back = siteUrl() + "confirm.html?backend=mock&a=card-return";
+          return { url: ok ? back + "&session=" + sessionId : back + "&card=failed" };
+        });
+      },
+      async mockCardSession(sessionId) { const db = await load(); return db.cardSessions[sessionId] ? { ...db.cardSessions[sessionId] } : null; },
+      // R3: make the fake Stripe refuse refunds (true) or accept them again.
+      mockFailRefunds(on) { refundsFail = !!on; },
+      async pendingRefunds() { const db = await load(); return Object.values(db.cardRefunds).map(r => ({ ...r })); },
+      // retryRefunds() and alertStuckRefunds() in _shared/stripe.ts (daily-report runs them hourly).
+      async runRefundRetries({ now = Date.now() } = {}) {
+        return tx(async (db) => { const out = retryRefunds(db); out.alert = await alertStuckRefunds(db, +now); return out; });
+      },
+      // Email plus, step two, as of `now` (tests pass a later time).
+      async runConsentFollowUps({ now = Date.now() } = {}) {
+        return tx(async (db) => ({ sent: await sendFollowUps(db, +now) }));
+      },
+      // run_retention()'s invite rule: unapproved requests and unconfirmed
+      // invites older than 14 days are deleted (never the parent).
+      async runRetention({ now = Date.now() } = {}) {
+        return tx(async (db) => {
+          let expired = 0;
+          for (const uid of Object.keys(db.contacts)) {
+            const keep = db.contacts[uid].filter(c => c.kind === "parent" || c.confirmedAt || Date.parse(c.approvedAt || c.createdAt) >= +now - INVITE_TTL_DAYS * 86400000);
+            expired += db.contacts[uid].length - keep.length;
+            db.contacts[uid] = keep;
+          }
+          return { expired_invites: expired };
+        });
+      },
+      async consentRecords() { const db = await load(); return JSON.parse(JSON.stringify(db.consentRecords)); },
+      async clearOutbox() { await tx(async (db) => { db.outbox = []; }); inboxListeners.forEach(f => f()); },
+      onOutbox(cb) { inboxListeners.add(cb); return () => inboxListeners.delete(cb); },
+      setSimulatedOffline(on) { simulatedOffline = !!on; },
+      isSimulatedOffline() { return simulatedOffline; },
+      async resetAll() { if (ephemeral) memDb = emptyDb(); else await idbSet("db", emptyDb()); setSession(null); },
+
+      // What the daily-report function would send now, for every student
+      // (force: ignore the local send hour). Uses the same report code.
+      async runDailyReport({ force = true, now = new Date() } = {}) {
+        const t = await loadTemplates();
+        if (!t) throw new BackendError("unknown", "Report templates didn't load");
+        return tx(async (db) => {
+          let sent = 0;
+          await sendFollowUps(db, +now);
+          retryRefunds(db);
+          await alertStuckRefunds(db, +now);
+          for (const [uid, p] of Object.entries(db.profiles)) {
+            // reportEnabled doesn't silence the consenting parent (reportRecipients).
+            if (!db.users[uid] || !canSyncStatus(p.consentStatus)) continue;
+            const local = t.localParts(now, p.timezone);
+            if (!force && local.hour !== 7) continue;
+            const day = t.addDays(local.day, -1);
+            const contacts = t.reportRecipients({
+              reportEnabled: p.reportEnabled !== false,
+              contacts: (db.contacts[uid] || []).map(c => ({ ...c, confirmed: !!c.confirmedAt, unsubscribed: !!c.unsubscribedAt })),
+            });
+            if (!contacts.length) continue;
+            const digest = db.progress[uid] && db.progress[uid]._digest ? db.progress[uid]._digest.value : null;
+            const summary = t.buildSummary(digest, day);
+            if (!summary.shouldSend) continue;
+            for (const c of contacts) {
+              if (db.reportLog.some(x => x.contactId === c.id && x.day === day)) continue;
+              // Fresh links for each email (the parent's work once and expire).
+              const unsubscribeUrl = pageLink("unsubscribe", mintLink(db, "unsubscribe", uid, c.id));
+              const pl = c.kind === "parent" ? parentLinks(db, uid, c) : null;
+              const msg = t.dailyReportEmail(summary, {
+                studentEmail: db.users[uid].email, appUrl: siteUrl(),
+                unsubscribeUrl, privacyUrl: siteUrl() + "privacy.html",
+                revokeUrl: pl ? pl.revokeUrl : null,
+                manageUrl: pl ? pl.manageUrl : null,
+                otherRecipients: c.kind === "parent" ? contacts.filter(x => x.id !== c.id).map(x => x.email) : undefined,
+              });
+              deliver(db, c.email, msg, [{ label: "Stop these emails", url: unsubscribeUrl }].concat(pl
+                ? [{ label: "Withdraw consent", url: pl.revokeUrl }, { label: "Manage your consent", url: pl.manageUrl }] : []));
+              db.reportLog.push({ uid, contactId: c.id, day, status: "sent", at: new Date().toISOString() });
+              sent++;
+            }
+          }
+          return { sent };
+        });
+      },
+    };
+    return api;
+  }
+
+  root.SATPREP_BACKEND = { create, choose, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, siteUrl, browserTimeZone, canSyncStatus };
+})(typeof self !== "undefined" ? self : globalThis);

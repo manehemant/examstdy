@@ -152,7 +152,7 @@ async function audit(page, tag, screenName, results) {
     // loading error (forced via blocked fetch with SW bypass)
     await page.setBypassServiceWorker(true);
     await page.setRequestInterception(true);
-    const h = r => (r.url().includes("/data/v3/math.json") ? r.abort() : r.continue());
+    const h = r => (r.url().includes("/data/v4/math.json") ? r.abort() : r.continue());
     page.on("request", h);
     await page.click(".section-card[data-section=math]");
     await page.waitForFunction(() => !document.getElementById("loadingError").hidden, { timeout: 10000 }).catch(() => {});

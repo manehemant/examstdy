@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy notice (draft)</title>
+  <script src="supabase/functions/_shared/brand.js?v=2"></script>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <script>
+    (function () {
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem("sat-prep-settings") || "{}") || {}; } catch (e) {}
+      var dark = s.theme === "dark" || (s.theme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      document.documentElement.setAttribute("data-font-size", "m");
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=18" />
+  <style>
+    .policy { max-width: 46rem; margin: 0 auto; line-height: 1.6; }
+    .policy h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; }
+    .policy h2 { font-size: 1.15rem; font-weight: 800; margin: 2rem 0 0.5rem; }
+    .policy p, .policy li { color: var(--ink-soft); font-size: 0.98rem; }
+    .policy p { margin: 0 0 0.75rem; }
+    .policy ul { padding-left: 1.25rem; margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .policy b { color: var(--ink); }
+    .policy table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.5rem 0 1rem; }
+    .policy th, .policy td { text-align: left; padding: 0.5rem 0.6rem 0.5rem 0; border-top: 1px solid var(--border); vertical-align: top; color: var(--ink-soft); }
+    .policy th { color: var(--ink); font-weight: 700; }
+    .policy a { color: var(--accent-ink); font-weight: 600; }
+    .draft { background: var(--medium-bg); color: var(--medium-ink); border: 1px solid var(--medium-border); border-radius: 10px; padding: 0.75rem 1rem; font-weight: 600; margin-bottom: 1rem; }
+    .policy .back { display: inline-flex; align-items: center; min-height: 44px; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <article class="policy">
+      <a class="back" href="./">← Back to <span data-brand></span></a>
+      <p class="draft" role="note">DRAFT for legal review. Not yet in force. Items in [brackets] must be filled in by the owner (the operator's details: supabase/functions/_shared/brand.js).</p>
+      <h1>Privacy notice</h1>
+      <p>Last updated: [date]. This notice explains, in plain language, what <span data-brand></span> collects, why, how long we keep it and what you (and your parent) can do about it. <span data-brand></span> is a practice app for <span data-tests-line></span> tests.</p>
+
+      <h2>Who we are</h2>
+      <p><span data-brand></span> is run by <span data-operator="name"></span>, <span data-operator="address"></span>, telephone <span data-operator="phone"></span>. You can reach us at <b data-operator="privacyEmail"></b>. [If required: our EU/UK representative is …; our Data Protection Officer is …; our Grievance Officer for India is …]</p>
+
+      <h2>The short version</h2>
+      <ul>
+        <li>We collect only what the app needs to work: your account, your practice progress and, if you choose, a parent's or tutor's email for daily reports.</li>
+        <li>No ads, no third-party trackers or analytics, and we never sell your data.</li>
+        <li>If you may be under the age of digital consent where you live, your progress stays on your device until a parent or guardian agrees.</li>
+        <li>You can download all your data or delete your account at any time in Settings.</li>
+      </ul>
+
+      <h2>What we collect, and why</h2>
+      <div class="table-wrap"><table>
+        <tr><th>What</th><th>Why</th></tr>
+        <tr><td>Email address and password (stored only as a secure hash by our sign-in provider), or your Google sign-in</td><td>To create your account and let you sign in. With Google, we keep only your email address and Google's account ID for you. Google also sends your name and profile picture when you sign in; our database removes them as they arrive, every time, so we don't store them.</td></tr>
+        <tr><td>Birth year and country</td><td>Only to work out whether a parent needs to agree first (the age of digital consent differs by country). We don't ask for your full date of birth.</td></tr>
+        <tr><td>Grade</td><td>To choose a starting level for your practice.</td></tr>
+        <tr><td>Practice progress: answers to questions, scores and score estimates, weak spots, questions seen, practice tests, study time, streaks, goals and app settings</td><td>To show your progress, adapt practice to you, and keep it in step across your devices.</td></tr>
+        <tr><td>Time zone</td><td>To send the daily report at a sensible local time and count your "days" correctly.</td></tr>
+        <tr><td>Parent, tutor or teacher emails (up to 3), and whether a parent approved them and they confirmed or unsubscribed</td><td>To send the daily progress reports, to ask a parent for consent, and to ask the parent to approve each other adult.</td></tr>
+        <tr><td>Consent requests: the parent email a request went to, how the parent confirmed (card check or email), the notice version, whether they allowed sharing, and when</td><td>To show that a parent agreed, as the law requires. Deleted with the account.</td></tr>
+        <tr><td>Consent evidence: a pseudonymous record of each parental consent (a one-way code instead of the account, country, age band, method, notice version, whether sharing was allowed, and when consent was given, sharing turned off, consent withdrawn or the account deleted). No names, emails or progress.</td><td>To be able to prove that consent was given, also after the account is deleted.</td></tr>
+        <tr><td>Card check (parents in the US and its territories only): Stripe's reference for the payment session and, until the refund has gone through, for the payment</td><td>To check that the person consenting for a child under 13 is a parent, and to refund the USD 0.50. We never see or store card details. The session reference is deleted with the account; a pending refund's reference is kept only until Stripe has refunded the payment.</td></tr>
+        <tr><td>Report log: which day's report went to which contact, and whether it was delivered</td><td>To avoid sending the same report twice and to fix delivery problems.</td></tr>
+      </table></div>
+      <p>We don't collect your name, address, phone number, school, photos, precise location or contacts (also not from Google: see above), and we don't build advertising profiles. The app works without cookies; your device stores your progress in the browser's local storage so the app also works offline.</p>
+
+      <h2>Children and parental consent</h2>
+      <p>The age at which young people can agree to this kind of processing on their own depends on the country: for example 13 in the United States (COPPA) and the United Kingdom, between 13 and 16 in EU countries (16 if a country hasn't set its own age), and 18 in India (DPDP Act). Where we don't have a specific rule, we use 16. Because we only ask for the birth year, we treat a student as under the age in the year they reach it. Once a birth year that needs a parent's agreement has been entered on a device, that device remembers the year and country (not who entered them, and nothing is sent to us), and a later sign-up on it can't use an older birth year; to use a different one, sign in to the account set up there.</p>
+      <p>If a student may be under that age:</p>
+      <ul>
+        <li>After the student has entered their birth year and country, we ask for a parent's or guardian's email and send them a request that explains what we collect and why, with a confirmation link that works for 7 days. Until they confirm, the student can practise, but their progress is stored <b>only on their device</b>: nothing is uploaded and no reports are sent. Until then the account holds only the student's email, birth year, country, grade and time zone and the parent's email.</li>
+        <li>How the parent confirms: in the United States and its territories (under 13), with a USD 0.50 payment by credit or debit card through Stripe, refunded straight away, so that the card's owner is notified; we then email the parent a confirmation with the links to manage and withdraw consent. Elsewhere, with the emailed link, followed about a day later by a second email confirming that consent was given and how to withdraw it.</li>
+        <li>Sharing progress with tutors or teachers is only possible after a card check: on that consent page the parent separately chooses whether their child may share. That choice is off unless the parent turns it on. If it's on, the parent must approve each adult by email before we contact that adult at all, and can later remove an adult or turn sharing off without deleting the account. The choice is final for the account: if the parent leaves sharing off, or turns it off later, it can't be turned on again. With an email confirmation, nothing is shared with anyone but the parent.</li>
+        <li>If no parent confirms within 30 days, we delete the account (its email, birth year, country, grade, time zone and the parent's email).</li>
+        <li>A parent can withdraw consent at any time with the link in the confirmation email and in each daily report, or by emailing us. That deletes the account and its progress from our servers. For safety, each link we email works once and for 7 days (a page opened with it stays usable for 30 minutes after its last use), and every email brings new ones. A parent who no longer has a working link can ask for new ones at any time at <a href="confirm.html?a=parent">confirm.html?a=parent</a> by entering their email address.</li>
+        <li>From the same links ("Manage your consent") a parent can stop and restart their own daily reports, and see and remove the other adults who get reports. Only the parent can stop the parent's reports.</li>
+        <li>A parent can ask to see or download their child's data, or to correct or delete it, by emailing <span data-operator="privacyEmail"></span>.</li>
+      </ul>
+
+      <h2>Daily progress reports</h2>
+      <p>If you add a parent's or tutor's email, we first email them to ask if they want reports. If a parent gave consent for your account, the parent first has to approve each person you add (and to have allowed sharing, which needs the card check); we don't email that person until then. Requests and invitations that aren't approved or confirmed within 14 days are deleted. Only after they confirm do they get one short email a day about the day before: questions answered, accuracy by section, minutes studied, estimated score and its trend, and your streak. Every report has a one-click link to stop. Reports pause after a week without practice and start again when practice does.</p>
+      <p>The parent who gave consent gets the reports until they stop them themselves, and can only be removed by withdrawing consent; their report lists everyone else who gets it. In Settings you can remove the other adults, and turn off the reports to them; your dashboard shows who gets your report.</p>
+
+      <h2>Who processes the data for us</h2>
+      <ul>
+        <li><b>Supabase</b> (database and sign-in), [region of the project, e.g. EU (Frankfurt) or US East].</li>
+        <li><b>Resend</b> (sending emails), [region]. Resend keeps a log of the emails it sends for [Resend log period].</li>
+        <li><b>Google</b>, only if you choose "Continue with Google".</li>
+        <li><b>Render</b> (hosting the website). It sees technical data such as IP addresses and the addresses of the pages you open in its logs, as any web host does. The sign-in library is served from our own site, not from a third-party CDN.</li>
+        <li><b>Desmos</b> (the graphing calculator on math questions), only when you open the calculator: your browser loads it from desmos.com, which sees your IP address and browser details.</li>
+      </ul>
+      <p>We are arranging data processing agreements with each of them; [Legal review: list the agreements in place, and confirm transfer mechanisms per region]. Some may store data outside your country; where the law requires it, we rely on safeguards such as the EU Standard Contractual Clauses.</p>
+      <p><b>Stripe</b> (the card check for parents in the US and its territories) collects the parent's card details, name, email, billing details, IP address and device data on its own page, together with a reference we give it (a random number for the consent request, not the child's details). Stripe acts as [Legal review: an independent controller / a processor] for this payment data and keeps it under its own legal obligations and retention rules (see Stripe's privacy policy), also after the parent withdraws consent. We receive only whether the check succeeded, and keep only Stripe's references described above.</p>
+
+      <h2>How long we keep it</h2>
+      <ul>
+        <li>Your account and progress: while you use <span data-brand></span>. We delete accounts that have been inactive for <b>24 months</b>.</li>
+        <li>Accounts waiting for parental consent: deleted after <b>30 days</b> without confirmation.</li>
+        <li>Report logs: <b>90 days</b>.</li>
+        <li>Tutor and teacher requests not approved, and invitations not confirmed: <b>14 days</b>.</li>
+        <li>Consent requests: as long as the account exists, then deleted with it. An unanswered request's link stops working after 7 days.</li>
+        <li>A card check's pending refund: until Stripe has refunded it.</li>
+        <li>Requests for a parent's links again: one day (to limit how often they can be sent).</li>
+        <li>The links in our emails (stored only as a one-way code): deleted a day after they stop working (7 days after sending; 14 for a tutor's or teacher's confirmation link, 60 for the "stop these emails" link).</li>
+        <li>Pseudonymous consent evidence: kept after the account is deleted, for [legal to set], to show that consent was given.</li>
+        <li>When you delete your account, we delete it and everything linked to it from our database straight away. Backups held by our database provider roll over within [backup period, e.g. 7 days].</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>Depending on where you live, you (or your parent) can ask to access, download, correct or delete your data, to restrict or object to how we use it, and to withdraw consent. In Settings you can download all your data as a file and delete your account yourself. For anything else, email <span data-operator="privacyEmail"></span>; we reply within 30 days. You can also complain to your data protection authority (for example the ICO in the UK, your national authority in the EU, or the Data Protection Board of India).</p>
+
+      <h2>Legal bases (EU/UK)</h2>
+      <p>We use your data to provide the service you signed up for (contract), and with consent for daily reports and, for younger students, with a parent's consent. [Legal review.]</p>
+
+      <h2>Security</h2>
+      <p>Data is encrypted in transit (HTTPS). Each student can only read and change their own records, which our database enforces with row-level security. Passwords are handled by our sign-in provider and never stored in plain text.</p>
+
+      <h2>Changes</h2>
+      <p>If we change this notice in a way that matters, we'll tell you in the app (and tell parents by email) before it takes effect. New kinds of data are never collected from your device until this notice (and, for a child's account, the parent's consent) covers them.</p>
+
+      <p class="tm-notice" data-tm-notice></p>
+    </article>
+  </main>
+</body>
+</html>

@@ -353,7 +353,7 @@ scen.figures = async () => {
 
 // ── Quantitative evidence, read back from the shipped data ──
 scen.quant = async () => {
-  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", "reading.json"), "utf8"));
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v4", "reading.json"), "utf8"));
   const qs = raw.questions.filter(r => r.t === "evidence-data").map(r => ({ id: r.id, passage: raw.passages[r.p], options: r.o.map(i => raw.strings[i]), correct: r.c, fig: r.fig }));
   let ok = 0; const bad = [];
   for (const q of qs) {
@@ -398,7 +398,7 @@ scen.quant = async () => {
     if (said.every(Boolean) && need && good.filter(Boolean).length === 1 && good[q.correct]) ok++;
     else bad.push({ id: q.id, said, good, correct: q.correct, passage: P.slice(0, 120) });
   }
-  info(`quantitative evidence: ${qs.length} questions read back from data/v3/reading.json`);
+  info(`quantitative evidence: ${qs.length} questions read back from data/v4/reading.json`);
   check(qs.length >= 1000 && bad.length === 0, "every quantitative-evidence question has exactly one choice that is true to the data and does what the claim needs, and it is keyed", bad.slice(0, 3));
 };
 

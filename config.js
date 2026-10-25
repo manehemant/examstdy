@@ -1,0 +1,26 @@
+/*
+ * Deployment settings for accounts and sync (see supabase/README.md).
+ *
+ * Leave SUPABASE_URL and SUPABASE_ANON_KEY empty to run with the in-browser
+ * mock backend: accounts, progress and emails then stay in this browser, which
+ * is for development and tests only, so it only works on a local page
+ * (localhost, 127.0.0.1, file:); a deployed copy with this file empty shows a
+ * "not set up" screen instead. Fill both in to use the real Supabase
+ * project. The anon (or "publishable") key is meant to be public; Row Level
+ * Security in supabase/migrations is what protects the data. Never put the
+ * service_role key here.
+ */
+self.SATPREP_CONFIG = {
+  SUPABASE_URL: "",
+  SUPABASE_ANON_KEY: "",
+  // Where email links send people back to (sign-in, consent, unsubscribe).
+  // Empty: the address the page was loaded from.
+  SITE_URL: "",
+  // Stripe publishable key (pk_live_... or pk_test_...) for the parent's card
+  // check (US consent, see supabase/README.md "Card check"). Public by design.
+  // The current flow redirects to Stripe Checkout from the server, so no
+  // Stripe script is loaded on our pages and this may stay empty; it is here
+  // for a later embedded checkout. The secret key and the webhook secret are
+  // Supabase secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), never here.
+  STRIPE_PUBLISHABLE_KEY: "",
+};

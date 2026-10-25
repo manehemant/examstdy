@@ -25,7 +25,7 @@
 "use strict";
 
 module.exports = function phase2c(h) {
-  const { ri, choose, shuf, nonzero, makeQ, makeSpr, why, frac, gcdInt, dec } = h;
+  const { ri, choose, shuf, nonzero, makeQ, makeSpr, why, frac, gcdInt, dec, legacyOnly } = h;
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, "");
   const pickN = (arr, n) => shuf(arr).slice(0, n);
@@ -237,50 +237,118 @@ module.exports = function phase2c(h) {
   ];
   const XT_SHAPES = ["agree", "disagree", "disagree", "qualify", "qualify"];
 
+  // 2026-10 content audit fixes, applied without changing any random draw:
+  //  - a condition that is a time ("during the first half of each year") or a
+  //    group ("among school groups") is contrasted with "at other times" or
+  //    "among other visitors", not "elsewhere" / "anywhere else";
+  //  - a plural cause takes a plural verb ("drier summers are the real cause");
+  //  - the "would most likely agree" choices are all full sentences with the
+  //    same capitalization (the key used to be the only lowercase one).
+  // The text as it was is kept in _before, so saved progress follows the fix.
+  const XT_OTHER = {
+    "during the hottest weeks of summer": ["at other times of year", "at any other time of year", "At other times of year"],
+    "when the star is viewed in red light": ["in other kinds of light", "in any other kind of light", "In other kinds of light"],
+    "during the first half of each year": ["during the rest of the year", "during the rest of the year", "During the rest of the year"],
+    "when the dimming is strongest": ["at other times", "at any other time", "At other times"],
+    "in years with little rain": ["in other years", "in any other year", "In other years"],
+    "in the wettest years": ["in other years", "in any other year", "In other years"],
+    "on weekdays": ["on weekends", "on weekends", "On weekends"],
+    "during the summer months": ["during the rest of the year", "during the rest of the year", "During the rest of the year"],
+    "on weekday evenings": ["at other times", "at any other time", "At other times"],
+    "during the evening rush hour": ["at other times of day", "at any other time of day", "At other times of day"],
+    "on weekends": ["on weekdays", "on weekdays", "On weekdays"],
+    "among visitors from out of town": ["among other visitors", "among any other visitors", "Among other visitors"],
+    "among school groups": ["among other visitors", "among any other visitors", "Among other visitors"],
+    "among shops that sell clothing": ["among other shops", "among any other shops", "Among other shops"],
+    "among families who no longer fish": ["among other families", "among any other families", "Among other families"],
+  };
+  const XT_PLACE_OTHER = ["elsewhere", "anywhere else", "Everywhere else"];
+  // 2026-10 re-audit 3: "deer browsing on the young trees" and "deer eating the
+  // flower buds" are activities, so they take a singular verb (no longer in
+  // XT_PLURAL). A condition with no antecedent ("near its streams"), one that
+  // restates the effect ("when the dimming is strongest") and one that clashes
+  // with its cause ("drier soil" in the wettest years) are replaced; the key is
+  // the condition as drawn, or "cause|condition".
+  const XT_COND_FIX = {
+    "in its oldest stands": "in the forest's oldest stands", "near its streams": "near the forest's streams",
+    "when the dimming is strongest": "when the star is viewed in blue light",
+    "drier soil|in the wettest years": "in the driest years",
+    "the town's growing population|on weekday evenings": "in the town's newer neighborhoods",
+    "during the summer months": "in the town's older neighborhoods",
+  };
+  XT_OTHER["when the star is viewed in blue light"] = ["in other kinds of light", "in any other kind of light", "In other kinds of light"];
+  XT_OTHER["in the driest years"] = ["in other years", "in any other year", "In other years"];
+  const XT_PLURAL = new Set(["rising rents in the town center", "radio and television programs in the national language", "families moving to the mainland for jobs",
+    "warmer summer water temperatures", "large dark spots on the star's surface", "changes deep inside the star itself", "hotter summers", "new wells drilled by nearby farms",
+    "trees planted on the slopes above the spring", "fewer bumblebees visiting the flowers", "higher ticket prices", "drier summers",
+    "hotter summers that increase air conditioning use", "milder winters that let more caterpillars survive", "visitors collecting the sea stars"]);
+  for (const f of XT_FRAMES) for (const c of f.conds) if (!XT_OTHER[c] && !/^(on|in|at|near|along)\b/.test(c)) throw new Error("XT condition without a contrast phrase: " + c);
+
   function genCrossText() {
     const f = choose(XT_FRAMES);
     const [A, B] = twoPeople();
     const [c1, c2, c3] = pickN(f.causes, 3);
     const cond = choose(f.conds);
     const rel = weighted([["agree", 25], ["disagree", 40], ["qualify", 35]]);
-    const t1 = choose([
-      () => `${cap(f.phen)}. ${cap(f.field)} ${full(A)} attributes ${f.short} mainly to ${c1.np}, noting that it began soon after ${c1.present}.`,
-      () => `${cap(f.field)} ${full(A)} has an explanation for why ${f.phen}: ${c1.np}. As ${A.last} points out, ${f.short} began soon after ${c1.present}.`,
-      () => `Why ${f.phen} has puzzled researchers. According to ${f.field} ${full(A)}, the main cause is ${c1.np}, since ${f.short} began soon after ${c1.present}.`,
-    ])();
-    const t2 = {
-      disagree: choose([
-        () => `${full(B)} is not convinced. ${B.last} found that ${f.where} ${c1.absent}, ${f.also}. ${B.last} suspects that ${c2.np} is the real cause.`,
-        () => `${full(B)} doubts this account. ${cap(f.where)} ${c1.absent}, ${B.last} observes, ${f.also}. ${B.last} instead links ${f.short} to ${c2.np}.`,
-      ]),
-      qualify: choose([
-        () => `${full(B)}'s fieldwork suggests that ${A.last} is only partly right: ${c1.np} explains ${f.short} ${cond}, but elsewhere it seems to have made little difference.`,
-        () => `${full(B)} accepts that ${c1.np} mattered ${cond}. Everywhere else, however, ${B.last} found little sign that it played any role in ${f.short}.`,
-      ]),
-      agree: choose([
-        () => `${full(B)}'s surveys back this explanation. ${cap(f.where)} ${c1.absent}, ${f.noPhen}, just as ${A.last}'s account would predict.`,
-        () => `${full(B)} compared conditions across ${f.place} and found that ${f.where} ${c1.absent}, ${f.noPhen}. ${B.last} regards this as strong support for ${A.last}'s view.`,
-      ]),
-    }[rel]();
-    const passage = "Text 1\n" + t1 + "\n\nText 2\n" + t2;
-    const reason = {
-      disagree: `Text 2 says that ${f.where} ${c1.absent}, ${f.also}, so ${c1.np} can't be the explanation; ${B.last} points to ${c2.np} instead.`,
-      qualify: `Text 2 accepts ${A.last}'s explanation only ${cond} and says that elsewhere ${c1.np} made little difference, so ${B.last} would accept it only in part.`,
-      agree: `Text 2 reports that ${f.where} ${c1.absent}, ${f.noPhen}, which is what ${A.last}'s explanation predicts, so ${B.last} would support it.`,
-    }[rel];
+    // Same draws, in the same order, as before the fix: t1, then one draw for
+    // each kind of Text 2 (all three were drawn), then the question kind.
+    const t1i = ri(0, 2);
+    const t2d = ri(0, 1), t2q = ri(0, 1), t2a = ri(0, 1);
+    // fix = false gives the text as it was before the 2026-10 fix.
+    const texts = (fix) => {
+      const cnd = fix ? XT_COND_FIX[c1.np + "|" + cond] || XT_COND_FIX[cond] || cond : cond;
+      const other = fix ? XT_OTHER[cnd] || XT_PLACE_OTHER : XT_PLACE_OTHER;
+      const vb = (np, one, many) => (fix && XT_PLURAL.has(np) ? many : one);
+      // A cause with an appositive ("the decline of fishing, the work in which …")
+      // needs its closing comma before the verb (2026-10 re-audit 3).
+      // "the blooms have", not "has" (2026-10 re-audit 3).
+      const fv = (one, many) => f.short + " " + (fix && f.short === "the blooms" ? many : one);
+      const nv = (np, one, many) => np + (fix && /, the work /.test(np) ? "," : "") + " " + vb(np, one, many);
+      const t1 = [
+        () => `${cap(f.phen)}. ${cap(f.field)} ${full(A)} attributes ${f.short} mainly to ${c1.np}, noting that it began soon after ${c1.present}.`,
+        () => `${cap(f.field)} ${full(A)} has an explanation for why ${f.phen}: ${c1.np}. As ${A.last} points out, ${f.short} began soon after ${c1.present}.`,
+        () => `Why ${f.phen} has puzzled researchers. According to ${f.field} ${full(A)}, the main cause is ${c1.np}, since ${f.short} began soon after ${c1.present}.`,
+      ][t1i]();
+      const t2 = {
+        disagree: [
+          () => `${full(B)} is not convinced. ${B.last} found that ${f.where} ${c1.absent}, ${f.also}. ${B.last} suspects that ${nv(c2.np, "is", "are")} the real cause.`,
+          () => `${full(B)} doubts this account. ${cap(f.where)} ${c1.absent}, ${B.last} observes, ${f.also}. ${B.last} instead links ${f.short} to ${c2.np}.`,
+        ][t2d],
+        qualify: [
+          () => `${full(B)}'s fieldwork suggests that ${A.last} is only partly right: ${nv(c1.np, "explains", "explain")} ${f.short} ${cnd}, but ${other[0]} ${vb(c1.np, "it seems", "they seem")} to have made little difference.`,
+          () => `${full(B)} accepts that ${nv(c1.np, "mattered", "mattered")} ${cnd}. ${other[2]}, however, ${B.last} found little sign that ${vb(c1.np, "it", "they")} played any role in ${f.short}.`,
+        ][t2q],
+        agree: [
+          () => `${full(B)}'s surveys back this explanation. ${cap(f.where)} ${c1.absent}, ${f.noPhen}, just as ${A.last}'s account would predict.`,
+          () => `${full(B)} compared conditions across ${f.place} and found that ${f.where} ${c1.absent}, ${f.noPhen}. ${B.last} regards this as strong support for ${A.last}'s view.`,
+        ][t2a],
+      }[rel]();
+      const reason = {
+        disagree: `Text 2 says that ${f.where} ${c1.absent}, ${f.also}, so ${c1.np} can't be the explanation; ${B.last} points to ${c2.np} instead.`,
+        qualify: `Text 2 accepts ${A.last}'s explanation only ${cnd} and says that ${c1.np} made little difference ${other[0]}, so ${B.last} would accept it only in part.`,
+        agree: `Text 2 reports that ${f.where} ${c1.absent}, ${f.noPhen}, which is what ${A.last}'s explanation predicts, so ${B.last} would support it.`,
+      }[rel];
+      return { passage: "Text 1\n" + t1 + "\n\nText 2\n" + t2, reason, other, vb, nv, fv, cond: cnd };
+    };
+    const T = texts(true), O = texts(false);
+    const passage = T.passage, reason = T.reason;
     const kind = rel === "agree" || rel === "qualify" ? choose(["respond", "relate"]) : choose(["respond", "respond", "relate", "differ", "common"]);
     let q;
+    const before = {};
     if (kind === "respond") {
       const v = ri(0, 1);
-      const opt = {
+      const opts = (X) => ({
         disagree: [`By arguing that it is mistaken, since ${f.also} ${f.where} ${c1.absent}`, `By rejecting it, because ${f.short} also happened ${f.where} ${c1.absent}`][v],
-        qualify: [`By accepting it only in part, since ${c1.np} seems to have mattered only ${cond}`, `By agreeing that it holds ${cond} but doubting that it holds anywhere else`][v],
+        qualify: [`By accepting it only in part, since ${X.nv(c1.np, "seems", "seem")} to have mattered only ${X.cond}`, `By agreeing that it holds ${X.cond} but doubting that it holds ${X.other[1]}`][v],
         agree: [`By endorsing it, since ${f.noPhen} ${f.where} ${c1.absent}`, `By supporting it with evidence that ${f.noPhen} ${f.where} ${c1.absent}`][v],
-      };
-      const other = [`By arguing that ${c3.np}, not ${c1.np}, explains ${f.short}`, `By claiming that ${f.short} is smaller than ${A.last} suggests and needs no explanation`][ri(0, 1)];
+      });
+      const oi = ri(0, 1);
+      const others = (X) => [`By arguing that ${c3.np}, not ${c1.np}, ${X.vb(c3.np, "explains", "explain")} ${f.short}`, `By claiming that ${X.fv("is", "are")} smaller than ${A.last} suggests and needs no explanation`][oi];
+      const opt = opts(T), opt0 = opts(O), other = others(T);
       q = makeQ(`Based on the texts, how would ${full(B)} (Text 2) most likely respond to ${A.last}'s explanation in Text 1?`,
         opt[rel], ["disagree", "qualify", "agree"].filter(r => r !== rel).map(r => opt[r]).concat([other]),
-        reason + ` The other choices describe a response Text 2 doesn't give${other.includes(c3.np) ? `; neither researcher mentions ${c3.np}` : ""}.`, "cross-text");
+        reason + ` The other choices describe a response Text 2 doesn't give${other.includes(c3.np) ? `; neither researcher mentions ${c3.np}` : ""}.`, "cross-text",
+        { correct: opt0[rel], wrongs: ["disagree", "qualify", "agree"].filter(r => r !== rel).map(r => opt0[r]).concat([others(O)]) });
       tag(q, rel === "agree" ? "easy" : rel === "disagree" ? "medium" : "hard", "xt-respond");
     } else if (kind === "relate") {
       const opt = {
@@ -301,14 +369,18 @@ module.exports = function phase2c(h) {
         `${A.last} (Text 1) blames ${c1.np}; ${B.last} (Text 2) rejects that and suspects ${c2.np}. Both accept that ${f.fact}.`, "cross-text");
       tag(q, "easy", "xt-differ");
     } else {
-      q = makeQ(`${A.last} (Text 1) and ${B.last} (Text 2) would most likely agree that`,
-        `${f.fact}.`,
-        [`${c1.np} is the main cause of ${f.short}.`, `${c2.np} is the main cause of ${f.short}.`, `${f.short} has affected every part of ${f.place} equally.`].map(cap),
-        `Both texts accept that ${f.fact}; they disagree about why. ${A.last} blames ${c1.np}, ${B.last} suspects ${c2.np}, and neither says ${f.short} was the same everywhere.`, "cross-text");
+      const wrongs = (X) => [`${X.nv(c1.np, "is", "are")} the main cause of ${f.short}.`, `${X.nv(c2.np, "is", "are")} the main cause of ${f.short}.`, `${X.fv("has", "have")} affected every part of ${f.place} equally.`].map(cap);
+      q = makeQ(`Based on the texts, ${A.last} (Text 1) and ${B.last} (Text 2) would most likely agree with which statement?`,
+        `${cap(f.fact)}.`, wrongs(T),
+        `Both texts accept that ${f.fact}; they disagree about why. ${A.last} blames ${c1.np}, ${B.last} suspects ${c2.np}, and neither says ${f.short} was the same everywhere.`, "cross-text",
+        { correct: `${f.fact}.`, wrongs: wrongs(O) });
+      before.question = `${A.last} (Text 1) and ${B.last} (Text 2) would most likely agree that`;
       tag(q, "medium", "xt-common");
     }
     if (!q) return null;
     q.passage = passage;
+    if (O.passage !== passage) before.passage = O.passage;
+    if (Object.keys(before).length) q._before = Object.assign({}, q._before, before);
     return q;
   }
 
@@ -396,7 +468,7 @@ module.exports = function phase2c(h) {
       X: { hyp: "have more earthworms", hypLess: "have fewer earthworms", more: "had more earthworms", less: "had fewer earthworms" },
       Y: { hypMore: "drain faster after rain", hypLess: "drain more slowly after rain", more: "drained faster after rain", less: "drained more slowly after rain" },
       Z: [{ more: "were planted with beans", less: "were planted with squash" }, { more: "were near the garden's gate", less: "were far from it" }] },
-    { who: "sleep researcher", subj: "teenagers", place: "in a fictional study in the town of Harrowgate",
+    { who: "sleep researcher", subj: "teenagers", place: "in the fictional town of Harrowgate",
       X: { hyp: "use screens less in the hour before bed", hypLess: "use screens more in that hour", more: "used screens less in the hour before bed", less: "used screens more in that hour" },
       Y: { hypMore: "fall asleep faster", hypLess: "fall asleep more slowly", more: "fell asleep faster", less: "fell asleep more slowly" },
       Z: [{ more: "shared a bedroom", less: "had their own bedroom" }, { more: "played a team sport", less: "did not play one" }] },
@@ -404,11 +476,11 @@ module.exports = function phase2c(h) {
       X: { hyp: "have larger territories", hypLess: "have smaller territories", more: "had larger territories", less: "had smaller territories" },
       Y: { hypMore: "raise more kits each spring", hypLess: "raise fewer kits each spring", more: "raised more kits each spring", less: "raised fewer kits each spring" },
       Z: [{ more: "were collared in the first year", less: "were collared later" }, { more: "denned near roads", less: "denned far from roads" }] },
-    { who: "chemist", subj: "batches of a fictional paint called Lustrel", place: "in a fictional factory",
+    { who: "chemist", subj: "paint batches", place: "at a fictional factory that makes a paint called Lustrel",
       X: { hyp: "are mixed for longer", hypLess: "are mixed for less time", more: "were mixed for longer", less: "were mixed for less time" },
       Y: { hypMore: "dry more evenly", hypLess: "dry less evenly", more: "dried more evenly", less: "dried less evenly" },
       Z: [{ more: "were made on the night shift", less: "were made during the day" }, { more: "were stored in larger cans", less: "were stored in smaller cans" }] },
-    { who: "linguist", subj: "children", place: "in a fictional study in the village of Tarne",
+    { who: "linguist", subj: "children", place: "in the fictional village of Tarne",
       X: { hyp: "hear more stories told aloud", hypLess: "hear fewer stories told aloud", more: "heard more stories told aloud", less: "heard fewer stories told aloud" },
       Y: { hypMore: "use longer sentences", hypLess: "use shorter sentences", more: "used longer sentences", less: "used shorter sentences" },
       Z: [{ more: "had older siblings", less: "had no older siblings" }, { more: "lived near the harbor", less: "lived inland" }] },
@@ -443,7 +515,93 @@ module.exports = function phase2c(h) {
       ` The ${support ? "opposite finding would weaken it" : "opposite finding would support it"}, and the findings about other differences between the groups don't test it.`, "evidence-text");
     if (!q) return null;
     q.passage = passage;
+    // 2026-10 content audit: retired. The keyed finding restated the hypothesis
+    // (or its mirror) word for word, so the item was matching, not reasoning,
+    // and some wrong findings had no comparative ("practiced in several short
+    // sessions than"). genHypothesisData replaces it.
+    q._retire = legacyOnly("hypothesis-restated");
     return tag(q, support ? (sign > 0 ? "easy" : "medium") : (sign > 0 ? "medium" : "hard"), support ? "ev-support" : "ev-weaken");
+  }
+
+  // (a2) 2026-10 replacement for genHypothesis. The findings no longer restate
+  // the hypothesis: they compare two concrete groups (fish living under the
+  // reef's overhangs and on its sunny flats, not "fish that spend more time in
+  // shade") on a measured outcome, so the student has to see which group is
+  // which and whether the numbers go the hypothesized way. The supporting (or
+  // weakening) finding is the only one that splits the groups by the
+  // hypothesis's own trait; the two others split them by an unrelated trait.
+  // hi: true when a higher number means more of Y as the hypothesis states it
+  // (Y.more); false when a lower number does ("took fewer minutes to fall asleep").
+  // vals: [lowest, highest, step] for the outcome.
+  const EV_DATA = {
+    "reef fish": { gMore: "lived under the reef's rocky overhangs", gLess: "lived on the reef's sunny open flats", pred: (v) => `grew an average of ${v} centimeters over the summer`, hi: true, vals: [1.5, 6.5, 0.1] },
+    "finches": { gMore: "had beaks more than 12 millimeters deep", gLess: "had beaks less than 9 millimeters deep", pred: (v) => `got ${v} percent of their food from the islands' hard seeds`, hi: true, vals: [15, 80, 1] },
+    "students": { gMore: "stopped for five minutes after every twenty minutes of studying", gLess: "studied for an hour without stopping", pred: (v) => `answered ${v} percent of the next day's review questions correctly`, hi: true, vals: [40, 92, 1] },
+    "tomato plants": { gMore: "were kept under grow lights for 16 hours a day", gLess: "were kept under grow lights for 10 hours a day", pred: (v) => `produced an average of ${v} tomatoes per plant`, hi: true, vals: [8, 34, 1] },
+    "squirrels": { gMore: "were seen burying more than 50 acorns in October", gLess: "were seen burying fewer than 20 acorns in October", pred: (v) => `had a winter survival rate of ${v} percent`, hi: true, vals: [30, 90, 1] },
+    "small bakeries": { gMore: "opened their doors at 5:30 a.m.", gLess: "opened their doors at 8:00 a.m.", pred: (v) => `took in an average of $${v} per day`, hi: true, vals: [400, 1200, 10] },
+    "honeybee colonies": { gMore: "foraged in meadows with more than 30 kinds of wildflowers", gLess: "foraged in fields planted with a single crop", pred: (v) => `stored an average of ${v} kilograms of honey by autumn`, hi: true, vals: [10, 40, 1] },
+    "neighborhoods": { gMore: "had a public bench on nearly every block", gLess: "had public benches on only a few blocks", pred: (v) => `had ${v} percent of residents report knowing most of their neighbors by name`, hi: true, vals: [20, 80, 1] },
+    "frogs": { gMore: "lived in ponds mostly covered by water lilies and reeds", gLess: "lived in ponds of open water with few plants", pred: (v) => `laid an average of ${v} eggs per clutch`, hi: true, vals: [300, 1500, 10] },
+    "athletes": { gMore: "drank at least three liters of water on each training day", gLess: "drank less than one liter of water on each training day", pred: (v) => `took an average of ${v} minutes to return to their resting heart rate after a race`, hi: false, vals: [20, 90, 1] },
+    "piano students": { gMore: "practiced for 15 minutes four times a day", gLess: "practiced for one hour once a day", pred: (v) => `needed an average of ${v} days to learn a new piece`, hi: false, vals: [5, 30, 1] },
+    "apple trees": { gMore: "were pruned every spring and every fall", gLess: "were pruned once every three years", pred: (v) => `showed leaf disease on ${v} percent of their branches`, hi: true, vals: [5, 60, 1] },
+    "city parks": { gMore: "were planted mostly with plants that grow wild in the region", gLess: "were planted mostly with imported ornamental plants", pred: (v) => `were visited by an average of ${v} bird species during the spring survey`, hi: true, vals: [8, 40, 1] },
+    "farming households": { gMore: "planted at least eight different crops each season", gLess: "planted only one or two crops each season", pred: (v) => `ran short of food in ${v} percent of dry years`, hi: false, vals: [10, 70, 1] },
+    "dairy cows": { gMore: "grazed in open pastures for most of the day", gLess: "stayed in barns except for short walks", pred: (v) => `had ${v} cases of hoof problems per 100 cows each year`, hi: false, vals: [5, 40, 1] },
+    "second-grade classes": { gMore: "spent twenty minutes reading a book aloud together every school day", gLess: "read a book aloud together about once a week", pred: (v) => `learned an average of ${v} new words per student over the year`, hi: true, vals: [200, 900, 10] },
+    "glaciers": { gMore: "were buried under a thick layer of rock and gravel", gLess: "had almost bare ice at the surface", pred: (v) => `thinned by an average of ${v} ${v === 1 ? "meter" : "meters"} per year`, hi: false, vals: [0.5, 4.5, 0.1] },
+    "online shoppers": { gMore: "opened at least five reviews before buying a product", gLess: "bought products without opening any reviews", pred: (v) => `returned ${v} percent of the items they bought`, hi: false, vals: [3, 30, 1] },
+    "garden plots": { gMore: "held more than 40 earthworms per square meter", gLess: "held fewer than 10 earthworms per square meter", pred: (v) => `took an average of ${v} minutes to drain after a heavy rain`, hi: false, vals: [10, 120, 1] },
+    "teenagers": { gMore: "put their phones and tablets away an hour before bedtime", gLess: "used their phones or tablets right up until bedtime", pred: (v) => `took an average of ${v} minutes to fall asleep`, hi: false, vals: [8, 45, 1] },
+    "foxes": { gMore: "patrolled territories larger than 5 square kilometers", gLess: "patrolled territories smaller than 2 square kilometers", pred: (v) => `raised an average of ${v} kits each spring`, hi: true, vals: [1.5, 6.5, 0.1] },
+    "paint batches": { gMore: "were mixed for 40 minutes", gLess: "were mixed for 10 minutes", pred: (v) => `dried with streaks or blotches on ${v} percent of test panels`, hi: false, vals: [2, 40, 1] },
+    "children": { gMore: "were told a story aloud by a family member most evenings", gLess: "were rarely told stories aloud", pred: (v) => `used an average of ${v} words per sentence when describing a picture`, hi: true, vals: [4, 12, 0.1] },
+    "beaches": { gMore: "were backed by dunes more than 6 meters tall", gLess: "were backed by dunes less than 2 meters tall", pred: (v) => `lost an average of ${v} cubic meters of sand per meter of shoreline in winter storms`, hi: false, vals: [2, 30, 1] },
+  };
+  const EV_PEOPLE = new Set(["students", "athletes", "piano students", "online shoppers", "teenagers", "children"]);
+  for (const f of EV_FRAMES) if (!EV_DATA[f.subj]) throw new Error("EV_DATA has no entry for " + f.subj);
+
+  function genHypothesisData() {
+    const f = choose(EV_FRAMES), D = EV_DATA[f.subj];
+    const p = person();
+    const sign = ri(0, 1) ? 1 : -1;            // +1: more X, more Y; −1: more X, less Y
+    const support = choose([true, true, false]);
+    const [z1, z2] = shuf(f.Z);
+    const yh = sign > 0 ? f.Y.hypMore : f.Y.hypLess;
+    const that = EV_PEOPLE.has(f.subj) ? "who" : "that";
+    const Subj = cap(f.subj);
+    const hyp = `${f.subj} ${that} ${f.X.hyp} ${yh} than ${f.subj} ${that} ${f.X.hypLess}`;
+    const passage = choose([
+      () => `${cap(f.who)} ${full(p)} has been studying ${f.subj} ${f.place}. ${p.last} hypothesizes that ${hyp}.`,
+      () => `While observing ${f.subj} ${f.place}, ${f.who} ${full(p)} noticed a possible pattern. ${p.last} now hypothesizes that ${hyp}.`,
+      () => `In a study of ${f.subj} ${f.place}, ${f.who} ${full(p)} is testing the hypothesis that ${hyp}.`,
+    ])();
+    // Outcome values on the step of the scale, clearly apart, without float noise.
+    const [lo0, hi0, st] = D.vals, n = Math.round((hi0 - lo0) / st);
+    const val = (k) => dec(lo0 + k * st);
+    const pair = () => { const a = ri(0, n - Math.ceil(n / 4)), b = a + ri(Math.ceil(n / 5), Math.max(Math.ceil(n / 5), n - a)); return [val(a), val(Math.min(n, b))]; };
+    const [low, high] = pair();
+    // The value that means "more Y" (as Y.more states it) and the one that means less.
+    const yMore = D.hi ? high : low, yLess = D.hi ? low : high;
+    const finding = (gA, vA, gB, vB) => `${Subj} ${that} ${gA} ${D.pred(vA)}, while those ${that} ${gB} ${D.pred(vB)}.`;
+    // sign > 0: the X.more group should show more Y.
+    const fits = sign > 0 ? finding(D.gMore, yMore, D.gLess, yLess) : finding(D.gMore, yLess, D.gLess, yMore);
+    const against = sign > 0 ? finding(D.gMore, yLess, D.gLess, yMore) : finding(D.gMore, yMore, D.gLess, yLess);
+    const [za, zb] = pair(), [zc, zd] = pair();
+    const irr1 = finding(z1.more, za, z1.less, zb), irr2 = finding(z2.more, zd, z2.less, zc);
+    const verb = choose(["most directly", "most strongly"]);
+    const q = makeQ(`Which finding, if true, would ${verb} ${support ? "support" : "weaken"} ${p.last}'s hypothesis?`,
+      support ? fits : against, [support ? against : fits, irr1, irr2],
+      `The ${f.subj} ${that} ${D.gMore} are the ones ${that} ${f.X.hyp}, and those ${that} ${D.gLess} are the ones ${that} ${f.X.hypLess}. ` +
+      `In this finding, the first group ${sign > 0 === support ? f.Y.more : f.Y.less} ` +
+      `${support ? "— exactly the pattern the hypothesis predicts, so it supports it." : "— the opposite of what the hypothesis predicts, so it weakens it."} ` +
+      `The finding with the groups reversed would ${support ? "weaken" : "support"} it, and the findings that compare ${f.subj} by other traits don't test it.`, "evidence-text");
+    if (!q) return null;
+    q.passage = passage;
+    // 2026-10 re-audit: reading the groups against the hypothesis is two steps
+    // in every direction, so the weakening ones are medium, not hard.
+    return tag(q, support && sign > 0 ? "easy" : "medium", support ? "ev-support" : "ev-weaken");
   }
 
   // (b) "Which quotation most effectively illustrates the claim?" A character
@@ -547,16 +705,21 @@ module.exports = function phase2c(h) {
     const genre = choose(["novel", "novel", "short story"]);
     const fill = (s) => s.replace(/\{C\}/g, C);
     const claim = fill(choose(T.claims));
-    const passage = choose([
-      () => `${title} is a ${year} ${genre} by ${author}. In the ${genre}, ${claim}.`,
+    // "an 1888 novel" (2026-10: was "a 1888"): years read "eighteen …" or "eleven …".
+    const aYear = /^1[18]\d\d$/.test(String(year)) ? "an" : "a";
+    const pi = ri(0, 2);
+    const passages = (art) => [
+      () => `${title} is ${art} ${year} ${genre} by ${author}. In the ${genre}, ${claim}.`,
       () => `In ${author}'s ${year} ${genre} ${title}, ${claim}.`,
       () => `${author}'s ${genre} ${title} (${year}) follows a character named ${C}. Throughout the ${genre}, ${claim.replace(new RegExp("^" + C + " "), "the character ")}.`,
-    ])();
+    ][pi]();
+    const passage = passages(aYear), passageBefore = passages("a");
     const key = fill(choose(T.quotes));
     const q = makeQ(`Which quotation from ${title} most effectively illustrates the claim?`, key, others.map(k => fill(choose(QUOTE_TRAITS[k].quotes))),
       `The claim is that ${claim}. Only this quotation shows ${T.noun}; the others show ${others.map(k => QUOTE_TRAITS[k].noun).join(", ")}.`, "evidence-text");
     if (!q) return null;
     q.passage = passage;
+    if (passageBefore !== passage) q._before = Object.assign({}, q._before, { passage: passageBefore });
     return tag(q, "medium", "ev-quote");
   }
 
@@ -777,6 +940,14 @@ module.exports = function phase2c(h) {
     if (flags.filter(f => f.accurate && f.relevant).length !== 1 || !(flags[0].accurate && flags[0].relevant)) return null;
     const passage = text.replace("{SRC}", src);
     const nTrue = flags.slice(1).filter(f => f.accurate).length;
+    // 2026-10: "catching up" means the trailing one improved. When the gap closed
+    // only because the leader got worse, the claim is unsupported (qe-direction-check).
+    // The item is still built (same draws) and left out of the data.
+    let retired = null;
+    if (shape === "narrowed") {
+      const t = need.leader === need.hi ? need.lo : need.hi;
+      if (!(hiBetter ? data[t][P2] > data[t][P1] : data[t][P2] < data[t][P1])) retired = legacyOnly("catching-up-not-improving");
+    }
     const q = makeQ(`Which choice most effectively uses data from the ${src} to complete the statement?`, options[0], options.slice(1),
       `The ${src} shows that ${options[0]}, which is exactly what ${p.last}'s claim needs. ` +
       (nTrue === 3 ? `The other choices are true but don't show what the claim needs.` : nTrue === 0 ? `The other choices don't match the ${src}.`
@@ -786,6 +957,7 @@ module.exports = function phase2c(h) {
     q.fig = fig;
     // Keep each choice's structured statement, in the final choice order, for the build's check.
     q._claims = { data, need, better: c.better, stmts: q.options.map(o => stmts[options.indexOf(o)]) };
+    if (retired) q._retire = retired;
     return tag(q, shape === "max" ? "easy" : shape === "treated" ? (figKind === "table" ? "medium" : "easy") : shape === "above" ? "medium" : "hard", "ev-data");
   }
 
@@ -969,9 +1141,10 @@ module.exports = function phase2c(h) {
       const name = { sin: "sine", cos: "cosine", tan: "tangent" }[fn];
       const ex = `The ${name} of angle ${at} is ${fn === "sin" ? "opposite ÷ hypotenuse" : fn === "cos" ? "adjacent ÷ hypotenuse" : "opposite ÷ adjacent"}. ` +
         `From angle ${at}, the opposite side is ${at === "A" ? "BC" : "AC"} = ${opp}, the adjacent side is ${at === "A" ? "AC" : "BC"} = ${adj} and the hypotenuse is ${ab}, so ${fn} ${at} = ${n}/${d}${ft(n, d) !== n + "/" + d ? " = " + frac(n, d) : ""}.`;
-      if (typed(30)) return MS(`In right triangle ABC, what is the value of ${fn} ${at}?`, [frac(n, d)], ex, GT, "hard", fig, "trig");
+      // 2026-10 re-audit: one ratio read off a labeled triangle (medium, was hard).
+      if (typed(30)) return MS(`In right triangle ABC, what is the value of ${fn} ${at}?`, [frac(n, d)], ex, GT, "medium", fig, "trig");
       const wrongs = shuf(Object.keys(ratio).filter(c => c !== keyCode)).map(c => why(frac(...ratio[c]), "trig-" + c));
-      return MQ(makeQ(`In right triangle ABC, what is the value of ${fn} ${at}?`, frac(n, d), wrongs, ex, GT), fig, "hard", "trig");
+      return MQ(makeQ(`In right triangle ABC, what is the value of ${fn} ${at}?`, frac(n, d), wrongs, ex, GT), fig, "medium", "trig");
     },
     // Parallel lines cut by a transversal (easy / medium).
     () => {
@@ -1386,6 +1559,8 @@ module.exports = function phase2c(h) {
   ];
   // A line through grid points, then n points scattered around it whose
   // least-squares line is close to it (so it really is a line of best fit).
+  const SCAT_ONE_UNIT = { points: "point", cups: "cup", meters: "meter", units: "unit", "degrees Celsius": "degree Celsius", "words per minute": "word per minute",
+    centimeters: "centimeter", dollars: "dollar", hours: "hour", "bushels per acre": "bushel per acre" };
   function scatterData(c) {
     const [x0, x1, xs] = c.x, [y0, y1, ys] = c.y;
     const nX = (x1 - x0) / xs, nY = (y1 - y0) / ys;
@@ -1419,6 +1594,31 @@ module.exports = function phase2c(h) {
     for (const x of [xr[0], (xr[0] + xr[1]) / 2, xr[1]]) if (Math.abs((m * x + b) - (ls * x + li)) > 0.03 * ySpan) return `line off the least-squares line at x = ${x}`;
     return null;
   }
+  // How much better a parabola fits the points than a line: the share of the
+  // points' variance that a least-squares quadratic explains beyond the
+  // least-squares line (0 to 1). 2026-10 re-audit 3: an association keyed
+  // "linear" whose points visibly bend (gain 0.11 to 0.17) had a second
+  // defensible answer, "curved"; at 0.05 or more the points are not called linear.
+  function curveGain(pts) {
+    const n = pts.length, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const mean = (a) => a.reduce((t, v) => t + v, 0) / a.length;
+    const mx = mean(xs), my = mean(ys);
+    const sst = ys.reduce((t, y) => t + (y - my) ** 2, 0);
+    if (!(sst > 0)) return 0;
+    const sxx = xs.reduce((t, x) => t + (x - mx) ** 2, 0), sxy = xs.reduce((t, x, i) => t + (x - mx) * (ys[i] - my), 0);
+    const b1 = sxy / sxx, b0 = my - b1 * mx;
+    const sse1 = xs.reduce((t, x, i) => t + (ys[i] - b0 - b1 * x) ** 2, 0);
+    // Quadratic by the normal equations (Cramer's rule), on x centered at its mean.
+    const u = xs.map(x => x - mx), S = (k) => u.reduce((t, x) => t + x ** k, 0), T = (k) => u.reduce((t, x, i) => t + x ** k * ys[i], 0);
+    const A = [[n, S(1), S(2)], [S(1), S(2), S(3)], [S(2), S(3), S(4)]], B = [T(0), T(1), T(2)];
+    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(A);
+    if (!D) return 0;
+    const c = [0, 1, 2].map(j => det(A.map((row, i) => row.map((v, k) => (k === j ? B[i] : v)))) / D);
+    const sse2 = u.reduce((t, x, i) => t + (ys[i] - c[0] - c[1] * x - c[2] * x * x) ** 2, 0);
+    return Math.max(0, (sse1 - sse2) / sst);
+  }
+  const CURVE_GAIN_MAX = 0.05;
   const SG = "scatterplots";
   const SCATTER = [
     // Predicted value from the line (easy / medium).
@@ -1455,12 +1655,16 @@ module.exports = function phase2c(h) {
       if (String(Math.abs(m)).length > 4 || Math.abs(m) === Math.abs(D.intercept)) return null;
       const fig = { type: "scatter", title: c.title, xLabel: c.xLabel, yLabel: c.yLabel, x: c.x, y: c.y, pts: D.pts, fit: [m, D.intercept] };
       const up = m > 0 ? "increases" : "decreases", down = m > 0 ? "decreases" : "increases";
-      const key = `For each ${c.xOne}, the predicted ${c.yName} ${up} by ${Math.abs(m)} ${c.yUnit}.`;
+      // "by 1 centimeter", not "by 1 centimeters" (2026-10); legacy: the text before that fix.
+      const unit = (n, legacy) => (n === 1 && !legacy ? SCAT_ONE_UNIT[c.yUnit] || c.yUnit : c.yUnit);
+      const choices = (legacy) => [`For each ${c.xOne}, the predicted ${c.yName} ${up} by ${Math.abs(m)} ${unit(Math.abs(m), legacy)}.`,
+        why(`For each ${c.xOne}, the predicted ${c.yName} ${down} by ${Math.abs(m)} ${unit(Math.abs(m), legacy)}.`, "slope-dir"),
+        `For each ${c.xOne}, the predicted ${c.yName} ${up} by ${Math.abs(m) * 10} ${c.yUnit}.`,
+        why(`When the ${c.xName} is 0, the predicted ${c.yName} is ${Math.abs(m)} ${unit(Math.abs(m), legacy)}.`, "slope-not-int")];
+      const [key, ...wrongs] = choices(false), [oldKey, ...oldWrongs] = choices(true);
       const ex = `The slope of the line of best fit is about ${minus(m)} (it ${m > 0 ? "rises" : "falls"} ${Math.abs(dec(m * c.x[2]))} for every ${c.x[2]} on the horizontal axis). Slope is the change in the predicted ${c.yName} for each increase of 1 in the ${c.xName}.`;
       return MQ(makeQ(`The scatterplot shows data for ${D.pts.length} ${c.subj}s and a line of best fit. The slope of the line is ${minus(m)}. Which statement best describes the meaning of the slope in this context?`, key,
-        [why(`For each ${c.xOne}, the predicted ${c.yName} ${down} by ${Math.abs(m)} ${c.yUnit}.`, "slope-dir"),
-          `For each ${c.xOne}, the predicted ${c.yName} ${up} by ${Math.abs(m) * 10} ${c.yUnit}.`,
-          why(`When the ${c.xName} is 0, the predicted ${c.yName} is ${Math.abs(m)} ${c.yUnit}.`, "slope-not-int")], ex, SG), fig, "medium", "scat-slope");
+        wrongs, ex, SG, { correct: oldKey, wrongs: oldWrongs }), fig, "medium", "scat-slope");
     },
     // Residual of a marked point (hard).
     () => {
@@ -1495,8 +1699,12 @@ module.exports = function phase2c(h) {
       const fig = { type: "scatter", title: c.title, xLabel: c.xLabel, yLabel: c.yLabel, x: c.x, y: c.y, pts: D.pts };
       const key = c.sign > 0 ? "A positive linear association" : "A negative linear association";
       const ex = `The points lie close to a straight line that ${c.sign > 0 ? "rises" : "falls"} from left to right: as the ${c.xName} increases, the ${c.yName} tends to ${c.sign > 0 ? "increase" : "decrease"}. That is a ${c.sign > 0 ? "positive" : "negative"} linear association.`;
-      return MQ(makeQ(`Which choice best describes the association between the ${c.xName} and the ${c.yName} shown in the scatterplot?`, key,
+      const q = MQ(makeQ(`Which choice best describes the association between the ${c.xName} and the ${c.yName} shown in the scatterplot?`, key,
         [c.sign > 0 ? "A negative linear association" : "A positive linear association", "No association", "A curved, nonlinear association"], ex, SG), fig, "easy", "scat-assoc");
+      // Points that a curve fits much better than a line can't be keyed "linear"
+      // (2026-10 re-audit 3): an old draw is left out, a new one is skipped.
+      if (q && curveGain(D.pts) >= CURVE_GAIN_MAX) q._retire = legacyOnly("scatter-curved");
+      return q;
     },
     // Prediction beyond the graph: needs the equation (hard, typed).
     () => {
@@ -1614,10 +1822,15 @@ module.exports = function phase2c(h) {
       const fig = { type: "hist", title: c.title, xLabel: c.xLabel, yLabel: c.yLabel, bins: c.vals.map(String), counts, y: [0, 10, 1] };
       const used = c.vals.map((v, i) => ((atLeast ? v >= kk : v <= kk) ? counts[i] : null)).filter(v => v !== null);
       const ex = `Add the heights of the bars for ${kk} ${atLeast ? "or more" : "or fewer"}: ${used.join(" + ")} = ${ans}.`;
-      const Q = `The histogram shows the number of ${c.what} for each of ${counts.reduce((a, b) => a + b, 0)} ${c.who}. How many of the ${c.who} had ${atLeast ? "at least" : "at most"} ${kk} ${c.what.split(" ")[0] === "days" ? "days with rain" : c.what.split(" ")[0]}?`;
-      if (typed(50)) return MS(Q, [String(ans)], ex, DG, "easy", fig, "hist-read");
+      const unit = c.what.split(" ")[0] === "days" ? "days with rain" : c.what.split(" ")[0];
+      // "at least 1 pet", not "1 pets" (2026-10 re-audit 3); oldQ is the stem before that fix.
+      const oneUnit = kk === 1 ? unit.replace(/^(\w+?)s\b/, "$1") : unit;
+      const stem = (u) => `The histogram shows the number of ${c.what} for each of ${counts.reduce((a, b) => a + b, 0)} ${c.who}. How many of the ${c.who} had ${atLeast ? "at least" : "at most"} ${kk} ${u}?`;
+      const Q = stem(oneUnit), oldQ = stem(unit);
+      const fixQ = (q) => { if (q && oldQ !== Q) q._before = Object.assign({}, q._before, { question: oldQ }); return q; };
+      if (typed(50)) return fixQ(MS(Q, [String(ans)], ex, DG, "easy", fig, "hist-read"));
       const strict = c.vals.reduce((s, v, i) => s + ((atLeast ? v > kk : v < kk) ? counts[i] : 0), 0);
-      return MQ(makeQ(Q, ans, [strict !== ans ? why(strict, "hist-strict") : null, counts[c.vals.indexOf(kk)], ans + 1, ans + 2].filter(v => v !== null && wv(v) !== ans), ex, DG), fig, "easy", "hist-read");
+      return fixQ(MQ(makeQ(Q, ans, [strict !== ans ? why(strict, "hist-strict") : null, counts[c.vals.indexOf(kk)], ans + 1, ans + 2].filter(v => v !== null && wv(v) !== ans), ex, DG), fig, "easy", "hist-read"));
     },
     // Histogram: median (medium).
     () => {
@@ -1646,7 +1859,12 @@ module.exports = function phase2c(h) {
       const Q = `The histogram shows the number of ${c.what} for each of ${N} ${c.who}. What is the mean number of ${c.what.split(" ")[0] === "days" ? "days with rain" : c.what.split(" ")[0]} per ${c.who.replace(/s$/, "").replace("householde", "household")}?`;
       if (typed(40)) return MS(Q, [String(mean)], ex, DG, "hard", fig, "hist-mean");
       const avgCounts = dec(N / c.vals.length), avgVals = dec(c.vals.reduce((a, b) => a + b, 0) / c.vals.length);
-      return MQ(makeQ(Q, String(mean), [avgCounts !== mean ? why(String(avgCounts), "hist-mean-counts") : null, avgVals !== mean ? why(String(avgVals), "hist-mean-values") : null, String(dec(mean + 1)), String(dec(mean + 0.5))].filter(Boolean), ex, DG), fig, "hard", "hist-mean");
+      // 2026-10 re-audit 3: a wrong choice such as "5.833333" is rounded to tenths
+      // (legacy: the choices before that fix).
+      const tenths = (x) => (/\.\d{3,}/.test(String(x)) ? dec(Math.round(x * 10) / 10) : x);
+      const wrongs = (fix) => { const ac = fix ? tenths(avgCounts) : avgCounts, av = fix ? tenths(avgVals) : avgVals;
+        return [ac !== mean ? why(String(ac), "hist-mean-counts") : null, av !== mean ? why(String(av), "hist-mean-values") : null, String(dec(mean + 1)), String(dec(mean + 0.5))].filter(Boolean); };
+      return MQ(makeQ(Q, String(mean), wrongs(true), ex, DG, { wrongs: wrongs(false) }), fig, "hard", "hist-mean");
     },
     // Histogram with intervals: which interval holds the median (hard).
     () => {
@@ -1673,7 +1891,7 @@ module.exports = function phase2c(h) {
     { who: "plants", one: "plant", rel: "that", place: "in a fictional greenhouse study", rows: ["Fertilizer A", "Fertilizer B"], rowWord: (r) => `was given ${r}`, rowNoun: (r) => `plants given ${r}`, cols: ["Flowered", "Did not flower"], colWord: (c) => c === "Flowered" ? "flowered" : "did not flower", colTitle: "Result", rowTitle: "Fertilizer" },
     { who: "test takers", one: "test taker", place: "in a fictional driving school", rows: ["Used the app", "Did not use the app"], rowWord: (r) => r === "Used the app" ? "used the practice app" : "did not use the practice app", rowNoun: (r) => r === "Used the app" ? "test takers who used the practice app" : "test takers who did not use the practice app", cols: ["Passed", "Did not pass"], colWord: (c) => c === "Passed" ? "passed" : "did not pass", colTitle: "Result", rowTitle: "Practice" },
     { who: "members", one: "member", place: "of a fictional hiking club", rows: ["Joined this year", "Joined earlier"], rowWord: (r) => r === "Joined this year" ? "joined this year" : "joined before this year", rowNoun: (r) => r === "Joined this year" ? "members who joined this year" : "members who joined before this year", cols: ["Short hike", "Long hike", "No hike"], colWord: (c) => c === "No hike" ? "went on no hike" : `chose the ${c.toLowerCase()}`, colTitle: "Hike chosen", rowTitle: "Member" },
-    { who: "voters", one: "voter", place: "in a fictional town survey", rows: ["Under 40", "40 or older"], rowWord: (r) => r === "Under 40" ? "was under 40" : "was 40 or older", rowNoun: (r) => r === "Under 40" ? "voters under 40" : "voters 40 or older", cols: ["For", "Against", "Undecided"], colWord: (c) => c === "Undecided" ? "was undecided about the new park" : `was ${c.toLowerCase()} the new park`, colTitle: "Opinion on a new park", rowTitle: "Age" },
+    { who: "voters", one: "voter", place: "in a fictional town", oldPlace: "in a fictional town survey", rows: ["Under 40", "40 or older"], rowWord: (r) => r === "Under 40" ? "was under 40" : "was 40 or older", rowNoun: (r) => r === "Under 40" ? "voters under 40" : "voters 40 or older", cols: ["For", "Against", "Undecided"], colWord: (c) => c === "Undecided" ? "was undecided about the new park" : `was ${c.toLowerCase()} the new park`, colTitle: "Opinion on a new park", rowTitle: "Age" },
   ];
   const rowPlural = (c, r) => (c.rowPl ? c.rowPl(r) : c.rowWord(r).replace(/^was /, "were "));
   function twoWay(c, hideCell) {
@@ -1752,7 +1970,25 @@ module.exports = function phase2c(h) {
   ];
   function fracStep2(n, d) { const r = ft(n, d); return r === n + "/" + d ? r : n + "/" + d + " = " + r; }
 
+  // 2026-10 re-audit: "a survey of 164 voters in a fictional town survey" is now
+  // "… in a fictional town". The stem and the table's title change, so the old
+  // wording is kept in _before (no random draw changes).
+  const OLD_PLACE = TWO.filter(c => c.oldPlace);
+  TWOWAY.forEach((gen, i) => {
+    TWOWAY[i] = () => {
+      const q = gen();
+      const c = q && q.fig && OLD_PLACE.find(x => q.fig.title === cap(x.who) + " " + x.place);
+      if (c) {
+        const old = (t) => t.split(c.who + " " + c.place).join(c.who + " " + c.oldPlace);
+        q._before = Object.assign({}, q._before, { question: old(q.question), fig: Object.assign({}, q.fig, { title: cap(c.who) + " " + c.oldPlace }) });
+      }
+      return q;
+    };
+  });
   const MATH_GENS = { "geo-figures": GEO, "line-graphs": LINES, "parabola-graphs": PARAB, "scatterplots": SCATTER, "data-displays": DISPLAYS, "two-way-tables": TWOWAY };
 
-  return { fitProblem, MATH_GENS, NAMES: FIRST.concat(LAST, CHAR_NAMES, WORK_TITLES), genCrossText, genHypothesis, genQuotation, genQuantEvidence, checkQuantEvidence, QE, XT_FRAMES, EV_FRAMES, QUOTE_TRAITS, internals: { qeAccurate, qeRelevant, qeText, cap } };
+  // New association questions (2026-10 re-audit 3) in place of the retired curved ones.
+  if (!/association/.test(String(SCATTER[5]))) throw new Error("SCATTER[5] is not the association template");
+  function genScatterAssoc() { return SCATTER[5](); }
+  return { fitProblem, curveGain, CURVE_GAIN_MAX, genScatterAssoc, MATH_GENS, NAMES: FIRST.concat(LAST, CHAR_NAMES, WORK_TITLES), genCrossText, genHypothesis, genHypothesisData, genQuotation, genQuantEvidence, checkQuantEvidence, QE, XT_FRAMES, XT_PLURAL, EV_FRAMES, QUOTE_TRAITS, internals: { qeAccurate, qeRelevant, qeText, cap } };
 };

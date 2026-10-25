@@ -17,6 +17,8 @@ const check = (c, n, d) => { if (c) { pass++; console.log("  PASS " + n); } else
 async function run(name, vp) {
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: vp[0], height: vp[1] } });
+  // Phase 4c: the app needs an account; the mock backend's test hook signs in (see tests/lib.js).
+  await ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" }; });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message || e)));

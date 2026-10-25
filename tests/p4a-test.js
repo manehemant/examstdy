@@ -69,7 +69,7 @@ scen.onboard = async () => {
   await page.select("#onboardTest", "psat89");
   await page.select("#onboardGrade", "11");
   const kept = await page.evaluate(() => ({ test: document.getElementById("onboardTest").value, note: document.querySelector("#onboardForm [data-grade-note]").hidden ? null : document.querySelector("#onboardForm [data-grade-note]").textContent }));
-  check(kept.test === "psat89" && /usually take the SAT/.test(kept.note || ""), "a test picked by hand stays; the grade only offers its scale", kept);
+  check(kept.test === "psat89" && /usually take the SAT test/.test(kept.note || ""), "a test picked by hand stays; the grade only offers its scale", kept);
   await L.shot(page, "p4a-onboard-1440", false);
   await page.click("#onboardForm [data-grade-switch]");
   check(await page.$eval("#onboardTest", s => s.value) === "sat", "the offer's button switches the test");
@@ -98,7 +98,7 @@ scen.prompt = async () => {
   await L.shot(page, "p4a-prompt-1440", false);
   await page.click('.gp-grade[data-grade="11"]'); await sleep(200);
   const offer = await page.evaluate(() => ({ text: document.getElementById("gradeOfferText").textContent, sw: document.getElementById("gradeOfferSwitch").textContent, keep: document.getElementById("gradeOfferKeep").textContent, focus: document.activeElement.id }));
-  check(/grade 11 usually take the SAT/.test(offer.text) && offer.sw === "Switch to SAT" && offer.keep === "Keep PSAT 8/9", "grade 11 on PSAT 8/9: the SAT scale is offered", offer);
+  check(/grade 11 usually take the SAT test/.test(offer.text) && offer.sw === "Switch to the SAT scale" && offer.keep === "Keep the PSAT 8/9 scale", "grade 11 on PSAT 8/9: the SAT scale is offered", offer);
   check(offer.focus === "gradeOfferText", "focus moves to the offer");
   let p = await profile(page);
   check(p.grade === 11 && p.test === "psat89" && p.targetScore === 1000, "the grade is saved before any switch; test and target unchanged", p);
@@ -137,7 +137,7 @@ scen.settings = async () => {
   check(await page.$eval("#settingsGrade", s => s.value) === "11", "Settings shows the saved grade");
   await page.select("#settingsGrade", "8"); await sleep(100);
   const note = await page.evaluate(() => { const n = document.querySelector("#settingsForm [data-grade-note]"); return n.hidden ? null : n.textContent; });
-  check(/grade 8 usually take the PSAT 8\/9/.test(note || "") && await page.$eval("#settingsTest", s => s.value) === "sat", "changing the grade offers PSAT 8/9 but doesn't switch", note);
+  check(/grade 8 usually take the PSAT 8\/9 test/.test(note || "") && await page.$eval("#settingsTest", s => s.value) === "sat", "changing the grade offers PSAT 8/9 but doesn't switch", note);
   await L.shot(page, "p4a-settings-1440", false);
   // save without switching
   await page.click("#settingsForm button[type=submit]"); await sleep(200);
@@ -347,7 +347,7 @@ scen.target = async () => {
   await page.select("#settingsGrade", "8"); await sleep(100);
   await page.click("#settingsForm [data-grade-switch]"); await sleep(100);
   const st = await page.evaluate(() => ({ v: document.getElementById("settingsTarget").value, note: document.querySelector("#settingsForm [data-target-note]").textContent, hidden: document.querySelector("#settingsForm [data-target-note]").hidden }));
-  check(st.v === "1000" && !st.hidden && /from 1160 \(SAT\) to 1000 on the PSAT 8\/9 scale/.test(st.note), "Settings: taking the grade's scale converts the target in the form, with a note", st);
+  check(st.v === "1000" && !st.hidden && /from 1160 \(SAT scale\) to 1000 on the PSAT 8\/9 scale/.test(st.note), "Settings: taking the grade's scale converts the target in the form, with a note", st);
   // choosing a test by hand converts too
   await page.select("#settingsTest", "psat"); await sleep(100);
   check(await page.$eval("#settingsTarget", i => i.value) === "1080", "Settings: picking another test by hand converts the target");

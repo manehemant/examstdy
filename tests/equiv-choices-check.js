@@ -18,7 +18,7 @@ const fs = require("fs");
 const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const fileArg = process.argv.indexOf("--file");
-const raw = JSON.parse(fs.readFileSync(fileArg > 0 ? process.argv[fileArg + 1] : path.join(ROOT, "data", "v3", "math.json"), "utf8"));
+const raw = JSON.parse(fs.readFileSync(fileArg > 0 ? process.argv[fileArg + 1] : path.join(ROOT, "data", "v4", "math.json"), "utf8"));
 const show = +(process.argv[process.argv.indexOf("--show") + 1] || 10);
 const S = raw.strings;
 const qs = raw.questions.filter(r => Array.isArray(r.o)).map(r => ({ id: r.id, t: r.t, q: S[r.q], o: r.o.map(k => S[k]), c: r.c }));

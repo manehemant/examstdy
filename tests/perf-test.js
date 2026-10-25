@@ -7,7 +7,7 @@ const { info, check, BASE } = L;
 (async () => {
   const ROOT = path.resolve(__dirname, "..");
   const gz = {};
-  for (const s of ["reading", "writing", "math"]) gz[s] = zlib.gzipSync(fs.readFileSync(path.join(ROOT, "data/v3", s + ".json"))).length;
+  for (const s of ["reading", "writing", "math"]) gz[s] = zlib.gzipSync(fs.readFileSync(path.join(ROOT, "data/v4", s + ".json"))).length;
   const kbps = 200; // ~1.6 Mbps ("Fast 3G")
   info("gzip sizes (MB): " + JSON.stringify(Object.fromEntries(Object.entries(gz).map(([k, v]) => [k, (v / 1048576).toFixed(2)]))));
   const dl = (b) => (b / 1024 / kbps).toFixed(1) + " s";
@@ -22,7 +22,7 @@ const { info, check, BASE } = L;
   const t = await page.evaluate(async () => {
     const out = {};
     for (const s of ["math", "reading", "writing"]) {
-      const res = await fetch("data/v3/" + s + ".json"); const txt = await res.text();
+      const res = await fetch("data/v4/" + s + ".json"); const txt = await res.text();
       const t0 = performance.now(); const raw = JSON.parse(txt); const t1 = performance.now(); sectionData[s] = expandSection(s, raw); const t2 = performance.now();
       out[s] = { parseMs: Math.round(t1 - t0), expandMs: Math.round(t2 - t1) };
     }

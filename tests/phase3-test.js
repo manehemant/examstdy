@@ -216,7 +216,7 @@ scenarios.unit = async () => {
   // Hints and rationales: every code in the data has a template, keyed answers have none.
   let rows = 0, notes = 0, keyed = 0, unknown = 0;
   for (const s of ["reading", "writing", "math"]) {
-    const d = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", s + ".json")));
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v4", s + ".json")));
     for (const r of d.questions) {
       if (r.k === undefined) continue;
       const kit = d.kits[r.k];
@@ -236,7 +236,7 @@ scenarios.unit = async () => {
   let leaks = 0;
   const whole = (h, n) => { h = h.toLowerCase(); n = n.toLowerCase(); for (let at = h.indexOf(n); at >= 0; at = h.indexOf(n, at + 1)) if (!/[a-z0-9]/.test(h.charAt(at - 1)) && !/[a-z0-9]/.test(h.charAt(at + n.length))) return true; return false; };
   for (const s of ["reading", "writing", "math"]) {
-    const d = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", s + ".json")));
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v4", s + ".json")));
     for (const r of d.questions) {
       const hint = COACH.hintText(r.k !== undefined ? d.codes[d.kits[r.k][0]] : null, r.t);
       const keys = r.a || [d.strings[r.o[r.c]]];
@@ -244,7 +244,8 @@ scenarios.unit = async () => {
     }
   }
   check(leaks === 0, "no hint contains the keyed answer", leaks);
-  check(rows > 40000 && unknown === 0 && keyed === 0, `${rows} questions with ${notes} wrong-answer notes; all codes have text; none on a keyed answer`, { unknown, keyed });
+  // 2026-10: retired templates and duplicate copies took about 15,000 questions with notes out of the bank.
+  check(rows > 20000 && unknown === 0 && keyed === 0, `${rows} questions with ${notes} wrong-answer notes; all codes have text; none on a keyed answer`, { unknown, keyed });
   check(COACH.rationaleText("composite", "51") === "51 = 3 × 17, so it isn't prime." && COACH.rationaleText("composite", "13") === "", "computed note: factors a composite, says nothing for a prime");
   check(COACH.rationaleText("tr-cause", "Therefore") === "\"Therefore\" signals a result, which isn't how these sentences are related.", "note templates fill in the choice");
   check(COACH.hintText(null, "inference") === COACH.TOPIC_HINTS.inference && COACH.hintText("slope", "geometry") === COACH.HINTS.slope, "hint: question code first, topic fallback");
@@ -444,7 +445,7 @@ scenarios.srs = async () => {
 // ── Migration of saved progress (schema 4 → 5) ──
 scenarios.migration = async () => {
   const ren = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
-  const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/math.json")));
+  const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
   const prev = execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString();
   const prevIds = JSON.parse(prev).ids;
   const newRenames = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
@@ -460,7 +461,7 @@ scenarios.migration = async () => {
   }, { now: nyTime(2026, 10, 6, 10) });
   await sleep(2500);
   const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), stats: JSON.parse(localStorage.getItem("sat-prep-stats")), daily: JSON.parse(localStorage.getItem("sat-prep-daily")), badges: JSON.parse(localStorage.getItem("sat-prep-badges")), streak: document.getElementById("streakText").textContent, due: document.getElementById("mbDue").textContent }));
-  check(st.schema === "5", "schema 5 after migration", st.schema);
+  check(st.schema === "6", "schema 6 after migration", st.schema);
   const moved = st.m.probability && st.m.probability.find(x => x.id === newId);
   check(!!moved && moved.timesMissed === 2 && moved.timesFixed === 1 && moved.due === "2026-10-06", "renamed probability question: new ID, counters kept, due today", st.m);
   check(st.m.geometry[0].due === "2026-10-06" && st.m.geometry[0].timesFixed === 0, "existing weak spots scheduled as due now", st.m.geometry);
@@ -487,8 +488,8 @@ scenarios.resume2b = async () => {
   const prevIds = JSON.parse(execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString()).ids;
   const renamedW = Object.keys(ren).filter(k => k.startsWith("w") && !prevIds[k]);
   const renamedM = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
-  const wr = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/writing.json")));
-  const mt = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/math.json")));
+  const wr = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/writing.json")));
+  const mt = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
   const topicOf = new Map(wr.questions.concat(mt.questions).map(r => [r.id, r.t]));
   const plainW = wr.questions.filter(r => r.o && !Object.values(ren).includes(r.id)).slice(0, 25).map(r => r.id);
   const mod = (section, n, ids, extra) => ({ section, n, tier: n === 1 ? "standard" : "harder", ids, topics: ids.map(id => topicOf.get(ren[id] || id)),
@@ -514,7 +515,7 @@ scenarios.resume2b = async () => {
   await L.waitScreen(page, "quiz", 60000);
   const st = await page.evaluate(() => ({ ids: currentQuestions.map(q => q._id), sel: qStates.map(s => s.selected), flag: qStates[20].flagged, struck: qStates[20].struck, index: currentIndex,
     saved: JSON.parse(localStorage.getItem("sat-prep-fulltest")).modules[0].ids, schema: localStorage.getItem("sat-prep-schema") }));
-  check(st.schema === "5" && st.ids.length === 27 && st.ids[20] === ren[renamedW[0]] && st.ids[26] === ren[renamedW[1]], "a half-done 2B test resumes after the upgrade, renamed questions under their new IDs", st.ids.slice(19));
+  check(st.schema === "6" && st.ids.length === 27 && st.ids[20] === ren[renamedW[0]] && st.ids[26] === ren[renamedW[1]], "a half-done 2B test resumes after the upgrade, renamed questions under their new IDs", st.ids.slice(19));
   check(JSON.stringify(st.sel) === JSON.stringify(m0.answers), "every answer kept, in place", st.sel);
   check(st.flag && st.struck[0] && st.index === 20 && JSON.stringify(st.saved) === JSON.stringify(st.ids), "marks, cross-outs and position kept; the saved test is mapped too", st);
   page._dialogAction = "accept";
@@ -537,12 +538,12 @@ scenarios.keepspots = async () => {
   const ren = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
   const prevIds = JSON.parse(execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString()).ids;
   const oldProb = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]).slice(0, 2);
-  const real = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v3/math.json"))).questions.find(r => r.t === "probability" && r.o).id;
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json"))).questions.find(r => r.t === "probability" && r.o).id;
   const m = { probability: [
     { id: real, timesMissed: 1, timesFixed: 0, due: "2026-10-01", rel: 3 },
     { id: oldProb[0], timesMissed: 2, timesFixed: 0, due: "2026-10-01" },         // renamed: followed
     { id: "m0000000001", timesMissed: 1, timesFixed: 0, due: "2026-10-01", rel: 3 }, // gone in this release: dropped
-    { id: "m0000000002", timesMissed: 1, timesFixed: 0, due: "2026-10-01", rel: 4 }, // saved by a newer release: kept
+    { id: "m0000000002", timesMissed: 1, timesFixed: 0, due: "2026-10-01", rel: 5 }, // saved by a newer release (this is 4): kept
   ] };
   const { browser, page, log } = await fresh({ "sat-prep-schema": "5", "sat-prep-mistakes": JSON.stringify(m) }, { now: nyTime(2026, 10, 7, 12) });
   await page.click('.mb-topic[data-bank-topic="probability"]');
@@ -626,7 +627,7 @@ scenarios.stale = async () => {
     const { browser, page, log } = await fresh({}, { noSW: true });
     await page.setRequestInterception(true);
     page.on("request", r => {
-      if (!r.url().includes("/data/v3/math.json")) return r.continue();
+      if (!r.url().includes("/data/v4/math.json")) return r.continue();
       if (kind === "format") return r.respond({ status: 200, contentType: "application/json", body: JSON.stringify({ format: 3, section: "math", rows: [] }) });
       if (kind === "404") return r.respond({ status: 404, body: "not found" });
       return r.abort("internetdisconnected");
@@ -654,9 +655,14 @@ scenarios.stale = async () => {
 // changes the data format. Reload must activate the new worker and reload. ──
 scenarios.staleSW = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-stalesw-"));
-  for (const f of ["index.html", "styles.css", "spr.js", "coach.js", "irt.js", "figures.js", "script.js", "sw.js", "manifest.webmanifest"]) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  // Phase 4c added the account files and pages to the shell (sw.js SHELL_FILES).
+  for (const f of ["index.html", "styles.css", "spr.js", "coach.js", "irt.js", "figures.js", "script.js", "sw.js", "manifest.webmanifest",
+    "config.js", "consent.js", "backend.js", "sync.js", "account.js", "confirm.html", "privacy.html"]) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   fs.cpSync(path.join(ROOT, "icons"), path.join(dir, "icons"), { recursive: true });
   fs.cpSync(path.join(ROOT, "data"), path.join(dir, "data"), { recursive: true });
+  // Phase 4c fix round 3: the product name file is a shell file too.
+  fs.mkdirSync(path.join(dir, "supabase", "functions", "_shared"), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "supabase", "functions", "_shared", "brand.js"), path.join(dir, "supabase", "functions", "_shared", "brand.js"));
   const PORT = 5643;
   const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore" });
   try {
@@ -670,7 +676,7 @@ scenarios.staleSW = async () => {
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 20000 });
     // Deploy: a data format this page can't read, and a new service worker.
-    fs.writeFileSync(path.join(dir, "data", "v3", "math.json"), JSON.stringify({ format: 3, section: "math", items: [] }));
+    fs.writeFileSync(path.join(dir, "data", "v4", "math.json"), JSON.stringify({ format: 3, section: "math", items: [] }));
     fs.writeFileSync(path.join(dir, "sw.js"), fs.readFileSync(path.join(dir, "sw.js"), "utf8").replace(/const SHELL_VERSION = "[^"]*";/, 'const SHELL_VERSION = "stale-test";'));
     execSync(`find "${dir}" -type f -exec touch {} +`);
     await sleep(1100);
@@ -691,7 +697,7 @@ scenarios.staleSW = async () => {
 };
 
 // ── The live release (9664e89) left open while this release is deployed ──
-// The data moved to data/v3/, so the old page can't load the new files (it gets
+// The data moved to data/v3/ (data/v4/ since release 4), so the old page can't load the new files (it gets
 // a 404) and therefore can't delete saved weak spots it doesn't recognise.
 scenarios.oldclient = async () => {
   const OLD = process.env.OLD_REF || "9664e89";
@@ -707,7 +713,7 @@ scenarios.oldclient = async () => {
   const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: dir, stdio: "ignore" });
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PORT}/`); break; } catch (_) { await sleep(100); } }
-    check(!fs.existsSync(path.join(dir, "data", "math.json")) && fs.existsSync(path.join(dir, "data", "v3", "math.json")), "new data only under data/v3/ (old paths gone)");
+    check(!fs.existsSync(path.join(dir, "data", "math.json")) && fs.existsSync(path.join(dir, "data", "v4", "math.json")), "new data only under data/v4/ (old paths gone)");
     const { browser } = await L.launch();
     const page = await browser.newPage();
     const log = L.instrument(page);

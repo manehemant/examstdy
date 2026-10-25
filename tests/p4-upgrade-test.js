@@ -8,6 +8,10 @@
  *            resumes in the new layout; finished test report keeps its scores; chart points.
  *   stale:   a 2C tab left open after another tab took the update keeps working with the
  *            same data, deletes nothing, and offers the update.
+ * Since data release 4 (2026-10 content audit) the upgrade also runs the schema-6 ID
+ * migration: keys holding question IDs change (renamed, retired dropped or replaced),
+ * every other key stays byte-identical; the stale 2C tab can't load the moved data
+ * (data/v4/) and asks to reload instead, deleting nothing.
  */
 const fs = require("fs");
 const os = require("os");
@@ -32,6 +36,10 @@ execSync(`git -C "${ROOT}" archive ${OLD_REF} | tar -x -C "${WORK}/old"`);
 execSync(`rsync -a --exclude tests --exclude .git --exclude .claude --exclude public "${ROOT}/" "${WORK}/new/"`);
 const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
+const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
+const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
+const isRetired = (id) => retired.has(renames[id] || id);
+const ID_KEYS = ["sat-prep-schema", "sat-prep-seen", "sat-prep-mistakes", "sat-prep-mistakes-copy", "sat-prep-tests", "sat-prep-fulltest"];
 const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 let server;
 async function startServer() { server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" }); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
@@ -83,9 +91,10 @@ scen.upgrade = async () => {
   await page.click("#updateReload"); await nav; await sleep(2500);
   check(await page.evaluate(() => !!document.getElementById("paneDivider")), "Reload brings up the redesign");
   const after = await snap(page);
-  const changed = Object.keys(before).filter(k => before[k] !== after[k]);
+  const changed = Object.keys(before).filter(k => before[k] !== after[k] && !ID_KEYS.includes(k));
   const added = Object.keys(after).filter(k => !(k in before));
-  check(changed.length === 0, "every stored key is byte-identical after the upgrade", changed.map(k => [k, before[k].slice(0, 80), (after[k] || "").slice(0, 80)]));
+  check(changed.length === 0, "every stored key without question IDs is byte-identical after the upgrade", changed.map(k => [k, before[k].slice(0, 80), (after[k] || "").slice(0, 80)]));
+  check(after["sat-prep-schema"] === "6", "question-ID keys migrated (schema 6)", after["sat-prep-schema"]);
   info("keys added by the new version: " + JSON.stringify(added));
   const now = await page.evaluate(() => ({ level: document.getElementById("planLevel").textContent, tests: loadTestHistory().map(e => [testSectionScaled(e, "rw"), testSectionScaled(e, "math")]), dots: document.querySelectorAll("#progressSvg circle").length, diamonds: document.querySelectorAll("#progressSvg path.chart-test").length, rows: document.querySelectorAll("#chartTable tbody tr").length }));
   check(now.level === old.level && JSON.stringify(now.tests) === JSON.stringify(old.tests) && now.dots === old.dots && now.diamonds === old.diamonds, "same level line, test scores and chart points after the upgrade", { old, now });
@@ -93,7 +102,9 @@ scen.upgrade = async () => {
   // resume the half-done test in the new layout
   await page.click("#ftResumeBtn"); await L.waitScreen(page, "testIntro"); await page.click("#tiStart"); await L.waitScreen(page, "quiz", 60000);
   const res = await page.evaluate(() => ({ answered: qStates.filter(s => s.selected !== null || (s.response && s.response.length)).length, flag: qStates[3].flagged, idx: currentIndex, bars: getComputedStyle(document.getElementById("quiz")).position, split: getComputedStyle(questionCard).display }));
-  check(res.answered === 9 && res.flag && res.bars === "fixed", "the half-done test resumes in the new layout with its 9 answers and mark", res);
+  const ft0 = JSON.parse(before["sat-prep-fulltest"]).modules[0];
+  const keep = ft0.answers.filter((a, i) => a !== null && a !== "" && !isRetired(ft0.ids[i])).length;
+  check(res.answered === keep && res.flag === !isRetired(ft0.ids[3]) && res.bars === "fixed", `the half-done test resumes in the new layout with its ${keep} answers on live questions (of 9) and mark`, res);
   await L.shot(page, "p4-upgrade-resumed-module-1280", false);
   page._dialogAction = "accept"; await page.click("#backBtn"); await L.waitScreen(page, "landing");
   // old report
@@ -127,19 +138,20 @@ scen.stale = async () => {
   await t2.click("#updateReload").catch(() => {}); await nav; await sleep(2500);
   check(await t2.evaluate(() => !!document.getElementById("paneDivider")), "tab 2 runs the redesign");
   await t1.bringToFront();
-  // The stale 2C tab: data unchanged (same DATA_VERSION), so it keeps working.
+  // The stale 2C tab: since data release 4 the data moved (data/v4/), so a section it
+  // hasn't loaded yet can't be read: it says the app was updated and offers Reload.
+  const migrated = Object.values(JSON.parse((await snap(t2))["sat-prep-mistakes"] || "{}")).flat().length;
   await t1.click(".section-card[data-section=math]");
   await t1.waitForFunction(() => !document.getElementById("loadingError").hidden || !document.getElementById("quiz").hidden, { timeout: 30000 }).catch(() => {});
-  const st = await t1.evaluate(() => ({ screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden).join(), err: document.getElementById("loadingError").hidden ? null : document.getElementById("loadingError").textContent }));
-  check(st.screen === "quiz" && !st.err, "the stale 2C tab still opens a Math set (same data)", st);
-  for (let i = 0; i < 10; i++) { await L.answer(t1, i % 2 === 0); await L.next(t1); }
-  await L.waitScreen(t1, "results");
-  const banner = await t1.evaluate(() => !document.getElementById("updateBanner").hidden);
-  check(banner, "the stale tab offers the update on the results screen", banner);
+  const st = await t1.evaluate(() => ({ screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden).join(), err: document.getElementById("loadingError").hidden ? null : document.getElementById("loadingError").textContent, btn: document.getElementById("loadingRetry").textContent }));
+  check(st.screen === "loading" && /has been updated/.test(st.err || "") && st.btn === "Reload", "the stale 2C tab can't open the moved data and asks to reload", st);
+  await t1.click("#loadingBack").catch(() => {}); await L.waitScreen(t1, "landing").catch(() => {});
+  // Reading and Writing is still in its memory: a set there works.
+  await playSet(t1, "rw", 5);
   const aft = await snap(t1);
   const lost = Object.keys(before).filter(k => !(k in aft));
   const bankBefore = Object.values(JSON.parse(before["sat-prep-mistakes"] || "{}")).flat().length, bankAfter = Object.values(JSON.parse(aft["sat-prep-mistakes"] || "{}")).flat().length;
-  check(lost.length === 0 && bankAfter >= bankBefore, "nothing deleted by the stale tab", { lost, bankBefore, bankAfter });
+  check(lost.length === 0 && bankAfter >= migrated, "nothing deleted by the stale tab (tab 2's migration dropped only the retired weak spots)", { lost, bankBefore, migrated, bankAfter });
   // tab 2 sees the stale tab's new set
   await t2.reload({ waitUntil: "networkidle0" });
   const seen = await t2.evaluate(() => Object.values(JSON.parse(localStorage.getItem("sat-prep-mistakes") || "{}")).flat().length);

@@ -1,0 +1,112 @@
+// Edge Function "account" (signed-in students; JWT verified by Supabase):
+//   { action: "request-consent", parent_email }  email a parent the consent link
+//   { action: "set-contacts", emails: [...] }    replace the tutor/teacher list (max 3 with
+//                                                the parent); rules in _shared/contacts-core.js:
+//                                                old enough: each new address gets a
+//                                                confirmation email; a parent consented:
+//                                                each is a request the parent must approve
+//                                                (only if they allowed sharing, which
+//                                                needs a card-check consent); the
+//                                                consenting parent is never removed
+//   { action: "delete-account" }                 delete the account and all its data
+// Errors: { error: { code, message } } with codes the app understands (backend.js).
+import { contactApprovalEmail, contactInviteEmail, consentRequestEmail } from "../_shared/templates.js";
+import { planContacts } from "../_shared/contacts-core.js";
+import {
+  adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
+} from "../_shared/util.ts";
+
+const CONSENT_REQUESTS_PER_DAY = 5;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return fail(req, 405, "invalid", "POST only");
+  const admin = adminClient();
+  const user = await userFromRequest(req, admin);
+  if (!user || !user.email) return fail(req, 401, "not-signed-in", "Sign in first");
+  const body = await req.json().catch(() => ({}));
+  const site = siteUrl();
+
+  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed").eq("id", user.id).single();
+  if (pErr || !profile) return fail(req, 500, "unknown", "Profile not found");
+  const ownEmail = normEmail(user.email);
+
+  if (body.action === "request-consent") {
+    if (profile.consent_status !== "pending") return fail(req, 400, "invalid", "This account doesn't need a parent's consent");
+    const to = normEmail(body.parent_email);
+    if (!isEmail(to)) return fail(req, 400, "invalid", "Enter a valid email");
+    if (to === ownEmail) return fail(req, 400, "invalid", "Use a parent's email, not your own");
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const { count } = await admin.from("consents").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("sent_at", since);
+    if ((count ?? 0) >= CONSENT_REQUESTS_PER_DAY) return fail(req, 429, "rate-limited", "Too many requests today");
+
+    const token = randomToken();
+    const { data: method } = await admin.rpc("consent_method_for", { p_country: profile.country });
+    const { data: row, error } = await admin.from("consents")
+      .insert({ user_id: user.id, parent_email: to, token_hash: await sha256Hex(token), method: method || "email_plus" })
+      .select("id,sent_at,method").single();
+    if (error || !row) return fail(req, 500, "unknown", "Couldn't save the request");
+    const { data: age } = await admin.rpc("consent_age_for", { p_country: profile.country });
+    const msg = consentRequestEmail({
+      studentEmail: user.email,
+      confirmUrl: `${site}confirm.html?a=consent#t=${token}`,
+      privacyUrl: `${site}privacy.html`,
+      consentAge: Number(age) || 16,
+      countryName: countryName(profile.country),
+      method: row.method,
+    });
+    const sent = await sendEmail({ to, ...msg });
+    if (sent.error) {
+      await admin.from("consents").delete().eq("id", row.id);
+      return fail(req, 502, "unknown", "Couldn't send the email. Try again later.");
+    }
+    // Remembered so any device can show where the request went.
+    await admin.auth.admin.updateUserById(user.id, { user_metadata: { ...(user.user_metadata ?? {}), parent_email: to } });
+    return json(req, { sent_at: row.sent_at, parent_email: to });
+  }
+
+  if (body.action === "set-contacts") {
+    const { data: existing } = await admin.from("parent_contacts").select("id,email,kind,approval").eq("user_id", user.id);
+    const plan = planContacts({
+      existing: existing ?? [], want: body.emails, ownEmail, consentStatus: profile.consent_status,
+      consentMethod: profile.consent_method, shareAllowed: profile.share_allowed === true,
+    });
+    if (plan.error) return fail(req, plan.error.status, plan.error.code, plan.error.message);
+    // Never the parent (the plan leaves them out, and the database refuses).
+    if (plan.drop.length) await admin.from("parent_contacts").delete().in("id", plan.drop).eq("user_id", user.id).neq("kind", "parent");
+    const parent = (existing ?? []).find((c) => c.kind === "parent");
+    for (const a of plan.add) {
+      const { data: c, error } = await admin.from("parent_contacts")
+        .insert({ user_id: user.id, email: a.email, kind: "contact", approval: a.approval }).select("id").single();
+      if (error || !c) return fail(req, 400, "invalid", error?.message ?? "Couldn't add that email");
+      if (a.approval === "requested") {
+        // Nothing to the adult: their parent decides first.
+        if (!parent) return fail(req, 500, "unknown", "No consenting parent on record");
+        const msg = contactApprovalEmail({
+          studentEmail: user.email, contactEmail: a.email, privacyUrl: `${site}privacy.html`,
+          // Fresh one-use links for this email (each link its own token).
+          approveUrl: `${site}confirm.html?a=approve#t=${await mintLink(admin, "approve", c.id)}`,
+          declineUrl: `${site}confirm.html?a=decline#t=${await mintLink(admin, "approve", c.id)}`,
+          // Every email to the parent carries their manage and withdraw links.
+          ...(await parentLinks(admin, site, parent.id)),
+        });
+        await sendEmail({ to: parent.email, ...msg });
+      } else {
+        const msg = contactInviteEmail({ studentEmail: user.email, confirmUrl: `${site}confirm.html?a=contact#t=${await mintLink(admin, "contact", c.id)}`, privacyUrl: `${site}privacy.html` });
+        await sendEmail({ to: a.email, ...msg });
+      }
+    }
+    const { data: contacts } = await admin.from("parent_contacts")
+      .select("id,email,kind,approval,confirmed_at,unsubscribed_at").eq("user_id", user.id).order("created_at");
+    return json(req, { contacts: contacts ?? [] });
+  }
+
+  if (body.action === "delete-account") {
+    // Every table references auth.users with on delete cascade.
+    const { error } = await admin.auth.admin.deleteUser(user.id);
+    if (error) return fail(req, 500, "unknown", "Couldn't delete the account");
+    return json(req, { deleted: true });
+  }
+
+  return fail(req, 400, "invalid", "Unknown action");
+});

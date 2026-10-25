@@ -156,7 +156,7 @@ check(C.LEVEL_RULES.window === 40, "a move needs 40 answers of evidence", C.LEVE
 
 // ── Simulation on the real bank: students of fixed ability play 15 Auto sets of 10 ──
 {
-  const DATA = path.join(__dirname, "..", "data", "v3");
+  const DATA = path.join(__dirname, "..", "data", "v4");
   const load = (s) => { const raw = JSON.parse(fs.readFileSync(path.join(DATA, s + ".json"), "utf8")); return raw.questions.map(r => ({ _id: r.id, _topic: r.t, _section: s, _difficulty: r.d, _spr: Array.isArray(r.a), passage: r.p !== undefined ? raw.passages[r.p] : null, question: raw.strings[r.q] })); };
   const pools = { math: load("math"), rw: load("reading").concat(load("writing")) };
   const by = {};

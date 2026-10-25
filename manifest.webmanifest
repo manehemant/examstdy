@@ -1,7 +1,7 @@
 {
-  "name": "SAT Prep · PSAT 8/9 Practice",
+  "name": "SAT Prep",
   "short_name": "SAT Prep",
-  "description": "PSAT 8/9 practice for Grade 8 & 9: reading, writing and math questions with instant feedback.",
+  "description": "Adaptive reading, writing and math practice with instant feedback and timed full-length practice tests.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

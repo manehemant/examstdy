@@ -54,7 +54,7 @@ function warn(kind, msg) { (warnings[kind] = warnings[kind] || []).push(msg); }
 
 // ── Load new data ──
 function loadSection(section) {
-  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", section + ".json"), "utf8"));
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v4", section + ".json"), "utf8"));
   if (raw.format !== 3) fail(section + ": format " + raw.format);
   if (raw.section !== section) fail(section + ": section field " + raw.section);
   if (raw.count !== raw.questions.length) fail(section + ": count " + raw.count + " != " + raw.questions.length);

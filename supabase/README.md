@@ -1,0 +1,521 @@
+# Backend (Supabase + Resend): setup
+
+Phase 4c adds accounts, synced progress, parental consent and daily parent/tutor
+reports. The browser side is already in the app (`config.js`, `consent.js`,
+`backend.js`, `sync.js`, `account.js`, `confirm.html`, `privacy.html`). This folder
+is the server side:
+
+| Path | What it is |
+| --- | --- |
+| `migrations/20261012000001_schema.sql` | Tables, Row Level Security, `save_progress()`, `complete_profile()`, consent rules, retention |
+| `migrations/20261012000002_consent_ages.sql` | Consent age per country. **Generated** from `consent.js` by `node supabase/build-consent-sql.js`; don't edit by hand |
+| `migrations/20261012000003_schedule.sql` | pg_cron jobs: hourly daily-report run, daily retention |
+| `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
+| `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
+| `functions/daily-report` | Hourly job: sends due consent confirmation emails, retries failed card-check refunds, then each student's report via Resend |
+| `functions/stripe-webhook` | Public, Stripe-signed: confirms a card-check consent when Stripe reports the payment, emails the parent, and refunds it |
+| `functions/_shared` | Shared code. `brand.js` (the product name, trademark notice and operator details), `report-core.js`, `templates.js` and `contacts-core.js` are also used by the pages, the mock backend and the tests; `stripe.ts` talks to Stripe; `consent-mail.ts` sends the consent confirmations |
+| `config.toml` | CLI settings: which functions skip JWT checks, auth redirect URLs |
+
+Until `config.js` has a URL and key, the app runs on the in-browser **mock
+backend** (see "Mock backend and test hook" below). Nothing here is live yet.
+
+## What you need to provide
+
+1. A Supabase project (free tier is fine to start).
+2. A Resend account and a sending domain you control (DNS access needed).
+3. A Google Cloud project for "Continue with Google".
+4. A Stripe account (for the parents' card check; see "Card check" below).
+5. Legal review of `privacy.html` (marked DRAFT) and of the ages in `consent.js`.
+6. The operator's details, which every page and email shows: legal name, postal
+   address, telephone number and privacy email. They are placeholders in
+   `[brackets]` in one place, `OPERATOR` in `functions/_shared/brand.js`.
+7. The new product name (see "Name and trademarks"), before registering the
+   Google OAuth app, the Resend sender and the Stripe statement descriptor.
+8. An address for operator alerts (stuck card-check refunds): the
+   `OPS_ALERT_EMAIL` function secret (step 7), not shown on any page.
+9. A production Desmos API key (`DESMOS_API_KEY` in `script.js`; the demo key
+   is there now).
+
+## Name and trademarks
+
+The product name is `BRAND.name` in `functions/_shared/brand.js`; the pages, the
+emails and the mock all read it from there. To rename: change it (and `mark`, the
+logo letter) there and in `manifest.webmanifest` (`name`, `short_name`: JSON
+can't read brand.js; `tests/phase4c-unit-test.js` fails if they differ), then
+bump the cache versions (`brand.js?v=` in `index.html`, `confirm.html`,
+`privacy.html`, and `SHELL_VERSION` in `sw.js`). The name must not contain
+"SAT" or "PSAT": those are College Board marks. Wherever this README says "the
+product name", use that name, never "SAT Prep".
+
+College Board marks are written with their symbol on first use (`SAT®`,
+`PSAT/NMSQT®`, `PSAT™ 10`, `PSAT™ 8/9`; `brand.js` `MARKS`, `testsLine`) and every
+page and email ends with the non-affiliation notice (`trademarkNotice`). Have the
+lawyer confirm each symbol and the notice's wording against the College Board's
+current trademark list.
+
+## 1. Create the Supabase project
+
+1. https://supabase.com/dashboard → **New project**. Pick a region close to most
+   students (an EU region keeps EU data in the EU; note it in `privacy.html`).
+2. Save the database password somewhere safe.
+3. **Project Settings → API**: copy the **Project URL** and the **anon / publishable
+   key**. (The `service_role` / secret key never goes into `config.js`.)
+
+## 2. Run the migrations
+
+Either with the CLI (recommended):
+
+```sh
+npm i -g supabase            # or: brew install supabase/tap/supabase
+cd /path/to/SATPrep
+supabase login
+supabase link --project-ref <project-ref>
+supabase db push             # runs the three files in supabase/migrations in order
+```
+
+or by pasting each file, in order, into **SQL Editor → New query → Run**.
+
+`20261012000003_schedule.sql` enables `pg_cron` and `pg_net`. If it fails with a
+permissions message, enable both under **Database → Extensions** and run it again.
+
+## 3. Store the two Vault secrets the schedule uses
+
+In **SQL Editor**:
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+select vault.create_secret('<a long random string, e.g. from: openssl rand -hex 32>', 'daily_report_cron_secret');
+```
+
+Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
+
+## 4. Resend (email)
+
+1. https://resend.com → **Domains → Add domain** (e.g. `mail.yourdomain.com`), add
+   the SPF, DKIM and (recommended) DMARC DNS records it shows, wait for "Verified".
+2. **API Keys → Create** (sending access): this is `RESEND_API_KEY`.
+3. Supabase Auth also sends emails (sign-up confirmation, sign-in link, password
+   reset). Its built-in sender is heavily rate-limited, so point it at Resend:
+   **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
+   host `smtp.resend.com`, port `465`, username `resend`, password = the API key,
+   sender `<the product name> <no-reply@mail.yourdomain.com>`.
+4. Optional: edit the templates under **Authentication → Emails → Templates**
+   (keep `{{ .ConfirmationURL }}` in each).
+
+## 5. Auth settings and redirect URLs
+
+**Authentication → URL Configuration**:
+
+- **Site URL**: `https://satprep-hd7s.onrender.com/`
+- **Redirect URLs** (add all three):
+  - `https://satprep-hd7s.onrender.com/**`
+  - `http://localhost:5500/**`
+  - `http://127.0.0.1:5500/**`
+
+**Authentication → Providers → Email**: enabled, **Confirm email** on, minimum
+password length 8. (Same as `config.toml`.)
+
+## 6. Google sign-in
+
+1. https://console.cloud.google.com → create or pick a project.
+2. **APIs & Services → OAuth consent screen**: External; app name: the product
+   name (not "SAT Prep"); support email; scopes `openid` and `email` only (the app
+   asks for no others: `backend.js` passes no `scopes`, and the name and picture
+   aren't wanted); add your privacy notice URL
+   (`https://satprep-hd7s.onrender.com/privacy.html`). Publish it.
+3. **Credentials → Create credentials → OAuth client ID → Web application**:
+   - Authorized JavaScript origins: `https://satprep-hd7s.onrender.com`,
+     `http://localhost:5500`, `http://127.0.0.1:5500`
+   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
+4. Copy the client ID and secret into **Supabase → Authentication → Providers →
+   Google**, enable it.
+
+Google sends the user's name and picture with every sign-in. The trigger
+`strip_auth_profile` (schema migration) removes them, and every other profile
+field, from `auth.users.raw_user_meta_data` and `auth.identities.identity_data`
+as they are written, keeping only the provider's account id (`sub`,
+`provider_id`, `iss`), the email and its verified flags, and the sign-up form's
+own fields. **Check on the real project** after the first Google sign-in (SQL
+editor): `select raw_user_meta_data from auth.users` and `select identity_data
+from auth.identities` must show no `name`, `full_name`, `picture` or
+`avatar_url`. If Supabase ever refuses the trigger on `auth.identities`, tell the
+developer: the privacy notice says these are not stored. Google may still send
+the name and picture with `openid email` (Supabase can add `profile` itself); the
+trigger removes them either way.
+
+## 7. Function secrets
+
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to functions
+automatically. Set the rest:
+
+```sh
+supabase secrets set \
+  RESEND_API_KEY=re_xxxxxxxx \
+  EMAIL_FROM="<the product name> <reports@mail.yourdomain.com>" \
+  EMAIL_REPLY_TO="support@yourdomain.com" \
+  SITE_URL="https://satprep-hd7s.onrender.com/" \
+  SITE_ORIGINS="https://satprep-hd7s.onrender.com,http://localhost:5500,http://127.0.0.1:5500" \
+  CRON_SECRET="<the same random string as in step 3>" \
+  REPORT_LOCAL_HOUR=7 \
+  STRIPE_SECRET_KEY=sk_live_xxxxxxxx \
+  STRIPE_WEBHOOK_SECRET=whsec_xxxxxxxx \
+  TOKEN_SECRET="$(openssl rand -hex 32)" \
+  OPS_ALERT_EMAIL="[operator alert email]"
+```
+
+(Stripe values: see "Card check" below; use `sk_test_`/test-mode values first.)
+
+- `TOKEN_SECRET` (required): the key of the address hash in `link_requests`
+  (rate limiting "email me my links"). The links in emails no longer depend on
+  it (each is a random token, see "The parent's own links"); changing it only
+  resets that day's rate limit. Without it "email me my links" refuses to answer.
+- `OPS_ALERT_EMAIL` (required before live Stripe keys): the owner's address for
+  operator alerts, not shown to anyone. Today: card-check refunds that failed 3
+  times or more (see "Refunds" below). Not in `brand.js`, which every visitor
+  downloads.
+- `LINKS_ACCESS_MIN_MS` (optional, default 1500): the shortest time the "email
+  me my links" request takes to answer, known address or not.
+
+(or **Edge Functions → Secrets** in the dashboard). `REPORT_LOCAL_HOUR` is the
+student's local hour at which the report about their previous day is sent.
+
+## 8. Deploy the functions
+
+```sh
+supabase functions deploy account
+supabase functions deploy links --no-verify-jwt
+supabase functions deploy daily-report --no-verify-jwt
+supabase functions deploy stripe-webhook --no-verify-jwt
+```
+
+`links` has no user (parents aren't signed in), `daily-report` checks
+`x-cron-secret` itself and `stripe-webhook` checks Stripe's signature, hence
+`--no-verify-jwt` (also set in `config.toml`).
+
+Check the report job without sending anything (dry run for every student, ignoring
+the hour):
+
+```sh
+curl -X POST "https://<project-ref>.supabase.co/functions/v1/daily-report?force=1&dry=1" \
+  -H "x-cron-secret: <CRON_SECRET>"
+```
+
+`&user=<uuid>` limits it to one student; drop `dry=1` to really send.
+
+## 9. Point the app at the project
+
+Edit `config.js`:
+
+```js
+SUPABASE_URL: "https://<project-ref>.supabase.co",
+SUPABASE_ANON_KEY: "<anon / publishable key>",
+SITE_URL: "https://satprep-hd7s.onrender.com/",
+```
+
+Then narrow the site's Content-Security-Policy to this project (render.yaml's
+`connect-src`, which Render serves as written and which can't read config.js):
+
+```sh
+node tools/csp-connect.js          # writes https://<project-ref>.supabase.co (and wss://) into render.yaml
+node tools/csp-connect.js --check  # tests/phase4c-unit-test.js runs this: it fails until they match
+```
+
+Commit render.yaml with config.js. With `SUPABASE_URL` empty it keeps the
+placeholder `*.supabase.co`.
+
+Test locally first (`python3 -m http.server 5500 --bind 127.0.0.1`, open
+http://localhost:5500): sign up, confirm the email, sign in with Google, add a
+parent email, confirm it from the email, and run the dry-run curl above.
+
+**Going live:** `master` auto-deploys to Render. Merge the `phase-4c` branch (with
+`config.js` filled in) only when everything above works and the privacy notice has
+been reviewed. From then on **sign-in is required** for everyone; existing
+students' progress on their device is merged into their account the first time they
+sign in on it.
+
+## Card check (Stripe): parental consent for US students under 13
+
+Students in the US **and its territories** (PR, GU, VI, AS, MP, UM: COPPA covers
+them too) use the card check (`consent.js` `consentMethod()`,
+`consent_method_for()`). COPPA (16 CFR 312.5(b)(2)(ii)) accepts "a credit card,
+debit card, or other online payment system that provides notification of each
+discrete transaction to the primary account holder" used in connection with a
+transaction (the current CFR text says "transaction"; the FTC's COPPA FAQ I.4
+says "monetary transaction"). The simplest flow that does this:
+
+1. The consent email goes to the parent with the full notice. On `confirm.html`
+   they read it again, choose whether to allow sharing with tutors or teachers
+   (off by default), and press **Continue to the card check (USD 0.50, refunded)**.
+2. `links` (`consent-card`) creates a **Stripe Checkout Session** for USD 0.50
+   (`mode=payment`, cards only; the consent's id, the sharing choice and the
+   notice version in the metadata, so nobody can change the choice between
+   checkout and payment) and the page goes to Stripe's hosted checkout. We never
+   see or store card details; only the latest session id is kept
+   (`consents.card_session_id`, deleted with the account). Stripe's
+   `success_url` carries only the session id (`confirm.html?a=card-return`),
+   never the consent token; the page keeps the token in the tab's
+   sessionStorage so a cancelled check can be retried.
+3. When it's paid, Stripe sends `checkout.session.completed` to `stripe-webhook`,
+   which checks the signature, calls `confirm_consent(..., 'card', ...)`, emails
+   the parent the **confirmation with the manage and withdraw links** and
+   **refunds the payment at once**. The parent's return to `confirm.html` also
+   checks the session with Stripe (`card-return`), so the page can say
+   "confirmed" even if the webhook is slow. Both are idempotent.
+4. The card issuer notifies the account holder of the charge (and the refund),
+   which is what makes this method "reasonably calculated" to reach the parent.
+
+**Refunds.** Each refund is written to `card_refunds` before Stripe is called and
+the row is deleted once Stripe confirms it (an "already refunded" answer counts).
+If it fails, the webhook answers 500 so Stripe sends the event again, and every
+hourly `daily-report` run retries it (up to 48 tries); its answer reports
+`refunds: { retried, refunded, stuck }` and `refundAlert: { due, alerted }`.
+From the 3rd failed try, `daily-report` **emails `OPS_ALERT_EMAIL`** the payment
+intents and Stripe's last error (no family data), at most once a day per refund
+(`card_refunds.alerted_at`) until the row is gone (`alertStuckRefunds()` in
+`_shared/stripe.ts`; pg_cron discards the job's answer, so this email is the
+alert). Refund those by hand in the Stripe dashboard, then
+`delete from card_refunds where payment_intent = '<pi_…>'`. If `OPS_ALERT_EMAIL`
+isn't set, the answer has `refundAlert.error` and the log says so.
+**Weekly check, as well:** `select * from card_refunds` (should be empty) and
+`card check refund failed` or `refund alert email failed` in the function logs.
+
+A declined or cancelled card leaves the account pending; the parent can try
+again. Ask the lawyer to confirm that a refunded USD 0.50 charge qualifies (the
+alternative is to keep the charge and credit it to the plan once paid plans
+exist), whether prepaid cards, Stripe Link and wallets are acceptable, and
+whether Stripe is an independent controller or a processor for the payment data
+(the privacy notice has a placeholder for it).
+
+Owner setup:
+1. Create a Stripe account; complete activation (business details, bank) so live
+   payments work. Make sure the statement descriptor says who you are and does
+   **not** contain "SAT" or "PSAT" (College Board marks; use the product name).
+2. **Developers → API keys**: copy the secret key into the `STRIPE_SECRET_KEY`
+   function secret (step 7). The publishable key can go in `config.js`
+   (`STRIPE_PUBLISHABLE_KEY`), but the redirect flow doesn't need it.
+3. **Developers → Webhooks → Add endpoint**:
+   `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`, events
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+   Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+4. Test in test mode first (`sk_test_...`, card `4242 4242 4242 4242`; a declined
+   card: `4000 0000 0000 0002`), then switch both secrets to live values.
+5. Stripe fees on a refunded charge are not returned: budget for them.
+
+In the mock backend the card step is a fake checkout page
+(`confirm.html?a=card-checkout`) with "Pay (succeeds)" and "Decline (fails)".
+
+## Email plus (everyone else under their country's consent age)
+
+The parent confirms with the button on `confirm.html` (after the same notice).
+Email plus can't cover a disclosure (16 CFR 312.5(b)(2)(viii)), so **an
+email-plus consent never allows sharing** with tutors or teachers: the page
+doesn't offer the choice, `confirm_consent()` stores `share_allowed = false`
+whatever it is passed, a check constraint refuses `share_allowed` without method
+`card`, and the account function refuses contact requests (`sharing-off`).
+`confirm_consent()` records method `email_plus` and sets `consents.plus_due_at` to
+24 hours later; the hourly `daily-report` run sends the confirmatory email
+("consent was given on <date>; if it wasn't you, withdraw here") with the
+withdraw and manage links and the notice that the parent can revoke the consent
+at any time. The mock waits 30 seconds instead (the mock inbox shows it).
+
+**India (TODO, DPDP Rules 2025, Rule 10; expected around May 2027, verify in the
+Gazette):** a parent of an Indian student (under 18) must be verified as an
+identifiable adult (identity and age details already held, or a virtual token from
+an authorised entity such as DigiLocker). Plan: add a `verified_adult` method in
+`consent.js` (`consentMethod("IN")`, see the TODO there) and in
+`consent_method_for()`, and implement it behind the backend adapter like the card
+check. Until then Indian parents use email plus.
+
+## The parent's own links (manage, withdraw, get them again)
+
+Every email the consenting parent gets (the confirmation, each report, each
+approval request, each "email me my links") has two links: **Manage your
+consent** (`confirm.html?a=manage`: stop or restart their own reports, turn
+sharing off, approve, decline or remove an adult; `parent_manage()`) and
+**Withdraw consent and delete the account** (`a=revoke`). Their reports list
+everyone else who gets reports. The student's "send the daily report" switch
+doesn't stop the parent's reports (`contacts-core.js` `reportRecipients()`), and
+a parent who pressed "Stop these emails" can turn them back on from the same page.
+
+**Each link works once and for 7 days** (H1: a child on a shared computer must not
+be able to reopen the parent's page from the browser's history). Every email gets
+freshly minted links (`_shared/util.ts` `mintLink()`; table `link_tokens`, which
+keeps only each token's SHA-256). When `confirm.html` opens one, it takes the
+token out of the address bar and exchanges it with `links` (`open`, the
+`open_link()` function) for a **page session**: the link is used up, and the page
+keeps the session in the tab's `sessionStorage` (never in an address), so a
+reload or back/forward works; the session ends 30 minutes after its last use
+(`link_session()`). The manage page's Withdraw button opens `a=revoke` with no
+token and uses the manage page's session. Opening a used link again (from history,
+or the same email) says "This link has been used" with a button to get a new one;
+an expired link and a timed-out page say the same. Approve and decline links work
+the same way (7 days, once); a request still open after that can be approved or
+declined from the manage page. The consent request's own link
+(`consents.token_hash`) is used up on opening too (`token_used_at`); if the parent
+didn't finish, the student sends a new request. A tutor's confirm-your-email link
+lasts 14 days (the life of an invite).
+
+**Unsubscribe links are the exception.** The "Stop these emails" link and the
+`List-Unsubscribe` header (one-click, RFC 8058: `POST …/links?action=unsubscribe&token=…`
+with `List-Unsubscribe=One-Click`) carry the same per-email token, which is
+reusable for 60 days (mail providers and CAN-SPAM expect it to keep working) and
+can only stop, or on its page restart, that contact's reports. It never opens the
+manage page and can't withdraw or delete anything.
+
+There is always a way back: `confirm.html?a=parent` (linked from every
+`confirm.html` page, the privacy notice and the consent notice) lets a parent
+enter their email address; `parent_access_request()` finds the accounts that
+address consented for and `links` emails freshly minted links to that address
+only. The page answers the same whether or not the address is known, and takes
+the same time (at least `LINKS_ACCESS_MIN_MS`; the email is sent in the
+background with `EdgeRuntime.waitUntil`); at most 3 requests per address a day
+(`link_requests`, an HMAC of the address with `TOKEN_SECRET`, kept one day). New
+links don't cancel the earlier ones (anyone who knows the address can ask; each
+expires by itself). To invalidate all of a contact's links and open pages on
+purpose (a forwarded or leaked email), run
+`select public.rotate_contact_tokens('<parent_contacts.id>')` in the SQL editor.
+
+## Approving tutors and teachers (students who needed a parent)
+
+On the card-check consent page the parent separately chooses "Allow my child to
+share progress with tutors or teachers I approve" (unticked by default). If they
+didn't, or the consent was by email plus, the student can't add anyone
+(`sharing-off`). If they did, each email the student
+adds is stored as a **request** (`parent_contacts.approval = 'requested'`) and
+nothing at all is sent to that adult; the consenting parent gets an email with
+approve and decline links (one use each, 7 days). Only after approval does
+the adult get the confirm-your-email invite, and only after they confirm do they
+get reports. The consenting parent (`kind = 'parent'`) can't be removed by the
+student, by an Edge Function or by any direct delete (`keep_parent_contact`);
+only deleting the account removes it. Students old enough for their country add
+contacts themselves as before (each contact confirms their own email). The rules
+are in `functions/_shared/contacts-core.js`, shared with the mock and tested.
+Turning sharing off (from the parent's manage page) removes every other adult
+and sets `consent_records.share_withdrawn_at`.
+
+## Consent records (evidence that survives deletion)
+
+`consent_records` keeps one pseudonymised row per consent: `consent_subject(user
+id)` (a SHA-256 hash), country, age band, method (`card`, `email_plus`, `email`),
+notice version (`CONSENT_NOTICE_VERSION` in `consent.js` and `templates.js`;
+change both whenever the notice wording changes), the sharing choice, `given_at`,
+`share_withdrawn_at`, `withdrawn_at` and `deleted_at`. It isn't linked to `auth.users`, so deleting an
+account (by the student, the parent's withdrawal or retention) leaves it, marked
+deleted. Nobody but the service role can read it. **Retention: [legal to set]**;
+nothing deletes these rows yet. When the lawyer sets the period, add a line to
+`run_retention()`.
+
+## How it fits together
+
+- **Consent.** `consent.js` holds the age per country (US 13, UK 13, EU 13–16 per
+  member state, India 18, everyone else 16). Only the birth year is collected, so a
+  student counts as under the age in the year they reach it. The database computes
+  `profiles.consent_status` (`incomplete`, `not_required`, `pending`, `confirmed`);
+  clients can't set it. While `pending`, `save_progress()` refuses, so progress stays
+  on the device, no contacts can be added and no reports are sent. The parent's
+  confirmation (card check for US students, email plus elsewhere; never just
+  opening the link) sets `confirmed` through `confirm_consent()`, makes the parent
+  the first report contact and writes a consent record. A consent link works for
+  7 days; unconfirmed accounts are deleted after 30 days. The sign-up form never
+  changes with the birth year (a neutral age screen): the student learns that a
+  parent must agree only after the birth year is saved, and can't change it.
+  The device also remembers an under-age entry (compliance F2; `account.js`
+  `satprep:age-entry` in localStorage: only the year and country): a later
+  sign-up on that device can't use an older birth year, or an entry that would
+  skip the parent, and is told neutrally to sign in to the account set up there.
+  Known limits: another browser, a private window or clearing site data starts
+  without it, and on a shared family computer an adult who wants their own
+  account after a child signed up there has to use another browser.
+- **Sync.** One `progress` row per synced localStorage key, plus `_digest` (the
+  daily report's input). Only the keys in `progress_key_ok()` (the same list as
+  `sync.js` `STRATEGY`; the unit test checks) are accepted: a new key stays on
+  the device until it is added to both, the privacy notice and, for a new kind of
+  data, the consent notice version. Writes go through `save_progress(key, value,
+  meta, base_rev)` with optimistic concurrency; the merge rules are in `sync.js`.
+- **Reports.** Hourly at :05, `daily-report` picks students whose local time is
+  `REPORT_LOCAL_HOUR`, builds yesterday's summary from `_digest` and emails each
+  recipient (`reportRecipients()`: confirmed, subscribed; the student's switch
+  covers the other adults, never the consenting parent; one per contact per day,
+  `report_log`). Every report has unsubscribe (one-click `List-Unsubscribe` too)
+  and, for the consenting parent, "Manage your consent", "Withdraw consent and
+  delete the account" and the list of other recipients. Reports pause after 7
+  days without practice.
+- **Retention** (`run_retention()`, daily 03:30 UTC): report logs 90 days,
+  tutor/teacher requests not approved and invites not confirmed 14 days,
+  unconfirmed accounts 30 days, accounts inactive 24 months, link requests 1 day,
+  emailed links and page sessions (`link_tokens`) a day after they expire.
+  Consent records are kept ([legal to set]); `card_refunds` rows go when the
+  refund goes through.
+
+Changing the consent ages: edit `consent.js`, run `node supabase/build-consent-sql.js`,
+then run the regenerated `20261012000002_consent_ages.sql` in the SQL editor (it
+replaces the rows). `node tests/phase4c-unit-test.js` fails if the two disagree.
+
+Scale notes: `daily-report` sends one email at a time (about 2 per second, Resend's
+default limit) and pages through students 500 at a time; past a few thousand
+reports per hour, switch to Resend's batch endpoint or raise the limit.
+
+## Mock backend and test hook
+
+On a local page only (localhost, 127.0.0.1, [::1] or file:), with `config.js`
+empty or with `?backend=mock`, the app uses a fake server in the browser
+(IndexedDB `satprep-mock`). Every flow works: sign-up with email confirmation,
+sign-in links, password reset, "Google" (asks which email to pretend), consent,
+contacts, reports. Emails appear in the **Mock inbox** (the "Open mock inbox"
+button in the demo note above the sign-in card, and in Settings → Account) and in
+the console; the inbox can also run the daily report now and simulate being offline.
+The US card check opens a fake checkout page (pay or decline) and the parent's
+confirmation email arrives at once; the email-plus follow-up arrives 30 seconds
+after a parent confirms, and the parent's approve/decline emails for tutors
+appear in the parent's inbox entries. Calls to the mock's server are queued one
+at a time (and across tabs with a Web Lock), like transactions.
+Mock-only methods for tests: `mockPay(session, ok)`, `mockCardSession(id)`,
+`mockFailRefunds(on)`, `pendingRefunds()`, `runRefundRetries()`,
+`runConsentFollowUps({ now })`, `runRetention({ now })` (invite expiry),
+`consentRecords()`. `tests/phase4c-unit-test.js` drives the mock from node.
+
+On any other host the mock and the test hook never run: with `config.js` empty
+the app shows a "not set up" screen.
+
+For automated tests:
+
+- `?backend=mock&autologin=<grade>` signs in an adult test account at load
+  (`autologin-grade<grade>@example.test`). It lives in memory only, so every page
+  load starts with an empty server and nothing is written to localStorage beyond
+  what the app itself writes: existing test suites behave exactly as before.
+- `&consent=pending` makes it a 14-year-old in India, waiting for consent.
+- `&persist=1` keeps the account and its server data in IndexedDB across loads.
+- The same options can be set before the page loads as
+  `window.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", consent, persist }`.
+  `tests/lib.js` does this for every page (default grade 9). Set
+  `SATPREP_AUTOLOGIN=off` (or `launch({ autologin: false })`) to see the real
+  sign-in screen, as `tests/phase4c-test.js` does.
+
+## Tests for this phase
+
+- `node tests/phase4c-unit-test.js`: consent table vs SQL, every merge rule, the
+  sync engine with two simulated devices, digest, report summary and email templates.
+- `node tests/phase4c-sql-test.js`: runs the three migrations in PGlite (real
+  Postgres in WebAssembly) with stand-ins for Supabase's auth schema, Vault, pg_cron
+  and pg_net, and checks RLS, grants, `save_progress()`, consent, retention and the
+  cron jobs. Needs `cd tests && npm i --no-save @electric-sql/pglite`.
+- `node tests/p4c-edge-test.js`: the four Edge Functions' own code, run in Node
+  (TypeScript stripped) against the migrations in PGlite, with stand-ins for
+  supabase-js's service-role client, Deno, Resend and Stripe: card check, refunds
+  and their retry, email plus, who gets reports, the parent's manage page, "email
+  me my links", unsubscribe and resume, withdrawal, CORS. Needs PGlite too.
+- `node tests/phase4c-test.js`: the whole flow in Chrome on the mock backend, at
+  1280x800, 390x844 and 360px.
+- `node tests/csp-test.js`: every page under render.yaml's headers (served by
+  `tests/csp-server.js`, which also collects CSP violation reports) in Chrome:
+  the inline-script hashes, the app with the Desmos calculator, the sign-in
+  screen, `confirm.html` and `privacy.html` with no CSP violation; the marks and
+  footnote on each screen; the token leaving `confirm.html`'s address bar.
+- `PLAYWRIGHT=… node tests/p4c-final-history-probe.js`: Chrome and Firefox with
+  real profiles: a manage link opened, then reopened from the profile's history,
+  opens nothing (used), and the Withdraw button leaves no token in history.
+
+Not covered anywhere here: Supabase Auth itself, PostgREST, real pg_cron / pg_net /
+Vault, Deno itself and the deployed Edge Functions, Resend delivery, real Stripe and
+Google OAuth. Those need the real project (steps above).

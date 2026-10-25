@@ -107,7 +107,7 @@ check(diffs === 0, `differential fuzz: spr.js agrees with an independent BigInt 
 
 // Every accepted answer in the data can be typed and is accepted by its own typed forms
 const fs = require("fs");
-const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v3", "math.json"), "utf8"));
+const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v4", "math.json"), "utf8"));
 let badData = 0;
 for (const r of raw.questions.filter(r => Array.isArray(r.a))) {
   for (const a of r.a) {

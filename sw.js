@@ -8,21 +8,37 @@
  *   `node build-bank.js` rewrites DATA_VERSION automatically. A changed sw.js is
  *   what makes browsers pick up a new deploy; the page then offers a reload.
  * - All paths are relative to this file, so the app works from any sub-path.
+ * - Phase 4c: supabase-js (a pinned copy in vendor/, see backend.js) is cached
+ *   the first time it loads, so a signed-in student can start the app offline.
+ *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "8";
+const SHELL_VERSION = "15";
 // Where the current question files live; matches script.js (build-bank.js checks).
-const DATA_DIR = "data/v3/";
-const DATA_VERSION = "1661da29c36e";
+const DATA_DIR = "data/v4/";
+const DATA_VERSION = "d49fe9adb0c7";
+
+// Must match SUPABASE_JS.url in backend.js. Versioned and immutable, so its cache
+// outlives shell updates and is only replaced when the version changes.
+const SUPABASE_JS_URL = new URL("vendor/supabase-js-2.117.2.js", self.location.href).href;
 
 const CACHE_PREFIX = "satprep-";
 const SHELL_CACHE = CACHE_PREFIX + "shell-" + SHELL_VERSION;
 const DATA_CACHE = CACHE_PREFIX + "data-" + DATA_VERSION;
+const LIB_CACHE = CACHE_PREFIX + "lib-" + /-(\d+\.\d+\.\d+)\.js$/.exec(SUPABASE_JS_URL)[1];
 
 const SHELL_FILES = [
   "./",
   "index.html",
   "styles.css",
+  "config.js",
+  "supabase/functions/_shared/brand.js",
+  "consent.js",
+  "backend.js",
+  "sync.js",
+  "account.js",
+  "confirm.html",
+  "privacy.html",
   "spr.js",
   "coach.js",
   "irt.js",
@@ -73,7 +89,7 @@ async function refreshPreviouslyCachedData() {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([SHELL_CACHE, DATA_CACHE]);
+    const keep = new Set([SHELL_CACHE, DATA_CACHE, LIB_CACHE]);
     const names = await caches.keys();
     await Promise.all(names.filter(n => n.startsWith(CACHE_PREFIX) && !keep.has(n)).map(n => caches.delete(n)));
     await self.clients.claim();
@@ -89,8 +105,10 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Cross-origin requests (the Desmos calculator) go straight to the network:
-  // never cached, so the calculator simply reports itself unavailable offline.
+  if (req.url.split("?")[0] === SUPABASE_JS_URL) { event.respondWith(libCacheFirst(req)); return; }
+  // Other cross-origin requests (the Supabase API, the Desmos calculator) go
+  // straight to the network: never cached, so the calculator simply reports
+  // itself unavailable offline, and the account layer knows it is offline.
   if (url.origin !== scopeUrl.origin || !req.url.startsWith(scopeUrl.href)) return;
 
   if (req.url.startsWith(dataUrl)) {
@@ -111,11 +129,30 @@ async function dataCacheFirst(req) {
   return res;
 }
 
+// The app's pages (index, confirm, privacy) come from the cache; any other
+// address in scope gets the network, and the app page when that fails.
 async function navigationResponse(req) {
   const cache = await caches.open(SHELL_CACHE);
-  const hit = await cache.match(req, { ignoreSearch: true }) || await cache.match("index.html");
+  const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
-  return fetch(req);
+  try {
+    return await fetch(req);
+  } catch (err) {
+    const app = await cache.match("index.html");
+    if (app) return app;
+    throw err;
+  }
+}
+
+// supabase-js: from the cache once loaded (the integrity attribute on the
+// script tag still checks every copy).
+async function libCacheFirst(req) {
+  const cache = await caches.open(LIB_CACHE);
+  const hit = await cache.match(SUPABASE_JS_URL);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && (res.type === "basic" || res.type === "cors")) await cache.put(SUPABASE_JS_URL, res.clone());
+  return res;
 }
 
 async function shellCacheFirst(req) {

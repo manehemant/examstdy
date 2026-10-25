@@ -191,51 +191,109 @@ function numberVariants(correct) {
   return out;
 }
 
-function makeQ(question, correct, wrongs, explanation, topic) {
+// Content-audit fixes (2026-10) keep every question that didn't change exactly
+// as it was, so its ID stays (see questionId). The generators that make up the
+// questions of the 2026-09 bank run in "legacy" mode: they draw exactly the
+// same random numbers as before, so every later question keeps its place.
+//  - A draw that a fixed template would no longer make is still made, but the
+//    question is marked _retire (with the reason) and left out of the data.
+//  - A question that a fix rewrites carries _before: the fields it had before
+//    the fix. The build turns its old ID into a rename (data/legacy/renames.json),
+//    so saved progress follows it. Fixes keep the keyed choice in its place.
+// New questions (appended, each from its own seeded stream) are made with the
+// fixed templates only: a draw that would be retired is rejected instead.
+let LEGACY = true;
+function legacyOnly(reason) { if (!LEGACY) throw new Error("makeQ: retired draw (" + reason + ")"); return reason; }
+
+// Value of a power of whole numbers ("4^9" and "2^18" are the same number), or null.
+function powerValue(s) {
+  const m = /^(\d+)\^(\d+)$/.exec(String(s).trim());
+  return m && +m[2] <= 64 ? String(Math.pow(+m[1], +m[2])) : null;
+}
+// The set of roots a choice like "x = −1 or x = 1" names ("x = 1 or x = −1" is
+// the same answer), or null. A choice that names the same root twice gives "repeat".
+function rootSetKey(s) {
+  const m = /^x = ([-−]?\d+(?:\/\d+)?) or x = ([-−]?\d+(?:\/\d+)?)$/.exec(String(s).trim());
+  if (!m) return null;
+  const a = m[1].replace("−", "-"), b = m[2].replace("−", "-");
+  return a === b ? "repeat" : [a, b].sort().join(",");
+}
+
+// legacy (optional): { correct, wrongs } the template used before a fix. The
+// question's _before then holds the choices those would have given, in the
+// same order, and _fpOptions keeps the generator's de-duplication unchanged.
+function makeQ(question, correct, wrongs, explanation, topic, legacy) {
   const isMath = MATH_TOPICS.has(topic);
-  const key = isMath ? normalizeMath(String(correct)) : String(correct);
-  const uniq = [];
-  const seen = new Set([isMath ? canonicalMath(key) : key]);
-  // A wrong choice that has the same value as the key or as a choice already
-  // taken ("2/4" next to "1/2", "0.5" next to "1/2") is skipped like a duplicate.
-  const values = new Set();
-  const keyVal = isMath ? mathValue(key) : null;
-  if (keyVal !== null) values.add(keyVal);
-  const keySig = isMath ? functionSignature(key) : null;
-  if (keySig !== null) values.add("fn:" + keySig);
-  const codes = new Map();
-  const take = (w) => {
-    const raw = wv(w);
-    const s = isMath ? normalizeMath(String(raw)) : String(raw);
-    const k = isMath ? canonicalMath(s) : s;
-    if (seen.has(k) || (isMath && mathFormatDefect(s))) return;
-    const val = isMath ? mathValue(s) : null;
-    if (val !== null && values.has(val)) return;
-    const sig = isMath ? functionSignature(s) : null;
-    if (sig !== null && values.has("fn:" + sig)) return;
-    seen.add(k);
-    if (val !== null) values.add(val);
-    if (sig !== null) values.add("fn:" + sig);
-    uniq.push(s);
-    if (w && w.__why && w.code) codes.set(s, w.code);
-  };
-  for (const w of wrongs) {
-    take(w);
-    if (uniq.length === 3) break;
-  }
-  // Too few distinct wrong answers: fill with nearby values in the same notation.
-  if (uniq.length < 3) {
-    if (!isMath) throw new Error("makeQ: fewer than 3 distinct wrong answers for " + JSON.stringify(question).slice(0, 80));
-    for (const v of numberVariants(key)) {
+  // strict: the 2026-10 rule; also skips a wrong choice equal to the key or to
+  // a choice already taken as a power of whole numbers or as a set of roots,
+  // and one that names the same root twice.
+  const build = (correctIn, wrongsIn, strict) => {
+    const key = isMath ? normalizeMath(String(correctIn)) : String(correctIn);
+    const uniq = [];
+    const seen = new Set([isMath ? canonicalMath(key) : key]);
+    // A wrong choice that has the same value as the key or as a choice already
+    // taken ("2/4" next to "1/2", "0.5" next to "1/2") is skipped like a duplicate.
+    const values = new Set();
+    const keyVal = isMath ? mathValue(key) : null;
+    if (keyVal !== null) values.add(keyVal);
+    const keySig = isMath ? functionSignature(key) : null;
+    if (keySig !== null) values.add("fn:" + keySig);
+    const extra = (s) => (isMath && strict ? [powerValue(s) && "pow:" + powerValue(s), rootSetKey(s) && "roots:" + rootSetKey(s)].filter(Boolean) : []);
+    for (const x of extra(key)) values.add(x);
+    const codes = new Map();
+    const take = (w) => {
+      const raw = wv(w);
+      const s = isMath ? normalizeMath(String(raw)) : String(raw);
+      const k = isMath ? canonicalMath(s) : s;
+      if (seen.has(k) || (isMath && mathFormatDefect(s))) return;
+      const val = isMath ? mathValue(s) : null;
+      if (val !== null && values.has(val)) return;
+      const sig = isMath ? functionSignature(s) : null;
+      if (sig !== null && values.has("fn:" + sig)) return;
+      const ex = extra(s);
+      if (ex.some(x => values.has(x) || x === "roots:repeat")) return;
+      seen.add(k);
+      if (val !== null) values.add(val);
+      if (sig !== null) values.add("fn:" + sig);
+      for (const x of ex) values.add(x);
+      uniq.push(s);
+      if (w && w.__why && w.code) codes.set(s, w.code);
+    };
+    for (const w of wrongsIn) {
+      take(w);
       if (uniq.length === 3) break;
-      take(v);
     }
-    if (uniq.length < 3) throw new Error("makeQ: no plausible alternatives for " + JSON.stringify(key));
+    // Too few distinct wrong answers: fill with nearby values in the same notation.
+    if (uniq.length < 3) {
+      if (!isMath) return { error: "makeQ: fewer than 3 distinct wrong answers for " + JSON.stringify(question).slice(0, 80) };
+      for (const v of numberVariants(key)) {
+        if (uniq.length === 3) break;
+        take(v);
+      }
+      if (uniq.length < 3) return { error: "makeQ: no plausible alternatives for " + JSON.stringify(key) };
+    }
+    return { list: [key, ...uniq], codes };
+  };
+  const now = build(correct, wrongs, true);
+  const old = build(legacy && legacy.correct !== undefined ? legacy.correct : correct, legacy && legacy.wrongs ? legacy.wrongs : wrongs, false);
+  // The old rules decide whether the draw throws, so a legacy stream draws as before.
+  if (old.error && (LEGACY || now.error)) throw new Error(old.error);
+  // Drawn exactly as shuf([key, ...wrongs]) was: same length, same permutation.
+  const perm = shuf([0, 1, 2, 3]);
+  if (now.error) {
+    // The fixed rules leave too few choices: the old question can't be fixed in place.
+    const q = { question, options: perm.map(i => old.list[i]), correct: perm.indexOf(0), explanation, _topic: topic };
+    if (old.codes.size) q._why = q.options.map(o => old.codes.get(o) || "");
+    q._retire = legacyOnly("equal-choices");
+    return q;
   }
-  const opts = shuf([key, ...uniq]);
-  const idx = opts.indexOf(key);
-  const q = { question, options: opts, correct: idx, explanation, _topic: topic };
-  if (codes.size) q._why = opts.map(o => codes.get(o) || "");
+  const opts = perm.map(i => now.list[i]);
+  const q = { question, options: opts, correct: perm.indexOf(0), explanation, _topic: topic };
+  if (now.codes.size) q._why = opts.map(o => now.codes.get(o) || "");
+  if (LEGACY && !old.error) {
+    const before = perm.map(i => old.list[i]);
+    if (before.join("\u0002") !== opts.join("\u0002")) { q._before = { options: before }; q._fpOptions = before; }
+  }
   return q;
 }
 
@@ -255,7 +313,8 @@ function mathValue(s) {
 // _fpOptions: the option texts an older version of a template used, so a
 // template whose wrong choices were rewritten keeps the same de-duplication
 // decisions (and every later question keeps its position).
-function fingerprint(q) { return q._topic + "|" + q.question + "|" + (q._fpOptions || q.options).join(","); }
+// A question fixed in 2026-10 is fingerprinted as it was (_before), likewise.
+function fingerprint(q) { return q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(","); }
 
 // ── Math generators ─────────────────────────────────────────
 
@@ -311,13 +370,16 @@ G.linear_equations = [
     const x = a * nonzero(-6, 8);
     const b = ri(-10, 10);
     const c = x / a + b;
-    return makeQ(
-      `If  x/${a} ${signed(b)} = ${c},  what is x?`,
+    const q = makeQ(
+      // 2026-10: no "x/7 + 0" when b is 0.
+      b ? `If  x/${a} ${signed(b)} = ${c},  what is x?` : `If  x/${a} = ${c},  what is x?`,
       x,
       [x + a, x - a, why(-x, "neg"), x + 1],
       `${b ? undoConst(b) + ": " : ""}x/${a} = ${c - b}. Multiply by ${a}: x = ${x}.`,
       "linear-equations"
     );
+    if (!b) q._before = Object.assign({}, q._before, { question: `If  x/${a} ${signed(b)} = ${c},  what is x?` });
+    return q;
   },
   // slope from two points
   () => {
@@ -722,16 +784,23 @@ G.quadratics = [
     const b = -(p + q);
     const c = p * q;
     const [lo, hi] = p < q ? [p, q] : [q, p];
+    const oldWrongs = [
+      why(`x = ${-lo} or x = ${-hi}`, "roots-sign"),
+      `x = ${lo + 1} or x = ${hi + 1}`,
+      why(`x = ${lo} or x = ${-hi}`, "roots-one-sign"),
+    ];
+    // 2026-10 fix: with opposite roots (x² − k = 0) the sign-flipped roots are the
+    // key again and the one-sign choice repeats a root; when the roots add to −1,
+    // the shifted roots are the sign-flipped ones. Other choices are used there.
+    const wrongs = lo + hi === 0
+      ? [why(`x = ${hi}`, "sqrt-both"), `x = ${lo + 1} or x = ${hi + 1}`, `x = ${2 * lo} or x = ${2 * hi}`]
+      : lo + hi === -1 ? [oldWrongs[0], `x = ${lo - 1} or x = ${hi - 1}`, oldWrongs[2]] : oldWrongs;
     return makeQ(
       `Solve:   ${poly([[1, "x²"], [b, "x"], [c, ""]])} = 0`,
       `x = ${lo} or x = ${hi}`,
-      [
-        why(`x = ${-lo} or x = ${-hi}`, "roots-sign"),
-        `x = ${lo + 1} or x = ${hi + 1}`,
-        why(`x = ${lo} or x = ${-hi}`, "roots-one-sign"),
-      ],
+      wrongs,
       `Factor: (${poly([[1, "x"], [-p, ""]])})(${poly([[1, "x"], [-q, ""]])}) = 0. Solutions: x = ${p} or x = ${q}.`,
-      "quadratics"
+      "quadratics", { wrongs: oldWrongs }
     );
   },
   // Vertex of x² + bx + c
@@ -780,9 +849,11 @@ G.quadratics = [
     return makeQ(
       `Solve:  x² = ${k}`,
       `x = ${r} or x = ${-r}`,
-      [why(`x = ${r} only`, "sqrt-both"), why(`x = ${-r} only`, "sqrt-both"), why(`x = ${k / 2}`, "sqrt-half")],
+      // 2026-10 re-audit: for k = 4, k/2 is the root itself ("x = 2" next to
+      // "x = 2 only"), so that draw offers k instead (forgetting the square root).
+      [why(`x = ${r} only`, "sqrt-both"), why(`x = ${-r} only`, "sqrt-both"), k / 2 === r ? `x = ${k}` : why(`x = ${k / 2}`, "sqrt-half")],
       `Both ${r} and ${-r} square to ${k}.`,
-      "quadratics"
+      "quadratics", { wrongs: [why(`x = ${r} only`, "sqrt-both"), why(`x = ${-r} only`, "sqrt-both"), why(`x = ${k / 2}`, "sqrt-half")] }
     );
   },
 ];
@@ -837,13 +908,17 @@ G.probability = [
     else if (type === "greater than 3") count = 3;
     else if (type === "less than 4") count = 3;
     else count = 3; // primes: 2, 3, 5
-    return makeQ(
-      `A fair six-sided die is rolled once. What is the probability of rolling a number ${type}?`,
+    // 2026-10 re-audit: "an even number", not "a number even".
+    const what = { even: "an even number", odd: "an odd number", prime: "a prime number" }[type] || "a number " + type;
+    const q = makeQ(
+      `A fair six-sided die is rolled once. What is the probability of rolling ${what}?`,
       "1/2",
       ["1/3", why("1/6", "prob-one"), "2/3", "1/4"],
       `Favorable outcomes / total = ${count}/6 = 1/2.`,
       "probability"
     );
+    q._before = Object.assign({}, q._before, { question: `A fair six-sided die is rolled once. What is the probability of rolling a number ${type}?` });
+    return q;
   },
   // Marbles
   () => {
@@ -878,9 +953,9 @@ G.probability = [
   // Card draw
   () => {
     const t = choose([
-      { name: "a heart", ans: "1/4", explain: "13 hearts out of 52." },
+      { name: "a heart", ans: "1/4", explain: "13 hearts out of 52 = 1/4." },
       { name: "a face card (J, Q, or K)", ans: "3/13", explain: "12 face cards out of 52 = 3/13." },
-      { name: "a red card", ans: "1/2", explain: "26 red cards out of 52." },
+      { name: "a red card", ans: "1/2", explain: "26 red cards out of 52 = 1/2." },
       { name: "an ace", ans: "1/13", explain: "4 aces out of 52 = 1/13." },
     ]);
     return makeQ(
@@ -1105,13 +1180,18 @@ G.ratios = [
     const k = ri(3, 12);
     const total = (r + s) * k;
     const smaller = Math.min(r, s) * k;
-    return makeQ(
-      `Two quantities are in the ratio ${r} : ${s}. If the total is ${total}, what is the smaller quantity?`,
+    // 2026-10: the ratio is shown in lowest terms ("2 : 1", not "4 : 2"). The
+    // quantities are the same; each part is g times larger.
+    const g = gcdInt(r, s), R = r / g, S = s / g, K = k * g;
+    const q = makeQ(
+      `Two quantities are in the ratio ${R} : ${S}. If the total is ${total}, what is the smaller quantity?`,
       smaller,
-      [why(Math.max(r, s) * k, "ratio-larger"), total - smaller, why(r + s, "ratio-parts"), r * s],
-      `Total parts = ${r + s}. Each part = ${total}/${r + s} = ${k}. Smaller = ${Math.min(r, s)} × ${k} = ${smaller}.`,
-      "ratios"
+      [why(Math.max(r, s) * k, "ratio-larger"), total - smaller, why(R + S, "ratio-parts"), R * S],
+      `Total parts = ${R + S}. Each part = ${total}/${R + S} = ${K}. Smaller = ${Math.min(R, S)} × ${K} = ${smaller}.`,
+      "ratios", { wrongs: [why(Math.max(r, s) * k, "ratio-larger"), total - smaller, why(r + s, "ratio-parts"), r * s] }
     );
+    if (g > 1) q._before = Object.assign({}, q._before, { question: `Two quantities are in the ratio ${r} : ${s}. If the total is ${total}, what is the smaller quantity?` });
+    return q;
   },
   // Ratio with additive constraint
   () => {
@@ -1120,13 +1200,17 @@ G.ratios = [
     const k = ri(3, 10);
     const diff = (b - a) * k;
     const total = (a + b) * k;
-    return makeQ(
-      `Two quantities are in the ratio ${a} : ${b}. If the larger exceeds the smaller by ${diff}, what is the total?`,
+    // 2026-10: the ratio in lowest terms, as above.
+    const g = gcdInt(a, b), A = a / g, B = b / g, K = k * g;
+    const q = makeQ(
+      `Two quantities are in the ratio ${A} : ${B}. If the larger exceeds the smaller by ${diff}, what is the total?`,
       total,
-      [diff * 2, why(a + b, "ratio-parts"), why(k, "ratio-one-part"), total + 10],
-      `Difference in parts = ${b - a}, so each part = ${diff}/${b - a} = ${k}. Total = (${a} + ${b}) × ${k} = ${total}.`,
-      "ratios"
+      [diff * 2, why(A + B, "ratio-parts"), why(K, "ratio-one-part"), total + 10],
+      `Difference in parts = ${B - A}, so each part = ${diff}/${B - A} = ${K}. Total = (${A} + ${B}) × ${K} = ${total}.`,
+      "ratios", { wrongs: [diff * 2, why(a + b, "ratio-parts"), why(k, "ratio-one-part"), total + 10] }
     );
+    if (g > 1) q._before = Object.assign({}, q._before, { question: `Two quantities are in the ratio ${a} : ${b}. If the larger exceeds the smaller by ${diff}, what is the total?` });
+    return q;
   },
   // Unit rate
   () => {
@@ -1260,6 +1344,21 @@ const NAMES = ["Ana", "Ben", "Carla", "Devon", "Eli", "Farah", "Gabe", "Hana", "
   "Aiden", "Brianna", "Caleb", "Diya", "Ethan", "Fatima", "Grace", "Hiro", "Ines", "Jonah", "Keiko", "Liam", "Mara", "Noah", "Olga", "Pablo", "Reza", "Sofia", "Theo", "Valentina",
   "Amir", "Bianca", "Chidi", "Dara", "Elena", "Felix", "Ginny", "Hassan", "Isla", "Jax", "Kavya", "Leo", "Mina", "Nadir", "Opal", "Petra", "Rowan", "Simone", "Tariq", "Vera",
   "Aisha", "Boaz", "Camille", "Dax", "Esme", "Freya", "Gideon", "Halima", "Ivo", "Jaya", "Kenji", "Lior", "Malia", "Nikolai", "Odessa", "Paulo", "Ravi", "Selin", "Tobias", "Winnie"];
+// The pronoun a template uses for a person in NAMES (2026-10 re-audit: fixed
+// "she"/"her" after "Reza" or "Tobias" read as an error). Names that are given
+// to both girls and boys get "they". No random draw.
+const NAMES_SHE = new Set(["Ana", "Carla", "Farah", "Hana", "Iris", "Lena", "Maya", "Nia", "Priya", "Uma", "Yui", "Brianna", "Diya", "Fatima", "Grace",
+  "Ines", "Keiko", "Mara", "Olga", "Sofia", "Valentina", "Bianca", "Elena", "Ginny", "Isla", "Kavya", "Mina", "Opal", "Petra", "Simone", "Vera",
+  "Aisha", "Camille", "Esme", "Freya", "Halima", "Jaya", "Malia", "Odessa", "Selin", "Winnie"]);
+const NAMES_HE = new Set(["Ben", "Eli", "Gabe", "Jamal", "Omar", "Rafi", "Tomas", "Vik", "Zane", "Aiden", "Caleb", "Ethan", "Hiro", "Jonah", "Liam",
+  "Noah", "Pablo", "Reza", "Theo", "Amir", "Chidi", "Felix", "Hassan", "Jax", "Leo", "Nadir", "Tariq", "Boaz", "Dax", "Gideon", "Ivo", "Kenji",
+  "Nikolai", "Paulo", "Ravi", "Tobias"]);
+// pron("Reza") -> { sub: "he", obj: "him", s: "s" }; s is the present-tense verb ending after sub.
+function pron(name) {
+  if (NAMES_SHE.has(name)) return { sub: "she", obj: "her", s: "s" };
+  if (NAMES_HE.has(name)) return { sub: "he", obj: "him", s: "s" };
+  return { sub: "they", obj: "them", s: "" };
+}
 const VERBS_PL = ["run", "swim", "practice", "study", "rehearse", "train", "work", "compete", "perform", "travel", "volunteer", "paint", "code", "write", "garden", "cook", "sculpt", "debate", "sketch", "build"];
 const NOUNS_S = ["book", "essay", "letter", "recipe", "manuscript", "diagram", "proposal", "report",
   "article", "blueprint", "contract", "poem", "sketch", "thesis", "memo", "novel", "speech", "portfolio", "budget", "itinerary",
@@ -1272,6 +1371,12 @@ const NOUNS_P = ["students", "engineers", "athletes", "musicians", "researchers"
   "programmers", "historians", "economists", "biologists", "chemists", "linguists", "actors", "directors", "editors",
   "carpenters", "plumbers", "accountants", "analysts", "consultants", "interns", "apprentices", "technicians", "curators",
   "translators", "composers", "illustrators", "referees", "paramedics", "firefighters", "diplomats"];
+// A written work for each thing in NOUNS_S that is made, drawn or built rather
+// than written (2026-10 re-audit 3, the misplaced-modifier template).
+const WRITTEN_FOR = { painting: "short story", sculpture: "one-act play", melody: "ballad", costume: "field guide", prototype: "user manual",
+  invention: "patent application", design: "design brief", sketch: "comedy sketch", photograph: "photo essay", experiment: "lab report" };
+// Things in NOUNS_S that are made, drawn or built, not written (2026-10 audit).
+const NOT_WRITTEN = new Set(["diagram", "blueprint", "sketch", "portfolio", "painting", "photograph", "map", "sculpture", "costume", "design", "invention", "prototype", "experiment"]);
 const PROFESSIONS_S = ["engineer", "scientist", "teacher", "architect", "chef", "dancer", "photographer", "writer",
   "coach", "nurse", "farmer", "pilot", "surgeon", "librarian", "sculptor", "journalist", "programmer", "historian",
   "economist", "biologist", "linguist", "actor", "director", "editor", "carpenter", "accountant", "analyst",
@@ -1299,6 +1404,17 @@ const TRANSITIONS = [
   { word: "Hence", meaning: "cause-effect" },
 ];
 
+// Wrong choices that signal a sequence in time ("Afterward, she still felt
+// unprepared"; "Subsequently, the project was delayed") can also read logically,
+// so each is replaced by the first word of `pool` not already a choice. No
+// random draw, so the generator stream is unaffected (2026-10 content audit).
+const TIME_TRANSITIONS = new Set(TRANSITIONS.filter(x => x.meaning === "time").map(x => x.word));
+function replaceTimeWords(words, pool) {
+  const out = words.slice();
+  out.forEach((w, i) => { if (TIME_TRANSITIONS.has(w)) out[i] = pool.find(p => !out.includes(p)); });
+  return out;
+}
+
 // Rationale code for a word from TRANSITIONS used as a wrong choice.
 function transitionCode(word) {
   if (word === "Similarly") return "tr-similarity";
@@ -1311,13 +1427,17 @@ G.grammar = [
   () => {
     const noun = choose(NOUNS_S);
     const other = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct verb:\n\n"The ${noun}, along with the ${other}, ___ on the shelf."`,
       "is",
       [why("are", "sv-plural"), why("were", "sv-plural"), why("have", "sv-plural")],
       `The subject is "the ${noun}" (singular). "Along with the ${other}" is a prepositional phrase and doesn't change agreement.`,
       "grammar"
     );
+    // 2026-10: NOUNS_P are people, so this put "the coaches" on a shelf.
+    // Retired; genAlongWith binds the nouns to frames they fit.
+    q._retire = legacyOnly("people-on-the-shelf");
+    return q;
   },
   // Every / each = singular
   () => {
@@ -1433,9 +1553,10 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"Every one of the ${n} attended the ceremony ___ one, who was sick."`,
       "except",
-      [why("accept", "accept"), "excepting", "accepting"],
+      // 2026-10 re-audit: "excepting" is itself a preposition meaning "except".
+      [why("accept", "accept"), "excepted", "accepting"],
       `"Except" means "excluding." "Accept" means "to receive or agree to."`,
-      "grammar"
+      "grammar", { wrongs: [why("accept", "accept"), "excepting", "accepting"] }
     );
   },
   // Who's vs whose
@@ -1468,13 +1589,16 @@ G.grammar = [
   () => {
     const n = ri(3, 7);
     const grp = choose(NOUNS_P);
-    return makeQ(
-      `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."`,
+    // 2026-10 re-audit 3: a small number is spelled out in prose ("the six plumbers").
+    const q = makeQ(
+      `Choose the correct word:\n\n"The prize money was divided ___ the ${["three", "four", "five", "six", "seven"][n - 3]} ${grp} on the winning team."`,
       "among",
       [why("between", "between"), "amongst each", "betwixt"],
       `"Among" is used for three or more; "between" is reserved for exactly two.`,
       "grammar"
     );
+    q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."` });
+    return q;
   },
   // Subject-verb with "one of the"
   () => {
@@ -1493,9 +1617,10 @@ G.grammar = [
     return makeQ(
       `Choose the correct word:\n\n"${p} performed ___ on the final exam."`,
       "well",
-      [why("good", "good"), why("gooder", "not-word"), "best"],
+      // 2026-10 re-audit: "performed best" is grammatical too; "more good" isn't.
+      [why("good", "good"), why("gooder", "not-word"), "more good"],
       `"Well" is the adverb form used to describe how an action is performed. "Good" is an adjective describing a noun.`,
-      "grammar"
+      "grammar", { wrongs: [why("good", "good"), why("gooder", "not-word"), "best"] }
     );
   },
 ];
@@ -1504,31 +1629,44 @@ G.punctuation = [
   // Introductory phrase comma
   () => {
     const p = choose(NAMES);
+    // 2026-10 re-audit 3: after a phrase this short the comma is optional, so
+    // "After finishing the report Nia left" was right too. A longer phrase needs it.
+    const choices = (phrase, rest) => [`${phrase}, ${p} ${rest}`, [
+      why(`${phrase} ${p} ${rest}`, "comma-intro-missing"),
+      why(`${phrase.replace(/^After /, "After, ")}, ${p} ${rest}`, "comma-split"),
+      why(`${phrase.replace(/ the /, ", the ")} ${p} ${rest}`, "comma-misplaced"),
+    ]];
+    const [key, wrongs] = choices("After finishing the long quarterly report for the board", "left the office.");
+    const [oldKey, oldWrongs] = choices("After finishing the report", "left the office.");
     return makeQ(
       `Which sentence is punctuated correctly?`,
-      `After finishing the report, ${p} left the office.`,
-      [
-        why(`After finishing the report ${p} left the office.`, "comma-intro-missing"),
-        why(`After, finishing the report, ${p} left the office.`, "comma-split"),
-        why(`After finishing, the report ${p} left the office.`, "comma-misplaced"),
-      ],
-      `An introductory phrase is followed by a comma before the main clause.`,
-      "punctuation"
+      key,
+      wrongs,
+      `A long introductory phrase is followed by a comma before the main clause.`,
+      "punctuation", { correct: oldKey, wrongs: oldWrongs }
     );
   },
   // Semicolon between independent clauses
   () => {
     const p = choose(NAMES);
+    // 2026-10 re-audit: the pronoun follows the name (it was always "she").
+    const sh = pron(p).sub;
     return makeQ(
       `Which sentence uses the semicolon correctly?`,
-      `${p} was tired; she finished the assignment anyway.`,
+      `${p} was tired; ${sh} finished the assignment anyway.`,
       [
-        why(`${p} was tired; because she finished the assignment.`, "semi-dependent"),
-        why(`${p} was tired; and she finished the assignment.`, "semi-and"),
-        why(`${p}, was tired; she finished the assignment.`, "comma-subj-verb"),
+        why(`${p} was tired; because ${sh} finished the assignment.`, "semi-dependent"),
+        why(`${p} was tired; and ${sh} finished the assignment.`, "semi-and"),
+        why(`${p}, was tired; ${sh} finished the assignment.`, "comma-subj-verb"),
       ],
       `A semicolon joins two independent clauses. Both sides of the semicolon must be complete sentences.`,
-      "punctuation"
+      "punctuation", {
+        correct: `${p} was tired; she finished the assignment anyway.`,
+        wrongs: [
+          why(`${p} was tired; because she finished the assignment.`, "semi-dependent"),
+          why(`${p} was tired; and she finished the assignment.`, "semi-and"),
+          why(`${p}, was tired; she finished the assignment.`, "comma-subj-verb"),
+        ] }
     );
   },
   // Colon after independent clause
@@ -1644,17 +1782,21 @@ G.punctuation = [
   () => {
     const p = choose(NAMES);
     const v = choose(VERBS_PL);
-    return makeQ(
-      `Which choice corrects the comma splice?\n\n"${p} likes to ${v} every morning, it helps her focus."`,
-      `${p} likes to ${v} every morning; it helps her focus.`,
-      [
-        why(`${p} likes to ${v} every morning, it helps her focus.`, "splice"),
-        why(`${p} likes to ${v} every morning it helps her focus.`, "run-on"),
-        why(`${p} likes to ${v} every morning, and, it helps her focus.`, "comma-after-conj"),
-      ],
+    // 2026-10 re-audit: the pronoun follows the name (it was always "her").
+    const sent = (o) => [`${p} likes to ${v} every morning; it helps ${o} focus.`, [
+      why(`${p} likes to ${v} every morning, it helps ${o} focus.`, "splice"),
+      why(`${p} likes to ${v} every morning it helps ${o} focus.`, "run-on"),
+      why(`${p} likes to ${v} every morning, and, it helps ${o} focus.`, "comma-after-conj"),
+    ]];
+    const [key, wrongs] = sent(pron(p).obj), [oldKey, oldWrongs] = sent("her");
+    const q = makeQ(
+      `Which choice corrects the comma splice?\n\n"${p} likes to ${v} every morning, it helps ${pron(p).obj} focus."`,
+      key, wrongs,
       `Two independent clauses joined only by a comma is a comma splice. Use a semicolon, a period, or a coordinating conjunction.`,
-      "punctuation"
+      "punctuation", { correct: oldKey, wrongs: oldWrongs }
     );
+    q._before = Object.assign({}, q._before, { question: `Which choice corrects the comma splice?\n\n"${p} likes to ${v} every morning, it helps her focus."` });
+    return q;
   },
   // Comma before coordinating conjunction joining two independent clauses
   () => {
@@ -1713,6 +1855,148 @@ const WORD_CHOICE_NEGATIVE = [
   { correct: "lethargic", wrongs: ["energetic", "lively", "spirited"] },
   { correct: "duplicitous", wrongs: ["honest", "forthright", "sincere"] },
 ];
+// Words that fit each negative frame of G.word_choice[1], in its order: the
+// drowsy lecture, critics who lost interest, the manner that made a meeting
+// uncomfortable, and "disappointingly ___" (2026-10 content audit).
+const WORD_CHOICE_NEGATIVE_FITS = [
+  ["monotonous", "tedious"],
+  ["monotonous", "tedious", "trivial", "frivolous", "pretentious"],
+  ["belligerent", "abrasive", "callous", "obstinate", "pretentious", "erratic", "impulsive", "duplicitous"],
+  ["monotonous", "tedious", "trivial", "superfluous", "pretentious", "frivolous"],
+];
+// 2026-10 re-audit: in the bare praise frames ("Her ___ approach … earned her the
+// respect of her colleagues") any positive word fits, and the three wrong words
+// were near-synonyms of one another of the other sentiment, so the key was the
+// odd one out ("pragmatic" next to "idealistic" was even defensible). Each key
+// now comes with a clue, a sentence about what the person did that only the key
+// describes, and its wrong choices are positive words for other qualities,
+// chosen so that none fits the clue. clue is a past-tense verb phrase.
+// 2026-10 re-audit 3: the three wrong choices were the same in every item of a
+// key, so "cordial" and "eloquent" were wrong in most of them. Now three are
+// taken from pool (none fits the clue), picked by a hash of the item's own words
+// (no random draw, so the stream is unchanged).
+const WORD_CHOICE_CLUES = {
+  meticulous: { clue: "checked every figure twice and never let a single error slip through", pool: ["candid", "cordial", "eloquent", "innovative", "versatile", "amiable", "gracious"] },
+  candid: { clue: "said plainly what was wrong with each draft instead of hiding problems behind vague praise", pool: ["meticulous", "amiable", "innovative", "prudent", "versatile", "gracious", "unassuming"] },
+  prudent: { clue: "set money aside for surprises and refused to take risks that weren't necessary", pool: ["eloquent", "cordial", "versatile", "candid", "amiable", "innovative"] },
+  cordial: { clue: "greeted every visitor warmly and made even strangers feel at ease", pool: ["meticulous", "innovative", "pragmatic", "prudent", "eloquent", "versatile"] },
+  profound: { clue: "offered insights so deep that people were still thinking about them weeks later", pool: ["cordial", "pragmatic", "versatile", "amiable", "meticulous", "unassuming"] },
+  diligent: { clue: "worked steadily every single day, even through the dullest parts of the job", pool: ["eloquent", "cordial", "candid", "innovative", "versatile", "amiable"] },
+  resourceful: { clue: "found clever ways to finish the job with whatever materials happened to be on hand", pool: ["candid", "gracious", "unassuming", "cordial", "eloquent", "prudent"] },
+  tenacious: { clue: "kept going after every setback and refused to give up", pool: ["eloquent", "cordial", "unassuming", "candid", "versatile", "gracious"] },
+  astute: { clue: "spotted problems in the plan that everyone else had missed", pool: ["cordial", "unassuming", "eloquent", "gracious", "amiable", "versatile"] },
+  eloquent: { clue: "explained every idea in clear, moving language that held each listener's attention", pool: ["meticulous", "prudent", "unassuming", "diligent", "versatile", "steadfast"] },
+  versatile: { clue: "switched easily between very different jobs, from drawing up budgets to leading workshops", pool: ["candid", "prudent", "cordial", "unassuming", "eloquent", "steadfast"] },
+  gracious: { clue: "thanked every helper by name and accepted criticism kindly", pool: ["innovative", "meticulous", "astute", "versatile", "prudent", "eloquent"] },
+  innovative: { clue: "tried methods that no one had used before and invented a new way of doing the work", pool: ["cordial", "prudent", "unassuming", "candid", "steadfast", "gracious"] },
+  conscientious: { clue: "kept every promise and did the right thing even when no one was checking", pool: ["eloquent", "innovative", "amiable", "versatile", "astute", "cordial"] },
+  amiable: { clue: "joked easily with everyone and was always pleasant to be around", pool: ["meticulous", "prudent", "innovative", "astute", "steadfast", "versatile"] },
+  judicious: { clue: "weighed every option carefully before making a sensible choice", pool: ["eloquent", "cordial", "innovative", "amiable", "versatile", "candid"] },
+  steadfast: { clue: "stayed loyal to the team and never wavered, even when others lost faith in the project", pool: ["eloquent", "innovative", "cordial", "versatile", "astute", "candid"] },
+  perceptive: { clue: "noticed small changes in people's moods that others overlooked", pool: ["eloquent", "prudent", "cordial", "versatile", "steadfast", "innovative"] },
+  unassuming: { clue: "never bragged about any success and quietly gave the credit to others", pool: ["eloquent", "innovative", "meticulous", "astute", "versatile", "prudent"] },
+  pragmatic: { clue: "focused on plans that would actually work instead of perfect plans that could never be carried out", pool: ["eloquent", "cordial", "unassuming", "amiable", "gracious", "candid"] },
+};
+// Keys that can describe a piece of work ("meticulous work", "innovative methods",
+// "astute handling"); the other keys describe a person (2026-10 re-audit 3).
+const WORD_CHOICE_TASK_WORDS = new Set(["meticulous", "diligent", "innovative", "resourceful", "conscientious", "prudent",
+  "judicious", "pragmatic", "astute", "tenacious", "perceptive", "versatile"]);
+// Keys that don't describe an attitude ("an eloquent attitude").
+const WORD_CHOICE_NOT_ATTITUDE = new Set(["eloquent", "profound", "versatile", "astute", "perceptive"]);
+// Negative frames: two wrong choices are negative words that don't fit the frame
+// (so the sentence's tone alone no longer picks the key) and one is the key's
+// opposite. In the order of G.word_choice[1]'s frames; none is in that frame's
+// WORD_CHOICE_NEGATIVE_FITS.
+const WORD_CHOICE_NEGATIVE_MISFITS = [
+  ["belligerent", "duplicitous"],
+  ["obstinate", "callous"],
+  ["superfluous", "arduous"],
+  ["obstinate", "impulsive"],
+];
+
+// ── 2026-10 re-audit 3: negative frames, redesigned again ──
+// The two negative wrong choices above could not describe the frame's noun (a
+// manner is not "arduous", a novel is not "obstinate"), and they were the same
+// in every item, so the key was "the only negative word that can describe this
+// noun". Now the wrong choices are negative words that can describe the noun
+// but miss what the sentence says, and a clue after a colon says what kind of
+// flaw it was. The positive antonym is one that can't fit the sentence (no
+// "disappointingly modest", no "forthright manner" that made a meeting
+// uncomfortable). Shared by G.word_choice[1] and genNegativeWordChoice
+// (build-replacements.js).
+const NEG_WC = {
+  means: {
+    monotonous: "dull because it never changes", tedious: "long and tiresome", trivial: "of little importance",
+    frivolous: "not serious", pretentious: "trying to seem grander than it is", superfluous: "unnecessary",
+    arduous: "very difficult and tiring", erratic: "unpredictable", obstinate: "stubborn", callous: "unfeeling",
+    impulsive: "acting without thinking first", abrasive: "harsh and rude", belligerent: "hostile and ready to fight",
+    duplicitous: "deceitful", lethargic: "sluggish, without energy",
+  },
+  // A written or performed work ("Critics called the novel ___ and quickly lost
+  // interest: ..." and "Reviewers found the new film disappointingly ___: ...").
+  // pool: negative words that can describe a work but not the one the clue describes.
+  work: {
+    monotonous: { clue: "it kept the same flat tone from beginning to end, without a single change of pace", pool: ["abrasive", "belligerent", "erratic", "callous", "pretentious"] },
+    tedious: { clue: "its long, repetitive stretches seemed to go on forever", pool: ["abrasive", "belligerent", "callous", "pretentious", "erratic"] },
+    trivial: { clue: "it spent all its time on minor matters that had no importance", pool: ["abrasive", "belligerent", "callous", "erratic", "pretentious"] },
+    frivolous: { clue: "it treated every serious subject as a silly joke", pool: ["abrasive", "belligerent", "erratic", "monotonous", "pretentious"] },
+    pretentious: { clue: "it used grand, showy language to make simple ideas sound important", pool: ["abrasive", "belligerent", "callous", "erratic", "monotonous"] },
+    superfluous: { clue: "it only repeated what an earlier version had already said", pool: ["abrasive", "belligerent", "callous", "erratic", "pretentious"] },
+  },
+  // "The engineer's ___ manner made the meeting uncomfortable for everyone: the engineer ..."
+  manner: {
+    belligerent: { clue: "kept challenging colleagues to argue and threatened to walk out", pool: ["pretentious", "duplicitous", "callous", "erratic"] },
+    abrasive: { clue: "made harsh, cutting remarks about everyone's work", pool: ["duplicitous", "impulsive", "erratic", "obstinate"] },
+    callous: { clue: "only shrugged when a colleague mentioned that a family member was in the hospital", pool: ["pretentious", "impulsive", "erratic", "obstinate", "duplicitous"] },
+    obstinate: { clue: "refused to change a single position, even after hearing new evidence", pool: ["callous", "pretentious", "impulsive", "erratic", "duplicitous"] },
+    pretentious: { clue: "kept dropping big words and famous names to seem more important than everyone else", pool: ["callous", "impulsive", "erratic", "obstinate", "duplicitous"] },
+    erratic: { clue: "was cheerful one minute and furious the next", pool: ["callous", "pretentious", "obstinate", "duplicitous"] },
+    impulsive: { clue: "agreed to costly changes on the spot without thinking them through", pool: ["callous", "pretentious", "obstinate", "duplicitous", "abrasive"] },
+    duplicitous: { clue: "told each group a different story to win its support", pool: ["callous", "pretentious", "obstinate", "impulsive", "abrasive"] },
+  },
+  // "The lecture was so ___ that even the most attentive students grew drowsy.":
+  // negative words for a lecture that wouldn't put anyone to sleep.
+  lecture: ["abrasive", "erratic", "belligerent"],
+  // Positive antonyms that would fit the frame's sentence, replaced by ones that can't.
+  antonym: {
+    work: { pretentious: ["sincere"], frivolous: ["substantial", "weighty"] },
+    manner: { duplicitous: ["trustworthy", "reliable"], pretentious: ["humble", "unassuming"] },
+  },
+};
+// The work a reviewer or critic judges. A memo, invoice or blueprint isn't
+// reviewed by critics, so each of those nouns is replaced by its own work
+// (one to one, so two questions never become the same one).
+const NEG_WC_WORK = {
+  letter: "memoir", recipe: "cookbook", diagram: "documentary", proposal: "play", report: "podcast", blueprint: "musical",
+  contract: "film", sketch: "sitcom", thesis: "biography", memo: "opera", speech: "radio drama", portfolio: "album",
+  budget: "mystery novel", itinerary: "travel book", painting: "concert film", petition: "graphic novel", invoice: "sequel",
+  resume: "remake", syllabus: "textbook", brochure: "picture book", journal: "web series", photograph: "short film",
+  map: "stage adaptation", schedule: "audiobook", outline: "miniseries", review: "satire", advertisement: "comedy",
+  pamphlet: "children's book", presentation: "ballet", spreadsheet: "thriller", melody: "folk album", sculpture: "jazz album",
+  costume: "TV series", design: "musical comedy", invention: "science fiction film", prototype: "adventure film",
+  algorithm: "short story collection", experiment: "poetry collection", questionnaire: "fantasy novel",
+};
+// A fixed pseudo-random choice from the item's own words (FNV-1a), so that a
+// legacy template can vary its wrong choices without drawing random numbers.
+function textHash(t) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function hashPick(list, k, seedText) {
+  const a = list.slice();
+  let h = textHash(seedText);
+  for (let i = 0; i < k; i++) {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    const j = i + (h >>> 8) % (a.length - i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, k);
+}
+// Checks: every pool word is a negative word with a meaning, never the key.
+for (const kind of ["work", "manner"]) for (const [k, v] of Object.entries(NEG_WC[kind])) {
+  if (!NEG_WC.means[k] || v.pool.length < 2 || v.pool.includes(k) || v.pool.some(w => !NEG_WC.means[w])) throw new Error("NEG_WC." + kind + "." + k + ": bad pool");
+}
 const WORD_CHOICE_FORMS = [
   { correct: "objective", wrongs: [why("objectively", "wc-adverb"), why("objection", "wc-noun"), why("an objective", "wc-article")], noun: "criteria" },
   { correct: "unanimous", wrongs: [why("unanimously", "wc-adverb"), why("unanimity", "wc-noun"), why("a unanimous", "wc-article")], noun: "criteria" },
@@ -1728,20 +2012,42 @@ G.word_choice = [
     const pick = choose(WORD_CHOICE_POSITIVE);
     const prof = choose(PROFESSIONS_S);
     const n = choose(NOUNS_S);
+    const place = choose(PLACES);
     const templates = [
       `Her ___ approach to ${n} writing earned her the respect of her colleagues.`,
-      `The ${prof}'s ___ methods impressed everyone at ${choose(PLACES)}.`,
+      `The ${prof}'s ___ methods impressed everyone at ${place}.`,
       `His ___ handling of the ${n} set a new standard for the team.`,
       `Colleagues praised the ${prof} for a ___ attitude toward every new ${n}.`,
     ];
     const sentence = choose(templates);
-    return makeQ(
-      `Choose the best word:\n\n"${sentence.replace("___", "___")}"`,
+    const frame = templates.indexOf(sentence);
+    // 2026-10 re-audit (see WORD_CHOICE_CLUES): the same frames, reworded (no
+    // "approach to map writing", no "a ___" before a vowel), each with its clue.
+    const c = WORD_CHOICE_CLUES[pick.correct];
+    // 2026-10 re-audit 3: a personality word can't describe a task ("cordial
+    // work on the experiment", "gracious methods"), so those keys describe the
+    // person instead; so do "eloquent" and "profound", which don't describe an attitude.
+    const person = frame < 3 ? !WORD_CHOICE_TASK_WORDS.has(pick.correct) : WORD_CHOICE_NOT_ATTITUDE.has(pick.correct);
+    const fixed = person ? [
+      `Everyone who worked with her on the ${n} described her as ___: she ${c.clue}.`,
+      `Everyone at ${place} described the ${prof} as ___: the ${prof} ${c.clue}.`,
+      `Everyone who worked with him on the ${n} described him as ___: he ${c.clue}.`,
+      `Everyone who worked with the ${prof} on the ${n} described the ${prof} as ___: the ${prof} ${c.clue}.`,
+    ][frame] : [
+      `Her ___ work on the ${n} earned her the respect of her colleagues: she ${c.clue}.`,
+      `The ${prof}'s ___ methods impressed everyone at ${place}: the ${prof} ${c.clue}.`,
+      `His ___ handling of the ${n} set a new standard for the team: he ${c.clue}.`,
+      `Colleagues praised the ___ attitude that the ${prof} brought to the ${n}: the ${prof} ${c.clue}.`,
+    ][frame];
+    const q = makeQ(
+      `Choose the best word:\n\n"${fixed}"`,
       pick.correct,
-      pick.wrongs,
-      `The blank calls for a positive quality (${pick.hint}) — that's "${pick.correct}."`,
-      "word-choice"
+      hashPick(c.pool, 3, [pick.correct, frame, fixed].join("|")),
+      `The clue after the colon (the person ${c.clue}) describes someone who is ${pick.hint}: "${pick.correct}." The other choices are also positive qualities, but none of them is what the clue describes.`,
+      "word-choice", { wrongs: pick.wrongs }
     );
+    q._before = Object.assign({}, q._before, { question: `Choose the best word:\n\n"${sentence}"` });
+    return q;
   },
   // Negative connotation
   () => {
@@ -1755,36 +2061,86 @@ G.word_choice = [
       `Reviewers found the new ${n} disappointingly ___.`,
     ];
     const sentence = choose(templates);
-    return makeQ(
-      `Choose the word that best fits:\n\n"${sentence}"`,
-      pick.correct,
-      pick.wrongs,
-      `The rest of the sentence signals a negative judgment; only "${pick.correct}" fits that tone.`,
-      "word-choice"
+    const frame = templates.indexOf(sentence);
+    const key = pick.correct;
+    // 2026-10: the frame and the word set were drawn independently, so a lecture
+    // that makes students drowsy could be keyed "belligerent". Only words that
+    // fit their frame are kept (see genNegativeWordChoice for the bound version).
+    const fits = WORD_CHOICE_NEGATIVE_FITS[frame].includes(key);
+    // 2026-10 re-audit 3 (see NEG_WC): wrong choices that can describe the noun,
+    // a clue after a colon, and an antonym that can't fit the sentence.
+    let fixed = sentence, wrongs = [pick.wrongs[0]].concat(WORD_CHOICE_NEGATIVE_MISFITS[frame]), expl = "";
+    if (fits) {
+      // Seeded by the words the sentence shows, so copies of one sentence stay copies.
+      const seed = [key, frame, frame === 0 ? "" : frame === 2 ? prof : n].join("|");
+      const work = NEG_WC_WORK[n] || n;
+      const kind = frame === 2 ? "manner" : frame === 0 ? "lecture" : "work";
+      const c = kind === "lecture" ? null : NEG_WC[kind][key];
+      const [d1, d2] = hashPick(c ? c.pool : NEG_WC.lecture, 2, seed);
+      const ants = (NEG_WC.antonym[kind] || {})[key] || [pick.wrongs[0]];
+      const ant = ants[textHash(seed) % ants.length];
+      const m = (w) => `"${w}" (${NEG_WC.means[w]})`;
+      wrongs = [ant, d1, d2];
+      if (frame === 0) {
+        expl = `Students growing drowsy points to a lecture that is dull and drawn out: ${m(key)}. ${m(d1)} and ${m(d2)} are also negative and could describe a lecture, but neither would put an audience to sleep, and "${ant}" is positive.`;
+      } else if (frame === 2) {
+        fixed = `The ${prof}'s ___ manner made the meeting uncomfortable for everyone: the ${prof} ${c.clue}.`;
+        expl = `The clue after the colon (the ${prof} ${c.clue}) shows what was wrong with the manner: it was ${m(key)}. ${m(d1)} and ${m(d2)} are also negative and could describe someone's manner, but not the one the clue describes, and "${ant}" is positive.`;
+      } else {
+        fixed = frame === 1 ? `Critics called the ${work} ___ and quickly lost interest: ${c.clue}.` : `Reviewers found the new ${work} disappointingly ___: ${c.clue}.`;
+        expl = `The clue after the colon (${c.clue}) shows what was wrong with the ${work}: it was ${m(key)}. ${m(d1)} and ${m(d2)} are also negative and could describe a work like this one, but not what the clue describes, and "${ant}" is positive.`;
+      }
+    }
+    const q = makeQ(
+      `Choose the word that best fits:\n\n"${fixed}"`,
+      key,
+      wrongs,
+      expl || `The rest of the sentence signals a negative judgment, and "${key}" is the negative word that fits what it describes.`,
+      "word-choice", { wrongs: pick.wrongs }
     );
+    if (fixed !== sentence) q._before = Object.assign({}, q._before, { question: `Choose the word that best fits:\n\n"${sentence}"` });
+    if (!fits) q._retire = legacyOnly("word-choice-frame");
+    return q;
   },
   // Precise vocabulary / correct part of speech
   () => {
     const pick = choose(WORD_CHOICE_FORMS);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"The committee's decision was based on ___ ${pick.noun}."`,
       pick.correct,
       pick.wrongs,
       `"${pick.noun[0].toUpperCase() + pick.noun.slice(1)}" needs an adjective right before it — the correct form is "${pick.correct}."`,
       "word-choice"
     );
+    // 2026-10: criteria can't be unanimous (people agree unanimously).
+    if (pick.correct === "unanimous") q._retire = legacyOnly("unanimous-criteria");
+    return q;
   },
   // Choosing the more precise of two near-synonyms
   () => {
     const pairs = [
       { sentence: "The scientist wanted to ___ their hypothesis before publishing.", correct: "verify", wrongs: ["guess", "hope", "assume"] },
       { sentence: "The negotiators hoped to ___ a compromise before the deadline.", correct: "reach", wrongs: ["dream", "wish", "imagine"] },
-      { sentence: "The editor asked the writer to ___ the article's central claim.", correct: "clarify", wrongs: ["muddle", "confuse", "obscure"] },
+      // 2026-10 re-audit 3: "clarify" against three words for "make unclear" was
+      // the odd one out; now a clue and wrong choices that don't fix confusion.
+      { sentence: "The editor asked the writer to ___ the article's central claim.", correct: "clarify", wrongs: ["muddle", "confuse", "obscure"],
+        fixed: "Readers found the article's central claim confusing, so the editor asked the writer to ___ it.", fixedWrongs: ["repeat", "lengthen", "praise"] },
       { sentence: "The engineer worked to ___ the design flaw before production began.", correct: "resolve", wrongs: ["ignore", "worsen", "postpone"] },
       { sentence: "The coach wanted the team to ___ its strategy after the loss.", correct: "reassess", wrongs: ["forget", "abandon", "repeat"] },
       { sentence: "The historian tried to ___ the events leading up to the treaty.", correct: "reconstruct", wrongs: ["erase", "invent", "dismiss"] },
     ];
     const pick = choose(pairs);
+    if (pick.fixed) {
+      const q = makeQ(
+        `Choose the best word:\n\n"${pick.fixed}"`,
+        pick.correct,
+        pick.fixedWrongs,
+        `A confusing claim needs to be made clear, so "${pick.correct}" fits. Repeating, lengthening or praising the claim would leave it just as confusing.`,
+        "word-choice", { wrongs: pick.wrongs }
+      );
+      q._before = Object.assign({}, q._before, { question: `Choose the best word:\n\n"${pick.sentence}"` });
+      return q;
+    }
     return makeQ(
       `Choose the best word:\n\n"${pick.sentence}"`,
       pick.correct,
@@ -1824,17 +2180,22 @@ G.structure = [
   // Combining sentences
   () => {
     const p = choose(NAMES);
-    return makeQ(
-      `Which choice best combines the sentences?\n\n"${p} enjoys running. She practices every morning."`,
+    // 2026-10 re-audit: the pronoun follows the name (it was always "she").
+    const { sub, s } = pron(p), Sub = sub.charAt(0).toUpperCase() + sub.slice(1);
+    const wrongsFor = (sh, v) => [
+      why(`${p} enjoys running ${sh} ${v} every morning.`, "run-on"),
+      why(`${p} enjoys running; because ${sh} ${v} every morning.`, "semi-dependent"),
+      `${p} enjoys running, and ${sh} ${v} every morning, too.`,
+    ];
+    const q = makeQ(
+      `Which choice best combines the sentences?\n\n"${p} enjoys running. ${Sub} practice${s} every morning."`,
       `${p}, who enjoys running, practices every morning.`,
-      [
-        why(`${p} enjoys running she practices every morning.`, "run-on"),
-        why(`${p} enjoys running; because she practices every morning.`, "semi-dependent"),
-        `${p} enjoys running, and she practices every morning, too.`,
-      ],
+      wrongsFor(sub, "practice" + s),
       `A relative clause is the cleanest way to combine the two ideas without losing meaning.`,
-      "structure"
+      "structure", { wrongs: wrongsFor("she", "practices") }
     );
+    q._before = Object.assign({}, q._before, { question: `Which choice best combines the sentences?\n\n"${p} enjoys running. She practices every morning."` });
+    return q;
   },
   // Dangling modifier
   () => {
@@ -1855,41 +2216,57 @@ G.structure = [
   () => {
     const t = choose(TRANSITIONS.filter(x => x.meaning === "contrast"));
     const p = choose(NAMES);
-    return makeQ(
+    const drawn = shuf(TRANSITIONS.filter(x => x.meaning !== "contrast").map(x => x.word)).slice(0, 3);
+    const q = makeQ(
       `Which transition best fits?\n\n"${p} studied for hours. ___, she still felt unprepared for the test."`,
       t.word,
-      shuf(TRANSITIONS.filter(x => x.meaning !== "contrast").map(x => x.word)).slice(0, 3).map(w => why(w, transitionCode(w))),
+      replaceTimeWords(drawn, ["Similarly", "In addition", "Furthermore", "Moreover"]).map(w => why(w, transitionCode(w))),
       `The two clauses contrast, so a contrastive transition ("${t.word}") is right.`,
-      "structure"
+      "structure", { wrongs: drawn.map(w => why(w, transitionCode(w))) }
     );
+    // 2026-10: this is a concession ("still felt unprepared"), which "In contrast",
+    // "On the other hand" and "Instead" don't signal; a time word ("Afterward")
+    // could also fit, so those wrong choices are replaced (replaceTimeWords).
+    if (["In contrast", "On the other hand", "Instead"].includes(t.word)) q._retire = legacyOnly("concession-keyed-contrast");
+    // 2026-10 re-audit: the whole template is retired. Its "she" is wrong after
+    // half the names, it tests a transition but is filed under structure, and
+    // genConcession (build-replacements.js) covers the skill under transitions.
+    else q._retire = legacyOnly("concession-fixed-she");
+    return q;
   },
   // Cause-effect transitions
   () => {
     const t = choose(TRANSITIONS.filter(x => x.meaning === "cause-effect"));
     const p = choose(NAMES);
     const n = choose(NOUNS_S);
+    const drawn = shuf(TRANSITIONS.filter(x => x.meaning !== "cause-effect").map(x => x.word)).slice(0, 3);
     return makeQ(
       `Which transition best fits?\n\n"${p} missed the deadline for the ${n}. ___, the project was delayed by a week."`,
       t.word,
-      shuf(TRANSITIONS.filter(x => x.meaning !== "cause-effect").map(x => x.word)).slice(0, 3).map(w => why(w, transitionCode(w))),
+      replaceTimeWords(drawn, ["However", "Nevertheless", "In contrast", "On the other hand", "Instead"]).map(w => why(w, transitionCode(w))),
       `The second clause is a direct consequence of the first, so a cause-effect transition ("${t.word}") is right.`,
-      "structure"
+      "structure", { wrongs: drawn.map(w => why(w, transitionCode(w))) }
     );
   },
   // Misplaced modifier
   () => {
     const p = choose(NAMES);
-    const n = choose(NOUNS_S);
+    const drawn = choose(NOUNS_S);
+    // 2026-10 re-audit 3: a painting or a costume isn't written or read, so each
+    // such noun becomes its own written work (one to one, so no two questions merge).
+    const n = WRITTEN_FOR[drawn] || drawn;
+    const choices = (x) => [`Written entirely in one weekend, the ${x} surprised everyone who read it.`, [
+      `The ${x} surprised everyone who read it, written entirely in one weekend, ${p} said.`,
+      why(`Written entirely in one weekend, everyone who read the ${x} was surprised.`, "misplaced"),
+      `Surprising everyone who read it, the ${x} was written entirely, in one weekend.`,
+    ]];
+    const [key, wrongs] = choices(n), [oldKey, oldWrongs] = choices(drawn);
     return makeQ(
       `Which sentence correctly places the modifier?`,
-      `Written entirely in one weekend, the ${n} surprised everyone who read it.`,
-      [
-        `The ${n} surprised everyone who read it, written entirely in one weekend, ${p} said.`,
-        why(`Written entirely in one weekend, everyone who read the ${n} was surprised.`, "misplaced"),
-        `Surprising everyone who read it, the ${n} was written entirely, in one weekend.`,
-      ],
+      key,
+      wrongs,
       `The introductory modifier ("Written entirely in one weekend") must be immediately followed by the noun it describes — the ${n}.`,
-      "structure"
+      "structure", { correct: oldKey, wrongs: oldWrongs }
     );
   },
   // Subordination vs. run-on
@@ -1961,17 +2338,21 @@ G.style = [
   () => {
     const p = choose(NAMES);
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Which sentence is most concise?`,
       `${p} wrote the ${n}.`,
       [
         why(`The ${n} was written by ${p}.`, "passive"),
-        why(`The ${n}, which was written, was by ${p}.`, "wordy"),
+        // 2026-10 re-audit: was "The essay, which was written, was by Ana.", which isn't English.
+        why(`The ${n} was something that ${p} wrote.`, "wordy"),
         why(`It was ${p} who was the writer of the ${n}.`, "wordy"),
       ],
       `Active voice ("${p} wrote the ${n}") is more direct than passive ("was written by").`,
-      "style"
+      "style", { wrongs: [why(`The ${n} was written by ${p}.`, "passive"), why(`The ${n}, which was written, was by ${p}.`, "wordy"), why(`It was ${p} who was the writer of the ${n}.`, "wordy")] }
     );
+    // 2026-10: nobody "writes" a costume or a prototype; see genActiveVoice.
+    if (NOT_WRITTEN.has(n)) q._retire = legacyOnly("wrote-a-non-written-thing");
+    return q;
   },
   // Nominalization (turning verbs into wordy noun phrases)
   () => {
@@ -1986,7 +2367,7 @@ G.style = [
     ];
     const pick = choose(pairs);
     const obj = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Which choice is the most concise?`,
       `${p} ${pick.concise} the ${obj} needed revisions.`,
       [
@@ -1997,6 +2378,12 @@ G.style = [
       `A single strong verb ("${pick.concise}") replaces the wordy phrase "${pick.wordy}."`,
       "style"
     );
+    // 2026-10: "analyzed the map needed revisions" and "recommended the memo needed
+    // revisions" are ungrammatical, and "made a discovery about that" /
+    // "conducted an analysis of that" make the wrong choices ungrammatical too.
+    // Only decided, concluded and suggested take a that-clause; see genNominalization.
+    if (["recommended", "analyzed", "discovered"].includes(pick.concise)) q._retire = legacyOnly("concise-ungrammatical");
+    return q;
   },
   // Double negative / redundant qualifier
   () => {
@@ -2051,14 +2438,23 @@ G.style = [
 const READING_PASSAGES = [
   // Each passage: { text, questions: [{ q, options, correct, explanation, topic }] }
   {
-    text: "The gray wolf, once nearly eradicated from the American West, has staged a remarkable return over the past three decades. Reintroduced to Yellowstone in the 1990s, wolves have reshaped the park's ecology in unexpected ways. Elk herds, no longer able to graze without watching for predators, moved out of exposed river valleys. As young willow and aspen trees grew back, so did beaver populations. Even the shape of certain streams changed. Ecologists sometimes call this a \"trophic cascade\" — a chain reaction that runs down through the food web.",
+    // 2026-10 re-audit: how far the wolves changed elk behavior (and the streams)
+    // is debated among ecologists, so the passage presents it as one account.
+    before: "The gray wolf, once nearly eradicated from the American West, has staged a remarkable return over the past three decades. Reintroduced to Yellowstone in the 1990s, wolves have reshaped the park's ecology in unexpected ways. Elk herds, no longer able to graze without watching for predators, moved out of exposed river valleys. As young willow and aspen trees grew back, so did beaver populations. Even the shape of certain streams changed. Ecologists sometimes call this a \"trophic cascade\" — a chain reaction that runs down through the food web.",
+    text: "The gray wolf, once nearly eradicated from the American West, has staged a remarkable return over the past three decades. Since wolves were reintroduced to Yellowstone in the 1990s, many ecologists have credited them with reshaping the park's ecology. In their account, elk herds, no longer able to graze without watching for predators, spent less time in exposed river valleys; as young willow and aspen trees grew back, beaver populations recovered too. Other researchers argue that drought, hunting, and other predators also played large parts. Ecologists call the kind of effect described in the first account a \"trophic cascade\" — a chain reaction that runs down through the food web.",
     questions: [
-      { q: "The passage's central idea is that", options: ["gray wolves are dangerous to humans", "reintroducing wolves has had wide, ripple effects on Yellowstone's ecosystem", "beavers have been eliminated from Yellowstone", "wolves only affect elk populations"], correct: 1, e: "The passage traces effects from wolves → elk → trees → beavers → streams, framing this as a chain reaction.", t: "main-idea" },
+      { q: "The passage's central idea is that", options: ["gray wolves are dangerous to humans", "reintroducing wolves may have had wide, ripple effects on Yellowstone's ecosystem", "beavers have been eliminated from Yellowstone", "wolves only affect elk populations"], correct: 1, e: "The passage traces a proposed chain of effects from wolves to elk to trees to beavers, and notes that other researchers credit other causes as well.", t: "main-idea",
+        before: { options: ["gray wolves are dangerous to humans", "reintroducing wolves has had wide, ripple effects on Yellowstone's ecosystem", "beavers have been eliminated from Yellowstone", "wolves only affect elk populations"] } },
       { q: "As used in the passage, \"cascade\" most nearly means", options: ["waterfall", "chain reaction", "argument", "type of tree"], correct: 1, e: "The passage defines the term in context as \"a chain reaction that runs down through the food web.\"", t: "vocabulary" },
     ]
   },
   {
-    text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. Suffrage leader Susan B. Anthony went so far as to call the bicycle a machine that had done \"more to emancipate women than anything else in the world.\"",
+    // 2026-10 re-audit 3 (compliance review): Anthony spoke of bicycling, not of
+    // "a machine". Her words, from an 1896 newspaper interview with Nellie Bly
+    // (public domain): "I think it has done more to emancipate women than
+    // anything else in the world."
+    before: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. Suffrage leader Susan B. Anthony went so far as to call the bicycle a machine that had done \"more to emancipate women than anything else in the world.\"",
+    text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. In an 1896 newspaper interview, suffrage leader Susan B. Anthony went so far as to say that bicycling had done \"more to emancipate women than anything else in the world.\"",
     questions: [
       { q: "The passage most strongly suggests that the bicycle", options: ["was more expensive than most women could afford", "contributed to broader social change beyond transportation", "was primarily marketed to men", "was rejected by suffragists"], correct: 1, e: "The passage highlights effects on clothing, mobility, and independence, culminating in Anthony's strong statement.", t: "inference" },
       { q: "The purpose of the Susan B. Anthony quotation is to", options: ["provide a technical description of the bicycle", "underscore how significant the bicycle was for women's independence", "criticize early bicycle designs", "explain why bicycles were expensive"], correct: 1, e: "The quotation caps the passage with strong first-hand testimony reinforcing the central claim.", t: "purpose" },
@@ -2079,9 +2475,13 @@ const READING_PASSAGES = [
     ]
   },
   {
-    text: "The oldest known written recipes come from Mesopotamia, on clay tablets about four thousand years old. They describe stews and grain dishes with a precision that surprises modern historians. The scribes list ingredients, quantities, and cooking methods in a way that would be at home in a contemporary cookbook. What has changed most, perhaps, is not the food itself but the assumption that a recipe is something worth writing down.",
+    // 2026-10 re-audit: the tablets (about 1750 BCE) are terse; they rarely give
+    // quantities or times, so they are not "at home in a contemporary cookbook".
+    before: "The oldest known written recipes come from Mesopotamia, on clay tablets about four thousand years old. They describe stews and grain dishes with a precision that surprises modern historians. The scribes list ingredients, quantities, and cooking methods in a way that would be at home in a contemporary cookbook. What has changed most, perhaps, is not the food itself but the assumption that a recipe is something worth writing down.",
+    text: "The oldest known written recipes come from Mesopotamia, on clay tablets nearly four thousand years old. Most of them describe stews and broths. Unlike a modern cookbook, the tablets rarely say how much of an ingredient to use or how long to cook a dish; they list ingredients and steps in a few terse lines, as if written for cooks who already knew the dishes well. What has changed most, perhaps, is not the food itself but what a written recipe is expected to do.",
     questions: [
-      { q: "The passage most strongly suggests that ancient Mesopotamian recipes are", options: ["simpler than modern recipes", "surprisingly similar in form to modern recipes", "impossible to interpret today", "primarily religious in purpose"], correct: 1, e: "The passage stresses how the scribes' format \"would be at home in a contemporary cookbook.\"", t: "inference" },
+      { q: "The passage most strongly suggests that ancient Mesopotamian recipes were", options: ["meant to teach beginners every step of a dish", "written for readers who already knew how to cook the dishes", "impossible for historians to read today", "copied from an older cookbook"], correct: 1, e: "The tablets leave out amounts and times and read \"as if written for cooks who already knew the dishes well.\"", t: "inference", d: "medium",
+        before: { q: "The passage most strongly suggests that ancient Mesopotamian recipes are", options: ["simpler than modern recipes", "surprisingly similar in form to modern recipes", "impossible to interpret today", "primarily religious in purpose"] } },
       { q: "The final sentence primarily functions to", options: ["restate the previous sentence in different words", "argue that ancient food was tastier", "shift the passage's focus from the recipes themselves to what recipes mean", "describe modern grocery stores"], correct: 2, e: "The final sentence pivots to a broader observation about the cultural role of recipes.", t: "purpose" },
     ]
   },
@@ -2128,10 +2528,16 @@ const READING_PASSAGES = [
     ]
   },
   {
-    text: "For centuries, mapmakers left the interior of continents mostly blank. What a mapmaker did not know, tradition held, should not be invented. The blank spaces bothered ambitious explorers, of course, but they also protected readers of maps: to see a blank was to know exactly what one did not know. When later mapmakers filled the blanks with guessed rivers and mountains, they arguably made the maps less honest even as they made them more complete.",
+    // 2026-10 re-audit: the history ran the other way. Earlier maps filled the
+    // unknown interiors with guesses; eighteenth-century mapmakers such as
+    // d'Anville (Africa, 1749) removed what they could not confirm.
+    before: "For centuries, mapmakers left the interior of continents mostly blank. What a mapmaker did not know, tradition held, should not be invented. The blank spaces bothered ambitious explorers, of course, but they also protected readers of maps: to see a blank was to know exactly what one did not know. When later mapmakers filled the blanks with guessed rivers and mountains, they arguably made the maps less honest even as they made them more complete.",
+    text: "For centuries, European mapmakers filled the unknown interiors of continents with guesses: rivers that no traveler had followed and mountain ranges copied from older maps. In the eighteenth century, some mapmakers, such as the French geographer Jean-Baptiste Bourguignon d'Anville, began removing features they could not confirm, even when that left large areas empty. The blank spaces disappointed readers who wanted complete maps, but they also told the truth: to see a blank was to know exactly what one did not know. In that sense, the emptier maps were the more honest ones, even though they looked less finished.",
     questions: [
-      { q: "The passage most strongly implies that early blank spaces on maps", options: ["reflected mapmakers' laziness", "honestly communicated what was unknown", "encouraged people to stay home", "were considered decorative"], correct: 1, e: "The passage praises blanks as honest signals of the mapmaker's ignorance.", t: "inference" },
-      { q: "The final sentence primarily functions to", options: ["restate the opening tradition", "introduce a paradox about later, more \"complete\" maps", "argue that all maps should be blank", "describe modern satellite imagery"], correct: 1, e: "The last sentence flips the assumption: filling in the map may have decreased honesty.", t: "purpose" },
+      { q: "The passage most strongly implies that the blank spaces on eighteenth-century maps", options: ["reflected mapmakers' laziness", "honestly communicated what was unknown", "encouraged people to stay home", "were considered decorative"], correct: 1, e: "The passage presents the blanks as honest signals of what the mapmaker did not know.", t: "inference",
+        before: { q: "The passage most strongly implies that early blank spaces on maps" } },
+      { q: "The final sentence primarily functions to", options: ["restate the description of the earlier maps", "offer a judgment that runs against the idea that a more complete map is a better one", "argue that all maps should be blank", "describe modern satellite imagery"], correct: 1, e: "The last sentence reverses the usual assumption: the emptier maps were the more honest ones.", t: "purpose",
+        before: { options: ["restate the opening tradition", "introduce a paradox about later, more \"complete\" maps", "argue that all maps should be blank", "describe modern satellite imagery"] } },
     ]
   },
   {
@@ -2284,21 +2690,32 @@ function genShapeA() {
       t: "inference",
     },
   ];
-  return { text, questions };
+  // 2026-10 content audit: retired. Real subjects got false histories ("the
+  // printing press, once dismissed by most experts"), the main-idea key was
+  // ungrammatical and the longest choice, the vocabulary key was copied from the
+  // passage, and purpose and inference had one fixed key. Still drawn so the
+  // reading stream is unchanged; see build-replacements.js for what replaced it.
+  return { text, questions, retire: legacyOnly("shape-a") };
 }
 
 // ---- Shape B: narrative vignette (mood/tone driven) ----
 
+// Middle lines replaced in the 2026-10 re-audit (new -> old): the hopeful "lightness
+// in the room" read as relief, and "the worse outcome" is "the worst outcome".
+const SHAPE_B_OLD_MIDDLES = {
+  "For the first time in a while, the next step seemed worth planning for.": "There was a lightness in the room that hadn't been there before.",
+  "They had prepared for the worst outcome without quite admitting it.": "They had prepared for the worse outcome without quite admitting it.",
+};
 const SHAPE_B_EMOTIONS = {
   nervous: {
     tone: "nervous but determined",
     inference: "is anxious but chooses to move forward anyway",
     openers: [
-      { s: n => `${n} had rehearsed the presentation twice at home, and still felt unready.`, fact: "had rehearsed the presentation twice at home" },
-      { s: n => `${n} kept checking the door, half hoping no one else would arrive.`, fact: "kept checking the door" },
-      { s: n => `${n} smoothed the same wrinkle out of a jacket for the third time.`, fact: "smoothed a wrinkle out of a jacket three times" },
-      { s: n => `${n} read over the notes one more time, though the words had stopped making sense.`, fact: "read over the notes one more time" },
-      { s: n => `${n} stood just outside the room, listening to the voices inside.`, fact: "stood just outside the room listening" },
+      { s: n => `${n} had rehearsed the presentation twice at home, and still felt unready.`, fact: "had rehearsed the presentation twice at home", key: "had practiced the presentation at home two times", miss: "had never rehearsed the presentation at home" },
+      { s: n => `${n} kept checking the door, half hoping no one else would arrive.`, fact: "kept checking the door", key: "looked over at the door again and again", miss: "kept checking the door, hoping more people would arrive" },
+      { s: n => `${n} smoothed the same wrinkle out of a jacket for the third time.`, fact: "smoothed a wrinkle out of a jacket three times", key: "flattened the same crease in a jacket again and again", miss: "smoothed a wrinkle out of a jacket only once" },
+      { s: n => `${n} read over the notes one more time, though the words had stopped making sense.`, fact: "read over the notes one more time", key: "went through the notes yet again", miss: "read over the notes and found that every word made sense" },
+      { s: n => `${n} stood just outside the room, listening to the voices inside.`, fact: "stood just outside the room listening", key: "waited by the doorway and heard people talking within", miss: "stood inside the room, talking with the people there" },
     ],
     middles: [
       "The room felt smaller than it had in rehearsal.",
@@ -2319,11 +2736,11 @@ const SHAPE_B_EMOTIONS = {
     tone: "quiet and resigned",
     inference: "has accepted something they would rather not have to",
     openers: [
-      { s: n => `${n} set down the phone and looked at the ceiling for a long time.`, fact: "set down the phone and looked at the ceiling" },
-      { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before" },
-      { s: n => `${n} folded the letter back along its original crease.`, fact: "folded the letter back along its crease" },
-      { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded" },
-      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand" },
+      { s: n => `${n} set down the phone and looked at the ceiling for a long time.`, fact: "set down the phone and looked at the ceiling", key: "stared upward after putting the phone down", miss: "set down the phone and immediately called someone else" },
+      { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before" },
+      { s: n => `${n} folded the letter back along its original crease.`, fact: "folded the letter back along its crease", key: "refolded the letter the way it had been folded", miss: "tore the letter along its original crease" },
+      { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding" },
+      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "knew what would be said before hearing it", miss: "was surprised by the answer when it was said aloud" },
     ],
     middles: [
       "Nothing about the news was truly surprising.",
@@ -2344,18 +2761,18 @@ const SHAPE_B_EMOTIONS = {
     tone: "quietly hopeful",
     inference: "is cautiously optimistic about what comes next",
     openers: [
-      { s: n => `${n} refreshed the page once more, though nothing had changed since the last time.`, fact: "kept refreshing the page" },
-      { s: n => `${n} had already picked out what to wear for the interview, just in case.`, fact: "had picked out an outfit for the interview in advance" },
-      { s: n => `${n} kept the good news to themself a little longer, savoring it.`, fact: "kept the good news to themself for a while" },
-      { s: n => `${n} allowed themself, for the first time in weeks, to imagine it working out.`, fact: "allowed themself to imagine it working out" },
-      { s: n => `${n} circled the date on the calendar twice.`, fact: "circled the date on the calendar twice" },
+      { s: n => `${n} refreshed the page once more, though nothing had changed since the last time.`, fact: "kept refreshing the page", key: "checked the website again even though it looked the same", miss: "refreshed the page and saw that something had changed" },
+      { s: n => `${n} had already picked out what to wear for the interview, just in case.`, fact: "had picked out an outfit for the interview in advance", key: "chose clothes for the interview ahead of time", miss: "had not yet thought about what to wear for the interview" },
+      { s: n => `${n} kept the good news to themself a little longer, savoring it.`, fact: "kept the good news to themself for a while", key: "waited before sharing the happy news with anyone", miss: "shared the good news with everyone right away" },
+      { s: n => `${n} allowed themself, for the first time in weeks, to imagine it working out.`, fact: "allowed themself to imagine it working out", decoy: "had cleaned the whole apartment the night before", key: "let themself picture a good outcome for the first time in a while", miss: "had been imagining it working out every day for weeks" },
+      { s: n => `${n} circled the date on the calendar twice.`, fact: "circled the date on the calendar twice", key: "marked a date on the calendar with two circles", miss: "crossed the date off the calendar" },
     ],
     middles: [
       "It felt reckless to hope, and they did it anyway.",
       "Small signs, taken together, seemed to point somewhere good.",
       "For once, the odds seemed to be shifting in their favor.",
       "They let themself picture the outcome they wanted, just briefly.",
-      "There was a lightness in the room that hadn't been there before.",
+      "For the first time in a while, the next step seemed worth planning for.",
     ],
     closings: [
       { s: n => `${n} allowed themself a small smile before catching it.`, fact: "allowed themself a small smile" },
@@ -2369,11 +2786,11 @@ const SHAPE_B_EMOTIONS = {
     tone: "quietly proud",
     inference: "feels genuine satisfaction in what they accomplished",
     openers: [
-      { s: n => `${n} stepped back to look at the finished piece from across the room.`, fact: "stepped back to look at the finished piece" },
-      { s: n => `${n} read the acceptance email twice before telling anyone.`, fact: "read the acceptance email twice" },
-      { s: n => `${n} had worked on the project long after everyone else had gone home.`, fact: "worked on the project after everyone else had left" },
-      { s: n => `${n} noticed, almost with surprise, how far the work had come.`, fact: "noticed how far the work had come" },
-      { s: n => `${n} kept the finished draft open on the screen a little longer than necessary.`, fact: "kept the finished draft open longer than necessary" },
+      { s: n => `${n} stepped back to look at the finished piece from across the room.`, fact: "stepped back to look at the finished piece", key: "viewed the completed work from a distance", miss: "stepped back from the piece because it was not finished" },
+      { s: n => `${n} read the acceptance email twice before telling anyone.`, fact: "read the acceptance email twice", key: "went over the acceptance message two times", miss: "told everyone about the acceptance email before reading it" },
+      { s: n => `${n} had worked on the project long after everyone else had gone home.`, fact: "worked on the project after everyone else had left", key: "stayed late on the project after the others left", miss: "stopped working on the project when everyone else went home" },
+      { s: n => `${n} noticed, almost with surprise, how far the work had come.`, fact: "noticed how far the work had come", key: "realized how much progress had been made", miss: "noticed how little the work had changed" },
+      { s: n => `${n} kept the finished draft open on the screen a little longer than necessary.`, fact: "kept the finished draft open longer than necessary", key: "left the completed draft up on the monitor for a while", miss: "closed the finished draft as soon as it was done" },
     ],
     middles: [
       "It had taken longer than expected, and it showed.",
@@ -2394,11 +2811,11 @@ const SHAPE_B_EMOTIONS = {
     tone: "quietly curious",
     inference: "is drawn to investigate something they don't yet understand",
     openers: [
-      { s: n => `${n} turned the strange object over in their hands, unsure what it was for.`, fact: "turned the object over in their hands" },
-      { s: n => `${n} paused mid-step, noticing something they hadn't before.`, fact: "paused mid-step after noticing something" },
-      { s: n => `${n} opened the old box out of habit, expecting nothing new.`, fact: "opened the old box out of habit" },
-      { s: n => `${n} reread the strange line at the bottom of the page a second time.`, fact: "reread a strange line a second time" },
-      { s: n => `${n} followed the sound down the hallway, unable to place it.`, fact: "followed an unfamiliar sound down the hallway" },
+      { s: n => `${n} turned the strange object over in their hands, unsure what it was for.`, fact: "turned the object over in their hands", key: "examined an unfamiliar item, wondering about its use", miss: "knew exactly what the strange object was for" },
+      { s: n => `${n} paused mid-step, noticing something they hadn't before.`, fact: "paused mid-step after noticing something", key: "stopped walking after spotting something new", miss: "kept walking without noticing anything new" },
+      { s: n => `${n} opened the old box out of habit, expecting nothing new.`, fact: "opened the old box out of habit", key: "looked inside the old box simply from habit", miss: "opened the old box expecting to find something new" },
+      { s: n => `${n} reread the strange line at the bottom of the page a second time.`, fact: "reread a strange line a second time", key: "went back over an odd sentence near the end of the page", miss: "skipped the strange line at the bottom of the page" },
+      { s: n => `${n} followed the sound down the hallway, unable to place it.`, fact: "followed an unfamiliar sound down the hallway", key: "traced a noise along the corridor without knowing its source", miss: "followed the sound down the hallway, knowing exactly what it was" },
     ],
     middles: [
       "None of the usual explanations quite fit.",
@@ -2419,15 +2836,15 @@ const SHAPE_B_EMOTIONS = {
     tone: "relieved",
     inference: "feels a weight lift after a period of worry",
     openers: [
-      { s: n => `${n} read the results twice to make sure they hadn't misunderstood.`, fact: "read the results twice to be sure" },
-      { s: n => `${n} let out a breath they hadn't realized they were holding.`, fact: "let out a breath they had been holding" },
-      { s: n => `${n} sat down heavily, the tension finally leaving their shoulders.`, fact: "sat down as the tension left their shoulders" },
-      { s: n => `${n} called a family member before doing anything else.`, fact: "called a family member right away" },
-      { s: n => `${n} looked at the clock and realized the worst had passed.`, fact: "looked at the clock and realized the worst had passed" },
+      { s: n => `${n} read the results twice to make sure they hadn't misunderstood.`, fact: "read the results twice to be sure", key: "checked the results a second time to be certain", miss: "read the results only once and misunderstood them" },
+      { s: n => `${n} let out a breath they hadn't realized they were holding.`, fact: "let out a breath they had been holding", key: "breathed out after unknowingly holding their breath", miss: "realized they had been breathing normally the whole time" },
+      { s: n => `${n} sat down heavily, the tension finally leaving their shoulders.`, fact: "sat down as the tension left their shoulders", key: "dropped into a seat as their shoulders relaxed", miss: "sat down as the tension in their shoulders grew" },
+      { s: n => `${n} called a family member before doing anything else.`, fact: "called a family member right away", key: "phoned a relative first", miss: "did several other things before calling a family member" },
+      { s: n => `${n} looked at the clock and realized the worst had passed.`, fact: "looked at the clock and realized the worst had passed", key: "checked the time and knew the worst was over", miss: "looked at the clock and realized the worst was still ahead" },
     ],
     middles: [
       "The days leading up to this had felt endless.",
-      "They had prepared for the worse outcome without quite admitting it.",
+      "They had prepared for the worst outcome without quite admitting it.",
       "It was strange how quickly the worry drained away.",
       "For the first time in days, their mind went quiet.",
       "The waiting, it turned out, had been the hardest part.",
@@ -2444,11 +2861,11 @@ const SHAPE_B_EMOTIONS = {
     tone: "wistful and nostalgic",
     inference: "feels a gentle sense of loss for something now changed",
     openers: [
-      { s: n => `${n} found the old photograph tucked inside a book they hadn't opened in years.`, fact: "found an old photograph inside a book" },
-      { s: n => `${n} passed the old building and, out of habit, slowed down.`, fact: "slowed down while passing the old building" },
-      { s: n => `${n} recognized the song halfway through, before they could place why.`, fact: "recognized a song before placing why" },
-      { s: n => `${n} kept the ticket stub long after the event was over.`, fact: "kept the ticket stub after the event ended" },
-      { s: n => `${n} noticed the street had changed in ways they couldn't quite name.`, fact: "noticed the street had changed in ways they couldn't name" },
+      { s: n => `${n} found the old photograph tucked inside a book they hadn't opened in years.`, fact: "found an old photograph inside a book", key: "came across an old picture in a long-unopened book", miss: "found the old photograph in a book they read every day" },
+      { s: n => `${n} passed the old building and, out of habit, slowed down.`, fact: "slowed down while passing the old building", key: "walked more slowly past the familiar building", miss: "passed the old building without slowing down" },
+      { s: n => `${n} recognized the song halfway through, before they could place why.`, fact: "recognized a song before placing why", key: "knew the tune partway through without knowing why at first", miss: "recognized the song from its very first note" },
+      { s: n => `${n} kept the ticket stub long after the event was over.`, fact: "kept the ticket stub after the event ended", key: "held on to the ticket for a long time after the show", miss: "threw away the ticket stub when the event was over" },
+      { s: n => `${n} noticed the street had changed in ways they couldn't quite name.`, fact: "noticed the street had changed in ways they couldn't name", key: "sensed that the street had changed", miss: "could name every way the street had changed" },
     ],
     middles: [
       "It wasn't sadness exactly, just the weight of time passing.",
@@ -2469,11 +2886,11 @@ const SHAPE_B_EMOTIONS = {
     tone: "sheepish and self-conscious",
     inference: "feels embarrassed but is able to laugh at the situation",
     openers: [
-      { s: n => `${n} realized, a beat too late, that everyone had heard what they'd said.`, fact: "realized everyone had heard what they said" },
-      { s: n => `${n} felt their face go warm the moment they noticed the mistake.`, fact: "felt their face go warm after noticing the mistake" },
-      { s: n => `${n} tried to quietly fix the error before anyone else noticed.`, fact: "tried to quietly fix the error" },
-      { s: n => `${n} laughed it off, though their ears were still red.`, fact: "laughed it off while their ears were still red" },
-      { s: n => `${n} replayed the moment in their head, wincing slightly.`, fact: "replayed the moment in their head, wincing" },
+      { s: n => `${n} realized, a beat too late, that everyone had heard what they'd said.`, fact: "realized everyone had heard what they said", key: "understood afterward that the whole room had heard their words", miss: "realized that no one had heard what they said" },
+      { s: n => `${n} felt their face go warm the moment they noticed the mistake.`, fact: "felt their face go warm after noticing the mistake", key: "blushed as soon as they saw the error", miss: "felt calm when they noticed the mistake" },
+      { s: n => `${n} tried to quietly fix the error before anyone else noticed.`, fact: "tried to quietly fix the error", key: "attempted to correct the error without drawing attention", miss: "pointed out the error loudly so that everyone noticed" },
+      { s: n => `${n} laughed it off, though their ears were still red.`, fact: "laughed it off while their ears were still red", key: "chuckled about it even while still blushing", miss: "refused to laugh it off" },
+      { s: n => `${n} replayed the moment in their head, wincing slightly.`, fact: "replayed the moment in their head, wincing", key: "winced while going over the moment again in their mind", miss: "forgot the moment as soon as it happened" },
     ],
     middles: [
       "It was a small mistake, but it felt enormous in the moment.",
@@ -2503,6 +2920,12 @@ function genShapeB() {
   const closing = choose(data.closings);
 
   const text = `${opener.s(name)} ${middle} ${closing.s(name)}`;
+  // The text as the 2026-09 bank had it (see SHAPE_B_OLD_MIDDLES), for _before.
+  const oldText = SHAPE_B_OLD_MIDDLES[middle] ? `${opener.s(name)} ${SHAPE_B_OLD_MIDDLES[middle]} ${closing.s(name)}` : undefined;
+  // 2026-10: "is able to laugh at the situation" needs a passage in which the
+  // character laughs or jokes now ("they'd laugh about later" isn't that).
+  const inference = emotionKey === "embarrassed" && !/laughed it off|laugh along|joke at their own expense/.test(text)
+    ? "feels embarrassed by a small mistake but soon moves past it" : data.inference;
 
   const otherEmotionKeys = shuf(emotionKeys.filter(k => k !== emotionKey)).slice(0, 3);
   const otherOpeners = shuf(data.openers.filter((_, i) => i !== openerIdx)).slice(0, 3);
@@ -2517,21 +2940,31 @@ function genShapeB() {
     },
     {
       q: `The passage most strongly suggests that ${name}`,
-      correct: data.inference,
+      correct: inference,
+      oldCorrect: inference !== data.inference ? data.inference : undefined,
       wrongs: otherEmotionKeys.map(k => SHAPE_B_EMOTIONS[k].inference),
-      e: `The passage's details support the idea that ${name} ${data.inference} — nothing in the text supports the other options.`,
+      e: `The passage's details support the idea that ${name} ${inference} — nothing in the text supports the other options.`,
       t: "inference",
     },
     {
       q: `According to the passage, ${name}`,
-      correct: opener.fact,
-      wrongs: otherOpeners.length >= 3 ? otherOpeners.map(o => o.fact) : otherOpeners.map(o => o.fact).concat(shuf(data.closings.filter(c => c !== closing)).slice(0, 3 - otherOpeners.length).map(c => c.fact)),
-      whys: ["rd-not-stated", "rd-not-stated", "rd-not-stated"],
-      e: `The passage states directly that ${name} ${opener.fact}.`,
+      // 2026-10 re-audit: a key copied word for word from the passage was the
+      // only such choice, so it is paraphrased (key); and a wrong choice that the
+      // passage's other lines support is swapped for a plainly unstated one (decoy).
+      // 2026-10 re-audit 3: the remaining keys still used only the passage's own
+      // words while no wrong choice used any, so every opener now has a key in
+      // other words, and one wrong choice (miss) reuses the opening sentence's
+      // words but says the opposite.
+      correct: opener.key,
+      oldCorrect: opener.fact,
+      wrongs: [opener.miss].concat(otherOpeners.slice(0, 2).map(o => o.decoy || o.fact)),
+      oldWrongs: otherOpeners.map(o => o.fact),
+      whys: ["rd-contradicts", "rd-not-stated", "rd-not-stated"],
+      e: `The passage begins: "${opener.s(name)}" This choice says the same thing in other words. The choice that says ${name} "${opener.miss}" uses the passage's words but says the opposite, and the other two choices describe things the passage never mentions.`,
       t: "detail",
     },
   ];
-  return { text, questions };
+  return { text, oldText, questions };
 }
 
 // ---- Shape C: origin / definition (informational) ----
@@ -2642,7 +3075,11 @@ function genShapeC() {
       t: "detail",
     },
   ];
-  return { text, questions };
+  // 2026-10 content audit: retired. It presented invented origins of real words
+  // and customs as what "most historians agree", its vocabulary slot could make
+  // the passage contradict itself, and the main-idea key generalized from one
+  // custom. Still drawn so the reading stream is unchanged.
+  return { text, questions, retire: legacyOnly("shape-c") };
 }
 
 const READING_SHAPES = [genShapeA, genShapeA, genShapeB, genShapeB, genShapeC];
@@ -3123,13 +3560,32 @@ function genTransition() {
   const name = choose(NAMES);
   const slots = {};
   for (const [k, list] of Object.entries(TRANSITION_SLOTS)) slots[k] = choose(list);
-  const passage = tpl(name, slots);
+  let passage = tpl(name, slots);
+  // 2026-10 re-audit 3: a bookshelf isn't tested "outdoors in real weather", and
+  // a birdhouse isn't tested "in the lab". oldPassage is the text before that fix.
+  const oldPassage = passage;
+  if (rel === "sequence" && TRANSITION_TEXTS.sequence.indexOf(tpl) === 5) {
+    if (slots.thing === "bookshelf") passage = "The team tested the bookshelf with a few paperbacks. ______, they loaded it with heavy encyclopedias.";
+    if (slots.thing === "birdhouse") passage = "The team tested the birdhouse in the workshop. ______, they hung it outdoors in real weather.";
+  }
   const correct = choose(TRANSITION_WORDS[rel]);
   const wrongRels = shuf(TRANSITION_DISTRACTORS[rel]).slice(0, 3);
-  const wrongs = wrongRels.map(r => why(choose(TRANSITION_WORDS[r]), "tr-" + r));
+  const drawn = wrongRels.map(r => why(choose(TRANSITION_WORDS[r]), "tr-" + r));
+  // 2026-10 re-audit: a draft written in one weekend and then revised for two
+  // weeks makes a contrast ("However, …") defensible too, so that text offers a
+  // restatement instead of a contrast word.
+  const draft = rel === "sequence" && TRANSITION_TEXTS.sequence.indexOf(tpl) === 3;
+  const wrongs = draft ? drawn.map((w, i) => (wrongRels[i] === "contrast" ? why("In other words", "tr-restate") : w)) : drawn;
   const q = makeQ("Which choice completes the text with the most logical transition?", correct, wrongs,
-    `${TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions");
+    `${TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions",
+    draft ? { wrongs: drawn } : undefined);
   q.passage = passage;
+  if (passage !== oldPassage) q._before = Object.assign({}, q._before, { passage: oldPassage });
+  // 2026-10: these two put invented facts on real animals ("scientists long
+  // assumed that the snowy owl hunted only at night"; an owl whose disappearing
+  // predator makes "the plants it feeds on" vanish). Retired; the replacements
+  // use fictional species (build-replacements.js).
+  if (TRANSITION_TEXTS[rel].indexOf(tpl) === (rel === "contrast" ? 6 : rel === "cause" ? 5 : -1)) q._retire = legacyOnly("false-fact-about-a-real-animal");
   q._difficulty = rel === "example" ? "medium" : rel === "sequence" ? "easy" : "medium";
   q._hint = "transition";
   return q;
@@ -3156,6 +3612,12 @@ const SYNTH_FEATURES = {
   "botanical garden": ["home to rare orchids", "run by volunteers", "open all year"],
   "railway station": ["still in use today", "built of red brick", "listed as a historic landmark"],
 };
+// 2026-10 re-audit: a lighthouse in Utah or Arizona isn't plausible, and "both …
+// are listed as a historic landmark" doesn't agree. The draws stay the same;
+// these replace the drawn state (one to one, with states not in SYNTH_PLACES,
+// so the two places still differ) and the feature's wording.
+const LIGHTHOUSE_STATE = { Utah: "Massachusetts", Arizona: "California", Nevada: "Washington", Iowa: "Wisconsin", Vermont: "New York", Montana: "Minnesota" };
+const SYNTH_FEATURE_FIX = { "listed as a historic landmark": "listed as historic landmarks" };
 
 function genSynthesis() {
   const kind = choose(SYNTH_KINDS);
@@ -3165,34 +3627,44 @@ function genSynthesis() {
   const p2 = choose(SYNTH_PLACES.filter(p => p !== p1));
   const y1 = ri(1850, 1960);
   const y2 = y1 + ri(8, 60);
-  const feat = choose(SYNTH_FEATURES[kind.type]);
+  const featDrawn = choose(SYNTH_FEATURES[kind.type]);
   const name1 = `the ${n1} ${kind.type.split(" ").map(cap).join(" ")}`;
   const name2 = `the ${n2} ${kind.type.split(" ").map(cap).join(" ")}`;
-  const notes = [
-    `${cap(name1)} is ${aOrAn(kind.type)} ${kind.type} in ${p1}.`,
-    `It was ${kind.verb} in ${y1}.`,
-    `${cap(name2)} is ${aOrAn(kind.type)} ${kind.type} in ${p2}.`,
-    `It was ${kind.verb} in ${y2}.`,
-    `Both ${kind.plural} are ${feat}.`,
-  ];
-  const sentences = {
-    difference: `${cap(name1)} was ${kind.verb} in ${y1}, ${y2 - y1} years before ${name2}.`,
-    similarity: `${cap(name1)} and ${name2} are both ${feat}.`,
-    location: `${cap(name2)} is located in ${p2}.`,
-    introduce: `${cap(name1)}, ${aOrAn(kind.type)} ${kind.type} in ${p1}, was ${kind.verb} in ${y1}.`,
+  const place = (p) => (kind.type === "lighthouse" && LIGHTHOUSE_STATE[p]) || p;
+  const text = (p1, p2, feat) => {
+    const notes = [
+      `${cap(name1)} is ${aOrAn(kind.type)} ${kind.type} in ${p1}.`,
+      `It was ${kind.verb} in ${y1}.`,
+      `${cap(name2)} is ${aOrAn(kind.type)} ${kind.type} in ${p2}.`,
+      `It was ${kind.verb} in ${y2}.`,
+      `Both ${kind.plural} are ${feat}.`,
+    ];
+    const sentences = {
+      difference: `${cap(name1)} was ${kind.verb} in ${y1}, ${y2 - y1} years before ${name2}.`,
+      similarity: `${cap(name1)} and ${name2} are both ${feat}.`,
+      location: `${cap(name2)} is located in ${p2}.`,
+      introduce: `${cap(name1)}, ${aOrAn(kind.type)} ${kind.type} in ${p1}, was ${kind.verb} in ${y1}.`,
+    };
+    return { notes, sentences };
   };
+  const now = text(place(p1), place(p2), SYNTH_FEATURE_FIX[featDrawn] || featDrawn), was = text(p1, p2, featDrawn);
+  const { notes, sentences } = now;
   const goals = {
     difference: { text: `emphasize how much older ${name1} is than ${name2}`, diff: "medium" },
     similarity: { text: `emphasize a similarity between the two ${kind.plural}`, diff: "medium" },
     location: { text: `specify where ${name2} is located`, diff: "easy" },
-    introduce: { text: `introduce ${name1} to an audience unfamiliar with it`, diff: "hard" },
+    // 2026-10 re-audit: one step, find the note-based sentence that says what,
+    // where and when (medium, was hard).
+    introduce: { text: `introduce ${name1} to an audience unfamiliar with it`, diff: "medium" },
   };
   const goal = choose(Object.keys(goals));
+  const fixed = notes.join() !== was.notes.join();
   const q = makeQ(`The student wants to ${goals[goal].text}. Which choice most effectively uses relevant information from the notes to accomplish this goal?`,
     sentences[goal], Object.keys(sentences).filter(k => k !== goal).map(k => why(sentences[k], "syn-" + k)),
     `Only this choice does what the goal asks: ${goal === "difference" ? "it gives both dates as a comparison of age" : goal === "similarity" ? "it presents a feature the two share" : goal === "location" ? "it states where " + name2 + " is" : "it identifies what " + name1 + " is, where it is and when it was " + kind.verb}. The other choices are accurate but serve a different purpose.`,
-    "synthesis");
+    "synthesis", fixed ? { correct: was.sentences[goal], wrongs: Object.keys(was.sentences).filter(k => k !== goal).map(k => why(was.sentences[k], "syn-" + k)) } : undefined);
   q.passage = "While researching a topic, a student has taken the following notes:\n• " + notes.join("\n• ");
+  if (fixed) q._before = Object.assign({}, q._before, { passage: "While researching a topic, a student has taken the following notes:\n• " + was.notes.join("\n• ") });
   q._difficulty = goals[goal].diff;
   q._hint = "synthesis";
   return q;
@@ -3210,6 +3682,8 @@ const EOI_TARGETS = { transitions: 1500, synthesis: 1500 };
 
 function piStr(c) { return c === 1 ? "π" : c + "π"; }
 function hardQ(q, hint) { if (q) { q._difficulty = "hard"; if (hint) q._hint = hint; } return q; }
+// A difficulty changed after review; difficulty isn't hashed, so the ID stays.
+function retag(q, d) { if (q) q._difficulty = d; return q; }
 
 const HARD_MATH = {
   geometry: [
@@ -3241,10 +3715,11 @@ const HARD_MATH = {
       const dx = flip ? q : p, dy = flip ? p : q;
       const x1 = ri(-6, 6), y1 = ri(-6, 6);
       const x2 = x1 + choose([1, -1]) * dx, y2 = y1 + choose([1, -1]) * dy;
-      return hardQ(makeQ(
+      // 2026-10: one formula, one step (audit toughness 1), so medium.
+      return retag(hardQ(makeQ(
         `In the xy-plane, what is the distance between the points (${x1}, ${y1}) and (${x2}, ${y2})?`,
         h, [why(dx + dy, "pyth-nosq"), why(h * h, "pyth-nosqrt"), Math.abs(dx - dy)],
-        `The horizontal change is ${dx} and the vertical change is ${dy}. Distance = √(${dx}² + ${dy}²) = √${h * h} = ${h}.`, "geometry"), "geo-dist");
+        `The horizontal change is ${dx} and the vertical change is ${dy}. Distance = √(${dx}² + ${dy}²) = √${h * h} = ${h}.`, "geometry"), "geo-dist"), "medium");
     },
     // Volume of a cylinder.
     () => {
@@ -3259,10 +3734,12 @@ const HARD_MATH = {
     () => {
       const [n, name] = choose([[5, "pentagon"], [6, "hexagon"], [8, "octagon"], [9, "nonagon"], [10, "decagon"], [12, "dodecagon"]]);
       const sum = (n - 2) * 180, each = sum / n;
-      return hardQ(makeQ(
+      const q = hardQ(makeQ(
         `What is the measure of each interior angle of a regular ${name} (a polygon with ${n} equal sides and ${n} equal angles)?`,
         each + "°", [why(360 / n + "°", "poly-exterior"), why(sum + "°", "poly-sum"), (180 - 360 / n + 10) + "°"],
         `The interior angles of an n-sided polygon add up to (n − 2) × 180°, here (${n} − 2) × 180° = ${sum}°. Each of the ${n} equal angles is ${sum}° ÷ ${n} = ${each}°.`, "geometry"), "geo-polygon");
+      // 2026-10 re-audit: one formula and one division (medium, was hard).
+      return retag(q, "medium");
     },
   ],
   arithmetic: [
@@ -3270,10 +3747,14 @@ const HARD_MATH = {
     () => {
       const b = ri(2, 9), a = ri(1, b - 1), d = ri(2, 9), c = ri(1, d - 1);
       if (gcdInt(a, b) !== 1 || gcdInt(c, d) !== 1 || a * d === b * c) return null;
-      return hardQ(makeQ(
-        `What is the value of  ${a}/${b} ÷ ${c}/${d}?`,
+      // 2026-10: parentheses, since "2/9 ÷ 2/3" read left to right is 1/27, not 1/3.
+      const q = hardQ(makeQ(
+        `What is the value of  (${a}/${b}) ÷ (${c}/${d})?`,
         frac(a * d, b * c), [why(frac(a * c, b * d), "frac-no-flip"), why(frac(b * c, a * d), "frac-flip-first"), frac(a + c, b + d)],
         `Dividing by ${c}/${d} is the same as multiplying by ${d}/${c}: ${a}/${b} × ${d}/${c} = ${fracStep(a * d, b * c)}.`, "arithmetic"), "arith-frac");
+      q._before = Object.assign({}, q._before, { question: `What is the value of  ${a}/${b} ÷ ${c}/${d}?` });
+      // 2026-10 re-audit: invert and multiply is one routine step (medium, was hard).
+      return retag(q, "medium");
     },
     // A negative sign before a power, then parentheses.
     () => {
@@ -3308,8 +3789,9 @@ const HARD_MATH = {
         [`One light blinks every ${a} seconds and another blinks every ${b} seconds. They blink together now. After how many seconds will they next blink together?`, "seconds"],
         [`Hot dogs come in packs of ${a} and buns come in packs of ${b}. What is the smallest number of hot dogs that can be bought so that there is exactly one bun for each hot dog, with none left over?`, null],
       ]);
-      return hardQ(makeQ(ctx[0], l, [why(a * b, "lcm-product"), why(g, "lcm-gcf"), why(a + b, "lcm-add")],
-        `This asks for the least common multiple. ${a} = ${g} × ${m} and ${b} = ${g} × ${n}, so the LCM is ${g} × ${m} × ${n} = ${l}.`, "numbers"), "num-lcm");
+      // 2026-10 re-audit: a least common multiple in a story (medium, was hard).
+      return retag(hardQ(makeQ(ctx[0], l, [why(a * b, "lcm-product"), why(g, "lcm-gcf"), why(a + b, "lcm-add")],
+        `This asks for the least common multiple. ${a} = ${g} × ${m} and ${b} = ${g} × ${n}, so the LCM is ${g} × ${m} × ${n} = ${l}.`, "numbers"), "num-lcm"), "medium");
     },
     // Units digit of a large power.
     () => {
@@ -3359,11 +3841,12 @@ const HARD_MATH = {
       const a = choose([2, 3, 5]), n = choose([2, 3]), m = ri(2, 4), k = ri(1, 5);
       if (a === 5 && n === 3) return null;
       const mono = (c, e) => c + "x^" + e;
-      return hardQ(makeQ(
+      // 2026-10: two exponent rules in a row (audit toughness 1), so medium.
+      return retag(hardQ(makeQ(
         `Which expression is equivalent to  (${a}x^${m})^${n} · x^${k}?`,
         mono(Math.pow(a, n), m * n + k),
         [why(mono(a, m * n + k), "exp-coef-nosq"), why(mono(Math.pow(a, n), m + n + k), "exp-pow-add"), why(mono(a * n, m * n + k), "exp-pow-coef"), mono(Math.pow(a, n), m * n * k)],
-        `Raise each factor to the power ${n}: (${a}x^${m})^${n} = ${a}^${n} · x^(${m}·${n}) = ${mono(Math.pow(a, n), m * n)}. Then multiply by x^${k} by adding exponents: ${mono(Math.pow(a, n), m * n + k)}.`, "exponents"), "exp-pow");
+        `Raise each factor to the power ${n}: (${a}x^${m})^${n} = ${a}^${n} · x^(${m}·${n}) = ${mono(Math.pow(a, n), m * n)}. Then multiply by x^${k} by adding exponents: ${mono(Math.pow(a, n), m * n + k)}.`, "exponents"), "exp-pow"), "medium");
     },
     // Fractional exponents.
     () => {
@@ -3537,7 +4020,9 @@ const HARD_WRITING = {
         [why(`${word}, ${adv},`, "adverb-comma-splice"), why(`${word}; ${adv}`, "adverb-no-comma"), why(`${word} ${adv},`, "adverb-run-on")],
         `"${cap(adv)}" begins a new complete sentence, so a semicolon (or a period) must come before it, and a comma after it.`, "punctuation");
       q.passage = passage;
-      return hardQ(q, "punct-adverb");
+      // 2026-10 re-audit: rated one or two steps, so medium (the four boundary
+      // and series templates here were all hard).
+      return retag(hardQ(q, "punct-adverb"), "medium");
     },
     // Semicolons separating list items that contain commas.
     () => {
@@ -3547,7 +4032,7 @@ const HARD_WRITING = {
         [why(`${c1[1]},`, "series-semi"), why(`${c1[1]}:`, "series-colon"), why(c1[1], "series-semi")],
         `Each item in this list already contains a comma (city, state), so the items are separated by semicolons, as between ${c2[1]} and ${c3[0]}.`, "punctuation");
       q.passage = `During its spring tour, the ${group} performed in ${c1[0]}, ${BLANK} ${c2[0]}, ${c2[1]}; and ${c3[0]}, ${c3[1]}.`;
-      return hardQ(q, "punct-series");
+      return retag(hardQ(q, "punct-series"), "medium");
     },
     // Nothing between a subject and its verb, even after a long title and name.
     () => {
@@ -3559,7 +4044,7 @@ const HARD_WRITING = {
         [why(`${name}, ${verb[0]}`, "subj-verb-punct"), why(`${name}: ${verb[0]}`, "subj-verb-punct"), why(`${name}; ${verb[0]}`, "subj-verb-punct")],
         `"${adj.toLowerCase()} ${prof} ${name}" is the subject and "${verb[0]}" is its verb. No punctuation belongs between them.`, "punctuation");
       q.passage = `In ${year}, ${adj.toLowerCase()} ${prof} ${BLANK} ${verb[1]}.`;
-      return hardQ(q, "punct-subj-verb");
+      return retag(hardQ(q, "punct-subj-verb"), "medium");
     },
     // Nothing between a verb and the "that" clause it introduces.
     () => {
@@ -3569,8 +4054,10 @@ const HARD_WRITING = {
       const q = makeQ(Q_CONVENTIONS, verb,
         [why(verb + ",", "verb-obj-punct"), why(verb + ":", "verb-obj-punct"), why(verb + ";", "verb-obj-punct")],
         `The clause "that ${finding}" is what the study ${verb}, so nothing separates the verb from it.`, "punctuation");
-      q.passage = `A ${years}-year study of ${topic} ${BLANK} that ${finding}.`;
-      return hardQ(q, "punct-subj-verb");
+      // 2026-10 re-audit: "An 8-year study", not "A 8-year study".
+      q.passage = `${[8, 11, 18].includes(years) ? "An" : "A"} ${years}-year study of ${topic} ${BLANK} that ${finding}.`;
+      if ([8, 11, 18].includes(years)) q._before = Object.assign({}, q._before, { passage: `A ${years}-year study of ${topic} ${BLANK} that ${finding}.` });
+      return retag(hardQ(q, "punct-subj-verb"), "medium");
     },
   ],
   style: [
@@ -3581,7 +4068,8 @@ const HARD_WRITING = {
         h.wrong.map(w => why(w, "repeats-context")),
         `The first sentence already says that ${name} ${h.lead}. Only "${h.right}" adds new information instead of repeating that.`, "style");
       q.passage = `${name} ${h.lead}. ${name} ${BLANK} ${h.blank}.`;
-      return hardQ(q, "redundant-context");
+      // 2026-10: the repeated phrase is in the sentence just before (toughness 1).
+      return retag(hardQ(q, "redundant-context"), "medium");
     },
     // Register: the choice that matches the text's formal tone.
     () => {
@@ -3590,14 +4078,19 @@ const HARD_WRITING = {
         t.wrong.map(w => why(w, "register")),
         `The text is written in a formal, academic register. "${t.right}" fits it; the other choices are casual or slang.`, "style");
       q.passage = t.text;
-      return hardQ(q, "register");
+      // 2026-10: the casual choices are plain slang (toughness 1).
+      return retag(hardQ(q, "register"), "medium");
     },
   ],
   transitions: [
     () => {
       const rel = choose(Object.keys(HARD_TRANSITIONS));
       const x = { name: choose(NAMES), animal: choose(TRANSITION_SLOTS.animal), thing: choose(TRANSITION_SLOTS.thing), group: choose(TRANSITION_SLOTS.group), project: choose(TRANSITION_SLOTS.project) };
-      const text = choose(HARD_TRANSITIONS[rel])(x);
+      const tplFn = choose(HARD_TRANSITIONS[rel]);
+      const text = tplFn(x);
+      // 2026-10: "Recent experiments show that snowy owls track prey mostly by
+      // smell" is false about real animals. Retired (see genTransition).
+      const falseFact = rel === "contrast" && HARD_TRANSITIONS.contrast.indexOf(tplFn) === 0;
       // A blank inside a sentence takes a lowercase transition followed by a comma.
       const mid = !/(^|[.!?]\s+)______/.test(text);
       const words = mid ? HARD_TRANSITION_MID : HARD_TRANSITION_WORDS;
@@ -3606,7 +4099,9 @@ const HARD_WRITING = {
       const q = makeQ(Q_TRANSITION, correct + ",", wrongRels.map(r => why(choose(words[r]) + ",", "tr-" + r)),
         `${HARD_TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions");
       q.passage = text;
-      return hardQ(q, "transition");
+      if (falseFact) q._retire = legacyOnly("false-fact-about-a-real-animal");
+      // 2026-10: "first … then" sequences are signaled in the text (toughness 1).
+      return rel === "sequence" ? retag(hardQ(q, "transition"), "medium") : hardQ(q, "transition");
     },
   ],
 };
@@ -3678,43 +4173,29 @@ function digitalWriting(q) {
 }
 
 // ── Reading difficulty per question ─────────────────────────
-// Difficulty was a property of the topic, which made the Reading difficulty
-// filter a topic filter. Each question now gets a score from signals in the
-// question itself, and each topic is split into thirds by that score, so every
-// topic has easy, medium and hard questions:
-//  - question type: details are found, inferences and purpose must be worked out;
-//  - passage length;
-//  - distractor closeness: how many words the wrong choices share with the right one;
-//  - choice length: longer choices take more reading to tell apart.
-// Not hashed into IDs, so it never changes a question's ID.
+// Until 2026-10 each reading topic was split into thirds by a surface score
+// (passage length, word overlap), so a third of one-step detail questions were
+// "hard". The content audit rated them all toughness 1. Now the label follows
+// what the question asks of the student. Not hashed into IDs, so no ID changes.
+//  - Shape B vignettes: a detail is stated in the text (easy). Tone and
+//    inference are easy when every wrong choice is a clearly different feeling,
+//    medium when one is a close one (hopeful / proud / relieved; nervous /
+//    embarrassed; resigned / wistful).
+//  - Hand-written passages keep the level they were written with; the newer
+//    reading types (cross-text, evidence, the 2026-10 passages) set their own.
+const SHAPE_B_FAMILY = { nervous: "uneasy", embarrassed: "uneasy", resigned: "low", wistful: "low", hopeful: "warm", proud: "warm", relieved: "warm", curious: "curious" };
+const SHAPE_B_FEELING = new Map();
+for (const [k, e] of Object.entries(SHAPE_B_EMOTIONS)) { SHAPE_B_FEELING.set(e.tone, k); SHAPE_B_FEELING.set(e.inference, k); }
+SHAPE_B_FEELING.set("feels embarrassed by a small mistake but soon moves past it", "embarrassed");
 
-const READING_TYPE_WEIGHT = { detail: 0, "main-idea": 1, vocabulary: 0.8, tone: 1, inference: 1.6, purpose: 1.6 };
-
-function words(s) { return String(s).toLowerCase().match(/[a-z']+/g) || []; }
-
-function readingDifficultyScore(q) {
-  const passageWords = words(q.passage).length;
-  const key = new Set(words(q.options[q.correct]));
-  let closeness = 0;
-  q.options.forEach((o, i) => {
-    if (i === q.correct) return;
-    const w = new Set(words(o));
-    const shared = [...w].filter(x => key.has(x)).length;
-    closeness = Math.max(closeness, shared / Math.max(1, Math.min(w.size, key.size)));
-  });
-  const avgChoiceWords = q.options.reduce((s, o) => s + words(o).length, 0) / q.options.length;
-  return (READING_TYPE_WEIGHT[q._topic] || 1) + (passageWords - 70) / 50 + 1.5 * closeness + avgChoiceWords / 12;
-}
-
-// Stamps easy/medium/hard on reading questions: thirds of each topic by score.
-function assignReadingDifficulty(questions) {
-  const byTopic = {};
-  questions.forEach((q, i) => { (byTopic[q._topic] = byTopic[q._topic] || []).push({ i, s: readingDifficultyScore(q) }); });
-  for (const list of Object.values(byTopic)) {
-    list.sort((a, b) => a.s - b.s || a.i - b.i);
-    list.forEach((e, rank) => {
-      questions[e.i]._difficulty = rank < list.length / 3 ? "easy" : rank < 2 * list.length / 3 ? "medium" : "hard";
-    });
+function stampReadingDifficulty(questions) {
+  for (const q of questions) {
+    if (q._shape !== "B") continue;
+    if (q._topic === "detail") { q._difficulty = "easy"; continue; }
+    const fam = (o) => SHAPE_B_FAMILY[SHAPE_B_FEELING.get(o)];
+    const key = fam(q.options[q.correct]);
+    if (!key) throw new Error("Shape B choice with no feeling: " + q.options[q.correct]);
+    q._difficulty = q.options.some((o, i) => i !== q.correct && fam(o) === key) ? "medium" : "easy";
   }
 }
 
@@ -3736,12 +4217,26 @@ const TEMPLATE_DIFFICULTY = {
   ratios:           ["medium", "hard", "easy"],
   arithmetic:       ["medium", "easy", "easy", "easy"],
   numbers:          ["medium", "easy", "easy"],
-  grammar:          ["medium", "medium", "easy", "easy", "easy", "hard", "medium", "medium"],
-  punctuation:      ["easy", "medium", "medium", "medium", "easy"],
-  word_choice:      ["medium", "medium", "hard"],
-  structure:        ["hard", "medium", "hard", "medium"],
-  style:            ["medium", "easy", "medium"],
+  // Writing, re-rated in 2026-10 from the content audit's toughness scores: a
+  // one-step recognition item (toughness 1) is easy, never hard; one that needs
+  // the sentence's structure is medium; the hard writing questions are the
+  // appended ones (HARD_WRITING, build-replacements.js). Difficulty isn't hashed.
+  grammar:          ["medium", "medium", "easy", "easy", "easy", "medium", "easy", "easy", "medium",
+                     "easy", "medium", "easy", "easy", "easy", "easy", "medium", "easy"],
+  // 2026-10 re-audit 3: the comma before "and" joining two clauses (last), the
+  // "Although …," subordination (structure 6), and the wordy-noun and "revised
+  // quickly" concision items (style 3 and 6) are one recognition step: easy (were medium).
+  punctuation:      ["easy", "medium", "medium", "medium", "easy", "medium", "medium", "easy", "easy", "medium", "easy"],
+  word_choice:      ["medium", "medium", "easy", "easy"],
+  // 2026-10 re-audit: "The trip involved …" parallelism is one recognition step
+  // (easy, was hard) and the dangling modifier two (medium, was hard).
+  structure:        ["easy", "medium", "medium", "easy", "easy", "medium", "easy", "medium"],
+  style:            ["easy", "easy", "easy", "easy", "easy", "easy", "easy"],
 };
+for (const k of ["grammar", "punctuation", "word_choice", "structure", "style"]) {
+  const list = TEMPLATE_DIFFICULTY[k];
+  if (list.length !== G[k].length) throw new Error("TEMPLATE_DIFFICULTY." + k + " has " + list.length + " entries for " + G[k].length + " templates");
+}
 
 // Hint code per template (see HINTS in coach.js), in the same order. Not hashed.
 const TEMPLATE_HINTS = {
@@ -3763,7 +4258,7 @@ const TEMPLATE_HINTS = {
   punctuation:      ["punct-intro", "punct-semi", "punct-colon", "punct-apos", "punct-list", "punct-appos", "punct-appos",
                      "punct-quote", "punct-apos", "punct-splice", "punct-splice"],
   word_choice:      ["wc-tone", "wc-tone", "wc-form", "wc-precise"],
-  structure:        ["parallel", "combine", "modifier", "transition", "transition", "modifier", "combine", "faulty-comp"],
+  structure:        ["parallel-form", "combine", "modifier", "transition", "transition", "modifier", "combine", "faulty-comp"],
   style:            ["concise", "redundant", "concise", "concise", "double-neg", "redundant", "concise"],
 };
 
@@ -3890,6 +4385,10 @@ for (const passage of READING_PASSAGES) {
       explanation: qq.e, _topic: qq.t,
       _difficulty: qq.d || READING_TOPIC_DIFFICULTY[qq.t] || "medium",
     };
+    // A passage or question fixed in 2026-10 keeps its old text in before (see makeQ's _before).
+    if (passage.before || qq.before) {
+      q._before = { passage: passage.before || passage.text, question: (qq.before && qq.before.q) || qq.q, options: (qq.before && qq.before.options) || qq.options };
+    }
     if (!output.reading[qq.t]) output.reading[qq.t] = [];
     output.reading[qq.t].push(q);
   }
@@ -3907,8 +4406,10 @@ while (!readingTargetsMet() && readingAttempts < maxReadingAttempts) {
   const shapeFn = choose(READING_SHAPES);
   let passage;
   try { passage = shapeFn(); } catch (e) { continue; }
-  if (!passage || readingSeenPassages.has(passage.text)) continue;
-  readingSeenPassages.add(passage.text);
+  // A fixed passage is de-duplicated as it was before the fix (oldText), so nothing moves.
+  const seenText = passage && (passage.oldText || passage.text);
+  if (!passage || readingSeenPassages.has(seenText)) continue;
+  readingSeenPassages.add(seenText);
   for (const qq of passage.questions) {
     const topic = qq.t;
     if (!TARGETS.reading[topic]) continue;
@@ -3920,11 +4421,19 @@ while (!readingTargetsMet() && readingAttempts < maxReadingAttempts) {
       _difficulty: READING_TOPIC_DIFFICULTY[topic] || "medium",
     };
     q.correct = q.options.indexOf(String(qq.correct));
+    if (passage.retire) q._retire = passage.retire;
+    if (shapeFn === genShapeB) q._shape = "B";
+    // A fixed key keeps its place among the same wrong choices (see makeQ's _before).
+    if (qq.oldCorrect !== undefined || qq.oldWrongs) {
+      const oldWrong = new Map(qq.wrongs.map((w, i) => [String(w), String((qq.oldWrongs || qq.wrongs)[i])]));
+      q._before = { options: q.options.map((o, i) => (i === q.correct ? String(qq.oldCorrect !== undefined ? qq.oldCorrect : qq.correct) : oldWrong.get(o))) };
+    }
+    if (passage.oldText) q._before = Object.assign({}, q._before, { passage: passage.oldText });
     if (Array.isArray(qq.whys)) {
       const byText = new Map(qq.wrongs.map((w, i) => [String(w), qq.whys[i] || ""]));
       q._why = q.options.map((o, i) => (i === q.correct ? "" : byText.get(o) || ""));
     }
-    const qfp = topic + "|" + qq.q + "|" + passage.text;
+    const qfp = topic + "|" + qq.q + "|" + seenText;
     if (readingSeenQuestions.has(qfp)) continue;
     readingSeenQuestions.add(qfp);
     output.reading[topic].push(q);
@@ -3956,7 +4465,9 @@ for (const topic of Object.keys(EOI_TARGETS)) {
   let n = 0;
   for (let attempts = 0; n < EOI_TARGETS[topic] && attempts < EOI_TARGETS[topic] * 60; attempts++) {
     const q = gen();
-    const fp = q.passage + "|" + q.question + "|" + q.options.join(",");
+    // A fixed question is de-duplicated as it was before the fix, so nothing moves.
+    const kq = q._before ? { ...q, ...q._before } : q;
+    const fp = kq.passage + "|" + kq.question + "|" + kq.options.join(",");
     if (seen.has(fp)) continue;
     seen.add(fp);
     appendix.writing.push(q);
@@ -3974,8 +4485,10 @@ function appendHard(list, topic, gens, target, seed, keyOf) {
   let n = 0;
   for (let attempts = 0; n < target && attempts < target * 80; attempts++) {
     const q = choose(gens)();
-    if (!q || seen.has(keyOf(q))) continue;
-    seen.add(keyOf(q));
+    // A fixed question is de-duplicated as it was before the fix, so nothing moves.
+    const k = q && keyOf(q._before ? { ...q, ...q._before } : q);
+    if (!q || seen.has(k)) continue;
+    seen.add(k);
     list.push(q);
     hardAppended.add(q);
     n++;
@@ -3992,7 +4505,7 @@ Object.keys(HARD_WRITING_TARGETS).forEach((topic, i) => appendHard(appendix.writ
 // De-duplicated by content: for math, the stem and the figure (two items that
 // differ only in their wrong choices or their order count as one); for
 // reading, the text and the question.
-const P2C = require("./build-phase2c.js")({ ri, choose, shuf, nonzero, makeQ, makeSpr, why, frac, gcdInt, dec });
+const P2C = require("./build-phase2c.js")({ ri, choose, shuf, nonzero, makeQ, makeSpr, why, frac, gcdInt, dec, legacyOnly });
 const P2C_TARGETS = {
   reading: { "cross-text": 1200, "evidence-text": 1300, "evidence-data": 1200 },
   math: { "geo-figures": 1200, "line-graphs": 1000, "parabola-graphs": 1000, "scatterplots": 1000, "data-displays": 1000, "two-way-tables": 1000 },
@@ -4020,7 +4533,9 @@ for (const section of ["reading", "math"]) {
       if (!q) continue;
       // A graph is the same question in any window: key xy figures on their curves and points.
       const figKey = q.fig && q.fig.type === "xy" ? { c: q.fig.curves, p: q.fig.pts || null } : q.fig;
-      const key = section === "math" ? q.question + "|" + JSON.stringify(figKey) : q.passage + "|" + q.question;
+      // A fixed question is de-duplicated as it was before the fix (see makeQ's _before).
+      const kq = q._before ? { ...q, ...q._before } : q;
+      const key = section === "math" ? kq.question + "|" + JSON.stringify(figKey) : kq.passage + "|" + kq.question;
       if (seen.has(key)) continue;
       seen.add(key);
       appendix[section].push(q);
@@ -4030,6 +4545,70 @@ for (const section of ["reading", "math"]) {
     if (n < target) throw new Error("Only " + n + " of " + target + " " + topic + " questions generated");
   }
 }
+
+// ── 2026-10 content audit: replacement questions ──
+// Questions from the fixed and rewritten templates (see build-replacements.js),
+// appended after everything above in their sections, one seeded stream each.
+// From here on nothing is a legacy stream: a draw that a fix would retire is
+// rejected instead (see LEGACY).
+LEGACY = false;
+const REPL = require("./build-replacements.js")({ ri, choose, shuf, makeQ, why, dec, NAMES, BLANK, Q_CONVENTIONS, Q_PRECISE, Q_TRANSITION, transitionCode, NEG_WC, XT_FRAMES: P2C.XT_FRAMES, XT_PLURAL: P2C.XT_PLURAL });
+const replacements = { reading: [], writing: [], math: [] };
+// [section, generator, at most this many]. Questions that differ only in a
+// person's name count as one (so a template can't flood its topic with copies);
+// study passages, words in context and argument passages are listed exhaustively.
+const NAME_MASK = new RegExp("\\b(" + [...new Set(NAMES.concat(P2C.NAMES, REPL.FIRST, REPL.LAST))].map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "g");
+const maskNames = (t) => String(t || "").replace(NAME_MASK, "#");
+const REPLACEMENT_STREAMS = [
+  ["writing", REPL.genNegativeWordChoice, 200],
+  ["writing", REPL.genAlongWith, 24],
+  ["writing", REPL.genConcise, 38],
+  ["writing", REPL.genConcession, 200],
+  ["writing", REPL.genFictionalAnimal, 120],
+  ["writing", REPL.genHardAgreement, 46],
+  ["writing", REPL.genHardWordChoice, 23],
+  ["writing", REPL.genHardRedundancy, 22],
+  ["reading", REPL.genStudyPassage, REPL.STUDY_JOBS.length],
+  ["reading", REPL.genWordInContext, REPL.WIC.length],
+  ["reading", REPL.genCriticTone, 300],
+  ["reading", REPL.genArgumentMainIdea, 64, (q) => maskNames(q.passage)],
+  ["reading", P2C.genHypothesisData, 880],
+  ["reading", P2C.genQuantEvidence, 78],
+  ["math", REPL.genHardPercent, 120],
+  // 2026-10 re-audit: more main-idea, purpose and vocabulary questions, after
+  // everything above (so no earlier stream's seed or position moves).
+  ["reading", REPL.genStudyPassageB, REPL.STUDY_JOBS_B.length],
+  ["reading", REPL.genShortText, REPL.SHORT_TEXTS.length * 2],
+  ["reading", REPL.genWordInContextB, REPL.WIC_B.length],
+  // Hard questions written to be hard, for the topics whose "hard" ones were
+  // re-tagged in the re-audit (each topic keeps at least 20).
+  ["reading", REPL.genHardReading, REPL.HARD_READING.length],
+  ["writing", REPL.genHardWritingB, REPL.HARD_WRITING_B.length + REPL.STYLE_NEED.length],
+  ["writing", REPL.genHardSynthesis, 40],
+  // 2026-10 re-audit 3: association questions whose points a line fits well, in
+  // place of the ones left out because their points curve (P2C.curveGain).
+  ["math", P2C.genScatterAssoc, 30, (q) => q.question + "|" + JSON.stringify(q.fig)],
+];
+const REPLACEMENT_SEED = 20261025;
+REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
+  useStream(REPLACEMENT_SEED + i);
+  const seen = new Set();
+  const key = keyOf || ((q) => maskNames((q.passage || "") + "|" + q.question + "|" + (q.options || q.answers).slice().sort().join("|")));
+  let n = 0, misses = 0;
+  for (let attempts = 0; n < target && attempts < target * 200 + 2000 && misses < 5000; attempts++) {
+    let q;
+    // A draw that a fix would retire (or one makeQ can't complete) is skipped.
+    try { q = gen(); } catch (e) { if (/^makeQ:/.test(e.message)) continue; throw new Error(gen.name + " failed: " + e.stack); }
+    if (!q) { misses++; continue; }
+    const k = key(q);
+    if (seen.has(k)) { misses++; continue; }
+    seen.add(k);
+    q._repl = gen.name;
+    replacements[section].push(q);
+    n++;
+  }
+  if (n < Math.min(target, 20)) throw new Error(gen.name + ": only " + n + " questions");
+});
 
 // Report
 let total = 0;
@@ -4047,6 +4626,12 @@ for (const section of Object.keys(output)) {
   for (const [label, n] of Object.entries(extra)) {
     total += n;
     console.log(`  + ${label.padEnd(18)}  ${n}`);
+  }
+  const repl = {};
+  for (const q of replacements[section]) { const label = q._repl + " → " + q._topic + " " + q._difficulty; repl[label] = (repl[label] || 0) + 1; }
+  for (const [label, n] of Object.entries(repl).sort()) {
+    total += n;
+    console.log(`  + 2026-10 ${label.padEnd(44)} ${n}`);
   }
 }
 console.log("\nGENERATED TOTAL: " + total);
@@ -4115,7 +4700,7 @@ const vm = require("vm");
 //    user to reload. No ID changed (fig is hashed only for questions that have
 //    one, all of them new), so the path stays data/v3/.
 const DATA_FORMAT = 3;
-// Release of the question data, which is also part of its path: data/v3/math.json.
+// Release of the question data, which is also part of its path: data/v4/math.json.
 // RULE: whenever hashed content changes (any question ID changes), raise
 // DATA_RELEASE. The files then move to a new path, so a page still open from
 // the previous release gets a 404 for them instead of new questions under its
@@ -4124,7 +4709,11 @@ const DATA_FORMAT = 3;
 // were missing from the data they loaded; with the new path that can't happen.
 // The old paths are removed, never reused. script.js and sw.js have the same
 // DATA_DIR; the build checks that.
-const DATA_RELEASE = 3;
+// 4 (2026-10 content audit): retired templates and duplicate copies removed,
+//    fixed questions renamed. data/legacy/retired-v4.json (tools/build-retired.js)
+//    lists the release-3 IDs that are gone, so script.js's schema-6 migration
+//    can drop saved progress on them up front.
+const DATA_RELEASE = 4;
 const DATA_ROOT = path.join(__dirname, "data");
 const DATA_DIR = path.join(DATA_ROOT, "v" + DATA_RELEASE);
 const DATA_DIR_URL = "data/v" + DATA_RELEASE + "/";
@@ -4170,6 +4759,10 @@ function validateQuestion(q, where, section) {
   if (q.fig !== undefined && q.fig.type === "scatter" && q.fig.fit) {
     const bad = P2C.fitProblem(q.fig.pts, q.fig.fit[0], q.fig.fit[1], q.fig.x, q.fig.y);
     if (bad) throw new Error(where + ": drawn line of best fit is far from the least-squares line (" + bad + ")");
+  }
+  // A scatterplot keyed "linear" must not visibly curve (2026-10 re-audit 3).
+  if (q.fig !== undefined && q.fig.type === "scatter" && !q._spr && /linear association/.test(q.options[q.correct]) && P2C.curveGain(q.fig.pts) >= P2C.CURVE_GAIN_MAX) {
+    throw new Error(where + ": points keyed as a linear association curve (quadratic gain " + P2C.curveGain(q.fig.pts).toFixed(3) + ")");
   }
   if (q.fig !== undefined) {
     const bad = FIGURES.check(q.fig);
@@ -4305,15 +4898,16 @@ function questionId(section, q) {
 }
 
 // ── Renames: keep saved progress attached to questions whose text was fixed ──
-// IDs hash the content, so fixing a question (e.g. "44.800000000000004" -> "44.8")
-// gives it a new ID. Before a section file is overwritten, the previous build is
-// compared position by position (generation is seeded, so positions line up).
-// Where the old and new question at a position are the same question apart from
-// the fix (same topic and passage, same stem and keyed answer once number noise
-// is rounded away), oldId -> newId is added to data/legacy/renames.json. The
-// browser applies it to saved weak spots and seen lists. The file is cumulative
-// (chains are collapsed) and sorted, so rebuilding without changes leaves it
-// byte-identical.
+// IDs hash the content, so fixing a question gives it a new ID. A fix made in
+// a generator records what the question was before it (_before, see makeQ);
+// the build hashes that too and adds oldId -> newId to data/legacy/renames.json.
+// The browser applies it to saved weak spots (and, on a schema migration, to
+// seen lists and tests). The file is cumulative (chains are collapsed, entries
+// whose question is gone are dropped) and sorted, so rebuilding without changes
+// leaves it byte-identical. Earlier releases found renames by comparing the
+// previous build position by position; that stopped working once retired
+// questions and duplicate copies were left out (2026-10), and every rename
+// found that way is already in the file.
 const RENAMES_FILE = path.join(LEGACY_DIR, "renames.json");
 
 function loadRenames() {
@@ -4328,28 +4922,22 @@ function loadRenames() {
 const newRenames = new Map();
 function addRename(renames, from, to) { newRenames.set(from, to); }
 
-function foldRenames(renames) {
+function foldRenames(renames, liveIds) {
   const resolve = (id) => { let n = 0; while (newRenames.has(id) && n++ < 10) id = newRenames.get(id); return id; };
-  for (const k of Object.keys(renames)) renames[k] = resolve(renames[k]);
+  // Chains are stored collapsed (a -> c, not a -> b -> c), so an older entry
+  // points where its question was last time, not at the ID this build renames
+  // from. A question fixed again (2026-10 re-audit 3) moves from its previous
+  // target to the new one: every entry that pointed at that target follows it.
+  const moved = new Map();
+  for (const [from, to] of newRenames) if (renames[from] && renames[from] !== resolve(to)) moved.set(renames[from], resolve(to));
+  for (const k of Object.keys(renames)) renames[k] = resolve(moved.get(renames[k]) || renames[k]);
   for (const k of newRenames.keys()) renames[k] = resolve(k);
   for (const k of Object.keys(renames)) if (renames[k] === k) delete renames[k];
-}
-
-function denoise(text) {
-  return String(text).replace(/\d+\.\d{7,}/g, m => String(Math.round(parseFloat(m) * 1e6) / 1e6));
-}
-
-// Math fixes may also rewrite notation ("1x + 24" -> "x + 24", "x^1" -> "x").
-function sameText(a, b, math) {
-  if (denoise(a) === denoise(b)) return true;
-  const canon = (t) => canonicalMath(denoise(t)).replace(/\^1(?!\d)/g, "").replace(/[+-]0(?![\d.])/g, "");
-  return !!math && canon(a) === canon(b);
-}
-
-function sameQuestionApartFromFix(a, b, math) {
-  return a.topic === b.topic && (a.passage || "") === (b.passage || "") &&
-    sameText(a.question, b.question, math) && !!a.options && !!b.options &&
-    sameText(a.options[a.correct], b.options[b.correct], math);
+  // A question that was renamed earlier and is now retired (or a removed copy)
+  // has nothing to point at: saved progress on it is dropped like any removed one.
+  let dropped = 0;
+  for (const k of Object.keys(renames)) if (!liveIds.has(renames[k]) || liveIds.has(k)) { delete renames[k]; dropped++; }
+  return dropped;
 }
 
 // Previous build of a section, expanded to { id, topic, passage, question, options, correct }.
@@ -4386,6 +4974,7 @@ fs.mkdirSync(LEGACY_DIR, { recursive: true });
 const renames = loadRenames();
 
 const dataHash = crypto.createHash("sha1");
+const liveIds = new Set();
 let grandTotal = 0;
 // Files are written only after every section has been built and validated, so a
 // failing check never leaves a half-updated data directory.
@@ -4401,17 +4990,36 @@ for (const section of Object.keys(output)) {
   for (const [topic, arr] of Object.entries(output[section])) {
     for (const q of arr) generated.push({ ...q, _topic: q._topic || topic });
   }
-  // ID each question would have had before this build's format changes, so a
-  // question that was only reformatted keeps its saved progress (see renames).
-  const baseIds = hw.concat(generated).map(q => questionId(section, q));
-  let merged = hw.concat(generated, appendix[section]);
-  if (section === "writing") merged = merged.map(digitalWriting);
-  if (section === "reading") {
-    merged = merged.map(q => ({ ...q }));
-    // Only the questions from before Phase 2C (their thirds are unchanged); the
-    // new reading types get their difficulty from their generators.
-    assignReadingDifficulty(merged.slice(0, hw.length + generated.length));
-  }
+  const toFinal = (q) => (section === "writing" ? digitalWriting(q) : q);
+  // The ID a question fixed in 2026-10 had before the fix (see makeQ's _before),
+  // so its saved progress can follow it (renames below).
+  let merged = hw.concat(generated, appendix[section], replacements[section]).map(q => {
+    const out = { ...toFinal(q) };
+    if (q._before) out._oldId = questionId(section, toFinal({ ...q, ...q._before }));
+    delete out._before;
+    return out;
+  });
+  if (section === "reading") stampReadingDifficulty(merged);
+
+  // Retired questions and exact copies are left out. A copy is the same text,
+  // question and set of choices (or accepted answers) and figure, in any order;
+  // the first one is kept. Removing either never changes another question's ID.
+  const removed = {};
+  const firstCopy = new Map();
+  merged = merged.filter(q => {
+    if (q._retire) { removed[q._retire] = (removed[q._retire] || 0) + 1; return false; }
+    const k = [q.passage || "", q.question, q._spr ? "spr:" + q.answers.slice().sort().join("\u0002") + "|" + (q.tolerance || "") : q.options.slice().sort().join("\u0002"), JSON.stringify(q.fig || null)].join("\u0001");
+    const first = firstCopy.get(k);
+    if (first) {
+      const key = (x) => (x._spr ? "" : x.options[x.correct]);
+      if (key(first) !== key(q)) throw new Error(section + ": two copies of one question are keyed differently: " + JSON.stringify(q.question).slice(0, 120));
+      removed.duplicate = (removed.duplicate || 0) + 1;
+      return false;
+    }
+    firstCopy.set(k, q);
+    return true;
+  });
+  console.log(`  ${section}: left out ${Object.entries(removed).map(([k, n]) => k + " " + n).join(", ") || "nothing"}`);
 
   const passages = [];
   const passageIndex = new Map();
@@ -4439,8 +5047,14 @@ for (const section of Object.keys(output)) {
   };
   const seenIds = new Map();
   const rows = merged.map((q, i) => {
+    const oldId = q._oldId;
+    delete q._oldId;
+    delete q._shape;
+    delete q._fpOptions;
+    delete q._repl;
     validateQuestion(q, section + "[" + i + "]", section);
     const id = questionId(section, q);
+    if (oldId && oldId !== id) addRename(renames, oldId, id);
     if (seenIds.has(id)) {
       throw new Error("ID collision in " + section + ": " + id + " at positions " + seenIds.get(id) + " and " + i);
     }
@@ -4472,33 +5086,24 @@ for (const section of Object.keys(output)) {
   // Compare with the previous build before overwriting it (see RENAMES above).
   // Positions line up because generation is seeded and new questions are only
   // ever appended, so the common prefix is compared.
+  // Compared with the previous build by ID: every old ID is still there, renamed
+  // (a fixed question, see _before), or gone (retired or a duplicate copy).
   const previous = loadPreviousSection(section);
   if (previous) {
-    let renamed = 0, changed = 0;
-    const n = Math.min(previous.length, rows.length);
-    for (let i = 0; i < n; i++) {
-      const old = previous[i];
-      if (old.id === rows[i].id) continue;
-      changed++;
-      const q = merged[i];
-      const reformatted = i < baseIds.length && old.id === baseIds[i];
-      // A template fixed on purpose (marked _fixed) keeps its positions, so the
-      // question at this position is the same question with corrected text.
-      const fixedTemplate = merged[i]._fixed && old.topic === (merged[i]._topic || null);
-      if (reformatted || fixedTemplate || sameQuestionApartFromFix(old, { topic: q._topic || null, passage: q.passage, question: q.question, options: q.options, correct: q.correct }, section === "math")) {
-        addRename(renames, old.id, rows[i].id);
-        renamed++;
-      } else if (changed - renamed <= 5) {
-        console.warn(`  NOTE: ${section}[${i}] changed (${old.id} -> ${rows[i].id}) and is not a pure fix; saved progress on it is dropped.`);
-      }
+    const now = new Set(rows.map(r => r.id));
+    let same = 0, renamed = 0, gone = 0;
+    for (const old of previous) {
+      if (now.has(old.id)) same++;
+      else if (newRenames.has(old.id) && now.has(newRenames.get(old.id))) renamed++;
+      else gone++;
     }
-    if (changed) console.log(`  ${section}: ${changed} questions changed since the previous build, ${renamed} recorded as renames`);
-    if (previous.length !== rows.length) console.log(`  ${section}: ${rows.length - previous.length} questions appended (${previous.length} -> ${rows.length})`);
+    console.log(`  ${section}: previous build ${previous.length}, now ${rows.length}: ${same} unchanged, ${renamed} renamed, ${gone} removed, ${rows.length - same - renamed} new`);
   }
 
   const json = JSON.stringify({ format: DATA_FORMAT, release: DATA_RELEASE, section, count: rows.length, passages, strings, codes, kits, questions: rows });
   const file = path.join(DATA_DIR, section + ".json");
   pendingWrites.push([file, json]);
+  for (const r of rows) liveIds.add(r.id);
   dataHash.update(json);
   grandTotal += rows.length;
   const gz = require("zlib").gzipSync(json).length;
@@ -4521,7 +5126,8 @@ for (const section of Object.keys(output)) {
 }
 console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 
-foldRenames(renames);
+const renamesDropped = foldRenames(renames, liveIds);
+if (renamesDropped) console.log("legacy/renames.json: " + renamesDropped + " earlier renames dropped (their questions were removed)");
 const sortedRenames = {};
 for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
 const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });

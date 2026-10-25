@@ -159,7 +159,7 @@ const TOPIC_TIPS = {
   "tone":             "🎭 Circle emotionally loaded adjectives and verbs. The author's word choice reveals the mood.",
   "grammar":          "👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches.",
   "punctuation":      "✂️ Test whether each side of a semicolon can stand alone as a sentence. If not, use a comma or restructure.",
-  "word-choice":      "💎 Pick the shortest correct option. The SAT rewards concise, precise wording.",
+  "word-choice":      "💎 Pick the shortest correct option. Concise, precise wording is usually the right answer.",
   "structure":        "🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun.",
   "style":            "✂️ Cut redundancy: \"two twins\", \"return back\", \"end result\" all repeat themselves. Shorter is usually right.",
   "transitions":      "🔀 Name the relationship between the two sentences first (contrast, cause, example, sequence), then pick the transition that signals it.",
@@ -175,7 +175,7 @@ const TOPIC_TIPS = {
   "arithmetic":       "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
   "numbers":          "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.",
   "systems":          "🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
-  "quadratics":       "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — the SAT usually chooses nice factorings.",
+  "quadratics":       "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
   "probability":      "🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
   "cross-text":       "🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part?",
   "evidence-text":    "🧾 Restate the claim as \"more X goes with more Y\". The supporting finding links the same X and Y in that direction; a weakening one reverses it.",
@@ -280,11 +280,12 @@ const SECTIONS = ["reading", "writing", "math"];
 // An older page would show those questions without their figure, so it must
 // not read these files: it sees format 3 and asks to reload. See build-bank.js.
 const DATA_FORMAT = 3;
-// The data's release, which is also in its path (data/v3/…). Raised whenever
+// The data's release, which is also in its path (data/v4/…). Raised whenever
 // question IDs change, so pages from different releases never read each
 // other's files (see DATA_RELEASE in build-bank.js; sw.js has the same DATA_DIR).
-const DATA_RELEASE = 3;
-const DATA_DIR = "data/v3/";
+// 4: the 2026-10 content audit removed and renamed questions (schema 6 below).
+const DATA_RELEASE = 4;
+const DATA_DIR = "data/v4/";
 const ID_SECTION = { r: "reading", w: "writing", m: "math" };
 
 // The server has data this page can't read: the page is an older (or newer)
@@ -432,7 +433,9 @@ function showLoadingError(message, retry, retryLabel) {
   loadingRetry.focus();
 }
 
-const UPDATE_NEEDED_TEXT = "SAT Prep has been updated, and this page is from an older version, so it can't open these questions. Reload to get the new version. Your progress is saved on this device.";
+// The product name lives in supabase/functions/_shared/brand.js (index.html loads it first).
+const APP_NAME = (self.SATPREP_BRAND && self.SATPREP_BRAND.name) || "The app";
+const UPDATE_NEEDED_TEXT = APP_NAME + " has been updated, and this page is from an older version, so it can't open these questions. Reload to get the new version. Your progress is saved on this device.";
 
 // The question files on the server are a different version from this page.
 function showUpdateNeeded() {
@@ -484,9 +487,18 @@ function cancelLoading() {
 // Version 5 (Phase 3): fixed probability, style and parallel-structure questions
 // got new IDs (renames.json applied again), and weak spots get a due date for
 // spaced review: all due now, at the step their correct-answer count reached.
+// Version 6 (data release 4, the 2026-10 content audit): retired templates and
+// duplicate copies were removed and fixed questions renamed. renames.json is
+// applied again, and data/legacy/retired-v4.json (the IDs of removed questions)
+// drops weak spots and seen entries on them up front. Tests keep their removed
+// questions' IDs: a finished test keeps its scores, and a removed question in
+// the module in progress is replaced when the module opens (see
+// replaceMissingTestQuestions). A renamed weak spot is stamped with this release
+// (rel), so a tab still open on the old data doesn't take it for a removed one.
 
 const SCHEMA_KEY = "sat-prep-schema";
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
+const RETIRED_FILE = "data/legacy/retired-v4.json";
 const LEGACY_ID_RE = /^(reading|writing|math)-(\d+)$/;
 
 function loadSchemaVersion() {
@@ -513,7 +525,8 @@ let migrationPromise = null;
 
 // Runs once per browser: resolves when stored IDs are in the current format.
 // Only the small maps that are actually needed are fetched: the legacy map of
-// each section with old index IDs, and renames.json if any IDs are saved at all.
+// each section with old index IDs, and renames.json (plus, coming from before
+// version 6, the retired list) if any IDs are saved at all.
 function ensureMigrated() {
   const from = loadSchemaVersion();
   if (from >= SCHEMA_VERSION) return Promise.resolve();
@@ -526,18 +539,32 @@ function ensureMigrated() {
     return Promise.resolve();
   }
   migrationPromise = Promise.all([fetchJson("data/legacy/renames.json"),
+    from < 6 ? fetchJson(RETIRED_FILE) : null,
     ...sections.map(s => fetchJson("data/legacy/" + s + ".json"))])
-    .then(([renamed, ...maps]) => {
+    .then(([renamed, gone, ...maps]) => {
       const renames = (renamed && renamed.ids && typeof renamed.ids === "object") ? renamed.ids : {};
+      const retired = new Set(gone && Array.isArray(gone.ids) ? gone.ids : []);
       const legacy = {};
       sections.forEach((s, i) => { legacy[s] = maps[i].ids || []; });
-      saveMistakes(scheduleSavedReviews(migrateMistakeIds(loadMistakes(), legacy, renames)));
-      renameSeenIds(renames);
-      renameTestIds(renames);
+      const before = loadMistakes();
+      const after = migrateMistakeIds(before, legacy, renames, retired);
+      saveMistakes(scheduleSavedReviews(after));
+      renameSeenIds(renames, retired);
+      renameTestIds(renames, retired);
       saveSchemaVersion(SCHEMA_VERSION);
+      const dropped = countItems(before) - countItems(after);
+      if (retired.size && dropped > 0) {
+        celebrate("🔄", "The question bank was updated",
+          plural(dropped, "weak spot") + " on questions that were retired " + (dropped === 1 ? "was" : "were") + " taken off your review list. Everything else is kept.");
+      }
+      if (!landing.hidden) renderLanding();
     })
     .finally(() => { migrationPromise = null; });
   return migrationPromise;
+}
+
+function countItems(m) {
+  return Object.values(m).reduce((n, arr) => n + (Array.isArray(arr) ? arr.length : 0), 0);
 }
 
 // Every place that stores question IDs: weak spots, seen lists, the full test in
@@ -550,18 +577,25 @@ function hasStoredQuestionIds(mistakes) {
 // Renamed IDs in the full test in progress and in finished tests. A module keeps
 // answers, marks and cross-outs in lists by position, so only its ID list changes;
 // a renamed question keeps its choices in the same order (see build-bank.js).
-function renameTestIds(renames) {
+// Removed questions keep their IDs (their stored results and item parameters
+// still score the test); in the test in progress their positions are listed in
+// the module's `gone`, so finishing the test doesn't save weak spots on them.
+function renameTestIds(renames, retired) {
   const map = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(renames, id) ? renames[id] : id);
-  const mapModules = (mods) => {
+  const mapModules = (mods, markGone) => {
     let changed = false;
     for (const m of mods || []) {
       if (!Array.isArray(m.ids)) continue;
       const ids = m.ids.map(map);
       if (ids.some((x, i) => x !== m.ids[i])) { m.ids = ids; changed = true; }
+      if (markGone && retired && retired.size) {
+        const gone = ids.map((id, i) => (retired.has(id) ? i : -1)).filter(i => i >= 0);
+        if (gone.length) { m.gone = [...new Set((Array.isArray(m.gone) ? m.gone : []).concat(gone))].sort((a, b) => a - b); changed = true; }
+      }
     }
     return changed;
   };
-  if (fullTest && mapModules(fullTest.modules)) saveFullTest();
+  if (fullTest && mapModules(fullTest.modules, true)) saveFullTest();
   const list = loadTestHistory();
   if (list.some(e => mapModules(e.modules))) saveTestHistory(list);
   if (testReportView) {
@@ -579,8 +613,10 @@ function scheduleSavedReviews(m) {
 }
 
 // Converts "section-index" IDs through the legacy maps and renamed IDs through
-// renames.json; merges duplicates and drops IDs that no longer point at a question.
-function migrateMistakeIds(m, legacy, renames) {
+// renames.json; merges duplicates and drops IDs that no longer point at a
+// question (an empty legacy slot, or a retired question). A renamed entry gets
+// this release's rel (see reconcileMissing).
+function migrateMistakeIds(m, legacy, renames, retired) {
   const out = {};
   for (const [topic, arr] of Object.entries(m)) {
     if (!Array.isArray(arr)) continue;
@@ -593,13 +629,16 @@ function migrateMistakeIds(m, legacy, renames) {
         id = (legacy[match[1]] || [])[parseInt(match[2], 10)];
         if (!id) continue;
       }
-      if (renames && Object.prototype.hasOwnProperty.call(renames, id)) id = renames[id];
+      const renamed = !!renames && Object.prototype.hasOwnProperty.call(renames, id);
+      if (renamed) id = renames[id];
+      if (retired && retired.has(id)) continue;
       const prev = byId.get(id);
       if (prev) {
         prev.timesMissed = (prev.timesMissed || 0) + (item.timesMissed || 0);
         prev.timesFixed = Math.min(prev.timesFixed || 0, item.timesFixed || 0);
+        if (renamed) prev.rel = DATA_RELEASE;
       } else {
-        byId.set(id, { ...item, id });
+        byId.set(id, renamed ? { ...item, id, rel: DATA_RELEASE } : { ...item, id });
       }
     }
     if (byId.size > 0) out[topic] = [...byId.values()];
@@ -624,14 +663,16 @@ function loadSeen() {
   return out;
 }
 
-// Swaps renamed IDs in place, keeping the order (oldest first) of the seen lists.
-function renameSeenIds(renames) {
+// Swaps renamed IDs in place, keeping the order (oldest first) of the seen
+// lists, and leaves out retired ones (they only took up room under SEEN_CAP).
+function renameSeenIds(renames, retired) {
   let changed = false;
   for (const s of SECTIONS) {
     const next = new Set();
     for (const id of seenIds[s]) {
       const to = Object.prototype.hasOwnProperty.call(renames, id) ? renames[id] : id;
       if (to !== id) changed = true;
+      if (retired && retired.has(to)) { changed = true; continue; }
       next.add(to);
     }
     seenIds[s] = next;
@@ -792,19 +833,23 @@ function showScreen(name) {
   }
 
   if (name === "landing") {
-    renderToday();
-    renderProgressChart();
-    renderMistakeBank();
-    renderGoal();
-    renderTestLabels();
-    renderSetupSummaries();
-    renderSkillLevel();
-    renderGradePrompt();
-    renderFullTestCard();
+    renderLanding();
     startStudyDisplayLoop();
   } else {
     stopStudyDisplayLoop();
   }
+}
+
+function renderLanding() {
+  renderToday();
+  renderProgressChart();
+  renderMistakeBank();
+  renderGoal();
+  renderTestLabels();
+  renderSetupSummaries();
+  renderSkillLevel();
+  renderGradePrompt();
+  renderFullTestCard();
 }
 
 // ── Practice options (topics, difficulty, set length) ──
@@ -1009,7 +1054,7 @@ function updatePracticeAvail(loadFailed) {
   practiceStart.textContent = "Start " + plural(opts.length, "question");
   if (sectionsFor(practiceSection, opts).some(s => !sectionData[s])) {
     practiceAvail.textContent = loadFailed === "update"
-      ? "A new version of SAT Prep is available. Reload the app to practice with it."
+      ? "A new version of " + APP_NAME + " is available. Reload the app to practice with it."
       : loadFailed
       ? "Couldn't count matching questions right now. You can still start."
       : "Counting matching questions…";
@@ -1246,7 +1291,7 @@ function renderQuestion() {
   if (changed) for (const el of [questionCard, stimulusPane, itemPane]) el.scrollTop = 0;
   fitPanes();
 
-  questionText.textContent = q.question;
+  questionText.innerHTML = mathHtml(q.question);
   renderHint(q, st);
 
   if (isSpr(q)) renderSprEntry(q, st);
@@ -1278,7 +1323,7 @@ function renderChoices(q) {
     btn.className = "option";
     btn.setAttribute("data-idx", i);
     btn.setAttribute("aria-pressed", "false");
-    btn.innerHTML = `<span class="option-letter" title="Press ${letter} or ${i + 1}">${letter}</span><span class="option-text">${escapeHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
+    btn.innerHTML = `<span class="option-letter" title="Press ${letter} or ${i + 1}">${letter}</span><span class="option-text">${mathHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
     btn.addEventListener("click", () => selectOption(i));
     const strike = document.createElement("button");
     strike.type = "button";
@@ -1503,7 +1548,7 @@ function hintFor(q) { return COACH.hintText(q && q._hint, topicFor(q)); }
 function renderHint(q, st) {
   const show = !testMode && !!(st && st.hinted);
   hintBox.hidden = !show;
-  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${escapeHtml(hintFor(q))}` : "";
+  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${mathHtml(hintFor(q))}` : "";
 }
 
 function showHint() {
@@ -1753,8 +1798,20 @@ questionCard.addEventListener("mousedown", (e) => {
 });
 
 // Scrolls the question pane so the new feedback is in view (its top, if it's taller than the pane).
+// Phones (below 768px) scroll the page instead, when less than about 120px of the
+// feedback shows: straight away (the page answers the tap), the feedback comes up as
+// far as it can while the real Next button stays on the screen (so the floating copy
+// goes away). A quick second tap then lands on the feedback, not on Next.
 function revealFeedback() {
-  if (!(SHELL_QUERY && SHELL_QUERY.matches) || feedback.hidden) return;
+  if (feedback.hidden) return;
+  if (!(SHELL_QUERY && SHELL_QUERY.matches)) {
+    const f = feedback.getBoundingClientRect(), a = quizActions.getBoundingClientRect();
+    const room = window.innerHeight - 16;
+    if (!f.height || f.bottom <= room || f.top <= window.innerHeight - 120) return;
+    const delta = Math.min(f.bottom - room, a.top - 12);
+    if (delta > 0) window.scrollBy(0, delta);
+    return;
+  }
   const pane = quiz.classList.contains("has-stimulus") && getComputedStyle(itemPane).overflowY === "auto" ? itemPane : questionCard;
   const p = pane.getBoundingClientRect(), f = feedback.getBoundingClientRect();
   if (f.bottom <= p.bottom && f.top >= p.top) return;
@@ -1785,6 +1842,20 @@ function historyRecord(q, index, picked, response, isCorrect) {
     difficulty: difficultyFor(q),
     why: q._why || null,
   };
+}
+
+// ── Exponents ──
+// The bank writes powers with a caret, as typed: x^2, 10^-3, 2^(n + 1),
+// (3x^2)^4. On screen they are superscripts: x², 10⁻³ (with a real minus) and
+// 2 to the n + 1 without the grouping parentheses. Only display changes; the
+// stored text (and so the question IDs) is untouched. Takes plain text and
+// returns HTML (escaped first).
+const EXPONENT_RE = /\^(?:\(([^()]*)\)|([-−]?\d+(?:\.\d+)?|[-−]?[A-Za-z]))/g;
+function mathHtml(text) {
+  const html = escapeHtml(text);
+  if (!html.includes("^")) return html;
+  return html.replace(EXPONENT_RE, (_, group, simple) =>
+    `<sup class="exp">${(group !== undefined ? group : simple).replace(/^-/, "−")}</sup>`);
 }
 
 // ── Filling a blank ──
@@ -1827,7 +1898,7 @@ function choiceNotesHtml(options, why, picked, topic) {
   const guide = TOPIC_SECTION[topic] === "reading" ? COACH.READING_GUIDE[topic] : "";
   if (!notes.length && !guide) return "";
   return `<div class="feedback-why"><div class="why-title">Why the other choices are wrong</div>` +
-    (notes.length ? `<ul class="why-list">${notes.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${n.letter}</b> <span>${escapeHtml(n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("")}</ul>` : "") +
+    (notes.length ? `<ul class="why-list">${notes.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${n.letter}</b> <span>${mathHtml(n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("")}</ul>` : "") +
     (guide ? `<p class="why-guide">${escapeHtml(guide)}</p>` : "") + `</div>`;
 }
 
@@ -1862,7 +1933,7 @@ function showAnswered(q, st) {
     : "";
   const filled = !isSpr(q) && q.passage && q.passage.includes(BLANK)
     ? `<div class="feedback-filled"><span class="filled-label">Completed text</span> ${filledTextHtml(q.passage, q.options[q.correct])}</div>` : "";
-  feedbackExpl.innerHTML = answerLine + filled + `<div class="feedback-explanation">${escapeHtml(q.explanation)}</div>` +
+  feedbackExpl.innerHTML = answerLine + filled + `<div class="feedback-explanation">${mathHtml(q.explanation)}</div>` +
     (isSpr(q) ? "" : choiceNotesHtml(q.options, q._why, picked, topic)) +
     (tipText ? `<div class="feedback-tip"><span class="tip-label">💡 Speed tip</span> ${escapeHtml(tipText)}</div>` : "");
 
@@ -1896,7 +1967,8 @@ function reviewItemHtml(a, flagged) {
   // Digital-style questions share one stem ("Which choice completes the text…"),
   // so the text with its blank says more about which question this was.
   const title = a.passage && a.passage.includes("______") ? a.passage : a.question;
-  const qShort = title.length > 120 ? title.slice(0, 117) + "…" : title;
+  // (A cut inside an exponent group drops the unfinished group.)
+  const qShort = title.length > 120 ? title.slice(0, 117).replace(/\^\([^)]*$/, "") + "…" : title;
 
   const optionsHtml = a.spr
     ? `<div class="detail-option correct"><span class="detail-letter">✓</span><span>${escapeHtml(rightAns)}<span class="detail-tag"> · correct answer</span></span></div>` +
@@ -1909,8 +1981,8 @@ function reviewItemHtml(a, flagged) {
       else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
       const letter = String.fromCharCode(65 + i);
       const note = a.why && a.why[i] ? COACH.rationaleText(a.why[i], opt) : "";
-      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${escapeHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
-        `${note ? '<span class="detail-why">' + escapeHtml(note) + '</span>' : ''}</span></div>`;
+      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${mathHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
+        `${note ? '<span class="detail-why">' + mathHtml(note) + '</span>' : ''}</span></div>`;
     }).join("");
 
   const passageHtml = (a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
@@ -1922,20 +1994,20 @@ function reviewItemHtml(a, flagged) {
   const flagHtml = flagged ? `<span class="review-flag">Marked for review</span>` : "";
   const pretestHtml = a.pretest ? `<span class="review-pretest" title="Like the real test, each module had 2 questions that don't count toward the score. Missing one still adds it to your weak spots.">Unscored (pretest)</span>` : "";
   return `
-      <div class="review-q">${escapeHtml(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
+      <div class="review-q">${mathHtml(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
       <div class="review-a">
         ${a.isCorrect
-          ? `Your answer: <b>${escapeHtml(yourAns)}</b> ✓`
-          : `Your answer: <i>${escapeHtml(yourAns)}</i> · Correct: <b>${escapeHtml(rightAns)}</b>`}
+          ? `Your answer: <b>${mathHtml(yourAns)}</b> ✓`
+          : `Your answer: <i>${mathHtml(yourAns)}</i> · Correct: <b>${mathHtml(rightAns)}</b>`}
       </div>
       <details class="review-inline-details">
         <summary>Show detailed explanation</summary>
         <div class="detail-body${passageHtml ? " has-stim" : ""}">
           ${passageHtml ? `<div class="detail-stim">${passageHtml}</div>` : ""}
           <div class="detail-main">
-            <div class="detail-question">${escapeHtml(a.question)}</div>
+            <div class="detail-question">${mathHtml(a.question)}</div>
             <div class="detail-options">${optionsHtml}</div>
-            <div class="detail-explanation"><b>Explanation.</b> ${escapeHtml(a.explanation || "")}</div>
+            <div class="detail-explanation"><b>Explanation.</b> ${mathHtml(a.explanation || "")}</div>
             ${tipHtml}
           </div>
         </div>
@@ -1992,6 +2064,15 @@ const TESTS = {
   sat:    { name: "SAT", min: 200, max: 800 },
 };
 const DEFAULT_TEST = "psat89";
+
+// A test's name with its College Board marks (brand.js), for the first visible
+// use on a screen: the dashboard badge, the results and score-report titles and
+// the module intro. Later uses on the same screen stay plain, and a mark is
+// always followed by a noun ("SAT® practice test", never "the SAT®").
+function markedName(t) {
+  const B = self.SATPREP_BRAND;
+  return B && B.markTest ? B.markTest(t.name) : t.name;
+}
 
 function testInfo(key) {
   return TESTS[key] || TESTS[DEFAULT_TEST];
@@ -2417,7 +2498,7 @@ function runBankReview(topic, items) {
   currentPlanTask = null;
   // Entries without a question here were reconciled before (see reconcileMissing).
   items = items.filter(x => questionById(x.id));
-  if (items.length === 0) { showScreen("landing"); return; }
+  if (items.length === 0) { nothingToReview(topic); return; }
   const missedIds = new Set(items.map(x => x.id));
   // Due ones first (oldest first), then the rest by when they come due.
   const today = localDateString();
@@ -2461,6 +2542,21 @@ function runBankReview(topic, items) {
     "  (" + missedInSet + " missed" + (dueInSet ? ", " + Math.min(dueInSet, missedInSet) + " due" : "") + " + " + freshInSet + " new)");
 }
 
+// A weak-spot review found none of its questions (see reconcileMissing): either
+// they were removed from the bank (and so from the weak spots), or they belong
+// to a newer version of the app than this page. Back to the menu, saying which.
+function nothingToReview(topic) {
+  const left = topic === null ? dueItems().length > 0 : (loadMistakes()[topic] || []).length > 0;
+  const topicName = topic === null ? null : TOPIC_NAMES[topic] || topic;
+  showScreen("landing");
+  if (left) {
+    celebrate("🔄", "Reload to review these", "These weak spots are from a newer version of " + APP_NAME + ". Reload the app to review them; they're kept until then.");
+  } else {
+    celebrate("🗂️", topicName ? "Nothing left to review in " + topicName : "Nothing due to review",
+      "The questions you missed " + (topicName ? "here " : "") + "were retired in a question-bank update, so they were taken off your weak spots. New misses will show up here again.");
+  }
+}
+
 // Every weak spot due today, across topics (up to DUE_REVIEW_MAX, oldest first).
 function startDueReview(planTaskId) {
   if (dueItems().length === 0) { renderMistakeBank(); return; }
@@ -2471,13 +2567,16 @@ function startDueReview(planTaskId) {
       if (token !== loadToken) return;
       const items = dueItems().slice(0, DUE_REVIEW_MAX);
       const sections = [...new Set(items.map(x => sectionOfId(x.id)).filter(Boolean))];
+      const stored = countItems(loadMistakes());
       return ensureSections(sections).then(ready => {
         if (!ready) return;
         const now = loadToken; // ensureSections took a new token; still current unless the user left
         return reconcileMissing(items).then(found => {
         if (now !== loadToken) return;
         const qs = found.map(x => questionById(x.id)).filter(Boolean).map(q => ({ ...q, _fromBank: true }));
-        if (!qs.length) { showScreen("landing"); return; }
+        // All of these were removed from the bank: try the next ones that are due.
+        if (!qs.length && countItems(loadMistakes()) < stored && dueItems().length > 0) { startDueReview(planTaskId); return; }
+        if (!qs.length) { nothingToReview(null); return; }
         currentSection = "due";
         currentQuestions = qs;
         currentPlanTask = planTaskId || null;
@@ -2728,7 +2827,7 @@ function renderPsatScores() {
   const low = single ? one.low : rwEst.low + mathEst.low;
   const high = single ? one.high : rwEst.high + mathEst.high;
   const name = single ? (rwEst ? "Reading and Writing" : "Math") + " " : "";
-  document.getElementById("psatTitle").textContent = "📋 " + test.name + " " + name + "score estimate";
+  document.getElementById("psatTitle").textContent = "📋 " + markedName(test) + " " + name + "score estimate";
   document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * 2);
   block.querySelector(".psat-breakdown").hidden = single;
   block.querySelectorAll("[data-section-range]").forEach(el => { el.textContent = "/" + test.max; });
@@ -3165,7 +3264,7 @@ function showTestIntro() {
   const mod = fullTest.modules[fullTest.mod];
   const plan = TEST_MODULES[fullTest.mod];
   const started = mod.ids.length > 0;
-  document.getElementById("tiLabel").textContent = testInfo(fullTest.test).name + " practice test";
+  document.getElementById("tiLabel").textContent = markedName(testInfo(fullTest.test)) + " practice test";
   document.getElementById("tiTitle").textContent = moduleLabel(mod);
   document.getElementById("tiFacts").textContent = plan.count + " questions · " +
     (started ? formatClock(mod.remainingMs) + " left" : plan.minutes + " minutes") +
@@ -3238,17 +3337,69 @@ function beginModule() {
   });
 }
 
+// Questions of the module in progress that an update removed from the bank
+// (its sections are loaded) are swapped for another question of the same type
+// and difficulty, or failing that the same content domain, typed or with
+// choices as before, not used elsewhere in this test. Answers, marks and
+// cross-outs of every other question stay where they were; the new question
+// starts unanswered and the module's item parameters follow it, so scoring and
+// routing work as for any module. Returns how many were replaced, or -1 if one
+// couldn't be (nothing is changed then).
+function replaceMissingTestQuestions(mod) {
+  const missing = mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0);
+  if (!missing.length) return 0;
+  const used = new Set(), passages = new Set();
+  for (const m of fullTest.modules) for (const id of m.ids) {
+    used.add(id);
+    const q = questionById(id);
+    if (q && q.passage) passages.add(q.passage);
+  }
+  const picks = [];
+  for (const i of missing) {
+    const topic = mod.topics[i];
+    const p = Array.isArray(mod.params) ? mod.params[i] : null;
+    const b = Array.isArray(p) && Number.isFinite(p[1]) ? p[1] : 0;
+    const diff = b < -0.5 ? "easy" : b > 0.5 ? "hard" : "medium";
+    const wantSpr = mod.section === "math" ? Array.isArray(mod.struck[i]) && mod.struck[i].length === 0 : null;
+    const domain = TOPIC_DOMAIN[topic];
+    let q = TOPIC_SECTION[topic] ? drawQuestion([topic], diff, wantSpr, used, passages) : null;
+    if (!q && domain) q = drawQuestion(domain.topics, diff, wantSpr, used, passages);
+    if (!q) return -1;
+    used.add(q._id);
+    if (q.passage) passages.add(q.passage);
+    picks.push([i, q]);
+  }
+  for (const [i, q] of picks) {
+    mod.ids[i] = q._id;
+    mod.topics[i] = q._topic;
+    if (Array.isArray(mod.params)) mod.params[i] = compactParams(q);
+    mod.answers[i] = null;
+    mod.flagged[i] = false;
+    mod.struck[i] = isSpr(q) ? [] : [false, false, false, false];
+  }
+  if (Array.isArray(mod.gone)) delete mod.gone;
+  saveSeen();
+  saveFullTest();
+  return picks.length;
+}
+
 // Puts the current module on the quiz screen, restoring answers, marks and cross-outs.
 function enterModule() {
   const mod = fullTest.modules[fullTest.mod];
+  const replaced = replaceMissingTestQuestions(mod);
   const qs = mod.ids.map(questionById);
-  if (qs.some(q => !q)) {
-    // A question vanished (data rebuilt mid-test): the module can't be shown as it was.
+  if (replaced < 0 || qs.some(q => !q)) {
+    // A question vanished and nothing could stand in for it: the module can't be shown.
     window.alert("This test's questions are no longer available after an update, so it has to be discarded.");
     fullTest = null;
     saveFullTest();
     showScreen("landing");
     return;
+  }
+  if (replaced > 0) {
+    celebrate("🔄", "Your test was updated",
+      plural(replaced, "question") + " in this module " + (replaced === 1 ? "was" : "were") + " retired from the question bank and replaced with " +
+      (replaced === 1 ? "a similar one" : "similar ones") + ". " + (replaced === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
   }
   testMode = true;
   currentSection = "test";
@@ -3562,12 +3713,16 @@ function finishFullTest() {
     })),
   };
   // Every missed or unanswered question goes to spaced review; a right answer
-  // to a weak spot that is due counts as its review.
+  // to a weak spot that is due counts as its review. A question an update
+  // removed from the bank (in a module submitted before the update) still
+  // counts toward the score, but can't be reviewed, so it's left out here.
   let missed = 0;
   const answered = [];
-  entry.modules.forEach(m => m.ids.forEach((id, i) => {
+  entry.modules.forEach((m, k) => m.ids.forEach((id, i) => {
     const a = m.answers[i];
     if (a !== null && a !== undefined && a !== "") answered.push({ topic: m.topics[i], isCorrect: !!m.results[i] });
+    const gone = (Array.isArray(t.modules[k].gone) && t.modules[k].gone.includes(i)) || (!!sectionData[sectionOfId(id)] && !questionById(id));
+    if (gone) return;
     if (m.results[i]) { updateReview(id, m.topics[i], true); return; }
     addMistake(id, m.topics[i]);
     missed++;
@@ -3592,7 +3747,7 @@ function showTestReport(entry) {
   const t = testInfo(entry.test);
   const irt = isIrtScored(entry);
   const rw = testSectionScaled(entry, "rw"), math = testSectionScaled(entry, "math");
-  document.getElementById("trTitle").textContent = t.name + " practice test";
+  document.getElementById("trTitle").textContent = markedName(t) + " practice test";
   document.getElementById("trDate").textContent = "Taken " + entry.date;
   document.getElementById("trTotal").textContent = rw + math;
   document.getElementById("trTotalRange").textContent = "/" + t.max * 2;
@@ -3667,7 +3822,7 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
     const list = det.querySelector(".review-list");
     list.innerHTML = m.ids.map((id, i) => {
       const q = questionById(id);
-      if (!q) return `<li class="wrong"><div class="review-q">Question ${i + 1} is no longer in the question bank.</div></li>`;
+      if (!q) return retiredReviewItemHtml(m, i);
       const a = m.answers[i];
       const rec = historyRecord(q, i, isSpr(q) ? null : (Number.isInteger(a) ? a : null),
         isSpr(q) ? (typeof a === "string" ? a : null) : null, !!m.results[i]);
@@ -3678,10 +3833,26 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
     det.dataset.filled = "1";
   }).catch((err) => {
     det.querySelector(".review-list").innerHTML = err instanceof DataVersionError
-      ? `<li class="wrong"><div class="review-q">SAT Prep has been updated since this page was opened. Reload the app, then open this list again.</div></li>`
+      ? `<li class="wrong"><div class="review-q">${APP_NAME} has been updated since this page was opened. Reload the app, then open this list again.</div></li>`
       : `<li class="wrong"><div class="review-q">Couldn't load the questions. Check your connection and open this list again.</div></li>`;
   });
 }, true);
+
+// A finished test's question that an update removed from the bank: what the
+// test stored about it (type, result, mark) instead of the question itself.
+function retiredReviewItemHtml(m, i) {
+  const ok = !!(m.results && m.results[i]);
+  const a = m.answers ? m.answers[i] : null;
+  const omitted = a === null || a === undefined || a === "";
+  const pre = (m.pretest || []).includes(i);
+  const flagged = !!(m.flagged && m.flagged[i]);
+  const topic = m.topics && m.topics[i];
+  const name = TOPIC_NAMES[topic] || "";
+  return `<li class="${ok ? "correct" : "wrong"} retired${pre ? " pretest" : ""}${flagged ? " flagged" : ""}">
+      <div class="review-q">Question ${i + 1}${name ? " · " + escapeHtml(name) : ""}<span class="review-retired" title="Removed from the question bank in an update">Retired</span>${pre ? `<span class="review-pretest">Unscored (pretest)</span>` : ""}${flagged ? `<span class="review-flag">Marked for review</span>` : ""}</div>
+      <div class="review-a">${ok ? "Answered correctly ✓" : omitted ? "No answer" : "Answered incorrectly"}. This question was retired in a question-bank update, so it can't be shown here${pre ? "" : "; its result still counts in this test's score"}.</div>
+    </li>`;
+}
 
 document.getElementById("trMenu").addEventListener("click", () => showScreen("landing"));
 
@@ -4292,7 +4463,7 @@ function retargetForm(form) {
   const m = convertTarget(n, prev, select.value);
   input.value = String(m);
   if (note) {
-    note.textContent = "Target changed from " + n + " (" + testInfo(prev).name + ") to " + m + " on the " + testInfo(select.value).name + " scale.";
+    note.textContent = "Target changed from " + n + " (" + testInfo(prev).name + " scale) to " + m + " on the " + testInfo(select.value).name + " scale.";
     note.hidden = false;
   }
 }
@@ -4327,7 +4498,7 @@ function syncGradeNote(form) {
   if (!note) return;
   const want = grade ? GRADE_TEST[grade] : null;
   if (!want || testSel.value === want) { note.hidden = true; note.innerHTML = ""; return; }
-  note.innerHTML = "Students in grade " + grade + " usually take the " + escapeHtml(testInfo(want).name) + ". " +
+  note.innerHTML = "Students in grade " + grade + " usually take the " + escapeHtml(testInfo(want).name) + " test. " +
     `<button type="button" class="link-btn" data-grade-switch="${want}">Use the ${escapeHtml(testInfo(want).name)} scale</button>`;
   note.hidden = false;
 }
@@ -4402,10 +4573,10 @@ gradePrompt.addEventListener("click", (e) => {
     document.getElementById("gradeAsk").hidden = true;
     document.getElementById("gradeOffer").hidden = false;
     const text = document.getElementById("gradeOfferText");
-    text.textContent = "Students in grade " + grade + " usually take the " + testInfo(want).name + ". Show your scores on that scale? You're on " + testInfo(p.test).name + " now.";
-    document.getElementById("gradeOfferSwitch").textContent = "Switch to " + testInfo(want).name;
+    text.textContent = "Students in grade " + grade + " usually take the " + testInfo(want).name + " test. Show your scores on that scale? You're on the " + testInfo(p.test).name + " scale now.";
+    document.getElementById("gradeOfferSwitch").textContent = "Switch to the " + testInfo(want).name + " scale";
     document.getElementById("gradeOfferSwitch").dataset.test = want;
-    document.getElementById("gradeOfferKeep").textContent = "Keep " + testInfo(p.test).name;
+    document.getElementById("gradeOfferKeep").textContent = "Keep the " + testInfo(p.test).name + " scale";
     text.focus({ preventScroll: true });
     return;
   }
@@ -4424,7 +4595,7 @@ gradePrompt.addEventListener("click", (e) => {
 // Landing labels that name the chosen test.
 function renderTestLabels() {
   const t = currentTest();
-  document.getElementById("heroBadge").textContent = "🎯 " + t.name + " · Practice";
+  document.getElementById("heroBadge").textContent = "🎯 " + markedName(t) + " practice";
   document.getElementById("chartTitle").textContent = "Daily progress · " + t.name + " score estimate";
 }
 
@@ -4501,12 +4672,15 @@ document.getElementById("onboardSkip").addEventListener("click", () => {
 //   sat-prep-goal    { type: questions|minutes, amount, schedule: [{ from, days }] }
 //   sat-prep-badges  badge ID -> day earned
 //   sat-prep-plan    today's tasks and which are done, plus planned/done per past day
+//   sat-prep-activity day -> { rw: [answered, correct], math: [answered, correct] }
+//                    (Phase 4c: the daily parent/tutor report's accuracy by section)
 
 const STATS_KEY = "sat-prep-stats";
 const DAILY_KEY = "sat-prep-daily";
 const GOAL_KEY = "sat-prep-goal";
 const BADGES_KEY = "sat-prep-badges";
 const PLAN_KEY = "sat-prep-plan";
+const ACTIVITY_KEY = "sat-prep-activity";
 const DAILY_CAP = 400;   // days of daily records kept
 const PLAN_LOG_CAP = 60; // days of planned/done kept for the week view
 const GOAL_LIMITS = { questions: [5, 200], minutes: [5, 240] };
@@ -4584,8 +4758,25 @@ function recordAnswers(list) {
   }
   saveStats(st);
   saveDaily(daily);
+  recordActivity(list, today);
   refreshGoalMet();
   checkBadges(true);
+}
+
+// Per day and test section, answered and correct (kept DAILY_CAP days).
+function recordActivity(list, today) {
+  const all = parseStoredObject(ACTIVITY_KEY);
+  const day = all[today] && typeof all[today] === "object" ? all[today] : {};
+  for (const a of list) {
+    const section = TOPIC_SECTION[a.topic] === "math" ? "math" : TOPIC_SECTION[a.topic] ? "rw" : null;
+    if (!section) continue;
+    const v = Array.isArray(day[section]) ? day[section] : [0, 0];
+    day[section] = [count(v[0]) + 1, count(v[1]) + (a.isCorrect ? 1 : 0)];
+  }
+  all[today] = day;
+  const out = {};
+  for (const d of Object.keys(all).filter(COACH.isDay).sort().slice(-DAILY_CAP)) out[d] = all[d];
+  try { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(out)); } catch (_) {}
 }
 
 // A practice set (or review) reached its results.
@@ -5200,11 +5391,29 @@ function escapeHtml(s) {
     .replaceAll("\"", "&quot;");
 }
 
+// ── Progress from other devices (Phase 4c, see sync.js) ──
+// A sync wrote newer data into localStorage while the page was open. Most of
+// it is read fresh when needed; the parts held in memory are reloaded here and
+// the dashboard is redrawn. A set or test on screen is left alone.
+window.addEventListener("satprep:progress-updated", (e) => {
+  const keys = (e.detail && e.detail.keys) || [];
+  if (keys.includes(SEEN_KEY)) {
+    const fresh = loadSeen();
+    for (const s of SECTIONS) for (const id of fresh[s]) seenIds[s].add(id);
+  }
+  if (keys.includes(FULLTEST_KEY) && !testMode) fullTest = loadFullTest();
+  if (keys.includes(SETTINGS_KEY)) applySettings();
+  if (!onboarding.hidden && (loadProfile().onboarded || IS_RETURNING_USER || keys.some(k => k === SCORES_KEY || k === MISTAKES_KEY))) showScreen("landing");
+  else if (!landing.hidden) renderLanding();
+});
+
 // ── Start-up ──
 restoreMistakesFromCopy();
 migrateHistory();
 migrateProgress();
 syncTestFields(onboardForm);
+// A grade given at sign-up (account.js) is already in the profile.
+if (loadProfile().grade) onboardGrade.value = String(loadProfile().grade);
 applySettings();
 registerServiceWorker();
 if (!IS_RETURNING_USER && !loadProfile().onboarded) showScreen("onboarding");

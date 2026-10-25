@@ -10,6 +10,12 @@
  *          Phase 3 tab already migrated; (B) the 2B tab loads Phase 3 data while
  *          storage still has old IDs. Counts weak spots lost for good.
  * odds   : how often a 2B in-progress test module contains a renamed question.
+ *
+ * Since data release 4 (2026-10 content audit) the working tree also removes
+ * questions: the upgrade now lands on schema 6, and weak spots and seen entries
+ * on removed (retired) questions are dropped, a removed question in the
+ * half-done module is replaced (everything else resumes by position) and the
+ * finished test's removed questions are listed as retired.
  */
 const fs = require("fs");
 const os = require("os");
@@ -37,16 +43,19 @@ const NEW_PUB = renderBuild(path.join(WORK, "new"));
 const deploy = (pub) => execSync(`rsync -a --checksum --delete "${pub}/" "${SITE}/" && find "${SITE}" -type f -exec touch {} +`);
 const renames = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
 const oldRen = JSON.parse(fs.readFileSync(path.join(OLD_PUB, "data/legacy/renames.json"))).ids;
-const newlyRenamed = Object.keys(renames).filter(k => !(k in oldRen)); // Phase 3's own renames (old IDs live in 2B data)
+const retired = new Set(JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids);
+const current = (id) => renames[id] || id;
 const oldData = {};
 for (const s of ["writing", "math"]) {
   const raw = JSON.parse(fs.readFileSync(path.join(OLD_PUB, "data", s + ".json")));
   oldData[s] = new Map(raw.questions.map(r => [r.id, r.t]));
 }
-const probIds = newlyRenamed.filter(id => id[0] === "m");
+// Renames since 2B of IDs live in 2B data (Phase 3's and the 2026-10 rebuild's).
+const newlyRenamed = Object.keys(renames).filter(k => !(k in oldRen) && (oldData.writing.has(k) || oldData.math.has(k)));
+const probIds = newlyRenamed.filter(id => id[0] === "m" && oldData.math.get(id) === "probability");
 const styleIds = newlyRenamed.filter(id => id[0] === "w" && oldData.writing.get(id) === "style");
 const structIds = newlyRenamed.filter(id => id[0] === "w" && oldData.writing.get(id) === "structure");
-info(`Phase 3 renames of IDs live in 2B: ${newlyRenamed.length} (math ${probIds.length}, style ${styleIds.length}, structure ${structIds.length})`);
+info(`renames since 2B of IDs live in 2B: ${newlyRenamed.length} (probability ${probIds.length}, style ${styleIds.length}, structure ${structIds.length}); retired IDs ${retired.size}`);
 
 let server;
 async function startServer() {
@@ -155,7 +164,7 @@ scen.upgrade = async () => {
   const inProgIds = ft.modules[ft.mod].ids;
   const inProgRenamed = inProgIds.filter(id => renames[id] && !(id in oldRen));
   info(`2B state: schema ${before["sat-prep-schema"]}, scores days ${Object.keys(JSON.parse(before["sat-prep-scores"])).join(",")}, tests ${JSON.parse(before["sat-prep-tests"]).length}, weak spots ${Object.values(JSON.parse(before["sat-prep-mistakes"])).flat().length}, in-progress module has ${inProgRenamed.length} renamed question(s)`);
-  check(forced.length === probIds.length + 10, "2B stored the 11 renamed probability + 5 style + 5 structure weak spots", forced.length);
+  check(forced.length === probIds.length + 10, `2B stored the ${probIds.length} renamed probability + 5 style + 5 structure weak spots`, forced.length);
 
   // ── deploy Phase 3 ──
   deploy(NEW_PUB);
@@ -169,17 +178,20 @@ scen.upgrade = async () => {
   await page.click("#updateReload"); await nav; await sleep(3500);
   const after = await snapshot(page);
   check(await page.evaluate(() => typeof COACH === "object"), "Reload brings up Phase 3");
-  check(after["sat-prep-schema"] === "5", "schema 4 -> 5", after["sat-prep-schema"]);
+  check(after["sat-prep-schema"] === "6", "schema 4 -> 6", after["sat-prep-schema"]);
   const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
-  check(reqs.filter(u => u.includes("renames")).length === 1, "renames.json fetched once", reqs);
+  check(reqs.filter(u => u.includes("renames")).length === 1 && reqs.filter(u => u.includes("retired-v4")).length === 1, "renames.json and retired-v4.json fetched once", reqs);
   const mb = JSON.parse(before["sat-prep-mistakes"]), ma = JSON.parse(after["sat-prep-mistakes"]);
   const idsB = Object.values(mb).flat().map(x => x.id), itemsA = Object.values(ma).flat();
   const today = await page.evaluate(() => localDateString());
-  check(JSON.stringify(itemsA.map(x => x.id).sort()) === JSON.stringify(idsB.map(id => renames[id] || id).sort()), "every weak spot kept (renamed ones mapped)", { before: idsB.length, after: itemsA.length });
+  const keptIds = idsB.map(current).filter(id => !retired.has(id));
+  info(`weak spots: ${idsB.length} before, ${keptIds.length} expected after (${idsB.length - keptIds.length} on retired questions)`);
+  check(JSON.stringify(itemsA.map(x => x.id).sort()) === JSON.stringify(keptIds.sort()), "every weak spot on a live question kept (renamed ones mapped), the ones on retired questions dropped", { before: idsB.length, after: itemsA.length, expected: keptIds.length });
+  check(itemsA.filter(x => renames[idsB.find(id => current(id) === x.id)]).every(x => x.rel === 4), "renamed weak spots are stamped with release 4", itemsA.filter(x => x.rel !== 4).slice(0, 3));
   check(itemsA.every(x => x.due === today), "all weak spots due today after the upgrade", itemsA.filter(x => x.due !== today).slice(0, 3));
   check(await page.$eval("#mbDue", e => e.textContent).then(t => new RegExp(itemsA.length + " due today").test(t)), "menu shows all of them due today");
   const seenB = JSON.parse(before["sat-prep-seen"]), seenA = JSON.parse(after["sat-prep-seen"]);
-  check(["reading", "writing", "math"].every(s => JSON.stringify(seenA[s]) === JSON.stringify(seenB[s].map(id => renames[id] || id))), "seen lists mapped in place");
+  check(["reading", "writing", "math"].every(s => JSON.stringify(seenA[s]) === JSON.stringify(seenB[s].map(current).filter(id => !retired.has(id)))), "seen lists mapped in place, retired IDs left out");
   // streak / totals / badges honesty
   const daily = JSON.parse(after["sat-prep-daily"] || "{}"), stats = JSON.parse(after["sat-prep-stats"] || "{}"), badges = JSON.parse(after["sat-prep-badges"] || "{}");
   const streak = await page.$eval("#streakText", e => e.textContent);
@@ -202,14 +214,25 @@ scen.upgrade = async () => {
   const res = await page.evaluate(() => ({ screen: ["landing", "quiz", "testIntro", "loading"].filter(i => !document.getElementById(i).hidden).join(), test: localStorage.getItem("sat-prep-fulltest") !== null, answered: typeof qStates === "object" ? qStates.filter(s => s.selected !== null || (s.response && s.response.length)).length : null,
     sel: qStates.map(s => (s.selected !== null ? s.selected : s.response || null)), flags: qStates.map(s => s.flagged), struck: qStates.map(s => s.struck.join("")), idx: currentIndex, rem: fullTest && fullTest.modules[fullTest.mod].remainingMs }));
   const savedMod = ft.modules[ft.mod];
-  const sameAnswers = JSON.stringify(res.sel) === JSON.stringify(savedMod.answers.map(a => (a === undefined ? null : a)));
-  const sameFlags = JSON.stringify(res.flags) === JSON.stringify(savedMod.flagged.map(Boolean));
-  const sameStruck = JSON.stringify(res.struck) === JSON.stringify(savedMod.struck.map(x => (x || []).map(Boolean).join("")));
-  check(res.screen === "quiz" && sameAnswers && sameFlags && sameStruck && res.idx === savedMod.index, "half-done test resumes with every answer, mark and cross-out by position, on the same question", { res: { screen: res.screen, idx: res.idx }, sameAnswers, sameFlags, sameStruck });
+  // Positions whose question was removed get a replacement: unanswered, unmarked, nothing crossed out.
+  const replacedAt = savedMod.ids.map((id, i) => (retired.has(current(id)) ? i : -1)).filter(i => i >= 0);
+  const rep = new Set(replacedAt);
+  const sameAnswers = JSON.stringify(res.sel) === JSON.stringify(savedMod.answers.map((a, i) => (rep.has(i) || a === undefined ? null : a)));
+  const sameFlags = JSON.stringify(res.flags) === JSON.stringify(savedMod.flagged.map((f, i) => !rep.has(i) && Boolean(f)));
+  const sameStruck = JSON.stringify(res.struck) === JSON.stringify(savedMod.struck.map((x, i) => (rep.has(i) ? [false, false, false, false] : (x || []).map(Boolean)).join("")));
+  info(`half-done module: ${savedMod.ids.length} questions, ${replacedAt.length} retired (positions ${replacedAt.join(",")}), ${savedMod.answers.filter(a => a !== null).length} answered before`);
+  check(res.screen === "quiz" && sameAnswers && sameFlags && sameStruck && res.idx === savedMod.index, "half-done test resumes with every answer, mark and cross-out by position, on the same question (replaced questions start blank)", { res: { screen: res.screen, idx: res.idx }, sameAnswers, sameFlags, sameStruck });
+  const swapped = await page.evaluate((pos) => { const m = fullTest.modules[fullTest.mod]; return { ids: pos.map(i => m.ids[i]), topics: pos.map(i => m.topics[i]), live: pos.every(i => !!questionById(m.ids[i])), unique: new Set(fullTest.modules.flatMap(x => x.ids)).size === fullTest.modules.flatMap(x => x.ids).length, params: !Array.isArray(m.params) || pos.every(i => Array.isArray(m.params[i])), toast: document.getElementById("toast").textContent + " " + JSON.stringify(toastQueue) }; }, replacedAt);
+  if (replacedAt.length) {
+    check(swapped.live && swapped.unique && swapped.params, "each retired question was replaced by a live, unused question with its own item parameters", swapped);
+    check(swapped.topics.every((t, k) => t === ft.modules[ft.mod].topics[replacedAt[k]]), "replacements are of the same question type", { was: replacedAt.map(i => ft.modules[ft.mod].topics[i]), now: swapped.topics });
+    check(/replaced/.test(swapped.toast), "the student is told which questions were replaced", swapped.toast);
+  }
   check(savedMod.remainingMs - res.rem >= 0 && savedMod.remainingMs - res.rem < 7000, "half-done test resumes with its time left (minus the ~4 s on screen after resuming)", { before: savedMod.remainingMs, after: res.rem });
   info("resume after upgrade: " + JSON.stringify(res) + " dialogs: " + JSON.stringify(dialogs));
   if (inProgRenamed.length) check(res.screen === "quiz", `in-progress test whose module has ${inProgRenamed.length} renamed question(s) can be resumed after the upgrade`, { res, dialogs });
-  else check(res.screen === "quiz" && res.answered === 10, "in-progress test resumes with its 10 answers", res);
+  const answeredKept = savedMod.answers.filter((a, i) => a !== null && !rep.has(i)).length;
+  check(res.screen === "quiz" && res.answered === answeredKept && !dialogs.some(d => /discarded/.test(d)), `in-progress test resumes with its ${answeredKept} answers on live questions, not discarded`, { res: { screen: res.screen, answered: res.answered }, dialogs });
   // reload: no second migration
   page._dialogAction = "accept";
   if (res.screen === "quiz") { await page.click("#backBtn"); await L.waitScreen(page, "landing"); }
@@ -221,8 +244,12 @@ scen.upgrade = async () => {
   await page.evaluate(() => document.querySelectorAll("#trReview details").forEach(d => { d.open = true; }));
   await sleep(2500);
   const gone = await page.$$eval("#trReview .review-q", els => els.filter(e => /no longer in the question bank/.test(e.textContent)).length);
-  info("finished 2B test report: questions shown as 'no longer in the question bank': " + gone);
-  check(gone === 0, "finished test report shows every question", gone);
+  const finished = JSON.parse(before["sat-prep-tests"])[0];
+  const retiredInTest = finished.modules.reduce((n, m) => n + m.ids.filter(id => retired.has(current(id))).length, 0);
+  const rows = await page.evaluate(() => ({ retired: document.querySelectorAll("#trReview li.retired").length, all: document.querySelectorAll("#trReview .review-list > li:not(.tr-loading)").length, text: (document.querySelector("#trReview li.retired") || { textContent: "" }).textContent.replace(/\s+/g, " ").trim(), score: document.getElementById("trTotal").textContent }));
+  info(`finished 2B test report: ${rows.all} rows, ${rows.retired} retired (expected ${retiredInTest}); e.g. "${rows.text}"`);
+  check(gone === 0 && rows.retired === retiredInTest && rows.all === finished.modules.reduce((n, m) => n + m.ids.length, 0), "finished test report lists every question; the retired ones say so (no error rows)", { gone, rows, retiredInTest });
+  if (retiredInTest) check(/retired in a question-bank update/.test(rows.text) && /Answered|No answer/.test(rows.text), "a retired row says what happened and how it was answered", rows.text);
   check(log.errors.length === 0, "no page errors through the upgrade", log.errors);
   await L.shot(page, "p3-upgrade-report");
   await browser.close();
@@ -367,7 +394,7 @@ scen.copy = async () => {
 scen.offline = async () => {
   const files = execSync(`cd "${NEW_PUB}" && find data -type f | sort`).toString().trim().split("\n");
   info("public/data: " + files.join(" "));
-  check(files.some(f => f.startsWith("data/v3/")) && files.some(f => f.startsWith("data/legacy/")) && !files.some(f => /^data\/[a-z]+\.json$/.test(f)), "public/ has data/v3/ and data/legacy/, no stale data/*.json");
+  check(files.some(f => f.startsWith("data/v4/")) && files.some(f => f.startsWith("data/legacy/")) && !files.some(f => /^data\/([a-z]+\.json|v3\/)/.test(f)), "public/ has data/v4/ and data/legacy/, no stale data/*.json or data/v3/");
   deploy(OLD_PUB);
   const { browser } = await L.launch();
   const page = await browser.newPage();
@@ -385,7 +412,7 @@ scen.offline = async () => {
   await page.click("#updateReload"); await nav; await sleep(3500);
   const cachesAfter = await page.evaluate(async () => Promise.all((await caches.keys()).map(async k => k + "[" + (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname).join(",") + "]")));
   info("Phase 3 caches: " + cachesAfter.join(" "));
-  check(cachesAfter.length === 2 && cachesAfter.some(c => /shell-/.test(c) && /coach\.js/.test(c)) && cachesAfter.some(c => /data\/v3\/math\.json/.test(c) && /data\/v3\/reading\.json/.test(c) && /data\/v3\/writing\.json/.test(c)), "previously cached sections re-fetched from data/v3/; old caches deleted", cachesAfter);
+  check(cachesAfter.filter(c => !/satprep-lib-/.test(c)).length === 2 && cachesAfter.some(c => /shell-/.test(c) && /coach\.js/.test(c)) && cachesAfter.some(c => /data\/v4\/math\.json/.test(c) && /data\/v4\/reading\.json/.test(c) && /data\/v4\/writing\.json/.test(c)), "previously cached sections re-fetched from data/v4/; old caches deleted", cachesAfter);
   check(!cachesAfter.some(c => /\/data\/(math|reading|writing)\.json/.test(c)), "no old data/*.json entries left in any cache");
   // offline: stop the server
   server.kill(); await sleep(500);

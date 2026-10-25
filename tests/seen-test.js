@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const L = require("./lib");
 const { check, info, BASE } = L;
-const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v3", "math.json"))).questions.map(q => q.id);
+const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v4", "math.json"))).questions.map(q => q.id);
 (async () => {
   const { browser } = await L.launch();
   const page = await browser.newPage();
@@ -14,16 +14,19 @@ const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v3",
   await page.click(".section-card[data-section=mixed]");
   await L.waitScreen(page, "quiz");
   const fetched = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
-  check(JSON.stringify(fetched) === JSON.stringify(["data/v3/math.json", "data/v3/reading.json", "data/v3/writing.json"]), "fresh Mixed fetches all three sections", fetched);
+  check(JSON.stringify(fetched) === JSON.stringify(["data/v4/math.json", "data/v4/reading.json", "data/v4/writing.json"]), "fresh Mixed fetches all three sections", fetched);
   await page.click("#backBtn");
-  // cap: seed 3500 seen math IDs
-  await page.evaluate((ids) => localStorage.setItem("sat-prep-seen", JSON.stringify({ math: ids })), math.slice(0, 3500));
+  // cap: seed 3500 seen math IDs, spread over the bank (since the 2026-10 rebuild the
+  // first 3500 IDs cover whole small pools, e.g. every easy functions question, and an
+  // exhausted pool rightly starts over, which this check isn't about)
+  const seed = math.filter((_, i) => i % 4 === 0).slice(0, 3500);
+  await page.evaluate((ids) => localStorage.setItem("sat-prep-seen", JSON.stringify({ math: ids })), seed);
   await page.reload({ waitUntil: "networkidle0" });
   await page.click(".section-card[data-section=math]");
   await L.waitScreen(page, "quiz");
   const r1 = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("sat-prep-seen")).math; return { len: s.length, picked: currentQuestions.map(q => q._id) }; });
   check(r1.len === 3000, "seen list capped at 3000", r1.len);
-  check(r1.picked.every(id => !math.slice(0, 3500).includes(id)), "picked questions avoid the seeded seen list");
+  check(r1.picked.every(id => !seed.includes(id)), "picked questions avoid the seeded seen list", r1.picked.filter(id => seed.includes(id)));
   // exhaustion: everything but 5 seen (cap means only 3000 can be stored -> exhaustion can't be reached for math)
   await page.click("#backBtn");
   await page.evaluate((ids) => localStorage.setItem("sat-prep-seen", JSON.stringify({ math: ids })), math.slice(5));

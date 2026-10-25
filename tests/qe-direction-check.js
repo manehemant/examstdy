@@ -20,7 +20,7 @@ const fs = require("fs");
 const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const fileArg = process.argv.indexOf("--file");
-const raw = JSON.parse(fs.readFileSync(fileArg > 0 ? process.argv[fileArg + 1] : path.join(ROOT, "data", "v3", "reading.json"), "utf8"));
+const raw = JSON.parse(fs.readFileSync(fileArg > 0 ? process.argv[fileArg + 1] : path.join(ROOT, "data", "v4", "reading.json"), "utf8"));
 const S = raw.strings, P = raw.passages;
 const show = +(process.argv[process.argv.indexOf("--show") + 1] || 5);
 

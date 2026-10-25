@@ -4,7 +4,7 @@
 const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const C = require(path.join(ROOT, "coach.js"));
-const raw = require(path.join(ROOT, "data/v3/math.json"));
+const raw = require(path.join(ROOT, "data/v4/math.json"));
 const S = raw.strings;
 const norm = (t) => String(t).replace(/−/g, "-").replace(/\s+/g, " ").trim();
 function val(t) { t = norm(t).replace(/[$°%]/g, ""); let m; if ((m = /^\((-?[\d.\/]+), (-?[\d.\/]+)\)$/.exec(t))) return [val(m[1]), val(m[2])]; if ((m = /^(-?\d+)\/(\d+)$/.exec(t))) return +m[1] / +m[2]; if (/^-?\d+(\.\d+)?$/.test(t)) return +t; return null; }

@@ -136,7 +136,8 @@ scen.practice = async () => {
   const sums = await page.$$eval("[data-setup-for]", e => e.map(x => x.dataset.setupFor + "=" + x.textContent));
   info("card summaries from tampered storage: " + sums.join(" | "));
   // Phase 2B: one Reading and Writing card (old "writing" options are ignored).
-  check(sums.includes("math=10 questions · Geometry · Mixed difficulty") && sums.includes("rw=10 questions · All topics · Mixed difficulty") && sums.includes("mixed=5 questions · Easy"), "tampered practice options sanitized", sums);
+  // Phase 4a: an unknown difficulty falls back to Auto (the adaptive level, shown with the current level).
+  check(sums.some(x => /^math=10 questions · Geometry · (Mixed difficulty|Auto\b)/.test(x)) && sums.some(x => /^rw=10 questions · All topics · (Mixed difficulty|Auto\b)/.test(x)) && sums.includes("mixed=5 questions · Easy"), "tampered practice options sanitized", sums);
   // Mixed easy 5 (topics ignored for mixed)
   await page.click(".section-card[data-section=mixed]");
   await L.waitScreen(page, "quiz", 60000);
@@ -173,13 +174,16 @@ scen.practice = async () => {
   await page.waitForFunction(() => /match/.test(document.getElementById("practiceAvail").textContent), { timeout: 30000 });
   const empty = await page.evaluate(() => { for (const t of SECTION_TOPICS.rw) for (const d of ["easy", "medium", "hard"]) if (practicePool("rw", { topics: [t], difficulty: d, length: 10 }).length === 0) return { t, d }; return null; });
   info("empty topic + difficulty pair: " + JSON.stringify(empty));
-  await page.evaluate((e) => { document.querySelectorAll('#topicList input').forEach(i => { i.checked = i.value === e.t; }); practiceForm.elements.difficulty.value = e.d; practiceForm.dispatchEvent(new Event("change")); }, empty);
-  const z = await page.evaluate(() => ({ dis: practiceStart.disabled, avail: practiceAvail.textContent }));
-  check(z.dis && /No questions match/.test(z.avail), "a topic + difficulty with no questions: zero matches, Start disabled", z);
-  await page.focus(`#topicList input[value="${empty.t}"]`);
-  await page.keyboard.press("Enter");
-  await sleep(300);
-  check(await page.evaluate(() => practiceDialog.open && !document.getElementById("landing").hidden), "Enter in the dialog with zero matches does nothing");
+  // Since the 2026-10 rebuild every Reading and Writing topic may have every difficulty: then there is no empty pair to try.
+  if (empty) {
+    await page.evaluate((e) => { document.querySelectorAll('#topicList input').forEach(i => { i.checked = i.value === e.t; }); practiceForm.elements.difficulty.value = e.d; practiceForm.dispatchEvent(new Event("change")); }, empty);
+    const z = await page.evaluate(() => ({ dis: practiceStart.disabled, avail: practiceAvail.textContent }));
+    check(z.dis && /No questions match/.test(z.avail), "a topic + difficulty with no questions: zero matches, Start disabled", z);
+    await page.focus(`#topicList input[value="${empty.t}"]`);
+    await page.keyboard.press("Enter");
+    await sleep(300);
+    check(await page.evaluate(() => practiceDialog.open && !document.getElementById("landing").hidden), "Enter in the dialog with zero matches does nothing");
+  }
   // Reading difficulty is per question (Phase 2B): every reading topic has every level
   const SECTION_TOPICS_COUNT = await page.evaluate(() => SECTION_TOPICS.reading.length);
   const rd = await page.evaluate(() => { const out = {}; for (const d of ["easy", "medium", "hard"]) { const topics = new Set(practicePool("reading", { topics: [], difficulty: d, length: 10 }).map(q => q._topic)); out[d] = [...topics]; } return out; });
@@ -188,12 +192,13 @@ scen.practice = async () => {
   check(["easy", "medium", "hard"].every(d => rd[d].length === SECTION_TOPICS_COUNT), "every reading topic has easy, medium and hard questions", rd);
   await page.keyboard.press("Escape");
   check(await page.evaluate(() => !practiceDialog.open), "Esc closes practice dialog");
-  check(await page.$eval('[data-setup-for="rw"]', e => e.textContent) === "10 questions · All topics · Mixed difficulty", "Esc/Cancel doesn't save choices");
+  const rwBefore = sums.find(x => x.startsWith("rw=")).slice(3);
+  check(await page.$eval('[data-setup-for="rw"]', e => e.textContent) === rwBefore, "Esc/Cancel doesn't save choices", rwBefore);
   // Options for an unloaded section while offline (no SW bypass needed: fresh profile, block request)
   const b2 = await fresh();
   await b2.page.setBypassServiceWorker(true);
   await b2.page.setRequestInterception(true);
-  b2.page.on("request", r => (r.url().includes("/data/v3/writing.json") ? r.abort() : r.continue()));
+  b2.page.on("request", r => (r.url().includes("/data/v4/writing.json") ? r.abort() : r.continue()));
   await b2.page.click('[data-options-for="rw"]');
   await b2.page.waitForFunction(() => /Couldn't count/.test(document.getElementById("practiceAvail").textContent), { timeout: 10000 }).catch(() => {});
   const off = await b2.page.evaluate(() => ({ avail: practiceAvail.textContent, dis: practiceStart.disabled }));

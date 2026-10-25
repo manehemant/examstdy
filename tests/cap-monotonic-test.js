@@ -8,7 +8,7 @@
  *   - sets of 1–12 questions: every right/wrong pattern, every wrong→right flip;
  *   - sets of 13–44 questions (a long session): random patterns and flips;
  * on the item parameters the app gives real questions of each section and
- * difficulty (IRT.itemParams over data/v3), plus adversarial sets (all hard,
+ * difficulty (IRT.itemParams over data/v4), plus adversarial sets (all hard,
  * all easy, wide spreads). Compared on θ and on the SAT, PSAT and PSAT 8/9
  * scales. Also reports how often the cap applies and the SAT medians for the
  * developer's table, and checks a full test (IRT.estimate) is never capped.
@@ -27,7 +27,7 @@ const pick = (a) => a[Math.floor(rnd() * a.length)];
 // Item parameters of the real bank, by section and difficulty.
 const pools = {};
 for (const section of ["reading", "writing", "math"]) {
-  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v3", section + ".json"), "utf8"));
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "v4", section + ".json"), "utf8"));
   const S = raw.strings, P = raw.passages;
   for (const r of raw.questions) {
     const q = { _id: r.id, _topic: r.t, _difficulty: r.d, _spr: Array.isArray(r.a), _section: section, passage: r.p !== undefined ? P[r.p] : undefined, question: S[r.q] };

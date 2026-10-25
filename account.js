@@ -1,0 +1,1148 @@
+/*
+ * Accounts on the page: the sign-in gate, sign-up and consent screens, the
+ * Account part of Settings, sign-out, data export and account deletion, and
+ * (mock backend only) the mock inbox. Runs before the app: the app's scripts
+ * (index.html, script[data-app-src]) are loaded only after someone is signed
+ * in and their saved progress has been merged into this device (sync.js), so
+ * script.js starts with it exactly as it would from localStorage alone.
+ *
+ * Offline: the last signed-in account is remembered on the device
+ * ("satprep:account"); when the backend can't be reached and the saved session
+ * belongs to that account, the app starts offline with it and syncs later.
+ *
+ * Consent (decided by the owner, see consent.js): a student who may be under
+ * their country's consent age can use the app at once, but their progress
+ * stays on this device (no sync, no reports) until a parent confirms through
+ * the emailed link (a card check for US students, email plus elsewhere; see
+ * confirm.html). Their parent becomes their first report contact and can't be
+ * removed here, and the student's report switch doesn't stop the parent's
+ * reports; other adults are requests the parent approves, and only if the
+ * parent allowed sharing on a card check (supabase/functions/_shared/contacts-core.js).
+ * The age screen is neutral: the sign-up form never changes with the birth
+ * year, and only after it is submitted (and locked) does the student learn
+ * that a parent must agree (the "consent" panel asks for the parent's email).
+ *
+ * A deleted account (a parent withdrew consent, or another device deleted it)
+ * is noticed on the next load: its progress on this device is cleared, not set
+ * aside (forgetDeletedAccount).
+ *
+ * Signing out: progress already on the server is removed from the device
+ * (it comes back on the next sign-in), so the next person on a shared
+ * computer starts clean. Progress that isn't on the server yet (offline, or
+ * waiting for consent) is set aside under that account's own key
+ * ("satprep:stash:<id>") and put back only when the same account signs in
+ * here again. Theme and pane layout stay (sync.KEEP_ON_SIGN_OUT).
+ */
+(function () {
+  "use strict";
+
+  const B = self.SATPREP_BACKEND;
+  const C = self.CONSENT;
+  const S = self.SYNC;
+  const BRAND = self.SATPREP_BRAND || { name: "The app", apply() {} };
+  BRAND.apply(document); // before any panel shows (brand.js also does it on DOMContentLoaded)
+  const backend = B.create();
+  self.SATPREP_ACCOUNT = { backend };
+
+  const authScreen = document.getElementById("authScreen");
+  const appMain = document.getElementById("appMain");
+  const panels = [...authScreen.querySelectorAll("[data-panel]")];
+  const panel = (name) => authScreen.querySelector(`[data-panel="${name}"]`);
+
+  // ── Device storage for account bits (memory only for the test autologin) ──
+  const mem = new Map();
+  const device = backend.ephemeral
+    ? { get: (k) => (mem.has(k) ? mem.get(k) : null), set: (k, v) => mem.set(k, v), remove: (k) => mem.delete(k) }
+    : {
+        get: (k) => { try { return localStorage.getItem("satprep:" + k); } catch (_) { return null; } },
+        set: (k, v) => { try { localStorage.setItem("satprep:" + k, v); } catch (_) {} },
+        remove: (k) => { try { localStorage.removeItem("satprep:" + k); } catch (_) {} },
+      };
+  const readJson = (k) => { try { return JSON.parse(device.get(k) || "null"); } catch (_) { return null; } };
+
+  let user = null;          // the signed-in account (backend.currentUser shape)
+  let engine = null;        // sync engine for that account
+  let appBooted = false;
+  let offlineStart = false; // started from the remembered account, without the server
+  let checkEmailFor = "";   // address the "check your email" panel is about
+  let parentEmailGiven = ""; // typed on this device at sign-up / finish setting up
+  let consentPoll = null;
+  let entered = false;      // this tab has opened the app for `user`
+  let locked = false;       // another tab changed the account: this tab stopped
+
+  const canSync = () => !!user && B.canSyncStatus(user.profile.consentStatus);
+  const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+
+  // ── Whose progress is in localStorage ──
+  // "owner" names the account the sat-prep-* keys belong to: set when an
+  // account opens the app, SIGNED_OUT when it signs out (anything written
+  // after that is a stale tab's and belongs to no one), absent on a device
+  // from before accounts (its progress goes to the first account that signs
+  // in). Every tab of the browser shares it, so a tab notices at once when
+  // another tab has put a different account (or none) on the device.
+  const SIGNED_OUT = "-";
+  const ownerTag = () => device.get("owner");
+  const ownsData = () => !!user && !locked && ownerTag() === user.id;
+  // Sync's write guard: this tab's sat-prep-* writes only while the data is
+  // its account's. A refused write locks the tab (see lockTab).
+  function guardWrites() {
+    S.setWriteGuard(() => {
+      if (ownsData()) return true;
+      if (!signingOut) lockTab();
+      return false;
+    });
+  }
+
+  // ── Panels ──
+
+  let loadingTimer = null;
+  function showPanel(name, { focus = true } = {}) {
+    clearTimeout(loadingTimer);
+    for (const p of panels) p.hidden = p.dataset.panel !== name;
+    authScreen.hidden = false;
+    appMain.hidden = true;
+    document.body.dataset.screen = "auth";
+    const p = panel(name);
+    const err = p.querySelector("[data-error]");
+    if (err) err.hidden = true;
+    const saved = p.querySelector("[data-saved]");
+    if (saved) saved.hidden = true;
+    window.scrollTo(0, 0);
+    if (focus) {
+      // Desktop: straight into the first field. Touch: the heading, so no keyboard pops up.
+      const field = [...p.querySelectorAll("input, select")].find(el => el.getClientRects().length > 0 && !el.disabled);
+      const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+      const target = field && !coarse ? field : p.querySelector(".auth-title");
+      if (target) setTimeout(() => target.focus({ preventScroll: true }), 0);
+    }
+  }
+  function hideAuth() {
+    clearTimeout(loadingTimer);
+    authScreen.hidden = true;
+    appMain.hidden = false;
+    if (document.body.dataset.screen === "auth") delete document.body.dataset.screen;
+  }
+
+  function showError(name, msg) {
+    const el = panel(name).querySelector("[data-error]");
+    el.textContent = msg;
+    el.hidden = false;
+  }
+  function showSaved(name, msg) {
+    const el = panel(name).querySelector("[data-saved]");
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function errorText(e) {
+    const code = e && e.code;
+    if (code === "network") return "You're offline or the server can't be reached. Check your connection and try again.";
+    if (code === "invalid-credentials") return "That email and password don't match. Try again, or use “Email me a sign-in link”.";
+    if (code === "email-not-confirmed") return "Confirm your email first: open the link we sent you.";
+    if (code === "weak-password") return "Use a password of at least 8 characters.";
+    if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
+    if (code === "consent-required") return "This is available once a parent has confirmed your account.";
+    if (code === "sharing-off") return e.message && e.message !== "sharing-off" ? e.message : "Your parent didn't allow sharing your progress with tutors or teachers, so only they get reports.";
+    if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
+    return "Something went wrong. Please try again.";
+  }
+
+  // Disables a form's buttons while a request runs.
+  async function busy(el, fn) {
+    const buttons = [...el.querySelectorAll("button")];
+    buttons.forEach(b => { b.dataset.wasDisabled = b.disabled ? "1" : ""; b.disabled = true; });
+    el.setAttribute("aria-busy", "true");
+    try { return await fn(); } finally {
+      buttons.forEach(b => { b.disabled = b.dataset.wasDisabled === "1"; });
+      el.removeAttribute("aria-busy");
+    }
+  }
+
+  function notice({ icon = "", title, text, primary, onPrimary, secondary, onSecondary }) {
+    const p = panel("notice");
+    p.querySelector("[data-notice-icon]").textContent = icon;
+    p.querySelector("[data-notice-title]").textContent = title;
+    p.querySelector("[data-notice-text]").textContent = text || "";
+    const b1 = p.querySelector("[data-notice-primary]");
+    b1.textContent = primary || "Continue";
+    b1.onclick = onPrimary || (() => resolve());
+    const b2 = p.querySelector("[data-notice-secondary]");
+    b2.hidden = !secondary;
+    b2.textContent = secondary || "";
+    b2.onclick = onSecondary || null;
+    showPanel("notice");
+  }
+
+  // ── Birth year, country, grade and parent email fields ──
+
+  const tpl = document.getElementById("profileFieldsTpl");
+  const countryList = C.countryOptions(navigator.language);
+  const guessed = C.guessCountry(navigator.languages || [navigator.language]);
+  for (const holder of authScreen.querySelectorAll("[data-profile-fields]")) {
+    holder.appendChild(tpl.content.cloneNode(true));
+    const year = new Date().getFullYear();
+    const by = holder.querySelector("[name=birthYear]");
+    by.add(new Option("Choose…", ""));
+    for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) by.add(new Option(String(y), String(y)));
+    const co = holder.querySelector("[name=country]");
+    co.add(new Option("Choose…", ""));
+    for (const c of countryList) co.add(new Option(c.name, c.code));
+    co.value = guessed;
+  }
+
+  function countryName(code) {
+    const c = countryList.find(x => x.code === code);
+    return c ? c.name : code;
+  }
+
+  // Validates the shared fields; returns the values or shows an error and returns null.
+  // (No parent email here: see the top. route() asks for it once the
+  // account's birth year is set and a parent turns out to be needed.)
+  function readProfileFields(form, name) {
+    const birthYear = parseInt(form.elements.birthYear.value, 10);
+    const country = form.elements.country.value;
+    const g = parseInt(form.elements.grade.value, 10);
+    if (!C.isBirthYear(birthYear)) { showError(name, "Choose your birth year."); return null; }
+    if (!C.isCountry(country)) { showError(name, "Choose your country."); return null; }
+    return { birthYear, country, grade: g >= 1 && g <= 12 ? g : null, parentEmail: null };
+  }
+
+  // The age screen remembers an under-age entry on this device (compliance
+  // F2; the FTC's COPPA FAQ on age screening): once a birth year and country
+  // that need a parent's consent were saved here, a later sign-up on this
+  // device can't use an older birth year, or an entry that would skip the
+  // parent. Only the year and the country are kept (no email, no account), and
+  // they stay after sign-out and deletion. The message doesn't say why.
+  const AGE_KEY = "age-entry";
+  function rememberAgeEntry(prof) {
+    if (!C.needsConsent(prof.birthYear, prof.country)) return;
+    const had = readJson(AGE_KEY);
+    if (had && had.y >= prof.birthYear) return;
+    device.set(AGE_KEY, JSON.stringify({ y: prof.birthYear, c: prof.country }));
+  }
+  function ageEntryRefused(prof) {
+    const had = readJson(AGE_KEY);
+    if (!had || !C.isBirthYear(had.y) || !C.isCountry(had.c)) return false;
+    return prof.birthYear < had.y || (C.needsConsent(had.y, had.c) && !C.needsConsent(prof.birthYear, prof.country));
+  }
+  const AGE_REFUSED = "A birth year was already entered on this device. To use a different one, sign in to the account that was set up here, or ask a parent or guardian for help.";
+
+  // ── Forms ──
+
+  authScreen.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) {
+      const to = go.dataset.go;
+      // Carry the typed email between sign-in, sign-up and reset.
+      const from = go.closest("[data-panel]");
+      const email = from && from.querySelector("[name=email]") ? from.querySelector("[name=email]").value : "";
+      const target = panel(to);
+      if (email && target.querySelector("[name=email]") && !target.querySelector("[name=email]").value) target.querySelector("[name=email]").value = email;
+      if (to === "consent") prefillConsent();
+      showPanel(to);
+      return;
+    }
+    const act = e.target.closest("[data-act]");
+    if (act) actions[act.dataset.act] && actions[act.dataset.act](act);
+  });
+
+  const actions = {
+    google: async (btn) => {
+      const from = btn.closest("[data-panel]").dataset.panel;
+      if (backend.isMock) {
+        const email = panel(from).querySelector("[name=email]");
+        panel("google-mock").elements.email.value = email ? email.value : "";
+        showPanel("google-mock");
+        return;
+      }
+      try { await busy(panel(from), () => backend.signInWithGoogle()); } catch (e) { showError(from, errorText(e)); }
+    },
+    magic: async () => {
+      const f = panel("signin");
+      const email = f.elements.email.value.trim();
+      if (!C.isEmail(email)) { showError("signin", "Enter your email first, then tap “Email me a sign-in link”."); return; }
+      try {
+        await busy(f, () => backend.signInWithMagicLink({ email }));
+        checkEmail(email, `We sent a sign-in link to ${email}. Open it on this device to sign in. If you're new, you'll set up your account next.`, false);
+      } catch (e) { showError("signin", errorText(e)); }
+    },
+    signout: () => signOut(),
+    enter: () => user && enterApp(user),
+    "practice-now": () => user && enterApp(user),
+    "resend-consent": async () => {
+      const email = user && user.consent ? user.consent.parentEmail : "";
+      if (!email) { prefillConsent(); showPanel("consent"); return; }
+      try {
+        await busy(panel("consent-sent"), () => backend.requestConsent(email));
+        await refreshUser();
+        showConsentSent("We sent it again.");
+      } catch (e) { showError("consent-sent", errorText(e)); }
+    },
+    "resend-verify": async () => {
+      try {
+        await busy(panel("check-email"), () => backend.resendVerification(checkEmailFor));
+        showSaved("check-email", "Sent again. It can take a minute to arrive.");
+      } catch (e) { showError("check-email", errorText(e)); }
+    },
+  };
+
+  function checkEmail(email, text, canResend) {
+    checkEmailFor = email;
+    const p = panel("check-email");
+    p.querySelector("[data-check-text]").textContent = text;
+    p.querySelector("[data-act=resend-verify]").hidden = !canResend;
+    showPanel("check-email");
+  }
+
+  panel("signin").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const email = f.elements.email.value.trim(), password = f.elements.password.value;
+    if (!C.isEmail(email)) { showError("signin", "Enter your email."); return; }
+    if (!password) { showError("signin", "Enter your password, or use “Email me a sign-in link”."); return; }
+    try {
+      await busy(f, () => backend.signInWithPassword({ email, password }));
+      f.elements.password.value = "";
+      await resolve();
+    } catch (err) {
+      if (err.code === "email-not-confirmed") checkEmail(email, `Confirm your email to finish signing up: open the link we sent to ${email}.`, true);
+      else showError("signin", errorText(err));
+    }
+  });
+
+  panel("signup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
+    if (!C.isEmail(email)) { showError("signup", "Enter a valid email."); return; }
+    if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
+    const prof = readProfileFields(f, "signup");
+    if (!prof) return;
+    if (ageEntryRefused(prof)) { showError("signup", AGE_REFUSED); return; }
+    try {
+      const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
+      rememberAgeEntry(prof);
+      saveSignupGrade(prof.grade);
+      parentEmailGiven = prof.parentEmail || "";
+      f.elements.password.value = "";
+      if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email, then you're in.`, true);
+      else await resolve();
+    } catch (err) { showError("signup", errorText(err)); }
+  });
+
+  panel("complete").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const prof = readProfileFields(f, "complete");
+    if (!prof) return;
+    if (ageEntryRefused(prof)) { showError("complete", AGE_REFUSED); return; }
+    try {
+      await busy(f, () => backend.completeProfile(prof));
+      rememberAgeEntry(prof);
+      saveSignupGrade(prof.grade);
+      parentEmailGiven = prof.parentEmail || "";
+      await resolve();
+    } catch (err) { showError("complete", errorText(err)); }
+  });
+
+  panel("consent").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const email = f.elements.parentEmail.value.trim().toLowerCase();
+    if (!C.isEmail(email)) { showError("consent", "Enter your parent or guardian's email."); return; }
+    if (user && email === user.email.toLowerCase()) { showError("consent", "Use your parent's email, not your own."); return; }
+    try {
+      await busy(f, () => backend.requestConsent(email));
+      await refreshUser();
+      if (appBooted) { hideAuth(); renderAccount(); toast("✉️", "Email sent", "We emailed " + C.maskEmail(email) + "."); }
+      else showConsentSent();
+    } catch (err) { showError("consent", errorText(err)); }
+  });
+
+  panel("forgot").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const email = f.elements.email.value.trim();
+    if (!C.isEmail(email)) { showError("forgot", "Enter your email."); return; }
+    try {
+      await busy(f, () => backend.requestPasswordReset(email));
+      showSaved("forgot", `If there's an account for ${email}, a reset link is on its way.`);
+    } catch (err) { showError("forgot", errorText(err)); }
+  });
+
+  panel("reset").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const pw = f.elements.password.value, pw2 = f.elements.password2.value;
+    if (pw.length < 8) { showError("reset", "Use a password of at least 8 characters."); return; }
+    if (pw !== pw2) { showError("reset", "The two passwords don't match."); return; }
+    try {
+      await busy(f, () => backend.updatePassword(pw));
+      f.reset();
+      await resolve();
+    } catch (err) { showError("reset", errorText(err)); }
+  });
+
+  panel("google-mock").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    try {
+      await busy(f, () => backend.signInWithGoogle({ email: f.elements.email.value.trim() }));
+      await resolve();
+    } catch (err) { showError("google-mock", errorText(err)); }
+  });
+
+  function prefillConsent() {
+    const f = panel("consent");
+    const why = f.querySelector("[data-consent-why]");
+    const country = user && user.profile.country;
+    why.textContent = country
+      ? `In ${countryName(country)}, students under ${C.consentAge(country)} need a parent or guardian to agree before we save their progress online. We'll email them a link to confirm.`
+      : "A parent or guardian needs to agree before we save your progress online. We'll email them a link to confirm.";
+    if (!f.elements.parentEmail.value) f.elements.parentEmail.value = (user && ((user.consent && user.consent.parentEmail) || user.parentEmailHint)) || parentEmailGiven || "";
+  }
+
+  function showConsentSent(extra) {
+    const p = panel("consent-sent");
+    const to = user && user.consent ? C.maskEmail(user.consent.parentEmail) : "your parent";
+    p.querySelector("[data-consent-sent]").textContent = `We sent a link to ${to}. When they confirm, your progress starts saving to your account.` + (extra ? " " + extra : "");
+    showPanel("consent-sent");
+  }
+
+  // The grade chosen at sign-up, for the app's own profile (applyGrade).
+  function saveSignupGrade(grade) { if (grade) device.set("signup-grade", String(grade)); }
+
+  // ── Who is signed in, and where they go next ──
+
+  async function refreshUser() {
+    const u = await backend.currentUser();
+    if (u) { user = u; cacheAccount(u); }
+    return u;
+  }
+
+  // How long a start waits for the auth server before opening from the
+  // remembered account (supabase-js retries an expired token's refresh for
+  // about 26 s when the network is down).
+  const AUTH_WAIT_MS = 3000;
+
+  async function resolve() {
+    let u = null, err = null;
+    const cached = readJson("account");
+    const sid = backend.storedUserId ? backend.storedUserId() : null;
+    const canOffline = !!(cached && cached.id && sid === cached.id);
+    let lookup = null;
+    try {
+      if (canOffline && typeof navigator !== "undefined" && navigator.onLine === false) throw new B.BackendError("network", "offline");
+      lookup = backend.currentUser();
+      u = await (canOffline
+        ? Promise.race([lookup, new Promise((_, rej) => setTimeout(() => rej(new B.BackendError("network", "slow")), AUTH_WAIT_MS))])
+        : lookup);
+    } catch (e) { err = e; }
+    if (u) return route(u);
+    if (err && err.code === "account-deleted") return forgetDeletedAccount(err.userId);
+    if (err && err.code === "network") {
+      if (canOffline) {
+        // Open now; when the server answers after all, a session that turns
+        // out to be revoked still ends at the sign-in screen.
+        if (lookup) lookup.then((late) => {
+          if (!user || user.id !== cached.id || !offlineStart || locked) return;
+          if (!late) { if (engine) engine.stop(); resolve(); return; }
+          if (late.id !== user.id) return;
+          user = late;
+          offlineStart = false;
+          cacheAccount(late);
+          if (appBooted) { renderAccount(); if (engine) engine.syncNow(); }
+        }, (e) => {
+          // Opened offline, but the account turns out to be deleted.
+          if (!e || e.code !== "account-deleted" || !user || user.id !== cached.id || locked) return;
+          signingOut = true; // the app's writes stop without locking the tab
+          forgetDeletedAccount(e.userId);
+        });
+        return enterApp(cached, { offline: true });
+      }
+      return notice({
+        icon: "📡", title: "You're offline",
+        text: `Connect to the internet to sign in. After that, ${BRAND.name} works offline on this device.`,
+        primary: "Try again", onPrimary: () => resolve(),
+      });
+    }
+    if (err) {
+      return notice({ icon: "⚠️", title: `Couldn't reach ${BRAND.name}`, text: errorText(err), primary: "Try again", onPrimary: () => resolve() });
+    }
+    if (appBooted && user) {
+      // Signed out while the app was open (expired, or signed out elsewhere).
+      panel("signin").querySelector("[data-note]").textContent = "You were signed out. Sign in again to keep your progress syncing.";
+      if (user.email) panel("signin").elements.email.value = user.email;
+    }
+    showPanel("signin");
+  }
+
+  async function route(u) {
+    if (locked) return;
+    if (appBooted && user && u.id !== user.id) {
+      // Another tab put someone else on the device: stop, touch nothing.
+      if (!ownsData()) return lockTab();
+      // Signed out here (session expired) and someone else signed in on this
+      // tab's sign-in screen: set the old account's data aside, start cleanly.
+      signingOut = true;
+      if (engine) engine.stop();
+      putAside(user.id);
+      cacheAccount(u);
+      location.replace(location.pathname);
+      return;
+    }
+    user = u;
+    const status = u.profile.consentStatus;
+    if (status === "incomplete") {
+      const f = panel("complete");
+      f.querySelector("[data-email]").textContent = u.email;
+      const g = device.get("signup-grade");
+      if (g && !f.elements.grade.value) f.elements.grade.value = g;
+      return showPanel("complete");
+    }
+    if (status === "pending" && !u.consent) {
+      // First sign-in of a student who needs consent: send the request now if
+      // the parent's email came with the sign-up.
+      const parentEmail = u.parentEmailHint || parentEmailGiven;
+      if (parentEmail) {
+        try {
+          await backend.requestConsent(parentEmail);
+          await refreshUser();
+          if (backend.autologin) return enterApp(user);
+          return showConsentSent();
+        } catch (e) {
+          prefillConsent();
+          showPanel("consent");
+          showError("consent", errorText(e));
+          return;
+        }
+      }
+      if (backend.autologin) return enterApp(u);
+      prefillConsent();
+      return showPanel("consent");
+    }
+    return enterApp(u);
+  }
+
+  function cacheAccount(u) {
+    device.set("account", JSON.stringify({ id: u.id, email: u.email, provider: u.provider, profile: u.profile, consent: u.consent, contacts: u.contacts, at: new Date().toISOString() }));
+  }
+
+  // ── Starting the app ──
+
+  async function enterApp(u, { offline = false } = {}) {
+    user = u;
+    offlineStart = offline;
+    if (appBooted) {
+      hideAuth();
+      renderAccount();
+      if (engine) { engine.start(); engine.syncNow(); }
+      return;
+    }
+    // What's on the device belongs to the owner tag's account (see ownerTag).
+    const owner = ownerTag();
+    if (owner === SIGNED_OUT) clearProgress();          // left by a stale tab: no one's
+    else if (owner && owner !== u.id) putAside(owner);  // another account's: keep it for them
+    const restored = restoreStash(u.id);
+    device.set("owner", u.id);
+    entered = true;
+    guardWrites();
+    cacheAccount(u);
+    applyGrade(u);
+
+    engine = S.createEngine({
+      backend, userId: u.id, storage: localStorage, stateStore: device,
+      canSync, onStatus: renderSyncStatus, onApplied, ownsData, onForeign: () => lockTab(),
+      digest: () => (appBooted && self.COACH ? S.buildDigest(readLocal, {
+        coach: self.COACH,
+        // script.js's TESTS (scales per test) is a global binding once loaded.
+        tests: typeof TESTS !== "undefined" ? TESTS : null, // eslint-disable-line no-undef
+        tz: B.browserTimeZone(),
+      }) : null),
+    });
+    self.SATPREP_ACCOUNT.engine = engine;
+    // First sign-in on this device: what's here is merged into the account
+    // before the app starts, so it opens with everything.
+    if (canSync() && !offline) {
+      const first = !engine.state().initialized;
+      if (first || restored) showPanel("loading", { focus: false });
+      await withTimeout(engine.syncNow(), first ? 10000 : 4000);
+    }
+    hideAuth();
+    try {
+      await loadAppScripts();
+    } catch (e) {
+      notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+      return;
+    }
+    appBooted = true;
+    engine.start();
+    renderAccount();
+    if (offline) renderSyncStatus({ state: "offline", pending: engine.pending() });
+    else engine.syncNow(); // the digest needs the app's scripts; also catches a timed-out first sync
+    watchConsent();
+    const tz = B.browserTimeZone();
+    if (!offline && !backend.autologin && tz && u.profile.timezone !== tz) backend.setTimezone(tz).catch(() => {});
+  }
+
+  function readLocal(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; }
+  }
+
+  // The grade given at sign-up goes into the app's profile (once, if it has none).
+  function applyGrade(u) {
+    if (backend.autologin) return;
+    const g = u.profile.grade || parseInt(device.get("signup-grade"), 10);
+    device.remove("signup-grade");
+    if (!(g >= 8 && g <= 12)) return;
+    const p = readLocal("sat-prep-profile") || {};
+    if (p.grade) return;
+    try { localStorage.setItem("sat-prep-profile", JSON.stringify({ ...p, grade: g })); } catch (_) {}
+  }
+
+  async function loadAppScripts() {
+    if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
+    const srcs = [...document.querySelectorAll("script[data-app-src]")].map(s => s.dataset.appSrc);
+    if (!srcs.length) throw new Error("No app scripts listed");
+    return Promise.all(srcs.map(src => new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = false; // run in document order
+      s.onload = res;
+      s.onerror = () => rej(new Error("Couldn't load " + src));
+      document.body.appendChild(s);
+    })));
+  }
+
+  function onApplied(keys) {
+    if (!appBooted) return;
+    window.dispatchEvent(new CustomEvent("satprep:progress-updated", { detail: { keys } }));
+  }
+
+  // While consent is pending, look now and then for the parent's confirmation.
+  function watchConsent() {
+    clearInterval(consentPoll);
+    if (!user || user.profile.consentStatus !== "pending" || backend.ephemeral) return;
+    const check = async () => {
+      if (document.hidden) return;
+      let u = null;
+      try { u = await backend.currentUser(); } catch (_) { return; }
+      if (!u || u.id !== user.id) return;
+      const was = user.profile.consentStatus;
+      user = u;
+      cacheAccount(u);
+      if (was === "pending" && u.profile.consentStatus === "confirmed") {
+        clearInterval(consentPoll);
+        toast("🎉", "Your parent confirmed", "Your progress now saves to your account.");
+        renderAccount();
+        engine.syncNow();
+      }
+    };
+    consentPoll = setInterval(check, 60 * 1000);
+    document.addEventListener("visibilitychange", check);
+  }
+
+  function toast(icon, title, text) {
+    if (typeof self.celebrate === "function") self.celebrate(icon, title, text);
+  }
+
+  // ── Sign-out, setting progress aside, deleting ──
+
+  function progressSnapshot() {
+    const out = {};
+    for (const k of S.progressKeys(localStorage, false)) { try { out[k] = localStorage.getItem(k); } catch (_) {} }
+    return out;
+  }
+  function clearProgress() {
+    for (const k of S.progressKeys(localStorage, true)) { try { localStorage.removeItem(k); } catch (_) {} }
+  }
+  // Keeps an account's device progress for when it signs in here again. Only
+  // ever stashes data tagged as that account's: anything else is left alone.
+  function putAside(uid) {
+    if (!uid || ownerTag() !== uid) return false;
+    const snap = progressSnapshot();
+    if (Object.keys(snap).some(k => !S.KEEP_ON_SIGN_OUT.has(k))) device.set("stash:" + uid, JSON.stringify({ at: new Date().toISOString(), keys: snap }));
+    clearProgress();
+    device.set("owner", SIGNED_OUT);
+    return true;
+  }
+
+  // Another tab signed out, or signed another account in: this tab's page
+  // still holds the old account's progress in memory. It stops syncing and
+  // writing at once (guardWrites) and asks for a reload.
+  function lockTab() {
+    if (locked || signingOut || !entered) return;
+    locked = true;
+    if (engine) engine.stop();
+    clearInterval(consentPoll);
+    document.body.dataset.locked = "1";
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    const other = ownerTag();
+    const signedOut = !other || other === SIGNED_OUT;
+    notice({
+      icon: "🔒",
+      title: signedOut ? "Signed out in another tab" : "Signed in as another account in another tab",
+      text: signedOut
+        ? `${BRAND.name} was signed out in another tab, so this tab has stopped saving. Reload to sign in again.`
+        : `Someone signed in to ${BRAND.name} with a different account in another tab. This tab has stopped saving so the two accounts' progress can't mix. Reload to continue.`,
+      primary: "Reload", onPrimary: () => location.replace(location.pathname),
+    });
+  }
+  function checkTabOwner() {
+    if (!entered || locked || signingOut || backend.ephemeral) return;
+    const sid = backend.storedUserId ? backend.storedUserId() : user.id;
+    if (ownerTag() !== user.id || sid !== user.id) lockTab();
+  }
+  // Other tabs' changes to the owner tag, the remembered account or the session.
+  const WATCHED = new Set(["satprep:owner", "satprep:account", "satprep:mock-session", "satprep:sb-auth"]);
+  window.addEventListener("storage", (e) => {
+    if (e.key === null || WATCHED.has(e.key)) checkTabOwner();
+  });
+  window.addEventListener("focus", checkTabOwner);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkTabOwner(); });
+  function restoreStash(uid) {
+    const st = readJson("stash:" + uid);
+    if (!st || !st.keys) return false;
+    for (const [k, v] of Object.entries(st.keys)) {
+      try { if (localStorage.getItem(k) === null && typeof v === "string") localStorage.setItem(k, v); } catch (_) {}
+    }
+    device.remove("stash:" + uid);
+    return true;
+  }
+
+  // The saved session's account no longer exists (a parent withdrew consent,
+  // or it was deleted on another device): its progress here belongs to no
+  // one, so it's cleared instead of being set aside under a dead id.
+  function forgetDeletedAccount(uid) {
+    if (engine) { engine.stop(); engine.forget(); }
+    if (uid && ownerTag() === uid) {
+      clearProgress();
+      try { localStorage.removeItem("sat-prep-settings"); localStorage.removeItem("sat-prep-layout"); } catch (_) {}
+      device.set("owner", SIGNED_OUT);
+    }
+    if (uid) {
+      device.remove("stash:" + uid);
+      device.remove("sync:" + uid);
+      device.remove("sync:" + uid + ":w");
+      if (device.get("owner:sat-prep-settings") === uid) device.remove("owner:sat-prep-settings");
+      const cached = readJson("account");
+      if (cached && cached.id === uid) device.remove("account");
+    }
+    user = null;
+    return notice({
+      icon: "👋", title: "This account was deleted",
+      text: "The account you were signed in with no longer exists: a parent withdrew consent, or it was deleted on another device. Its progress has been removed from this device too.",
+      primary: "Create a new account", onPrimary: () => showPanel("signup"), secondary: "Sign in", onSecondary: () => showPanel("signin"),
+    });
+  }
+
+  let signingOut = false;
+  async function signOut() {
+    if (locked) return;
+    signingOut = true;
+    if (user && engine && canSync() && ownsData()) await withTimeout(engine.syncNow(), 5000);
+    if (user && ownsData()) {
+      const unsynced = !engine || !canSync() || engine.pending() > 0;
+      if (unsynced) putAside(user.id);
+      else {
+        clearProgress(); engine.forget(); device.set("owner", SIGNED_OUT);
+        // Everything is on the server: this device's write stamps and the
+        // settings' owner aren't needed any more.
+        device.remove("sync:" + user.id + ":w");
+        device.remove("owner:sat-prep-settings");
+      }
+    }
+    if (engine) engine.stop();
+    device.remove("account");
+    await backend.signOut().catch(() => {});
+    location.replace(location.pathname);
+  }
+
+  // ── Settings: the Account section ──
+
+  const $ = (id) => document.getElementById(id);
+  const acct = {
+    email: $("acctEmail"), meta: $("acctMeta"), sync: $("acctSync"), syncNow: $("acctSyncNow"),
+    contacts: $("acctContacts"), note: $("acctContactsNote"), addForm: $("acctAddForm"), addEmail: $("acctAddEmail"),
+    contactsError: $("acctContactsError"), report: $("acctReport"), reportLabel: $("acctReportLabel"), reportNote: $("acctReportNote"), error: $("acctError"),
+  };
+  const PROVIDERS = { google: "Signed in with Google", email: "Signed in with email" };
+
+  function renderAccount() {
+    if (!user) return;
+    const p = user.profile;
+    acct.email.textContent = user.email;
+    acct.meta.textContent = [PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
+    const allowed = canSync();
+    const list = user.contacts || [];
+    acct.contacts.innerHTML = "";
+    // A parent consented: new contacts are requests the parent approves, and
+    // only if they allowed sharing (which needs a card check). The consenting
+    // parent can't be removed here.
+    const viaParent = p.consentStatus === "confirmed";
+    const shareable = p.shareAllowed === true && p.consentMethod === "card";
+    const canAdd = allowed && (!viaParent || shareable);
+    const LABELS = { active: "Gets reports", unsubscribed: "Unsubscribed", invited: "Waiting for them to confirm", "awaiting-parent": "Waiting for your parent to approve" };
+    for (const c of list) {
+      const li = document.createElement("li");
+      li.className = "acct-contact";
+      const parent = c.kind === "parent";
+      li.innerHTML = `<span class="acct-contact-email"></span><span class="acct-contact-status acct-${c.status}"></span>` +
+        (parent ? `<span class="acct-contact-lock"></span>` : `<button type="button" class="link-btn" data-remove>Remove</button>`);
+      li.querySelector(".acct-contact-email").textContent = c.email + (parent ? " (parent)" : "");
+      li.querySelector(".acct-contact-status").textContent = LABELS[c.status] || LABELS.invited;
+      if (parent) {
+        li.querySelector(".acct-contact-lock").textContent = "Consenting parent; can be changed only by the parent";
+      } else {
+        const rm = li.querySelector("[data-remove]");
+        rm.setAttribute("aria-label", "Remove " + c.email);
+        rm.addEventListener("click", () => saveContacts(list.filter(x => x.id !== c.id && x.kind !== "parent").map(x => x.email)));
+        rm.disabled = !allowed;
+      }
+      acct.contacts.appendChild(li);
+    }
+    acct.contacts.hidden = list.length === 0;
+    acct.addForm.hidden = !canAdd || list.length >= B.MAX_CONTACTS;
+    acct.note.textContent = !allowed
+      ? "Available once a parent confirms your account. Until then, nothing is emailed to anyone."
+      : !viaParent
+        ? "Up to " + B.MAX_CONTACTS + ". Each person confirms first, then gets a short daily progress email."
+        : canAdd
+          ? "Up to " + B.MAX_CONTACTS + " with your parent. Your parent approves each tutor or teacher first; then that person confirms their email and gets a short daily progress email."
+          : p.consentMethod === "card"
+            ? "Your parent gets your daily report. They didn't allow sharing your progress with tutors or teachers."
+            : "Your parent gets your daily report. Sharing your progress with tutors or teachers isn't available for an account a parent confirmed by email.";
+    acct.report.checked = p.reportEnabled !== false;
+    acct.report.disabled = !allowed;
+    // The switch covers the other adults; only the parent can stop their own reports.
+    acct.reportLabel.textContent = viaParent ? "Send the daily progress report to tutors and teachers" : "Send the daily progress report";
+    acct.reportNote.textContent = "Your parent's daily report can only be stopped by your parent.";
+    acct.reportNote.hidden = !viaParent;
+    acct.contactsError.hidden = true;
+    acct.error.hidden = true;
+    renderSyncStatus(engine ? engine.status() : null);
+    renderBanner();
+    renderReportSign();
+  }
+
+  // On the dashboard: who gets this student's daily report, so they always
+  // know their progress is being shared (UK Children's Code, monitoring).
+  function renderReportSign() {
+    const el = $("reportSign");
+    if (!el || !user) return;
+    const p = user.profile;
+    const on = p.reportEnabled !== false;
+    const gets = canSync() ? (user.contacts || []).filter(c => c.status === "active" && (c.kind === "parent" || on)) : [];
+    el.hidden = gets.length === 0;
+    if (!gets.length) return;
+    const parent = gets.some(c => c.kind === "parent");
+    const others = gets.length - (parent ? 1 : 0);
+    const adults = (n) => (n === 1 ? "1 " : n + " ") + (parent ? "other " : "") + (n === 1 ? "adult" : "adults");
+    const who = [parent ? "your parent" : "", others ? adults(others) : ""].filter(Boolean).join(" and ");
+    el.textContent = `📨 Your daily progress report goes to ${who} (${gets.map(c => C.maskEmail(c.email)).join(", ")}). Settings, then Account, shows who.`;
+  }
+
+  function ago(iso) {
+    const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return new Date(iso).toLocaleDateString();
+  }
+
+  function renderSyncStatus(st) {
+    if (!user) return;
+    const s = st || { state: "idle", pending: 0 };
+    const waiting = s.pending ? ` ${s.pending === 1 ? "1 change waits" : s.pending + " changes wait"} to sync.` : "";
+    let text;
+    if (!canSync()) text = "Waiting for a parent to confirm: your progress is saved on this device only.";
+    else if (s.state === "offline") text = "Offline: your progress is saved on this device." + (waiting || " It syncs when you're back online.");
+    else if (s.state === "syncing") text = "Syncing…";
+    else if (s.state === "error") text = "Couldn't sync just now; it will try again." + waiting;
+    else if (s.lastSync) text = "Progress synced " + ago(s.lastSync) + "." + waiting;
+    else text = "Progress syncs to your account." + waiting;
+    acct.sync.textContent = text;
+    acct.syncNow.hidden = !canSync();
+    acct.syncNow.disabled = s.state === "syncing";
+  }
+
+  function renderBanner() {
+    const el = $("accountBanner");
+    if (!el) return;
+    const pending = user && user.profile.consentStatus === "pending";
+    el.hidden = !pending;
+    if (!pending) return;
+    const to = user.consent ? C.maskEmail(user.consent.parentEmail) : null;
+    el.innerHTML = `<p class="ab-text"><b>Waiting for a parent to confirm.</b> <span></span></p>
+      <div class="ab-actions"><button type="button" class="btn btn-secondary" data-ab="resend"></button></div>`;
+    el.querySelector(".ab-text span").textContent = to
+      ? `We emailed ${to}. Until they confirm, your progress is saved only on this device.`
+      : "Your progress is saved only on this device until a parent confirms.";
+    const b = el.querySelector("[data-ab=resend]");
+    b.textContent = to ? "Resend or change email" : "Email a parent";
+    b.addEventListener("click", () => { prefillConsent(); showPanel("consent"); });
+  }
+
+  acct.syncNow.addEventListener("click", () => engine && engine.syncNow());
+  $("settingsBtn").addEventListener("click", () => renderAccount());
+
+  async function saveContacts(emails) {
+    acct.contactsError.hidden = true;
+    try {
+      const contacts = await busy(acct.addForm.parentElement, () => backend.setParentContacts(emails));
+      user.contacts = contacts;
+      cacheAccount(user);
+      acct.addEmail.value = "";
+      renderAccount();
+      return true;
+    } catch (e) {
+      acct.contactsError.textContent = errorText(e);
+      acct.contactsError.hidden = false;
+      return false;
+    }
+  }
+
+  acct.addForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = acct.addEmail.value.trim().toLowerCase();
+    const have = (user.contacts || []).map(c => c.email);
+    acct.contactsError.hidden = true;
+    if (!C.isEmail(email)) { acct.contactsError.textContent = "Enter a valid email."; acct.contactsError.hidden = false; return; }
+    if (email === user.email.toLowerCase()) { acct.contactsError.textContent = "Add a parent's or tutor's email, not your own."; acct.contactsError.hidden = false; return; }
+    if (have.includes(email)) { acct.contactsError.textContent = "That email is already on the list."; acct.contactsError.hidden = false; return; }
+    saveContacts((user.contacts || []).filter(c => c.kind !== "parent").map(c => c.email).concat(email));
+  });
+
+  acct.report.addEventListener("change", async () => {
+    const on = acct.report.checked;
+    try {
+      await backend.setReportEnabled(on);
+      user.profile.reportEnabled = on;
+      cacheAccount(user);
+    } catch (e) {
+      acct.report.checked = !on;
+      acct.contactsError.textContent = errorText(e);
+      acct.contactsError.hidden = false;
+    }
+  });
+
+  // Everything we hold about the account, from the server (when it can be
+  // reached) and from this device, as one JSON file.
+  async function exportData(errEl) {
+    errEl.hidden = true;
+    const out = { exported_at: new Date().toISOString(), app: BRAND.name, note: "server: what our servers hold. device: what this browser holds." };
+    try { out.server = await backend.exportMyData(); } catch (e) { out.server = null; out.server_error = errorText(e); }
+    out.device = {};
+    for (const [k, v] of Object.entries(progressSnapshot())) { const p = S.parse(v); out.device[k] = p.ok ? p.v : v; }
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "satprep-my-data-" + S.localDay() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    self.SATPREP_ACCOUNT.lastExport = out;
+    return out;
+  }
+  $("acctExport").addEventListener("click", () => exportData(acct.error));
+  $("acctSignOut").addEventListener("click", () => busy($("accountSettings"), () => signOut()));
+
+  const deleteDialog = $("deleteDialog");
+  const deleteSure = $("deleteSure");
+  const deleteConfirm = $("deleteConfirm");
+  const closeDelete = () => { if (typeof deleteDialog.close === "function") deleteDialog.close(); else deleteDialog.removeAttribute("open"); };
+  $("acctDelete").addEventListener("click", () => {
+    deleteSure.checked = false;
+    deleteConfirm.disabled = true;
+    $("deleteError").hidden = true;
+    if (typeof deleteDialog.showModal === "function") deleteDialog.showModal(); else deleteDialog.setAttribute("open", "");
+  });
+  $("deleteClose").addEventListener("click", closeDelete);
+  deleteDialog.addEventListener("click", (e) => { if (e.target === deleteDialog) closeDelete(); });
+  deleteSure.addEventListener("change", () => { deleteConfirm.disabled = !deleteSure.checked; });
+  $("deleteExport").addEventListener("click", () => exportData($("deleteError")));
+  $("deleteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!deleteSure.checked) return;
+    signingOut = true;
+    try {
+      await busy(e.currentTarget, () => backend.deleteMyAccount());
+    } catch (err) {
+      signingOut = false;
+      $("deleteError").textContent = err.code === "network" ? "You need to be online to delete your account." : errorText(err);
+      $("deleteError").hidden = false;
+      return;
+    }
+    if (engine) { engine.stop(); engine.forget(); }
+    if (ownsData()) {
+      clearProgress();
+      try { localStorage.removeItem("sat-prep-settings"); localStorage.removeItem("sat-prep-layout"); } catch (_) {}
+      device.set("owner", SIGNED_OUT);
+    }
+    device.remove("owner:sat-prep-settings");
+    device.remove("stash:" + user.id);
+    device.remove("account");
+    location.replace(location.pathname + "?deleted=1");
+  });
+
+  // ── Auth events ──
+
+  backend.onAuthChange((event, uid) => {
+    if (event === "PASSWORD_RECOVERY") { showPanel("reset"); return; }
+    if (locked || signingOut) return;
+    // supabase-js passes other tabs' sign-ins and sign-outs on.
+    if (entered && user && (ownerTag() !== user.id || (event === "SIGNED_IN" && uid && uid !== user.id && authScreen.hidden))) { lockTab(); return; }
+    if (event === "SIGNED_OUT" && appBooted) {
+      if (engine) engine.stop();
+      resolve();
+    }
+  });
+
+  // ── Mock inbox (mock backend only) ──
+
+  // Opened from the demo note above the sign-in card and from Settings →
+  // Account: both buttons sit in the page flow, so they never cover content.
+  function mockInbox() {
+    if (!backend.isMock || backend.ephemeral) return;
+    const demo = $("authDemo");
+    demo.hidden = false;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "mockInboxBtn";
+    btn.className = "link-btn mock-inbox-btn";
+    btn.innerHTML = 'Open mock inbox <span class="count-pill">0</span>';
+    demo.append(" ", btn);
+    const sbtn = document.createElement("button");
+    sbtn.type = "button";
+    sbtn.id = "mockInboxSettingsBtn";
+    sbtn.className = "btn btn-secondary";
+    sbtn.innerHTML = 'Mock inbox <span class="count-pill">0</span>';
+    const sblock = document.createElement("div");
+    sblock.className = "acct-block acct-mock";
+    sblock.innerHTML = '<h4 class="field-sub">Demo mode</h4><p class="field-note">Accounts and emails stay in this browser.</p>';
+    sblock.appendChild(sbtn);
+    const actions = document.querySelector("#accountSettings .acct-actions");
+    if (actions) actions.before(sblock);
+    const box = document.createElement("aside");
+    box.id = "mockInbox";
+    box.className = "mock-inbox";
+    box.hidden = true;
+    box.setAttribute("aria-label", "Mock inbox");
+    box.innerHTML = `<div class="mi-head"><h2 class="mi-title">Mock inbox</h2><button type="button" class="icon-btn" data-mi="close" aria-label="Close mock inbox">✕</button></div>
+      <p class="mi-note">The mock backend's emails. Links open here (consent links in a new tab, like a parent would).</p>
+      <div class="mi-tools">
+        <button type="button" class="btn btn-secondary" data-mi="report">Run daily report now</button>
+        <label class="acct-toggle"><input type="checkbox" data-mi="offline" /><span class="acct-switch" aria-hidden="true"></span><span>Simulate offline</span></label>
+        <button type="button" class="link-btn" data-mi="clear">Clear</button>
+      </div>
+      <p class="mi-status" role="status"></p>
+      <ol class="mi-list"></ol>`;
+    document.body.append(box);
+    const list = box.querySelector(".mi-list");
+    const status = box.querySelector(".mi-status");
+    async function render() {
+      const mails = await backend.outbox();
+      for (const b of [btn, sbtn]) b.querySelector(".count-pill").textContent = String(mails.length);
+      list.innerHTML = "";
+      for (const m of mails) {
+        const li = document.createElement("li");
+        li.className = "mi-mail";
+        li.innerHTML = `<div class="mi-meta"><b class="mi-subject"></b><span class="mi-to"></span></div><div class="mi-links"></div><details><summary>Show email</summary><pre class="mi-text"></pre></details>`;
+        li.querySelector(".mi-subject").textContent = m.subject;
+        li.querySelector(".mi-to").textContent = "To " + m.to + " · " + new Date(m.at).toLocaleTimeString();
+        li.querySelector(".mi-text").textContent = m.text;
+        for (const l of m.links || []) {
+          const a = document.createElement("a");
+          a.href = l.url;
+          a.className = "btn btn-secondary mi-link";
+          a.textContent = l.label;
+          if (/confirm\.html/.test(l.url)) { a.target = "_blank"; a.rel = "noopener"; }
+          li.querySelector(".mi-links").appendChild(a);
+        }
+        list.appendChild(li);
+      }
+    }
+    btn.addEventListener("click", () => { box.hidden = !box.hidden; if (!box.hidden) render(); });
+    sbtn.addEventListener("click", () => {
+      // The settings dialog is in the top layer, which would cover the inbox.
+      const dlg = sbtn.closest("dialog");
+      if (dlg && dlg.open) dlg.close();
+      box.hidden = false;
+      render();
+    });
+    box.addEventListener("click", async (e) => {
+      const t = e.target.closest("[data-mi]");
+      if (!t) return;
+      if (t.dataset.mi === "close") box.hidden = true;
+      if (t.dataset.mi === "clear") { await backend.clearOutbox(); render(); }
+      if (t.dataset.mi === "report") {
+        if (engine && canSync()) await engine.syncNow();
+        try { const r = await backend.runDailyReport({ force: true }); status.textContent = r.sent + " report email(s) sent."; } catch (err) { status.textContent = errorText(err); }
+        render();
+      }
+    });
+    box.querySelector("[data-mi=offline]").addEventListener("change", (e) => backend.setSimulatedOffline(e.target.checked));
+    backend.onOutbox(render);
+    render();
+    // Email-plus follow-ups fall due a little after a parent confirms (30 s in
+    // the mock); an open inbox shows them without a click.
+    setInterval(() => { if (!box.hidden) render(); }, 10000);
+    self.SATPREP_ACCOUNT.openInbox = () => { box.hidden = false; return render(); };
+  }
+
+  // Sign-up, sign-in and password links of the mock (index.html?mocklink=…).
+  async function handleMockLink(params) {
+    history.replaceState(null, "", location.pathname);
+    try {
+      const { event } = await backend.handleAuthLink(params.get("mocklink"), params.get("token") || "");
+      if (event === "PASSWORD_RECOVERY") { await refreshUser().catch(() => {}); showPanel("reset"); return; }
+      await resolve();
+    } catch (e) {
+      notice({ icon: "⏳", title: "This link has expired", text: "Links work once and for a limited time. Sign in, or ask for a new link.", primary: "Go to sign in", onPrimary: () => showPanel("signin") });
+    }
+  }
+
+  // ── Start ──
+
+  async function boot() {
+    // A deployed copy with an empty config.js: no fake server outside local pages.
+    if (backend.kind === "unconfigured") {
+      return notice({
+        icon: "⚙️", title: `${BRAND.name} isn't set up yet`,
+        text: "This site has no account server configured, so sign-in can't work here yet. Please try again later.",
+        primary: "Reload", onPrimary: () => location.reload(),
+      });
+    }
+    // A slow start shows a spinner; a quick one shows nothing before the app.
+    loadingTimer = setTimeout(() => showPanel("loading", { focus: false }), 400);
+    // The service worker (sw.js) also serves the sign-in screen and supabase-js
+    // offline; script.js registers it again later for its update banner.
+    if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    mockInbox();
+    try {
+      await backend.init();
+    } catch (e) {
+      const cached = readJson("account");
+      if (cached && cached.id && e.code === "network") {
+        // supabase-js itself couldn't load (offline before it was cached): the
+        // remembered account still opens the app; sync waits for the network.
+        return enterApp(cached, { offline: true });
+      }
+      return notice({ icon: "📡", title: "You're offline", text: "Connect to the internet to sign in.", primary: "Try again", onPrimary: () => location.reload() });
+    }
+    const params = new URLSearchParams(location.search);
+    if (params.get("deleted") === "1") {
+      history.replaceState(null, "", location.pathname);
+      return notice({ icon: "👋", title: "Your account was deleted", text: "Your account and progress are gone from our servers and this device.", primary: "Create a new account", onPrimary: () => showPanel("signup"), secondary: "Sign in", onSecondary: () => showPanel("signin") });
+    }
+    if (backend.isMock && params.get("mocklink")) return handleMockLink(params);
+    if (backend.recovery) {
+      await refreshUser().catch(() => {});
+      return showPanel("reset");
+    }
+    return resolve();
+  }
+
+  boot();
+})();

@@ -153,7 +153,7 @@ scenarios.flows = async () => {
     await page.click(`.section-card[data-section=${section}]`);
     await L.waitScreen(page, "quiz");
     const fetched = log.requests.slice(before).filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
-    const files = section === "rw" ? ["data/v3/reading.json", "data/v3/writing.json"] : ["data/v3/math.json"];
+    const files = section === "rw" ? ["data/v4/reading.json", "data/v4/writing.json"] : ["data/v4/math.json"];
     check(JSON.stringify(fetched) === JSON.stringify(files), `${section}: only its JSON fetched`, fetched);
     const secs = await page.evaluate(() => [...new Set(currentQuestions.map(q => q._section))]);
     check(secs.every(s => (section === "rw" ? ["reading", "writing"] : [section]).includes(s)), `${section}: set is all ${section}`, secs);

@@ -72,9 +72,13 @@ scen.upgrade = async () => {
   await page.click("#updateReload"); await nav; await sleep(2500);
   check(await page.evaluate(() => !!document.getElementById("gradePrompt")), "Reload brings up Phase 4a");
   const after = await snap(page);
-  const changed = Object.keys(before).filter(k => before[k] !== after[k]);
+  // Data release 4 (2026-10): keys holding question IDs go through the schema-6 migration
+  // (renamed IDs mapped, retired ones dropped); everything else is untouched.
+  const ID_KEYS = ["sat-prep-schema", "sat-prep-seen", "sat-prep-mistakes", "sat-prep-mistakes-copy", "sat-prep-tests", "sat-prep-fulltest"];
+  const changed = Object.keys(before).filter(k => before[k] !== after[k] && !ID_KEYS.includes(k));
   const added = Object.keys(after).filter(k => !(k in before));
-  check(changed.length === 0, "every stored key is byte-identical after the upgrade", changed.map(k => [k, before[k].slice(0, 120), (after[k] || "").slice(0, 120)]));
+  check(changed.length === 0, "every stored key without question IDs is byte-identical after the upgrade", changed.map(k => [k, before[k].slice(0, 120), (after[k] || "").slice(0, 120)]));
+  check(after["sat-prep-schema"] === "6", "question-ID keys migrated (schema 6)", after["sat-prep-schema"]);
   check(added.length === 0, "nothing new is stored just by loading", added);
   const now = await read();
   check(JSON.stringify(now) === JSON.stringify(old), "same level line, plan tasks and chart points", { old, now });

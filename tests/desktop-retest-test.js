@@ -49,7 +49,7 @@ const startSet = async (page, section) => { await page.click(`.section-card[data
 const putQuestion = (page, pick) => page.evaluate((pick) => {
   const qs = pick === "longPassage" ? sectionData.reading.questions : sectionData.math.questions;
   let q;
-  if (pick === "longPassage") { q = qs[0]; for (const x of qs) if ((x.passage || "").length > (q.passage || "").length) q = x; q = { ...q, passage: Array(6).fill(q.passage).join("\n\n") }; }
+  if (pick === "longPassage") { q = qs[0]; for (const x of qs) if ((x.passage || "").length > (q.passage || "").length) q = x; q = { ...q, passage: Array(Math.max(6, Math.ceil(6000 / q.passage.length))).fill(q.passage).join("\n\n") }; } // fixture: at least ~6000 characters, so the passage is several pages tall whatever the longest bank passage is
   else if (pick === "figure") q = qs.find(x => x.fig && x.fig.type === "xy" && !x._spr);
   else if (pick === "table") q = qs.find(x => x.fig && x.fig.type === "table" && !x._spr);
   else q = qs.find(x => !x.fig && !x._spr && x.question.length > 150);
@@ -734,7 +734,7 @@ scen.items = async () => {
   // Real IDs (weak spots with unknown IDs are dropped): the first question of 14 topics.
   const fs = require("fs"), path = require("path"), mist = {};
   for (const sec of ["reading", "writing", "math"]) {
-    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v3", sec + ".json"), "utf8"));
+    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v4", sec + ".json"), "utf8"));
     for (const r of raw.questions) if (!mist[r.t] && Object.keys(mist).length < 14) mist[r.t] = [{ id: r.id, timesMissed: 1, timesFixed: 0, due: day(3), rel: 1 }];
   }
   const scores = { [day(-1)]: { reading: [], writing: [], math: [], irt: { rw: [0.5], math: [0.55] } } };

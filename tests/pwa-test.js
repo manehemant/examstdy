@@ -73,7 +73,7 @@ async function offlineFlow(base, label) {
   await L.answer(page, false); await L.next(page);
   await page.click("#backBtn");
   st = await swState(page);
-  check(st.caches.some(c => c.includes("data-") && c.includes("v3/math.json")), `[${label}] math.json cached after first use`, st.caches);
+  check(st.caches.some(c => c.includes("data-") && c.includes("v4/math.json")), `[${label}] math.json cached after first use`, st.caches);
   check(log.failed.length === 0 && log.errors.length === 0, `[${label}] no failed requests / errors online`, log.failed.concat(log.errors));
 
   // Real offline: kill the server
@@ -161,7 +161,7 @@ scen.update = async () => {
   // Start a never-loaded section: loading screen must not show banner
   await page.setRequestInterception(true);
   let release; const gate = new Promise(r => { release = r; });
-  page.on("request", async r => { if (r.url().includes("/data/v3/reading.json")) { await gate; r.continue().catch(() => {}); } else r.continue().catch(() => {}); });
+  page.on("request", async r => { if (r.url().includes("/data/v4/reading.json")) { await gate; r.continue().catch(() => {}); } else r.continue().catch(() => {}); });
   await page.setBypassServiceWorker(true);
   await page.click(".section-card[data-section=rw]");
   await sleep(500);
