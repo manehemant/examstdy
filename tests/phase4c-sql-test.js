@@ -374,15 +374,25 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   const pkTok = { id: pkId };
   await db.query("insert into public.parent_contacts (user_id, email, approval, approved_at, confirmed_at) values ($1, 'tutor-a@example.com', 'approved', now(), now()), ($1, 'tutor-b@example.com', 'requested', null, null)", [pk]);
   const tutA = (await db.query("select id from public.parent_contacts where user_id = $1 and email = 'tutor-a@example.com'", [pk])).rows[0];
+  const state = async (t, purpose) => (await asService(() => tryQ("select public.link_state($1, $2) r", [t, purpose]))).rows[0].r;
   // H1: one use, then a session.
   const mLink = await mint(pkId, "manage");
+  // Decision (a): link_state() (what the page asks on loading) only reads.
+  const lsBefore = (await db.query("select count(*)::int n, count(used_at)::int u from public.link_tokens")).rows[0];
+  const st1 = await state(mLink, "manage"), st2 = await state(mLink, "manage");
+  const lsAfter = (await db.query("select count(*)::int n, count(used_at)::int u from public.link_tokens")).rows[0];
+  check(st1.state === "ready" && st1.contact_id === pkId && st2.state === "ready" && lsAfter.n === lsBefore.n && lsAfter.u === lsBefore.u,
+    "decision (a): link_state() twice (page loads, a mail scanner) uses nothing up and starts no session", { st1, lsBefore, lsAfter });
+  check((await state(mLink, "revoke")).state === "invalid" && (await state("zz", "manage")).state === "invalid", "link_state(): only for the page the link was made for; junk is invalid");
+  const fnVol = (await db.query("select provolatile v from pg_proc where proname = 'link_state'")).rows[0];
+  check(fnVol && fnVol.v === "s", "decision (a): link_state() is declared stable (it can't write)", fnVol);
   const o1 = await open(mLink, "manage");
   check(o1.state === "ready" && /^[0-9a-f]{48}$/.test(o1.session), "H1: open_link() exchanges a manage link for a page session", o1);
-  check((await open(mLink, "manage")).state === "used", "H1: the same link opened again (from history) is used up");
+  check((await open(mLink, "manage")).state === "used" && (await state(mLink, "manage")).state === "used", "H1: the same link opened again (from history) is used up; link_state() says so");
   check((await open(await mint(pkId, "manage"), "revoke")).state === "invalid", "H1: a link only opens the page it was made for");
   const oldLink = await mint(pkId, "revoke");
   await db.query("update public.link_tokens set expires_at = now() - interval '1 minute' where token_hash = $1", [sha(oldLink)]);
-  check((await open(oldLink, "revoke")).state === "expired", "H1: a link expires (7 days after it was sent)");
+  check((await open(oldLink, "revoke")).state === "expired" && (await state(oldLink, "revoke")).state === "expired", "H1: a link expires (7 days after it was sent)");
   const u1 = await mint(pkId, "unsubscribe", 60);
   check((await open(u1, "unsubscribe")).state === "ready" && (await open(u1, "unsubscribe")).state === "ready", "RFC 8058: unsubscribe links stay reusable");
   const s1 = await sessionOf(o1.session, ["manage"]);
@@ -393,9 +403,22 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   const cOpen = await mkUser("copen@example.com", { birth_year: year - 11, country: "US" });
   const cTok = rnd();
   await db.query("insert into public.consents (user_id, parent_email, token_hash, method) values ($1, 'copenmum@example.com', $2, 'card')", [cOpen, sha(cTok)]);
+  const cSt = await state(cTok, "consent");
+  check(cSt.state === "ready" && cSt.consent_id && !(await db.query("select token_used_at from public.consents where user_id = $1", [cOpen])).rows[0].token_used_at,
+    "decision (a): link_state() on the consent link reads only (token_used_at not set)", cSt);
   const co = await open(cTok, "consent");
-  check(co.state === "ready" && (await open(cTok, "consent")).state === "used" && (await sessionOf(co.session, ["consent"])).consent_id,
-    "H1: the consent link works once too (consents.token_used_at), then the page uses its session", co);
+  const usedAt1 = (await db.query("select token_used_at t from public.consents where user_id = $1", [cOpen])).rows[0].t;
+  const co2 = await open(cTok, "consent");
+  const usedAt2 = (await db.query("select token_used_at t from public.consents where user_id = $1", [cOpen])).rows[0].t;
+  check(co.state === "ready" && co2.state === "ready" && co2.session !== co.session && (await sessionOf(co.session, ["consent"])).consent_id && (await sessionOf(co2.session, ["consent"])).consent_id && usedAt1 && +usedAt1 === +usedAt2,
+    "decision (b): the consent link stays usable until confirmed (each press a new session; token_used_at keeps the first opening)", { co, co2 });
+  const cOpenId = (await db.query("select id from public.consents where user_id = $1", [cOpen])).rows[0].id;
+  await db.query("select public.confirm_consent($1, 'card', $2, false)", [cOpenId, C.CONSENT_NOTICE_VERSION]);
+  check((await open(cTok, "consent")).state === "done" && (await state(cTok, "consent")).state === "done", "decision (b): once consent is confirmed the consent link opens nothing (done)");
+  const cExp = await mkUser("cexp@example.com", { birth_year: year - 11, country: "US" });
+  const cExpTok = rnd();
+  await db.query("insert into public.consents (user_id, parent_email, token_hash, method, expires_at) values ($1, 'cexpmum@example.com', $2, 'card', now() - interval '1 minute')", [cExp, sha(cExpTok)]);
+  check((await open(cExpTok, "consent")).state === "expired" && (await state(cExpTok, "consent")).state === "expired", "decision (b): ... or once the request has expired");
   const both = await Promise.all([1, 2].map(async () => open(await mint(pkId, "approve"), "approve")));
   check(both.every(x => x.state === "ready"), "two different links open independently");
   const race = await mint(pkId, "manage");

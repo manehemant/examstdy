@@ -304,8 +304,10 @@ module.exports = function phase2c(h) {
       // "the blooms have", not "has" (2026-10 re-audit 3).
       const fv = (one, many) => f.short + " " + (fix && f.short === "the blooms" ? many : one);
       const nv = (np, one, many) => np + (fix && /, the work /.test(np) ? "," : "") + " " + vb(np, one, many);
+      // "the blooms … they began", not "it began" (2026-10 re-audit 4).
+      const pl = fix && f.short === "the blooms";
       const t1 = [
-        () => `${cap(f.phen)}. ${cap(f.field)} ${full(A)} attributes ${f.short} mainly to ${c1.np}, noting that it began soon after ${c1.present}.`,
+        () => `${cap(f.phen)}. ${cap(f.field)} ${full(A)} attributes ${f.short} mainly to ${c1.np}, noting that ${pl ? "they" : "it"} began soon after ${c1.present}.`,
         () => `${cap(f.field)} ${full(A)} has an explanation for why ${f.phen}: ${c1.np}. As ${A.last} points out, ${f.short} began soon after ${c1.present}.`,
         () => `Why ${f.phen} has puzzled researchers. According to ${f.field} ${full(A)}, the main cause is ${c1.np}, since ${f.short} began soon after ${c1.present}.`,
       ][t1i]();
@@ -328,7 +330,7 @@ module.exports = function phase2c(h) {
         qualify: `Text 2 accepts ${A.last}'s explanation only ${cnd} and says that ${c1.np} made little difference ${other[0]}, so ${B.last} would accept it only in part.`,
         agree: `Text 2 reports that ${f.where} ${c1.absent}, ${f.noPhen}, which is what ${A.last}'s explanation predicts, so ${B.last} would support it.`,
       }[rel];
-      return { passage: "Text 1\n" + t1 + "\n\nText 2\n" + t2, reason, other, vb, nv, fv, cond: cnd };
+      return { passage: "Text 1\n" + t1 + "\n\nText 2\n" + t2, reason, other, vb, nv, fv, pl, cond: cnd };
     };
     const T = texts(true), O = texts(false);
     const passage = T.passage, reason = T.reason;
@@ -343,7 +345,7 @@ module.exports = function phase2c(h) {
         agree: [`By endorsing it, since ${f.noPhen} ${f.where} ${c1.absent}`, `By supporting it with evidence that ${f.noPhen} ${f.where} ${c1.absent}`][v],
       });
       const oi = ri(0, 1);
-      const others = (X) => [`By arguing that ${c3.np}, not ${c1.np}, ${X.vb(c3.np, "explains", "explain")} ${f.short}`, `By claiming that ${X.fv("is", "are")} smaller than ${A.last} suggests and needs no explanation`][oi];
+      const others = (X) => [`By arguing that ${c3.np}, not ${c1.np}, ${X.vb(c3.np, "explains", "explain")} ${f.short}`, `By claiming that ${X.fv("is", "are")} smaller than ${A.last} suggests and ${X.pl ? "need" : "needs"} no explanation`][oi];
       const opt = opts(T), opt0 = opts(O), other = others(T);
       q = makeQ(`Based on the texts, how would ${full(B)} (Text 2) most likely respond to ${A.last}'s explanation in Text 1?`,
         opt[rel], ["disagree", "qualify", "agree"].filter(r => r !== rel).map(r => opt[r]).concat([other]),
@@ -361,12 +363,14 @@ module.exports = function phase2c(h) {
         opt[rel], ["disagree", "qualify", "agree"].filter(r => r !== rel).map(r => opt[r]).concat([other]), reason, "cross-text");
       tag(q, rel === "agree" ? "easy" : rel === "disagree" ? "medium" : "hard", "xt-relate");
     } else if (kind === "differ") {
+      const key = (X) => `${A.last} attributes ${X.pl ? "them" : "it"} mainly to ${c1.np}, while ${B.last} points to ${c2.np}.`;
+      const wrongs = (X) => [`${A.last} attributes ${X.pl ? "them" : "it"} mainly to ${c2.np}, while ${B.last} points to ${c1.np}.`,
+        `${A.last} and ${B.last} both blame ${c1.np} but disagree about where it mattered most.`,
+        `${A.last} treats ${f.short} as real, while ${B.last} doubts that ${X.pl ? "they" : "it"} happened at all.`];
       q = makeQ(`Which choice best describes a difference between how ${A.last} and ${B.last} explain ${f.topic}?`,
-        `${A.last} attributes it mainly to ${c1.np}, while ${B.last} points to ${c2.np}.`,
-        [`${A.last} attributes it mainly to ${c2.np}, while ${B.last} points to ${c1.np}.`,
-          `${A.last} and ${B.last} both blame ${c1.np} but disagree about where it mattered most.`,
-          `${A.last} treats ${f.short} as real, while ${B.last} doubts that it happened at all.`],
-        `${A.last} (Text 1) blames ${c1.np}; ${B.last} (Text 2) rejects that and suspects ${c2.np}. Both accept that ${f.fact}.`, "cross-text");
+        key(T), wrongs(T),
+        `${A.last} (Text 1) blames ${c1.np}; ${B.last} (Text 2) rejects that and suspects ${c2.np}. Both accept that ${f.fact}.`, "cross-text",
+        { correct: key(O), wrongs: wrongs(O) });
       tag(q, "easy", "xt-differ");
     } else {
       const wrongs = (X) => [`${X.nv(c1.np, "is", "are")} the main cause of ${f.short}.`, `${X.nv(c2.np, "is", "are")} the main cause of ${f.short}.`, `${X.fv("has", "have")} affected every part of ${f.place} equally.`].map(cap);
@@ -1619,6 +1623,36 @@ module.exports = function phase2c(h) {
     return Math.max(0, (sse1 - sse2) / sst);
   }
   const CURVE_GAIN_MAX = 0.05;
+  // The same for a cubic: points that pass the parabola test but bend in an S
+  // (2026-10 re-audit 4; 21 items with gain 0.10 to 0.23). Least squares by the
+  // normal equations on x centered and scaled, solved by Gaussian elimination.
+  function sCurveGain(pts) {
+    const n = pts.length, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const mean = (a) => a.reduce((t, v) => t + v, 0) / a.length;
+    const mx = mean(xs), my = mean(ys);
+    const sst = ys.reduce((t, y) => t + (y - my) ** 2, 0);
+    const span = Math.max(...xs.map(x => Math.abs(x - mx)));
+    if (!(sst > 0) || !(span > 0) || n < 5) return 0;
+    const u = xs.map(x => (x - mx) / span);
+    const sse = (deg) => {
+      const k = deg + 1;
+      const A = [...Array(k)].map((_, i) => [...Array(k)].map((_, j) => u.reduce((t, x) => t + x ** (i + j), 0)));
+      const B = [...Array(k)].map((_, i) => u.reduce((t, x, m) => t + x ** i * ys[m], 0));
+      for (let i = 0; i < k; i++) {
+        let p = i;
+        for (let r = i + 1; r < k; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+        [A[i], A[p]] = [A[p], A[i]]; [B[i], B[p]] = [B[p], B[i]];
+        if (!A[i][i]) return null;
+        for (let r = i + 1; r < k; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < k; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; }
+      }
+      const c = Array(k).fill(0);
+      for (let i = k - 1; i >= 0; i--) { let s = B[i]; for (let j = i + 1; j < k; j++) s -= A[i][j] * c[j]; c[i] = s / A[i][i]; }
+      return u.reduce((t, x, m) => t + (ys[m] - c.reduce((v, cc, j) => v + cc * x ** j, 0)) ** 2, 0);
+    };
+    const s1 = sse(1), s3 = sse(3);
+    return s1 === null || s3 === null ? 0 : Math.max(0, (s1 - s3) / sst);
+  }
+  const S_CURVE_GAIN_MAX = 0.10;
   const SG = "scatterplots";
   const SCATTER = [
     // Predicted value from the line (easy / medium).
@@ -1704,6 +1738,8 @@ module.exports = function phase2c(h) {
       // Points that a curve fits much better than a line can't be keyed "linear"
       // (2026-10 re-audit 3): an old draw is left out, a new one is skipped.
       if (q && curveGain(D.pts) >= CURVE_GAIN_MAX) q._retire = legacyOnly("scatter-curved");
+      // 2026-10 re-audit 4: nor can points that bend in an S (sCurveGain).
+      else if (q && sCurveGain(D.pts) >= S_CURVE_GAIN_MAX) q._retire = legacyOnly("scatter-s-curved");
       return q;
     },
     // Prediction beyond the graph: needs the equation (hard, typed).
@@ -1990,5 +2026,5 @@ module.exports = function phase2c(h) {
   // New association questions (2026-10 re-audit 3) in place of the retired curved ones.
   if (!/association/.test(String(SCATTER[5]))) throw new Error("SCATTER[5] is not the association template");
   function genScatterAssoc() { return SCATTER[5](); }
-  return { fitProblem, curveGain, CURVE_GAIN_MAX, genScatterAssoc, MATH_GENS, NAMES: FIRST.concat(LAST, CHAR_NAMES, WORK_TITLES), genCrossText, genHypothesis, genHypothesisData, genQuotation, genQuantEvidence, checkQuantEvidence, QE, XT_FRAMES, XT_PLURAL, EV_FRAMES, QUOTE_TRAITS, internals: { qeAccurate, qeRelevant, qeText, cap } };
+  return { fitProblem, curveGain, CURVE_GAIN_MAX, sCurveGain, S_CURVE_GAIN_MAX, genScatterAssoc, MATH_GENS, NAMES: FIRST.concat(LAST, CHAR_NAMES, WORK_TITLES), genCrossText, genHypothesis, genHypothesisData, genQuotation, genQuantEvidence, checkQuantEvidence, QE, XT_FRAMES, XT_PLURAL, EV_FRAMES, QUOTE_TRAITS, internals: { qeAccurate, qeRelevant, qeText, cap } };
 };

@@ -20,8 +20,9 @@
 </head>
 <body data-screen="auth">
   <!-- Links from the app's emails land here (a parent or tutor, usually not signed in).
-       Nothing happens on opening the page: mail scanners open links too, so every
-       action waits for a button press.
+       Nothing happens on opening the page: mail scanners open links too (some run
+       this script), so loading only checks the link, and both using a one-time
+       link up and every action wait for a button press.
          a=consent      the consent request (notice, sharing choice, card check or confirm)
          a=card-return  back from Stripe Checkout (only the session id; no consent token)
          a=manage       the consenting parent's own page: reports, sharing, adults, withdraw
@@ -50,7 +51,7 @@
   </main>
   <script src="config.js?v=3"></script>
   <script src="consent.js?v=4"></script>
-  <script src="backend.js?v=7"></script>
+  <script src="backend.js?v=8"></script>
   <script>
     (function () {
       "use strict";
@@ -67,28 +68,38 @@
       // The emailed token is in the fragment (#t=…), which the browser never
       // sends to the server, so it isn't in the web host's access logs. Links
       // from before that carried it as ?t=: still read. It is taken out of the
-      // address bar at once, and exchanged with the server for a short page
-      // session (H1; "open" in the links function): the link is then used up,
-      // so the address the browser keeps in its history opens nothing later
-      // (a child on a shared computer can't reopen the parent's page from
-      // there). The session is kept in this tab's sessionStorage, per action,
-      // never in the address, so a reload or back/forward still works; it
-      // ends 30 minutes after its last use. Unsubscribe links are the one
-      // reusable kind (they can only stop or restart reports). Opening an
-      // email link again in this tab (the same address plus #t=…) is a
-      // fragment change, which a browser handles without loading the page:
-      // hashchange reloads it, and the new load reads the token.
-      var LINK_KEY = "satprep:link:";
-      var keepLink = function (a, t) { try { if (t) sessionStorage.setItem(LINK_KEY + a, t); else sessionStorage.removeItem(LINK_KEY + a); } catch (_) {} };
-      var keptLink = function (a) { try { return sessionStorage.getItem(LINK_KEY + a) || ""; } catch (_) { return ""; } };
-      var fresh = new URLSearchParams(location.hash.replace(/^#/, "")).get("t") || params.get("t") || "";
+      // address bar at once. Loading the page only checks the link ("check"
+      // in the links function, which changes nothing): mail scanners open
+      // links and may run this script, and must not use one up. The link is
+      // exchanged for a short page session ("open", H1) only when the parent
+      // presses the page's button; it is then used up, so the address the
+      // browser keeps in its history opens nothing later (a child on a shared
+      // computer can't reopen the parent's page from there). Until that press
+      // the link waits in this tab's sessionStorage (so a reload still works);
+      // after it, the session does, per action, never in the address, so a
+      // reload or back/forward still works; it ends 30 minutes after its last
+      // use. Two kinds stay reusable: unsubscribe links (they can only stop or
+      // restart reports), and the consent request until the account is
+      // confirmed (it only leads to the consent step). Opening an email link
+      // again in this tab (the same address plus #t=…) is a fragment change,
+      // which a browser handles without loading the page: hashchange reloads
+      // it, and the new load reads the token.
+      var LINK_KEY = "satprep:link:", FRESH_KEY = "satprep:fresh:";
+      var store = function (k, t) { try { if (t) sessionStorage.setItem(k, t); else sessionStorage.removeItem(k); } catch (_) {} };
+      var stored = function (k) { try { return sessionStorage.getItem(k) || ""; } catch (_) { return ""; } };
+      var keepLink = function (a, t) { store(LINK_KEY + a, t); };
+      var keptLink = function (a) { return stored(LINK_KEY + a); };
+      var fromUrl = new URLSearchParams(location.hash.replace(/^#/, "")).get("t") || params.get("t") || "";
+      if (fromUrl) store(FRESH_KEY + action, fromUrl);
+      // The emailed link this tab hasn't used yet (from the address, or kept from it).
+      var fresh = fromUrl || stored(FRESH_KEY + action);
       // The manage page's Withdraw button opens a=revoke with no token: the
       // manage session may withdraw too.
       var token = keptLink(action) || (action === "revoke" ? keptLink("manage") : "");
       // This page's own address for an action (history.replaceState): never
       // the session, which goes to sessionStorage instead.
       var here = function (a, t) { keepLink(a, t); return location.pathname + "?a=" + a + mockQ; };
-      if (fresh || params.has("t") || location.hash) {
+      if (fromUrl || params.has("t") || location.hash) {
         params.delete("t");
         history.replaceState(null, "", location.pathname + "?" + params.toString());
       }
@@ -213,7 +224,7 @@
         if (state === "used") {
           show("🔗", "This link has been used", parentLink
             ? "For your safety, each link in our emails works only once. Get a new one: we'll email it to you straight away."
-            : action === "consent" ? "For your safety, this link works only once. If you didn't finish, ask your child to send a new request from " + BRAND.name + "."
+            : action === "consent" ? "This link no longer works. If you didn't finish, ask your child to send a new request from " + BRAND.name + "."
             : "For your safety, this link works only once. If you still want reports, ask the student to add you again in " + BRAND.name + ".");
           if (parentLink) getLinks();
         } else if (state === "timeout") {
@@ -345,7 +356,7 @@
         var a = el("a", "btn btn-danger", "Withdraw consent and delete the account");
         // No token in this address (H1): the withdraw page uses this page's session.
         a.href = page("revoke");
-        a.onclick = function () { keepLink("revoke", token); };
+        a.onclick = function () { keepLink("revoke", token); store(FRESH_KEY + "revoke", ""); };
         var wdRow = el("div", "confirm-row");
         wdRow.appendChild(a);
         wd.appendChild(wdRow);
@@ -356,35 +367,60 @@
       var copy = COPY[action];
       if (action !== "manage" && action !== "card-return" && !copy) { bad("invalid"); return; }
 
-      // Opened from an email: exchange the link for this page's session first.
-      // A link already used in this tab (opened again from the email) keeps
-      // the tab's session.
-      if (fresh && action !== "card-return") {
-        backend.confirmLink("open", fresh, false, { purpose: action }).then(function (r) {
-          if (r.ok && r.session) { keepLink(action, r.session); token = r.session; return begin(); }
-          if (r.state === "done" && action === "consent") { show("✅", copy.already[0], copy.already[1]); return getLinks("Get my links"); }
-          if (r.state === "gone" && copy && (action === "revoke" || action === "decline")) return show("✅", copy.already[0], copy.already[1]);
-          if (r.state === "used" && keptLink(action)) { token = keptLink(action); return begin(); }
-          bad(r.state);
-        }).catch(fail);
-      } else begin();
-      function begin() {
-      if (action === "manage") {
-        if (!token) { bad("invalid"); return; }
-        backend.confirmLink("manage", token, true).then(function (r) { if (!r.ok) return bad(r.state); manage(r); }).catch(fail);
-        return;
+      // This page's session: the tab's, or, at the parent's first button
+      // press, the emailed link exchanged for one ("open": the only call that
+      // uses a link up; never made while the page loads).
+      function pageSession() {
+        if (token) return Promise.resolve(token);
+        return backend.confirmLink("open", fresh, false, { purpose: action }).then(function (r) {
+          store(FRESH_KEY + action, "");
+          if (r.ok && r.session) { keepLink(action, r.session); token = r.session; return token; }
+          var e = new Error("link: " + r.state);
+          e.state = r.state || "invalid";
+          throw e;
+        });
       }
-      if (action !== "card-return" && !token) { bad("invalid"); return; }
+      // A link that can't be used (any more): what check or open answered.
+      function ended(state) {
+        if (state === "done" && action === "consent") { show("✅", copy.already[0], copy.already[1]); return getLinks("Get my links"); }
+        if (state === "gone" && (action === "revoke" || action === "decline")) return show("✅", copy.already[0], copy.already[1]);
+        bad(state);
+      }
+      // A button's call failed: the link's state (used meanwhile in another
+      // tab, the account deleted, …) or the network. again: re-enable the buttons.
+      function pressFailed(e, again) {
+        if (e && e.state) return ended(e.state);
+        if (again) again();
+        if (e && (e.code === "network" || e.code === "not-configured")) return fail(e);
+        error("That didn't work. Please try again in a minute.");
+      }
+
+      // A manage link, not yet used: its page has many buttons, so the link
+      // is spent with one press first ("Open my settings").
+      function landing() {
+        show("⚙️", "Your consent settings", "This link opens the page where you manage the consent you gave for your child's " + BRAND.name + " account: stop or restart your daily reports, choose who else gets them, or withdraw consent. For your safety it works once: after you open it, the page stays open in this tab for 30 minutes after its last use.");
+        var go = $("cfGo");
+        go.textContent = "Open my settings";
+        go.className = "btn btn-primary";
+        go.hidden = false;
+        go.disabled = false;
+        go.onclick = function () {
+          go.disabled = true;
+          error("");
+          pageSession().then(begin).catch(function (e) { pressFailed(e, function () { go.disabled = false; }); });
+        };
+      }
 
       // After stopping reports: turn them back on with the same link.
       function resume(r) {
         var row = el("div", "confirm-row");
         row.appendChild(button("Turn the reports back on", "btn btn-secondary", function () {
-          [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = true; });
-          backend.confirmLink("contact", token, false).then(function (r2) {
+          var buttons = row.querySelectorAll("button");
+          [].forEach.call(buttons, function (b) { b.disabled = true; });
+          pageSession().then(function (t) { return backend.confirmLink("contact", t, false); }).then(function (r2) {
             if (!r2.ok) return bad(r2.state);
             show("✅", "Reports are back on", "You'll get the daily report again from tomorrow.");
-          }).catch(fail);
+          }).catch(function (e) { pressFailed(e, function () { [].forEach.call(buttons, function (b) { b.disabled = false; }); }); });
         }));
         if (r.parent) {
           var p = el("p", "confirm-choice", "Need your links to manage or withdraw consent? ");
@@ -397,57 +433,61 @@
         $("cfExtra").hidden = false;
       }
 
+      // What the page's action will do (with this tab's session), and its button.
       function preview(errMsg) {
-        return backend.confirmLink(action, token, true).then(function (r) {
-          if (!r.ok) return bad(r.state);
-          if (r.state === "done") {
-            show("✅", copy.already[0], copy.already[1]);
-            if (action === "unsubscribe") resume(r);
-            return;
-          }
-          var points = action === "consent" && r.notice && r.notice.length ? r.notice : copy.points;
-          show(action === "revoke" || action === "decline" ? "⚠️" : "✉️", val(copy.title, r), val(copy.text, r), points);
-          error(errMsg);
-          var go = $("cfGo");
-          go.textContent = val(copy.go, r);
-          go.className = action === "revoke" ? "btn btn-danger" : "btn btn-primary";
-          go.hidden = false;
-          go.disabled = false;
-          // The separate sharing choice: card-check consents only, off unless the parent turns it on.
-          var sharing = action === "consent" && (r.sharing === true || (r.sharing === undefined && r.method === "card"));
-          if (sharing) {
-            $("cfShare").checked = false;
-            $("cfShareRow").hidden = $("cfShareNote").hidden = false;
-          }
-          if (action === "revoke") {
-            // Deleting needs an explicit tick first, not just one press on a link's page.
-            var sure = $("cfSure");
-            sure.checked = false;
-            $("cfSureRow").hidden = false;
-            go.disabled = true;
-            sure.onchange = function () { go.disabled = !sure.checked; };
-          }
-          go.onclick = function () {
-            if (action === "revoke" && !$("cfSure").checked) return;
-            var share = sharing && $("cfShare").checked;
-            var step = action === "consent" && r.method === "card" ? "consent-card" : action;
-            go.disabled = true;
-            error("");
-            if (step === "consent-card") keepToken(token);
-            backend.confirmLink(step, token, false, { share: share }).then(function (r2) {
-              if (r2.state === "redirect" && r2.url) { location.href = r2.url; return; }
-              if (!r2.ok) return bad(r2.state);
-              if (r2.state === "done") return show("✅", copy.already[0], copy.already[1]);
-              var d = val(copy.done, { method: r.method, shared: share, contactEmail: r.contactEmail, parent: r2.parent === true || r.parent === true });
-              show("✅", d[0], d[1]);
-              if (action === "unsubscribe") resume({ parent: r2.parent === true || r.parent === true });
-            }).catch(function (e) {
-              go.disabled = action === "revoke" ? !$("cfSure").checked : false;
-              if (e && (e.code === "network" || e.code === "not-configured")) return fail(e);
-              error("That didn't work. Please try again in a minute.");
-            });
-          };
-        }).catch(fail);
+        return backend.confirmLink(action, token, true).then(function (r) { render(r, errMsg); }).catch(fail);
+      }
+      // r: a preview, from the session or from check (the link not yet used:
+      // the button press spends it, pageSession()).
+      function render(r, errMsg) {
+        if (!r.ok) return bad(r.state);
+        if (r.state === "done") {
+          show("✅", copy.already[0], copy.already[1]);
+          if (action === "unsubscribe") resume(r);
+          return;
+        }
+        var points = action === "consent" && r.notice && r.notice.length ? r.notice : copy.points;
+        show(action === "revoke" || action === "decline" ? "⚠️" : "✉️", val(copy.title, r), val(copy.text, r), points);
+        error(errMsg);
+        var go = $("cfGo");
+        go.textContent = val(copy.go, r);
+        go.className = action === "revoke" ? "btn btn-danger" : "btn btn-primary";
+        go.hidden = false;
+        go.disabled = false;
+        // The separate sharing choice: card-check consents only, off unless the parent turns it on.
+        var sharing = action === "consent" && (r.sharing === true || (r.sharing === undefined && r.method === "card"));
+        if (sharing) {
+          $("cfShare").checked = false;
+          $("cfShareRow").hidden = $("cfShareNote").hidden = false;
+        }
+        if (action === "revoke") {
+          // Deleting needs an explicit tick first, not just one press on a link's page.
+          var sure = $("cfSure");
+          sure.checked = false;
+          $("cfSureRow").hidden = false;
+          go.disabled = true;
+          sure.onchange = function () { go.disabled = !sure.checked; };
+        }
+        go.onclick = function () {
+          if (action === "revoke" && !$("cfSure").checked) return;
+          var share = sharing && $("cfShare").checked;
+          var step = action === "consent" && r.method === "card" ? "consent-card" : action;
+          go.disabled = true;
+          error("");
+          pageSession().then(function (t) {
+            if (step === "consent-card") keepToken(t);
+            return backend.confirmLink(step, t, false, { share: share });
+          }).then(function (r2) {
+            if (r2.state === "redirect" && r2.url) { location.href = r2.url; return; }
+            if (!r2.ok) return bad(r2.state);
+            if (r2.state === "done") return show("✅", copy.already[0], copy.already[1]);
+            var d = val(copy.done, { method: r.method, shared: share, contactEmail: r.contactEmail, parent: r2.parent === true || r.parent === true });
+            show("✅", d[0], d[1]);
+            if (action === "unsubscribe") resume({ parent: r2.parent === true || r.parent === true });
+          }).catch(function (e) {
+            pressFailed(e, function () { go.disabled = action === "revoke" ? !$("cfSure").checked : false; });
+          });
+        };
       }
 
       // The card check finished (Stripe's success_url) or was left. The
@@ -462,6 +502,13 @@
         var d = COPY.consent.done({ method: "card", shared: !!r.shared });
         show("✅", d[0], d[1]);
       }
+      function begin() {
+      if (action === "manage") {
+        if (!token) { bad("invalid"); return; }
+        backend.confirmLink("manage", token, true).then(function (r) { if (!r.ok) return bad(r.state); manage(r); }).catch(fail);
+        return;
+      }
+      if (action !== "card-return" && !token) { bad("invalid"); return; }
       if (action === "card-return") {
         history.replaceState(null, "", location.pathname + "?a=card-return" + mockQ);
         if (session) keepSession(session);
@@ -471,7 +518,7 @@
         if (card === "cancel" || card === "failed" || !session) {
           var msg = card === "failed" ? "The card was declined, so nothing was confirmed. You can try again with another card." : "The card check was cancelled, so nothing was confirmed.";
           if (back) { action = "consent"; token = back; copy = COPY.consent; history.replaceState(null, "", here("consent", token)); preview(msg); }
-          else show("💳", "Nothing was confirmed", msg + " To try again, ask your child to send you a new request from " + BRAND.name + ".");
+          else show("💳", "Nothing was confirmed", msg + " To try again, open the link in our email again (it works for 7 days, until you've confirmed).");
           return;
         }
         show("⏳", "Checking the card payment…", "");
@@ -497,6 +544,26 @@
         preview("");
       }
       }
+
+      // Opened from an email: look at the link and use nothing up (a mail
+      // scanner may be running this). A link already used in this tab (opened
+      // again from the email) keeps the tab's session.
+      if (fresh && action !== "card-return") {
+        if (action === "consent" && card) {
+          // An older return address from the card check (Stripe, not an
+          // email), with the consent link, which stays usable until confirmed.
+          pageSession().then(begin).catch(function (e) { if (e && e.state) return ended(e.state); fail(e); });
+        } else backend.confirmLink("check", fresh, true, { purpose: action }).then(function (r) {
+          if (r.state === "ready" || (r.state === "done" && action !== "consent")) {
+            token = ""; // this link, not an earlier session of this tab
+            return action === "manage" ? landing() : render(r, "");
+          }
+          store(FRESH_KEY + action, "");
+          fresh = "";
+          if (r.state === "used" && keptLink(action)) { token = keptLink(action); return begin(); }
+          ended(r.state);
+        }).catch(fail);
+      } else begin();
     })();
   </script>
 </body>

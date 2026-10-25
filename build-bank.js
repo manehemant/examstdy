@@ -1375,6 +1375,10 @@ const NOUNS_P = ["students", "engineers", "athletes", "musicians", "researchers"
 // than written (2026-10 re-audit 3, the misplaced-modifier template).
 const WRITTEN_FOR = { painting: "short story", sculpture: "one-act play", melody: "ballad", costume: "field guide", prototype: "user manual",
   invention: "patent application", design: "design brief", sketch: "comedy sketch", photograph: "photo essay", experiment: "lab report" };
+// Activities in VERBS_PL that the weather can't spoil, as outdoor ones (2026-10 re-audit 4).
+const OUTDOOR_FOR = { code: "hike", debate: "jog", compete: "play tennis", study: "study outside", write: "write outdoors", cook: "cook outdoors",
+  paint: "paint outdoors", sketch: "sketch outside", practice: "practice outside", rehearse: "rehearse outdoors", build: "build outside",
+  perform: "perform outdoors", volunteer: "volunteer outdoors", work: "work outdoors" };
 // Things in NOUNS_S that are made, drawn or built, not written (2026-10 audit).
 const NOT_WRITTEN = new Set(["diagram", "blueprint", "sketch", "portfolio", "painting", "photograph", "map", "sculpture", "costume", "design", "invention", "prototype", "experiment"]);
 const PROFESSIONS_S = ["engineer", "scientist", "teacher", "architect", "chef", "dancer", "photographer", "writer",
@@ -2272,18 +2276,24 @@ G.structure = [
   // Subordination vs. run-on
   () => {
     const p = choose(NAMES);
-    const v = choose(VERBS_PL);
-    return makeQ(
-      `Which choice best combines the sentences?\n\n"${p} wanted to ${v} every day. The weather rarely cooperated."`,
-      `Although ${p} wanted to ${v} every day, the weather rarely cooperated.`,
-      [
-        why(`${p} wanted to ${v} every day the weather rarely cooperated.`, "run-on"),
-        why(`${p} wanted to ${v} every day, the weather rarely cooperated.`, "splice"),
-        why(`${p} wanted to ${v} every day, but, the weather rarely cooperated.`, "comma-after-but"),
-      ],
+    const drawn = choose(VERBS_PL);
+    // 2026-10 re-audit 4: coding or studying doesn't depend on the weather, so an
+    // indoor activity is done outdoors or becomes an outdoor one (one to one, and
+    // none is in VERBS_PL, so no two questions merge).
+    const v = OUTDOOR_FOR[drawn] || drawn;
+    const parts = (x) => [`Which choice best combines the sentences?\n\n"${p} wanted to ${x} every day. The weather rarely cooperated."`,
+      `Although ${p} wanted to ${x} every day, the weather rarely cooperated.`, [
+        why(`${p} wanted to ${x} every day the weather rarely cooperated.`, "run-on"),
+        why(`${p} wanted to ${x} every day, the weather rarely cooperated.`, "splice"),
+        why(`${p} wanted to ${x} every day, but, the weather rarely cooperated.`, "comma-after-but"),
+      ]];
+    const [stem, key, wrongs] = parts(v), [oldStem, oldKey, oldWrongs] = parts(drawn);
+    const q = makeQ(stem, key, wrongs,
       `Subordinating one clause with "Although" cleanly shows the contrast without creating a run-on or comma splice.`,
-      "structure"
+      "structure", { correct: oldKey, wrongs: oldWrongs }
     );
+    if (v !== drawn) q._before = Object.assign({}, q._before, { question: oldStem });
+    return q;
   },
   // Faulty comparison
   () => {
@@ -2452,9 +2462,10 @@ const READING_PASSAGES = [
     // 2026-10 re-audit 3 (compliance review): Anthony spoke of bicycling, not of
     // "a machine". Her words, from an 1896 newspaper interview with Nellie Bly
     // (public domain): "I think it has done more to emancipate women than
-    // anything else in the world."
+    // anything else in the world." Re-audit 4 polish: plain "said that", without
+    // "went so far as to".
     before: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. Suffrage leader Susan B. Anthony went so far as to call the bicycle a machine that had done \"more to emancipate women than anything else in the world.\"",
-    text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. In an 1896 newspaper interview, suffrage leader Susan B. Anthony went so far as to say that bicycling had done \"more to emancipate women than anything else in the world.\"",
+    text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. In an 1896 newspaper interview, suffrage leader Susan B. Anthony said that bicycling had done \"more to emancipate women than anything else in the world.\"",
     questions: [
       { q: "The passage most strongly suggests that the bicycle", options: ["was more expensive than most women could afford", "contributed to broader social change beyond transportation", "was primarily marketed to men", "was rejected by suffragists"], correct: 1, e: "The passage highlights effects on clothing, mobility, and independence, culminating in Anthony's strong statement.", t: "inference" },
       { q: "The purpose of the Susan B. Anthony quotation is to", options: ["provide a technical description of the bicycle", "underscore how significant the bicycle was for women's independence", "criticize early bicycle designs", "explain why bicycles were expensive"], correct: 1, e: "The quotation caps the passage with strong first-hand testimony reinforcing the central claim.", t: "purpose" },
@@ -2740,7 +2751,7 @@ const SHAPE_B_EMOTIONS = {
       { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before" },
       { s: n => `${n} folded the letter back along its original crease.`, fact: "folded the letter back along its crease", key: "refolded the letter the way it had been folded", miss: "tore the letter along its original crease" },
       { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding" },
-      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "knew what would be said before hearing it", miss: "was surprised by the answer when it was said aloud" },
+      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "guessed what the answer would be before hearing it", miss: "was surprised by the answer when it was said aloud", notWith: "had heard the same explanation before" },
     ],
     middles: [
       "Nothing about the news was truly surprising.",
@@ -2909,6 +2920,15 @@ const SHAPE_B_EMOTIONS = {
   },
 };
 
+// 2026-10 re-audit 4: replacements for lines that clash with the rest of the
+// passage (see genShapeB). Each is a new line, so no two passages become one.
+const SHAPE_B_LAUGH_LATER = "It was the kind of thing they'd laugh about later — later, not yet.";
+const SHAPE_B_LAUGH_LATER_FIX = "For a moment, it felt as if everyone was looking at them.";
+const SHAPE_B_WISTFUL_CLOSING_FIX = {
+  0: { s: n => `${n} stood still a little longer before moving on.`, fact: "stood still a little longer before moving on" },
+  3: { s: n => `${n} let out a slow breath and went on with the day.`, fact: "let out a slow breath and went on with the day" },
+};
+
 function genShapeB() {
   const emotionKeys = Object.keys(SHAPE_B_EMOTIONS);
   const emotionKey = choose(emotionKeys);
@@ -2919,9 +2939,16 @@ function genShapeB() {
   const middle = choose(data.middles);
   const closing = choose(data.closings);
 
-  const text = `${opener.s(name)} ${middle} ${closing.s(name)}`;
+  // 2026-10 re-audit 4 (no random draw changes): "the photograph" and "the book"
+  // closings need the photograph-in-a-book opener, and "they'd laugh about later
+  // — later, not yet" can't go with a character who laughs or jokes now.
+  const fixedMiddle = middle === SHAPE_B_LAUGH_LATER && (/laughed it off/.test(opener.s(name)) || /laugh along|joke at their own expense/.test(closing.s(name)))
+    ? SHAPE_B_LAUGH_LATER_FIX : middle;
+  const fixedClosing = emotionKey === "wistful" && openerIdx !== 0 ? SHAPE_B_WISTFUL_CLOSING_FIX[data.closings.indexOf(closing)] || closing : closing;
+  const text = `${opener.s(name)} ${fixedMiddle} ${fixedClosing.s(name)}`;
   // The text as the 2026-09 bank had it (see SHAPE_B_OLD_MIDDLES), for _before.
-  const oldText = SHAPE_B_OLD_MIDDLES[middle] ? `${opener.s(name)} ${SHAPE_B_OLD_MIDDLES[middle]} ${closing.s(name)}` : undefined;
+  const was = `${opener.s(name)} ${SHAPE_B_OLD_MIDDLES[middle] || middle} ${closing.s(name)}`;
+  const oldText = was !== text ? was : undefined;
   // 2026-10: "is able to laugh at the situation" needs a passage in which the
   // character laughs or jokes now ("they'd laugh about later" isn't that).
   const inference = emotionKey === "embarrassed" && !/laughed it off|laugh along|joke at their own expense/.test(text)
@@ -2957,7 +2984,12 @@ function genShapeB() {
       // words but says the opposite.
       correct: opener.key,
       oldCorrect: opener.fact,
-      wrongs: [opener.miss].concat(otherOpeners.slice(0, 2).map(o => o.decoy || o.fact)),
+      // 2026-10 re-audit 4: next to "had already guessed the answer" (and lines
+      // such as "the kind of moment that had happened before"), "had heard the
+      // same explanation before" is partly supported, so that opener's fact is
+      // passed over for the third one drawn (notWith); and the key says "guessed"
+      // instead of the stronger "knew".
+      wrongs: [opener.miss].concat(otherOpeners.filter(o => o.fact !== opener.notWith).slice(0, 2).map(o => o.decoy || o.fact)),
       oldWrongs: otherOpeners.map(o => o.fact),
       whys: ["rd-contradicts", "rd-not-stated", "rd-not-stated"],
       e: `The passage begins: "${opener.s(name)}" This choice says the same thing in other words. The choice that says ${name} "${opener.miss}" uses the passage's words but says the opposite, and the other two choices describe things the passage never mentions.`,
@@ -3568,17 +3600,30 @@ function genTransition() {
     if (slots.thing === "bookshelf") passage = "The team tested the bookshelf with a few paperbacks. ______, they loaded it with heavy encyclopedias.";
     if (slots.thing === "birdhouse") passage = "The team tested the birdhouse in the workshop. ______, they hung it outdoors in real weather.";
   }
-  const correct = choose(TRANSITION_WORDS[rel]);
+  // 2026-10 re-audit 4: in the week-long project, "They planned every step
+  // carefully." right before the blank explains the fast finish, so a cause word
+  // ("As a result") fit as well as the contrast, and a concessive key ("Still")
+  // said the work was fast despite the planning. The sentence is dropped, the key
+  // is "However", and a cause choice is swapped for a word of the relationship
+  // left over (picked without a random draw, so the stream stays the same).
+  const planned = rel === "contrast" && TRANSITION_TEXTS.contrast.indexOf(tpl) === 0;
+  if (planned) passage = passage.replace(" They planned every step carefully.", "");
+  const drawnCorrect = choose(TRANSITION_WORDS[rel]);
+  const correct = planned && ["Nevertheless", "Even so", "Still"].includes(drawnCorrect) ? "However" : drawnCorrect;
   const wrongRels = shuf(TRANSITION_DISTRACTORS[rel]).slice(0, 3);
-  const drawn = wrongRels.map(r => why(choose(TRANSITION_WORDS[r]), "tr-" + r));
+  const drawnWords = wrongRels.map(r => choose(TRANSITION_WORDS[r]));
+  const drawn = wrongRels.map((r, i) => why(drawnWords[i], "tr-" + r));
   // 2026-10 re-audit: a draft written in one weekend and then revised for two
   // weeks makes a contrast ("However, …") defensible too, so that text offers a
   // restatement instead of a contrast word.
   const draft = rel === "sequence" && TRANSITION_TEXTS.sequence.indexOf(tpl) === 3;
-  const wrongs = draft ? drawn.map((w, i) => (wrongRels[i] === "contrast" ? why("In other words", "tr-restate") : w)) : drawn;
+  const spare = TRANSITION_DISTRACTORS[rel].find(r => !wrongRels.includes(r));
+  const spareWord = (i) => TRANSITION_WORDS[spare][TRANSITION_WORDS.cause.indexOf(drawnWords[i]) % TRANSITION_WORDS[spare].length];
+  const wrongs = draft ? drawn.map((w, i) => (wrongRels[i] === "contrast" ? why("In other words", "tr-restate") : w))
+    : planned ? drawn.map((w, i) => (wrongRels[i] === "cause" ? why(spareWord(i), "tr-" + spare) : w)) : drawn;
   const q = makeQ("Which choice completes the text with the most logical transition?", correct, wrongs,
     `${TRANSITION_EXPLAIN[rel]}, so "${correct}" is the logical transition. The other choices signal a different relationship.`, "transitions",
-    draft ? { wrongs: drawn } : undefined);
+    draft || planned ? { correct: drawnCorrect, wrongs: drawn } : undefined);
   q.passage = passage;
   if (passage !== oldPassage) q._before = Object.assign({}, q._before, { passage: oldPassage });
   // 2026-10: these two put invented facts on real animals ("scientists long
@@ -4101,7 +4146,14 @@ const HARD_WRITING = {
       q.passage = text;
       if (falseFact) q._retire = legacyOnly("false-fact-about-a-real-animal");
       // 2026-10: "first … then" sequences are signaled in the text (toughness 1).
-      return rel === "sequence" ? retag(hardQ(q, "transition"), "medium") : hardQ(q, "transition");
+      // 2026-10 re-audit 4: so is a result, an example or a contrast whose blank
+      // starts the sentence (bad sensors → "Therefore," they were replaced): one
+      // step, easy for a result and medium for the others. A blank inside the
+      // sentence and the restatements stay hard.
+      if (rel === "sequence") return retag(hardQ(q, "transition"), "medium");
+      if (!mid && rel === "cause") return retag(hardQ(q, "transition"), "easy");
+      if (!mid && (rel === "example" || rel === "contrast")) return retag(hardQ(q, "transition"), "medium");
+      return hardQ(q, "transition");
     },
   ],
 };
@@ -4587,7 +4639,9 @@ const REPLACEMENT_STREAMS = [
   ["writing", REPL.genHardSynthesis, 40],
   // 2026-10 re-audit 3: association questions whose points a line fits well, in
   // place of the ones left out because their points curve (P2C.curveGain).
-  ["math", P2C.genScatterAssoc, 30, (q) => q.question + "|" + JSON.stringify(q.fig)],
+  // Re-audit 4: 18 more, for the old ones left out because they bend in an S
+  // (P2C.sCurveGain); this stream's own S-shaped draws are skipped.
+  ["math", P2C.genScatterAssoc, 48, (q) => q.question + "|" + JSON.stringify(q.fig)],
 ];
 const REPLACEMENT_SEED = 20261025;
 REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
@@ -4763,6 +4817,10 @@ function validateQuestion(q, where, section) {
   // A scatterplot keyed "linear" must not visibly curve (2026-10 re-audit 3).
   if (q.fig !== undefined && q.fig.type === "scatter" && !q._spr && /linear association/.test(q.options[q.correct]) && P2C.curveGain(q.fig.pts) >= P2C.CURVE_GAIN_MAX) {
     throw new Error(where + ": points keyed as a linear association curve (quadratic gain " + P2C.curveGain(q.fig.pts).toFixed(3) + ")");
+  }
+  // … or bend in an S (2026-10 re-audit 4).
+  if (q.fig !== undefined && q.fig.type === "scatter" && !q._spr && /linear association/.test(q.options[q.correct]) && P2C.sCurveGain(q.fig.pts) >= P2C.S_CURVE_GAIN_MAX) {
+    throw new Error(where + ": points keyed as a linear association bend in an S (cubic gain " + P2C.sCurveGain(q.fig.pts).toFixed(3) + ")");
   }
   if (q.fig !== undefined) {
     const bad = FIGURES.check(q.fig);

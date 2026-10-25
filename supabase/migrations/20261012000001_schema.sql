@@ -22,8 +22,9 @@
 --   * The consenting parent manages their consent with their own links
 --     (parent_manage(): reports on/off, sharing off, approve or remove an
 --     adult) and can always ask for fresh links by email
---     (parent_access_request()). Emailed links work once and expire
---     (link_tokens, open_link()).
+--     (parent_access_request()). Emailed links work once, used up only by a
+--     button press, and expire (link_tokens, link_state(), open_link()); the
+--     consent request works until the account is confirmed.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -129,8 +130,9 @@ alter table public.parent_contacts drop column if exists token_version, drop col
   drop column if exists revoke_token_hash, drop column if exists approval_token_hash;
 
 -- Parental consent requests. Only a hash of the emailed token is stored; it
--- works for 7 days, and once: opening it (open_link()) sets token_used_at and
--- gives the page a short session instead. method is fixed when the request is made
+-- works for 7 days, until the account is confirmed (it only ever leads to the
+-- consent step): each press of the consent page's button (open_link()) gives
+-- the page a short session; token_used_at is the first. method is fixed when the request is made
 -- (consent_method_for(country)). card: the latest Stripe Checkout session the
 -- parent started (card_session_id; no card data is ever stored; the parent's
 -- sharing choice travels in the session's metadata, so it can't change between
@@ -229,9 +231,11 @@ create index if not exists link_requests_hash on public.link_requests (email_has
 --   kind 'link': one per link per email, minted when the email is built
 --     (_shared/util.ts mintLink()). purpose: manage | revoke | approve (the
 --     approve and decline links) | contact (a tutor confirms their address) |
---     unsubscribe. A link works once: confirm.html exchanges it on opening
---     (open_link()) for a session and the link is used up, so the address in
---     the browser's history opens nothing later. Expiry: 7 days after it was
+--     unsubscribe. A link works once: loading confirm.html only checks it
+--     (link_state(), reads only, so a mail scanner uses nothing up); the
+--     parent's button press exchanges it (open_link()) for a session and the
+--     link is used up, so the address in the browser's history opens nothing
+--     later. Expiry: 7 days after it was
 --     sent (contact: 14, the life of an invite). Unsubscribe links are the
 --     exception (List-Unsubscribe, RFC 8058: they must keep working in one
 --     click): reusable for 60 days, and they can only stop or restart that
@@ -456,10 +460,45 @@ end $$;
 
 -- ── Emailed links: one use, then a short page session ───────
 
--- Opens an emailed link (links function "open", service role). p_purpose is
+-- What an emailed link would open, without using it (links function "check",
+-- service role): what confirm.html asks when the page loads, so a mail
+-- scanner that opens the link and runs its JavaScript uses nothing up. Reads
+-- only. Returns { state: ready, contact_id | consent_id } or { state } with
+-- state used, expired, gone, done or invalid, as open_link() would.
+create or replace function public.link_state(p_token text, p_purpose text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  h text;
+  t public.link_tokens;
+  c public.consents;
+begin
+  if p_token is null or p_token !~ '^[0-9a-f]{48}$' then return jsonb_build_object('state', 'invalid'); end if;
+  h := encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if p_purpose = 'consent' then
+    select * into c from public.consents where token_hash = h;
+    if not found then return jsonb_build_object('state', 'invalid'); end if;
+    if c.confirmed_at is not null or exists (select 1 from public.profiles where id = c.user_id and consent_status = 'confirmed') then
+      return jsonb_build_object('state', 'done');
+    end if;
+    if c.expires_at < now() then return jsonb_build_object('state', 'expired'); end if;
+    return jsonb_build_object('state', 'ready', 'consent_id', c.id);
+  end if;
+  select * into t from public.link_tokens where token_hash = h and kind = 'link';
+  if not found or t.purpose is distinct from p_purpose then return jsonb_build_object('state', 'invalid'); end if;
+  if t.used_at is not null then return jsonb_build_object('state', 'used'); end if;
+  if t.expires_at < now() then return jsonb_build_object('state', 'expired'); end if;
+  if t.contact_id is null then return jsonb_build_object('state', 'gone'); end if;
+  return jsonb_build_object('state', 'ready', 'contact_id', t.contact_id);
+end $$;
+
+-- Opens an emailed link (links function "open", service role), only when the
+-- parent presses the page's button (never on loading it). p_purpose is
 -- what the page was opened for (confirm.html's a=, decline counting as
--- approve). Uses the link up (not an unsubscribe link) and starts a page
--- session. Returns { state: ready, session } or { state } with state:
+-- approve). Uses the link up and starts a page session. Two kinds are
+-- reusable: unsubscribe links (RFC 8058), and the consent request, which only
+-- ever leads to the consent step itself; it works until the account is
+-- confirmed or the request expires (token_used_at notes the first opening).
+-- Returns { state: ready, session } or { state } with state:
 -- used (opened before), expired, gone (its contact or account was deleted),
 -- done (consent: the account is already confirmed) or invalid. One at a time
 -- per link (for update), so two tabs opening it at once get one session.
@@ -480,9 +519,8 @@ begin
     if c.confirmed_at is not null or exists (select 1 from public.profiles where id = c.user_id and consent_status = 'confirmed') then
       return jsonb_build_object('state', 'done');
     end if;
-    if c.token_used_at is not null then return jsonb_build_object('state', 'used'); end if;
     if c.expires_at < now() then return jsonb_build_object('state', 'expired'); end if;
-    update public.consents set token_used_at = now() where id = c.id;
+    update public.consents set token_used_at = coalesce(token_used_at, now()) where id = c.id;
     insert into public.link_tokens (token_hash, kind, purpose, consent_id, expires_at)
     values (encode(extensions.digest(s, 'sha256'), 'hex'), 'session', 'consent', c.id, until);
     return jsonb_build_object('state', 'ready', 'session', s);
@@ -814,6 +852,7 @@ revoke execute on function public.record_consent_withdrawn(uuid) from public, an
 revoke execute on function public.consent_subject(uuid) from public, anon, authenticated;
 revoke execute on function public.parent_manage(uuid, text, uuid) from public, anon, authenticated;
 revoke execute on function public.open_link(text, text, int) from public, anon, authenticated;
+revoke execute on function public.link_state(text, text) from public, anon, authenticated;
 revoke execute on function public.link_session(text, text[], int) from public, anon, authenticated;
 revoke execute on function public.parent_access_request(text, text) from public, anon, authenticated;
 revoke execute on function public.rotate_contact_tokens(uuid) from public, anon, authenticated;
@@ -824,6 +863,7 @@ grant execute on function public.record_consent_withdrawn(uuid) to service_role;
 grant execute on function public.consent_subject(uuid) to service_role;
 grant execute on function public.parent_manage(uuid, text, uuid) to service_role;
 grant execute on function public.open_link(text, text, int) to service_role;
+grant execute on function public.link_state(text, text) to service_role;
 grant execute on function public.link_session(text, text[], int) to service_role;
 grant execute on function public.parent_access_request(text, text) to service_role;
 grant execute on function public.rotate_contact_tokens(uuid) to service_role;

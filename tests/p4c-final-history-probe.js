@@ -7,9 +7,10 @@
 // can take it out of the address bar (history.replaceState can't remove it).
 // So the question is not whether a token is in global history, but whether a
 // token in global history still opens anything. Since fix round 5 every
-// emailed link works once (confirm.html exchanges it for a page session on
-// opening): this probe consents as a parent (email plus), opens the manage link
-// from the follow-up email, presses the page's own Withdraw button (which must
+// emailed link works once (confirm.html exchanges it for a page session when
+// the parent presses the page's button; loading it only checks it): this probe
+// consents as a parent (email plus), opens the manage link from the follow-up
+// email, presses "Open my settings", then the page's own Withdraw button (which must
 // put no token in any history entry), closes the browser, reads the profile's
 // history, and then reopens every confirm.html address with a token from it in
 // a fresh tab: each must say "This link has been used" (with the way to new
@@ -63,7 +64,12 @@ const launch = (engine, dir) => engine === "chrome"
     const tokOf = (u) => (/[#&?]t=([0-9a-f]{48})/.exec(u) || [])[1];
     const manageTok = tokOf(links.manage);
     // The parent opens the manage link from the email.
+    // Decision (a): loading only checks the link; "Open my settings" uses it up.
     await p.goto(links.manage, { waitUntil: "load" });
+    await p.waitForFunction(() => /Your consent settings|This link/.test(document.getElementById("cfTitle").textContent), null, { timeout: 8000 }).catch(() => {});
+    const landing = await p.evaluate(() => ({ title: document.getElementById("cfTitle").textContent, go: document.getElementById("cfGo").textContent, url: location.href }));
+    if (landing.title !== "Your consent settings" || landing.go !== "Open my settings") fail(engine, "the manage link should first show \"Open my settings\"", landing);
+    await p.click("#cfGo").catch(() => {});
     await p.waitForFunction(() => /Manage your consent|This link/.test(document.getElementById("cfTitle").textContent), null, { timeout: 8000 }).catch(() => {});
     const first = await p.evaluate(() => ({ title: document.getElementById("cfTitle").textContent, url: location.href }));
     if (first.title !== "Manage your consent") fail(engine, "the manage link didn't open the manage page", first);

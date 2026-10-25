@@ -16,7 +16,7 @@
 const SHELL_VERSION = "15";
 // Where the current question files live; matches script.js (build-bank.js checks).
 const DATA_DIR = "data/v4/";
-const DATA_VERSION = "d49fe9adb0c7";
+const DATA_VERSION = "305a8cad884a";
 
 // Must match SUPABASE_JS.url in backend.js. Versioned and immutable, so its cache
 // outlives shell updates and is only replaced when the version changes.

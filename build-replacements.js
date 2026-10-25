@@ -2131,11 +2131,16 @@ module.exports = function replacements(h) {
       const a = choose([20, 30, 40, 50, 60, 80]), b = choose([10, 20, 25, 50]);
       const ans = dec(a * b / 100);
       const club = choose([["students at a school play a sport", "of those students play soccer", "of all the students at the school play soccer"],
-        ["members of a library check out books online", "of those members also use the library's music service", "of all the members use the music service"],
+        ["members of a library check out books online", "of those members also use the library's music service", "of all the members check out books online and also use the music service"],
         ["visitors to a park come on weekends", "of the weekend visitors bring a bicycle", "of all the visitors are weekend visitors who bring a bicycle"]]);
-      const q = makeQ(`In a fictional town, ${a}% of the ${club[0]}, and ${b}% ${club[1]}. What percent ${club[2]}?`,
+      const stem = (ask) => `In a fictional town, ${a}% of the ${club[0]}, and ${b}% ${club[1]}. What percent ${ask}?`;
+      const q = makeQ(stem(club[2]),
         ans + "%", [why(a + b + "%", "pct-add-shares"), a + "%", b + "%", dec(a * b / 10) + "%"],
         `${b}% of ${a}% is ${dec(b / 100)} × ${a}% = ${ans}%. The percents are multiplied, not added, because the ${b}% is a share of the smaller group.`, "percentages");
+      // 2026-10 re-audit 4: "What percent of all the members use the music
+      // service?" left out members who don't check out books online, so it had
+      // no single answer. The old question is kept so saved progress follows it.
+      if (club[0] === "members of a library check out books online") q._before = Object.assign({}, q._before, { question: stem("of all the members use the music service") });
       // One multiplication: medium (2026-10 re-audit; was hard).
       return tag(q, "medium", "pct-of");
     }

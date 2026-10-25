@@ -332,7 +332,8 @@
       // Consent, approval, report and unsubscribe links (confirm.html). No
       // sign-in needed. opts: { share } (consent: the parent's sharing
       // choice), { session } (card-return, consent-card-verify: the Stripe
-      // Checkout session), { op, contact } (manage), { email } (parent-access).
+      // Checkout session), { op, contact } (manage), { email } (parent-access),
+      // { purpose } (check, open: the page's a=).
       async confirmLink(action, token, preview, opts) {
         const o = opts || {};
         let res;
@@ -340,7 +341,7 @@
           res = await fetch(c.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/links", {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: c.SUPABASE_ANON_KEY },
-            body: JSON.stringify({ action, token: token || "", preview: !!preview, share: o.share === true, session: o.session || "", op: o.op || "view", contact: o.contact || "", email: o.email || "" }),
+            body: JSON.stringify({ action, token: token || "", preview: !!preview, share: o.share === true, session: o.session || "", op: o.op || "view", contact: o.contact || "", email: o.email || "", purpose: o.purpose || "" }),
           });
         } catch (e) { throw toError(e); }
         const body = await res.json().catch(() => ({}));
@@ -428,7 +429,9 @@
   const INVITE_TTL_DAYS = 14; // as in supabase/functions/_shared/contacts-core.js
   // Emailed links (link_tokens in the schema; H1), as in contacts-core.js:
   // each email gets its own, each works once (exchanged for a page session
-  // when confirm.html opens it) and expires; unsubscribe links are reusable.
+  // when the parent presses confirm.html's button; loading the page only
+  // checks it) and expires; unsubscribe links and the consent request's link
+  // (until the account is confirmed) are reusable.
   const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
   const SESSION_MINUTES = 30;
   const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", contact: "contact", unsubscribe: "unsubscribe" };
@@ -574,25 +577,34 @@
       db.links[s] = { ...entry, kind: "session", exp: Date.now() + SESSION_MINUTES * 60000, usedAt: null };
       return s;
     }
-    // open_link() in the schema.
-    function openLink(db, token, purpose) {
+    // link_state() in the schema: what a link would open, changing nothing.
+    function linkState(db, token, purpose) {
       if (!/^[0-9a-f]{48}$/.test(token || "")) return { state: "invalid" };
       if (purpose === "consent") {
         const c = db.consents.find(x => x.token === token);
         if (!c) return { state: "invalid" };
         if (c.confirmedAt || (db.profiles[c.uid] && db.profiles[c.uid].consentStatus === "confirmed")) return { state: "done" };
-        if (c.tokenUsedAt) return { state: "used" };
         if (Date.parse(c.expiresAt) < Date.now()) return { state: "expired" };
-        c.tokenUsedAt = new Date().toISOString();
-        return { state: "ready", session: newSession(db, { purpose: "consent", uid: c.uid, consentId: c.id }) };
+        return { state: "ready", consent: c, uid: c.uid, consentId: c.id };
       }
       const l = db.links[token];
       if (!l || l.kind !== "link" || l.purpose !== purpose) return { state: "invalid" };
       if (l.usedAt) return { state: "used" };
       if (l.exp < Date.now()) return { state: "expired" };
       if (!db.users[l.uid] || !contactOf(db, l.uid, l.contactId)) return { state: "gone" };
-      if (purpose !== "unsubscribe") l.usedAt = new Date().toISOString();
-      return { state: "ready", session: newSession(db, { purpose, uid: l.uid, contactId: l.contactId }) };
+      return { state: "ready", link: l, uid: l.uid, contactId: l.contactId };
+    }
+    // open_link() in the schema: the parent pressed the page's button. The
+    // consent link (until confirmed) and unsubscribe links stay usable.
+    function openLink(db, token, purpose) {
+      const s = linkState(db, token, purpose);
+      if (s.state !== "ready") return s;
+      if (s.consent) {
+        if (!s.consent.tokenUsedAt) s.consent.tokenUsedAt = new Date().toISOString();
+        return { state: "ready", session: newSession(db, { purpose: "consent", uid: s.uid, consentId: s.consentId }) };
+      }
+      if (purpose !== "unsubscribe") s.link.usedAt = new Date().toISOString();
+      return { state: "ready", session: newSession(db, { purpose, uid: s.uid, contactId: s.contactId }) };
     }
     // link_session() in the schema.
     function linkSession(db, token, purposes) {
@@ -1087,7 +1099,21 @@
               accounts.flatMap(a => [{ label: "Manage your consent", url: a.manageUrl }, { label: "Withdraw consent", url: a.revokeUrl }]));
             return { ok: true, state: "sent" };
           }
-          // An emailed link is opened (links "open"): used up, a page session starts.
+          // The page loaded with an emailed link (links "check"): nothing is
+          // used up; the answer is that page's preview (a manage link: its state).
+          let ls = null;
+          if (action === "check") {
+            const purpose = LINK_PURPOSE[o.purpose || ""];
+            if (!purpose) return { ok: false, state: "invalid" };
+            const s = linkState(db, token, purpose);
+            if (s.state !== "ready") return { ok: s.state === "done", state: s.state };
+            if (o.purpose === "manage") return { ok: true, state: "ready" };
+            action = o.purpose;
+            preview = true;
+            ls = s;
+          }
+          // The parent pressed the page's button (links "open"): the link is
+          // used up, a page session starts.
           if (action === "open") {
             const purpose = LINK_PURPOSE[o.purpose || ""];
             if (!purpose) return { ok: false, state: "invalid" };
@@ -1095,10 +1121,12 @@
             return r.state === "ready" ? { ok: true, state: "ready", session: r.session } : { ok: r.state === "done", state: r.state };
           }
           // Everything else: the page's session (links "link_session").
-          const allowed = SESSION_PURPOSES[action];
-          if (!allowed) return { ok: false, state: "invalid" };
-          const ls = linkSession(db, token, allowed);
-          if (ls.state !== "ready") return { ok: false, state: ls.state === "timeout" ? "timeout" : "invalid" };
+          if (!ls) {
+            const allowed = SESSION_PURPOSES[action];
+            if (!allowed) return { ok: false, state: "invalid" };
+            ls = linkSession(db, token, allowed);
+            if (ls.state !== "ready") return { ok: false, state: ls.state === "timeout" ? "timeout" : "invalid" };
+          }
           if (action === "consent" || action === "consent-card" || action === "consent-card-verify") {
             const c = db.consents.find(x => x.id === ls.consentId);
             if (!c || !db.users[c.uid]) return { ok: false, state: "invalid" };

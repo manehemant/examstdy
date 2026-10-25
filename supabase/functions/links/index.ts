@@ -1,13 +1,23 @@
 // Edge Function "links" (public; deploy with --no-verify-jwt): the actions
 // behind the links in the app's emails. confirm.html calls it with
 //   POST { action, token, preview, share?, session?, op?, contact?, email?, purpose? }
-//   action: open | consent | consent-card | consent-card-verify | card-return |
+//   action: check | open | consent | consent-card | consent-card-verify | card-return |
 //           contact | approve | decline | unsubscribe | revoke |
 //           manage | parent-access
-// Emailed links work once (H1; link_tokens and open_link() in the schema):
-// "open" { token: the link's, purpose: the page's a= } uses the link up and
-// answers { ok, state: "ready", session }, or { ok: false, state } with
-// state used | expired | gone | done (consent: already confirmed) | invalid.
+// Emailed links work once (H1; link_tokens and open_link() in the schema),
+// and only a button press uses one up: a mail scanner that opens the link and
+// runs the page's JavaScript must leave it working for the parent.
+// "check" { token: the link's, purpose: the page's a= } is what the page asks
+// on loading: it only reads (link_state()) and answers like the preview of
+// that page (below), or { ok: true, state: "ready" } alone for a manage link
+// (its page waits for "Open my settings"), or { ok: false, state } with state
+// used | expired | gone | done (consent: already confirmed) | invalid.
+// "open" { token: the link's, purpose: the page's a= }, sent when the parent
+// presses the page's button, uses the link up and answers
+// { ok, state: "ready", session }, or { ok: false, state } as for check.
+// The consent request link and unsubscribe links aren't used up: the consent
+// link works until the account is confirmed or the request expires (it only
+// leads to the consent step), so a parent can open it again in any browser.
 // Every other action takes that page session as its token (the page keeps
 // it in sessionStorage, never in the address); a session lasts 30 minutes
 // after its last use (state "timeout" after that). Which sessions may do
@@ -115,7 +125,22 @@ Deno.serve(async (req) => {
 
   if (!/^[0-9a-f]{48}$/.test(token)) return json(req, { ok: false, state: "invalid" });
 
-  // An emailed link is opened: use it up, start the page's session.
+  // The page loaded with an emailed link: look, use nothing up.
+  let sess: { state: string; consent_id?: string | null; contact_id?: string | null } | null = null;
+  if (action === "check") {
+    const p = (LINK_PURPOSE as Record<string, string>)[purpose];
+    if (!p) return json(req, { ok: false, state: "invalid" });
+    const { data: o, error } = await admin.rpc("link_state", { p_token: token, p_purpose: p });
+    if (error || !o) return json(req, { ok: false, state: "invalid" }, 500);
+    if (o.state !== "ready") return json(req, { ok: o.state === "done", state: o.state });
+    if (purpose === "manage") return json(req, { ok: true, state: "ready" });
+    // The rest is that page's preview, which only reads.
+    action = purpose;
+    preview = true;
+    sess = o;
+  }
+
+  // The parent pressed the page's button: use the link up, start the page's session.
   if (action === "open") {
     const p = (LINK_PURPOSE as Record<string, string>)[purpose];
     if (!p) return json(req, { ok: false, state: "invalid" });
@@ -136,13 +161,16 @@ Deno.serve(async (req) => {
     return json(req, { ok: true, state: "confirmed" });
   }
 
-  // Everything else: the page's session.
-  const allowed = (SESSION_PURPOSES as Record<string, string[]>)[action];
-  if (!allowed) return json(req, { ok: false, state: "invalid" });
-  const { data: sess, error: sErr } = await admin.rpc("link_session", { p_session: token, p_purposes: allowed, p_session_minutes: SESSION_MINUTES });
-  if (sErr || !sess) return json(req, { ok: false, state: "invalid" }, 500);
-  if (sess.state === "gone") return json(req, { ok: action === "revoke" || action === "decline", state: action === "revoke" || action === "decline" ? "done" : "invalid" });
-  if (sess.state !== "ready") return json(req, { ok: false, state: sess.state === "timeout" ? "timeout" : "invalid" });
+  // Everything else: the page's session (or, for check, the link it looked up).
+  if (!sess) {
+    const allowed = (SESSION_PURPOSES as Record<string, string[]>)[action];
+    if (!allowed) return json(req, { ok: false, state: "invalid" });
+    const { data: s, error: sErr } = await admin.rpc("link_session", { p_session: token, p_purposes: allowed, p_session_minutes: SESSION_MINUTES });
+    if (sErr || !s) return json(req, { ok: false, state: "invalid" }, 500);
+    if (s.state === "gone") return json(req, { ok: action === "revoke" || action === "decline", state: action === "revoke" || action === "decline" ? "done" : "invalid" });
+    if (s.state !== "ready") return json(req, { ok: false, state: s.state === "timeout" ? "timeout" : "invalid" });
+    sess = s;
+  }
 
   if (action === "consent" || action === "consent-card" || action === "consent-card-verify") {
     const { data: c } = await admin.from("consents")

@@ -15,6 +15,10 @@
  *         gets reports), the parent's "Stop these emails" and turning them back
  *         on, the get-links page (neutral answer, 3 a day), then withdrawal
  *         (tick required, deleted, the links afterwards, the student's device)
+ *         Decisions (a) and (b): a "mail scanner" tab loads the consent, approve
+ *         and manage links first (page load alone uses nothing up); the manage
+ *         page waits for "Open my settings"; the consent link works in a second
+ *         tab until consent is confirmed; used links reopened in the same tab work
  *   plus  student in the UK aged 12: email plus, the follow-up email with manage
  *         and withdraw links, manage page without sharing, sharing refused
  *   Every page of every flow, plus the app with a practice set, the Desmos
@@ -82,6 +86,24 @@ const waitTitle = (p, re, timeout = 10000) => p.waitForFunction((src) => new Reg
 const hrefOf = (p) => p.evaluate(() => location.href);
 const tokenOf = (url) => new URLSearchParams(new URL(url).hash.slice(1)).get("t") || new URL(url).searchParams.get("t");
 const overflow = (p) => p.evaluate(() => ({ vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth }));
+// Decision (a): a manage link's page only checks the link on loading and
+// waits for "Open my settings", which is what uses the link up.
+async function openManage(p, url) {
+  await p.goto(url, { waitUntil: "load" });
+  if (await waitTitle(p, /Your consent settings|Manage your consent/) && /Your consent settings/.test(await title(p))) await p.click("#cfGo");
+  return waitTitle(p, /Manage your consent/);
+}
+// A mail scanner that opens a link and runs the page's JavaScript (same
+// browser profile, so the same mock server), then leaves.
+async function scanner(ctx, bag, tag, url) {
+  const s = await ctx.newPage(); attach(s, bag, tag + "[scanner]");
+  await s.goto(url, { waitUntil: "load" });
+  await s.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }).catch(() => {});
+  await sleep(500);
+  const seen = await title(s);
+  await s.close();
+  return seen;
+}
 
 async function student(ctx, bag, tag, { email, birthYear, country, parentEmail }) {
   const page = await ctx.newPage();
@@ -149,6 +171,8 @@ async function cardFlow(engine, browser, bag) {
   const link = req.links[0].url;
   check(/#t=/.test(link) && !/[?&]t=/.test(link), `${tag} the consent link carries its token in the fragment`, link);
 
+  // A mail scanner opens the consent link first (decision (b): it stays usable anyway).
+  info(`${tag} scanner on the consent link saw: ${await scanner(ctx, bag, tag, link)}`);
   // Parent tab
   const pp = await ctx.newPage(); attach(pp, bag, tag + "[parent]");
   await pp.goto(link, { waitUntil: "load" });
@@ -158,6 +182,16 @@ async function cardFlow(engine, browser, bag) {
   check(/card check/i.test(await pp.$eval("#cfGo", e => e.textContent)) && await pp.$eval("#cfShareRow", e => !e.hidden), `${tag} consent page: card check button and the sharing choice`);
   const notice = await pp.$eval("#cfPoints", e => e.textContent);
   check(/withdraw/i.test(notice), `${tag} consent notice mentions withdrawing`);
+  check(/can't be turned on again/.test(await pp.$eval("#cfShareNote", e => e.textContent)), `${tag} M1: the sharing choice says it is final`);
+  {
+    // Decision (b): the consent link works again in another tab until consent is confirmed.
+    const p0 = await ctx.newPage(); attach(p0, bag, tag + "[parent-tab2]");
+    await p0.goto(link, { waitUntil: "load" });
+    await p0.waitForSelector("#cfGo:not([hidden])", { timeout: 15000 }).catch(() => {});
+    const r0 = { title: await title(p0), go: await p0.$eval("#cfGo", e => e.hidden ? "" : e.textContent).catch(() => "") };
+    check(/consent/i.test(r0.title) && /card check/i.test(r0.go), `${tag} decision (b): the consent link opened again in a new tab (before confirming) shows the consent step again`, r0);
+    await p0.close();
+  }
   for (const w of [360, 390, 1280]) { await pp.setViewportSize({ width: w, height: 800 }); await sleep(200); const o = await overflow(pp); check(o.sw <= o.vw, `${tag} consent page at ${w}px: no horizontal scroll`, o); }
   await pp.screenshot({ path: path.join(SHOTS, `p4c-final-parent-${engine}-consent-1280.png`), fullPage: true });
   await pp.click("#cfShareRow"); // sharing on
@@ -227,21 +261,37 @@ async function cardFlow(engine, browser, bag) {
   const ap = await mail(sp, mum, /Approve a tutor/);
   check(!!ap, `${tag} parent asked to approve the tutor`);
   if (ap) {
+    const apUrl = ap.links.find(l => /a=approve/.test(l.url)).url;
+    const scanSaw = await scanner(ctx, bag, tag, apUrl);
+    check(/^Approve /.test(scanSaw), `${tag} decision (a): a scanner loading the one-time approve link sees the question, nothing more`, scanSaw);
     const t = await ctx.newPage(); attach(t, bag, tag + "[approve]");
-    await t.goto(ap.links.find(l => /a=approve/.test(l.url)).url, { waitUntil: "load" });
-    await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }); await t.click("#cfGo");
+    await t.goto(apUrl, { waitUntil: "load" });
+    await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 });
+    check(/^Approve /.test(await title(t)) && /^Approve$/.test(await t.$eval("#cfGo", e => e.textContent)), `${tag} decision (a): after the scanner the approve link still works for the parent`, await title(t));
+    await t.click("#cfGo");
     check(await waitTitle(t, /Approved/), `${tag} parent approves the tutor`);
     const inv = await mail(sp, tutor, /./);
     if (inv) { await t.goto(inv.links[0].url, { waitUntil: "load" }); await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }).catch(() => {}); await t.click("#cfGo").catch(() => {}); await sleep(800); info(`${tag} tutor confirms: ${await title(t)}`); }
     await t.close();
   }
   await sp.keyboard.press("Escape");
-  // Manage page
+  // Manage page. Decision (a): a scanner loads the link first; page load alone uses nothing up.
+  const scanM = await scanner(ctx, bag, tag, manageUrl);
+  check(/Your consent settings/.test(scanM), `${tag} decision (a): a scanner loading the manage link sees only the "Open my settings" step`, scanM);
   const mp = await ctx.newPage(); attach(mp, bag, tag + "[manage]");
   await mp.goto(manageUrl, { waitUntil: "load" });
-  check(await waitTitle(mp, /Manage your consent/), `${tag} manage page opens`, await title(mp));
+  const land = { title: await waitTitle(mp, /Your consent settings/).then(() => title(mp)), go: await mp.$eval("#cfGo", e => e.hidden ? "" : e.textContent).catch(() => ""), extra: await mp.$eval("#cfExtra", e => e.hidden ? "" : e.textContent) };
+  check(/Your consent settings/.test(land.title) && /Open my settings/.test(land.go) && !/Stop my daily reports/.test(land.extra), `${tag} decision (a): page load alone does not consume the manage link: after the scanner it still works, and it shows "Open my settings" with no controls yet`, land);
   const mh = await hrefOf(mp);
   check(!mh.includes("#") && !mh.includes(tokenOf(manageUrl)), `${tag} manage: token out of the address bar`, mh);
+  await mp.setViewportSize({ width: 360, height: 740 }); await sleep(200);
+  { const o = await overflow(mp); check(o.sw <= o.vw, `${tag} "Open my settings" step at 360px: no horizontal scroll`, o); }
+  await mp.screenshot({ path: path.join(SHOTS, `p4c-final-parent-${engine}-manage-open-360.png`), fullPage: true });
+  await mp.setViewportSize({ width: 1280, height: 800 });
+  await mp.reload({ waitUntil: "load" });
+  check(await waitTitle(mp, /Your consent settings/) && !(await hrefOf(mp)).includes("#"), `${tag} decision (a): reload before pressing: still "Open my settings" (the link waits in this tab), address still clean`, await title(mp));
+  await mp.click("#cfGo");
+  check(await waitTitle(mp, /Manage your consent/), `${tag} manage page opens after "Open my settings"`, await title(mp));
   const m1 = await mp.$eval("#cfExtra", e => e.textContent);
   check(/On: you get a short report/.test(m1) && /Turn sharing off/.test(m1) && m1.includes(tutor), `${tag} manage page: reports on, sharing on, the tutor listed`, m1.slice(0, 400));
   for (const w of [360, 390, 1280]) { await mp.setViewportSize({ width: w, height: 800 }); await sleep(200); const o = await overflow(mp); check(o.sw <= o.vw, `${tag} manage page at ${w}px: no horizontal scroll`, o); if (w === 360) await mp.screenshot({ path: path.join(SHOTS, `p4c-final-parent-${engine}-manage-360.png`), fullPage: true }); }
@@ -250,6 +300,9 @@ async function cardFlow(engine, browser, bag) {
   check(/stopped/.test(await mp.$eval("#cfSaved", e => e.textContent)) && /Off: you don't get daily reports/.test(await mp.$eval("#cfExtra", e => e.textContent)), `${tag} manage: stop my reports`);
   await mp.reload({ waitUntil: "load" }); await sleep(800);
   check(await waitTitle(mp, /Manage your consent/) && /Off: you don't get/.test(await mp.$eval("#cfExtra", e => e.textContent)), `${tag} manage: reload keeps the page (token in this tab) and shows reports off`);
+  // Same address plus #t=: a fragment change, which the page turns into a reload (hashchange).
+  await mp.goto(manageUrl, { waitUntil: "load" }); await sleep(1500); await mp.waitForLoadState("load");
+  check(await waitTitle(mp, /Manage your consent/) && /Off: you don't get/.test(await mp.$eval("#cfExtra", e => e.textContent)) && !(await hrefOf(mp)).includes("#"), `${tag} the used manage link reopened in the same tab still works (this tab's session)`, await title(mp));
   // the daily report with the parent's reports off: no report to the parent, the tutor still
   await sp.evaluate(async () => { await SATPREP_ACCOUNT.engine.syncNow(); await SATPREP_ACCOUNT.backend.clearOutbox(); await SATPREP_ACCOUNT.backend.runDailyReport({ force: true, now: new Date(Date.now() + 86400000) }); });
   let ob = await outbox(sp);
@@ -298,7 +351,7 @@ async function cardFlow(engine, browser, bag) {
   await mpH.close();
   // Manage in a second tab (a fresh link from the latest report), sharing off there; first tab acts on stale data
   const mp2 = await ctx.newPage(); attach(mp2, bag, tag + "[manage2]");
-  await mp2.goto(rep.links.find(l => /a=manage/.test(l.url)).url, { waitUntil: "load" }); await waitTitle(mp2, /Manage your consent/);
+  await openManage(mp2, rep.links.find(l => /a=manage/.test(l.url)).url);
   await mp2.click("text=Turn sharing off"); await mp2.click("text=Yes, turn sharing off"); await sleep(800);
   check(/Sharing is off/.test(await mp2.$eval("#cfSaved", e => e.textContent)) && !(await mp2.$eval("#cfExtra", e => e.textContent)).includes(tutor), `${tag} manage (second tab): sharing off removes the tutor`);
   const tutorDb = await sp.evaluate((tu) => new Promise(r => { const q = indexedDB.open("satprep-mock"); q.onsuccess = () => { const g = q.result.transaction("kv").objectStore("kv").get("db"); g.onsuccess = () => r(Object.values(g.result.contacts).flat().filter(c => c.email === tu).length); }; }), tutor);
@@ -376,8 +429,7 @@ async function plusFlow(engine, browser, bag) {
   const fu = (await outbox(sp)).filter(m => m.to === dad && m.links.some(l => /a=manage/.test(l.url)) && m.links.some(l => /a=revoke/.test(l.url)));
   check(fu.length >= 1, `${tag} follow-up email with manage and withdraw links`, (await outbox(sp)).filter(m => m.to === dad).map(m => m.subject));
   if (fu.length) {
-    await pp.goto(fu[0].links.find(l => /a=manage/.test(l.url)).url, { waitUntil: "load" });
-    check(await waitTitle(pp, /Manage your consent/), `${tag} manage page opens`);
+    check(await openManage(pp, fu[0].links.find(l => /a=manage/.test(l.url)).url), `${tag} manage page opens`);
     const t = await pp.$eval("#cfExtra", e => e.textContent);
     check(/can't share/.test(t) && !/Turn sharing off/.test(t), `${tag} manage page: no sharing under email plus`, t.slice(0, 300));
     const o2 = await overflow(pp); check(o2.sw <= o2.vw, `${tag} manage page at 390px: no horizontal scroll`, o2);

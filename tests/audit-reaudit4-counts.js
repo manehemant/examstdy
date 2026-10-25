@@ -218,6 +218,11 @@ count("tr.planned-carefully-cause-distractor", "critical", planned.filter(q => o
   "Two defensible answers: 'expected the project to take at least a week. They planned every step carefully. ______, the work was finished in just two days.' The keyed contrast word answers the expectation, but a cause word ('As a result', 'For this reason', 'Thus') answers the sentence right before the blank: careful planning explains the fast finish.");
 count("tr.planned-carefully-concessive-key", "major", planned.filter(q => !others(q).some(o => CAUSE.includes(o)) && ["Still", "Nevertheless", "Even so"].includes(key(q))),
   "Weak key: a concessive word ('Still', 'Nevertheless', 'Even so') right after 'They planned every step carefully' says the fast finish happened despite the planning, which is illogical.");
+// Fix check (bank fix round 4): the same frame without the planning sentence
+// offers no cause word and keys "However" or "In contrast".
+const week = tr.filter(q => /expected the .+ to take at least a week\. ______, the work was finished in just two days/.test(P(q)));
+count("tr.expected-week-cause-or-concessive", "major", week.filter(q => others(q).some(o => CAUSE.includes(o)) || !["However", "In contrast"].includes(key(q))),
+  `Week-long project frame after the fix (${week.length} items): a cause word among the choices, or a key other than 'However' / 'In contrast'.`);
 // Negative clue frames: a pool distractor that also fits the clue (none expected).
 const ARG = { tedious: ["monotonous"], monotonous: ["tedious"], trivial: ["superfluous", "frivolous"], superfluous: ["trivial", "tedious"], frivolous: ["trivial"],
   belligerent: ["abrasive", "hostile"], abrasive: ["callous", "belligerent"], callous: ["abrasive"], impulsive: ["erratic"], erratic: ["impulsive"], pretentious: [], obstinate: [], duplicitous: [], arduous: ["tedious"], lethargic: [] };

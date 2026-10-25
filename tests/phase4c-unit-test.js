@@ -352,6 +352,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(mail.text.includes("a=unsubscribe") && mail.html.includes("a=revoke") && !/<img|<script/i.test(mail.html), "report email: unsubscribe and withdraw links, no images or scripts");
   const ce = tpl.consentRequestEmail({ studentEmail: "kid@example.com", confirmUrl: "https://app/confirm.html?a=consent&t=y", privacyUrl: "https://app/privacy.html", consentAge: 18, countryName: "India" });
   check(ce.text.includes("under 18") && ce.text.includes("India") && ce.text.includes("30 days") && ce.html.includes("a=consent"), "consent email: age, country, link, 30-day deletion");
+  check(/until you've confirmed/.test(ce.text) && /Opening it changes nothing/.test(ce.text) && !ce.text.split("\n").some(l => /link below/.test(l) && /once/.test(l)), "decision (b): the consent email says its link works until confirmed (not once) and that opening it changes nothing", ce.text.split("\n").filter(l => /link below/.test(l)));
   info("report email text:\n" + mail.text.split("\n").map(l => "      " + l).join("\n"));
 
   // ── Fix round 2: consent notice, methods, contact approval (B1, B2, B3) ──
@@ -427,7 +428,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const tokenOf = (url) => new URLSearchParams(new URL(url).hash.slice(1)).get("t");
   const mailsTo = async (to) => (await be.outbox()).filter(m => m.to === to);
   const err = async (fn) => { try { await fn(); return null; } catch (e) { return e.code || String(e); } };
-  // H1: confirm.html exchanges an emailed link for a page session when it opens.
+  // H1: confirm.html exchanges an emailed link for a page session when the
+  // parent presses its button ("open"); loading the page only checks it.
   const opened = (tok, a) => be.confirmLink("open", tok, false, { purpose: a });
   const sessionOf = async (url) => (await opened(tokenOf(url), new URL(url).searchParams.get("a"))).session;
   const signUpKid = async (email, by, country, parent) => {
@@ -443,8 +445,12 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const usId = (await be.currentUser()).id;
   const usLink = (await mailsTo("us-mum@example.com")).find(x => /confirm your child/i.test(x.subject)).links[0].url;
   check(/^[0-9a-f]{48}$/.test(tokenOf(usLink) || "") && !new URL(usLink).searchParams.has("t") && !new URL(usLink).search.includes(tokenOf(usLink)), "email links keep the one-time token out of the query (after the #, never sent to the web host)", usLink.replace(/[0-9a-f]{48}/, "<token>"));
-  check(/^[0-9a-f]{48}$/.test(usTok || "") && usTok !== tokenOf(usLink) && (await opened(tokenOf(usLink), "consent")).state === "used" && (await be.confirmLink("consent", tokenOf(usLink), true)).state === "invalid",
-    "H1: the consent link works once: opening gives a page session; opened again it says used; the link itself opens nothing");
+  const usAgain = await opened(tokenOf(usLink), "consent");
+  check(/^[0-9a-f]{48}$/.test(usTok || "") && usTok !== tokenOf(usLink) && usAgain.state === "ready" && usAgain.session !== usTok && (await be.confirmLink("consent", tokenOf(usLink), true)).state === "invalid",
+    "decision (b): the consent link stays usable until consent is confirmed (opened again: a new page session); the link itself is not a session", usAgain);
+  const usChk = await be.confirmLink("check", tokenOf(usLink), true, { purpose: "consent" });
+  check(usChk.state === "ready" && usChk.method === "card" && usChk.notice.length >= 8 && !("session" in usChk) && (await be.currentUser()).profile.consentStatus === "pending",
+    "decision (a): check (page load) shows the consent page's preview without a session and confirms nothing", { state: usChk.state, keys: Object.keys(usChk) });
   const pv = await be.confirmLink("consent", usTok, true);
   check(pv.state === "ready" && pv.method === "card" && pv.notice.length >= 8 && pv.noticeVersion === C.CONSENT_NOTICE_VERSION, "card: the consent page gets the full notice and the card method", { state: pv.state, method: pv.method, n: pv.notice && pv.notice.length });
   const press = await be.confirmLink("consent", usTok, false, { share: true });
@@ -467,6 +473,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(v2.state === "confirmed" && usMe.profile.consentStatus === "confirmed" && usMe.profile.consentMethod === "card" && usMe.profile.shareAllowed === true, "card: a paid check confirms with method card and the parent's sharing choice", { v2, p: usMe.profile });
   check((await be.mockCardSession(sess2)).refunded === true, "card: the USD 0.50 is refunded");
   check((await be.confirmLink("consent-card-verify", usTok, false, { session: sess2 })).state === "done", "card: the return check is idempotent");
+  const usDone = [await be.confirmLink("check", tokenOf(usLink), true, { purpose: "consent" }), await opened(tokenOf(usLink), "consent")];
+  check(usDone.every(r => r.state === "done" && Object.keys(r).sort().join() === "ok,state"), "decision (b): once consent is confirmed the consent link (check and open) says only that", usDone);
   check((await be.runConsentFollowUps({ now: Date.now() + 2 * 86400000 })).sent === 0, "card: no email-plus follow-up for a card consent");
 
   // B2: contacts need the parent's approval; nothing goes to the adult before it.
@@ -719,7 +727,18 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const pRep = (await mailsTo("us-mum4@example.com")).filter(m => /daily report/.test(m.subject))[0]; // the outbox is newest first
   check(pOn === 1 && tOn === 1 && /also goes to: tutor4@example\.com/.test(pRep.text) && pRep.links.some(l => /a=manage/.test(l.url)), "R4: the parent's report lists the tutor and links to Manage", pRep.text.slice(0, 400));
   const manageLink = tokenOf(pRep.links.find(l => /a=manage/.test(l.url)).url);
+  // Decision (a): loading the page (check), even many times (a mail scanner, then the parent), uses nothing up.
+  const mChecks = [];
+  for (let i = 0; i < 3; i++) mChecks.push(await be.confirmLink("check", manageLink, true, { purpose: "manage" }));
+  check(mChecks.every(r => r.ok === true && r.state === "ready" && Object.keys(r).sort().join() === "ok,state"), "decision (a): page load alone (check, 3 times) doesn't use a manage link up, and reveals nothing but its state", mChecks);
+  const revCheckLink = tokenOf(pRep.links.find(l => /a=revoke/.test(l.url)).url);
+  const rvChk = await be.confirmLink("check", revCheckLink, true, { purpose: "revoke" });
+  check(rvChk.state === "ready" && (await be.confirmLink("check", revCheckLink, true, { purpose: "revoke" })).state === "ready" && !(await err(() => be.currentUser())),
+    "decision (a): check of a withdraw link shows the preview, deletes nothing and uses nothing up", rvChk);
+  check((await be.confirmLink("check", manageLink, true, { purpose: "revoke" })).state === "invalid" && (await be.confirmLink("check", manageLink, true, { purpose: "nonsense" })).state === "invalid",
+    "check: a link only checks for the page it was made for");
   const manageTok = await opened(manageLink, "manage").then(r => r.session);
+  check((await be.confirmLink("check", manageLink, true, { purpose: "manage" })).state === "used", "decision (a): only the button press (open) uses the manage link up; check then says used");
   check((await opened(manageLink, "manage")).state === "used" && (await be.confirmLink("manage", manageLink, true)).state === "invalid", "H1: a used manage link (from history) opens nothing");
   const mv = await be.confirmLink("manage", manageTok, true);
   check(mv.state === "ready" && mv.reports === true && mv.shareAllowed === true && mv.contacts.length === 1 && mv.contacts[0].email === "tutor4@example.com" && mv.contacts[0].status === "active", "R4: the manage page shows reports, sharing and who else gets reports", mv);

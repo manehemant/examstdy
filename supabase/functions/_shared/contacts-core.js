@@ -27,8 +27,10 @@ export const MAX_CONTACTS = 3;
 export const INVITE_TTL_DAYS = 14;
 
 // Emailed links (link_tokens in the schema; H1). Each email gets its own
-// links; each works once (confirm.html exchanges it for a page session when
-// it is opened) and only for this many days after it was sent. Unsubscribe
+// links; each works once (loading confirm.html only checks it; the parent's
+// button press exchanges it for a page session) and only for this many days
+// after it was sent. (The consent request's link, consents.token_hash, works
+// until the account is confirmed or the request expires.) Unsubscribe
 // links are reusable (List-Unsubscribe one-click, RFC 8058) and can only stop
 // or restart reports. The page session lasts SESSION_MINUTES after its last use.
 export const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };

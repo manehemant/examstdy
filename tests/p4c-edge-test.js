@@ -12,7 +12,9 @@
  * email-plus rule (no sharing), who gets reports (the student can't silence
  * the parent; the parent's report lists the others), the parent's manage page,
  * "email me my links", unsubscribe and resume, and withdrawal; one-use,
- * expiring emailed links exchanged for page sessions (H1).
+ * expiring emailed links exchanged for page sessions (H1), only by "open" (the
+ * button press): "check" (page load) uses nothing up; the consent request's
+ * link stays usable until confirmed.
  *
  * Needs PGlite like phase4c-sql-test.js (cd tests && npm i --no-save @electric-sql/pglite).
  * What this can't cover: Deno itself, Supabase Auth, PostgREST and RLS as the
@@ -142,9 +144,14 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   const guTok = tokenIn(req.text, "consent");
   check(!!guTok && req.text.includes("PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®") && req.text.includes("which is not affiliated with"), "B6: the consent request email marks the tests and carries the non-affiliation notice");
   check((await links({ action: "consent", token: guTok, preview: true })).state === "invalid", "H1: the emailed consent token itself opens nothing but the exchange");
+  // Decision (a): what confirm.html asks on loading (check) reads only: the consent page's preview, no session.
+  const guChk = [await links({ action: "check", token: guTok, purpose: "consent" }), await links({ action: "check", token: guTok, purpose: "consent" })];
+  check(guChk.every(c => c.ok && c.state === "ready" && c.method === "card" && c.sharing === true && c.studentEmail === "gu•••@example.com" && Array.isArray(c.notice) && !("session" in c) && !("parentEmail" in c)) &&
+    !(await q1("select token_used_at from public.consents where user_id = $1", [gu])).token_used_at && (await q1("select count(*)::int n from public.link_tokens where kind = 'session'")).n === 0,
+    "decision (a): page load (check, twice) shows the consent preview, starts no session and uses nothing", guChk[0] && Object.keys(guChk[0]));
   const guS = await sessionFor(guTok, "consent");
   const guAgain = await opened(guTok, "consent");
-  check(!!guS && guAgain.ok === false && guAgain.state === "used", "H1: the consent link works once: opened again it says used", guAgain);
+  check(!!guS && guAgain.ok === true && guAgain.state === "ready" && guAgain.session !== guS, "decision (b): the consent link stays usable until confirmed: pressed again it gives a new page session", guAgain);
   const pv = await links({ action: "consent", token: guS, preview: true });
   check(pv.state === "ready" && pv.method === "card" && pv.sharing === true && pv.studentEmail === "gu•••@example.com" && !("parentEmail" in pv), "R8: the preview shows the student masked and not the parent's email", { studentEmail: pv.studentEmail, keys: Object.keys(pv) });
   check(pv.notice.some(n => /time zone/.test(n.text)) && pv.notice.some(n => /confirm\.html\?a=parent/.test(n.text)), "B3/R6: the notice lists the time zone and the get-my-links page");
@@ -170,7 +177,8 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   check(wh.status === 200 && wh.body.state === "done" && mailsTo("gu-mum@example.com").filter(m => /You confirmed/.test(m.subject)).length === 1, "the webhook after the return: done, no second email, refund not repeated", wh);
   check((await links({ action: "consent", token: guS, preview: true })).state === "done" && !("studentEmail" in (await links({ action: "consent", token: guS, preview: true }))), "R8: a confirmed consent answers with its state only");
   const guDone = await opened(guTok, "consent");
-  check(guDone.state === "done" && Object.keys(guDone).sort().join() === "ok,state", "R8: the used consent link, once confirmed, says only that", guDone);
+  const guDoneChk = await links({ action: "check", token: guTok, purpose: "consent" });
+  check(guDone.state === "done" && Object.keys(guDone).sort().join() === "ok,state" && guDoneChk.state === "done" && Object.keys(guDoneChk).sort().join() === "ok,state", "R8 / decision (b): the consent link, once confirmed, says only that (open and check)", { guDone, guDoneChk });
   pay(sB);
   const lateB = await links({ action: "card-return", session: sB.id });
   check(lateB.state === "done" && stripe.refunds.includes(sB.payment_intent) && (await q1("select share_allowed from public.profiles where id = $1", [gu])).share_allowed === false, "a second paid session changes nothing and is refunded", lateB);
@@ -229,9 +237,14 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   const apTok = (/a=approve(?:&backend=mock)?[&#]t=([0-9a-f]{48})/.exec(ap.text) || [])[1];
   const deTok = (/a=decline(?:&backend=mock)?[&#]t=([0-9a-f]{48})/.exec(ap.text) || [])[1];
   check(apTok && deTok && apTok !== deTok, "H1: approve and decline have their own one-use links");
+  const apChk = await links({ action: "check", token: apTok, purpose: "approve" });
+  const deChk = await links({ action: "check", token: deTok, purpose: "decline" });
+  check(apChk.state === "ready" && apChk.contactEmail === "tutor-us@example.com" && deChk.state === "ready" && !("session" in apChk) && mailsTo("tutor-us@example.com").length === 0 &&
+    (await q1("select approval from public.parent_contacts where user_id = $1 and email = 'tutor-us@example.com'", [us])).approval === "requested",
+    "decision (a): page load of the approve and decline links (check) shows the request, approves nothing, emails nobody", { apChk, deChk });
   const apS = await sessionFor(apTok, "approve");
   check((await links({ action: "approve", token: apS })).state === "confirmed", "the parent approves");
-  check((await opened(apTok, "approve")).state === "used", "H1: the approve link opened again says used");
+  check((await opened(apTok, "approve")).state === "used" && (await links({ action: "check", token: apTok, purpose: "approve" })).state === "used", "H1: the approve link opened again says used (open and check)");
   const invite = mailsTo("tutor-us@example.com")[0];
   const invTok = tokenIn(invite.text, "contact");
   check((await links({ action: "contact", token: await sessionFor(invTok, "contact") })).state === "confirmed", "the tutor confirms");
@@ -264,7 +277,18 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
 
   // ── The parent's manage page (links "manage") ──
   const mLink = tokenIn(pr1.text, "manage");
+  {
+    const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+    const sessions0 = (await q1("select count(*)::int n from public.link_tokens where kind = 'session'")).n;
+    const chk = [];
+    for (let i = 0; i < 3; i++) chk.push(await links({ action: "check", token: mLink, purpose: "manage" }));
+    const row = await q1("select used_at from public.link_tokens where token_hash = $1", [sha(mLink)]);
+    check(chk.every(c => c.ok === true && c.state === "ready" && Object.keys(c).sort().join() === "ok,state") && !row.used_at && (await q1("select count(*)::int n from public.link_tokens where kind = 'session'")).n === sessions0,
+      "decision (a): page load alone (check, 3 times: a mail scanner, then the parent) doesn't use the manage link up, starts no session, reveals only its state", chk);
+    check((await links({ action: "check", token: mLink, purpose: "revoke" })).state === "invalid" && (await links({ action: "check", token: mLink, purpose: "bogus" })).state === "invalid", "check: only for the page the link was made for");
+  }
   const mTok = await sessionFor(mLink, "manage");
+  check((await links({ action: "check", token: mLink, purpose: "manage" })).state === "used", "decision (a): the button press (open) is what uses the manage link up");
   check((await opened(mLink, "manage")).state === "used" && (await links({ action: "manage", token: mLink, preview: true })).state === "invalid", "H1: a used manage link (from history) opens nothing");
   const view = await links({ action: "manage", token: mTok, preview: true, op: "sharing-off" });
   check(view.state === "ready" && view.done === "view" && view.shareAllowed === true && view.reports === true && view.contacts.length === 1 && view.contacts[0].status === "active", "R4: the manage page (a preview never changes anything)", view);
@@ -294,6 +318,9 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
 
   // ── Unsubscribe, then resume; the one-click header ──
   const unsubTok = tokenIn(pr1.text, "unsubscribe");
+  const uChk = await links({ action: "check", token: unsubTok, purpose: "unsubscribe" });
+  check(uChk.state === "ready" && uChk.parent === true && (await links({ action: "manage", token: mTok, preview: true })).reports === true, "decision (a): page load of the unsubscribe link (check) stops nothing", uChk);
+  // One-click unsubscribe (List-Unsubscribe-Post) needs no button press and no check: unchanged by decision (a).
   const oneClick = await post("links", { query: "?action=unsubscribe&token=" + unsubTok, raw: "List-Unsubscribe=One-Click", headers: { "Content-Type": "application/x-www-form-urlencoded" } });
   check(oneClick.status === 200 && oneClick.body.state === "confirmed", "RFC 8058: one-click unsubscribe (form POST with the email's token) works", oneClick.body);
   check((await links({ action: "manage", token: mTok, preview: true })).reports === false, "RFC 8058: ... and stopped the parent's reports");
@@ -366,6 +393,9 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   // ── Withdraw ──
   const rvTok = tokenIn(pr1.text, "revoke");
   check((await links({ action: "revoke", token: unsubTok })).ok === false && (await q1("select count(*)::int n from auth.users where id = $1", [us])).n === 1, "the unsubscribe token can't withdraw");
+  const rvChk = await links({ action: "check", token: rvTok, purpose: "revoke" });
+  check(rvChk.state === "ready" && rvChk.studentEmail === "us-kid@example.com" && (await q1("select count(*)::int n from auth.users where id = $1", [us])).n === 1 && (await links({ action: "check", token: rvTok, purpose: "revoke" })).state === "ready",
+    "decision (a): page load of the withdraw link (check) shows what it would delete, deletes nothing, uses nothing up", rvChk);
   const rvS = await sessionFor(rvTok, "revoke");
   check((await links({ action: "revoke", token: rvS, preview: true })).state === "ready" && (await links({ action: "manage", token: rvS, preview: true })).ok === false, "a withdraw page can withdraw, not manage");
   check((await links({ action: "revoke", token: mTok, preview: true })).state === "ready", "H1: the manage page's own Withdraw button works with its session (no token in the address)");

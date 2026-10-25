@@ -76,7 +76,8 @@ export async function hmacHex(data: string): Promise<string> {
 // the schema). Each email gets fresh ones: a random token per link, of which
 // the table keeps only the SHA-256 (N3: a copy of the table opens nothing).
 // It expires LINK_TTL_DAYS[purpose] after it was sent and works once (the
-// page exchanges it for a session, open_link()); unsubscribe links are
+// page exchanges it for a session, open_link(), when the parent presses its
+// button; loading the page only checks it, link_state()); unsubscribe links are
 // reusable and only stop or restart reports. Call it while building the
 // email; `contactId` is the parent_contacts row the link acts for.
 export type LinkPurpose = "manage" | "revoke" | "approve" | "contact" | "unsubscribe";

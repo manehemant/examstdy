@@ -341,9 +341,13 @@ a parent who pressed "Stop these emails" can turn them back on from the same pag
 **Each link works once and for 7 days** (H1: a child on a shared computer must not
 be able to reopen the parent's page from the browser's history). Every email gets
 freshly minted links (`_shared/util.ts` `mintLink()`; table `link_tokens`, which
-keeps only each token's SHA-256). When `confirm.html` opens one, it takes the
-token out of the address bar and exchanges it with `links` (`open`, the
-`open_link()` function) for a **page session**: the link is used up, and the page
+keeps only each token's SHA-256). When `confirm.html` loads with one, it takes the
+token out of the address bar and only **checks** it (`links` `check`, the read-only
+`link_state()` function): mail scanners open links and some run the page's
+JavaScript, and must not use one up. The page shows what the link is for (the
+manage link: an "Open my settings" step) and keeps the unused token in the tab's
+`sessionStorage`. Only the parent's button press exchanges it with `links` (`open`,
+the `open_link()` function) for a **page session**: the link is used up, and the page
 keeps the session in the tab's `sessionStorage` (never in an address), so a
 reload or back/forward works; the session ends 30 minutes after its last use
 (`link_session()`). The manage page's Withdraw button opens `a=revoke` with no
@@ -352,8 +356,10 @@ or the same email) says "This link has been used" with a button to get a new one
 an expired link and a timed-out page say the same. Approve and decline links work
 the same way (7 days, once); a request still open after that can be approved or
 declined from the manage page. The consent request's own link
-(`consents.token_hash`) is used up on opening too (`token_used_at`); if the parent
-didn't finish, the student sends a new request. A tutor's confirm-your-email link
+(`consents.token_hash`) is **not** used up: it only ever leads to the consent step,
+so it works (in any browser, any number of times) until consent is confirmed or the
+request expires after 7 days; each press gives a new page session, and
+`token_used_at` notes the first. A tutor's confirm-your-email link
 lasts 14 days (the life of an invite).
 
 **Unsubscribe links are the exception.** The "Stop these emails" link and the

@@ -13,7 +13,8 @@
  *    full-test intro carry the marks, and each of those screens shows the
  *    non-affiliation footnote.
  *  - H1: confirm.html takes the token out of the address bar and keeps it in
- *    sessionStorage for this tab (a reload still has it).
+ *    sessionStorage for this tab (a reload still has it); decision (a): the
+ *    manage link is used up only by "Open my settings", not by loading.
  *   node tests/csp-test.js        (Chrome; needs network for Desmos)
  */
 const fs = require("fs");
@@ -180,11 +181,22 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       });
       const tokOf = (u) => new URLSearchParams(new URL(u).hash.slice(1)).get("t");
       const tok = tokOf(links[0]);
+      const settled = (p) => p.waitForFunction(() => !/Checking/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
+      const pressOpen = async (p) => {
+        await p.waitForFunction(() => /Your consent settings/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
+        await p.click("#cfGo");
+        await p.waitForFunction(() => /Manage your consent/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
+      };
       await cp.goto(links[0], { waitUntil: "networkidle0" });
-      await cp.waitForFunction(() => !/Checking/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
-      const st = await cp.evaluate(() => ({ href: location.href, kept: sessionStorage.getItem("satprep:link:manage"), title: document.getElementById("cfTitle").textContent }));
-      check(links.length === 2 && !st.href.includes("#") && !st.href.includes(tok) && /^[0-9a-f]{48}$/.test(st.kept || "") && st.kept !== tok && st.title === "Manage your consent",
-        "H1: confirm.html takes the token out of the address bar, exchanges it for a page session and keeps only that in this tab's sessionStorage", st);
+      await settled(cp);
+      // Decision (a): loading only checks the link; it waits in this tab until "Open my settings".
+      const st0 = await cp.evaluate(() => ({ href: location.href, kept: sessionStorage.getItem("satprep:link:manage"), fresh: sessionStorage.getItem("satprep:fresh:manage"), title: document.getElementById("cfTitle").textContent, go: document.getElementById("cfGo").textContent }));
+      check(!st0.href.includes("#") && !st0.href.includes(tok) && st0.kept === null && st0.fresh === tok && st0.title === "Your consent settings" && st0.go === "Open my settings",
+        "decision (a): on load the token leaves the address, no session is started, and the page waits for \"Open my settings\" (under the CSP)", st0);
+      await pressOpen(cp);
+      const st = await cp.evaluate(() => ({ href: location.href, kept: sessionStorage.getItem("satprep:link:manage"), fresh: sessionStorage.getItem("satprep:fresh:manage"), title: document.getElementById("cfTitle").textContent }));
+      check(links.length === 2 && !st.href.includes("#") && !st.href.includes(tok) && /^[0-9a-f]{48}$/.test(st.kept || "") && st.kept !== tok && st.fresh === null && st.title === "Manage your consent",
+        "H1: the press exchanges the link for a page session and this tab's sessionStorage keeps only that", st);
       await cp.reload({ waitUntil: "networkidle0" });
       await cp.waitForFunction(() => !/Checking/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
       const st2 = await cp.evaluate(() => ({ kept: sessionStorage.getItem("satprep:link:manage"), title: document.getElementById("cfTitle").textContent, histLen: history.length }));
@@ -192,6 +204,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       // Another email link opened in this tab: a fragment change, which reloads the page.
       await cp.goto(links[1], { waitUntil: "networkidle0" });
       await sleep(800);
+      await settled(cp);
+      await pressOpen(cp);
       const st3 = await cp.evaluate(() => ({ href: location.href, kept: sessionStorage.getItem("satprep:link:manage"), title: document.getElementById("cfTitle").textContent }));
       check(!st3.href.includes("#") && st3.kept !== st.kept && /^[0-9a-f]{48}$/.test(st3.kept || "") && st3.title === "Manage your consent", "H1: a link opened again in the same tab is read (the hashchange reload) and leaves the address clean", st3);
       // The first link again in a new tab (as from the browser's history): used.

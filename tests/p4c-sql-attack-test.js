@@ -100,7 +100,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     check(denied(await q("delete from public.parent_contacts where kind = 'parent' returning id")), "a student can't delete the consenting parent");
     check(!!(await q("select token_hash from public.link_tokens")).error, "emailed link hashes hidden (link_tokens)");
     check(!!(await q("insert into public.link_tokens (token_hash, kind, purpose, contact_id, expires_at) values (repeat('a', 64), 'session', 'manage', null, now() + interval '1 day')")).error, "a student can't forge a page session");
-    check(!!(await q("select public.open_link(repeat('a', 48), 'manage')")).error && !!(await q("select public.link_session(repeat('a', 48), array['manage'])")).error, "a student can't call open_link or link_session");
+    check(!!(await q("select public.open_link(repeat('a', 48), 'manage')")).error && !!(await q("select public.link_session(repeat('a', 48), array['manage'])")).error && !!(await q("select public.link_state(repeat('a', 48), 'manage')")).error, "a student can't call open_link, link_state or link_session");
     check(!!(await q("select * from public.consent_records")).error, "a student can't read consent_records");
     check(!!(await q("insert into public.consent_records (subject_hash, method, notice_version) values ('x', 'card', 'v')")).error, "a student can't forge a consent record");
     check(!!(await q("select public.confirm_consent($1, 'card', 'v', true)", [pc])).error, "a student can't call confirm_consent (would confirm themselves)");

@@ -11,7 +11,9 @@
  * Board non-affiliation notice (brand.js).
  *
  * Links a consenting parent gets (fresh ones in every email; each works once
- * and for 7 days: link_tokens in the schema, H1):
+ * and for 7 days, used up only when the parent presses the page's button:
+ * link_tokens in the schema, H1; the consent request's own link works until
+ * the account is confirmed):
  *   manageUrl   confirm.html?a=manage#t=<token>: reports on/off, sharing
  *               off, approve or remove an adult, withdraw
  *   revokeUrl   confirm.html?a=revoke#t=<token>: withdraw and delete
@@ -112,7 +114,7 @@ export function consentRequestEmail(p) {
   const why = `Because they told us they may be under ${p.consentAge} (the age for consent in ${p.countryName}), we need a parent or guardian to agree before we store their practice progress on our servers. Please read what you'd agree to:`;
   const notice = consentNotice({ ...p, method });
   const label = method === "card" ? "Review and continue to the card check" : "Review and confirm";
-  const once = `For your safety the link below works once: when you open it, please finish in that browser window (it stays open for 30 minutes).`;
+  const once = `The link below works for 7 days, until you've confirmed. Opening it changes nothing: the page waits for you to press its buttons.`;
   const text = [intro, "", why, "", ...notice.flatMap(n => [`${n.title}: ${n.text}`, ""]), once, `${label}: ${p.confirmUrl}`, ...textEnd()].join("\n");
   const html = layout({
     heading: "Please confirm your child's account",
