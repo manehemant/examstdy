@@ -1,8 +1,60 @@
 # Human review queue
 
-Current source: content re-audit 4 of 2026-10-27 (report: reports/content/2026-10-27-reaudit4.md). Sample seed 20261027, 3,715 items reviewed. Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Whole-bank counts and id lists for every counter are in reports/content/2026-10-27-reaudit4.template-counts.json (from `node tests/audit-reaudit4-counts.js --json`). Earlier sections are kept for history and are superseded where they disagree.
+Current source: content re-audit 5 of 2026-10-26 (report: reports/content/2026-10-26-reaudit5.md). Sample seed 20261026, 2,756 items reviewed, two blind solves each. Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Whole-bank counts and id lists for every counter are in reports/content/2026-10-26-reaudit5.template-counts.json (from `node tests/audit-reaudit5-counts.js`). Earlier sections are kept for history and are superseded where they disagree.
 
 Severity: critical = wrong key, two or more defensible answers, or equivalent choices; major = a fault a student or parent would notice, or a difficulty tag two or more steps off; minor = polish.
+
+## 2026-10-26 re-audit 5
+
+Source: reports/content/2026-10-26-reaudit5.md. Sample seed 20261026, 2756 items reviewed (two blind solves each). Failed and flagged sampled items are listed with their reason. Template faults reach beyond the sample; bank-wide counts and ids are in reports/content/2026-10-26-reaudit5.template-counts.json.
+
+### Failed (critical): 0 items
+
+None.
+
+### Flagged (major): 6 items, grouped by fault
+
+#### r.shapeB-blush-laugh-sibling-supported (4)
+
+- Arguable second answer: the passage says the character's face went warm and that they laughed along (or joked at their own expense), so the distractor 'laughed it off while their ears were still red' is supported as well as the key 'blushed as soon as they saw the error'. The key is the closer paraphrase of the opener, which is why this is major, not critical. Fix: Exclude 'laughed it off while their ears were still red' as a miss when the opener is the blush line and the closing is a laughing line (and the mirror case).
+
+Ids: r89a529660a, r12f68e81fd, r9437ac5ee8, rb4e1f2867a
+
+#### w.its-his-animal (1)
+
+- Arguable second answer: 'The dog wagged ______ tail happily' with 'his' as a distractor and no rationale for it; 'his' is common usage for a pet. Fix: Drop 'his' and 'her' from the animal frame's distractors; use the apostrophe forms and 'their' instead.
+
+Ids: weab8e4a2e4
+
+#### wc.rather-than-restore-near-fit (1)
+
+- Arguable second answer: 'Rather than restore the old factory, the town turned it into a market hall' reads logically; only the 'keeping its brick walls' clause makes 'demolish' the better choice. Fix: Replace 'restore' with a clearly wrong distractor (for example 'admire').
+
+Ids: we827795493
+
+### Bank-wide template faults, critical and major (not limited to the sample)
+
+#### r.shapeB-blush-laugh-sibling-supported: 11 items, major
+
+Arguable second answer: the passage says the character's face went warm and that they laughed along (or joked at their own expense), so the distractor 'laughed it off while their ears were still red' is supported as well as the key 'blushed as soon as they saw the error'. The key is the closer paraphrase of the opener, which is why this is major, not critical.
+
+Ids: rfa6113c9af, rb4e1f2867a, r78be2e41cb, r12f68e81fd, r89a529660a, r9c62964060, rec4ad470a1, rf77a78844f, ra6f8b26a6d, r1bb5a48516, r9437ac5ee8
+
+#### w.its-his-animal: 4 items, major
+
+Arguable second answer: 'The dog wagged ______ tail happily' with 'his' as a distractor and no rationale for it; 'his' is common usage for a pet.
+
+Ids: w81642968ba, wee6151272e, weab8e4a2e4, wb17f84bc58
+
+#### wc.rather-than-restore-near-fit: 1 item, major
+
+Arguable second answer: 'Rather than restore the old factory, the town turned it into a market hall' reads logically; only the 'keeping its brick walls' clause makes 'demolish' the better choice.
+
+Ids: we827795493
+
+### Human spot check (2% of passed, seed 20261026): 55 items
+
+mbb5a271a02, r7759465a6e, w09fdeddf6b, m522a35d81a, rc88eaa62b6, me4b0589bba, m0a48e95a50, r12e5e3f9df, radf7748c2f, mde2808f628, wf26a0780c3, m54ada297dd, mc17eae170f, md6fd0b3b21, wd8b0477cf7, m39c5209adc, r0f173ed81f, md1f2530896, w5f87109e9d, m9751350509, m8587ccbd0c, rbe1d43c2ad, m9376118d70, m53949f3ccb, r951473aeb0, w8bef9a11d9, w901dba58f9, rc39815e368, m5694c22aac, r61380fb7c7, w4a7aa2e0fe, rc7ecf36824, m24a51d2510, m915e20d0f0, wa0ea9d6436, rab879bee84, m7d6b0b7c98, r73eac6676b, r656b38b0cb, m52fb2b803b, r56ed71f8ff, wb19e41ef1a, r9ceab81110, ref15f7d53c, w209d273f21, r094bf9537c, r207fdab0f9, r3454ece4fc, w94ba0e659e, reeac54ee31, w17b181ee49, rad1511d9c3, wcd3de62bac, rd514aa30cc, m4341753446
 
 ## 2026-10-27 re-audit 4
 

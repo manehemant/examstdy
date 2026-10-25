@@ -1,16 +1,26 @@
 {
   "workBranch": "phase-4c",
   "lastCycle": {
-    "id": "2026-10-25-2322",
-    "item": "1. Make every test suite run on Windows",
-    "result": "done",
-    "report": "reports/ops/2026-10-25-2322-cycle.md",
+    "id": "2026-10-26-0249",
+    "item": "2. Close Phase 4c fix round 5 (plus the February push plan draft from item 6)",
+    "result": "done; follow-ups split into new item 2 (fix round 6)",
+    "report": "reports/ops/2026-10-26-0249-cycle.md",
     "verdicts": {
-      "tester": "PASS reports/testing/2026-10-26-windows-suites-recheck.md"
+      "tester": "PASS reports/testing/2026-10-26-phase-4c-round5-recheck.md (after FAIL-narrow reports/testing/2026-10-26-phase-4c-round5-final.md)",
+      "compliance": "CLEAR WITH NOTES, no code blocker reports/compliance/2026-10-26-phase-4c-round5.md",
+      "content": "PASS, zero known critical reports/content/2026-10-26-reaudit5.md",
+      "marketing-compliance": "CLEAR WITH NOTES reports/compliance/2026-10-26-marketing-february-plan-recheck.md"
     }
   },
-  "next": "2. Close Phase 4c fix round 5",
+  "next": "2. Close Phase 4c fix round 6 (R5-1 approve link in history, tester LOW 3/4, 16 bank majors), then 3. release PR document",
   "inFlight": [],
-  "ownerBlocked": [],
-  "notes": "Handed over from the owner's Mac session on 2026-10-27. App fix round 5 and content re-audit 4 were run there; check their reports before item 2. Cycle 2026-10-25-2244 left harness work and marketing drafts uncommitted with no cycle report; they were committed as 'uncommitted work at cycle end', and this cycle finished the harness part. Use `node tests/run-suites.js` for runs on this PC, one batch at a time (parallel browser batches overload the 5500 server). ownerBlocked items are listed in reports/ops/needs-owner.md once that file exists; the [owner] items in the backlog came from the Mac session."
+  "ownerBlocked": [
+    "Product name and domain",
+    "Operator identity and establishment",
+    "Lawyer review",
+    "Security programme, retention, DPIA, DPAs",
+    "Keys and secrets",
+    "Human spot check of queued questions"
+  ],
+  "notes": "Owner items are listed in reports/ops/needs-owner.md (created this cycle from the backlog's [owner] list; they came from the owner's own Mac session, so no notification was sent). Use `node tests/run-suites.js` one batch at a time; tests/r5-env.js sets env vars (this shell rejects VAR=value). csp-test clashes with port 5520 if the tester's build server is up; use CSP_PORT=5531. A stray file C:\\Users\\anoop\\Projects\\counts-after.json (outside the repo, written by the developer) can be deleted by the owner; the operator does not delete files outside the repo. %TEMP%\\satprep-sb5510 is a disposable test copy for the fake-Supabase scenarios."
 }

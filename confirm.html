@@ -16,7 +16,7 @@
       document.documentElement.setAttribute("data-font-size", "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body data-screen="auth">
   <!-- Links from the app's emails land here (a parent or tutor, usually not signed in).
@@ -133,6 +133,8 @@
           go: "Approve",
           done: function (r) { return ["Approved", "We've emailed " + (r.contactEmail || "them") + " to confirm their address. Reports start after they confirm."]; },
           already: ["Already decided", "This request was approved before. Nothing else to do."],
+          // The request no longer exists (declined or removed on the manage page).
+          gone: ["Already decided", "This request was already decided, or removed. Nothing else to do."],
         },
         decline: {
           title: function (r) { return "Decline " + (r.contactEmail || "this person") + "?"; },
@@ -384,6 +386,7 @@
       function ended(state) {
         if (state === "done" && action === "consent") { show("✅", copy.already[0], copy.already[1]); return getLinks("Get my links"); }
         if (state === "gone" && (action === "revoke" || action === "decline")) return show("✅", copy.already[0], copy.already[1]);
+        if (state === "gone" && copy.gone) return show("✅", copy.gone[0], copy.gone[1]);
         bad(state);
       }
       // A button's call failed: the link's state (used meanwhile in another

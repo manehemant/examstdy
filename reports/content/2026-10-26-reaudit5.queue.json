@@ -1,0 +1,104 @@
+[
+ {
+  "id": "r89a529660a",
+  "section": "reading",
+  "topic": "detail",
+  "difficulty": "easy",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "r.shapeB-blush-laugh-sibling-supported",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: the passage says the character's face went warm and that they laughed along (or joked at their own expense), so the distractor 'laughed it off while their ears were still red' is supported as well as the key 'blushed as soon as they saw the error'. The key is the closer paraphrase of the opener, which is why this is major, not critical.",
+    "fix": "Exclude 'laughed it off while their ears were still red' as a miss when the opener is the blush line and the closing is a laughing line (and the mirror case).",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "weab8e4a2e4",
+  "section": "writing",
+  "topic": "grammar",
+  "difficulty": "easy",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "w.its-his-animal",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: 'The dog wagged ______ tail happily' with 'his' as a distractor and no rationale for it; 'his' is common usage for a pet.",
+    "fix": "Drop 'his' and 'her' from the animal frame's distractors; use the apostrophe forms and 'their' instead.",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "we827795493",
+  "section": "writing",
+  "topic": "word-choice",
+  "difficulty": "hard",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "wc.rather-than-restore-near-fit",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: 'Rather than restore the old factory, the town turned it into a market hall' reads logically; only the 'keeping its brick walls' clause makes 'demolish' the better choice.",
+    "fix": "Replace 'restore' with a clearly wrong distractor (for example 'admire').",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r12f68e81fd",
+  "section": "reading",
+  "topic": "detail",
+  "difficulty": "easy",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "r.shapeB-blush-laugh-sibling-supported",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: the passage says the character's face went warm and that they laughed along (or joked at their own expense), so the distractor 'laughed it off while their ears were still red' is supported as well as the key 'blushed as soon as they saw the error'. The key is the closer paraphrase of the opener, which is why this is major, not critical.",
+    "fix": "Exclude 'laughed it off while their ears were still red' as a miss when the opener is the blush line and the closing is a laughing line (and the mirror case).",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "r9437ac5ee8",
+  "section": "reading",
+  "topic": "detail",
+  "difficulty": "easy",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "r.shapeB-blush-laugh-sibling-supported",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: the passage says the character's face went warm and that they laughed along (or joked at their own expense), so the distractor 'laughed it off while their ears were still red' is supported as well as the key 'blushed as soon as they saw the error'. The key is the closer paraphrase of the opener, which is why this is major, not critical.",
+    "fix": "Exclude 'laughed it off while their ears were still red' as a miss when the opener is the blush line and the closing is a laughing line (and the mirror case).",
+    "template": true
+   }
+  ]
+ },
+ {
+  "id": "rb4e1f2867a",
+  "section": "reading",
+  "topic": "detail",
+  "difficulty": "easy",
+  "verdict": "flag",
+  "faults": [
+   {
+    "fid": "r.shapeB-blush-laugh-sibling-supported",
+    "cat": "choices",
+    "sev": "major",
+    "what": "Arguable second answer: the passage says the character's face went warm and that they laughed along (or joked at their own expense), so the distractor 'laughed it off while their ears were still red' is supported as well as the key 'blushed as soon as they saw the error'. The key is the closer paraphrase of the opener, which is why this is major, not critical.",
+    "fix": "Exclude 'laughed it off while their ears were still red' as a miss when the opener is the blush line and the closing is a laughing line (and the mirror case).",
+    "template": true
+   }
+  ]
+ }
+]

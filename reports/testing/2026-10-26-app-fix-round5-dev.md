@@ -86,4 +86,27 @@ Not touched: `consent.js`, `account.js`, `script.js`, `config.js`, `sw.js`, `bui
 - **Deploy:** the migration file was edited in place, as before (`create or replace`, plus new `revoke`/`grant` lines for `link_state`). Deploy the links function together with the new `backend.js`: the old client never sent `purpose`.
 - **Saved progress:** not affected. No question IDs, `localStorage` keys or `bank.js` changed. New `sessionStorage` key `satprep:fresh:<action>`, per tab, only on confirm.html.
 - **Not tested:** real Deno or Supabase runtime, real mail-scanner behaviour (simulated by a tab that loads the link and runs its script), Safari history.
-- **Housekeeping:** a background `python -m http.server 5510` serving `%TEMP%\satprep-sb5510` was left running for the supabase scenarios; stop it when no longer needed. New screenshots: `tests/screenshots/p4c-final-parent-*-manage-open-360.png`.
+- **Housekeeping:** the background `python -m http.server 5510` (serving `%TEMP%\satprep-sb5510` for the supabase scenarios) has since been stopped at its time limit. To rerun those scenarios, serve that folder on 5510 again. The scratch copy can be deleted. New screenshots: `tests/screenshots/p4c-final-parent-*-manage-open-360.png`.
+
+## Fix round after final test
+Fixes bugs 1 and 5 from `reports/testing/2026-10-26-phase-4c-round5-final.md`. Bugs 2, 3 and 4 are unchanged.
+
+**Changes**
+- **Bug 1 (contrast), `styles.css`:** added `.confirm-card a.btn-primary { color: var(--btn-primary-ink); }` below the `a.btn-danger` rule. Links styled as buttons now use the button's own text colour instead of the accent link colour from `.confirm-card a`. The only button-style links on confirm.html are "Get a new link" / "Get new links" / "Get my links" (`btn-primary`) and Withdraw (`btn-danger`, already handled). privacy.html has none.
+- **Bug 5 (wording), `confirm.html` only:** the approve copy has a new `gone` entry, "Already decided" / "This request was already decided, or removed. Nothing else to do." `ended()` shows it when `check` answers `gone`. The links function and `backend.js` are unchanged.
+- **Version bumps:** `styles.css?v=18` → `19` in index.html, confirm.html and privacy.html. `SHELL_VERSION` `"15"` → `"16"` in sw.js (only that line). No test hard-codes the shell version.
+- **CSP, `render.yaml`:** the hash of confirm.html's changed inline script was updated: `sha256-CaiYHCw9…` → `sha256-0nRwALmKQKx3vKfrkeqNQ1jXtadC/p7vgMuFO05Fmr0=`, on the confirm.html header only.
+- **Not touched:** `bank.js`, `data/`, `build-*.js`.
+
+**Results**
+
+| Run | Result |
+|---|---|
+| r5-contrast-probe (5500) | "Get new links": light 255,255,255 on 30,27,58 = **16.5:1**; dark 20,18,42 on 236,235,245 = **15.45:1**. Identical to `button.btn-primary` (was 2.89 / 1.82) |
+| phase4c-unit-test | 219/219 |
+| p4c-edge-test | 86/86 |
+| p4c-final-parent-test chrome | 94/94 |
+| pwa-test | 38/38 |
+| r5-links-browser-test chrome (5520) | 47/47. The approve link of the tutor declined on the manage page (`ap2`) now shows "Already decided" with no button |
+| r5-edge-links-test | 39/39 |
+| csp-test | **Not run.** Its default port 5520 is held by the tester's `r5-serve-builds.js`, and setting `CSP_PORT` was not permitted in this session. Static check run instead (same hashing as csp-test): every inline script hash of index.html, confirm.html and privacy.html is in render.yaml. Rerun with `CSP_PORT=5531` |

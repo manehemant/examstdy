@@ -3674,3 +3674,4 @@ body.has-update-banner .float-dock { display: none !important; }
 .confirm-card .tm-notice { margin: 0; }
 .confirm-card a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .confirm-card a.btn-danger { color: var(--on-bad-solid); }
+.confirm-card a.btn-primary { color: var(--btn-primary-ink); }

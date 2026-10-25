@@ -41,8 +41,12 @@ const OLD_PUB = renderBuild(path.join(WORK, "old"));
 const NEW_PUB = renderBuild(path.join(WORK, "new"));
 const deploy = (pub) => L.mirror(pub, SITE);
 const ren = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/renames.json"))).ids;
-const retiredList = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids;
-const retired = new Set(retiredList);
+const retiredAll = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/legacy/retired-v4.json"))).ids;
+const retired = new Set(retiredAll);
+// Mode "scurve" (fix round 5): math mode, but every planted retired question is
+// one of the 18 S-shaped scatterplots retired in bank fix round 4.
+const SCURVE = "m082e19b4e9 m128403a1b5 m13d55cbd92 m3d3332f20d m469297406a m53111a35d6 m719b3a39f9 m7d4af6104a m83bfc8cdad m8fa252ae45 mace10a7954 mbf0735669f mdbdc1073e2 me322951901 me9959c3eba mf20b3cc282 mf539903da0 mfd5fece411".split(" ");
+let retiredList = retiredAll;
 const cur = (id) => ren[id] || id;
 // New bank: id -> { t, d, spr }
 const NEWQ = {};
@@ -181,7 +185,7 @@ async function run(mode) {
   const plantedRen = await plantInModule(page, { kind: "fulltest", mod: ftMod }, [6, 16], "renamed");
   info("planted in the module in progress: retired " + JSON.stringify(plantedRet) + " renamed " + JSON.stringify(plantedRen));
   check(plantedRet.filter(p => p.id).length >= 2 && plantedRen.filter(p => p.id).length >= 1, "planting in the half-done module worked (at least 2 retired, 1 renamed)", { plantedRet, plantedRen });
-  const plantedHistRet = await plantInModule(page, { kind: "history", mod: 0 }, [1, 4], "retired");
+  const plantedHistRet = await plantInModule(page, { kind: "history", mod: retiredList !== retiredAll ? 2 : 0 }, [1, 4], "retired");
   const plantedHistRen = await plantInModule(page, { kind: "history", mod: 2 }, [3], "renamed");
   info("planted in the finished test: retired " + JSON.stringify(plantedHistRet) + " renamed " + JSON.stringify(plantedHistRen));
   // weak spots on retired and renamed master questions
@@ -203,6 +207,13 @@ async function run(mode) {
     return out;
   }, retiredList, renamedList);
   info("planted weak spots: " + JSON.stringify(plantedMis));
+  if (retiredList !== retiredAll) {
+    // scurve: the S-curve items in the math seen list too
+    const nSeen = await page.evaluate((ids) => { const s = JSON.parse(localStorage.getItem("sat-prep-seen") || "{}"); s.math = (s.math || []).concat(ids.filter(id => !(s.math || []).includes(id))); localStorage.setItem("sat-prep-seen", JSON.stringify(s)); return s.math.length; }, retiredList);
+    info(`scurve: ${retiredList.length} S-curve IDs added to the math seen list (${nSeen} entries)`);
+    const inMaster = await page.evaluate((ids) => ids.filter(id => sectionData.math && sectionData.math.questions.some(q => q._id === id)).length, retiredList);
+    check(inMaster === retiredList.length, `scurve: all ${retiredList.length} S-curve IDs are questions of the old (master) bank`, inMaster);
+  }
   await page.reload({ waitUntil: "networkidle0" });
   const before = await snap(page);
   const oldScores = await page.evaluate(() => loadTestHistory().map(e => [testSectionScaled(e, "rw"), testSectionScaled(e, "math")]));
@@ -379,7 +390,9 @@ async function run(mode) {
   await startServer();
   for (const n of process.argv.slice(2).length ? process.argv.slice(2) : ["rw", "math"]) {
     console.log("\n=== " + n + " ===");
-    try { await run(n); } catch (e) { check(false, n + " crashed", String(e.stack || e)); }
+    retiredList = n === "scurve" ? SCURVE.filter(id => retired.has(id)) : retiredAll;
+    if (n === "scurve") info(`scurve: ${retiredList.length} of the 18 S-curve IDs are in retired-v4.json; planting only those`);
+    try { await run(n === "scurve" ? "math" : n); } catch (e) { check(false, n + " crashed", String(e.stack || e)); }
   }
   server.kill();
   process.exit(L.summary() ? 1 : 0);
