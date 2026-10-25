@@ -80,13 +80,9 @@
       "Bash(npm install -g:*)",
       "Bash(npm i -g:*)",
       "Edit(config.js)",
-      "Write(config.js)",
       "Edit(ops/ops-settings.json)",
-      "Write(ops/ops-settings.json)",
       "Edit(ops/run-cycle.ps1)",
-      "Write(ops/run-cycle.ps1)",
-      "Edit(.claude/agents/satprep-operator.md)",
-      "Write(.claude/agents/satprep-operator.md)"
+      "Edit(.claude/agents/satprep-operator.md)"
     ]
   }
 }

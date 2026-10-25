@@ -104,6 +104,9 @@ try {
     git add -A
     git commit -q -m "Cycle ${Stamp}: uncommitted work at cycle end`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
   }
+  # Someone may have pushed while the cycle ran (for example a backlog edit).
+  git pull -q --rebase origin $WorkBranch
+  if ($LASTEXITCODE -ne 0) { git rebase --abort 2>$null }
   git push -q origin "HEAD:refs/heads/$WorkBranch"
   if ($LASTEXITCODE -ne 0) { Alert "Push of '$WorkBranch' failed; work is committed on the PC only. Check the deploy key." }
   else { Log "Pushed $(git rev-parse --short HEAD) to origin/$WorkBranch." }
