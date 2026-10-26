@@ -1,8 +1,30 @@
 # Human review queue
 
-Current source: content re-audit 5 of 2026-10-26 (report: reports/content/2026-10-26-reaudit5.md). Sample seed 20261026, 2,756 items reviewed, two blind solves each. Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Whole-bank counts and id lists for every counter are in reports/content/2026-10-26-reaudit5.template-counts.json (from `node tests/audit-reaudit5-counts.js`). Earlier sections are kept for history and are superseded where they disagree.
+Current source: content re-audit 6 of 2026-10-26 (report: reports/content/2026-10-26-reaudit6.md). Change audit of all 555 changed or re-tagged items, two blind solves each; whole-bank counters in reports/content/2026-10-26-reaudit6.template-counts.json (from `node tests/audit-reaudit6-counts.js`). Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Earlier sections are kept for history and are superseded where they disagree.
 
 Severity: critical = wrong key, two or more defensible answers, or equivalent choices; major = a fault a student or parent would notice, or a difficulty tag two or more steps off; minor = polish.
+
+## 2026-10-26 re-audit 6
+
+Source: reports/content/2026-10-26-reaudit6.md. Change audit: all 555 changed or re-tagged items of bank fix round 6 (order seed 20261026; spot-check seed 202610266), two blind solves each. Failed and flagged sampled items are listed with their reason. Template faults reach beyond the sample; bank-wide counts and ids are in reports/content/2026-10-26-reaudit6.template-counts.json.
+
+### Failed (critical): 0 items
+
+None.
+
+### Flagged (major): 0 items, grouped by fault
+
+### Bank-wide template faults, critical and major (not limited to the sample)
+
+None. All 41 critical and major counters are at 0 on the whole bank (44,955 items).
+
+### Resolved since re-audit 5
+
+The 16 major items listed under re-audit 5 below are fixed: the 11 blush/laugh items and the 4 its/his items were replaced by new ids with the sibling distractor removed, and we827795493 was replaced by wd6b03d8ab2 ('restore' changed to 'convert'). Counters `r.shapeB-blush-laugh-sibling-supported`, `w.its-his-animal` and `wc.rather-than-restore-near-fit` are 0.
+
+### Human spot check (2% of passed, seed 202610266): 12 items
+
+r8b891f7cdf, r149fca5f6f, wdcb58d46c8, wd6b03d8ab2, wb5c9b0269a, w2580c42296, w918eeda208, w203b715ca2, w820a72aad1, w88cec912c3, w3a682e68cd, w7161fd7c4e
 
 ## 2026-10-26 re-audit 5
 
