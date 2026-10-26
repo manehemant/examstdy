@@ -29,3 +29,7 @@ These items can only move when you, or an outside party, supply something. They 
 ## Coming up, not blocking yet
 
 - **February plan decisions** (`marketing/2026-10-26-february-push-plan.md`, section 6): approvals A0 to A14, whether the free tier is a time-limited trial or permanent, and the annual price (59 vs 39). These are needed before the go/no-go on Jan 15, 2027.
+
+## 2026-10-26 09:30 (run-cycle.ps1)
+Push of 'phase-4c' failed; work is committed on the PC only. Check the deploy key.
+
