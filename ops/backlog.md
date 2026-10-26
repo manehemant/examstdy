@@ -1,17 +1,17 @@
 # SATPrep backlog
 
-The operator works top to bottom, skipping `[owner]` and `[stuck]` items. The owner can reorder, add or remove items at any time (commit and push). Each item names its gate: the checks that must pass before it moves to Done.
+The operator works top to bottom, skipping `[owner]`, `[stuck]` and `[mac]` items (`[mac]` = being worked on in the owner's Mac session; don't touch its files until the tag is removed). The owner can reorder, add or remove items at any time (commit and push). Each item names its gate: the checks that must pass before it moves to Done.
 
 Rollout plan (from the business plan): accounts and question audit by Dec 18, 2026; payments Dec to Jan; paid launch Feb 1, 2027; teacher view Feb to Apr; Phase 4b SAT-level content Apr to Jul; AI explanations Jun to Aug.
 
 ## Now
-2. **Close Phase 4c fix round 6 (the last items from round 5's final checks).** Round 5 itself is done (see Done). Still open:
+2. [mac] **Close Phase 4c fix round 6 (the last items from round 5's final checks).** Round 5 itself is done (see Done). Still open:
    - (a) **R5-1, an approve link opened but not pressed stays live in browser history for 7 days** (MEDIUM in `reports/testing/2026-10-26-phase-4c-round5-final.md` bug 2; compliance "fix soon" in `reports/compliance/2026-10-26-phase-4c-round5.md`). On a shared computer a child could approve an adult. Stricter default: after an approval, email the parent "You approved X" with a remove link. Consider also shortening the life of unpressed approve, manage and withdraw links. Add N5-2: `privacy.html:73` should say the device's `age-entry` flag survives deletion.
    - (b) Tester LOW bugs 3 and 4 from the same report: reloading "Already confirmed" or "Link used" gives "doesn't work"; Withdraw opened in a new tab gives "doesn't work".
    - (c) Content re-audit 5 majors (`reports/content/2026-10-26-reaudit5.md`, 16 items, all from before this round): the blush/laugh sibling distractor (11), its/his for an animal (4), we827795493 "restore". Re-tag the 49 week-frame items easy and the 2 Anthony items medium. Add an S-curve class to `tests/id-stability-check.js`.
    - Then run a tester recheck (consent pages and bank), compliance on (a), and a content audit of the changed items.
    - Gate: tester PASS with no MEDIUM; compliance has no code blocker; content has zero known critical faults and the 16 majors fixed.
-3. **Prepare the release PR (don't merge).** When item 2 passes, write `reports/ops/release-phase-4c.md`: what changed since master, the effect on live users' saved progress, the deploy steps from `supabase/README.md`, and the owner's pre-launch checklist from the latest compliance report. Gate: none (document only); then add an `[owner]` item for the owner to review and merge.
+3. [mac] **Prepare the release PR (don't merge).** When item 2 passes, write `reports/ops/release-phase-4c.md`: what changed since master, the effect on live users' saved progress, the deploy steps from `supabase/README.md`, and the owner's pre-launch checklist from the latest compliance report. Gate: none (document only); then add an `[owner]` item for the owner to review and merge.
 
 ## Next
 4. **Payments (Family Plus) against the mock.** Free tier plus Family Plus USD 9.99/mo and 59/yr (owner hasn't confirmed 59 vs the 39 season pass: build both as config), regional prices, Stripe Checkout and webhooks, entitlement checks, in the mock and in Supabase. No real keys. Gate: tester and compliance (payments, children's data, advertising claims).
