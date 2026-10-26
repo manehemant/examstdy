@@ -431,13 +431,14 @@
   // each email gets its own, each works once (exchanged for a page session
   // when the parent presses confirm.html's button; loading the page only
   // checks it) and expires; unsubscribe links and the consent request's link
-  // (until the account is confirmed) are reusable.
-  const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
+  // (until the account is confirmed) are reusable. remove: the link in "You
+  // approved …", which removes that one adult (R5-1).
+  const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, remove: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
   const SESSION_MINUTES = 30;
-  const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", contact: "contact", unsubscribe: "unsubscribe" };
+  const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", remove: "remove", contact: "contact", unsubscribe: "unsubscribe" };
   const SESSION_PURPOSES = {
     consent: ["consent"], "consent-card": ["consent"], "consent-card-verify": ["consent"],
-    manage: ["manage"], revoke: ["revoke", "manage"], approve: ["approve"], decline: ["approve"],
+    manage: ["manage"], revoke: ["revoke", "manage"], approve: ["approve"], decline: ["approve"], remove: ["remove"],
     contact: ["contact", "unsubscribe"], unsubscribe: ["unsubscribe"],
   };
   // As in supabase/functions/_shared/stripe.ts; the owner's alert address
@@ -810,6 +811,16 @@
         : { subject: "Get progress reports?", text: url };
       deliver(db, c.email, msg, [{ label: "Yes, send me reports", url }]);
     }
+    // After every approval the consenting parent gets "You approved …" with a
+    // fresh one-press remove link (links function tellParentApproved; R5-1).
+    function tellParentApproved(db, t, uid, c) {
+      const parent = (db.contacts[uid] || []).find(x => x.kind === "parent");
+      if (!parent || !db.users[uid]) return;
+      const url = pageLink("remove", mintLink(db, "remove", uid, c.id));
+      const msg = t ? t.contactApprovedEmail({ studentEmail: db.users[uid].email, contactEmail: c.email, removeUrl: url, privacyUrl: siteUrl() + "privacy.html" })
+        : { subject: "You approved " + c.email, text: url };
+      deliver(db, parent.email, msg, [{ label: "Remove " + c.email, url }]);
+    }
 
     // parent_manage() in the schema: the consenting parent's own page.
     // op: view | reports-on | reports-off | sharing-off | remove | approve |
@@ -832,6 +843,7 @@
         if (a && p.shareAllowed === true && p.consentMethod === "card") {
           a.approval = "approved"; a.approvedAt = new Date().toISOString();
           sendInvite(db, t, uid, a); // only now does the adult hear from us
+          tellParentApproved(db, t, uid, a);
         }
       } else if (op !== "view") return { ok: false, state: "invalid" };
       return {
@@ -1163,7 +1175,7 @@
           }
           const owner = ls.uid;
           const contact = db.users[owner] ? contactOf(db, owner, ls.contactId) : null;
-          const gone = action === "revoke" || action === "decline";
+          const gone = action === "revoke" || action === "decline" || action === "remove";
           if (!contact) return { ok: gone, state: gone ? "done" : "invalid" };
           const studentEmail = studentOf(owner);
           const parent = contact.kind === "parent";
@@ -1180,7 +1192,15 @@
             a.approval = "approved";
             a.approvedAt = new Date().toISOString();
             sendInvite(db, t, owner, a); // only now does the adult hear from us
+            tellParentApproved(db, t, owner, a);
             return { ok: true, state: "confirmed", studentEmail, contactEmail: a.email };
+          }
+          // "You approved …": the parent removes that one adult.
+          if (action === "remove") {
+            if (contact.kind !== "contact") return { ok: false, state: "invalid" };
+            if (preview) return { ok: true, state: "ready", studentEmail, contactEmail: contact.email };
+            db.contacts[owner] = db.contacts[owner].filter(x => x !== contact);
+            return { ok: true, state: "confirmed", studentEmail, contactEmail: contact.email };
           }
           if (action === "manage") return manage(db, owner, contact, preview ? "view" : o.op || "view", o.contact, t);
           if (action === "contact") {

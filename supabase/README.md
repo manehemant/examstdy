@@ -362,6 +362,17 @@ request expires after 7 days; each press gives a new page session, and
 `token_used_at` notes the first. A tutor's confirm-your-email link
 lasts 14 days (the life of an invite).
 
+**A parent's link loaded but not pressed (R5-1).** Because only the press spends a
+link, a parent's link (manage, withdraw, approve, decline, remove) that was loaded
+and left would stay live in the browser's global history. `confirm.html` therefore
+notes, in the browser's `localStorage` (`satprep:opened-links`, 8 days), a short
+fingerprint of each such link it loads and the tab that loaded it. Loaded again in
+another tab, or after that tab was closed (history, or the same email again), it
+shows "This link was opened before" with the way to new links; and an unpressed
+page lasts 30 minutes from loading ("This page has timed out"). Nothing of this is
+sent to or recorded by the server, so a mail scanner, which loads the link in its
+own browser, still uses nothing up.
+
 **Unsubscribe links are the exception.** The "Stop these emails" link and the
 `List-Unsubscribe` header (one-click, RFC 8058: `POST …/links?action=unsubscribe&token=…`
 with `List-Unsubscribe=One-Click`) carry the same per-email token, which is
@@ -392,7 +403,11 @@ adds is stored as a **request** (`parent_contacts.approval = 'requested'`) and
 nothing at all is sent to that adult; the consenting parent gets an email with
 approve and decline links (one use each, 7 days). Only after approval does
 the adult get the confirm-your-email invite, and only after they confirm do they
-get reports. The consenting parent (`kind = 'parent'`) can't be removed by the
+get reports. After every approval (the approve link or the manage page) the
+parent also gets **"You approved …"** (`contactApprovedEmail`) with a fresh
+one-use **remove** link (`confirm.html?a=remove`, `link_tokens.purpose = 'remove'`,
+7 days) that removes that adult with one press, in case someone else approved
+at the parent's computer. The consenting parent (`kind = 'parent'`) can't be removed by the
 student, by an Edge Function or by any direct delete (`keep_parent_contact`);
 only deleting the account removes it. Students old enough for their country add
 contacts themselves as before (each contact confirms their own email). The rules

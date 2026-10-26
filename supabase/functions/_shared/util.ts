@@ -80,7 +80,7 @@ export async function hmacHex(data: string): Promise<string> {
 // button; loading the page only checks it, link_state()); unsubscribe links are
 // reusable and only stop or restart reports. Call it while building the
 // email; `contactId` is the parent_contacts row the link acts for.
-export type LinkPurpose = "manage" | "revoke" | "approve" | "contact" | "unsubscribe";
+export type LinkPurpose = "manage" | "revoke" | "approve" | "remove" | "contact" | "unsubscribe";
 export async function mintLink(admin: SupabaseClient, purpose: LinkPurpose, contactId: string): Promise<string> {
   const token = randomToken();
   const days = LINK_TTL_DAYS[purpose];

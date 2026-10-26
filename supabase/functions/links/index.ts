@@ -2,7 +2,7 @@
 // behind the links in the app's emails. confirm.html calls it with
 //   POST { action, token, preview, share?, session?, op?, contact?, email?, purpose? }
 //   action: check | open | consent | consent-card | consent-card-verify | card-return |
-//           contact | approve | decline | unsubscribe | revoke |
+//           contact | approve | decline | remove | unsubscribe | revoke |
 //           manage | parent-access
 // Emailed links work once (H1; link_tokens and open_link() in the schema),
 // and only a button press uses one up: a mail scanner that opens the link and
@@ -39,13 +39,17 @@
 //
 // "manage" (op: view | reports-on | reports-off | sharing-off | remove |
 // approve | decline, with contact) is the consenting parent's page.
+// After every approval (the approve link or the manage page), the consenting
+// parent gets "You approved …" with a fresh one-use link (purpose remove,
+// a=remove) that removes that adult with one press (R5-1: someone else at a
+// shared computer could have reopened a page the parent left unpressed).
 // "parent-access" (no token: { email }) emails a parent fresh links; the
 // answer is the same whether or not the address is known, and so is its
 // timing (H2): the database does the same work either way, the email goes
 // out in the background (EdgeRuntime.waitUntil), and the answer never comes
 // before LINKS_ACCESS_MIN_MS (default 1500 ms) from the request. New links
 // don't cancel the parent's earlier ones (each expires by itself in 7 days).
-import { consentNotice, contactInviteEmail, parentAccessEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
+import { consentNotice, contactApprovedEmail, contactInviteEmail, parentAccessEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
 import { LINK_PURPOSE, maskEmail, SESSION_MINUTES, SESSION_PURPOSES } from "../_shared/contacts-core.js";
 import { adminClient, corsHeaders, countryName, hmacHex, isEmail, json, mintLink, normEmail, parentLinks, sendEmail, sha256Hex, siteUrl, sleep } from "../_shared/util.ts";
 import { finishCardCheck, getCheckoutSession, startCardCheck } from "../_shared/stripe.ts";
@@ -89,6 +93,8 @@ Deno.serve(async (req) => {
   }
   const admin = adminClient();
   const site = siteUrl();
+  // Pages that protect (withdraw, decline, remove): a target already gone means done.
+  const goneIsDone = action === "revoke" || action === "decline" || action === "remove";
   const studentEmail = async (uid: string) => {
     const { data } = await admin.auth.admin.getUserById(uid);
     return data?.user?.email ?? null;
@@ -167,7 +173,7 @@ Deno.serve(async (req) => {
     if (!allowed) return json(req, { ok: false, state: "invalid" });
     const { data: s, error: sErr } = await admin.rpc("link_session", { p_session: token, p_purposes: allowed, p_session_minutes: SESSION_MINUTES });
     if (sErr || !s) return json(req, { ok: false, state: "invalid" }, 500);
-    if (s.state === "gone") return json(req, { ok: action === "revoke" || action === "decline", state: action === "revoke" || action === "decline" ? "done" : "invalid" });
+    if (s.state === "gone") return json(req, { ok: goneIsDone, state: goneIsDone ? "done" : "invalid" });
     if (s.state !== "ready") return json(req, { ok: false, state: s.state === "timeout" ? "timeout" : "invalid" });
     sess = s;
   }
@@ -219,7 +225,7 @@ Deno.serve(async (req) => {
 
   const { data: contact } = await admin.from("parent_contacts")
     .select("id,user_id,email,kind,approval,confirmed_at,unsubscribed_at").eq("id", sess.contact_id).maybeSingle();
-  if (!contact) return json(req, { ok: action === "revoke" || action === "decline", state: action === "revoke" || action === "decline" ? "done" : "invalid" });
+  if (!contact) return json(req, { ok: goneIsDone, state: goneIsDone ? "done" : "invalid" });
   const email = await studentEmail(contact.user_id);
   const now = new Date().toISOString();
   // The consenting parent's unsubscribe page offers to resume and points to their manage link.
@@ -230,6 +236,14 @@ Deno.serve(async (req) => {
     if (!email) return;
     const msg = contactInviteEmail({ studentEmail: email, confirmUrl: `${site}confirm.html?a=contact#t=${await mintLink(admin, "contact", id)}`, privacyUrl: `${site}privacy.html`, parentApproved: true });
     await sendEmail({ to, ...msg });
+  };
+  // ... and the consenting parent hears that they approved them, with a
+  // one-press remove link (a failed email doesn't undo the approval).
+  const tellParentApproved = async (adult: { id: string; email: string }, parentEmail: string | null) => {
+    if (!email || !parentEmail) return;
+    const removeUrl = `${site}confirm.html?a=remove#t=${await mintLink(admin, "remove", adult.id)}`;
+    const sent = await sendEmail({ to: parentEmail, ...contactApprovedEmail({ studentEmail: email, contactEmail: adult.email, removeUrl, privacyUrl: `${site}privacy.html` }) });
+    if (sent.error) console.error("approved email failed: " + sent.error);
   };
 
   // The consenting parent approves or declines an adult their child asked for.
@@ -243,8 +257,20 @@ Deno.serve(async (req) => {
     // Sharing may have been turned off since the request (by the parent).
     const { data: prof } = await admin.from("profiles").select("share_allowed,consent_method").eq("id", contact.user_id).maybeSingle();
     if (!prof || prof.share_allowed !== true || prof.consent_method !== "card") return json(req, { ok: false, state: "invalid" });
-    await admin.from("parent_contacts").update({ approval: "approved", approved_at: now }).eq("id", contact.id).eq("approval", "requested");
-    await inviteApproved(contact.id, contact.email);
+    const { data: changed } = await admin.from("parent_contacts").update({ approval: "approved", approved_at: now }).eq("id", contact.id).eq("approval", "requested").select("id");
+    if (changed && changed.length) {
+      await inviteApproved(contact.id, contact.email);
+      const { data: pc } = await admin.from("parent_contacts").select("email").eq("user_id", contact.user_id).eq("kind", "parent").maybeSingle();
+      await tellParentApproved({ id: contact.id, email: contact.email }, pc?.email ?? null);
+    }
+    return json(req, { ok: true, state: "confirmed", studentEmail: email, contactEmail: contact.email });
+  }
+
+  // "You approved …": the parent removes that one adult (whatever their status).
+  if (action === "remove") {
+    if (contact.kind !== "contact") return json(req, { ok: false, state: "invalid" });
+    if (preview) return json(req, { ok: true, state: "ready", studentEmail: email, contactEmail: contact.email });
+    await admin.from("parent_contacts").delete().eq("id", contact.id).eq("kind", "contact");
     return json(req, { ok: true, state: "confirmed", studentEmail: email, contactEmail: contact.email });
   }
 
@@ -254,7 +280,10 @@ Deno.serve(async (req) => {
     const target = (o === "remove" || o === "approve" || o === "decline") && /^[0-9a-f-]{36}$/.test(contactId) ? contactId : null;
     const { data: m, error } = await admin.rpc("parent_manage", { p_parent: contact.id, p_op: o, p_contact: target });
     if (error || !m || m.state !== "ready") return json(req, { ok: false, state: "invalid" });
-    if (m.approved) await inviteApproved(m.approved.id, m.approved.email);
+    if (m.approved) {
+      await inviteApproved(m.approved.id, m.approved.email);
+      await tellParentApproved(m.approved, contact.email);
+    }
     return json(req, { ok: true, state: "ready", done: o, studentEmail: m.student_email, method: m.method, reports: m.reports, shareAllowed: m.share_allowed, contacts: m.contacts });
   }
 

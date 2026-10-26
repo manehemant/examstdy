@@ -17,6 +17,8 @@
  *   manageUrl   confirm.html?a=manage#t=<token>: reports on/off, sharing
  *               off, approve or remove an adult, withdraw
  *   revokeUrl   confirm.html?a=revoke#t=<token>: withdraw and delete
+ *   removeUrl   confirm.html?a=remove#t=<token>: remove the one adult just
+ *               approved ("You approved …", sent after every approval)
  *   accessUrl   confirm.html?a=parent: ask for new links by email
  * Tokens go in the address's fragment (#t=…), which browsers never send to a
  * server, so they stay out of the web host's access logs.
@@ -217,6 +219,30 @@ export function contactApprovalEmail(p) {
     paragraphs: [esc(intro), esc(what), esc(no), `<a href="${esc(p.declineUrl)}" style="color:#4a4570">Decline</a>`],
     button: { label: `Approve ${p.contactEmail}`, url: p.approveUrl },
     footer: [[...(p.manageUrl ? [footLink(p.manageUrl, "Manage your consent")] : []), ...(p.revokeUrl ? [footLink(p.revokeUrl, "Withdraw consent and delete the account")] : []), footLink(p.privacyUrl, "Privacy notice")].join(" · ")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * To the consenting parent straight after they (or someone at their open
+ * link) approved an adult (R5-1: on a shared computer, a link the parent
+ * opened but didn't press could be reopened by someone else). The button
+ * removes that adult with one press, on its own fresh one-use link.
+ * @param {{ studentEmail: string, contactEmail: string, removeUrl: string, privacyUrl: string }} p
+ */
+export function contactApprovedEmail(p) {
+  const accessUrl = accessUrlOf(p.privacyUrl);
+  const subject = `You approved ${p.contactEmail} for your child's ${BRAND} reports`;
+  const intro = `You approved ${p.contactEmail} to get daily ${BRAND} progress reports about ${p.studentEmail}. We've emailed them to confirm their address; their reports start after they confirm.`;
+  const notYou = `If this wasn't you, or you change your mind, remove them with the button below. Nothing else changes. For your safety the button's link works once and for 7 days.`;
+  const lost = `To manage sharing or withdraw consent, use the links in your daily reports, or get new links at ${accessUrl}.`;
+  const label = `Remove ${p.contactEmail}`;
+  const text = [intro, "", notYou, "", `${label}: ${p.removeUrl}`, "", lost, "", `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: `You approved ${p.contactEmail}`,
+    paragraphs: [esc(intro), esc(notYou)],
+    button: { label, url: p.removeUrl },
+    footer: [esc(lost), `Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
   });
   return { subject, text, html };
 }

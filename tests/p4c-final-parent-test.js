@@ -94,13 +94,18 @@ async function openManage(p, url) {
   return waitTitle(p, /Manage your consent/);
 }
 // A mail scanner that opens a link and runs the page's JavaScript (same
-// browser profile, so the same mock server), then leaves.
+// browser profile, so the same mock server), then leaves. A real scanner runs
+// in its own browser, so what it leaves in localStorage (confirm.html's
+// opened-links record, fix round 6, R5-1) is put back as it was.
 async function scanner(ctx, bag, tag, url) {
   const s = await ctx.newPage(); attach(s, bag, tag + "[scanner]");
+  await s.goto(BASE + "privacy.html", { waitUntil: "load" });
+  const before = await s.evaluate(() => localStorage.getItem("satprep:opened-links"));
   await s.goto(url, { waitUntil: "load" });
   await s.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }).catch(() => {});
   await sleep(500);
   const seen = await title(s);
+  await s.evaluate((b) => { if (b === null) localStorage.removeItem("satprep:opened-links"); else localStorage.setItem("satprep:opened-links", b); }, before);
   await s.close();
   return seen;
 }
@@ -268,8 +273,17 @@ async function cardFlow(engine, browser, bag) {
     await t.goto(apUrl, { waitUntil: "load" });
     await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 });
     check(/^Approve /.test(await title(t)) && /^Approve$/.test(await t.$eval("#cfGo", e => e.textContent)), `${tag} decision (a): after the scanner the approve link still works for the parent`, await title(t));
+    {
+      // R5-1: the same unpressed link in another tab of this browser opens nothing.
+      const t2 = await ctx.newPage(); attach(t2, bag, tag + "[approve-tab2]");
+      await t2.goto(apUrl, { waitUntil: "load" });
+      check(await waitTitle(t2, /opened before/) && !(await t2.$eval("#cfGo", e => !e.hidden)), `${tag} R5-1: the unpressed approve link in a second tab: "opened before", no Approve button`, await title(t2));
+      await t2.close();
+    }
     await t.click("#cfGo");
     check(await waitTitle(t, /Approved/), `${tag} parent approves the tutor`);
+    const ya = await mail(sp, mum, /^You approved /);
+    check(!!ya && ya.links.some(l => /a=remove/.test(l.url)), `${tag} R5-1: the parent gets "You approved" with a remove link`, ya && ya.subject);
     const inv = await mail(sp, tutor, /./);
     if (inv) { await t.goto(inv.links[0].url, { waitUntil: "load" }); await t.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 }).catch(() => {}); await t.click("#cfGo").catch(() => {}); await sleep(800); info(`${tag} tutor confirms: ${await title(t)}`); }
     await t.close();

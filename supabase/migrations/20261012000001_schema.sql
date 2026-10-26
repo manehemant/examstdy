@@ -230,8 +230,9 @@ create index if not exists link_requests_hash on public.link_requests (email_has
 -- so a copy of the table opens nothing.
 --   kind 'link': one per link per email, minted when the email is built
 --     (_shared/util.ts mintLink()). purpose: manage | revoke | approve (the
---     approve and decline links) | contact (a tutor confirms their address) |
---     unsubscribe. A link works once: loading confirm.html only checks it
+--     approve and decline links) | remove (in "You approved …", sent to the
+--     parent after each approval: removes that adult; contact_id is the
+--     adult's row) | contact (a tutor confirms their address) | unsubscribe. A link works once: loading confirm.html only checks it
 --     (link_state(), reads only, so a mail scanner uses nothing up); the
 --     parent's button press exchanges it (open_link()) for a session and the
 --     link is used up, so the address in the browser's history opens nothing
@@ -251,7 +252,7 @@ create table if not exists public.link_tokens (
   id bigint generated always as identity primary key,
   token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   kind text not null check (kind in ('link', 'session')),
-  purpose text not null check (purpose in ('consent', 'manage', 'revoke', 'approve', 'contact', 'unsubscribe')),
+  purpose text not null check (purpose in ('consent', 'manage', 'revoke', 'approve', 'remove', 'contact', 'unsubscribe')),
   contact_id uuid references public.parent_contacts (id) on delete set null,
   consent_id uuid references public.consents (id) on delete set null,
   created_at timestamptz not null default now(),

@@ -382,6 +382,9 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(/October 6/.test(fu.text) && fu.text.includes("a=revoke") && /revoke the consent you gave in response to our earlier email/.test(fu.text), "email-plus follow-up: date, withdraw link, revocation notice", fu.text);
   const ap = tpl.contactApprovalEmail({ studentEmail: "kid@example.com", contactEmail: "tutor@example.com", approveUrl: "https://app/confirm.html?a=approve&t=a", declineUrl: "https://app/confirm.html?a=decline&t=a", privacyUrl: "https://app/privacy.html" });
   check(ap.text.includes("a=approve") && ap.text.includes("a=decline") && ap.html.includes("a=decline") && /14 days/.test(ap.text), "approval email: approve and decline links, 14-day expiry");
+  const yap = tpl.contactApprovedEmail({ studentEmail: "kid@example.com", contactEmail: "tutor@example.com", removeUrl: "https://app/confirm.html?a=remove#t=r", privacyUrl: "https://app/privacy.html" });
+  check(/^You approved tutor@example\.com/.test(yap.subject) && yap.text.includes("a=remove#t=r") && yap.html.includes("a=remove#t=r") && /wasn't you/.test(yap.text) && /Remove tutor@example\.com/.test(yap.html) && yap.text.includes("confirm.html?a=parent") && /works once and for 7 days/.test(yap.text),
+    "R5-1: the 'You approved' email names the adult, has the one-press remove link, and the way to new links");
   const inv = tpl.contactInviteEmail({ studentEmail: "kid@example.com", confirmUrl: "u", privacyUrl: "p", parentApproved: true });
   check(!inv.subject.includes("kid@example.com") && /parent or guardian approved/.test(inv.text), "contact invite: student's email not in the subject; says the parent approved");
 
@@ -497,7 +500,40 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check((await be.confirmLink("approve", apTok, false)).state === "confirmed", "approve: the parent approves");
   const tInv = await mailsTo("tutor@example.com");
   check(tInv.length === 1 && /approved this/.test(tInv[0].text) && (await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "invited", "after approval, and only then, the adult gets the confirm-your-email invite");
+  // R5-1: after any approval the parent hears about it, with a one-press remove link.
+  const youApproved = (await mailsTo("us-mum@example.com")).filter(m => /^You approved tutor@example\.com/.test(m.subject));
+  const rmUrl = youApproved[0] && youApproved[0].links[0] && youApproved[0].links[0].url;
+  check(youApproved.length === 1 && /a=remove/.test(rmUrl || "") && /wasn't you/.test(youApproved[0].text) && youApproved[0].text.includes(rmUrl) && !/Approve a tutor/.test(youApproved[0].subject),
+    "R5-1: after approving, the parent gets 'You approved tutor@…' with a remove link", youApproved.map(m => m.subject));
+  check((await mailsTo("tutor@example.com")).every(m => !/a=remove/.test(m.text)), "R5-1: the remove link goes only to the parent");
+  const rmTok = tokenOf(rmUrl);
+  const rmChecks = [await be.confirmLink("check", rmTok, true, { purpose: "remove" }), await be.confirmLink("check", rmTok, true, { purpose: "remove" })];
+  check(rmChecks.every(r => r.ok && r.state === "ready" && r.contactEmail === "tutor@example.com") && (await be.currentUser()).contacts.some(c => c.email === "tutor@example.com"),
+    "R5-1: loading the remove page (check, twice) shows who and removes nothing", rmChecks);
+  check((await be.confirmLink("check", rmTok, true, { purpose: "manage" })).state === "invalid" && (await opened(rmTok, "revoke")).state === "invalid" && (await be.confirmLink("check", rmTok, true, { purpose: "remove" })).state === "ready",
+    "R5-1: a remove link opens only the remove page (not manage or withdraw), and a wrong open uses nothing up");
+  const rmSess = (await opened(rmTok, "remove")).session;
+  check(!!rmSess && (await be.confirmLink("check", rmTok, true, { purpose: "remove" })).state === "used" && (await opened(rmTok, "remove")).state === "used", "R5-1: the remove link works once (spent by the press)");
+  check((await be.confirmLink("manage", rmSess, true)).state === "invalid" && (await be.confirmLink("revoke", rmSess, true)).state === "invalid" && (await be.confirmLink("approve", rmSess, true)).state === "invalid",
+    "R5-1: a remove page session can't manage, withdraw or approve");
+  const rmPv = await be.confirmLink("remove", rmSess, true);
+  check(rmPv.state === "ready" && (await be.currentUser()).contacts.some(c => c.email === "tutor@example.com"), "R5-1: the remove preview changes nothing");
+  // Saved for after the tutor confirmed: removal works whatever their status.
+  const rmLater = rmSess;
   check((await be.confirmLink("contact", await sessionOf(tInv[0].links[0].url), false)).state === "confirmed" && (await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "active", "the adult confirms and then gets reports");
+  const rmDone = await be.confirmLink("remove", rmLater, false);
+  const afterRm = await be.currentUser();
+  check(rmDone.state === "confirmed" && !afterRm.contacts.some(c => c.email === "tutor@example.com") && afterRm.contacts.some(c => c.kind === "parent") && afterRm.profile.shareAllowed === true && afterRm.profile.consentStatus === "confirmed",
+    "R5-1: one press removes that adult (even after they confirmed); the parent, consent and sharing stay", rmDone);
+  const rmAgain = [await be.confirmLink("remove", rmLater, true), await be.confirmLink("check", rmTok, true, { purpose: "remove" })];
+  check(rmAgain[0].ok === true && rmAgain[0].state === "done" && rmAgain[1].state === "used", "R5-1: afterwards the remove page says done and the link says used", rmAgain);
+  // Back to how the rest of this test expects it: tutor@ approved and confirmed.
+  await be.setParentContacts(["tutor@example.com"]);
+  const reAp = (await mailsTo("us-mum@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("tutor@example.com"));
+  await be.confirmLink("approve", await sessionOf(reAp.links[0].url), false);
+  await be.confirmLink("contact", await sessionOf((await mailsTo("tutor@example.com"))[0].links[0].url), false);
+  check((await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "active" && (await mailsTo("us-mum@example.com")).filter(m => /^You approved tutor@/.test(m.subject)).length === 2,
+    "R5-1: approving again sends a new 'You approved' email");
   await be.setParentContacts(["coach@example.com", "tutor@example.com"]);
   const dMail = (await mailsTo("us-mum@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("coach@example.com"));
   check((await be.confirmLink("decline", await sessionOf(dMail.links[1].url), false)).state === "confirmed" && !(await be.currentUser()).contacts.some(c => c.email === "coach@example.com") && (await mailsTo("coach@example.com")).length === 0, "decline: the request is deleted and the adult never hears from us");
@@ -750,6 +786,15 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const tutorId = mv.contacts[0].id;
   const rm = await be.confirmLink("manage", manageTok, false, { op: "remove", contact: tutorId });
   check(rm.contacts.length === 0 && !(await be.currentUser()).contacts.some(c => c.email === "tutor4@example.com") && (await be.currentUser()).profile.shareAllowed === true, "R4: the parent removes an approved adult without deleting anything (sharing stays on)", rm);
+  // R5-1: approving on the manage page also sends "You approved …" with a remove link.
+  await be.setParentContacts(["tutor7@example.com"]);
+  const t7 = (await be.confirmLink("manage", manageTok, true)).contacts.find(c => c.email === "tutor7@example.com");
+  const ap7 = await be.confirmLink("manage", manageTok, false, { op: "approve", contact: t7.id });
+  const ya7 = (await mailsTo("us-mum4@example.com")).filter(m => /^You approved tutor7@example\.com/.test(m.subject));
+  check(ap7.contacts.find(c => c.email === "tutor7@example.com").status === "invited" && ya7.length === 1 && /a=remove/.test(ya7[0].links[0].url),
+    "R5-1: approving on the manage page also emails the parent 'You approved' with a remove link", ya7.map(m => m.subject));
+  const rm7 = await sessionOf(ya7[0].links[0].url);
+  check((await be.confirmLink("remove", rm7, false)).state === "confirmed" && !(await be.confirmLink("manage", manageTok, true)).contacts.some(c => c.email === "tutor7@example.com"), "R5-1: ... and its remove link removes them");
   await be.setParentContacts(["tutor5@example.com"]);
   const ap5 = (await mailsTo("us-mum4@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("tutor5@example.com"));
   const ap5S = await sessionOf(ap5.links[0].url);

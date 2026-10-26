@@ -73,12 +73,17 @@ const mockDb = (p, fn, arg) => p.evaluate(([src, a]) => new Promise((res, rej) =
   };
 }), [fn, arg]);
 
+// Fix round 6 (R5-1): a real scanner runs in its own browser, so what it leaves
+// in localStorage (confirm.html's opened-links record) is put back as it was.
 async function scanner(ctx, url) {
   const s = await ctx.newPage();
+  await s.goto(BASE + "privacy.html", { waitUntil: "load" });
+  const before = await s.evaluate(() => localStorage.getItem("satprep:opened-links"));
   await s.goto(url, { waitUntil: "load" });
   await s.waitForSelector("#cfGo:not([hidden]), #cfExtra:not([hidden])", { timeout: 10000 }).catch(() => {});
   await sleep(400);
   const t = await title(s);
+  await s.evaluate((b) => { if (b === null) localStorage.removeItem("satprep:opened-links"); else localStorage.setItem("satprep:opened-links", b); }, before);
   await s.close();
   return t;
 }
@@ -142,9 +147,10 @@ async function run(engine) {
   check(/Already confirmed/.test(bState.title), `${tag} tab B (opened before) pressing Continue after tab A confirmed: Already confirmed`, bState);
   // ── Confirmation email, tutors ──
   const cm = (await mail(sp, mum, /./)).find(m => m.links.some(l => /a=manage/.test(l.url)));
-  const manageUrl = cm.links.find(l => /a=manage/.test(l.url)).url, revokeUrl = cm.links.find(l => /a=revoke/.test(l.url)).url;
+  let manageUrl = cm.links.find(l => /a=manage/.test(l.url)).url; const revokeUrl = cm.links.find(l => /a=revoke/.test(l.url)).url;
   await sp.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await sp.waitForFunction(() => document.getElementById("accountBanner").hidden, null, { timeout: 20000 }).catch(() => {});
+  if (await sp.evaluate(() => !document.getElementById("onboarding").hidden)) await sp.click("#onboardSkip");
   await sp.click("#settingsBtn"); await sleep(400);
   for (const t of [t1, t2]) { await sp.fill("#acctAddEmail", t); await sp.press("#acctAddEmail", "Enter"); await sleep(1000); }
   await sp.keyboard.press("Escape");
@@ -166,9 +172,15 @@ async function run(engine) {
   await mp.close();
   mp = await ctx.newPage();
   await mp.goto(manageUrl, { waitUntil: "load" });
-  const reopened = await waitTitle(mp, /Your consent settings/);
+  const reopened = await waitTitle(mp, /opened before/);
   info(`${tag} manage link opened, closed without pressing, opened again in a new tab (as from history): ${await title(mp)}`);
-  check(reopened, `${tag} decision (a) as designed: an unpressed manage link still opens from history (the H1 exposure while unpressed)`);
+  check(reopened && !(await goText(mp)) && /Get a new link/.test(await extra(mp)), `${tag} fix round 6 (R5-1): an unpressed manage link reopened from history opens nothing ("opened before", get-links)`, await state(mp));
+  // A fresh manage link, from "get my links", for the rest.
+  await mp.goto(BASE + "confirm.html?a=parent&backend=mock", { waitUntil: "load" });
+  await mp.fill("#cfExtra input[type=email]", mum); await mp.click("#cfExtra button[type=submit]"); await waitTitle(mp, /Check your email/);
+  manageUrl = (await mail(sp, mum, /links/i))[0].links.find(l => /a=manage/.test(l.url)).url;
+  await mp.goto(manageUrl, { waitUntil: "load" });
+  await waitTitle(mp, /Your consent settings/);
   await mp.click("#cfGo");
   check(await waitTitle(mp, /Manage your consent/), `${tag} manage page`);
   let ex = await extra(mp);
@@ -202,11 +214,11 @@ async function run(engine) {
   check(/Withdraw consent/.test(await title(mp)), `${tag} Forward: withdraw page`, await state(mp));
   await mp.goBack({ waitUntil: "load" }); await settle(mp);
   // Withdraw opened in a new tab (ctrl/cmd-click or "open in new tab").
-  const [nt] = await Promise.all([ctx.waitForEvent("page"), mp.click("text=Withdraw consent and delete the account", { modifiers: [engine === "chrome" ? "Control" : "Control"] })]);
+  const [nt] = await Promise.all([ctx.waitForEvent("page"), mp.click("text=Withdraw consent and delete the account", { modifiers: [process.platform === "darwin" ? "Meta" : "Control"] })]);
   await settle(nt);
   const ntState = await state(nt);
   info(`${tag} Withdraw opened in a new tab (Ctrl+click): ${JSON.stringify(ntState)}`);
-  check(/Withdraw consent/.test(ntState.title) || /doesn't work/.test(ntState.title), `${tag} Withdraw in a new tab: withdraw page or a clear message (recorded)`, ntState);
+  check(/from your consent settings/.test(ntState.title) && /Get new links/.test(ntState.extra) && !ntState.go, `${tag} Withdraw in a new tab (fix round 6, bug 4): a clear message with the way to new links, no delete button`, ntState);
   await nt.close();
   // ── Timed-out manage page ──
   const sess = await mp.evaluate(() => sessionStorage.getItem("satprep:link:manage"));
@@ -225,7 +237,7 @@ async function run(engine) {
   const gl = await ctx.newPage();
   await gl.goto(BASE + "confirm.html?a=parent&backend=mock", { waitUntil: "load" });
   await gl.fill("#cfExtra input[type=email]", mum); await gl.click("#cfExtra button[type=submit]"); await waitTitle(gl, /Check your email/);
-  const fresh = (await mail(sp, mum, /links/i)).pop();
+  const fresh = (await mail(sp, mum, /links/i))[0]; // the newest (the outbox is newest first)
   const fm = fresh.links.find(l => /a=manage/.test(l.url)).url;
   await mockDb(gl, "const t = a.split('#t=')[1]; db.links[t].exp = Date.now() - 1000; return true;", fm);
   await gl.goto(fm, { waitUntil: "load" }); await settle(gl);

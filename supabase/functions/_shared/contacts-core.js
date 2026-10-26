@@ -33,13 +33,15 @@ export const INVITE_TTL_DAYS = 14;
 // until the account is confirmed or the request expires.) Unsubscribe
 // links are reusable (List-Unsubscribe one-click, RFC 8058) and can only stop
 // or restart reports. The page session lasts SESSION_MINUTES after its last use.
-export const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
+// remove: the link in "You approved …" (R5-1), sent to the consenting parent
+// after every approval, which removes that one adult (contact_id is the adult's row).
+export const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, remove: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
 export const SESSION_MINUTES = 30;
 // What each confirm.html action (a=) opens, and which sessions may do it.
-export const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", contact: "contact", unsubscribe: "unsubscribe" };
+export const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", remove: "remove", contact: "contact", unsubscribe: "unsubscribe" };
 export const SESSION_PURPOSES = {
   consent: ["consent"], "consent-card": ["consent"], "consent-card-verify": ["consent"],
-  manage: ["manage"], revoke: ["revoke", "manage"], approve: ["approve"], decline: ["approve"],
+  manage: ["manage"], revoke: ["revoke", "manage"], approve: ["approve"], decline: ["approve"], remove: ["remove"],
   contact: ["contact", "unsubscribe"], unsubscribe: ["unsubscribe"],
 };
 
