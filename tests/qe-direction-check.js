@@ -36,6 +36,7 @@ const LOWER_BETTER = {
   "Average visitors per day": false,
   "Nesting pairs": false,
   "Average reading score (out of 100)": false,
+  "Average reading score": false, // 2026-10 re-audit 5: the same metric where a value is 100
   "Average riders per weekday": false,
   "Surviving seedlings": false,
 };

@@ -112,9 +112,38 @@ function curveGain(pts) {
   const c = [0, 1, 2].map(j => det(A.map((row, i) => row.map((v, k) => (k === j ? B[i] : v)))) / D);
   return Math.max(0, (sse1 - u.reduce((t, x, i) => t + (ys[i] - c[0] - c[1] * x - c[2] * x * x) ** 2, 0)) / sst);
 }
+// The same for a cubic (re-implemented from build-phase2c.js's sCurveGain, x
+// centered and scaled): points that pass the parabola test but bend in an S.
+function sCurveGain(pts) {
+  const n = pts.length, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const mean = (a) => a.reduce((t, v) => t + v, 0) / a.length;
+  const mx = mean(xs), my = mean(ys), sst = ys.reduce((t, y) => t + (y - my) ** 2, 0);
+  const span = Math.max(...xs.map(x => Math.abs(x - mx)));
+  if (!(sst > 0) || !(span > 0) || n < 5) return 0;
+  const u = xs.map(x => (x - mx) / span);
+  const sse = (deg) => {
+    const k = deg + 1;
+    const A = [...Array(k)].map((_, i) => [...Array(k)].map((_, j) => u.reduce((t, x) => t + x ** (i + j), 0)));
+    const B = [...Array(k)].map((_, i) => u.reduce((t, x, m) => t + x ** i * ys[m], 0));
+    for (let i = 0; i < k; i++) {
+      let p = i;
+      for (let r = i + 1; r < k; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      [A[i], A[p]] = [A[p], A[i]]; [B[i], B[p]] = [B[p], B[i]];
+      if (!A[i][i]) return null;
+      for (let r = i + 1; r < k; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < k; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; }
+    }
+    const c = Array(k).fill(0);
+    for (let i = k - 1; i >= 0; i--) { let t = B[i]; for (let j = i + 1; j < k; j++) t -= A[i][j] * c[j]; c[i] = t / A[i][i]; }
+    return u.reduce((t, x, m) => t + (ys[m] - c.reduce((v, cc, j) => v + cc * x ** j, 0)) ** 2, 0);
+  };
+  const s1 = sse(1), s3 = sse(3);
+  return s1 === null || s3 === null ? 0 : Math.max(0, (s1 - s3) / sst);
+}
 function removalClass(q) {
   // 2026-10 re-audit 3: an association keyed "linear" whose points curve.
   if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && curveGain(q.fig.pts) >= 0.05) return "scatterplots: points keyed linear curve (retired draws)";
+  // 2026-10 re-audit 4: or bend in an S (cubic gain at or above 0.10).
+  if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && sCurveGain(q.fig.pts) >= 0.10) return "scatterplots: points keyed linear bend in an S (retired draws)";
   if (/has undergone a notable change over the past/.test(P(q))) return "reading shape A (retired template)";
   if (/began, most historians agree, in /.test(P(q))) return "reading shape C (retired template)";
   if (q.topic === "evidence-text" && /hypothes/.test(q.question)) return "evidence-text hypothesis (retired template)";

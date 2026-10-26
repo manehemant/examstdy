@@ -1477,15 +1477,21 @@ G.grammar = [
     );
   },
   // Its vs it's
+  // 2026-10 re-audit 5: "his" is accepted usage for a pet, so it was a second
+  // defensible answer; "theirs" (which can't come before a noun) replaces it.
+  // Only a dog wags its tail, so each animal now has its own action.
   () => {
     const n = choose(["dog", "cat", "bird", "hamster"]);
-    return makeQ(
-      `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."`,
+    const action = { dog: "wagged ___ tail happily", cat: "licked ___ paw carefully", bird: "flapped ___ wings and flew off", hamster: "stuffed ___ cheeks with seeds" }[n];
+    const q = makeQ(
+      `Choose the correct word:\n\n"The ${n} ${action}."`,
       "its",
-      [why("it's", "its"), why("its'", "not-word"), "his"],
+      [why("it's", "its"), why("its'", "not-word"), why("theirs", "theirs")],
       `"Its" (no apostrophe) is the possessive form. "It's" always means "it is."`,
-      "grammar"
+      "grammar", { wrongs: [why("it's", "its"), why("its'", "not-word"), "his"] }
     );
+    if (n !== "dog") q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."` });
+    return q;
   },
   // Who vs whom
   () => {
@@ -2164,21 +2170,32 @@ const GERUND_BASE = { hiking: "hike", biking: "bike", sketching: "sketch", swimm
 const GERUND_PAST = { hiking: "hiked", biking: "biked", sketching: "sketched", swimming: "swam", running: "ran", painting: "painted", reading: "read",
   cooking: "cooked", climbing: "climbed", writing: "wrote", dancing: "danced", coding: "coded", gardening: "gardened", fishing: "fished", sailing: "sailed",
   camping: "camped", rowing: "rowed", skating: "skated", juggling: "juggled", singing: "sang" };
+// 2026-10 re-audit 5: coding, juggling and gardening aren't things a trip
+// involves. They are mapped one to one onto trip activities that aren't in
+// GERUNDS, so no two lists become one (the draw itself is unchanged).
+const TRIP_FOR = { coding: "snorkeling", juggling: "kayaking", gardening: "birdwatching" };
+Object.assign(GERUND_BASE, { snorkeling: "snorkel", kayaking: "kayak", birdwatching: "birdwatch" });
+Object.assign(GERUND_PAST, { snorkeling: "snorkeled", kayaking: "kayaked", birdwatching: "birdwatched" });
 
 G.structure = [
   // Parallel structure
   () => {
-    const verbs = shuf(GERUNDS).slice(0, 3);
+    const drawn = shuf(GERUNDS).slice(0, 3);
+    const verbs = drawn.map(v => TRIP_FOR[v] || v);
+    const choices = (v) => [
+      `The trip involved ${v[0]}, ${v[1]}, and ${v[2]}.`,
+      [
+        why(`The trip involved ${v[0]}, ${v[1]}, and to ${GERUND_BASE[v[2]]}.`, "parallel"),
+        why(`The trip involved to ${GERUND_BASE[v[0]]}, ${v[1]}, and ${v[2]}.`, "parallel"),
+        why(`The trip involved ${GERUND_PAST[v[0]]}, ${v[1]}, and ${v[2]}.`, "parallel"),
+      ],
+    ];
+    const [correct, wrongs] = choices(verbs), [oldCorrect, oldWrongs] = choices(drawn);
     return makeQ(
       `Which sentence maintains parallel structure?`,
-      `The trip involved ${verbs[0]}, ${verbs[1]}, and ${verbs[2]}.`,
-      [
-        why(`The trip involved ${verbs[0]}, ${verbs[1]}, and to ${GERUND_BASE[verbs[2]]}.`, "parallel"),
-        why(`The trip involved to ${GERUND_BASE[verbs[0]]}, ${verbs[1]}, and ${verbs[2]}.`, "parallel"),
-        why(`The trip involved ${GERUND_PAST[verbs[0]]}, ${verbs[1]}, and ${verbs[2]}.`, "parallel"),
-      ],
+      correct, wrongs,
       `Parallel structure requires all list items to share the same grammatical form.`,
-      "structure"
+      "structure", { correct: oldCorrect, wrongs: oldWrongs }
     );
   },
   // Combining sentences
@@ -2463,12 +2480,13 @@ const READING_PASSAGES = [
     // "a machine". Her words, from an 1896 newspaper interview with Nellie Bly
     // (public domain): "I think it has done more to emancipate women than
     // anything else in the world." Re-audit 4 polish: plain "said that", without
-    // "went so far as to".
+    // "went so far as to". Re-audit 5: both questions are one step from the
+    // passage's stated claim, so they are medium, not hard.
     before: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. Suffrage leader Susan B. Anthony went so far as to call the bicycle a machine that had done \"more to emancipate women than anything else in the world.\"",
     text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. In an 1896 newspaper interview, suffrage leader Susan B. Anthony said that bicycling had done \"more to emancipate women than anything else in the world.\"",
     questions: [
-      { q: "The passage most strongly suggests that the bicycle", options: ["was more expensive than most women could afford", "contributed to broader social change beyond transportation", "was primarily marketed to men", "was rejected by suffragists"], correct: 1, e: "The passage highlights effects on clothing, mobility, and independence, culminating in Anthony's strong statement.", t: "inference" },
-      { q: "The purpose of the Susan B. Anthony quotation is to", options: ["provide a technical description of the bicycle", "underscore how significant the bicycle was for women's independence", "criticize early bicycle designs", "explain why bicycles were expensive"], correct: 1, e: "The quotation caps the passage with strong first-hand testimony reinforcing the central claim.", t: "purpose" },
+      { q: "The passage most strongly suggests that the bicycle", options: ["was more expensive than most women could afford", "contributed to broader social change beyond transportation", "was primarily marketed to men", "was rejected by suffragists"], correct: 1, e: "The passage highlights effects on clothing, mobility, and independence, culminating in Anthony's strong statement.", t: "inference", d: "medium" },
+      { q: "The purpose of the Susan B. Anthony quotation is to", options: ["provide a technical description of the bicycle", "underscore how significant the bicycle was for women's independence", "criticize early bicycle designs", "explain why bicycles were expensive"], correct: 1, e: "The quotation caps the passage with strong first-hand testimony reinforcing the central claim.", t: "purpose", d: "medium" },
     ]
   },
   {
@@ -2748,7 +2766,7 @@ const SHAPE_B_EMOTIONS = {
     inference: "has accepted something they would rather not have to",
     openers: [
       { s: n => `${n} set down the phone and looked at the ceiling for a long time.`, fact: "set down the phone and looked at the ceiling", key: "stared upward after putting the phone down", miss: "set down the phone and immediately called someone else" },
-      { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before" },
+      { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before", notWith: "had already guessed the answer beforehand" },
       { s: n => `${n} folded the letter back along its original crease.`, fact: "folded the letter back along its crease", key: "refolded the letter the way it had been folded", miss: "tore the letter along its original crease" },
       { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding" },
       { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "guessed what the answer would be before hearing it", miss: "was surprised by the answer when it was said aloud", notWith: "had heard the same explanation before" },
@@ -2922,6 +2940,10 @@ const SHAPE_B_EMOTIONS = {
 
 // 2026-10 re-audit 4: replacements for lines that clash with the rest of the
 // passage (see genShapeB). Each is a new line, so no two passages become one.
+// 2026-10 re-audit 5: sibling facts that some passages half support (see genShapeB).
+const SHAPE_B_EARS_RED = "laughed it off while their ears were still red";
+const SHAPE_B_FACE_WARM = "felt their face go warm after noticing the mistake";
+const SHAPE_B_NODDED = "didn't argue and only nodded";
 const SHAPE_B_LAUGH_LATER = "It was the kind of thing they'd laugh about later — later, not yet.";
 const SHAPE_B_LAUGH_LATER_FIX = "For a moment, it felt as if everyone was looking at them.";
 const SHAPE_B_WISTFUL_CLOSING_FIX = {
@@ -2956,6 +2978,21 @@ function genShapeB() {
 
   const otherEmotionKeys = shuf(emotionKeys.filter(k => k !== emotionKey)).slice(0, 3);
   const otherOpeners = shuf(data.openers.filter((_, i) => i !== openerIdx)).slice(0, 3);
+  // 2026-10 re-audit 5 (no random draw changes): a sibling fact that the passage
+  // half supports is never a wrong choice. Ears still red is a blush, laughing it
+  // off is the laughing closing, and "after noticing the mistake" is the
+  // fix-the-error opener; "didn't argue and only nodded" is what "said nothing
+  // more" and "let it go" imply. Facts passed over are replaced by the next one
+  // drawn, then by the one opener left undrawn (see detailWrongs). The heard-
+  // before opener now has a notWith too: the mirror of the guessed one.
+  const supported = new Set([opener.notWith]);
+  if (emotionKey === "embarrassed") {
+    if (/face go warm/.test(opener.s(name)) || /laugh along|joke at their own expense/.test(fixedClosing.s(name))) supported.add(SHAPE_B_EARS_RED);
+    if (/ears were still red|quietly fix the error/.test(opener.s(name))) supported.add(SHAPE_B_FACE_WARM);
+  }
+  if (emotionKey === "resigned" && /said nothing more|let it go/.test(fixedClosing.s(name))) supported.add(SHAPE_B_NODDED);
+  const spare = data.openers.filter((o, i) => i !== openerIdx && !otherOpeners.includes(o));
+  const detailWrongs = otherOpeners.concat(spare).filter(o => !supported.has(o.fact)).slice(0, 2).map(o => o.decoy || o.fact);
 
   const questions = [
     {
@@ -2989,7 +3026,7 @@ function genShapeB() {
       // same explanation before" is partly supported, so that opener's fact is
       // passed over for the third one drawn (notWith); and the key says "guessed"
       // instead of the stronger "knew".
-      wrongs: [opener.miss].concat(otherOpeners.filter(o => o.fact !== opener.notWith).slice(0, 2).map(o => o.decoy || o.fact)),
+      wrongs: [opener.miss].concat(detailWrongs),
       oldWrongs: otherOpeners.map(o => o.fact),
       whys: ["rd-contradicts", "rd-not-stated", "rd-not-stated"],
       e: `The passage begins: "${opener.s(name)}" This choice says the same thing in other words. The choice that says ${name} "${opener.miss}" uses the passage's words but says the opposite, and the other two choices describe things the passage never mentions.`,
@@ -3631,7 +3668,9 @@ function genTransition() {
   // predator makes "the plants it feeds on" vanish). Retired; the replacements
   // use fictional species (build-replacements.js).
   if (TRANSITION_TEXTS[rel].indexOf(tpl) === (rel === "contrast" ? 6 : rel === "cause" ? 5 : -1)) q._retire = legacyOnly("false-fact-about-a-real-animal");
-  q._difficulty = rel === "example" ? "medium" : rel === "sequence" ? "easy" : "medium";
+  // 2026-10 re-audit 5: with the planning sentence gone, the week-long frame is a
+  // one-step contrast (expected a week, took two days), so it is easy.
+  q._difficulty = rel === "example" ? "medium" : rel === "sequence" || planned ? "easy" : "medium";
   q._hint = "transition";
   return q;
 }
