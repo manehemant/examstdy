@@ -243,7 +243,24 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
     (await q1("select approval from public.parent_contacts where user_id = $1 and email = 'tutor-us@example.com'", [us])).approval === "requested",
     "decision (a): page load of the approve and decline links (check) shows the request, approves nothing, emails nobody", { apChk, deChk });
   const apS = await sessionFor(apTok, "approve");
+  {
+    const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+    const apRow = await q1("select expires_at from public.link_tokens where token_hash = $1", [sha(deTok)]);
+    const apDays = (Date.parse(apRow.expires_at) - Date.now()) / 86400000;
+    check(apDays > 1.9 && apDays <= 2, "R5-1: approve and decline links expire 2 days after they are sent", { apDays });
+  }
+  check(!mailsTo("us-mum@example.com").some(m => /You approved/.test(m.subject)), "R5-1: no you-approved email before the press");
   check((await links({ action: "approve", token: apS })).state === "confirmed", "the parent approves");
+  {
+    const yes = mailsTo("us-mum@example.com").filter(m => /You approved/.test(m.subject));
+    const yM = yes.length && tokenIn(yes[0].text, "manage");
+    check(yes.length === 1 && yes[0].subject.includes("tutor-us@example.com") && yM && tokenIn(yes[0].text, "revoke") && !ap.text.includes(yM) && /If this wasn't you/.test(yes[0].text) && yes[0].text.includes("not affiliated with"),
+      "R5-1: the approve press emails the consenting parent at once, with fresh manage and withdraw links", yes.map(m => m.subject));
+    const yV = await links({ action: "manage", token: await sessionFor(yM, "manage"), preview: true });
+    check(yV.state === "ready" && yV.contacts.some(c => c.email === "tutor-us@example.com"), "R5-1: the notice's manage link opens the page that can remove the adult", yV);
+    check((await links({ action: "approve", token: apS })).state === "done" && mailsTo("us-mum@example.com").filter(m => /You approved/.test(m.subject)).length === 1 && mailsTo("tutor-us@example.com").length === 1,
+      "R5-1: a second approve press sends neither a second notice nor a second invite");
+  }
   check((await opened(apTok, "approve")).state === "used" && (await links({ action: "check", token: apTok, purpose: "approve" })).state === "used", "H1: the approve link opened again says used (open and check)");
   const invite = mailsTo("tutor-us@example.com")[0];
   const invTok = tokenIn(invite.text, "contact");
@@ -310,6 +327,8 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
     const inv2 = mails.slice(nA).find(m => m.to === "tutor2@example.com");
     check(t2.status === "awaiting-parent" && a2.contacts.find(c => c.id === t2.id).status === "invited" && inv2 && tokenIn(inv2.text, "contact"),
       "H1: an approval link that was used up isn't needed: the parent approves from the manage page and the adult gets their invite", a2);
+    const yes2 = mails.slice(nA).filter(m => m.to === "us-mum@example.com" && /You approved/.test(m.subject));
+    check(yes2.length === 1 && yes2[0].subject.includes("tutor2@example.com") && tokenIn(yes2[0].text, "manage"), "R5-1: an approval on the manage page is emailed to the parent too", yes2.map(m => m.subject));
   }
   const off = await links({ action: "manage", token: mTok, op: "sharing-off" });
   r = await account(us, { action: "set-contacts", emails: ["tutor3@example.com"] });

@@ -1,0 +1,608 @@
+count changed  pair
+  34    0  CLOSE| called a family member right away  <->  X finally allowed themself to laugh, a little too loudly.   e.g. rca989b4296 r963ce7b53a ra8e48fa220
+  19    0  CLOSE| called a family member right away  <->  X let themself stop bracing for bad news, at least for now.   e.g. r63da14ae3d r1a9e5a6e7c rea5a48314c
+  37    0  CLOSE| called a family member right away  <->  X slept better that night than they had in a week.   e.g. r4d133b0cd7 r7834bd08d4 rfa592860e5
+  16    0  CLOSE| called a family member right away  <->  X thanked everyone who had checked in, more than once.   e.g. r11b2394a07 rb81dce7fcf r8bb5136f14
+  24    0  CLOSE| circled the date on the calendar twice  <->  Whatever happened next, X felt ready for it.   e.g. r65dcf63248 r12517cd37d r456593748e
+  27    0  CLOSE| circled the date on the calendar twice  <->  X allowed themself a small smile before catching it.   e.g. rb36ec3a2bf r8fa9b24731 r0391f0821d
+  23    0  CLOSE| circled the date on the calendar twice  <->  X kept the window open, letting the evening in.   e.g. r88594c5da5 rc6c9627ebc rf1b565fd8a
+  29    0  CLOSE| circled the date on the calendar twice  <->  X let themself believe, just for the evening, that it would work out.   e.g. r9e534c7467 r8cd27f49b0 rdd1f4255d2
+  16    0  CLOSE| circled the date on the calendar twice  <->  X texted a friend just to say things were looking up.   e.g. r2d5958d90a rf8f030c583 r4a2435b4f8
+  33    5  CLOSE| didn't argue and only nodded  <->  X closed the door quietly on the way out.   e.g. r1e8d0b576b r8be2c63341 r09b6ad1785
+  27    5  CLOSE| didn't argue and only nodded  <->  X had learned not to expect anything different.   e.g. r8492d36d6e r299084cc2f rd890080bd9
+  29    2  CLOSE| didn't argue and only nodded  <->  X would deal with it tomorrow, the way they always did.   e.g. rd0f2fd76a6 rb68bcd5392 r8d85e958db
+  24    1  CLOSE| folded the letter back along its crease  <->  X closed the door quietly on the way out.   e.g. r1e8d0b576b r673a09c61c r69b243ce79
+  40   18  CLOSE| folded the letter back along its crease  <->  X decided, not for the first time, to let it go.   e.g. rb7ecc8fc85 rb0e712008e r7aa2086fa5
+  44    8  CLOSE| folded the letter back along its crease  <->  X had learned not to expect anything different.   e.g. r128a3d3ef9 r13326dda2e r8492d36d6e
+  40   29  CLOSE| folded the letter back along its crease  <->  X put the kettle on and said nothing more about it.   e.g. refbdaf1e4d rfb6529926e rd84721bbef
+  30    4  CLOSE| folded the letter back along its crease  <->  X would deal with it tomorrow, the way they always did.   e.g. r47dd8c82a6 r014ded31e4 rb849241af9
+  18    0  CLOSE| followed an unfamiliar sound down the hallway  <->  X decided they wouldn't be able to let it go until they understood it.   e.g. r4d8c2d51ad ra0242c4126 rf8ac5b5580
+  26    0  CLOSE| followed an unfamiliar sound down the hallway  <->  X made a note to look into it further the next day.   e.g. rb64e8308f8 r9e75f3ee57 r902caf5f0d
+  26    0  CLOSE| followed an unfamiliar sound down the hallway  <->  X realized they'd rather not know the answer immediately — the puzzle was too enjoyable.   e.g. re577697bff r618c544c39 r65e2677363
+  29    0  CLOSE| followed an unfamiliar sound down the hallway  <->  X set it aside, already planning how they'd find the answer.   e.g. r74f070d309 rc3ea10eb05 re39e503e11
+  33    0  CLOSE| followed an unfamiliar sound down the hallway  <->  X smiled; a good question was its own kind of reward.   e.g. rc4fb6bb3ee r4569202f29 ra124e58926
+  33    0  CLOSE| found an old photograph inside a book  <->  X decided, after a moment, that some things were worth remembering exactly as they were.   e.g. rb7ac94cc3f ra2b8ad7e4b rb999641aca
+  24    0  CLOSE| found an old photograph inside a book  <->  X let out a slow breath and went on with the day.   e.g. re2a306a413 reb0aaa314e r200ac4f7b6
+  22    0  CLOSE| found an old photograph inside a book  <->  X let the memory sit for a while before moving on.   e.g. r584f5311ef r686843e475 r8fa3765614
+  34    0  CLOSE| found an old photograph inside a book  <->  X smiled, in the quiet way people smile at things they've lost.   e.g. rd8f9d9d093 rcfdbb05445 r6ed427deb8
+  24    0  CLOSE| found an old photograph inside a book  <->  X stood still a little longer before moving on.   e.g. r1db0e48b6f r72bd669ef2 r21b389c401
+  17    0  CLOSE| had already guessed the answer beforehand  <->  X closed the door quietly on the way out.   e.g. r69b243ce79 r39cc66fa80 rb525bf6caa
+  22    4  CLOSE| had already guessed the answer beforehand  <->  X decided, not for the first time, to let it go.   e.g. r3c631baf78 r678fbfbc45 r8478edac55
+  22    0  CLOSE| had already guessed the answer beforehand  <->  X had learned not to expect anything different.   e.g. r299084cc2f raa2a59eb5c rdb26385e96
+  21    8  CLOSE| had already guessed the answer beforehand  <->  X put the kettle on and said nothing more about it.   e.g. r162c296aad ra7bcb51586 rd84721bbef
+  18    0  CLOSE| had already guessed the answer beforehand  <->  X would deal with it tomorrow, the way they always did.   e.g. rae60116f4a rca65df1758 raf86105c6d
+  18    0  CLOSE| had cleaned the whole apartment the night before  <->  Whatever happened next, X felt ready for it.   e.g. r3d0baf23be r390bdab128 rb5c8ae26c0
+  28    0  CLOSE| had cleaned the whole apartment the night before  <->  X allowed themself a small smile before catching it.   e.g. rf81307c4ee rd651dc4128 r03bf44f83f
+  27    0  CLOSE| had cleaned the whole apartment the night before  <->  X kept the window open, letting the evening in.   e.g. rf1b565fd8a r486404d27a rb4b2da6da4
+  30    0  CLOSE| had cleaned the whole apartment the night before  <->  X let themself believe, just for the evening, that it would work out.   e.g. ra364a1c015 rd25e3288f7 r43b973fc6d
+  20    0  CLOSE| had cleaned the whole apartment the night before  <->  X texted a friend just to say things were looking up.   e.g. r2d5958d90a ra3a4721f25 r14538eeeac
+  19    0  CLOSE| had heard the same explanation before  <->  X closed the door quietly on the way out.   e.g. r673a09c61c r39cc66fa80 rda0fa0d432
+  24    4  CLOSE| had heard the same explanation before  <->  X decided, not for the first time, to let it go.   e.g. r102623499a r2a1df87c35 r859331e7c8
+  16    0  CLOSE| had heard the same explanation before  <->  X had learned not to expect anything different.   e.g. raa2a59eb5c r55eb0c7603 re85bfa5f19
+  19    6  CLOSE| had heard the same explanation before  <->  X put the kettle on and said nothing more about it.   e.g. r312343f6ae rcb8dc0cb12 rcc27c6020e
+  15    0  CLOSE| had heard the same explanation before  <->  X would deal with it tomorrow, the way they always did.   e.g. r47dd8c82a6 rd0f2fd76a6 r014ded31e4
+  17    0  CLOSE| had picked out an outfit for the interview in advance  <->  Whatever happened next, X felt ready for it.   e.g. r65dcf63248 r3d0baf23be r456593748e
+  24    0  CLOSE| had picked out an outfit for the interview in advance  <->  X allowed themself a small smile before catching it.   e.g. r26dd8b8106 r8a7a03ce74 rb7f4df88c4
+  23    0  CLOSE| had picked out an outfit for the interview in advance  <->  X kept the window open, letting the evening in.   e.g. r107c37e31e r2ce2a18d4a r486404d27a
+  20    0  CLOSE| had picked out an outfit for the interview in advance  <->  X let themself believe, just for the evening, that it would work out.   e.g. ra364a1c015 r979a579013 rd25e3288f7
+  21    0  CLOSE| had picked out an outfit for the interview in advance  <->  X texted a friend just to say things were looking up.   e.g. r5d9dbe8e64 r28e9278cbe r702fae51c4
+  28    0  CLOSE| had rehearsed the presentation twice at home  <->  A small note in X's own handwriting read simply, "begin."   e.g. rafba57751a rc0f28dd254 red22e6fdf0
+  24    0  CLOSE| had rehearsed the presentation twice at home  <->  In the end, X decided that showing up mattered more than being ready.   e.g. rbd2a3034eb r9d1d3eff19 r438476a218
+  22    0  CLOSE| had rehearsed the presentation twice at home  <->  Then, taking a breath, X stepped forward anyway.   e.g. r351c170874 rb257df867a r9f97e3dd28
+  25    0  CLOSE| had rehearsed the presentation twice at home  <->  X realized, a little late, that waiting wouldn't make it easier.   e.g. r5f6a2dae26 r286b0031d2 r4817bf370d
+  29    0  CLOSE| had rehearsed the presentation twice at home  <->  X remembered that everyone in that room had once been new, too.   e.g. rfdccc4fd05 r986d9be001 r3e3cb02c31
+  29    0  CLOSE| kept checking the door  <->  A small note in X's own handwriting read simply, "begin."   e.g. r16a3dc4ab8 r260c6ae4a4 r62374cb277
+  26    0  CLOSE| kept checking the door  <->  In the end, X decided that showing up mattered more than being ready.   e.g. rbd2a3034eb r9444de894e r148d1cec7b
+  31    0  CLOSE| kept checking the door  <->  Then, taking a breath, X stepped forward anyway.   e.g. rb257df867a r212f4da0cf rcd194415d9
+  26    0  CLOSE| kept checking the door  <->  X realized, a little late, that waiting wouldn't make it easier.   e.g. r4817bf370d r69517bdd4c r92e22b1ab8
+  28    0  CLOSE| kept checking the door  <->  X remembered that everyone in that room had once been new, too.   e.g. r38c8a04747 r80f5eacbcc r3e3cb02c31
+  26    0  CLOSE| kept refreshing the page  <->  Whatever happened next, X felt ready for it.   e.g. r53ac25bd46 re0e0496593 ra6bf7d6a9b
+  27    0  CLOSE| kept refreshing the page  <->  X allowed themself a small smile before catching it.   e.g. rf81307c4ee r1425af5c6b rd651dc4128
+  35    0  CLOSE| kept refreshing the page  <->  X kept the window open, letting the evening in.   e.g. r942353e68f rc6c9627ebc rf74d338709
+  20    0  CLOSE| kept refreshing the page  <->  X let themself believe, just for the evening, that it would work out.   e.g. r5f90650921 r979a579013 r43b973fc6d
+  19    0  CLOSE| kept refreshing the page  <->  X texted a friend just to say things were looking up.   e.g. r7fc268b2ff r69a8b3590c r590c05e368
+  30    0  CLOSE| kept the finished draft open longer than necessary  <->  X allowed themself, quietly, to be a little proud.   e.g. r277631f5cd r984b1b767b ra8534d45c2
+  24    0  CLOSE| kept the finished draft open longer than necessary  <->  X didn't need anyone to say it was good; they already knew.   e.g. r7d59d7b861 r6d52a5398a r0e23bc51bd
+  16    0  CLOSE| kept the finished draft open longer than necessary  <->  X finally let themself sit down, the work finished.   e.g. r423a74bb53 rbc63e89575 re5b3ac507c
+  26    0  CLOSE| kept the finished draft open longer than necessary  <->  X saved a copy for themself before sending the rest along.   e.g. r5e773353e5 r94ecf93217 r1da17aebbc
+  25    0  CLOSE| kept the finished draft open longer than necessary  <->  X smiled at the screen, then closed the laptop for the night.   e.g. rd5f1b8d4bf r0bf4e7a644 r214d6687e7
+  23    0  CLOSE| kept the good news to themself for a while  <->  Whatever happened next, X felt ready for it.   e.g. r53ac25bd46 r12517cd37d ra6bf7d6a9b
+  30    0  CLOSE| kept the good news to themself for a while  <->  X allowed themself a small smile before catching it.   e.g. r26dd8b8106 r1425af5c6b rb36ec3a2bf
+  22    0  CLOSE| kept the good news to themself for a while  <->  X kept the window open, letting the evening in.   e.g. r88594c5da5 r107c37e31e r942353e68f
+  23    0  CLOSE| kept the good news to themself for a while  <->  X let themself believe, just for the evening, that it would work out.   e.g. r5f90650921 r9e534c7467 r527714b94d
+  22    0  CLOSE| kept the good news to themself for a while  <->  X texted a friend just to say things were looking up.   e.g. r7fc268b2ff r5d9dbe8e64 r28e9278cbe
+   4    0  CLOSE| kept the ticket stub after the event ended  <->  X closed the book gently and set it back on the shelf.   e.g. re3a5a2c5e8 rbe64246c3b r46309877bc
+  29    0  CLOSE| kept the ticket stub after the event ended  <->  X decided, after a moment, that some things were worth remembering exactly as they were.   e.g. rab732bedac r1f7ee439df r8387cfba97
+   7    0  CLOSE| kept the ticket stub after the event ended  <->  X kept the photograph out a little longer before putting it away.   e.g. r8fa656c088 rc226585d7c ra5876b004c
+  15    0  CLOSE| kept the ticket stub after the event ended  <->  X let out a slow breath and went on with the day.   e.g. re2a306a413 re17eac9d41 rd01b8aaee4
+  18    0  CLOSE| kept the ticket stub after the event ended  <->  X let the memory sit for a while before moving on.   e.g. r083b5c99a0 rd076451132 r70005781c5
+  39    0  CLOSE| kept the ticket stub after the event ended  <->  X smiled, in the quiet way people smile at things they've lost.   e.g. rd8f9d9d093 r6ed427deb8 r92ea9e7728
+  22    0  CLOSE| kept the ticket stub after the event ended  <->  X stood still a little longer before moving on.   e.g. r21b389c401 rb602eead1c r9636b88b75
+  24   11  CLOSE| laughed it off while their ears were still red  <->  X decided it wasn't worth dwelling on, and moved on.   e.g. raf55771ebd r58071d7bc3 rc77e5df3e0
+  14    6  CLOSE| laughed it off while their ears were still red  <->  X found, to their surprise, that the moment passed quickly.   e.g. rb4e5c1dfa6 r50cfd88359 r6a3c03d83d
+  37   17  CLOSE| laughed it off while their ears were still red  <->  X shrugged it off, telling themself it would be forgotten by tomorrow.   e.g. rc32bd1b534 r334ba8bf75 r69eb19d0ff
+  28    0  CLOSE| let out a breath they had been holding  <->  X finally allowed themself to laugh, a little too loudly.   e.g. r8a66a5b343 r9ac26ed3be raa638900a9
+  23    0  CLOSE| let out a breath they had been holding  <->  X let themself stop bracing for bad news, at least for now.   e.g. ra951469dbc re65524b351 r74b5effb96
+  30    0  CLOSE| let out a breath they had been holding  <->  X slept better that night than they had in a week.   e.g. r4d133b0cd7 r7834bd08d4 rd7174aed9d
+  22    0  CLOSE| let out a breath they had been holding  <->  X thanked everyone who had checked in, more than once.   e.g. rb81dce7fcf rfa0b31e0e1 r82950aa005
+  23    0  CLOSE| looked at the clock and realized the worst had passed  <->  X finally allowed themself to laugh, a little too loudly.   e.g. re2a9938814 r58bb39f408 r9ac26ed3be
+  21    0  CLOSE| looked at the clock and realized the worst had passed  <->  X let themself stop bracing for bad news, at least for now.   e.g. r1a9e5a6e7c re10fbb290f rd7c02fdba2
+  26    0  CLOSE| looked at the clock and realized the worst had passed  <->  X slept better that night than they had in a week.   e.g. r76299eda12 r7a4df88281 rdce37cd95f
+  22    0  CLOSE| looked at the clock and realized the worst had passed  <->  X thanked everyone who had checked in, more than once.   e.g. rc9e454650a r8bb5136f14 r50ee1ebadd
+   1    0  CLOSE| marine species overpopulate the reef  <->  In recent decades, however, warming sea temperatures have led to a phenomenon known as coral bleaching, in which corals expel the algae living within their tissues and turn white.   e.g. rf4bef37589
+   1    0  CLOSE| Movies accurately depict brain science  <->  But brain imaging studies have shown that, over the course of a day, essentially all regions of the brain show activity.   e.g. r7aa6479f3c
+  22    0  CLOSE| noticed how far the work had come  <->  X allowed themself, quietly, to be a little proud.   e.g. rf822ca5fa5 r18604d14d1 rf19bf18369
+  32    0  CLOSE| noticed how far the work had come  <->  X didn't need anyone to say it was good; they already knew.   e.g. r4cfb1f7df3 r66d3fc2e7d r02c6da9f8e
+  23    0  CLOSE| noticed how far the work had come  <->  X finally let themself sit down, the work finished.   e.g. r75bbcd9fa7 raf1e0d26cc r57a689acf7
+  30    0  CLOSE| noticed how far the work had come  <->  X saved a copy for themself before sending the rest along.   e.g. r33b426ac40 r6ab8cc2232 r8b6f0030f7
+  22    0  CLOSE| noticed how far the work had come  <->  X smiled at the screen, then closed the laptop for the night.   e.g. r08d5d1f181 r43df107c82 r2b4e27fdc2
+   6    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X closed the book gently and set it back on the shelf.   e.g. rbf038d9fef rd8738b23b8 rbe64246c3b
+  23    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X decided, after a moment, that some things were worth remembering exactly as they were.   e.g. ra2b8ad7e4b r1f7ee439df r6ade9fa9af
+   6    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X kept the photograph out a little longer before putting it away.   e.g. r4a4adf3593 r44e666ce96 r314c186354
+  15    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X let out a slow breath and went on with the day.   e.g. r4ff66cae61 r033f54163e r287869c635
+  25    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X let the memory sit for a while before moving on.   e.g. r70005781c5 r584f5311ef r988b2a94ad
+  23    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X smiled, in the quiet way people smile at things they've lost.   e.g. r3570c3a7d5 r465cc9049c rb05ea40382
+  19    0  CLOSE| noticed the street had changed in ways they couldn't name  <->  X stood still a little longer before moving on.   e.g. r87037b4579 rb602eead1c r7a2b4f9ac8
+   1    0  CLOSE| ocean temperatures drop suddenly  <->  In recent decades, however, warming sea temperatures have led to a phenomenon known as coral bleaching, in which corals expel the algae living within their tissues and turn white.   e.g. rf4bef37589
+   1    0  CLOSE| Only ten percent of the brain is used  <->  But brain imaging studies have shown that, over the course of a day, essentially all regions of the brain show activity.   e.g. r7aa6479f3c
+  26    0  CLOSE| opened the old box out of habit  <->  X decided they wouldn't be able to let it go until they understood it.   e.g. ra692a9a394 r6393f8b6cf r483afc6b81
+  27    0  CLOSE| opened the old box out of habit  <->  X made a note to look into it further the next day.   e.g. rfe12ad6714 r9cd6633dab r818fa05ecd
+  30    0  CLOSE| opened the old box out of habit  <->  X realized they'd rather not know the answer immediately — the puzzle was too enjoyable.   e.g. r7180208bb2 r8541bbf23a r433cc55989
+  25    0  CLOSE| opened the old box out of habit  <->  X set it aside, already planning how they'd find the answer.   e.g. ra8727ec719 r74f070d309 rc51e7ad941
+  18    0  CLOSE| opened the old box out of habit  <->  X smiled; a good question was its own kind of reward.   e.g. r32f11b6cf6 r3654c5419a ra5639e0f8f
+  15    0  CLOSE| paused mid-step after noticing something  <->  X decided they wouldn't be able to let it go until they understood it.   e.g. ra0242c4126 re533a534ca ra656b5f483
+  29    0  CLOSE| paused mid-step after noticing something  <->  X made a note to look into it further the next day.   e.g. rb64e8308f8 r9e75f3ee57 r902caf5f0d
+  23    0  CLOSE| paused mid-step after noticing something  <->  X realized they'd rather not know the answer immediately — the puzzle was too enjoyable.   e.g. r618c544c39 r433cc55989 r8e82251c99
+  20    0  CLOSE| paused mid-step after noticing something  <->  X set it aside, already planning how they'd find the answer.   e.g. r156d8b5713 r6d2b294b51 re89ffab925
+  32    0  CLOSE| paused mid-step after noticing something  <->  X smiled; a good question was its own kind of reward.   e.g. ra124e58926 r8bcf37560d r7590f97709
+  22    0  CLOSE| read over the notes one more time  <->  A small note in X's own handwriting read simply, "begin."   e.g. rca3e80f449 rab56fc81d8 r62374cb277
+  17    0  CLOSE| read over the notes one more time  <->  In the end, X decided that showing up mattered more than being ready.   e.g. rc8502eadc6 rcdaab0aa70 r7689f9c556
+  27    0  CLOSE| read over the notes one more time  <->  Then, taking a breath, X stepped forward anyway.   e.g. r351c170874 r9f97e3dd28 r212f4da0cf
+  25    0  CLOSE| read over the notes one more time  <->  X realized, a little late, that waiting wouldn't make it easier.   e.g. r162491c7a7 r4c27d5465b r21ff213983
+  25    0  CLOSE| read over the notes one more time  <->  X remembered that everyone in that room had once been new, too.   e.g. rc8647576c5 re65e27964c r38c8a04747
+  20    0  CLOSE| read the acceptance email twice  <->  X allowed themself, quietly, to be a little proud.   e.g. rf3e1ce1bbf r075156456e r984b1b767b
+  20    0  CLOSE| read the acceptance email twice  <->  X didn't need anyone to say it was good; they already knew.   e.g. r6d52a5398a r5a479b7c65 r7fb1b58222
+  27    0  CLOSE| read the acceptance email twice  <->  X finally let themself sit down, the work finished.   e.g. r288b3df349 r75bbcd9fa7 r423a74bb53
+  24    0  CLOSE| read the acceptance email twice  <->  X saved a copy for themself before sending the rest along.   e.g. r33b426ac40 r6ab8cc2232 r8b6f0030f7
+  25    0  CLOSE| read the acceptance email twice  <->  X smiled at the screen, then closed the laptop for the night.   e.g. r9e79fb2f9f r214d6687e7 ra16be4d572
+  25    0  CLOSE| read the results twice to be sure  <->  X finally allowed themself to laugh, a little too loudly.   e.g. re2a9938814 r8a66a5b343 r49b4eed94c
+  18    0  CLOSE| read the results twice to be sure  <->  X let themself stop bracing for bad news, at least for now.   e.g. ra951469dbc rea5a48314c r74b5effb96
+  21    0  CLOSE| read the results twice to be sure  <->  X slept better that night than they had in a week.   e.g. rfa592860e5 r57e1e62d3a rdc3bfdebac
+  15    0  CLOSE| read the results twice to be sure  <->  X thanked everyone who had checked in, more than once.   e.g. r30417d3c25 r82950aa005 r394991e1e4
+  37   20  CLOSE| realized everyone had heard what they said  <->  X decided it wasn't worth dwelling on, and moved on.   e.g. raf55771ebd rb5933b7203 r2a59cb0513
+  39   25  CLOSE| realized everyone had heard what they said  <->  X decided the best response was to laugh along with everyone else.   e.g. rda2076f539 r73729cb7db r1cc7d45ab5
+  38   18  CLOSE| realized everyone had heard what they said  <->  X found, to their surprise, that the moment passed quickly.   e.g. re661d41e9f rdf7fdd6d5d r58689d5fe8
+  47   30  CLOSE| realized everyone had heard what they said  <->  X made a small joke at their own expense, and the tension broke.   e.g. r70467bf0b0 r139b16cb2f rc72e590ef2
+  39   18  CLOSE| realized everyone had heard what they said  <->  X shrugged it off, telling themself it would be forgotten by tomorrow.   e.g. r7d8f10c2e4 r18622151ad rd82b39241c
+   6    0  CLOSE| recognized a song before placing why  <->  X closed the book gently and set it back on the shelf.   e.g. rbf038d9fef re3a5a2c5e8 r1d9eaf6c77
+  20    0  CLOSE| recognized a song before placing why  <->  X decided, after a moment, that some things were worth remembering exactly as they were.   e.g. rb7ac94cc3f rb999641aca rfc650d6445
+   4    0  CLOSE| recognized a song before placing why  <->  X kept the photograph out a little longer before putting it away.   e.g. ra5876b004c r0769e3e7c6 r843d01d937
+  18    0  CLOSE| recognized a song before placing why  <->  X let out a slow breath and went on with the day.   e.g. rc58f58e428 r4589654871 re17eac9d41
+  22    0  CLOSE| recognized a song before placing why  <->  X let the memory sit for a while before moving on.   e.g. r988b2a94ad reb14846e43 r6d60c80f65
+  28    0  CLOSE| recognized a song before placing why  <->  X smiled, in the quiet way people smile at things they've lost.   e.g. rcfdbb05445 r92ea9e7728 r3570c3a7d5
+  22    0  CLOSE| recognized a song before placing why  <->  X stood still a little longer before moving on.   e.g. r98d45d8bf8 rfd46e6328f r93fcdb3362
+   1    0  CLOSE| reefs become overcrowded with too many algae  <->  In recent decades, however, warming sea temperatures have led to a phenomenon known as coral bleaching, in which corals expel the algae living within their tissues and turn white.   e.g. rf4bef37589
+  38   20  CLOSE| replayed the moment in their head, wincing  <->  X decided it wasn't worth dwelling on, and moved on.   e.g. r58071d7bc3 rc77e5df3e0 rb5933b7203
+  43   27  CLOSE| replayed the moment in their head, wincing  <->  X decided the best response was to laugh along with everyone else.   e.g. r4318ebe669 rdae848d10f rda2076f539
+  35   18  CLOSE| replayed the moment in their head, wincing  <->  X found, to their surprise, that the moment passed quickly.   e.g. r8718af9719 rf649f15a86 rea28cb7348
+  44   31  CLOSE| replayed the moment in their head, wincing  <->  X made a small joke at their own expense, and the tension broke.   e.g. r139b16cb2f rc72e590ef2 r6a62b0c15c
+  23   13  CLOSE| replayed the moment in their head, wincing  <->  X shrugged it off, telling themself it would be forgotten by tomorrow.   e.g. r7d8f10c2e4 r552e3e61c7 r18622151ad
+  17    0  CLOSE| reread a strange line a second time  <->  X decided they wouldn't be able to let it go until they understood it.   e.g. ra692a9a394 r4d8c2d51ad r54abc1dda1
+  16    0  CLOSE| reread a strange line a second time  <->  X made a note to look into it further the next day.   e.g. r080c5f52b6 rfe12ad6714 rb1fb95fc60
+  21    0  CLOSE| reread a strange line a second time  <->  X realized they'd rather not know the answer immediately — the puzzle was too enjoyable.   e.g. re577697bff r8541bbf23a r17ed3f1c1c
+  22    0  CLOSE| reread a strange line a second time  <->  X set it aside, already planning how they'd find the answer.   e.g. r17feea0239 r6d2b294b51 re89ffab925
+  24    0  CLOSE| reread a strange line a second time  <->  X smiled; a good question was its own kind of reward.   e.g. r6cab8faf07 r32f11b6cf6 r43be275ef2
+  32    0  CLOSE| sat down as the tension left their shoulders  <->  X finally allowed themself to laugh, a little too loudly.   e.g. r58bb39f408 rca989b4296 r963ce7b53a
+  25    0  CLOSE| sat down as the tension left their shoulders  <->  X let themself stop bracing for bad news, at least for now.   e.g. r63da14ae3d re65524b351 rbdcb46f010
+  30    0  CLOSE| sat down as the tension left their shoulders  <->  X slept better that night than they had in a week.   e.g. r57e1e62d3a rd7174aed9d rcc903a63e7
+  27    0  CLOSE| sat down as the tension left their shoulders  <->  X thanked everyone who had checked in, more than once.   e.g. r11b2394a07 r30417d3c25 rc9e454650a
+  27    4  CLOSE| set down the phone and looked at the ceiling  <->  X closed the door quietly on the way out.   e.g. r8be2c63341 r09b6ad1785 r9e20e62ce4
+  32   18  CLOSE| set down the phone and looked at the ceiling  <->  X decided, not for the first time, to let it go.   e.g. rb7ecc8fc85 rb0e712008e r7aa2086fa5
+  39    7  CLOSE| set down the phone and looked at the ceiling  <->  X had learned not to expect anything different.   e.g. r128a3d3ef9 r13326dda2e r617b2eff84
+  42   31  CLOSE| set down the phone and looked at the ceiling  <->  X put the kettle on and said nothing more about it.   e.g. r312343f6ae refbdaf1e4d r162c296aad
+  22    6  CLOSE| set down the phone and looked at the ceiling  <->  X would deal with it tomorrow, the way they always did.   e.g. rb849241af9 rca65df1758 raf86105c6d
+   6    0  CLOSE| slowed down while passing the old building  <->  X closed the book gently and set it back on the shelf.   e.g. rd8738b23b8 r1d9eaf6c77 r2aad088218
+  29    0  CLOSE| slowed down while passing the old building  <->  X decided, after a moment, that some things were worth remembering exactly as they were.   e.g. rab732bedac r8387cfba97 r86decccffb
+   5    0  CLOSE| slowed down while passing the old building  <->  X kept the photograph out a little longer before putting it away.   e.g. r8fa656c088 rc226585d7c r4a4adf3593
+  22    0  CLOSE| slowed down while passing the old building  <->  X let out a slow breath and went on with the day.   e.g. rc58f58e428 r4589654871 reb0aaa314e
+  23    0  CLOSE| slowed down while passing the old building  <->  X let the memory sit for a while before moving on.   e.g. r083b5c99a0 rd076451132 r70b33b6451
+  24    0  CLOSE| slowed down while passing the old building  <->  X smiled, in the quiet way people smile at things they've lost.   e.g. r3f6a73416b r465cc9049c r77865d7719
+  19    0  CLOSE| slowed down while passing the old building  <->  X stood still a little longer before moving on.   e.g. r98d45d8bf8 r1db0e48b6f r72bd669ef2
+  32    0  CLOSE| smoothed a wrinkle out of a jacket three times  <->  A small note in X's own handwriting read simply, "begin."   e.g. rca3e80f449 rab56fc81d8 r16a3dc4ab8
+  17    0  CLOSE| smoothed a wrinkle out of a jacket three times  <->  In the end, X decided that showing up mattered more than being ready.   e.g. r148d1cec7b r7689f9c556 r19792956c0
+  16    0  CLOSE| smoothed a wrinkle out of a jacket three times  <->  Then, taking a breath, X stepped forward anyway.   e.g. r67ae30225b r22f330e798 raafba58906
+  36    0  CLOSE| smoothed a wrinkle out of a jacket three times  <->  X realized, a little late, that waiting wouldn't make it easier.   e.g. r5f6a2dae26 r4c27d5465b r286b0031d2
+  21    0  CLOSE| smoothed a wrinkle out of a jacket three times  <->  X remembered that everyone in that room had once been new, too.   e.g. rc8647576c5 r80f5eacbcc r741cdd4fa9
+  27    0  CLOSE| stepped back to look at the finished piece  <->  X allowed themself, quietly, to be a little proud.   e.g. rf3e1ce1bbf r379418d1ff rf822ca5fa5
+  30    0  CLOSE| stepped back to look at the finished piece  <->  X didn't need anyone to say it was good; they already knew.   e.g. r4cfb1f7df3 r66d3fc2e7d r7fb1b58222
+  33    0  CLOSE| stepped back to look at the finished piece  <->  X finally let themself sit down, the work finished.   e.g. r94113915c9 r58975e13b6 raf1e0d26cc
+  26    0  CLOSE| stepped back to look at the finished piece  <->  X saved a copy for themself before sending the rest along.   e.g. r94ecf93217 r80eccca877 r0a70ca600f
+  27    0  CLOSE| stepped back to look at the finished piece  <->  X smiled at the screen, then closed the laptop for the night.   e.g. r08d5d1f181 r9e79fb2f9f rc39bcf7ab5
+  27    0  CLOSE| stood just outside the room listening  <->  A small note in X's own handwriting read simply, "begin."   e.g. rc18f4abeda rc0f28dd254 rdae06c3f9b
+  18    0  CLOSE| stood just outside the room listening  <->  In the end, X decided that showing up mattered more than being ready.   e.g. r9444de894e r9d1d3eff19 r80b1b451c1
+  18    0  CLOSE| stood just outside the room listening  <->  Then, taking a breath, X stepped forward anyway.   e.g. rcd194415d9 rcdd395ac08 r1cba40ed9e
+  18    0  CLOSE| stood just outside the room listening  <->  X realized, a little late, that waiting wouldn't make it easier.   e.g. r162491c7a7 r2f42807677 r21ff213983
+  23    0  CLOSE| stood just outside the room listening  <->  X remembered that everyone in that room had once been new, too.   e.g. rfdccc4fd05 re65e27964c r65175673ce
+   1    0  CLOSE| The brain grows over time  <->  But brain imaging studies have shown that, over the course of a day, essentially all regions of the brain show activity.   e.g. r7aa6479f3c
+  37   19  CLOSE| tried to quietly fix the error  <->  X decided it wasn't worth dwelling on, and moved on.   e.g. r28652b9fa7 rbe8c90c4ae r2a59cb0513
+  36   24  CLOSE| tried to quietly fix the error  <->  X decided the best response was to laugh along with everyone else.   e.g. r4318ebe669 rdae848d10f r73729cb7db
+  31   12  CLOSE| tried to quietly fix the error  <->  X found, to their surprise, that the moment passed quickly.   e.g. re661d41e9f r8718af9719 rdf7fdd6d5d
+  41   29  CLOSE| tried to quietly fix the error  <->  X made a small joke at their own expense, and the tension broke.   e.g. r70467bf0b0 r29455df945 rb8b16da991
+  37   22  CLOSE| tried to quietly fix the error  <->  X shrugged it off, telling themself it would be forgotten by tomorrow.   e.g. r552e3e61c7 rd82b39241c r3d1a390357
+  22    0  CLOSE| turned the object over in their hands  <->  X decided they wouldn't be able to let it go until they understood it.   e.g. r54abc1dda1 r6393f8b6cf rb01eb474fd
+  24    0  CLOSE| turned the object over in their hands  <->  X made a note to look into it further the next day.   e.g. r080c5f52b6 r06afcbb39d r818fa05ecd
+  28    0  CLOSE| turned the object over in their hands  <->  X realized they'd rather not know the answer immediately — the puzzle was too enjoyable.   e.g. r7180208bb2 re54d8a3452 r17ed3f1c1c
+  28    0  CLOSE| turned the object over in their hands  <->  X set it aside, already planning how they'd find the answer.   e.g. r156d8b5713 r17feea0239 ra8727ec719
+  35    0  CLOSE| turned the object over in their hands  <->  X smiled; a good question was its own kind of reward.   e.g. r6cab8faf07 rc4fb6bb3ee r4569202f29
+  35    0  CLOSE| worked on the project after everyone else had left  <->  X allowed themself, quietly, to be a little proud.   e.g. r379418d1ff r075156456e r277631f5cd
+  32    0  CLOSE| worked on the project after everyone else had left  <->  X didn't need anyone to say it was good; they already knew.   e.g. r7d59d7b861 r0e23bc51bd rd920e6552d
+  19    0  CLOSE| worked on the project after everyone else had left  <->  X finally let themself sit down, the work finished.   e.g. r288b3df349 r94113915c9 r58975e13b6
+  24    0  CLOSE| worked on the project after everyone else had left  <->  X saved a copy for themself before sending the rest along.   e.g. r5e773353e5 r010bbd5778 r400dfc5a41
+  27    0  CLOSE| worked on the project after everyone else had left  <->  X smiled at the screen, then closed the laptop for the night.   e.g. rd5f1b8d4bf r0bf4e7a644 r32bff78cc0
+  22    0  MID  | called a family member right away  <->  For the first time in days, their mind went quiet.   e.g. rfa592860e5 rdc3bfdebac r5bea9c53eb
+  23    0  MID  | called a family member right away  <->  It was strange how quickly the worry drained away.   e.g. r4d133b0cd7 r963ce7b53a r11b2394a07
+  20    0  MID  | called a family member right away  <->  The days leading up to this had felt endless.   e.g. r7834bd08d4 ra8e48fa220 r1a9e5a6e7c
+  25    0  MID  | called a family member right away  <->  The waiting, it turned out, had been the hardest part.   e.g. rca989b4296 r63da14ae3d r0204a86ed7
+  16    0  MID  | called a family member right away  <->  They had prepared for the worst outcome without quite admitting it.   e.g. rb81dce7fcf r914a05fa3a r292e389cdc
+  27    0  MID  | circled the date on the calendar twice  <->  For once, the odds seemed to be shifting in their favor.   e.g. r9e534c7467 r2d5958d90a rdd1f4255d2
+  25    0  MID  | circled the date on the calendar twice  <->  For the first time in a while, the next step seemed worth planning for.   e.g. r88594c5da5 r65dcf63248 rbda4952b0b
+  26    0  MID  | circled the date on the calendar twice  <->  It felt reckless to hope, and they did it anyway.   e.g. r8cd27f49b0 r12517cd37d rc6c9627ebc
+  18    0  MID  | circled the date on the calendar twice  <->  Small signs, taken together, seemed to point somewhere good.   e.g. r456593748e r4ea7101d8c rdbb57ccc27
+  23    0  MID  | circled the date on the calendar twice  <->  They let themself picture the outcome they wanted, just briefly.   e.g. rda8384d332 ra60c3c0d9d r2b94f9f9e1
+  17    0  MID  | didn't argue and only nodded  <->  It was the kind of moment that had happened before and would happen again.   e.g. r1e8d0b576b r299084cc2f r09b6ad1785
+  19    5  MID  | didn't argue and only nodded  <->  Nothing about the news was truly surprising.   e.g. r8d85e958db r987bcc5e16 re44ba953da
+  21    3  MID  | didn't argue and only nodded  <->  Some things, it seemed, simply repeated themselves.   e.g. rb68bcd5392 rf7f8cd2119 rd64cbe92c3
+  11    2  MID  | didn't argue and only nodded  <->  The familiar disappointment settled in quickly, without drama.   e.g. r8492d36d6e r1e965c6f72 r7894d3172a
+  21    2  MID  | didn't argue and only nodded  <->  There was no use pretending otherwise.   e.g. rd0f2fd76a6 r8be2c63341 rb4c0165649
+  27    7  MID  | folded the letter back along its crease  <->  It was the kind of moment that had happened before and would happen again.   e.g. r47dd8c82a6 r1e8d0b576b r128a3d3ef9
+  42   11  MID  | folded the letter back along its crease  <->  Nothing about the news was truly surprising.   e.g. rb7ecc8fc85 r014ded31e4 r7aa2086fa5
+  43   12  MID  | folded the letter back along its crease  <->  Some things, it seemed, simply repeated themselves.   e.g. refbdaf1e4d rb757424628 rd1c362abf7
+  32   12  MID  | folded the letter back along its crease  <->  The familiar disappointment settled in quickly, without drama.   e.g. r8492d36d6e r617b2eff84 rd84721bbef
+  34   18  MID  | folded the letter back along its crease  <->  There was no use pretending otherwise.   e.g. rb0e712008e r859331e7c8 r9e20e62ce4
+  27    0  MID  | followed an unfamiliar sound down the hallway  <->  It was a small thing, but it refused to leave their mind.   e.g. r9e75f3ee57 r8bcf37560d rf538127f7a
+  23    0  MID  | followed an unfamiliar sound down the hallway  <->  None of the usual explanations quite fit.   e.g. rc4fb6bb3ee r4569202f29 ra0242c4126
+  25    0  MID  | followed an unfamiliar sound down the hallway  <->  Something about it didn't add up, and that was exactly the appeal.   e.g. r618c544c39 r80184ac243 r65e2677363
+  32    0  MID  | followed an unfamiliar sound down the hallway  <->  The more they looked, the less obvious the answer seemed.   e.g. r902caf5f0d r0e43fb2e86 r370b846896
+  25    0  MID  | followed an unfamiliar sound down the hallway  <->  They had walked past it a hundred times without noticing.   e.g. rb64e8308f8 re577697bff r4d8c2d51ad
+  33    0  MID  | found an old photograph inside a book  <->  It was strange how a small thing could hold so much.   e.g. rb7ac94cc3f rcfdbb05445 reb0aaa314e
+  25    0  MID  | found an old photograph inside a book  <->  It wasn't sadness exactly, just the weight of time passing.   e.g. rd8f9d9d093 r200ac4f7b6 re5f6c53b75
+  24    0  MID  | found an old photograph inside a book  <->  Some things stayed exactly the same in memory, even as everything else moved on.   e.g. r6ed427deb8 r6fde1ab881 r4ff66cae61
+  31    0  MID  | found an old photograph inside a book  <->  The details came back faster than they expected.   e.g. r584f5311ef r4f324d33c9 r72bd669ef2
+  24    0  MID  | found an old photograph inside a book  <->  They hadn't expected the feeling to still be there, all these years later.   e.g. re2a306a413 rd01b8aaee4 r1db0e48b6f
+  17    3  MID  | had already guessed the answer beforehand  <->  It was the kind of moment that had happened before and would happen again.   e.g. r299084cc2f raa2a59eb5c rdb26385e96
+  22    2  MID  | had already guessed the answer beforehand  <->  Nothing about the news was truly surprising.   e.g. rae60116f4a r69b243ce79 ra7bcb51586
+  19    0  MID  | had already guessed the answer beforehand  <->  Some things, it seemed, simply repeated themselves.   e.g. r3c631baf78 r0cc075fc67 r8e89187f8d
+  23    4  MID  | had already guessed the answer beforehand  <->  The familiar disappointment settled in quickly, without drama.   e.g. rd84721bbef rb525bf6caa r1e965c6f72
+  19    3  MID  | had already guessed the answer beforehand  <->  There was no use pretending otherwise.   e.g. r162c296aad rca65df1758 raf86105c6d
+  27    0  MID  | had cleaned the whole apartment the night before  <->  For once, the odds seemed to be shifting in their favor.   e.g. r2d5958d90a rd25e3288f7 rf1b565fd8a
+  22    0  MID  | had cleaned the whole apartment the night before  <->  For the first time in a while, the next step seemed worth planning for.   e.g. rf81307c4ee ra3a4721f25 rbda4952b0b
+  25    0  MID  | had cleaned the whole apartment the night before  <->  It felt reckless to hope, and they did it anyway.   e.g. r43b973fc6d r8cd27f49b0 rd651dc4128
+  18    0  MID  | had cleaned the whole apartment the night before  <->  Small signs, taken together, seemed to point somewhere good.   e.g. r527714b94d r1eef23c828 r7f72918f1c
+  31    0  MID  | had cleaned the whole apartment the night before  <->  They let themself picture the outcome they wanted, just briefly.   e.g. ra364a1c015 r3d0baf23be r2b94f9f9e1
+  17    3  MID  | had heard the same explanation before  <->  It was the kind of moment that had happened before and would happen again.   e.g. r47dd8c82a6 r2a1df87c35 raa2a59eb5c
+  21    3  MID  | had heard the same explanation before  <->  Nothing about the news was truly surprising.   e.g. r312343f6ae r014ded31e4 r102623499a
+  14    0  MID  | had heard the same explanation before  <->  Some things, it seemed, simply repeated themselves.   e.g. rb68bcd5392 r28a991c423 r6aadd44d20
+  21    2  MID  | had heard the same explanation before  <->  The familiar disappointment settled in quickly, without drama.   e.g. re85bfa5f19 rd16fb993ba r2958f1c58a
+  20    2  MID  | had heard the same explanation before  <->  There was no use pretending otherwise.   e.g. rd0f2fd76a6 r39cc66fa80 r859331e7c8
+  22    0  MID  | had picked out an outfit for the interview in advance  <->  For once, the odds seemed to be shifting in their favor.   e.g. r26dd8b8106 rd25e3288f7 r2ce2a18d4a
+  22    0  MID  | had picked out an outfit for the interview in advance  <->  For the first time in a while, the next step seemed worth planning for.   e.g. r65dcf63248 r28e9278cbe r702fae51c4
+  20    0  MID  | had picked out an outfit for the interview in advance  <->  It felt reckless to hope, and they did it anyway.   e.g. r870a3e40ef re29d7bd1e6 r452104c4fb
+  19    0  MID  | had picked out an outfit for the interview in advance  <->  Small signs, taken together, seemed to point somewhere good.   e.g. r979a579013 r107c37e31e r456593748e
+  22    0  MID  | had picked out an outfit for the interview in advance  <->  They let themself picture the outcome they wanted, just briefly.   e.g. ra364a1c015 r5d9dbe8e64 r3d0baf23be
+  22    0  MID  | had rehearsed the presentation twice at home  <->  A part of the plan had already gone differently than expected.   e.g. r438476a218 red22e6fdf0 r69517bdd4c
+  19    0  MID  | had rehearsed the presentation twice at home  <->  Every small sound seemed louder than it should have been.   e.g. rb257df867a r99d12944dd r4817bf370d
+  29    0  MID  | had rehearsed the presentation twice at home  <->  The clock on the wall seemed to move faster than usual.   e.g. rafba57751a r956d0858b8 r0098e2fb62
+  34    0  MID  | had rehearsed the presentation twice at home  <->  The room felt smaller than it had in rehearsal.   e.g. rfdccc4fd05 r5f6a2dae26 r351c170874
+  24    0  MID  | had rehearsed the presentation twice at home  <->  There was still time to back out, technically.   e.g. rbd2a3034eb r9d1d3eff19 r741cdd4fa9
+  23    0  MID  | kept checking the door  <->  A part of the plan had already gone differently than expected.   e.g. red22e6fdf0 r69517bdd4c r2f5c886d73
+  25    0  MID  | kept checking the door  <->  Every small sound seemed louder than it should have been.   e.g. rb257df867a r38c8a04747 r99d12944dd
+  31    0  MID  | kept checking the door  <->  The clock on the wall seemed to move faster than usual.   e.g. r212f4da0cf rcd194415d9 r80b1b451c1
+  30    0  MID  | kept checking the door  <->  The room felt smaller than it had in rehearsal.   e.g. r9444de894e r16a3dc4ab8 r67ae30225b
+  31    0  MID  | kept checking the door  <->  There was still time to back out, technically.   e.g. rbd2a3034eb r148d1cec7b rc8502eadc6
+  27    0  MID  | kept refreshing the page  <->  For once, the odds seemed to be shifting in their favor.   e.g. r5f90650921 rdd1f4255d2 rf74d338709
+  24    0  MID  | kept refreshing the page  <->  For the first time in a while, the next step seemed worth planning for.   e.g. r7fc268b2ff rf81307c4ee rb4b2da6da4
+  26    0  MID  | kept refreshing the page  <->  It felt reckless to hope, and they did it anyway.   e.g. r43b973fc6d rc6c9627ebc rd651dc4128
+  32    0  MID  | kept refreshing the page  <->  Small signs, taken together, seemed to point somewhere good.   e.g. r979a579013 r942353e68f r1425af5c6b
+  18    0  MID  | kept refreshing the page  <->  They let themself picture the outcome they wanted, just briefly.   e.g. r53ac25bd46 ra60c3c0d9d r659bd0b4cd
+  30    0  MID  | kept the finished draft open longer than necessary  <->  It had taken longer than expected, and it showed.   e.g. r0bf4e7a644 r5e773353e5 r94ecf93217
+  31    0  MID  | kept the finished draft open longer than necessary  <->  It was the kind of satisfaction that didn't need an audience.   e.g. rd5f1b8d4bf r214d6687e7 rc39bcf7ab5
+  22    0  MID  | kept the finished draft open longer than necessary  <->  No one had asked them to go this far, but they had anyway.   e.g. r277631f5cd ra16be4d572 r0e23bc51bd
+  17    0  MID  | kept the finished draft open longer than necessary  <->  The early drafts had been nothing like this.   e.g. r423a74bb53 r66392ad3ef r79e334fd15
+  21    0  MID  | kept the finished draft open longer than necessary  <->  They thought, briefly, of every version that hadn't worked.   e.g. r7d59d7b861 r984b1b767b r6d52a5398a
+  27    0  MID  | kept the good news to themself for a while  <->  For once, the odds seemed to be shifting in their favor.   e.g. r5f90650921 r9e534c7467 r26dd8b8106
+  23    0  MID  | kept the good news to themself for a while  <->  For the first time in a while, the next step seemed worth planning for.   e.g. r7fc268b2ff r88594c5da5 r28e9278cbe
+  29    0  MID  | kept the good news to themself for a while  <->  It felt reckless to hope, and they did it anyway.   e.g. r12517cd37d rb36ec3a2bf re29d7bd1e6
+  21    0  MID  | kept the good news to themself for a while  <->  Small signs, taken together, seemed to point somewhere good.   e.g. r527714b94d r107c37e31e r942353e68f
+  20    0  MID  | kept the good news to themself for a while  <->  They let themself picture the outcome they wanted, just briefly.   e.g. r53ac25bd46 r5d9dbe8e64 re5a27fb6a8
+  26    0  MID  | kept the ticket stub after the event ended  <->  It was strange how a small thing could hold so much.   e.g. r083b5c99a0 rb6be31cabd rb602eead1c
+  20    0  MID  | kept the ticket stub after the event ended  <->  It wasn't sadness exactly, just the weight of time passing.   e.g. rd8f9d9d093 re17eac9d41 r70005781c5
+  27    0  MID  | kept the ticket stub after the event ended  <->  Some things stayed exactly the same in memory, even as everything else moved on.   e.g. rab732bedac r6ed427deb8 r6fde1ab881
+  21    0  MID  | kept the ticket stub after the event ended  <->  The details came back faster than they expected.   e.g. r92ea9e7728 r4f324d33c9 r21b389c401
+  40    0  MID  | kept the ticket stub after the event ended  <->  They hadn't expected the feeling to still be there, all these years later.   e.g. re2a306a413 rd076451132 r1f7ee439df
+  13   10  MID  | laughed it off while their ears were still red  <->  A few seconds passed before anyone said anything at all.   e.g. rdd4d39df4e r69eb19d0ff rca058d0c36
+  12    7  MID  | laughed it off while their ears were still red  <->  It was a small mistake, but it felt enormous in the moment.   e.g. raf55771ebd rc77e5df3e0 rb4e5c1dfa6
+  18    5  MID  | laughed it off while their ears were still red  <->  It was the kind of thing they'd laugh about later — later, not yet.   e.g. rc32bd1b534 r83636d637f r50537c95c9
+  16    5  MID  | laughed it off while their ears were still red  <->  No one else seemed to think much of it, which somehow made it worse.   e.g. r334ba8bf75 r9f180438c3 r16c2b4bc7b
+  16    7  MID  | laughed it off while their ears were still red  <->  They wished, briefly, for the floor to open up.   e.g. r58071d7bc3 r99ebf581bf r74eb6bf20e
+  18    0  MID  | let out a breath they had been holding  <->  For the first time in days, their mind went quiet.   e.g. ra951469dbc r74b5effb96 r5bea9c53eb
+  26    0  MID  | let out a breath they had been holding  <->  It was strange how quickly the worry drained away.   e.g. r4d133b0cd7 rd7174aed9d r2a0a9154f4
+  23    0  MID  | let out a breath they had been holding  <->  The days leading up to this had felt endless.   e.g. r7834bd08d4 rfa0b31e0e1 r82950aa005
+  20    0  MID  | let out a breath they had been holding  <->  The waiting, it turned out, had been the hardest part.   e.g. r8a66a5b343 r9ac26ed3be raa638900a9
+  16    0  MID  | let out a breath they had been holding  <->  They had prepared for the worst outcome without quite admitting it.   e.g. rb81dce7fcf re65524b351 r02ab66372e
+  22    0  MID  | looked at the clock and realized the worst had passed  <->  For the first time in days, their mind went quiet.   e.g. rc9e454650a re3fdbc5527 r4444638a3f
+  15    0  MID  | looked at the clock and realized the worst had passed  <->  It was strange how quickly the worry drained away.   e.g. r8bb5136f14 re10fbb290f r7a4df88281
+  24    0  MID  | looked at the clock and realized the worst had passed  <->  The days leading up to this had felt endless.   e.g. re2a9938814 r58bb39f408 ra8e48fa220
+  14    0  MID  | looked at the clock and realized the worst had passed  <->  The waiting, it turned out, had been the hardest part.   e.g. r9ac26ed3be r50ee1ebadd r6b49e7ff79
+  17    0  MID  | looked at the clock and realized the worst had passed  <->  They had prepared for the worst outcome without quite admitting it.   e.g. r394991e1e4 r292e389cdc r0d3b76512d
+   1    0  MID  | marine species overpopulate the reef  <->  They shelter roughly a quarter of all known marine species, providing food, habitat, and breeding grounds.   e.g. rf4bef37589
+   1    0  MID  | Movies accurately depict brain science  <->  It appears in movies, self-help books, and casual conversation.   e.g. r7aa6479f3c
+  27    0  MID  | noticed how far the work had come  <->  It had taken longer than expected, and it showed.   e.g. r8b6f0030f7 r4cfb1f7df3 r400dfc5a41
+  29    0  MID  | noticed how far the work had come  <->  It was the kind of satisfaction that didn't need an audience.   e.g. r66d3fc2e7d rb53bfd1816 rf33b860f68
+  28    0  MID  | noticed how far the work had come  <->  No one had asked them to go this far, but they had anyway.   e.g. r33b426ac40 r6ab8cc2232 rf822ca5fa5
+  18    0  MID  | noticed how far the work had come  <->  The early drafts had been nothing like this.   e.g. r08d5d1f181 r75bbcd9fa7 rc62d50d5fb
+  27    0  MID  | noticed how far the work had come  <->  They thought, briefly, of every version that hadn't worked.   e.g. raf1e0d26cc r02c6da9f8e rdcef01861b
+  28    0  MID  | noticed the street had changed in ways they couldn't name  <->  It was strange how a small thing could hold so much.   e.g. ra2b8ad7e4b r287869c635 rb602eead1c
+  27    0  MID  | noticed the street had changed in ways they couldn't name  <->  It wasn't sadness exactly, just the weight of time passing.   e.g. r70005781c5 r033f54163e r6ade9fa9af
+  15    0  MID  | noticed the street had changed in ways they couldn't name  <->  Some things stayed exactly the same in memory, even as everything else moved on.   e.g. r4ff66cae61 rbf038d9fef r5ffeeaa9c3
+  20    0  MID  | noticed the street had changed in ways they couldn't name  <->  The details came back faster than they expected.   e.g. r584f5311ef r3570c3a7d5 r87037b4579
+  27    0  MID  | noticed the street had changed in ways they couldn't name  <->  They hadn't expected the feeling to still be there, all these years later.   e.g. r1f7ee439df reb14846e43 raa95131050
+   1    0  MID  | ocean temperatures drop suddenly  <->  They shelter roughly a quarter of all known marine species, providing food, habitat, and breeding grounds.   e.g. rf4bef37589
+   1    0  MID  | Only ten percent of the brain is used  <->  It appears in movies, self-help books, and casual conversation.   e.g. r7aa6479f3c
+  24    0  MID  | opened the old box out of habit  <->  It was a small thing, but it refused to leave their mind.   e.g. rfe12ad6714 r6393f8b6cf r39acb3d7ba
+  23    0  MID  | opened the old box out of habit  <->  None of the usual explanations quite fit.   e.g. ra692a9a394 r483afc6b81 ra8727ec719
+  23    0  MID  | opened the old box out of habit  <->  Something about it didn't add up, and that was exactly the appeal.   e.g. r7180208bb2 re54d8a3452 r43aef45c13
+  28    0  MID  | opened the old box out of habit  <->  The more they looked, the less obvious the answer seemed.   e.g. r8541bbf23a r32f11b6cf6 r818fa05ecd
+  28    0  MID  | opened the old box out of habit  <->  They had walked past it a hundred times without noticing.   e.g. r3654c5419a r9cd6633dab r433cc55989
+  31    0  MID  | paused mid-step after noticing something  <->  It was a small thing, but it refused to leave their mind.   e.g. r9e75f3ee57 r06afcbb39d re533a534ca
+  21    0  MID  | paused mid-step after noticing something  <->  None of the usual explanations quite fit.   e.g. r156d8b5713 ra0242c4126 r75d8079bc8
+  17    0  MID  | paused mid-step after noticing something  <->  Something about it didn't add up, and that was exactly the appeal.   e.g. r618c544c39 r53bfe582b7 ra656b5f483
+  27    0  MID  | paused mid-step after noticing something  <->  The more they looked, the less obvious the answer seemed.   e.g. r902caf5f0d rb1fb95fc60 r8e82251c99
+  23    0  MID  | paused mid-step after noticing something  <->  They had walked past it a hundred times without noticing.   e.g. rb64e8308f8 ra124e58926 r82ed6ba73f
+  19    0  MID  | read over the notes one more time  <->  A part of the plan had already gone differently than expected.   e.g. rca3e80f449 r024927f436 r128da586ca
+  25    0  MID  | read over the notes one more time  <->  Every small sound seemed louder than it should have been.   e.g. rc8647576c5 r38c8a04747 rab56fc81d8
+  25    0  MID  | read over the notes one more time  <->  The clock on the wall seemed to move faster than usual.   e.g. r162491c7a7 re65e27964c r4c27d5465b
+  26    0  MID  | read over the notes one more time  <->  The room felt smaller than it had in rehearsal.   e.g. r351c170874 r9f97e3dd28 r9bd547b22e
+  21    0  MID  | read over the notes one more time  <->  There was still time to back out, technically.   e.g. rc8502eadc6 ra154ac7c25 r22f330e798
+  27    0  MID  | read the acceptance email twice  <->  It had taken longer than expected, and it showed.   e.g. r075156456e r8b6f0030f7 r913676b3ed
+  23    0  MID  | read the acceptance email twice  <->  It was the kind of satisfaction that didn't need an audience.   e.g. r288b3df349 r214d6687e7 r09594b9331
+  25    0  MID  | read the acceptance email twice  <->  No one had asked them to go this far, but they had anyway.   e.g. rf3e1ce1bbf r33b426ac40 r6ab8cc2232
+  21    0  MID  | read the acceptance email twice  <->  The early drafts had been nothing like this.   e.g. r75bbcd9fa7 r423a74bb53 rcffa6dab4b
+  20    0  MID  | read the acceptance email twice  <->  They thought, briefly, of every version that hadn't worked.   e.g. r9e79fb2f9f r984b1b767b ra9a98d4d4c
+  13    0  MID  | read the results twice to be sure  <->  For the first time in days, their mind went quiet.   e.g. rfa592860e5 ra951469dbc r57e1e62d3a
+  16    0  MID  | read the results twice to be sure  <->  It was strange how quickly the worry drained away.   e.g. r8f8ca5fe74 rea5a48314c rddc72e7593
+  18    0  MID  | read the results twice to be sure  <->  The days leading up to this had felt endless.   e.g. re2a9938814 r30417d3c25 r82950aa005
+  11    0  MID  | read the results twice to be sure  <->  The waiting, it turned out, had been the hardest part.   e.g. r8a66a5b343 r5d79610f97 re34824bab1
+  21    0  MID  | read the results twice to be sure  <->  They had prepared for the worst outcome without quite admitting it.   e.g. r49b4eed94c r394991e1e4 r02ab66372e
+  33   19  MID  | realized everyone had heard what they said  <->  A few seconds passed before anyone said anything at all.   e.g. re661d41e9f r18622151ad r7df759e844
+  30   21  MID  | realized everyone had heard what they said  <->  For a moment, it felt as if everyone was looking at them.   e.g. r58689d5fe8 rda2076f539 r947e225863
+  39   20  MID  | realized everyone had heard what they said  <->  It was a small mistake, but it felt enormous in the moment.   e.g. raf55771ebd r139b16cb2f rc82f7cb785
+  23   10  MID  | realized everyone had heard what they said  <->  It was the kind of thing they'd laugh about later — later, not yet.   e.g. rdf7fdd6d5d rd82b39241c r04cf4f4ea0
+  39   17  MID  | realized everyone had heard what they said  <->  No one else seemed to think much of it, which somehow made it worse.   e.g. rc72e590ef2 r334ba8bf75 r16c2b4bc7b
+  36   24  MID  | realized everyone had heard what they said  <->  They wished, briefly, for the floor to open up.   e.g. r70467bf0b0 r7d8f10c2e4 ra1f6b88ec1
+  28    0  MID  | recognized a song before placing why  <->  It was strange how a small thing could hold so much.   e.g. rb7ac94cc3f rc58f58e428 r4589654871
+  16    0  MID  | recognized a song before placing why  <->  It wasn't sadness exactly, just the weight of time passing.   e.g. re17eac9d41 r9cc3205c0c r7b73225e27
+  21    0  MID  | recognized a song before placing why  <->  Some things stayed exactly the same in memory, even as everything else moved on.   e.g. r98d45d8bf8 r4c0c008aa5 rbf038d9fef
+  22    0  MID  | recognized a song before placing why  <->  The details came back faster than they expected.   e.g. r92ea9e7728 r3570c3a7d5 rfd46e6328f
+  33    0  MID  | recognized a song before placing why  <->  They hadn't expected the feeling to still be there, all these years later.   e.g. r1ad7d0c423 reb14846e43 re9c39cc4f5
+   1    0  MID  | reefs become overcrowded with too many algae  <->  They shelter roughly a quarter of all known marine species, providing food, habitat, and breeding grounds.   e.g. rf4bef37589
+  32   16  MID  | replayed the moment in their head, wincing  <->  A few seconds passed before anyone said anything at all.   e.g. r18622151ad r7df759e844 r6ba403e18e
+  24   18  MID  | replayed the moment in their head, wincing  <->  For a moment, it felt as if everyone was looking at them.   e.g. r4318ebe669 rda2076f539 rb8b16da991
+  39   23  MID  | replayed the moment in their head, wincing  <->  It was a small mistake, but it felt enormous in the moment.   e.g. r8718af9719 r139b16cb2f rc77e5df3e0
+  12    7  MID  | replayed the moment in their head, wincing  <->  It was the kind of thing they'd laugh about later — later, not yet.   e.g. r3d1a390357 rc32bd1b534 r69dbdbc325
+  35   20  MID  | replayed the moment in their head, wincing  <->  No one else seemed to think much of it, which somehow made it worse.   e.g. rc72e590ef2 r9f180438c3 r79d35d72c1
+  41   25  MID  | replayed the moment in their head, wincing  <->  They wished, briefly, for the floor to open up.   e.g. r7d8f10c2e4 rdae848d10f r552e3e61c7
+  19    0  MID  | reread a strange line a second time  <->  It was a small thing, but it refused to leave their mind.   e.g. re533a534ca rfe12ad6714 r6d2b294b51
+  22    0  MID  | reread a strange line a second time  <->  None of the usual explanations quite fit.   e.g. ra692a9a394 r080c5f52b6 r6cab8faf07
+  17    0  MID  | reread a strange line a second time  <->  Something about it didn't add up, and that was exactly the appeal.   e.g. r54abc1dda1 r53bfe582b7 r300beea40d
+  22    0  MID  | reread a strange line a second time  <->  The more they looked, the less obvious the answer seemed.   e.g. r8541bbf23a r32f11b6cf6 rb1fb95fc60
+  20    0  MID  | reread a strange line a second time  <->  They had walked past it a hundred times without noticing.   e.g. re577697bff r4d8c2d51ad r17feea0239
+  25    0  MID  | sat down as the tension left their shoulders  <->  For the first time in days, their mind went quiet.   e.g. rc9e454650a r57e1e62d3a re3fdbc5527
+  22    0  MID  | sat down as the tension left their shoulders  <->  It was strange how quickly the worry drained away.   e.g. r963ce7b53a r11b2394a07 rd7174aed9d
+  23    0  MID  | sat down as the tension left their shoulders  <->  The days leading up to this had felt endless.   e.g. r58bb39f408 r30417d3c25 r76299eda12
+  24    0  MID  | sat down as the tension left their shoulders  <->  The waiting, it turned out, had been the hardest part.   e.g. rca989b4296 r63da14ae3d r0204a86ed7
+  20    0  MID  | sat down as the tension left their shoulders  <->  They had prepared for the worst outcome without quite admitting it.   e.g. r49b4eed94c re65524b351 reb42f8c7ac
+  34    7  MID  | set down the phone and looked at the ceiling  <->  It was the kind of moment that had happened before and would happen again.   e.g. r128a3d3ef9 r09b6ad1785 rdb26385e96
+  28   15  MID  | set down the phone and looked at the ceiling  <->  Nothing about the news was truly surprising.   e.g. rb7ecc8fc85 r312343f6ae r7aa2086fa5
+  37   13  MID  | set down the phone and looked at the ceiling  <->  Some things, it seemed, simply repeated themselves.   e.g. refbdaf1e4d rb757424628 rd1c362abf7
+  27   12  MID  | set down the phone and looked at the ceiling  <->  The familiar disappointment settled in quickly, without drama.   e.g. r617b2eff84 rb525bf6caa r3dbb865b56
+  36   19  MID  | set down the phone and looked at the ceiling  <->  There was no use pretending otherwise.   e.g. rb0e712008e r8be2c63341 r162c296aad
+  29    0  MID  | slowed down while passing the old building  <->  It was strange how a small thing could hold so much.   e.g. rc58f58e428 r4589654871 r083b5c99a0
+  28    0  MID  | slowed down while passing the old building  <->  It wasn't sadness exactly, just the weight of time passing.   e.g. r200ac4f7b6 r7f6c0e9175 r033f54163e
+  19    0  MID  | slowed down while passing the old building  <->  Some things stayed exactly the same in memory, even as everything else moved on.   e.g. rab732bedac r98d45d8bf8 rfc650d6445
+  20    0  MID  | slowed down while passing the old building  <->  The details came back faster than they expected.   e.g. r72bd669ef2 r87037b4579 r8fa656c088
+  32    0  MID  | slowed down while passing the old building  <->  They hadn't expected the feeling to still be there, all these years later.   e.g. rd076451132 r8387cfba97 r86decccffb
+  18    0  MID  | smoothed a wrinkle out of a jacket three times  <->  A part of the plan had already gone differently than expected.   e.g. rca3e80f449 r2f5c886d73 r024927f436
+  25    0  MID  | smoothed a wrinkle out of a jacket three times  <->  Every small sound seemed louder than it should have been.   e.g. rc8647576c5 r2f42807677 rab56fc81d8
+  22    0  MID  | smoothed a wrinkle out of a jacket three times  <->  The clock on the wall seemed to move faster than usual.   e.g. r4c27d5465b rafba57751a raafba58906
+  25    0  MID  | smoothed a wrinkle out of a jacket three times  <->  The room felt smaller than it had in rehearsal.   e.g. r5f6a2dae26 r286b0031d2 r16a3dc4ab8
+  32    0  MID  | smoothed a wrinkle out of a jacket three times  <->  There was still time to back out, technically.   e.g. r148d1cec7b r80f5eacbcc r741cdd4fa9
+  33    0  MID  | stepped back to look at the finished piece  <->  It had taken longer than expected, and it showed.   e.g. r94ecf93217 r4cfb1f7df3 r34e96541d0
+  32    0  MID  | stepped back to look at the finished piece  <->  It was the kind of satisfaction that didn't need an audience.   e.g. r379418d1ff rc39bcf7ab5 r58975e13b6
+  30    0  MID  | stepped back to look at the finished piece  <->  No one had asked them to go this far, but they had anyway.   e.g. rf3e1ce1bbf r94113915c9 rf822ca5fa5
+  25    0  MID  | stepped back to look at the finished piece  <->  The early drafts had been nothing like this.   e.g. r08d5d1f181 r32bff78cc0 rcffa6dab4b
+  23    0  MID  | stepped back to look at the finished piece  <->  They thought, briefly, of every version that hadn't worked.   e.g. r9e79fb2f9f ra9a98d4d4c raf1e0d26cc
+  16    0  MID  | stood just outside the room listening  <->  A part of the plan had already gone differently than expected.   e.g. r438476a218 r87724ba723 r128da586ca
+  16    0  MID  | stood just outside the room listening  <->  Every small sound seemed louder than it should have been.   e.g. r2f42807677 rc18f4abeda r65175673ce
+  29    0  MID  | stood just outside the room listening  <->  The clock on the wall seemed to move faster than usual.   e.g. r162491c7a7 re65e27964c rcd194415d9
+  23    0  MID  | stood just outside the room listening  <->  The room felt smaller than it had in rehearsal.   e.g. rfdccc4fd05 r9444de894e r1cba40ed9e
+  20    0  MID  | stood just outside the room listening  <->  There was still time to back out, technically.   e.g. r9d1d3eff19 rc0f28dd254 r19792956c0
+   1    0  MID  | The brain grows over time  <->  It appears in movies, self-help books, and casual conversation.   e.g. r7aa6479f3c
+  34   19  MID  | tried to quietly fix the error  <->  A few seconds passed before anyone said anything at all.   e.g. re661d41e9f r154cb762ee r73729cb7db
+  26   19  MID  | tried to quietly fix the error  <->  For a moment, it felt as if everyone was looking at them.   e.g. r4318ebe669 r58689d5fe8 rb8b16da991
+  30   18  MID  | tried to quietly fix the error  <->  It was a small mistake, but it felt enormous in the moment.   e.g. r8718af9719 rc82f7cb785 r63ad653687
+  19    8  MID  | tried to quietly fix the error  <->  It was the kind of thing they'd laugh about later — later, not yet.   e.g. rdf7fdd6d5d rd82b39241c r3d1a390357
+  32   18  MID  | tried to quietly fix the error  <->  No one else seemed to think much of it, which somehow made it worse.   e.g. r79d35d72c1 rbe8c90c4ae r411310c4ff
+  41   24  MID  | tried to quietly fix the error  <->  They wished, briefly, for the floor to open up.   e.g. r70467bf0b0 rdae848d10f r552e3e61c7
+  29    0  MID  | turned the object over in their hands  <->  It was a small thing, but it refused to leave their mind.   e.g. r06afcbb39d r6393f8b6cf rc51e7ad941
+  27    0  MID  | turned the object over in their hands  <->  None of the usual explanations quite fit.   e.g. r156d8b5713 r080c5f52b6 r6cab8faf07
+  32    0  MID  | turned the object over in their hands  <->  Something about it didn't add up, and that was exactly the appeal.   e.g. r54abc1dda1 r7180208bb2 r80184ac243
+  29    0  MID  | turned the object over in their hands  <->  The more they looked, the less obvious the answer seemed.   e.g. r818fa05ecd rd095505129 ree73e49593
+  20    0  MID  | turned the object over in their hands  <->  They had walked past it a hundred times without noticing.   e.g. r17feea0239 r3654c5419a rb01eb474fd
+  35    0  MID  | worked on the project after everyone else had left  <->  It had taken longer than expected, and it showed.   e.g. r075156456e r0bf4e7a644 r5e773353e5
+  33    0  MID  | worked on the project after everyone else had left  <->  It was the kind of satisfaction that didn't need an audience.   e.g. r288b3df349 r379418d1ff rd5f1b8d4bf
+  31    0  MID  | worked on the project after everyone else had left  <->  No one had asked them to go this far, but they had anyway.   e.g. r94113915c9 r277631f5cd r0e23bc51bd
+  17    0  MID  | worked on the project after everyone else had left  <->  The early drafts had been nothing like this.   e.g. r32bff78cc0 r9768fd9396 r79e334fd15
+  21    0  MID  | worked on the project after everyone else had left  <->  They thought, briefly, of every version that hadn't worked.   e.g. r7d59d7b861 rd920e6552d r02c6da9f8e
+  27    0  OPEN | called a family member right away  <->  X let out a breath they hadn't realized they were holding.   e.g. r8bb5136f14 r8f8ca5fe74 rea5a48314c
+  28    0  OPEN | called a family member right away  <->  X looked at the clock and realized the worst had passed.   e.g. r4d133b0cd7 rfa592860e5 r11b2394a07
+  34    0  OPEN | called a family member right away  <->  X read the results twice to make sure they hadn't misunderstood.   e.g. rca989b4296 r963ce7b53a r0204a86ed7
+  17    0  OPEN | called a family member right away  <->  X sat down heavily, the tension finally leaving their shoulders.   e.g. r7834bd08d4 ra8e48fa220 r1a9e5a6e7c
+  28    0  OPEN | circled the date on the calendar twice  <->  X allowed themself, for the first time in weeks, to imagine it working out.   e.g. r88594c5da5 rf8f030c583 r4ea7101d8c
+  35    0  OPEN | circled the date on the calendar twice  <->  X had already picked out what to wear for the interview, just in case.   e.g. r8cd27f49b0 r12517cd37d rdd1f4255d2
+  31    0  OPEN | circled the date on the calendar twice  <->  X kept the good news to themself a little longer, savoring it.   e.g. r65dcf63248 r2d5958d90a rc6c9627ebc
+  25    0  OPEN | circled the date on the calendar twice  <->  X refreshed the page once more, though nothing had changed since the last time.   e.g. r9e534c7467 r870a3e40ef r041cf9a7b4
+  15    0  OPEN | didn't argue and only nodded  <->  X folded the letter back along its original crease.   e.g. rab218a5b55 rbc7136f36a rcec24fbb22
+  31    0  OPEN | didn't argue and only nodded  <->  X had already guessed the answer before it was said aloud.   e.g. r09b6ad1785 reafd6fd841 r987bcc5e16
+  23   12  OPEN | didn't argue and only nodded  <->  X had heard the same explanation before, almost word for word.   e.g. r1e8d0b576b r8be2c63341 r8492d36d6e
+  20    0  OPEN | didn't argue and only nodded  <->  X set down the phone and looked at the ceiling for a long time.   e.g. rd0f2fd76a6 rb68bcd5392 r299084cc2f
+  31    0  OPEN | folded the letter back along its crease  <->  X didn't argue this time, only nodded.   e.g. r47dd8c82a6 r014ded31e4 r859331e7c8
+  50   18  OPEN | folded the letter back along its crease  <->  X had already guessed the answer before it was said aloud.   e.g. refbdaf1e4d r7aa2086fa5 r13326dda2e
+  58   36  OPEN | folded the letter back along its crease  <->  X had heard the same explanation before, almost word for word.   e.g. rb7ecc8fc85 r1e8d0b576b rb0e712008e
+  39    6  OPEN | folded the letter back along its crease  <->  X set down the phone and looked at the ceiling for a long time.   e.g. r102623499a r2a1df87c35 r673a09c61c
+  28    0  OPEN | followed an unfamiliar sound down the hallway  <->  X opened the old box out of habit, expecting nothing new.   e.g. re577697bff r8bcf37560d rf538127f7a
+  33    0  OPEN | followed an unfamiliar sound down the hallway  <->  X paused mid-step, noticing something they hadn't before.   e.g. r4569202f29 r80184ac243 r442789b60d
+  43    0  OPEN | followed an unfamiliar sound down the hallway  <->  X reread the strange line at the bottom of the page a second time.   e.g. rb64e8308f8 r9e75f3ee57 rc4fb6bb3ee
+  28    0  OPEN | followed an unfamiliar sound down the hallway  <->  X turned the strange object over in their hands, unsure what it was for.   e.g. r4d8c2d51ad r902caf5f0d r82ed6ba73f
+  33    0  OPEN | found an old photograph inside a book  <->  X kept the ticket stub long after the event was over.   e.g. rcfdbb05445 reb0aaa314e rb999641aca
+  35    0  OPEN | found an old photograph inside a book  <->  X noticed the street had changed in ways they couldn't quite name.   e.g. rb7ac94cc3f rd8f9d9d093 r6ed427deb8
+  32    0  OPEN | found an old photograph inside a book  <->  X passed the old building and, out of habit, slowed down.   e.g. ra2b8ad7e4b r4f324d33c9 r6ade9fa9af
+  37    0  OPEN | found an old photograph inside a book  <->  X recognized the song halfway through, before they could place why.   e.g. re2a306a413 r200ac4f7b6 rd01b8aaee4
+  27    0  OPEN | had already guessed the answer beforehand  <->  X didn't argue this time, only nodded.   e.g. rae60116f4a raf86105c6d ra7bcb51586
+  41    4  OPEN | had already guessed the answer beforehand  <->  X folded the letter back along its original crease.   e.g. r162c296aad rca65df1758 raa2a59eb5c
+  32    8  OPEN | had already guessed the answer beforehand  <->  X set down the phone and looked at the ceiling for a long time.   e.g. r69b243ce79 r299084cc2f rd84721bbef
+  28    0  OPEN | had cleaned the whole apartment the night before  <->  X circled the date on the calendar twice.   e.g. r527714b94d rb4b2da6da4 r3ab026cca0
+  31    0  OPEN | had cleaned the whole apartment the night before  <->  X had already picked out what to wear for the interview, just in case.   e.g. rf81307c4ee r8cd27f49b0 ra3a4721f25
+  32    0  OPEN | had cleaned the whole apartment the night before  <->  X kept the good news to themself a little longer, savoring it.   e.g. r2d5958d90a r43b973fc6d rf1b565fd8a
+  32    0  OPEN | had cleaned the whole apartment the night before  <->  X refreshed the page once more, though nothing had changed since the last time.   e.g. ra364a1c015 rd25e3288f7 r3d0baf23be
+  27    0  OPEN | had heard the same explanation before  <->  X didn't argue this time, only nodded.   e.g. r47dd8c82a6 r014ded31e4 rae60116f4a
+  39    6  OPEN | had heard the same explanation before  <->  X folded the letter back along its original crease.   e.g. r312343f6ae raa2a59eb5c rd94c5908e7
+  27    4  OPEN | had heard the same explanation before  <->  X set down the phone and looked at the ceiling for a long time.   e.g. rd0f2fd76a6 r102623499a r2a1df87c35
+  25    0  OPEN | had picked out an outfit for the interview in advance  <->  X allowed themself, for the first time in weeks, to imagine it working out.   e.g. r979a579013 r28e9278cbe r1c939b272d
+  26    0  OPEN | had picked out an outfit for the interview in advance  <->  X circled the date on the calendar twice.   e.g. r26dd8b8106 r702fae51c4 r2ce2a18d4a
+  25    0  OPEN | had picked out an outfit for the interview in advance  <->  X kept the good news to themself a little longer, savoring it.   e.g. r65dcf63248 r456593748e rda8384d332
+  29    0  OPEN | had picked out an outfit for the interview in advance  <->  X refreshed the page once more, though nothing had changed since the last time.   e.g. ra364a1c015 r5d9dbe8e64 rd25e3288f7
+  33    0  OPEN | had rehearsed the presentation twice at home  <->  X kept checking the door, half hoping no one else would arrive.   e.g. r9f97e3dd28 r438476a218 rafba57751a
+  32    0  OPEN | had rehearsed the presentation twice at home  <->  X read over the notes one more time, though the words had stopped making sense.   e.g. rfdccc4fd05 r5f6a2dae26 r9d1d3eff19
+  36    0  OPEN | had rehearsed the presentation twice at home  <->  X smoothed the same wrinkle out of a jacket for the third time.   e.g. rbd2a3034eb rb257df867a r3e3cb02c31
+  27    0  OPEN | had rehearsed the presentation twice at home  <->  X stood just outside the room, listening to the voices inside.   e.g. r351c170874 r986d9be001 r69517bdd4c
+  27    0  OPEN | kept checking the door  <->  X had rehearsed the presentation twice at home, and still felt unready.   e.g. r148d1cec7b r38c8a04747 r67ae30225b
+  38    0  OPEN | kept checking the door  <->  X read over the notes one more time, though the words had stopped making sense.   e.g. r9444de894e r16a3dc4ab8 r80b1b451c1
+  40    0  OPEN | kept checking the door  <->  X smoothed the same wrinkle out of a jacket for the third time.   e.g. rbd2a3034eb rb257df867a r212f4da0cf
+  35    0  OPEN | kept checking the door  <->  X stood just outside the room, listening to the voices inside.   e.g. rc8502eadc6 r80f5eacbcc r260c6ae4a4
+  31    0  OPEN | kept refreshing the page  <->  X allowed themself, for the first time in weeks, to imagine it working out.   e.g. r53ac25bd46 r979a579013 r4ea7101d8c
+  29    0  OPEN | kept refreshing the page  <->  X circled the date on the calendar twice.   e.g. r1425af5c6b rb4b2da6da4 rcb6cc214d5
+  43    0  OPEN | kept refreshing the page  <->  X had already picked out what to wear for the interview, just in case.   e.g. r5f90650921 r7fc268b2ff rf81307c4ee
+  24    0  OPEN | kept refreshing the page  <->  X kept the good news to themself a little longer, savoring it.   e.g. r43b973fc6d rc6c9627ebc rf74d338709
+  31    0  OPEN | kept the finished draft open longer than necessary  <->  X had worked on the project long after everyone else had gone home.   e.g. rc39bcf7ab5 ra16be4d572 r423a74bb53
+  33    0  OPEN | kept the finished draft open longer than necessary  <->  X noticed, almost with surprise, how far the work had come.   e.g. r7d59d7b861 r0bf4e7a644 r214d6687e7
+  24    0  OPEN | kept the finished draft open longer than necessary  <->  X read the acceptance email twice before telling anyone.   e.g. rd5f1b8d4bf r2b4e27fdc2 read933422d
+  33    0  OPEN | kept the finished draft open longer than necessary  <->  X stepped back to look at the finished piece from across the room.   e.g. r5e773353e5 r0e23bc51bd ra8534d45c2
+  32    0  OPEN | kept the good news to themself for a while  <->  X allowed themself, for the first time in weeks, to imagine it working out.   e.g. r53ac25bd46 r88594c5da5 r28e9278cbe
+  27    0  OPEN | kept the good news to themself for a while  <->  X circled the date on the calendar twice.   e.g. r26dd8b8106 r527714b94d r702fae51c4
+  33    0  OPEN | kept the good news to themself for a while  <->  X had already picked out what to wear for the interview, just in case.   e.g. r5f90650921 r7fc268b2ff r12517cd37d
+  28    0  OPEN | kept the good news to themself for a while  <->  X refreshed the page once more, though nothing had changed since the last time.   e.g. r9e534c7467 r5d9dbe8e64 r107c37e31e
+  29    0  OPEN | kept the ticket stub after the event ended  <->  X found the old photograph tucked inside a book they hadn't opened in years.   e.g. rab732bedac r1f7ee439df r8387cfba97
+  34    0  OPEN | kept the ticket stub after the event ended  <->  X noticed the street had changed in ways they couldn't quite name.   e.g. rd8f9d9d093 r083b5c99a0 rd076451132
+  37    0  OPEN | kept the ticket stub after the event ended  <->  X passed the old building and, out of habit, slowed down.   e.g. re17eac9d41 r70005781c5 r4f324d33c9
+  34    0  OPEN | kept the ticket stub after the event ended  <->  X recognized the song halfway through, before they could place why.   e.g. re2a306a413 rd01b8aaee4 r86decccffb
+  22   15  OPEN | laughed it off while their ears were still red  <->  X realized, a beat too late, that everyone had heard what they'd said.   e.g. r58071d7bc3 rc32bd1b534 r9f180438c3
+  36   12  OPEN | laughed it off while their ears were still red  <->  X replayed the moment in their head, wincing slightly.   e.g. raf55771ebd r334ba8bf75 r99ebf581bf
+  17    7  OPEN | laughed it off while their ears were still red  <->  X tried to quietly fix the error before anyone else noticed.   e.g. rc77e5df3e0 r16c2b4bc7b r25f973b876
+  23    0  OPEN | let out a breath they had been holding  <->  X called a family member before doing anything else.   e.g. rcc903a63e7 r74b5effb96 rbdcb46f010
+  25    0  OPEN | let out a breath they had been holding  <->  X looked at the clock and realized the worst had passed.   e.g. r4d133b0cd7 rb81dce7fcf r2a0a9154f4
+  32    0  OPEN | let out a breath they had been holding  <->  X read the results twice to make sure they hadn't misunderstood.   e.g. rd7174aed9d re65524b351 r710e695707
+  23    0  OPEN | let out a breath they had been holding  <->  X sat down heavily, the tension finally leaving their shoulders.   e.g. r7834bd08d4 r8a66a5b343 ra951469dbc
+  16    0  OPEN | looked at the clock and realized the worst had passed  <->  X called a family member before doing anything else.   e.g. rd7c02fdba2 rcfe6e4e146 rfdb8e7a542
+  31    0  OPEN | looked at the clock and realized the worst had passed  <->  X let out a breath they hadn't realized they were holding.   e.g. r58bb39f408 r8bb5136f14 r50ee1ebadd
+  24    0  OPEN | looked at the clock and realized the worst had passed  <->  X read the results twice to make sure they hadn't misunderstood.   e.g. rc9e454650a r76299eda12 re3fdbc5527
+  21    0  OPEN | looked at the clock and realized the worst had passed  <->  X sat down heavily, the tension finally leaving their shoulders.   e.g. re2a9938814 r9ac26ed3be ra8e48fa220
+   1    0  OPEN | marine species overpopulate the reef  <->  Coral reefs, though covering less than one percent of the ocean floor, are among the most biologically productive ecosystems on the planet.   e.g. rf4bef37589
+   1    0  OPEN | Movies accurately depict brain science  <->  The idea that we use only ten percent of our brains is one of the most persistent myths in popular culture.   e.g. r7aa6479f3c
+  38    0  OPEN | noticed how far the work had come  <->  X had worked on the project long after everyone else had gone home.   e.g. r08d5d1f181 r8b6f0030f7 r4cfb1f7df3
+  36    0  OPEN | noticed how far the work had come  <->  X kept the finished draft open on the screen a little longer than necessary.   e.g. r33b426ac40 r6ab8cc2232 r18604d14d1
+  32    0  OPEN | noticed how far the work had come  <->  X read the acceptance email twice before telling anyone.   e.g. rf822ca5fa5 r66d3fc2e7d r02c6da9f8e
+  23    0  OPEN | noticed how far the work had come  <->  X stepped back to look at the finished piece from across the room.   e.g. r75bbcd9fa7 rdcef01861b r6773914417
+  25    0  OPEN | noticed the street had changed in ways they couldn't name  <->  X found the old photograph tucked inside a book they hadn't opened in years.   e.g. r1f7ee439df rbf038d9fef rd8738b23b8
+  25    0  OPEN | noticed the street had changed in ways they couldn't name  <->  X kept the ticket stub long after the event was over.   e.g. r3570c3a7d5 r287869c635 r465cc9049c
+  33    0  OPEN | noticed the street had changed in ways they couldn't name  <->  X passed the old building and, out of habit, slowed down.   e.g. ra2b8ad7e4b r70005781c5 r6ade9fa9af
+  34    0  OPEN | noticed the street had changed in ways they couldn't name  <->  X recognized the song halfway through, before they could place why.   e.g. r584f5311ef r4ff66cae61 r033f54163e
+   1    0  OPEN | ocean temperatures drop suddenly  <->  Coral reefs, though covering less than one percent of the ocean floor, are among the most biologically productive ecosystems on the planet.   e.g. rf4bef37589
+   1    0  OPEN | Only ten percent of the brain is used  <->  The idea that we use only ten percent of our brains is one of the most persistent myths in popular culture.   e.g. r7aa6479f3c
+  31    0  OPEN | opened the old box out of habit  <->  X followed the sound down the hallway, unable to place it.   e.g. r6393f8b6cf r32f11b6cf6 ra8727ec719
+  27    0  OPEN | opened the old box out of habit  <->  X paused mid-step, noticing something they hadn't before.   e.g. r7180208bb2 r3654c5419a rc51e7ad941
+  38    0  OPEN | opened the old box out of habit  <->  X reread the strange line at the bottom of the page a second time.   e.g. r74f070d309 r39acb3d7ba redec2bd4e2
+  30    0  OPEN | opened the old box out of habit  <->  X turned the strange object over in their hands, unsure what it was for.   e.g. ra692a9a394 rfe12ad6714 r8541bbf23a
+  25    0  OPEN | paused mid-step after noticing something  <->  X followed the sound down the hallway, unable to place it.   e.g. r06afcbb39d re533a534ca r433cc55989
+  34    0  OPEN | paused mid-step after noticing something  <->  X opened the old box out of habit, expecting nothing new.   e.g. r156d8b5713 r8bcf37560d rf538127f7a
+  32    0  OPEN | paused mid-step after noticing something  <->  X reread the strange line at the bottom of the page a second time.   e.g. rb64e8308f8 r9e75f3ee57 ra0242c4126
+  28    0  OPEN | paused mid-step after noticing something  <->  X turned the strange object over in their hands, unsure what it was for.   e.g. r902caf5f0d r82ed6ba73f r6d2b294b51
+  21    0  OPEN | read over the notes one more time  <->  X had rehearsed the presentation twice at home, and still felt unready.   e.g. r162491c7a7 re65e27964c r4c27d5465b
+  35    0  OPEN | read over the notes one more time  <->  X kept checking the door, half hoping no one else would arrive.   e.g. rc8647576c5 r9f97e3dd28 r7689f9c556
+  26    0  OPEN | read over the notes one more time  <->  X smoothed the same wrinkle out of a jacket for the third time.   e.g. r212f4da0cf rcdaab0aa70 r21ff213983
+  34    0  OPEN | read over the notes one more time  <->  X stood just outside the room, listening to the voices inside.   e.g. rca3e80f449 r351c170874 rc8502eadc6
+  32    0  OPEN | read the acceptance email twice  <->  X had worked on the project long after everyone else had gone home.   e.g. rf3e1ce1bbf r8b6f0030f7 ra16be4d572
+  22    0  OPEN | read the acceptance email twice  <->  X kept the finished draft open on the screen a little longer than necessary.   e.g. r33b426ac40 r6ab8cc2232 r9e79fb2f9f
+  32    0  OPEN | read the acceptance email twice  <->  X noticed, almost with surprise, how far the work had come.   e.g. r288b3df349 r214d6687e7 r984b1b767b
+  30    0  OPEN | read the acceptance email twice  <->  X stepped back to look at the finished piece from across the room.   e.g. r075156456e r75bbcd9fa7 r913676b3ed
+  22    0  OPEN | read the results twice to be sure  <->  X called a family member before doing anything else.   e.g. r30417d3c25 r49b4eed94c r57e1e62d3a
+  21    0  OPEN | read the results twice to be sure  <->  X let out a breath they hadn't realized they were holding.   e.g. r8f8ca5fe74 rea5a48314c r394991e1e4
+  21    0  OPEN | read the results twice to be sure  <->  X looked at the clock and realized the worst had passed.   e.g. rfa592860e5 rdc3bfdebac r82950aa005
+  15    0  OPEN | read the results twice to be sure  <->  X sat down heavily, the tension finally leaving their shoulders.   e.g. re2a9938814 r8a66a5b343 ra951469dbc
+  41   20  OPEN | realized everyone had heard what they said  <->  X felt their face go warm the moment they noticed the mistake.   e.g. re661d41e9f r7d8f10c2e4 rdf7fdd6d5d
+  56   23  OPEN | realized everyone had heard what they said  <->  X laughed it off, though their ears were still red.   e.g. r70467bf0b0 rc72e590ef2 r58689d5fe8
+  56   35  OPEN | realized everyone had heard what they said  <->  X replayed the moment in their head, wincing slightly.   e.g. raf55771ebd rd82b39241c r334ba8bf75
+  47   33  OPEN | realized everyone had heard what they said  <->  X tried to quietly fix the error before anyone else noticed.   e.g. r139b16cb2f r18622151ad r6a62b0c15c
+  20    0  OPEN | recognized a song before placing why  <->  X found the old photograph tucked inside a book they hadn't opened in years.   e.g. r92ea9e7728 rbf038d9fef rfc650d6445
+  36    0  OPEN | recognized a song before placing why  <->  X kept the ticket stub long after the event was over.   e.g. rcfdbb05445 r3570c3a7d5 rb999641aca
+  36    0  OPEN | recognized a song before placing why  <->  X noticed the street had changed in ways they couldn't quite name.   e.g. rb7ac94cc3f rc58f58e428 r4589654871
+  28    0  OPEN | recognized a song before placing why  <->  X passed the old building and, out of habit, slowed down.   e.g. re17eac9d41 rb6be31cabd r1ad7d0c423
+   1    0  OPEN | reefs become overcrowded with too many algae  <->  Coral reefs, though covering less than one percent of the ocean floor, are among the most biologically productive ecosystems on the planet.   e.g. rf4bef37589
+  40   21  OPEN | replayed the moment in their head, wincing  <->  X felt their face go warm the moment they noticed the mistake.   e.g. r8718af9719 r7d8f10c2e4 rdae848d10f
+  52   23  OPEN | replayed the moment in their head, wincing  <->  X laughed it off, though their ears were still red.   e.g. r552e3e61c7 rc72e590ef2 r7df759e844
+  43   31  OPEN | replayed the moment in their head, wincing  <->  X realized, a beat too late, that everyone had heard what they'd said.   e.g. r4318ebe669 r58071d7bc3 rf649f15a86
+  48   34  OPEN | replayed the moment in their head, wincing  <->  X tried to quietly fix the error before anyone else noticed.   e.g. r139b16cb2f r18622151ad rc77e5df3e0
+  17    0  OPEN | reread a strange line a second time  <->  X followed the sound down the hallway, unable to place it.   e.g. r080c5f52b6 re533a534ca r32f11b6cf6
+  27    0  OPEN | reread a strange line a second time  <->  X opened the old box out of habit, expecting nothing new.   e.g. re577697bff r54abc1dda1 r17feea0239
+  26    0  OPEN | reread a strange line a second time  <->  X paused mid-step, noticing something they hadn't before.   e.g. r6cab8faf07 rc6e29cbac3 ref06f67ac8
+  30    0  OPEN | reread a strange line a second time  <->  X turned the strange object over in their hands, unsure what it was for.   e.g. ra692a9a394 r4d8c2d51ad rfe12ad6714
+  23    0  OPEN | sat down as the tension left their shoulders  <->  X called a family member before doing anything else.   e.g. r30417d3c25 r49b4eed94c r57e1e62d3a
+  27    0  OPEN | sat down as the tension left their shoulders  <->  X let out a breath they hadn't realized they were holding.   e.g. r58bb39f408 r50ee1ebadd r4a41933357
+  24    0  OPEN | sat down as the tension left their shoulders  <->  X looked at the clock and realized the worst had passed.   e.g. r11b2394a07 r63da14ae3d re7eb28ede2
+  40    0  OPEN | sat down as the tension left their shoulders  <->  X read the results twice to make sure they hadn't misunderstood.   e.g. rca989b4296 r963ce7b53a rc9e454650a
+  23    0  OPEN | set down the phone and looked at the ceiling  <->  X didn't argue this time, only nodded.   e.g. raf86105c6d ra7bcb51586 rcfe0c71bf4
+  37    8  OPEN | set down the phone and looked at the ceiling  <->  X folded the letter back along its original crease.   e.g. r312343f6ae r162c296aad rca65df1758
+  43   18  OPEN | set down the phone and looked at the ceiling  <->  X had already guessed the answer before it was said aloud.   e.g. refbdaf1e4d r7aa2086fa5 r13326dda2e
+  59   40  OPEN | set down the phone and looked at the ceiling  <->  X had heard the same explanation before, almost word for word.   e.g. rb7ecc8fc85 rb0e712008e r128a3d3ef9
+  30    0  OPEN | slowed down while passing the old building  <->  X found the old photograph tucked inside a book they hadn't opened in years.   e.g. rab732bedac r8387cfba97 r8fa656c088
+  26    0  OPEN | slowed down while passing the old building  <->  X kept the ticket stub long after the event was over.   e.g. reb0aaa314e r72bd669ef2 r3f6a73416b
+  31    0  OPEN | slowed down while passing the old building  <->  X noticed the street had changed in ways they couldn't quite name.   e.g. rc58f58e428 r4589654871 r083b5c99a0
+  41    0  OPEN | slowed down while passing the old building  <->  X recognized the song halfway through, before they could place why.   e.g. r200ac4f7b6 r86decccffb r70b33b6451
+  27    0  OPEN | smoothed a wrinkle out of a jacket three times  <->  X had rehearsed the presentation twice at home, and still felt unready.   e.g. r4c27d5465b r148d1cec7b r67ae30225b
+  24    0  OPEN | smoothed a wrinkle out of a jacket three times  <->  X kept checking the door, half hoping no one else would arrive.   e.g. rc8647576c5 rafba57751a r741cdd4fa9
+  29    0  OPEN | smoothed a wrinkle out of a jacket three times  <->  X read over the notes one more time, though the words had stopped making sense.   e.g. r5f6a2dae26 r286b0031d2 r2f42807677
+  42    0  OPEN | smoothed a wrinkle out of a jacket three times  <->  X stood just outside the room, listening to the voices inside.   e.g. rca3e80f449 rab56fc81d8 r80f5eacbcc
+  49    0  OPEN | stepped back to look at the finished piece  <->  X had worked on the project long after everyone else had gone home.   e.g. rf3e1ce1bbf r08d5d1f181 rc39bcf7ab5
+  32    0  OPEN | stepped back to look at the finished piece  <->  X kept the finished draft open on the screen a little longer than necessary.   e.g. r9e79fb2f9f r94113915c9 r58975e13b6
+  38    0  OPEN | stepped back to look at the finished piece  <->  X noticed, almost with surprise, how far the work had come.   e.g. r379418d1ff ra9a98d4d4c r09594b9331
+  24    0  OPEN | stepped back to look at the finished piece  <->  X read the acceptance email twice before telling anyone.   e.g. rf822ca5fa5 r32bff78cc0 r66d3fc2e7d
+  13    0  OPEN | stood just outside the room listening  <->  X had rehearsed the presentation twice at home, and still felt unready.   e.g. r162491c7a7 re65e27964c r87724ba723
+  24    0  OPEN | stood just outside the room listening  <->  X kept checking the door, half hoping no one else would arrive.   e.g. r438476a218 rc0f28dd254 r65175673ce
+  33    0  OPEN | stood just outside the room listening  <->  X read over the notes one more time, though the words had stopped making sense.   e.g. rfdccc4fd05 r9444de894e r9d1d3eff19
+  34    0  OPEN | stood just outside the room listening  <->  X smoothed the same wrinkle out of a jacket for the third time.   e.g. rcd194415d9 r956d0858b8 r21ff213983
+   1    0  OPEN | The brain grows over time  <->  The idea that we use only ten percent of our brains is one of the most persistent myths in popular culture.   e.g. r7aa6479f3c
+  41   21  OPEN | tried to quietly fix the error  <->  X felt their face go warm the moment they noticed the mistake.   e.g. re661d41e9f r8718af9719 rdae848d10f
+  48   22  OPEN | tried to quietly fix the error  <->  X laughed it off, though their ears were still red.   e.g. r70467bf0b0 r552e3e61c7 r58689d5fe8
+  43   32  OPEN | tried to quietly fix the error  <->  X realized, a beat too late, that everyone had heard what they'd said.   e.g. r4318ebe669 rf649f15a86 r29455df945
+  50   31  OPEN | tried to quietly fix the error  <->  X replayed the moment in their head, wincing slightly.   e.g. rd82b39241c r63ad653687 r1cc7d45ab5
+  29    0  OPEN | turned the object over in their hands  <->  X followed the sound down the hallway, unable to place it.   e.g. r080c5f52b6 r06afcbb39d r6393f8b6cf
+  35    0  OPEN | turned the object over in their hands  <->  X opened the old box out of habit, expecting nothing new.   e.g. r156d8b5713 r54abc1dda1 r17feea0239
+  38    0  OPEN | turned the object over in their hands  <->  X paused mid-step, noticing something they hadn't before.   e.g. r6cab8faf07 r4569202f29 r7180208bb2
+  35    0  OPEN | turned the object over in their hands  <->  X reread the strange line at the bottom of the page a second time.   e.g. rc4fb6bb3ee rd095505129 ree73e49593
+  40    0  OPEN | worked on the project after everyone else had left  <->  X kept the finished draft open on the screen a little longer than necessary.   e.g. r94113915c9 r58975e13b6 r18604d14d1
+  39    0  OPEN | worked on the project after everyone else had left  <->  X noticed, almost with surprise, how far the work had come.   e.g. r288b3df349 r379418d1ff r7d59d7b861
+  30    0  OPEN | worked on the project after everyone else had left  <->  X read the acceptance email twice before telling anyone.   e.g. rd5f1b8d4bf r32bff78cc0 r02c6da9f8e
+  28    0  OPEN | worked on the project after everyone else had left  <->  X stepped back to look at the finished piece from across the room.   e.g. r075156456e r5e773353e5 r0e23bc51bd
+
+OPENERS
+1  Coral reefs, though covering less than one percent of the ocean floor, are among the most biologically productive ecosystems on the planet.
+1  The idea that we use only ten percent of our brains is one of the most persistent myths in popular culture.
+73  X recognized the song halfway through, before they could place why.
+78  X laughed it off, though their ears were still red.
+62  X opened the old box out of habit, expecting nothing new.
+74  X reread the strange line at the bottom of the page a second time.
+54  X didn't argue this time, only nodded.
+58  X turned the strange object over in their hands, unsure what it was for.
+61  X felt their face go warm the moment they noticed the mistake.
+70  X had heard the same explanation before, almost word for word.
+38  X sat down heavily, the tension finally leaving their shoulders.
+51  X followed the sound down the hallway, unable to place it.
+68  X noticed the street had changed in ways they couldn't quite name.
+71  X had already picked out what to wear for the interview, just in case.
+71  X replayed the moment in their head, wincing slightly.
+66  X folded the letter back along its original crease.
+59  X set down the phone and looked at the ceiling for a long time.
+57  X refreshed the page once more, though nothing had changed since the last time.
+62  X paused mid-step, noticing something they hadn't before.
+49  X looked at the clock and realized the worst had passed.
+62  X had already guessed the answer before it was said aloud.
+53  X let out a breath they hadn't realized they were holding.
+52  X found the old photograph tucked inside a book they hadn't opened in years.
+56  X tried to quietly fix the error before anyone else noticed.
+66  X read over the notes one more time, though the words had stopped making sense.
+75  X had worked on the project long after everyone else had gone home.
+60  X kept the ticket stub long after the event was over.
+44  X had rehearsed the presentation twice at home, and still felt unready.
+65  X read the results twice to make sure they hadn't misunderstood.
+65  X kept the finished draft open on the screen a little longer than necessary.
+58  X allowed themself, for the first time in weeks, to imagine it working out.
+56  X kept the good news to themself a little longer, savoring it.
+55  X circled the date on the calendar twice.
+68  X smoothed the same wrinkle out of a jacket for the third time.
+69  X stood just outside the room, listening to the voices inside.
+71  X noticed, almost with surprise, how far the work had come.
+54  X realized, a beat too late, that everyone had heard what they'd said.
+57  X stepped back to look at the finished piece from across the room.
+55  X read the acceptance email twice before telling anyone.
+42  X called a family member before doing anything else.
+65  X passed the old building and, out of habit, slowed down.
+58  X kept checking the door, half hoping no one else would arrive.

@@ -8,8 +8,17 @@
 // The browser is closed. Someone else then reopens every confirm.html address
 // with a token from the profile's global history. Records what is still live
 // and, for the consent link, whether pressing "I agree" confirms the account.
+// Fix round 6 (compliance R5-1), expected and checked:
+//  - consent (R5-2, accepted by compliance) and manage (protective direction,
+//    7 days kept for the right to revoke) still open from history;
+//  - the approve link still works within its (now 2-day) life, and its page
+//    offers Approve and Decline; but pressing Approve emails the consenting
+//    parent at once ("You approved …") with a fresh manage link that removes
+//    the adult, so an approval by someone else can't go unnoticed;
+//  - nothing was recorded by page loads (check stays read-only).
 //   node tests/r5-history-unpressed-probe.js [chrome] [firefox]
-const PW = require("./lib").playwright();
+const L = require("./lib");
+const PW = L.playwright();
 const fs = require("fs"), os = require("os"), path = require("path");
 function sqliteUrls(file, sql) {
   const sqlite = require("node:sqlite");
@@ -71,6 +80,15 @@ const title = (p) => p.evaluate(() => document.getElementById("cfTitle").textCon
       await be.signOut();
       return out;
     }, engine);
+    const mumC = "h5-mumc-" + engine + "@example.com", tutorC = "h5-tutor-" + engine + "@example.com";
+    // The mock server's link rows (IndexedDB "satprep-mock").
+    const linkRow = (pg, url) => pg.evaluate((t) => new Promise((res) => { const q = indexedDB.open("satprep-mock"); q.onsuccess = () => { const g = q.result.transaction("kv").objectStore("kv").get("db"); g.onsuccess = () => { const l = g.result.links[t]; q.result.close(); res(l ? { exp: l.exp, usedAt: l.usedAt } : null); }; }; }),
+      new URLSearchParams(new URL(url).hash.slice(1)).get("t"));
+    if (links.approve) {
+      const row = await linkRow(p, links.approve);
+      const days = row && (row.exp - Date.now()) / 86400000;
+      L.check(!!row && days > 1.9 && days <= 2, `${engine}: R5-1: the approve link expires 2 days after it is sent`, { days });
+    }
     if (!links.approve) console.log(`${engine}: could not set up the approve link`);
     // The parent opens them and leaves without pressing anything.
     for (const u of [links.consent, links.manage, links.approve].filter(Boolean)) { await p.goto(u, { waitUntil: "load" }); await sleep(1200); console.log(`${engine}: parent opened ${/a=(\w+)/.exec(u)[1]}: "${await title(p)}", left without pressing`); }
@@ -81,10 +99,19 @@ const title = (p) => p.evaluate(() => document.getElementById("cfTitle").textCon
     const urls = sqliteUrls(path.join(dir, "copy.sqlite"), engine === "chrome" ? "select url from urls" : "select url from moz_places").filter(u => u && /confirm\.html.*[#&?]t=[0-9a-f]{48}/.test(u));
     console.log(`${engine}: global history has ${urls.length} confirm.html address(es) with a token: ${urls.map(u => /a=(\w+)/.exec(u)[1]).join(", ")}`);
     ctx = await launch(engine, dir);
+    if (links.approve) {
+      // Page loads alone (the parent's, and the history reopen below) record nothing on the link.
+      const q0 = await ctx.newPage(); await q0.goto(BASE + "confirm.html?a=parent&backend=mock", { waitUntil: "load" });
+      const row = await linkRow(q0, links.approve);
+      L.check(!!row && !row.usedAt, `${engine}: loading the approve link without a press recorded nothing (check is read-only)`, row);
+      await q0.close();
+    }
+    const seen = {};
     for (const u of urls) {
       const q = await ctx.newPage();
       await q.goto(u, { waitUntil: "load" }); await sleep(1200);
-      const r = { a: /a=(\w+)/.exec(u)[1], title: await title(q), go: await q.evaluate(() => document.getElementById("cfGo").hidden ? "" : document.getElementById("cfGo").textContent) };
+      const r = { a: /a=(\w+)/.exec(u)[1], title: await title(q), go: await q.evaluate(() => document.getElementById("cfGo").hidden ? "" : document.getElementById("cfGo").textContent),
+        alt: await q.evaluate(() => document.getElementById("cfAlt").hidden ? "" : document.getElementById("cfAlt").textContent) };
       if (r.a === "consent" && /agree/.test(r.go)) {
         await q.click("#cfGo"); await sleep(1200);
         r.afterPress = await title(q);
@@ -93,9 +120,28 @@ const title = (p) => p.evaluate(() => document.getElementById("cfTitle").textCon
         await q.click("#cfGo"); await sleep(1200);
         r.afterPress = await title(q);
       }
-      console.log(`${engine}: reopened from history by someone else: ${JSON.stringify(r)}`);
+      if (r.a === "approve") {
+        r.notice = await q.evaluate(async (to) => {
+          const be = SATPREP_BACKEND.create(); await be.init();
+          for (let i = 0; i < 20; i++) { const m = (await be.outbox()).filter(x => x.to === to && /You approved/.test(x.subject)); if (m.length) return { n: m.length, subject: m[0].subject, manage: m[0].links.some(l => /a=manage/.test(l.url)), text: m[0].text }; await new Promise(res => setTimeout(res, 200)); }
+          return { n: 0 };
+        }, mumC);
+      }
+      console.log(`${engine}: reopened from history by someone else: ${JSON.stringify({ ...r, notice: r.notice && { n: r.notice.n, subject: r.notice.subject, manage: r.notice.manage } })}`);
+      seen[r.a] = r;
       await q.close();
     }
+    // Expectations of the round-6 design.
+    L.check(seen.consent && /Thank you/.test(seen.consent.afterPress || ""), `${engine}: consent link (unconfirmed) still usable from history, as accepted (R5-2)`, seen.consent);
+    L.check(seen.manage && /Manage your consent/.test(seen.manage.afterPress || ""), `${engine}: unpressed manage link still opens from history (7 days kept: the right to revoke)`, seen.manage);
+    if (links.approve) {
+      const a = seen.approve;
+      L.check(a && a.go === "Approve" && a.alt === "Decline", `${engine}: R5-1: the approve page offers Approve and Decline together`, a);
+      L.check(a && /^Approved$/.test(a.afterPress || ""), `${engine}: the unpressed approve link still works from history within its 2 days (the residual)`, a);
+      L.check(a && a.notice && a.notice.n === 1 && a.notice.subject.includes(tutorC) && a.notice.manage && /If this wasn't you/.test(a.notice.text),
+        `${engine}: R5-1: ... and the consenting parent is emailed at once ("You approved ${tutorC}") with a manage link to remove them`, a && a.notice && { n: a.notice.n, subject: a.notice.subject });
+    } else L.check(false, `${engine}: approve link set up`);
     await ctx.close();
   }
+  process.exit(L.summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

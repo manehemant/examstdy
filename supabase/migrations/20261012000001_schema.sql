@@ -236,7 +236,8 @@ create index if not exists link_requests_hash on public.link_requests (email_has
 --     parent's button press exchanges it (open_link()) for a session and the
 --     link is used up, so the address in the browser's history opens nothing
 --     later. Expiry: 7 days after it was
---     sent (contact: 14, the life of an invite). Unsubscribe links are the
+--     sent (approve: 2, compliance R5-1; contact: 14, the life of an invite;
+--     contacts-core.js LINK_TTL_DAYS, set by mintLink()). Unsubscribe links are the
 --     exception (List-Unsubscribe, RFC 8058: they must keep working in one
 --     click): reusable for 60 days, and they can only stop or restart that
 --     contact's reports, never delete anything.

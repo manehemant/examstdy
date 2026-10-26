@@ -13,7 +13,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "16";
+const SHELL_VERSION = "17";
 // Where the current question files live; matches script.js (build-bank.js checks).
 const DATA_DIR = "data/v4/";
 const DATA_VERSION = "305a8cad884a";

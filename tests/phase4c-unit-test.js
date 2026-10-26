@@ -413,8 +413,14 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const pick = (name) => { const m = new RegExp("const " + name + " = ([^;]+);").exec(src); return m ? Function("INVITE_TTL_DAYS", "return (" + m[1] + ")")(14) : null; };
     check(eq(pick("LINK_TTL_DAYS"), K.LINK_TTL_DAYS) && pick("SESSION_MINUTES") === K.SESSION_MINUTES && eq(pick("LINK_PURPOSE"), K.LINK_PURPOSE) && eq(pick("SESSION_PURPOSES"), K.SESSION_PURPOSES),
       "H1: the mock's link lifetimes, session length and purposes are contacts-core.js's", { mock: pick("LINK_TTL_DAYS"), core: K.LINK_TTL_DAYS });
-    check(K.LINK_TTL_DAYS.manage === 7 && K.LINK_TTL_DAYS.revoke === 7 && K.LINK_TTL_DAYS.approve === 7 && K.LINK_TTL_DAYS.unsubscribe >= 30 && K.SESSION_MINUTES === 30 && !K.SESSION_PURPOSES.revoke.includes("unsubscribe") && !K.SESSION_PURPOSES.manage.includes("unsubscribe"),
-      "H1: manage, withdraw and approve links last 7 days; unsubscribe links at least 30 and they can't manage or withdraw");
+    check(K.LINK_TTL_DAYS.manage === 7 && K.LINK_TTL_DAYS.revoke === 7 && K.LINK_TTL_DAYS.approve === 2 && K.LINK_TTL_DAYS.unsubscribe >= 30 && K.SESSION_MINUTES === 30 && !K.SESSION_PURPOSES.revoke.includes("unsubscribe") && !K.SESSION_PURPOSES.manage.includes("unsubscribe"),
+      "H1 / R5-1: manage and withdraw links last 7 days, approve and decline links 2; unsubscribe links at least 30 and they can't manage or withdraw");
+    const confirmSrc = fs.readFileSync(path.join(ROOT, "confirm.html"), "utf8");
+    check(confirmSrc.includes("approve and decline links work for " + K.LINK_TTL_DAYS.approve + " days") && tpl.contactApprovalEmail({ studentEmail: "k@example.com", contactEmail: "t@example.com", approveUrl: "a", declineUrl: "d", privacyUrl: "p" }).text.includes("work once and for " + K.LINK_TTL_DAYS.approve + " days"),
+      "R5-1: confirm.html's expired approve page and the approval email state the approve links' lifetime (LINK_TTL_DAYS.approve)");
+    const approved = tpl.contactApprovedEmail({ studentEmail: "kid@example.com", contactEmail: "tutor@example.com", manageUrl: "https://app/confirm.html?a=manage#t=m", revokeUrl: "https://app/confirm.html?a=revoke#t=r", privacyUrl: "https://app/privacy.html" });
+    check(/^You approved tutor@example\.com to get /.test(approved.subject) && approved.subject.includes(globalThis.SATPREP_BRAND.name) && /If this wasn't you/.test(approved.text) && approved.text.includes("a=manage#t=m") && approved.html.includes("a=manage#t=m") && approved.html.includes("a=revoke#t=r") && approved.text.includes("confirm.html?a=parent"),
+      "R5-1: the you-approved email names the adult, says what to do if it wasn't the parent, and carries the manage (remove) and withdraw links", approved.subject);
   }
 
   // ── The mock backend, driven from node (memory only) ──
@@ -494,9 +500,22 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check((await mailsTo("tutor@example.com")).length === 0, "the daily report skips a contact awaiting approval");
   check((await be.confirmLink("approve", apTok, true)).state === "ready", "approve: preview only looks");
   check((await mailsTo("tutor@example.com")).length === 0, "approve: preview sends nothing");
+  check(!(await mailsTo("us-mum@example.com")).some(m => /You approved/.test(m.subject)), "R5-1: no you-approved email before an approval");
   check((await be.confirmLink("approve", apTok, false)).state === "confirmed", "approve: the parent approves");
   const tInv = await mailsTo("tutor@example.com");
   check(tInv.length === 1 && /approved this/.test(tInv[0].text) && (await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "invited", "after approval, and only then, the adult gets the confirm-your-email invite");
+  {
+    // R5-1: the parent hears of the approval at once, with a fresh manage link that removes the adult.
+    const yes = (await mailsTo("us-mum@example.com")).filter(m => /You approved/.test(m.subject));
+    const mUrl = yes.length && yes[0].links.find(l => /a=manage/.test(l.url));
+    check(yes.length === 1 && yes[0].subject.includes("tutor@example.com") && !!mUrl && /^[0-9a-f]{48}$/.test(tokenOf(mUrl.url) || "") && !apMail.text.includes(tokenOf(mUrl.url)) && /If this wasn't you/.test(yes[0].text),
+      "R5-1: approving emails the consenting parent at once (\"You approved …\"), with a fresh manage link", yes.map(m => m.subject));
+    const yesM = await sessionOf(mUrl.url);
+    const yesV = await be.confirmLink("manage", yesM, true);
+    check(yesV.state === "ready" && yesV.contacts.some(c => c.email === "tutor@example.com" && c.status === "invited"), "R5-1: that link opens the manage page, which lists the approved adult (with Remove)", yesV);
+    check((await be.confirmLink("approve", apTok, false)).state === "done" && (await mailsTo("us-mum@example.com")).filter(m => /You approved/.test(m.subject)).length === 1, "R5-1: approving again sends no second notice");
+    void yesM;
+  }
   check((await be.confirmLink("contact", await sessionOf(tInv[0].links[0].url), false)).state === "confirmed" && (await be.currentUser()).contacts.find(c => c.email === "tutor@example.com").status === "active", "the adult confirms and then gets reports");
   await be.setParentContacts(["coach@example.com", "tutor@example.com"]);
   const dMail = (await mailsTo("us-mum@example.com")).find(m => /Approve a tutor/.test(m.subject) && m.text.includes("coach@example.com"));
@@ -621,6 +640,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     approval: tpl.contactApprovalEmail({ studentEmail: "kid@example.com", contactEmail: "t@example.com", approveUrl: "https://app/a", declineUrl: "https://app/d", privacyUrl: "https://app/privacy.html", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r" }),
     invite: tpl.contactInviteEmail({ studentEmail: "kid@example.com", confirmUrl: "u", privacyUrl: "p" }),
     access: tpl.parentAccessEmail({ accounts: [{ studentEmail: "kid@example.com", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r" }], privacyUrl: "https://app/privacy.html" }),
+    approvedNotice: tpl.contactApprovedEmail({ studentEmail: "kid@example.com", contactEmail: "t@example.com", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r", privacyUrl: "https://app/privacy.html" }),
     report: mail,
   };
   const noTm = Object.entries(allMails).filter(([, m]) => !m.text.includes(BR.trademarkNotice) || !m.html.includes(esc(BR.trademarkNotice))).map(([k]) => k);

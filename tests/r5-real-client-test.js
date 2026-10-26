@@ -9,13 +9,19 @@
  * and card, card-return reload), manage (Open my settings, Approve/Decline,
  * Withdraw via the manage session, Back/Reload), revoke, approve, decline,
  * contact, unsubscribe (+ resume), parent-access, and a used link in a new tab.
- * Needs the fake-project copy on SB_BASE_URL (default http://127.0.0.1:5510/).
+ * Needs the fake-project copy on SB_BASE_URL (default http://127.0.0.1:5510/),
+ * or, with FAKE_CONFIG=1, any server of the plain repo: the page's config.js
+ * is then answered with the fake project by request interception (the repo's
+ * config.js is never changed).
  *   node tests/r5-real-client-test.js
+ *   node tests/r5-env.js FAKE_CONFIG=1 SB_BASE_URL=http://127.0.0.1:5500/ -- r5-real-client-test
  */
 const L = require("./lib");
 const { check, info, sleep } = L;
 const SB = process.env.SB_BASE_URL || "http://127.0.0.1:5510/";
 const FAKE = "https://fakeproj.supabase.co";
+const FAKE_CONFIG = process.env.FAKE_CONFIG === "1";
+const CONFIG_JS = `self.SATPREP_CONFIG = { SUPABASE_URL: "${FAKE}", SUPABASE_ANON_KEY: "anon-test-key", SITE_URL: "", STRIPE_PUBLISHABLE_KEY: "" };`;
 const hex = (c) => c.repeat(48).slice(0, 48);
 
 const calls = [];
@@ -61,6 +67,7 @@ async function attach(page) {
   await page.setRequestInterception(true);
   page.on("request", (r) => {
     const u = r.url();
+    if (FAKE_CONFIG && u.startsWith(SB) && new URL(u).pathname.endsWith("/config.js")) return r.respond({ status: 200, contentType: "application/javascript", body: CONFIG_JS });
     if (!u.startsWith(FAKE)) return r.continue();
     const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
     if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: cors });
@@ -135,7 +142,9 @@ const since = (n) => calls.slice(n).map(c => ({ action: c.action, purpose: c.pur
   c = since(n);
   check(await waitTitle(p, /Manage your consent/) && c.length === 1 && c[0].action === "manage" && c[0].token === mS, "[manage] reload after pressing: manage view with the session, no check/open", c);
   n = calls.length;
-  await Promise.all([p.waitForNavigation({ waitUntil: "networkidle0" }), p.evaluate(() => [...document.querySelectorAll("#cfExtra a")].find(a => /Withdraw/.test(a.textContent)).click())]);
+  // A button since fix round 6 (bug 4: a link could be opened in a new tab, where the session isn't).
+  check(await p.evaluate(() => [...document.querySelectorAll("#cfExtra button")].some(b => /Withdraw/.test(b.textContent)) && ![...document.querySelectorAll("#cfExtra a")].some(a => /Withdraw/.test(a.textContent))), "[manage] Withdraw is a button, not a link");
+  await Promise.all([p.waitForNavigation({ waitUntil: "networkidle0" }), p.evaluate(() => [...document.querySelectorAll("#cfExtra button")].find(b => /Withdraw/.test(b.textContent)).click())]);
   check(await waitTitle(p, /Withdraw consent/), "[manage] → withdraw page", await title(p));
   c = since(n);
   check(c.length === 1 && c[0].action === "revoke" && c[0].preview === true && c[0].token === mS, "[manage → withdraw] the withdraw page uses the manage session (no check/open)", c);
@@ -179,6 +188,22 @@ const since = (n) => calls.slice(n).map(c => ({ action: c.action, purpose: c.pur
       await p2.close();
     }
     await p.close();
+  }
+  // ── R5-1 (fix round 6): Decline on the approve page spends the approve link once ──
+  {
+    p = await newPage();
+    const tk = mint("approve"); n = calls.length;
+    await p.goto(SB + "confirm.html?a=approve#t=" + tk, { waitUntil: "networkidle0" });
+    await p.waitForSelector("#cfAlt:not([hidden])", { timeout: 10000 });
+    check(await p.$eval("#cfAlt", e => e.textContent) === "Decline" && since(n).length === 1 && since(n)[0].action === "check", "[approve] the page shows Decline next to Approve; load sent only check", since(n));
+    n = calls.length; await p.click("#cfAlt");
+    check(await waitTitle(p, /^Declined$/), "[approve → Decline] Declined", await title(p));
+    c = since(n);
+    check(c.length === 2 && c[0].action === "open" && c[0].purpose === "approve" && c[0].token === tk && c[1].action === "decline" && c[1].preview === false && srv.sessions[c[1].token], "[approve → Decline] press: open (purpose approve) then decline with the session", c);
+    const p2 = await newPage(); n = calls.length;
+    await p2.goto(SB + "confirm.html?a=approve#t=" + tk, { waitUntil: "networkidle0" });
+    check(await waitTitle(p2, /been used/) && since(n).length === 1, "[approve → Decline] the link is used up: a new tab says used, after one check", await title(p2));
+    await p2.close(); await p.close();
   }
   // ── parent-access ──
   p = await newPage(); n = calls.length;

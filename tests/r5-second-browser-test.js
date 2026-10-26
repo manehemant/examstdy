@@ -9,13 +9,18 @@
  *              presses / reloads: "Already confirmed".
  *  card:       Chrome starts the card check and cancels; Firefox opens the link,
  *              pays: Thank you; Chrome retries from its page: "Already confirmed".
+ * With FAKE_CONFIG=1 any server of the plain repo works: config.js is then
+ * answered with the fake project by a route (the repo's config.js is unchanged).
  *   node tests/r5-second-browser-test.js
+ *   node tests/r5-env.js FAKE_CONFIG=1 SB_BASE_URL=http://127.0.0.1:5500/ -- r5-second-browser-test
  */
 const L = require("./lib");
 const PW = L.playwright();
 const { check, info, sleep } = L;
 const SB = process.env.SB_BASE_URL || "http://127.0.0.1:5510/";
 const FAKE = "https://fakeproj.supabase.co";
+const FAKE_CONFIG = process.env.FAKE_CONFIG === "1";
+const CONFIG_JS = `self.SATPREP_CONFIG = { SUPABASE_URL: "${FAKE}", SUPABASE_ANON_KEY: "anon-test-key", SITE_URL: "", STRIPE_PUBLISHABLE_KEY: "" };`;
 const srv = { consents: {}, sessions: {}, n: 0, calls: [] };
 const tok = () => (++srv.n).toString(16).padStart(4, "0").repeat(12);
 function mkConsent(method) { const t = tok(); srv.consents[t] = { method, confirmed: false }; return t; }
@@ -45,6 +50,7 @@ function links(b, who) {
 }
 async function ctxFor(browser, who) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (FAKE_CONFIG) await ctx.route((u) => u.href.startsWith(SB) && u.pathname.endsWith("/config.js"), (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: CONFIG_JS }));
   await ctx.route(FAKE + "/**", async (route) => {
     const r = route.request();
     const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };

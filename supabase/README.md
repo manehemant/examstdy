@@ -353,9 +353,19 @@ reload or back/forward works; the session ends 30 minutes after its last use
 (`link_session()`). The manage page's Withdraw button opens `a=revoke` with no
 token and uses the manage page's session. Opening a used link again (from history,
 or the same email) says "This link has been used" with a button to get a new one;
-an expired link and a timed-out page say the same. Approve and decline links work
-the same way (7 days, once); a request still open after that can be approved or
-declined from the manage page. The consent request's own link
+an expired link and a timed-out page say the same; reloading any of these final
+pages shows it again (the tab remembers the state, never the token). The manage
+page's Withdraw control is a button, not a link: the withdraw page needs this
+tab's session, which a new tab doesn't have (opened there with no link it says
+how to open it). Approve and decline links work the same way but only for **2
+days**, once (`LINK_TTL_DAYS.approve`); a request still open after that can be
+approved or declined from the manage page. The approve page has both Approve and
+Decline, so one visit decides. **Every approval** (from the approve page or the
+manage page) **is emailed to the consenting parent at once** (`templates.js`
+`contactApprovedEmail`, with fresh manage and withdraw links to remove that adult):
+a link loaded but not pressed stays live in that browser's history, so on a shared
+computer someone else could press it (compliance R5-1). Nothing is recorded when a
+page only checks a link: a "first viewed" clock would let mail scanners start it. The consent request's own link
 (`consents.token_hash`) is **not** used up: it only ever leads to the consent step,
 so it works (in any browser, any number of times) until consent is confirmed or the
 request expires after 7 days; each press gives a new page session, and
@@ -390,7 +400,8 @@ didn't, or the consent was by email plus, the student can't add anyone
 (`sharing-off`). If they did, each email the student
 adds is stored as a **request** (`parent_contacts.approval = 'requested'`) and
 nothing at all is sent to that adult; the consenting parent gets an email with
-approve and decline links (one use each, 7 days). Only after approval does
+approve and decline links (one use each, 2 days). Each approval is emailed to the
+parent straight away, with a link to remove that adult. Only after approval does
 the adult get the confirm-your-email invite, and only after they confirm do they
 get reports. The consenting parent (`kind = 'parent'`) can't be removed by the
 student, by an Edge Function or by any direct delete (`keep_parent_contact`);

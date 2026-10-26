@@ -33,7 +33,15 @@ export const INVITE_TTL_DAYS = 14;
 // until the account is confirmed or the request expires.) Unsubscribe
 // links are reusable (List-Unsubscribe one-click, RFC 8058) and can only stop
 // or restart reports. The page session lasts SESSION_MINUTES after its last use.
-export const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
+// Approve (and decline) links last 2 days (compliance R5-1, fix round 6): one
+// loaded but not pressed stays live in that browser's history, and on a shared
+// computer someone else could approve an adult from there. A request still
+// open after that is approved or declined from the manage page. Manage and
+// withdraw links keep 7 days: they are how a parent revokes (COPPA 312.6),
+// and an unpressed one can only stop reports, turn sharing off or withdraw.
+// Every approval is also emailed to the parent at once with links to undo it
+// (templates.js contactApprovedEmail).
+export const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 2, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
 export const SESSION_MINUTES = 30;
 // What each confirm.html action (a=) opens, and which sessions may do it.
 export const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", contact: "contact", unsubscribe: "unsubscribe" };

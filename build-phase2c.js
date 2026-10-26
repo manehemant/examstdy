@@ -1652,7 +1652,9 @@ module.exports = function phase2c(h) {
     const s1 = sse(1), s3 = sse(3);
     return s1 === null || s3 === null ? 0 : Math.max(0, (s1 - s3) / sst);
   }
-  const S_CURVE_GAIN_MAX = 0.10;
+  // Re-audit 5: 0.08, not 0.10, so no draw sits just under the cut (0.0997
+  // was the highest; 4 old draws and 2 replacements were at 0.083 to 0.0997).
+  const S_CURVE_GAIN_MAX = 0.08;
   const SG = "scatterplots";
   const SCATTER = [
     // Predicted value from the line (easy / medium).

@@ -1,8 +1,26 @@
 # Human review queue
 
-Current source: content re-audit 5 of 2026-10-26 (report: reports/content/2026-10-26-reaudit5.md). Sample seed 20261026, 2,756 items reviewed, two blind solves each. Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Whole-bank counts and id lists for every counter are in reports/content/2026-10-26-reaudit5.template-counts.json (from `node tests/audit-reaudit5-counts.js`). Earlier sections are kept for history and are superseded where they disagree.
+Current source: content re-audit 6 of 2026-10-26 (report: reports/content/2026-10-26-reaudit6.md), a change audit; the whole-bank sample is still re-audit 5 (reports/content/2026-10-26-reaudit5.md). Sample seed 20261026, 2,756 items reviewed, two blind solves each. Every failed or flagged sampled item is listed in the first section with its reason, followed by the bank-wide id lists for the critical and major template faults. Whole-bank counts and id lists for every counter are in reports/content/2026-10-26-reaudit5.template-counts.json (from `node tests/audit-reaudit5-counts.js`). Earlier sections are kept for history and are superseded where they disagree.
 
 Severity: critical = wrong key, two or more defensible answers, or equivalent choices; major = a fault a student or parent would notice, or a difficulty tag two or more steps off; minor = polish.
+
+## 2026-10-26 re-audit 6
+
+Source: reports/content/2026-10-26-reaudit6.md. Change audit of bank fix round 5: all 322 changed or re-tagged items, two blind solves each (322/322 both passes). Verdict PASS.
+
+### Failed (critical): 0 items
+
+None.
+
+### Flagged (major): 0 items
+
+None. The 16 re-audit 5 majors below are fixed and their counters read 0 bank-wide: the blush/laugh sibling (11), its/his (4; now w2aacf8ac19, w1c144f67ea, w019231ed35, w710161db14) and we827795493 (now wd0cda9dd01). The re-audit 5 major lists below are kept for history only.
+
+### Human spot check (2% of passed, seed 202610266): 7 items
+
+wedb43573b6, r552e3e61c7, wa0f07a6e5e, r71e212689e, wb8720ce806, r63ee95a215, r42ad6ae4ce
+
+Re-audit 5 spot-check ids that changed this round. Check the new ids instead: rc39815e368 -> r5294ed602f, r73eac6676b -> rd56e017ce9. w901dba58f9 and w94ba0e659e were re-tagged only (medium -> easy).
 
 ## 2026-10-26 re-audit 5
 

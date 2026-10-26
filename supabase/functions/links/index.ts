@@ -45,7 +45,7 @@
 // out in the background (EdgeRuntime.waitUntil), and the answer never comes
 // before LINKS_ACCESS_MIN_MS (default 1500 ms) from the request. New links
 // don't cancel the parent's earlier ones (each expires by itself in 7 days).
-import { consentNotice, contactInviteEmail, parentAccessEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
+import { consentNotice, contactApprovedEmail, contactInviteEmail, parentAccessEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
 import { LINK_PURPOSE, maskEmail, SESSION_MINUTES, SESSION_PURPOSES } from "../_shared/contacts-core.js";
 import { adminClient, corsHeaders, countryName, hmacHex, isEmail, json, mintLink, normEmail, parentLinks, sendEmail, sha256Hex, siteUrl, sleep } from "../_shared/util.ts";
 import { finishCardCheck, getCheckoutSession, startCardCheck } from "../_shared/stripe.ts";
@@ -225,9 +225,19 @@ Deno.serve(async (req) => {
   // The consenting parent's unsubscribe page offers to resume and points to their manage link.
   const parent = contact.kind === "parent";
 
-  // Only now does an approved adult hear from us.
+  // Only now does an approved adult hear from us. The consenting parent hears
+  // at once too, with fresh links to remove them (compliance R5-1: an approve
+  // or manage link loaded but not pressed stays live in that browser's
+  // history, so on a shared computer someone else could have pressed it).
   const inviteApproved = async (id: string, to: string) => {
     if (!email) return;
+    const { data: pc } = await admin.from("parent_contacts").select("id,email")
+      .eq("user_id", contact.user_id).eq("kind", "parent").maybeSingle();
+    if (pc) {
+      const note = contactApprovedEmail({ studentEmail: email, contactEmail: to, privacyUrl: `${site}privacy.html`, ...(await parentLinks(admin, site, pc.id)) });
+      const sent = await sendEmail({ to: pc.email, ...note });
+      if (sent.error) console.error("approval notice failed: " + sent.error);
+    }
     const msg = contactInviteEmail({ studentEmail: email, confirmUrl: `${site}confirm.html?a=contact#t=${await mintLink(admin, "contact", id)}`, privacyUrl: `${site}privacy.html`, parentApproved: true });
     await sendEmail({ to, ...msg });
   };
@@ -243,8 +253,10 @@ Deno.serve(async (req) => {
     // Sharing may have been turned off since the request (by the parent).
     const { data: prof } = await admin.from("profiles").select("share_allowed,consent_method").eq("id", contact.user_id).maybeSingle();
     if (!prof || prof.share_allowed !== true || prof.consent_method !== "card") return json(req, { ok: false, state: "invalid" });
-    await admin.from("parent_contacts").update({ approval: "approved", approved_at: now }).eq("id", contact.id).eq("approval", "requested");
-    await inviteApproved(contact.id, contact.email);
+    const { data: upd } = await admin.from("parent_contacts").update({ approval: "approved", approved_at: now })
+      .eq("id", contact.id).eq("approval", "requested").select("id");
+    // Approved by this press (not by the manage page meanwhile): invite and tell the parent.
+    if (upd && upd.length) await inviteApproved(contact.id, contact.email);
     return json(req, { ok: true, state: "confirmed", studentEmail: email, contactEmail: contact.email });
   }
 

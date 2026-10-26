@@ -145,6 +145,12 @@ async function run(engine) {
   const manageUrl = cm.links.find(l => /a=manage/.test(l.url)).url, revokeUrl = cm.links.find(l => /a=revoke/.test(l.url)).url;
   await sp.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await sp.waitForFunction(() => document.getElementById("accountBanner").hidden, null, { timeout: 20000 }).catch(() => {});
+  if (!(await sp.waitForSelector("#settingsBtn", { state: "visible", timeout: 15000 }).then(() => true).catch(() => false))) {
+    // Diagnostics for an intermittent Firefox stall here (student side, before any link step).
+    const diag = await sp.evaluate(() => ({ url: location.href, screens: [...document.querySelectorAll("main > section, [id$=Screen], #appMain, #authScreen")].filter(e => !e.hidden && e.offsetParent !== null).map(e => e.id || e.className), panel: [...document.querySelectorAll("#authScreen [data-panel]")].filter(e => !e.hidden).map(e => e.dataset.panel), banner: (document.getElementById("accountBanner") || {}).textContent }));
+    info(`${tag} Settings button not visible: ${JSON.stringify(diag).slice(0, 400)}`);
+    await sp.screenshot({ path: path.join(SHOTS, `r5-links-${engine}-settings-hidden.png`), fullPage: true });
+  }
   await sp.click("#settingsBtn"); await sleep(400);
   for (const t of [t1, t2]) { await sp.fill("#acctAddEmail", t); await sp.press("#acctAddEmail", "Enter"); await sleep(1000); }
   await sp.keyboard.press("Escape");
@@ -180,6 +186,11 @@ async function run(engine) {
   ex = await extra(mp);
   check(/Declined/.test(await mp.$eval("#cfSaved", e => e.textContent)) && !ex.includes(t2) && ex.includes(t1), `${tag} Decline on the manage page removes tutor 2, keeps tutor 1`, ex.slice(0, 300));
   check(((await mail(sp, t1, /./)).length >= 1) && (await mail(sp, t2, /./, 3)).length === 0, `${tag} tutor 1 got the invite, tutor 2 nothing`);
+  {
+    // R5-1: the approval on the manage page is emailed to the parent at once.
+    const yes = (await mail(sp, mum, /You approved/)).filter(m => m.subject.includes(t1));
+    check(yes.length === 1 && yes[0].links.some(l => /a=manage/.test(l.url)) && (await mail(sp, mum, /You approved/, 3)).every(m => !m.subject.includes(t2)), `${tag} R5-1: the parent gets "You approved ${t1}" with a manage link (and nothing about the declined tutor)`, (await mail(sp, mum, /./, 3)).map(m => m.subject));
+  }
   // The emailed links afterwards.
   const after = {};
   for (const [k, u] of Object.entries({ ap1, de1, ap2, de2 })) { const pg = await ctx.newPage(); await pg.goto(u, { waitUntil: "load" }); await settle(pg); after[k] = await state(pg); await pg.close(); }
@@ -188,6 +199,44 @@ async function run(engine) {
   check(/Nothing to decline|Already/.test(after.de1.title) && !after.de1.go, `${tag} decline link of the approved tutor: nothing to decline, no button`, after.de1);
   check(/Nothing to decline/.test(after.de2.title) && !after.de2.go, `${tag} decline link of the declined tutor: Nothing to decline`, after.de2);
   check(!after.ap2.go, `${tag} approve link of the declined tutor: no Approve button`, after.ap2);
+  // ── R5-1 (fix round 6): the approve page decides either way in one visit ──
+  {
+    const t3 = `r5t3-${engine}@example.com`, t4 = `r5t4-${engine}@example.com`;
+    const askFor = async (list, t) => { await sp.evaluate((l) => SATPREP_ACCOUNT.backend.setParentContacts(l), list); return (await mail(sp, mum, /Approve a tutor/)).find(m => m.text.includes(t)); };
+    const m3 = await askFor([t1, t3], t3);
+    const ap3 = m3 && m3.links.find(l => /a=approve/.test(l.url)).url;
+    const pg = await ctx.newPage();
+    await pg.goto(ap3, { waitUntil: "load" }); await pg.waitForSelector("#cfAlt:not([hidden])", { timeout: 10000 }).catch(() => {});
+    const both = { title: await title(pg), go: await goText(pg), alt: await pg.$eval("#cfAlt", e => e.hidden ? "" : e.textContent) };
+    check(/^Approve /.test(both.title) && both.go === "Approve" && both.alt === "Decline", `${tag} R5-1: the approve page shows Approve and Decline together`, both);
+    await layout(pg, tag, "approve-both");
+    await pg.reload({ waitUntil: "load" }); await settle(pg);
+    check(await pg.$eval("#cfAlt", e => !e.hidden && e.textContent === "Decline"), `${tag} approve page reloaded before pressing: Approve and Decline still there`, await state(pg));
+    await pg.click("#cfAlt");
+    check(await waitTitle(pg, /^Declined$/), `${tag} R5-1: Decline on the approve page declines`, await state(pg));
+    check(!(await sp.evaluate(() => SATPREP_ACCOUNT.backend.currentUser())).contacts.some(c => c.email === t3) && (await mail(sp, t3, /./, 3)).length === 0 && !(await mail(sp, mum, /You approved/, 3)).some(m => m.subject.includes(t3)),
+      `${tag} R5-1: the declined request is deleted; nobody emails the tutor; no approval notice`);
+    await pg.reload({ waitUntil: "load" }); await settle(pg);
+    const rl = await state(pg);
+    check(/Already decided/.test(rl.title) && !rl.go, `${tag} bug 3: reloading after Decline says Already decided (not "doesn't work"), no button`, rl);
+    await pg.goto(ap3, { waitUntil: "load" }); await settle(pg);
+    check(!(await goText(pg)), `${tag} the approve link after Decline on its page: no Approve button`, await state(pg));
+    await pg.close();
+    const m4 = await askFor([t1, t4], t4);
+    const pg4 = await ctx.newPage();
+    await pg4.goto(m4.links.find(l => /a=approve/.test(l.url)).url, { waitUntil: "load" }); await pg4.waitForSelector("#cfGo:not([hidden])", { timeout: 10000 });
+    await pg4.click("#cfGo");
+    check(await waitTitle(pg4, /^Approved$/) && /emailed you about it/.test(await text(pg4)), `${tag} R5-1: Approve on the approve page, which says the parent was emailed too`, await state(pg4));
+    const yes4 = (await mail(sp, mum, /You approved/)).filter(m => m.subject.includes(t4));
+    check(yes4.length === 1 && /If this wasn't you/.test(yes4[0].text), `${tag} R5-1: "You approved ${t4}" email to the parent`, yes4.map(m => m.subject));
+    // The notice's manage link removes the adult (the "it wasn't me" path).
+    const rmUrl = yes4.length && yes4[0].links.find(l => /a=manage/.test(l.url)).url;
+    await pg4.goto(rmUrl, { waitUntil: "load" }); await waitTitle(pg4, /Your consent settings/); await pg4.click("#cfGo");
+    check(await waitTitle(pg4, /Manage your consent/), `${tag} R5-1: the notice's link opens the manage page`);
+    await pg4.click(`button[aria-label="Remove ${t4}"]`); await sleep(900);
+    check(/Removed/.test(await pg4.$eval("#cfSaved", e => e.textContent)) && !(await sp.evaluate(() => SATPREP_ACCOUNT.backend.currentUser())).contacts.some(c => c.email === t4), `${tag} R5-1: ... and removes the approved adult`);
+    await pg4.close();
+  }
   // ── Manage → Withdraw → Reload / Back / Reload / Forward ──
   await mp.click("text=Withdraw consent and delete the account");
   await mp.waitForURL(/a=revoke/, { timeout: 10000 });
@@ -201,12 +250,21 @@ async function run(engine) {
   await mp.goForward({ waitUntil: "load" }); await settle(mp);
   check(/Withdraw consent/.test(await title(mp)), `${tag} Forward: withdraw page`, await state(mp));
   await mp.goBack({ waitUntil: "load" }); await settle(mp);
-  // Withdraw opened in a new tab (ctrl/cmd-click or "open in new tab").
-  const [nt] = await Promise.all([ctx.waitForEvent("page"), mp.click("text=Withdraw consent and delete the account", { modifiers: [engine === "chrome" ? "Control" : "Control"] })]);
-  await settle(nt);
+  // Bug 4 (fix round 6): Withdraw is a button (it needs this tab's session),
+  // so Ctrl+click or middle-click can't open it in a new tab where it would
+  // fail; it opens the withdraw page in this tab.
+  check(await mp.$eval("#cfExtra .btn-danger", e => e.tagName === "BUTTON" && !e.closest("a")), `${tag} bug 4: the manage page's Withdraw control is a button, not a link`);
+  const pagesBefore = ctx.pages().length;
+  await mp.click("text=Withdraw consent and delete the account", { modifiers: ["Control"] });
+  await mp.waitForURL(/a=revoke/, { timeout: 10000 }).catch(() => {}); await settle(mp);
+  check(ctx.pages().length === pagesBefore && await waitTitle(mp, /Withdraw consent/), `${tag} bug 4: Ctrl+click on Withdraw opens no new tab, and opens the withdraw page in this tab`, { pages: ctx.pages().length, before: pagesBefore, st: await state(mp) });
+  await mp.goBack({ waitUntil: "load" }); await settle(mp);
+  // The withdraw page's address typed or pasted into a new tab: a clear, working path.
+  const nt = await ctx.newPage();
+  await nt.goto(BASE + "confirm.html?a=revoke&backend=mock", { waitUntil: "load" }); await settle(nt);
   const ntState = await state(nt);
-  info(`${tag} Withdraw opened in a new tab (Ctrl+click): ${JSON.stringify(ntState)}`);
-  check(/Withdraw consent/.test(ntState.title) || /doesn't work/.test(ntState.title), `${tag} Withdraw in a new tab: withdraw page or a clear message (recorded)`, ntState);
+  check(/Open this page from your email or your settings/.test(ntState.title) && /Get new links/.test(ntState.extra) && !ntState.go, `${tag} bug 4: the withdraw page in a new tab (no session) says how to open it, with a way to new links, and no delete button`, ntState);
+  await layout(nt, tag, "withdraw-new-tab");
   await nt.close();
   // ── Timed-out manage page ──
   const sess = await mp.evaluate(() => sessionStorage.getItem("satprep:link:manage"));
@@ -221,6 +279,8 @@ async function run(engine) {
   const used = await ctx.newPage(); await used.goto(manageUrl, { waitUntil: "load" }); await settle(used);
   check(/been used/.test(await title(used)) && /Get a new link/.test(await extra(used)), `${tag} used manage link in a new tab: used, with get-links`, await state(used));
   await layout(used, tag, "used");
+  for (let i = 0; i < 2; i++) { await used.reload({ waitUntil: "load" }); await settle(used); }
+  check(/been used/.test(await title(used)) && /Get a new link/.test(await extra(used)) && !(await used.url()).includes("#"), `${tag} bug 3: the used page reloaded twice: still "This link has been used", with get-links`, await state(used));
   await used.close();
   const gl = await ctx.newPage();
   await gl.goto(BASE + "confirm.html?a=parent&backend=mock", { waitUntil: "load" });
@@ -231,6 +291,8 @@ async function run(engine) {
   await gl.goto(fm, { waitUntil: "load" }); await settle(gl);
   check(/expired/.test(await title(gl)) && /Get a new link/.test(await extra(gl)), `${tag} expired manage link: "This link has expired" with get-links`, await state(gl));
   await layout(gl, tag, "expired");
+  await gl.reload({ waitUntil: "load" }); await settle(gl);
+  check(/expired/.test(await title(gl)), `${tag} bug 3: the expired page reloaded: still expired`, await state(gl));
   // ── Unsubscribe from a report + resume ──
   // The student practises a set first (a report needs practice in the last week).
   await sp.bringToFront();

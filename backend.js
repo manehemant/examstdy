@@ -431,8 +431,9 @@
   // each email gets its own, each works once (exchanged for a page session
   // when the parent presses confirm.html's button; loading the page only
   // checks it) and expires; unsubscribe links and the consent request's link
-  // (until the account is confirmed) are reusable.
-  const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 7, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
+  // (until the account is confirmed) are reusable. Approve and decline links
+  // last 2 days (R5-1; see contacts-core.js).
+  const LINK_TTL_DAYS = { manage: 7, revoke: 7, approve: 2, contact: INVITE_TTL_DAYS, unsubscribe: 60 };
   const SESSION_MINUTES = 30;
   const LINK_PURPOSE = { consent: "consent", manage: "manage", revoke: "revoke", approve: "approve", decline: "approve", contact: "contact", unsubscribe: "unsubscribe" };
   const SESSION_PURPOSES = {
@@ -810,6 +811,16 @@
         : { subject: "Get progress reports?", text: url };
       deliver(db, c.email, msg, [{ label: "Yes, send me reports", url }]);
     }
+    // links/index.ts inviteApproved(): the consenting parent hears of every
+    // approval at once, with fresh links to remove that adult (R5-1).
+    function approvalNotice(db, t, uid, a) {
+      const parent = (db.contacts[uid] || []).find(x => x.kind === "parent");
+      if (!parent || !db.users[uid]) return;
+      const { manageUrl, revokeUrl } = parentLinks(db, uid, parent);
+      const msg = t ? t.contactApprovedEmail({ studentEmail: db.users[uid].email, contactEmail: a.email, manageUrl, revokeUrl, privacyUrl: siteUrl() + "privacy.html" })
+        : { subject: "You approved " + a.email + " to get reports", text: manageUrl };
+      deliver(db, parent.email, msg, [{ label: "Manage your consent", url: manageUrl }, { label: "Withdraw consent", url: revokeUrl }]);
+    }
 
     // parent_manage() in the schema: the consenting parent's own page.
     // op: view | reports-on | reports-off | sharing-off | remove | approve |
@@ -831,6 +842,7 @@
         const a = list.find(x => x.id === contactId && x.kind === "contact" && x.approval === "requested");
         if (a && p.shareAllowed === true && p.consentMethod === "card") {
           a.approval = "approved"; a.approvedAt = new Date().toISOString();
+          approvalNotice(db, t, uid, a);
           sendInvite(db, t, uid, a); // only now does the adult hear from us
         }
       } else if (op !== "view") return { ok: false, state: "invalid" };
@@ -1179,6 +1191,7 @@
             if (!pr || pr.shareAllowed !== true || pr.consentMethod !== "card") return { ok: false, state: "invalid" };
             a.approval = "approved";
             a.approvedAt = new Date().toISOString();
+            approvalNotice(db, t, owner, a);
             sendInvite(db, t, owner, a); // only now does the adult hear from us
             return { ok: true, state: "confirmed", studentEmail, contactEmail: a.email };
           }

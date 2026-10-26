@@ -19,9 +19,11 @@
  *   revokeUrl   confirm.html?a=revoke#t=<token>: withdraw and delete
  *   accessUrl   confirm.html?a=parent: ask for new links by email
  * Tokens go in the address's fragment (#t=…), which browsers never send to a
- * server, so they stay out of the web host's access logs.
+ * server, so they stay out of the web host's access logs. Approve and decline
+ * links (contactApprovalEmail) last LINK_TTL_DAYS.approve (2) days.
  */
 import "./brand.js";
+import { LINK_TTL_DAYS } from "./contacts-core.js";
 
 // Set by brand.js (imported above for that side effect).
 const B = /** @type {{ name: string, mark: string, testsLine: string, trademarkNotice: string, operator: { privacyEmail: string }, markTest: (n: string) => string }} */ (
@@ -210,13 +212,41 @@ export function contactApprovalEmail(p) {
   const intro = `${p.studentEmail} asked to share their daily ${BRAND} progress with ${p.contactEmail}.`;
   const what = `If you approve, we email ${p.contactEmail} to confirm their address. After that they get a short daily report: your child's email address, questions answered, accuracy, study time, streak and estimated score. Each report lets them stop it. You can remove them, turn sharing off or withdraw consent at any time.`;
   const no = `If you decline, or do nothing for 14 days, we delete the request and never contact them.`;
+  const days = LINK_TTL_DAYS.approve;
+  const life = `For your safety, the Approve and Decline links work once and for ${days} days. After that you can still approve or decline from "Manage your consent" in any of our emails to you. Whenever someone is approved, we email you straight away.`;
   const links = [...(p.manageUrl ? [`Manage your consent: ${p.manageUrl}`] : []), ...(p.revokeUrl ? [`Withdraw consent and delete the account: ${p.revokeUrl}`] : [])];
-  const text = [intro, "", what, "", no, "", `Approve: ${p.approveUrl}`, `Decline: ${p.declineUrl}`, "", ...links, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const text = [intro, "", what, "", no, "", life, "", `Approve: ${p.approveUrl}`, `Decline: ${p.declineUrl}`, "", ...links, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
   const html = layout({
     heading: "Approve this person?",
-    paragraphs: [esc(intro), esc(what), esc(no), `<a href="${esc(p.declineUrl)}" style="color:#4a4570">Decline</a>`],
+    paragraphs: [esc(intro), esc(what), esc(no), esc(life), `<a href="${esc(p.declineUrl)}" style="color:#4a4570">Decline</a>`],
     button: { label: `Approve ${p.contactEmail}`, url: p.approveUrl },
     footer: [[...(p.manageUrl ? [footLink(p.manageUrl, "Manage your consent")] : []), ...(p.revokeUrl ? [footLink(p.revokeUrl, "Withdraw consent and delete the account")] : []), footLink(p.privacyUrl, "Privacy notice")].join(" · ")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * To the consenting parent as soon as an adult is approved, from the approve
+ * page or the manage page (compliance R5-1): a link loaded but not pressed
+ * stays live in that browser's history, so on a shared computer someone else
+ * could approve an adult. The parent always hears of it at once, with fresh
+ * links to remove that adult (before they confirm, they never get a report).
+ * @param {{ studentEmail: string, contactEmail: string, manageUrl: string, revokeUrl?: string, privacyUrl: string }} p
+ */
+export function contactApprovedEmail(p) {
+  const accessUrl = accessUrlOf(p.privacyUrl);
+  const subject = `You approved ${p.contactEmail} to get ${BRAND} reports`;
+  const intro = `You approved ${p.contactEmail} to get daily reports about ${p.studentEmail}'s ${BRAND} practice. We've emailed them to confirm their address. Their reports start only after they confirm.`;
+  const notYou = `If this wasn't you, or you've changed your mind, remove them with "Manage your consent" below. If you remove them before they confirm, they never get a report.`;
+  const safety = `For your safety each link in this email works once and for 7 days; every daily report brings new ones.`;
+  const lost = `Lost this email, or a link has been used or expired? Get new links at ${accessUrl}.`;
+  const text = [intro, "", notYou, "", `Manage your consent (remove them): ${p.manageUrl}`, ...(p.revokeUrl ? [`Withdraw consent and delete the account: ${p.revokeUrl}`] : []), "", safety, "", lost, "",
+    `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "You approved a tutor or teacher",
+    paragraphs: [esc(intro), esc(notYou), esc(safety)],
+    button: { label: "Remove them or manage your consent", url: p.manageUrl },
+    footer: [esc(lost), [...(p.revokeUrl ? [footLink(p.revokeUrl, "Withdraw consent and delete the account")] : []), footLink(p.privacyUrl, "Privacy notice")].join(" · "), `Questions: ${esc(PRIVACY_CONTACT)}`],
   });
   return { subject, text, html };
 }

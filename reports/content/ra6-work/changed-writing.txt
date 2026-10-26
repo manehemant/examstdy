@@ -1,0 +1,54 @@
+### writing_its  w2aacf8ac19 (from w81642968ba)  grammar/easy
+The cat flicked ______ tail lazily.
+Q: Which choice completes the text so that it conforms to the conventions of Standard English?
+  A  its'   [why: not-word]
+  B +their
+  C* its
+  D  it's   [why: its]
+  dropped: his
+E: "Its" (no apostrophe) is the possessive form for one animal. "It's" always means "it is," and "their" is for more than one.
+H: homophone
+
+### writing_its  w1c144f67ea (from wee6151272e)  grammar/easy
+The hamster stuffed ______ cheeks with seeds.
+Q: Which choice completes the text so that it conforms to the conventions of Standard English?
+  A* its
+  B +their
+  C  it's   [why: its]
+  D  its'   [why: not-word]
+  dropped: his
+E: "Its" (no apostrophe) is the possessive form for one animal. "It's" always means "it is," and "their" is for more than one.
+H: homophone
+
+### writing_its  w019231ed35 (from weab8e4a2e4)  grammar/easy
+The dog wagged ______ tail happily.
+Q: Which choice completes the text so that it conforms to the conventions of Standard English?
+  A  it's   [why: its]
+  B  its'   [why: not-word]
+  C* its
+  D +their
+  dropped: his
+E: "Its" (no apostrophe) is the possessive form for one animal. "It's" always means "it is," and "their" is for more than one.
+H: homophone
+
+### writing_its  w710161db14 (from wb17f84bc58)  grammar/easy
+The bird preened ______ feathers carefully.
+Q: Which choice completes the text so that it conforms to the conventions of Standard English?
+  A +their
+  B* its
+  C  it's   [why: its]
+  D  its'   [why: not-word]
+  dropped: his
+E: "Its" (no apostrophe) is the possessive form for one animal. "It's" always means "it is," and "their" is for more than one.
+H: homophone
+
+### writing_factory  wd0cda9dd01 (from we827795493)  word-choice/hard
+Rather than ______ the old factory, the town turned it into a market hall, keeping its brick walls and iron beams.
+Q: Which choice completes the text with the most logical and precise word or phrase?
+  A  repurpose
+  B  preserve
+  C +reuse
+  D* demolish
+  dropped: restore
+E: "Rather than" names what the town did not do. It did keep and reuse the building, so what it avoided was demolishing it; the other choices describe what it did.
+H: wc-precise

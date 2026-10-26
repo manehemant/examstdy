@@ -1477,15 +1477,22 @@ G.grammar = [
     );
   },
   // Its vs it's
+  // 2026-10 re-audit 5: "his" is common, accepted usage for a pet, so it is no
+  // longer a wrong choice ("their", plural, is); and only the dog wags its tail.
+  // The old question and choices are kept for the rename (legacy, _before).
   () => {
     const n = choose(["dog", "cat", "bird", "hamster"]);
-    return makeQ(
-      `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."`,
+    const action = { dog: "wagged ___ tail happily", cat: "flicked ___ tail lazily", bird: "preened ___ feathers carefully", hamster: "stuffed ___ cheeks with seeds" }[n];
+    const q = makeQ(
+      `Choose the correct word:\n\n"The ${n} ${action}."`,
       "its",
-      [why("it's", "its"), why("its'", "not-word"), "his"],
-      `"Its" (no apostrophe) is the possessive form. "It's" always means "it is."`,
-      "grammar"
+      [why("it's", "its"), why("its'", "not-word"), "their"],
+      `"Its" (no apostrophe) is the possessive form for one animal. "It's" always means "it is," and "their" is for more than one.`,
+      "grammar",
+      { wrongs: [why("it's", "its"), why("its'", "not-word"), "his"] }
     );
+    if (n !== "dog") q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."` });
+    return q;
   },
   // Who vs whom
   () => {
@@ -2463,12 +2470,12 @@ const READING_PASSAGES = [
     // "a machine". Her words, from an 1896 newspaper interview with Nellie Bly
     // (public domain): "I think it has done more to emancipate women than
     // anything else in the world." Re-audit 4 polish: plain "said that", without
-    // "went so far as to".
+    // "went so far as to". Re-audit 5: both questions are medium (toughness 2), not hard.
     before: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. Suffrage leader Susan B. Anthony went so far as to call the bicycle a machine that had done \"more to emancipate women than anything else in the world.\"",
     text: "The bicycle, when it appeared in the late nineteenth century, was more than a novelty. For many women, it was the first form of independent transportation. Riding a bicycle required practical clothing, which slowly reshaped fashion; it also let women travel unchaperoned, which slowly reshaped social norms. In an 1896 newspaper interview, suffrage leader Susan B. Anthony said that bicycling had done \"more to emancipate women than anything else in the world.\"",
     questions: [
-      { q: "The passage most strongly suggests that the bicycle", options: ["was more expensive than most women could afford", "contributed to broader social change beyond transportation", "was primarily marketed to men", "was rejected by suffragists"], correct: 1, e: "The passage highlights effects on clothing, mobility, and independence, culminating in Anthony's strong statement.", t: "inference" },
-      { q: "The purpose of the Susan B. Anthony quotation is to", options: ["provide a technical description of the bicycle", "underscore how significant the bicycle was for women's independence", "criticize early bicycle designs", "explain why bicycles were expensive"], correct: 1, e: "The quotation caps the passage with strong first-hand testimony reinforcing the central claim.", t: "purpose" },
+      { q: "The passage most strongly suggests that the bicycle", options: ["was more expensive than most women could afford", "contributed to broader social change beyond transportation", "was primarily marketed to men", "was rejected by suffragists"], correct: 1, e: "The passage highlights effects on clothing, mobility, and independence, culminating in Anthony's strong statement.", t: "inference", d: "medium" },
+      { q: "The purpose of the Susan B. Anthony quotation is to", options: ["provide a technical description of the bicycle", "underscore how significant the bicycle was for women's independence", "criticize early bicycle designs", "explain why bicycles were expensive"], correct: 1, e: "The quotation caps the passage with strong first-hand testimony reinforcing the central claim.", t: "purpose", d: "medium" },
     ]
   },
   {
@@ -2750,8 +2757,8 @@ const SHAPE_B_EMOTIONS = {
       { s: n => `${n} set down the phone and looked at the ceiling for a long time.`, fact: "set down the phone and looked at the ceiling", key: "stared upward after putting the phone down", miss: "set down the phone and immediately called someone else" },
       { s: n => `${n} had heard the same explanation before, almost word for word.`, fact: "had heard the same explanation before", key: "had been told this before", miss: "had never heard the explanation before" },
       { s: n => `${n} folded the letter back along its original crease.`, fact: "folded the letter back along its crease", key: "refolded the letter the way it had been folded", miss: "tore the letter along its original crease" },
-      { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding" },
-      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "guessed what the answer would be before hearing it", miss: "was surprised by the answer when it was said aloud", notWith: "had heard the same explanation before" },
+      { s: n => `${n} didn't argue this time, only nodded.`, fact: "didn't argue and only nodded", key: "nodded without objecting", miss: "argued this time instead of nodding", halfIn: /said nothing more|let it go/ },
+      { s: n => `${n} had already guessed the answer before it was said aloud.`, fact: "had already guessed the answer beforehand", key: "guessed what the answer would be before hearing it", miss: "was surprised by the answer when it was said aloud", notWith: "had heard the same explanation before", halfIn: /had heard the same explanation before/ },
     ],
     middles: [
       "Nothing about the news was truly surprising.",
@@ -2898,9 +2905,9 @@ const SHAPE_B_EMOTIONS = {
     inference: "feels embarrassed but is able to laugh at the situation",
     openers: [
       { s: n => `${n} realized, a beat too late, that everyone had heard what they'd said.`, fact: "realized everyone had heard what they said", key: "understood afterward that the whole room had heard their words", miss: "realized that no one had heard what they said" },
-      { s: n => `${n} felt their face go warm the moment they noticed the mistake.`, fact: "felt their face go warm after noticing the mistake", key: "blushed as soon as they saw the error", miss: "felt calm when they noticed the mistake" },
+      { s: n => `${n} felt their face go warm the moment they noticed the mistake.`, fact: "felt their face go warm after noticing the mistake", key: "blushed as soon as they saw the error", miss: "felt calm when they noticed the mistake", neverMiss: true },
       { s: n => `${n} tried to quietly fix the error before anyone else noticed.`, fact: "tried to quietly fix the error", key: "attempted to correct the error without drawing attention", miss: "pointed out the error loudly so that everyone noticed" },
-      { s: n => `${n} laughed it off, though their ears were still red.`, fact: "laughed it off while their ears were still red", key: "chuckled about it even while still blushing", miss: "refused to laugh it off" },
+      { s: n => `${n} laughed it off, though their ears were still red.`, fact: "laughed it off while their ears were still red", key: "chuckled about it even while still blushing", miss: "refused to laugh it off", halfIn: /face go warm|laugh along|joke at their own expense/ },
       { s: n => `${n} replayed the moment in their head, wincing slightly.`, fact: "replayed the moment in their head, wincing", key: "winced while going over the moment again in their mind", miss: "forgot the moment as soon as it happened" },
     ],
     middles: [
@@ -2955,7 +2962,22 @@ function genShapeB() {
     ? "feels embarrassed by a small mistake but soon moves past it" : data.inference;
 
   const otherEmotionKeys = shuf(emotionKeys.filter(k => k !== emotionKey)).slice(0, 3);
-  const otherOpeners = shuf(data.openers.filter((_, i) => i !== openerIdx)).slice(0, 3);
+  // All four other openers in drawn order (the same single shuffle as before);
+  // the 2026-09 choices were the first three.
+  const otherOrder = shuf(data.openers.filter((_, i) => i !== openerIdx));
+  const otherOpeners = otherOrder.slice(0, 3);
+  // 2026-10 re-audit 5: a wrong choice must share no half with the passage. An
+  // opener's fact with halfIn is passed over when the passage matches it ("laughed
+  // it off while their ears were still red" next to a blushing opener or a laughing
+  // closing; "didn't argue and only nodded" next to "said nothing more" or "let it
+  // go"; "had already guessed the answer beforehand" next to "had heard the same
+  // explanation before", the mirror of notWith). "felt their face go warm after
+  // noticing the mistake" is never a wrong choice (neverMiss): in every other
+  // opener the character has noticed the slip, and the ears-red one is a blush.
+  // The next one in drawn order takes its place. At most two of the four are
+  // passed over, so two always remain (validateQuestion would stop the build on a
+  // question with fewer than four choices).
+  const missFacts = otherOrder.filter(o => o.fact !== opener.notWith && !o.neverMiss && !(o.halfIn && o.halfIn.test(text))).slice(0, 2);
 
   const questions = [
     {
@@ -2989,7 +3011,7 @@ function genShapeB() {
       // same explanation before" is partly supported, so that opener's fact is
       // passed over for the third one drawn (notWith); and the key says "guessed"
       // instead of the stronger "knew".
-      wrongs: [opener.miss].concat(otherOpeners.filter(o => o.fact !== opener.notWith).slice(0, 2).map(o => o.decoy || o.fact)),
+      wrongs: [opener.miss].concat(missFacts.map(o => o.decoy || o.fact)),
       oldWrongs: otherOpeners.map(o => o.fact),
       whys: ["rd-contradicts", "rd-not-stated", "rd-not-stated"],
       e: `The passage begins: "${opener.s(name)}" This choice says the same thing in other words. The choice that says ${name} "${opener.miss}" uses the passage's words but says the opposite, and the other two choices describe things the passage never mentions.`,
@@ -3631,7 +3653,9 @@ function genTransition() {
   // predator makes "the plants it feeds on" vanish). Retired; the replacements
   // use fictional species (build-replacements.js).
   if (TRANSITION_TEXTS[rel].indexOf(tpl) === (rel === "contrast" ? 6 : rel === "cause" ? 5 : -1)) q._retire = legacyOnly("false-fact-about-a-real-animal");
-  q._difficulty = rel === "example" ? "medium" : rel === "sequence" ? "easy" : "medium";
+  // 2026-10 re-audit 5: the week-long project (now one plain contrast with no
+  // competing word) is a one-step item: easy.
+  q._difficulty = planned || rel === "sequence" ? "easy" : "medium";
   q._hint = "transition";
   return q;
 }
@@ -4641,7 +4665,8 @@ const REPLACEMENT_STREAMS = [
   // place of the ones left out because their points curve (P2C.curveGain).
   // Re-audit 4: 18 more, for the old ones left out because they bend in an S
   // (P2C.sCurveGain); this stream's own S-shaped draws are skipped.
-  ["math", P2C.genScatterAssoc, 48, (q) => q.question + "|" + JSON.stringify(q.fig)],
+  // Re-audit 5: 4 more, for the old ones left out by the tighter cut (0.08).
+  ["math", P2C.genScatterAssoc, 52, (q) => q.question + "|" + JSON.stringify(q.fig)],
 ];
 const REPLACEMENT_SEED = 20261025;
 REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
@@ -4737,7 +4762,8 @@ console.log("\nGENERATED TOTAL: " + total);
 //   small set of stems, explanations and options, which halves the raw size.
 //   data/legacy/<section>.json   (frozen, written once; see LEGACY_COUNTS)
 //   data/legacy/renames.json     ({ oldId: newId }, cumulative; see RENAMES below)
-//   sw.js                        (DATA_VERSION line rewritten to a hash of the data)
+//   sw.js                        (DATA_VERSION line rewritten to a hash of the data;
+//                                 not with --no-sw, which only prints the value)
 //
 // Order inside each section is exactly what the old bank.js merge produced:
 // the hand-written questions.js entries first, then the generated questions
@@ -5206,7 +5232,11 @@ console.log("legacy/renames.json: " + Object.keys(sortedRenames).length + " rena
 // installed copies fetch fresh data (new cache name) on the next visit.
 const dataVersion = dataHash.digest("hex").slice(0, 12);
 const swFile = path.join(__dirname, "sw.js");
-if (fs.existsSync(swFile)) {
+// --no-sw: leave sw.js alone (someone else is editing it); stamp the printed
+// version by hand afterwards.
+if (process.argv.includes("--no-sw")) {
+  console.log("sw.js NOT stamped (--no-sw); its DATA_VERSION should be " + dataVersion);
+} else if (fs.existsSync(swFile)) {
   const sw = fs.readFileSync(swFile, "utf8");
   const re = /const DATA_VERSION = "[^"]*";/;
   if (!re.test(sw)) throw new Error("sw.js has no DATA_VERSION line to update");
