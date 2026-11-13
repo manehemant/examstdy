@@ -1,0 +1,600 @@
+{
+  "bank": "gs",
+  "version": "2026.11",
+  "status": "draft",
+  "name": {
+    "en": "General Studies (India)"
+  },
+  "usedBy": [
+    "upsc-pre",
+    "mpsc-pre"
+  ],
+  "note": "Written by the exam-pattern analyst. Chapter weights are each pack's expected share of the named paper (weights for one paper sum to 1 across all banks that feed it). 'estimated': true means the conducting body publishes no weights; see weightMethods and packs/<id>/facts.md. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-11-13",
+  "sources": {
+    "upsc-notice-2026": {
+      "url": "https://www.upsc.gov.in/sites/default/files/Notif-CSP-2026-Engl-060226Rev.pdf",
+      "title": "UPSC Examination Notice No. 05/2026-CSE dated 04.02.2026, Civil Services Examination 2026 (F.No. 1/2/2025-E.I(B)), revised file",
+      "date": "2026-02-04 (rev. file 2026-02-06)"
+    },
+    "mpsc-scheme-2022": {
+      "url": "https://adexams.com/wp-content/uploads/2022/12/stateservicesprelimsmainssyllabus2023-english-1.pdf",
+      "title": "MPSC State Services Preliminary and Main Examination scheme and syllabus (English), PDF titled 'syllabus of State Services Main - English - final' created 2022-07-21; third-party mirror of the MPSC document of 2022-07-21",
+      "date": "2022-07-21",
+      "mirror": true
+    },
+    "mpsc-prelims-syllabus-2022-11": {
+      "url": "https://blogmedia.testbook.com/blog/wp-content/uploads/2022/11/mpsc-prelims-syllabus-1-3c94250f.pdf",
+      "title": "State Services (Preliminary) Examination scheme and syllabus, PDF titled 'State Services _Pre_ revise' created 2022-11-24; third-party mirror",
+      "date": "2022-11-24",
+      "mirror": true
+    }
+  },
+  "weightMethods": {
+    "upsc-gs1-syllabus-share": "Estimated. Each of the seven items in the official Paper I syllabus (upsc-notice-2026, Section III Part A) gets an equal 1/7 of the paper; item 1 (current events) is split evenly over the four national/international ca chapters. UPSC publishes no weights.",
+    "mpsc-gs1-syllabus-share": "Estimated. Each of the seven items in the MPSC Paper I syllabus (mpsc-scheme-2022) gets 1/7. Where an item names Maharashtra, its 1/7 is split between gs and mh-gs by analyst judgement: history 'with some weightage to Maharashtra' 3/4 gs + 1/4 mh-gs; geography 'Maharashtra, India and World' 2/3 gs + 1/3 mh-gs; polity 'India and Maharashtra ... Urban Governance' 0.6 gs + 0.4 mh-gs; current events 'state, national and international' 1/3 ca.maharashtra + 2/3 over the four other ca chapters. MPSC publishes no weights."
+  },
+  "chapters": [
+    {
+      "id": "gs.history",
+      "name": {
+        "en": "History of India and the Indian National Movement"
+      },
+      "officialText": {
+        "upsc-pre": "History of India and Indian National Movement.",
+        "mpsc-pre": "History of India and Indian National Movement with some weightage to Maharashtra (2022-07 text; the 2022-11 text reads 'History of India (with special reference to Maharashtra) and Indian National Movement')"
+      },
+      "weights": {
+        "upsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "upsc-gs1-syllabus-share"
+        },
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.1071,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "gs.history.prehistory-harappan",
+          "name": {
+            "en": "Prehistory and the Harappan civilisation"
+          }
+        },
+        {
+          "id": "gs.history.vedic",
+          "name": {
+            "en": "Vedic age"
+          }
+        },
+        {
+          "id": "gs.history.mahajanapadas-mauryas",
+          "name": {
+            "en": "Mahajanapadas, Buddhism, Jainism and the Mauryas"
+          }
+        },
+        {
+          "id": "gs.history.post-maurya-gupta",
+          "name": {
+            "en": "Post-Mauryan kingdoms and the Guptas"
+          }
+        },
+        {
+          "id": "gs.history.early-medieval",
+          "name": {
+            "en": "Early medieval kingdoms, north and south"
+          }
+        },
+        {
+          "id": "gs.history.delhi-sultanate",
+          "name": {
+            "en": "Delhi Sultanate and regional kingdoms"
+          }
+        },
+        {
+          "id": "gs.history.mughals",
+          "name": {
+            "en": "Mughal empire"
+          }
+        },
+        {
+          "id": "gs.history.bhakti-sufi",
+          "name": {
+            "en": "Bhakti and Sufi movements"
+          }
+        },
+        {
+          "id": "gs.history.art-culture",
+          "name": {
+            "en": "Art, architecture, literature and culture"
+          }
+        },
+        {
+          "id": "gs.history.european-advent",
+          "name": {
+            "en": "Advent of Europeans and British expansion"
+          }
+        },
+        {
+          "id": "gs.history.british-administration-economy",
+          "name": {
+            "en": "British administration and economic impact"
+          }
+        },
+        {
+          "id": "gs.history.revolt-1857",
+          "name": {
+            "en": "Revolt of 1857"
+          }
+        },
+        {
+          "id": "gs.history.socio-religious-reform",
+          "name": {
+            "en": "Socio-religious reform movements"
+          }
+        },
+        {
+          "id": "gs.history.early-nationalism",
+          "name": {
+            "en": "Rise of nationalism, INC and the moderate/extremist phase"
+          }
+        },
+        {
+          "id": "gs.history.gandhian-era",
+          "name": {
+            "en": "Gandhian era and mass movements"
+          }
+        },
+        {
+          "id": "gs.history.revolutionary-left",
+          "name": {
+            "en": "Revolutionary, peasant, worker and tribal movements"
+          }
+        },
+        {
+          "id": "gs.history.constitutional-developments",
+          "name": {
+            "en": "Constitutional developments 1858-1947"
+          }
+        },
+        {
+          "id": "gs.history.independence-partition",
+          "name": {
+            "en": "Independence, partition and integration of states"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gs.geography",
+      "name": {
+        "en": "Indian and World Geography"
+      },
+      "officialText": {
+        "upsc-pre": "Indian and World Geography-Physical, Social, Economic Geography of India and the World.",
+        "mpsc-pre": "Maharashtra, India and World Geography - Physical, Social, Economic Geography of Maharashtra, India and the World."
+      },
+      "weights": {
+        "upsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "upsc-gs1-syllabus-share"
+        },
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.0952,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "gs.geography.earth-geomorphology",
+          "name": {
+            "en": "Earth, interior, landforms and geomorphology"
+          }
+        },
+        {
+          "id": "gs.geography.climatology",
+          "name": {
+            "en": "Atmosphere, climate and weather"
+          }
+        },
+        {
+          "id": "gs.geography.oceanography",
+          "name": {
+            "en": "Oceans and currents"
+          }
+        },
+        {
+          "id": "gs.geography.world-physical",
+          "name": {
+            "en": "World physical and regional geography; places and maps"
+          }
+        },
+        {
+          "id": "gs.geography.india-physiography",
+          "name": {
+            "en": "India: physiography and drainage"
+          }
+        },
+        {
+          "id": "gs.geography.india-climate",
+          "name": {
+            "en": "India: climate and monsoon"
+          }
+        },
+        {
+          "id": "gs.geography.india-soils-vegetation",
+          "name": {
+            "en": "India: soils and natural vegetation"
+          }
+        },
+        {
+          "id": "gs.geography.agriculture",
+          "name": {
+            "en": "Agriculture and irrigation"
+          }
+        },
+        {
+          "id": "gs.geography.resources-energy",
+          "name": {
+            "en": "Minerals and energy resources"
+          }
+        },
+        {
+          "id": "gs.geography.industries-transport",
+          "name": {
+            "en": "Industries and transport"
+          }
+        },
+        {
+          "id": "gs.geography.population-settlement",
+          "name": {
+            "en": "Population, migration and urbanisation"
+          }
+        },
+        {
+          "id": "gs.geography.world-economic",
+          "name": {
+            "en": "World economic geography"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gs.polity",
+      "name": {
+        "en": "Indian Polity and Governance"
+      },
+      "officialText": {
+        "upsc-pre": "Indian Polity and Governance-Constitution, Political System, Panchayati Raj, Public Policy, Rights Issues, etc.",
+        "mpsc-pre": "India and Maharashtra - Polity and Governance - Constitution, Political System, Panchayati Raj, Urban Governance, Public Policy, Rights issues, etc."
+      },
+      "weights": {
+        "upsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "upsc-gs1-syllabus-share"
+        },
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.0857,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "gs.polity.constitution-making",
+          "name": {
+            "en": "Making of the Constitution, sources and Preamble"
+          }
+        },
+        {
+          "id": "gs.polity.fundamental-rights",
+          "name": {
+            "en": "Fundamental Rights"
+          }
+        },
+        {
+          "id": "gs.polity.dpsp-duties",
+          "name": {
+            "en": "Directive Principles and Fundamental Duties"
+          }
+        },
+        {
+          "id": "gs.polity.amendment-basic-structure",
+          "name": {
+            "en": "Amendment procedure and basic structure"
+          }
+        },
+        {
+          "id": "gs.polity.union-executive",
+          "name": {
+            "en": "President, Vice-President, Prime Minister and Council of Ministers"
+          }
+        },
+        {
+          "id": "gs.polity.parliament",
+          "name": {
+            "en": "Parliament"
+          }
+        },
+        {
+          "id": "gs.polity.judiciary",
+          "name": {
+            "en": "Supreme Court, High Courts and judicial review"
+          }
+        },
+        {
+          "id": "gs.polity.state-government",
+          "name": {
+            "en": "Governor, state executive and legislature"
+          }
+        },
+        {
+          "id": "gs.polity.federalism",
+          "name": {
+            "en": "Centre-state relations and emergency provisions"
+          }
+        },
+        {
+          "id": "gs.polity.panchayati-raj",
+          "name": {
+            "en": "Panchayati Raj (73rd Amendment)"
+          }
+        },
+        {
+          "id": "gs.polity.urban-local-bodies",
+          "name": {
+            "en": "Urban local bodies (74th Amendment)"
+          }
+        },
+        {
+          "id": "gs.polity.constitutional-bodies",
+          "name": {
+            "en": "Constitutional bodies (ECI, CAG, UPSC, Finance Commission, ...)"
+          }
+        },
+        {
+          "id": "gs.polity.statutory-bodies",
+          "name": {
+            "en": "Statutory and regulatory bodies"
+          }
+        },
+        {
+          "id": "gs.polity.elections",
+          "name": {
+            "en": "Elections and representation of the people"
+          }
+        },
+        {
+          "id": "gs.polity.public-policy",
+          "name": {
+            "en": "Public policy and governance"
+          }
+        },
+        {
+          "id": "gs.polity.rights-issues",
+          "name": {
+            "en": "Rights issues"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gs.economy",
+      "name": {
+        "en": "Economic and Social Development"
+      },
+      "officialText": "Economic and Social Development-Sustainable Development, Poverty, Inclusion, Demographics, Social Sector Initiatives, etc. (same wording in both)",
+      "weights": {
+        "upsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "upsc-gs1-syllabus-share"
+        },
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "gs.economy.growth-development",
+          "name": {
+            "en": "Growth, development and national income"
+          }
+        },
+        {
+          "id": "gs.economy.money-banking",
+          "name": {
+            "en": "Money, banking and monetary policy"
+          }
+        },
+        {
+          "id": "gs.economy.inflation",
+          "name": {
+            "en": "Inflation"
+          }
+        },
+        {
+          "id": "gs.economy.fiscal-budget",
+          "name": {
+            "en": "Fiscal policy, budget and taxation"
+          }
+        },
+        {
+          "id": "gs.economy.external-sector",
+          "name": {
+            "en": "External sector, trade and international economic bodies"
+          }
+        },
+        {
+          "id": "gs.economy.agriculture-economy",
+          "name": {
+            "en": "Agricultural economy"
+          }
+        },
+        {
+          "id": "gs.economy.industry-infrastructure",
+          "name": {
+            "en": "Industry, services and infrastructure"
+          }
+        },
+        {
+          "id": "gs.economy.sustainable-development",
+          "name": {
+            "en": "Sustainable development"
+          }
+        },
+        {
+          "id": "gs.economy.poverty-inclusion",
+          "name": {
+            "en": "Poverty, employment and inclusion"
+          }
+        },
+        {
+          "id": "gs.economy.demographics",
+          "name": {
+            "en": "Demographics"
+          }
+        },
+        {
+          "id": "gs.economy.social-sector",
+          "name": {
+            "en": "Social sector initiatives: health, education, welfare"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gs.environment",
+      "name": {
+        "en": "Environmental Ecology, Biodiversity and Climate Change"
+      },
+      "officialText": "General issues on Environmental ecology, Bio-diversity and Climate Change - that do not require subject specialization.",
+      "weights": {
+        "upsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "upsc-gs1-syllabus-share"
+        },
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "gs.environment.ecology-ecosystems",
+          "name": {
+            "en": "Ecology and ecosystems"
+          }
+        },
+        {
+          "id": "gs.environment.biodiversity",
+          "name": {
+            "en": "Biodiversity and its conservation"
+          }
+        },
+        {
+          "id": "gs.environment.protected-areas",
+          "name": {
+            "en": "Protected areas and species"
+          }
+        },
+        {
+          "id": "gs.environment.climate-change",
+          "name": {
+            "en": "Climate change"
+          }
+        },
+        {
+          "id": "gs.environment.conventions-institutions",
+          "name": {
+            "en": "Environmental conventions, laws and institutions"
+          }
+        },
+        {
+          "id": "gs.environment.pollution-waste",
+          "name": {
+            "en": "Pollution and waste"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gs.science",
+      "name": {
+        "en": "General Science"
+      },
+      "officialText": "General Science.",
+      "weights": {
+        "upsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "upsc-gs1-syllabus-share"
+        },
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "gs.science.physics",
+          "name": {
+            "en": "Everyday physics"
+          }
+        },
+        {
+          "id": "gs.science.chemistry",
+          "name": {
+            "en": "Everyday chemistry"
+          }
+        },
+        {
+          "id": "gs.science.biology-health",
+          "name": {
+            "en": "Biology, human body and health"
+          }
+        },
+        {
+          "id": "gs.science.space-defence",
+          "name": {
+            "en": "Space and defence technology"
+          }
+        },
+        {
+          "id": "gs.science.it-electronics",
+          "name": {
+            "en": "IT, computers and electronics"
+          }
+        },
+        {
+          "id": "gs.science.biotech",
+          "name": {
+            "en": "Biotechnology"
+          }
+        }
+      ]
+    }
+  ]
+}

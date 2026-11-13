@@ -1,0 +1,408 @@
+{
+  "bank": "csat",
+  "version": "2026.11",
+  "status": "draft",
+  "name": {
+    "en": "Civil Services Aptitude (GS Paper II)"
+  },
+  "usedBy": [
+    "upsc-pre",
+    "mpsc-pre"
+  ],
+  "note": "Written by the exam-pattern analyst. Chapter weights are each pack's expected share of the named paper (weights for one paper sum to 1 across all banks that feed it). 'estimated': true means the conducting body publishes no weights; see weightMethods and packs/<id>/facts.md. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-11-13",
+  "sources": {
+    "upsc-notice-2026": {
+      "url": "https://www.upsc.gov.in/sites/default/files/Notif-CSP-2026-Engl-060226Rev.pdf",
+      "title": "UPSC Examination Notice No. 05/2026-CSE dated 04.02.2026, Civil Services Examination 2026 (F.No. 1/2/2025-E.I(B)), revised file",
+      "date": "2026-02-04 (rev. file 2026-02-06)"
+    },
+    "upsc-qp2-2026": {
+      "url": "https://www.upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-II_25052026.pdf",
+      "title": "CS(P) 2026 General Studies Paper-II question booklet (series A), cover instructions",
+      "date": "2026-05-24 (exam), posted 2026-05-25"
+    },
+    "mpsc-scheme-2022": {
+      "url": "https://adexams.com/wp-content/uploads/2022/12/stateservicesprelimsmainssyllabus2023-english-1.pdf",
+      "title": "MPSC State Services Preliminary and Main Examination scheme and syllabus (English), PDF titled 'syllabus of State Services Main - English - final' created 2022-07-21; third-party mirror of the MPSC document of 2022-07-21",
+      "date": "2022-07-21",
+      "mirror": true
+    }
+  },
+  "weightMethods": {
+    "upsc-csat-qp2026-count": "Estimated. Analyst's approximate classification of the 80 items in the official CS(P) 2026 GS Paper II booklet (upsc-qp2-2026, OCR of the English text): 23 passage items (11 passages), 5 data-sufficiency items, about 6 communication/interpersonal items, about 26 numeracy items, about 20 reasoning and mental-ability items, at most 1-2 decision-making items. One year only, about plus or minus 3 items per category; reasoning vs mental-ability split is judgement.",
+    "mpsc-csat-syllabus-share": "Estimated. MPSC Paper II has seven official items (mpsc-scheme-2022); with no MPSC paper analysed yet, the UPSC 2026 count is reused for the six shared items, scaled to 6/7 of the paper, and the seventh item (Marathi and English language comprehension) gets 1/7. Replace with a count of MPSC's own published Paper II booklets."
+  },
+  "chapters": [
+    {
+      "id": "csat.comprehension",
+      "name": {
+        "en": "Comprehension"
+      },
+      "officialText": "Comprehension",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.29,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.2486,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.comprehension.main-idea",
+          "name": {
+            "en": "Central idea and crux of a passage"
+          }
+        },
+        {
+          "id": "csat.comprehension.inference",
+          "name": {
+            "en": "Inferences and conclusions"
+          }
+        },
+        {
+          "id": "csat.comprehension.assumption",
+          "name": {
+            "en": "Assumptions"
+          }
+        },
+        {
+          "id": "csat.comprehension.author-view",
+          "name": {
+            "en": "Author's view and intent"
+          }
+        },
+        {
+          "id": "csat.comprehension.word-meaning",
+          "name": {
+            "en": "Meaning in context"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.interpersonal",
+      "name": {
+        "en": "Interpersonal and Communication Skills"
+      },
+      "officialText": "Interpersonal skills including communication skills",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.07,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.06,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.interpersonal.communication",
+          "name": {
+            "en": "Communication: letters, reports, circulars, presentations"
+          }
+        },
+        {
+          "id": "csat.interpersonal.workplace",
+          "name": {
+            "en": "Workplace relations and conflict"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.reasoning",
+      "name": {
+        "en": "Logical Reasoning and Analytical Ability"
+      },
+      "officialText": "Logical reasoning and analytical ability",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.15,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.1286,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.reasoning.statements-conclusions",
+          "name": {
+            "en": "Statements, conclusions and assumptions"
+          }
+        },
+        {
+          "id": "csat.reasoning.syllogism",
+          "name": {
+            "en": "Syllogisms and logical deduction"
+          }
+        },
+        {
+          "id": "csat.reasoning.arrangements",
+          "name": {
+            "en": "Seating, ordering and grouping arrangements"
+          }
+        },
+        {
+          "id": "csat.reasoning.blood-relations",
+          "name": {
+            "en": "Blood relations"
+          }
+        },
+        {
+          "id": "csat.reasoning.directions",
+          "name": {
+            "en": "Direction sense"
+          }
+        },
+        {
+          "id": "csat.reasoning.truth-statements",
+          "name": {
+            "en": "Truth-tellers and consistency of statements"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.decision-making",
+      "name": {
+        "en": "Decision Making and Problem Solving"
+      },
+      "officialText": "Decision making and problem solving",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.02,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.0171,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.decision-making.administrative-situations",
+          "name": {
+            "en": "Administrative and ethical situations"
+          }
+        },
+        {
+          "id": "csat.decision-making.problem-solving",
+          "name": {
+            "en": "Practical problem solving"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.mental-ability",
+      "name": {
+        "en": "General Mental Ability"
+      },
+      "officialText": "General mental ability",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.1,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.0857,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.mental-ability.series-patterns",
+          "name": {
+            "en": "Number and letter series, patterns"
+          }
+        },
+        {
+          "id": "csat.mental-ability.coding-decoding",
+          "name": {
+            "en": "Coding and decoding"
+          }
+        },
+        {
+          "id": "csat.mental-ability.cubes-dice-figures",
+          "name": {
+            "en": "Cubes, dice, figures and spatial reasoning"
+          }
+        },
+        {
+          "id": "csat.mental-ability.clocks-calendars",
+          "name": {
+            "en": "Clocks and calendars"
+          }
+        },
+        {
+          "id": "csat.mental-ability.puzzles",
+          "name": {
+            "en": "Puzzles"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.numeracy",
+      "name": {
+        "en": "Basic Numeracy"
+      },
+      "officialText": "Basic numeracy (numbers and their relations, orders of magnitude, etc.) (Class X level)",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.31,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.2657,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.numeracy.number-system",
+          "name": {
+            "en": "Number system, divisibility, HCF and LCM, unit digits"
+          }
+        },
+        {
+          "id": "csat.numeracy.percent-ratio",
+          "name": {
+            "en": "Percentages, ratio and proportion"
+          }
+        },
+        {
+          "id": "csat.numeracy.averages-mixtures",
+          "name": {
+            "en": "Averages, mixtures and alligation"
+          }
+        },
+        {
+          "id": "csat.numeracy.profit-interest",
+          "name": {
+            "en": "Profit and loss, simple and compound interest"
+          }
+        },
+        {
+          "id": "csat.numeracy.time-work-speed",
+          "name": {
+            "en": "Time and work, speed, time and distance"
+          }
+        },
+        {
+          "id": "csat.numeracy.counting-probability",
+          "name": {
+            "en": "Counting, permutations and probability"
+          }
+        },
+        {
+          "id": "csat.numeracy.algebra-basics",
+          "name": {
+            "en": "Basic algebra, equations and inequalities"
+          }
+        },
+        {
+          "id": "csat.numeracy.mensuration",
+          "name": {
+            "en": "Basic geometry and mensuration"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.data-interpretation",
+      "name": {
+        "en": "Data Interpretation and Data Sufficiency"
+      },
+      "officialText": "Data interpretation (charts, graphs, tables, data sufficiency etc. - Class X level)",
+      "weights": {
+        "upsc-pre": {
+          "paper": "csat",
+          "value": 0.06,
+          "estimated": true,
+          "method": "upsc-csat-qp2026-count"
+        },
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.0514,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.data-interpretation.tables-charts",
+          "name": {
+            "en": "Tables, charts and graphs"
+          }
+        },
+        {
+          "id": "csat.data-interpretation.data-sufficiency",
+          "name": {
+            "en": "Data sufficiency"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csat.language",
+      "name": {
+        "en": "Marathi and English Language Comprehension (MPSC only)"
+      },
+      "officialText": "Marathi and English Language Comprehension skills (Class X/XII level); tested through passages without cross translation (mpsc-scheme-2022, Note 1)",
+      "weights": {
+        "mpsc-pre": {
+          "paper": "csat",
+          "value": 0.1429,
+          "estimated": true,
+          "method": "mpsc-csat-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "csat.language.marathi-comprehension",
+          "name": {
+            "en": "Marathi passage comprehension (Class X/XII level, no translation)"
+          }
+        },
+        {
+          "id": "csat.language.english-comprehension",
+          "name": {
+            "en": "English passage comprehension (Class X/XII level, no translation)"
+          }
+        }
+      ]
+    }
+  ]
+}

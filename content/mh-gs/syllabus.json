@@ -1,0 +1,197 @@
+{
+  "bank": "mh-gs",
+  "version": "2026.11",
+  "status": "draft",
+  "name": {
+    "en": "Maharashtra General Studies"
+  },
+  "usedBy": [
+    "mpsc-pre"
+  ],
+  "note": "Written by the exam-pattern analyst. Chapter weights are each pack's expected share of the named paper (weights for one paper sum to 1 across all banks that feed it). 'estimated': true means the conducting body publishes no weights; see weightMethods and packs/<id>/facts.md. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-11-13",
+  "sources": {
+    "mpsc-scheme-2022": {
+      "url": "https://adexams.com/wp-content/uploads/2022/12/stateservicesprelimsmainssyllabus2023-english-1.pdf",
+      "title": "MPSC State Services Preliminary and Main Examination scheme and syllabus (English), PDF titled 'syllabus of State Services Main - English - final' created 2022-07-21; third-party mirror of the MPSC document of 2022-07-21",
+      "date": "2022-07-21",
+      "mirror": true
+    },
+    "mpsc-prelims-syllabus-2022-11": {
+      "url": "https://blogmedia.testbook.com/blog/wp-content/uploads/2022/11/mpsc-prelims-syllabus-1-3c94250f.pdf",
+      "title": "State Services (Preliminary) Examination scheme and syllabus, PDF titled 'State Services _Pre_ revise' created 2022-11-24; third-party mirror",
+      "date": "2022-11-24",
+      "mirror": true
+    }
+  },
+  "weightMethods": {
+    "mpsc-gs1-syllabus-share": "Estimated. Each of the seven items in the MPSC Paper I syllabus (mpsc-scheme-2022) gets 1/7. Where an item names Maharashtra, its 1/7 is split between gs and mh-gs by analyst judgement: history 'with some weightage to Maharashtra' 3/4 gs + 1/4 mh-gs; geography 'Maharashtra, India and World' 2/3 gs + 1/3 mh-gs; polity 'India and Maharashtra ... Urban Governance' 0.6 gs + 0.4 mh-gs; current events 'state, national and international' 1/3 ca.maharashtra + 2/3 over the four other ca chapters. MPSC publishes no weights."
+  },
+  "chapters": [
+    {
+      "id": "mh-gs.history",
+      "name": {
+        "en": "History of Maharashtra"
+      },
+      "officialText": "Weightage to Maharashtra within 'History of India and Indian National Movement'",
+      "weights": {
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.0357,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "mh-gs.history.ancient-medieval",
+          "name": {
+            "en": "Ancient and medieval Maharashtra (Satavahanas to Yadavas)"
+          }
+        },
+        {
+          "id": "mh-gs.history.saints-bhakti",
+          "name": {
+            "en": "Saint tradition and the Varkari movement"
+          }
+        },
+        {
+          "id": "mh-gs.history.maratha-state",
+          "name": {
+            "en": "Shivaji and the Maratha state"
+          }
+        },
+        {
+          "id": "mh-gs.history.peshwas-british",
+          "name": {
+            "en": "Peshwa period and British conquest"
+          }
+        },
+        {
+          "id": "mh-gs.history.social-reformers",
+          "name": {
+            "en": "Social reformers of Maharashtra"
+          }
+        },
+        {
+          "id": "mh-gs.history.freedom-struggle",
+          "name": {
+            "en": "Maharashtra in the freedom struggle"
+          }
+        },
+        {
+          "id": "mh-gs.history.samyukta-maharashtra",
+          "name": {
+            "en": "Samyukta Maharashtra movement and state formation (1960)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mh-gs.geography",
+      "name": {
+        "en": "Geography of Maharashtra"
+      },
+      "officialText": "'Physical, Social, Economic Geography of Maharashtra' within item (3)",
+      "weights": {
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.0476,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "mh-gs.geography.physiography",
+          "name": {
+            "en": "Physiography: Konkan, Sahyadri, Deccan plateau"
+          }
+        },
+        {
+          "id": "mh-gs.geography.rivers",
+          "name": {
+            "en": "Rivers and drainage"
+          }
+        },
+        {
+          "id": "mh-gs.geography.climate-soils",
+          "name": {
+            "en": "Climate, rainfall and soils"
+          }
+        },
+        {
+          "id": "mh-gs.geography.forests-wildlife",
+          "name": {
+            "en": "Forests, wildlife and protected areas"
+          }
+        },
+        {
+          "id": "mh-gs.geography.agriculture-irrigation",
+          "name": {
+            "en": "Agriculture, irrigation and dams"
+          }
+        },
+        {
+          "id": "mh-gs.geography.resources-industry",
+          "name": {
+            "en": "Minerals, energy and industries"
+          }
+        },
+        {
+          "id": "mh-gs.geography.population-divisions",
+          "name": {
+            "en": "Population, regions, divisions and districts"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mh-gs.polity",
+      "name": {
+        "en": "Maharashtra Polity and Governance"
+      },
+      "officialText": "'India and Maharashtra - Polity and Governance ... Urban Governance' within item (4)",
+      "weights": {
+        "mpsc-pre": {
+          "paper": "gs1",
+          "value": 0.0571,
+          "estimated": true,
+          "method": "mpsc-gs1-syllabus-share"
+        }
+      },
+      "topics": [
+        {
+          "id": "mh-gs.polity.state-executive-legislature",
+          "name": {
+            "en": "Governor, Chief Minister and the bicameral state legislature"
+          }
+        },
+        {
+          "id": "mh-gs.polity.state-administration",
+          "name": {
+            "en": "State administration and departments"
+          }
+        },
+        {
+          "id": "mh-gs.polity.panchayati-raj-mh",
+          "name": {
+            "en": "Panchayati Raj in Maharashtra: Zilla Parishad, Panchayat Samiti, Gram Panchayat"
+          }
+        },
+        {
+          "id": "mh-gs.polity.urban-governance",
+          "name": {
+            "en": "Urban governance: municipal corporations, councils, nagar panchayats"
+          }
+        },
+        {
+          "id": "mh-gs.polity.state-bodies",
+          "name": {
+            "en": "State Election Commission, MPSC, Lokayukta and other state bodies"
+          }
+        }
+      ]
+    }
+  ]
+}

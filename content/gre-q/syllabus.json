@@ -1,0 +1,251 @@
+{
+  "bank": "gre-q",
+  "version": "2026.11",
+  "status": "draft",
+  "name": {
+    "en": "GRE Quantitative Reasoning"
+  },
+  "usedBy": [
+    "gre"
+  ],
+  "note": "Written by the exam-pattern analyst. Chapter weights are each pack's expected share of the named paper (weights for one paper sum to 1 across all banks that feed it). 'estimated': true means the conducting body publishes no weights; see weightMethods and packs/<id>/facts.md. Topic ids are stable: rename only with a renames entry.",
+  "verifiedOn": "2026-11-13",
+  "sources": {
+    "ets-quant": {
+      "url": "https://www.ets.org/gre/test-takers/general-test/prepare/content/quantitative-reasoning.html",
+      "title": "GRE General Test Quantitative Reasoning Overview (ETS)",
+      "date": "page current on 2026-11-13"
+    }
+  },
+  "weightMethods": {
+    "gre-q-even": "ETS lists four content areas (Arithmetic, Algebra, Geometry, Data Analysis) without shares (ets-quant). Even split, estimated; recalibrate from POWERPREP forms once owned."
+  },
+  "chapters": [
+    {
+      "id": "gre-q.arithmetic",
+      "name": {
+        "en": "Arithmetic"
+      },
+      "weights": {
+        "gre": {
+          "paper": "quant",
+          "value": 0.25,
+          "estimated": true,
+          "method": "gre-q-even"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-q.arithmetic.integers",
+          "name": {
+            "en": "Integer properties: divisibility, factorisation, primes, remainders, odd and even"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.operations",
+          "name": {
+            "en": "Arithmetic operations, exponents and roots"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.estimation",
+          "name": {
+            "en": "Estimation"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.percent",
+          "name": {
+            "en": "Percent"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.ratio-rate",
+          "name": {
+            "en": "Ratio and rate"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.absolute-value",
+          "name": {
+            "en": "Absolute value and the number line"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.decimals",
+          "name": {
+            "en": "Decimal representation"
+          }
+        },
+        {
+          "id": "gre-q.arithmetic.sequences",
+          "name": {
+            "en": "Sequences of numbers"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gre-q.algebra",
+      "name": {
+        "en": "Algebra"
+      },
+      "weights": {
+        "gre": {
+          "paper": "quant",
+          "value": 0.25,
+          "estimated": true,
+          "method": "gre-q-even"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-q.algebra.exponents",
+          "name": {
+            "en": "Operations with exponents"
+          }
+        },
+        {
+          "id": "gre-q.algebra.expressions",
+          "name": {
+            "en": "Factoring and simplifying algebraic expressions"
+          }
+        },
+        {
+          "id": "gre-q.algebra.functions",
+          "name": {
+            "en": "Relations, functions, equations and inequalities"
+          }
+        },
+        {
+          "id": "gre-q.algebra.linear-quadratic",
+          "name": {
+            "en": "Linear and quadratic equations and inequalities"
+          }
+        },
+        {
+          "id": "gre-q.algebra.simultaneous",
+          "name": {
+            "en": "Simultaneous equations and inequalities"
+          }
+        },
+        {
+          "id": "gre-q.algebra.word-problems",
+          "name": {
+            "en": "Setting up equations for word problems"
+          }
+        },
+        {
+          "id": "gre-q.algebra.coordinate-geometry",
+          "name": {
+            "en": "Coordinate geometry: graphs, intercepts, slopes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gre-q.geometry",
+      "name": {
+        "en": "Geometry"
+      },
+      "weights": {
+        "gre": {
+          "paper": "quant",
+          "value": 0.25,
+          "estimated": true,
+          "method": "gre-q-even"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-q.geometry.lines-angles",
+          "name": {
+            "en": "Parallel and perpendicular lines; angle measure in degrees"
+          }
+        },
+        {
+          "id": "gre-q.geometry.circles",
+          "name": {
+            "en": "Circles"
+          }
+        },
+        {
+          "id": "gre-q.geometry.triangles",
+          "name": {
+            "en": "Triangles incl. isosceles, equilateral, 30-60-90; Pythagorean theorem"
+          }
+        },
+        {
+          "id": "gre-q.geometry.quadrilaterals-polygons",
+          "name": {
+            "en": "Quadrilaterals and other polygons"
+          }
+        },
+        {
+          "id": "gre-q.geometry.congruence-similarity",
+          "name": {
+            "en": "Congruent and similar figures"
+          }
+        },
+        {
+          "id": "gre-q.geometry.solids",
+          "name": {
+            "en": "Three-dimensional figures"
+          }
+        },
+        {
+          "id": "gre-q.geometry.area-perimeter-volume",
+          "name": {
+            "en": "Area, perimeter and volume"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gre-q.data-analysis",
+      "name": {
+        "en": "Data Analysis"
+      },
+      "weights": {
+        "gre": {
+          "paper": "quant",
+          "value": 0.25,
+          "estimated": true,
+          "method": "gre-q-even"
+        }
+      },
+      "topics": [
+        {
+          "id": "gre-q.data-analysis.descriptive-stats",
+          "name": {
+            "en": "Mean, median, mode, range, standard deviation, quartiles, IQR, percentiles"
+          }
+        },
+        {
+          "id": "gre-q.data-analysis.data-displays",
+          "name": {
+            "en": "Tables and graphs: line, bar, circle, boxplot, scatterplot, frequency distributions"
+          }
+        },
+        {
+          "id": "gre-q.data-analysis.probability",
+          "name": {
+            "en": "Elementary, compound, independent and conditional probability"
+          }
+        },
+        {
+          "id": "gre-q.data-analysis.distributions",
+          "name": {
+            "en": "Random variables and probability distributions incl. normal"
+          }
+        },
+        {
+          "id": "gre-q.data-analysis.counting",
+          "name": {
+            "en": "Counting: combinations, permutations, Venn diagrams"
+          }
+        }
+      ]
+    }
+  ]
+}
