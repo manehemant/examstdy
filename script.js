@@ -110,7 +110,10 @@ function domainRank(q) {
   return d && RW_DOMAIN_ORDER[d.key] !== undefined ? RW_DOMAIN_ORDER[d.key] : 99;
 }
 
-function isSpr(q) { return !!(q && q._spr); }
+// How a question is answered (core/qtypes.js): its qtype when it has one,
+// else typed (_spr, numeric) or a single choice (mcq-single).
+function qtypeOf(q) { return QTYPES.of(q); }
+function isSpr(q) { return qtypeOf(q).name === "numeric"; }
 
 function difficultyFor(q) {
   if (!q) return "medium";
@@ -921,7 +924,7 @@ function beginSet(label) {
 // selected: chosen option index; response: typed answer (SPR questions);
 // hinted: the hint was shown before answering (recorded, never scored).
 function newQState(q) {
-  return { selected: null, response: "", struck: isSpr(q) ? [] : q.options.map(() => false), flagged: false, answer: null, hinted: false };
+  return { selected: null, response: "", struck: qtypeOf(q).newStruck(q), flagged: false, answer: null, hinted: false };
 }
 
 // Puts keyboard focus on the question so Enter / letter keys act on the quiz;
@@ -1039,7 +1042,7 @@ function shuffle(arr) {
 function isAnsweredState(st, q) {
   if (!st) return false;
   if (!testMode) return !!st.answer;
-  return isSpr(q) ? SPR.preview(st.response).valid : st.selected !== null;
+  return qtypeOf(q).complete(st);
 }
 
 function answeredCount() {
@@ -1092,8 +1095,7 @@ function renderQuestion() {
   questionText.innerHTML = mathHtml(q.question);
   renderHint(q, st);
 
-  if (isSpr(q)) renderSprEntry(q, st);
-  else renderChoices(q);
+  qtypeOf(q).render(optionsEl, q, st);
 
   selectedIdx = st.answer ? null : st.selected;
   feedback.hidden = true;
@@ -1109,71 +1111,26 @@ function renderQuestion() {
   renderNavigator();
 }
 
+// Answer choices (mcq-single in core/qtypes.js): a button per choice with its
+// letter, and a cross-out button beside it.
 function renderChoices(q) {
-  optionsEl.setAttribute("aria-label", "Answer choices");
-  optionsEl.innerHTML = "";
-  q.options.forEach((opt, i) => {
-    const letter = String.fromCharCode(65 + i);
-    const row = document.createElement("div");
-    row.className = "option-row";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "option";
-    btn.setAttribute("data-idx", i);
-    btn.setAttribute("aria-pressed", "false");
-    btn.innerHTML = `<span class="option-letter" title="Press ${letter} or ${i + 1}">${letter}</span><span class="option-text">${mathHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
-    btn.addEventListener("click", () => selectOption(i));
-    const strike = document.createElement("button");
-    strike.type = "button";
-    strike.className = "strike-btn";
-    strike.setAttribute("data-idx", i);
-    strike.addEventListener("click", () => toggleStrike(i));
-    row.append(btn, strike);
-    optionsEl.appendChild(row);
-  });
+  QTYPES.get("mcq-single").render(optionsEl, q);
 }
 
 // ── Typed answers (student-produced response) ──
 // A text box instead of choices, with a live preview of exactly what will be
-// submitted. The rules (spr.js) follow the College Board's: fractions or
-// decimals, up to 5 characters (6 for a negative), no mixed numbers or symbols.
+// submitted (numeric in core/qtypes.js). The rules (spr.js) follow the College
+// Board's: fractions or decimals, up to 5 characters (6 for a negative), no
+// mixed numbers or symbols.
 
 function renderSprEntry(q, st) {
-  optionsEl.setAttribute("aria-label", "Your answer");
-  optionsEl.innerHTML = `
-    <div class="spr">
-      <label class="spr-label" for="sprInput">Your answer</label>
-      <input id="sprInput" class="spr-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-        spellcheck="false" enterkeyhint="${testMode ? "next" : "done"}" aria-describedby="sprPreview" />
-      <div id="sprPreview" class="spr-preview" aria-live="polite"></div>
-      <details class="spr-help">
-        <summary>How to enter your answer</summary>
-        <ul>
-          <li>Type a whole number, a decimal or a fraction, such as 12, 3.5 or 7/2. Start a negative answer with a minus sign.</li>
-          <li>You can use up to 5 characters, or 6 for a negative answer.</li>
-          <li>Fractions don't need to be reduced. If a fraction doesn't fit, enter its decimal instead.</li>
-          <li>If a decimal has more digits than fit, round or cut it off, but fill every space: 2/3 is .6666 or .6667, not .67.</li>
-          <li>Mixed numbers aren't accepted: enter 3 1/2 as 7/2 or 3.5.</li>
-          <li>Leave out symbols such as $, % and commas.</li>
-        </ul>
-      </details>
-    </div>`;
-  const input = document.getElementById("sprInput");
-  input.value = st.answer ? st.answer.response : st.response;
-  input.addEventListener("input", () => onSprInput(input));
-  updateSprPreview(input.value, false);
+  QTYPES.get("numeric").render(optionsEl, q, st);
 }
 
 function onSprInput(input) {
   const st = qStates[currentIndex];
   if (!st || st.answer) return;
-  const cleaned = SPR.clean(input.value);
-  if (cleaned.text !== input.value) {
-    input.value = cleaned.text;
-    input.setSelectionRange(cleaned.text.length, cleaned.text.length);
-  }
-  st.response = cleaned.text;
-  updateSprPreview(st.response, cleaned.dropped);
+  QTYPES.get("numeric").input(input, st);
   syncOptions();
   if (testMode) {
     updateProgress();
@@ -1182,37 +1139,15 @@ function onSprInput(input) {
   }
 }
 
-function updateSprPreview(text, dropped) {
-  const el = document.getElementById("sprPreview");
-  if (!el) return;
-  const p = SPR.preview(text);
-  let html = `<span class="spr-preview-label">Answer preview:</span> `;
-  if (p.empty) html += `<span class="spr-preview-empty">nothing entered yet</span>`;
-  else if (p.valid) html += `<span class="spr-preview-value">${sprValueHtml(p)}</span>`;
-  else html += `<span class="spr-preview-bad">${escapeHtml(p.message)}</span>`;
-  if (dropped) html += `<span class="spr-note">Only digits, a decimal point, a fraction bar (/) and a minus sign can be entered.</span>`;
-  el.innerHTML = html;
-}
+function updateSprPreview(text, dropped) { QTYPES.get("numeric").updatePreview(document, text, dropped); }
 
 // A parsed answer as it would print: −7/4 as a stacked fraction, decimals as typed.
-function sprValueHtml(p) {
-  const sign = p.sign < 0 && p.num !== 0 ? "−" : "";
-  if (p.kind === "fraction") {
-    return `${sign}<span class="frac"><span>${p.num}</span><span class="sr-only"> over </span><span>${p.den}</span></span>`;
-  }
-  return escapeHtml(sign + SPR.sanitize(p.text).text.replace(/^-/, ""));
-}
+function sprValueHtml(p) { return QTYPES.get("numeric").valueHtml(p); }
 
-function displayNumber(t) { return String(t).replace(/^-/, "−"); }
+function displayNumber(t) { return QTYPES.get("numeric").displayNumber(t); }
 
 // "7/4 (or 1.75)", and "4 or −4" when several values are right.
-function sprAnswerSummary(answers) {
-  return (answers || []).map(a => {
-    const forms = SPR.typedForms(a);
-    const list = forms.length ? forms : [a];
-    return displayNumber(list[0]) + (list.length > 1 ? " (or " + list.slice(1).map(displayNumber).join(", ") + ")" : "");
-  }).join(" or ");
-}
+function sprAnswerSummary(answers) { return QTYPES.get("numeric").answerSummary(answers); }
 
 // ── Floating action button (phones) ──
 // While the Submit / Next row is scrolled off the screen, a copy of its main
@@ -1268,35 +1203,14 @@ function syncOptions() {
   const st = qStates[currentIndex];
   const q = currentQuestions[currentIndex];
   const answered = !!st.answer;
-  if (isSpr(q)) {
-    const input = document.getElementById("sprInput");
-    if (input) input.disabled = answered;
-    submitBtn.disabled = answered || !SPR.preview(st.response).valid;
-    syncFloatAction();
-    return;
-  }
-  optionsEl.querySelectorAll(".option-row").forEach((row, i) => {
-    const btn = row.querySelector(".option");
-    const strike = row.querySelector(".strike-btn");
-    const letter = String.fromCharCode(65 + i);
-    const struck = st.struck[i];
-    const selected = !answered && i === selectedIdx;
-    btn.classList.toggle("selected", selected);
-    btn.setAttribute("aria-pressed", selected ? "true" : "false");
-    btn.classList.toggle("struck", struck && !btn.classList.contains("correct"));
-    strike.hidden = answered;
-    strike.setAttribute("aria-pressed", struck ? "true" : "false");
-    strike.setAttribute("aria-label", struck ? "Undo cross out of choice " + letter : "Cross out choice " + letter);
-    strike.title = (struck ? "Undo cross out" : "Cross out " + letter) + " (Shift+" + letter + ")";
-    strike.innerHTML = struck ? "Undo" : `<span class="strike-letter" aria-hidden="true">${letter}</span>`;
-  });
-  submitBtn.disabled = answered || selectedIdx === null;
+  const ready = qtypeOf(q).sync(optionsEl, q, st, { answered, selected: selectedIdx });
+  submitBtn.disabled = answered || !ready;
   syncFloatAction();
 }
 
 function selectOption(idx) {
   const st = qStates[currentIndex];
-  if (!st || st.answer || isSpr(currentQuestions[currentIndex])) return;
+  if (!st || st.answer || qtypeOf(currentQuestions[currentIndex]).typed) return;
   // Like Bluebook: choosing a crossed-out answer restores it.
   if (st.struck[idx]) st.struck[idx] = false;
   st.selected = idx;
@@ -1381,7 +1295,7 @@ function syncTools() {
   flagBtn.setAttribute("aria-label", flagged ? "Marked for review" : "Mark for review");
   flagBtn.title = flagged ? "Marked for review (F)" : "Mark for review (F)";
   const q = currentQuestions[currentIndex];
-  const typed = isSpr(q);
+  const typed = !qtypeOf(q).strikeable;
   strikeModeBtn.hidden = typed;
   strikeModeBtn.setAttribute("aria-pressed", strikeMode ? "true" : "false");
   optionsEl.classList.toggle("strike-mode", strikeMode && !typed);
@@ -1438,16 +1352,11 @@ function handleSubmit() {
   const st = qStates[currentIndex];
   const q = currentQuestions[currentIndex];
   if (!st || st.answer) return;
-  let isCorrect, picked = null, response = null;
-  if (isSpr(q)) {
-    if (!SPR.preview(st.response).valid) return;
-    response = SPR.sanitize(st.response).text;
-    isCorrect = SPR.check(response, q.answers, q.tolerance);
-  } else {
-    if (selectedIdx === null || st.struck[selectedIdx]) return;
-    picked = selectedIdx;
-    isCorrect = picked === q.correct;
-  }
+  const qt = qtypeOf(q);
+  const resp = qt.response(st, selectedIdx);
+  if (!resp) return;
+  const { picked, response } = resp;
+  const isCorrect = qt.score(q, resp);
 
   if (isCorrect) stats.correct++;
   else stats.wrong++;
@@ -1627,7 +1536,7 @@ function historyRecord(q, index, picked, response, isCorrect) {
     passage: q.passage || null,
     fig: q.fig || null,
     options: q.options || null,
-    correct: isSpr(q) ? null : q.correct,
+    correct: qtypeOf(q).key(q),
     picked,
     response,
     answers: q.answers || null,
@@ -1679,44 +1588,30 @@ function filledTextHtml(passage, choice) {
 
 // ── Why the wrong choices are wrong ──
 // Only choices whose distractor the build knows how it was made carry a code
-// (see coach.js); the others get no note rather than a guess.
-function choiceNotes(options, why, picked) {
-  if (!Array.isArray(why) || !Array.isArray(options)) return [];
-  const notes = [];
-  options.forEach((opt, i) => {
-    const text = why[i] ? COACH.rationaleText(why[i], opt) : "";
-    if (text) notes.push({ i, letter: String.fromCharCode(65 + i), text, picked: i === picked });
-  });
-  // The student's own wrong choice first.
-  return notes.sort((a, b) => (b.picked ? 1 : 0) - (a.picked ? 1 : 0) || a.i - b.i);
-}
+// (see coach.js); the others get no note rather than a guess (mcq-single in
+// core/qtypes.js; the student's own wrong choice first).
+function choiceNotes(options, why, picked) { return QTYPES.get("mcq-single").notes(options, why, picked); }
 
-function choiceNotesHtml(options, why, picked, topic) {
-  const notes = choiceNotes(options, why, picked);
-  const guide = TOPIC_SECTION[topic] === "reading" ? COACH.READING_GUIDE[topic] : "";
-  if (!notes.length && !guide) return "";
-  return `<div class="feedback-why"><div class="why-title">Why the other choices are wrong</div>` +
-    (notes.length ? `<ul class="why-list">${notes.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${n.letter}</b> <span>${mathHtml(n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("")}</ul>` : "") +
-    (guide ? `<p class="why-guide">${escapeHtml(guide)}</p>` : "") + `</div>`;
-}
+function choiceNotesHtml(options, why, picked, topic) { return QTYPES.get("mcq-single").notesHtml(options, why, picked, topic); }
+
+// What the question types (core/qtypes.js) draw with: the page's helpers and
+// the answer handlers.
+QTYPES.ui({
+  mathHtml, escapeHtml, filledTextHtml, BLANK,
+  rationaleText: (code, opt) => COACH.rationaleText(code, opt),
+  guideFor: (topic) => (TOPIC_SECTION[topic] === "reading" ? COACH.READING_GUIDE[topic] : ""),
+  testMode: () => testMode,
+  select: (i) => selectOption(i),
+  strike: (i) => toggleStrike(i),
+  input: (el) => onSprInput(el),
+});
 
 // The reviewed state of an answered question: marked options, feedback, Next.
 function showAnswered(q, st) {
   const { picked, isCorrect } = st.answer;
   const topic = topicFor(q);
-  if (isSpr(q)) {
-    const input = document.getElementById("sprInput");
-    if (input) { input.disabled = true; input.value = st.answer.response; }
-    const box = optionsEl.querySelector(".spr");
-    if (box) { box.classList.toggle("correct", isCorrect); box.classList.toggle("wrong", !isCorrect); }
-  } else {
-    optionsEl.querySelectorAll(".option").forEach((b, i) => {
-      b.disabled = true;
-      b.classList.remove("selected");
-      b.classList.toggle("correct", i === q.correct);
-      b.classList.toggle("wrong", i === picked && !isCorrect);
-    });
-  }
+  const qt = qtypeOf(q);
+  qt.markAnswered(optionsEl, q, st.answer);
 
   feedback.hidden = false;
   feedback.classList.remove("correct", "wrong");
@@ -1726,13 +1621,10 @@ function showAnswered(q, st) {
   feedbackTitle.innerHTML = (isCorrect ? "Correct!" : "Not quite.") +
     `<span class="difficulty-badge diff-${diff}" title="Question difficulty">${difficultyLabel(diff)}</span>`;
   const tipText = q.tip || (topic && TOPIC_TIPS[topic]) || "";
-  const answerLine = isSpr(q)
-    ? `<div class="feedback-answer">${q.answers.length > 1 ? "Correct answers" : "Correct answer"}: <b>${escapeHtml(sprAnswerSummary(q.answers))}</b></div>`
-    : "";
-  const filled = !isSpr(q) && q.passage && q.passage.includes(BLANK)
-    ? `<div class="feedback-filled"><span class="filled-label">Completed text</span> ${filledTextHtml(q.passage, q.options[q.correct])}</div>` : "";
-  feedbackExpl.innerHTML = answerLine + filled + `<div class="feedback-explanation">${mathHtml(q.explanation)}</div>` +
-    (isSpr(q) ? "" : choiceNotesHtml(q.options, q._why, picked, topic)) +
+  // The type's part: the right answer or the completed text, then why the other choices are wrong.
+  const parts = qt.feedback(q, picked, topic);
+  feedbackExpl.innerHTML = parts.lead + `<div class="feedback-explanation">${mathHtml(q.explanation)}</div>` +
+    parts.notes +
     (tipText ? `<div class="feedback-tip"><span class="tip-label">💡 Speed tip</span> ${escapeHtml(tipText)}</div>` : "");
 
   submitBtn.hidden = true;
@@ -1759,32 +1651,20 @@ function nextQuestion() {
 // One question in an answer review (practice results and the test report).
 // a: a historyRecord(); an unanswered test question has picked and response null.
 function reviewItemHtml(a, flagged) {
+  const qt = QTYPES.ofRecord(a);
   const omitted = a.picked === null && (a.response === null || a.response === "");
-  const yourAns = omitted ? "No answer" : a.spr ? displayNumber(a.response) : a.options[a.picked];
-  const rightAns = a.spr ? sprAnswerSummary(a.answers) : a.options[a.correct];
+  const yourAns = omitted ? "No answer" : qt.yourAnswer(a);
+  const rightAns = qt.rightAnswer(a);
   // Digital-style questions share one stem ("Which choice completes the text…"),
   // so the text with its blank says more about which question this was.
   const title = a.passage && a.passage.includes("______") ? a.passage : a.question;
   // (A cut inside an exponent group drops the unfinished group.)
   const qShort = title.length > 120 ? title.slice(0, 117).replace(/\^\([^)]*$/, "") + "…" : title;
 
-  const optionsHtml = a.spr
-    ? `<div class="detail-option correct"><span class="detail-letter">✓</span><span>${escapeHtml(rightAns)}<span class="detail-tag"> · correct answer</span></span></div>` +
-      (omitted ? "" : `<div class="detail-option${a.isCorrect ? "" : " wrong"}"><span class="detail-letter">✎</span><span>${escapeHtml(yourAns)}<span class="detail-tag"> · your answer</span></span></div>`)
-    : a.options.map((opt, i) => {
-      let cls = "detail-option";
-      let tag = "";
-      if (i === a.correct) { cls += " correct"; tag = " · correct answer"; }
-      if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
-      else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
-      const letter = String.fromCharCode(65 + i);
-      const note = a.why && a.why[i] ? COACH.rationaleText(a.why[i], opt) : "";
-      return `<div class="${cls}"><span class="detail-letter">${letter}</span><span>${mathHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
-        `${note ? '<span class="detail-why">' + mathHtml(note) + '</span>' : ''}</span></div>`;
-    }).join("");
+  const optionsHtml = qt.reviewOptionsHtml(a, omitted, yourAns, rightAns);
 
   const passageHtml = (a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
-    (!a.spr && a.passage.includes(BLANK) ? `<div class="detail-filled"><b>Completed text.</b> ${filledTextHtml(a.passage, a.options[a.correct])}</div>` : "") : "") +
+    qt.reviewFilledHtml(a) : "") +
     (a.fig ? FIGURES.render(a.fig) : "");
   const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
   const tipHtml = a.tip ? `<div class="detail-tip"><b>💡 Speed tip.</b> ${escapeHtml(a.tip)}</div>` : "";
@@ -3124,7 +3004,7 @@ function beginModule() {
       mod.params = qs.map(compactParams);
       mod.answers = qs.map(() => null);
       mod.flagged = qs.map(() => false);
-      mod.struck = qs.map(q => (isSpr(q) ? [] : [false, false, false, false]));
+      mod.struck = qs.map(q => qtypeOf(q).newStruck(q));
       mod.index = 0;
     }
     fullTest.stage = "module";
@@ -3171,7 +3051,7 @@ function replaceMissingTestQuestions(mod) {
     if (Array.isArray(mod.params)) mod.params[i] = compactParams(q);
     mod.answers[i] = null;
     mod.flagged[i] = false;
-    mod.struck[i] = isSpr(q) ? [] : [false, false, false, false];
+    mod.struck[i] = qtypeOf(q).newStruck(q);
   }
   if (Array.isArray(mod.gone)) delete mod.gone;
   saveSeen();
@@ -3204,11 +3084,8 @@ function enterModule() {
   stats = { correct: 0, wrong: 0 };
   qStates = currentQuestions.map((q, i) => {
     const st = newQState(q);
-    const a = mod.answers[i];
-    if (isSpr(q)) st.response = typeof a === "string" ? a : "";
-    else st.selected = Number.isInteger(a) ? a : null;
+    qtypeOf(q).restore(st, mod.answers[i], mod.struck[i]);
     st.flagged = !!mod.flagged[i];
-    if (!isSpr(q) && Array.isArray(mod.struck[i])) st.struck = mod.struck[i].map(Boolean).slice(0, 4);
     return st;
   });
   currentIndex = Math.min(Math.max(0, mod.index || 0), currentQuestions.length - 1);
@@ -3231,9 +3108,10 @@ function saveTestProgress() {
   const mod = fullTest.modules[fullTest.mod];
   qStates.forEach((st, i) => {
     const q = currentQuestions[i];
-    mod.answers[i] = isSpr(q) ? (st.response || null) : st.selected;
+    const qt = qtypeOf(q);
+    mod.answers[i] = qt.save(st);
     mod.flagged[i] = !!st.flagged;
-    if (!isSpr(q)) mod.struck[i] = st.struck.slice();
+    if (qt.strikeable) mod.struck[i] = st.struck.slice();
   });
   mod.index = currentIndex;
   saveFullTest();
@@ -3420,7 +3298,7 @@ function submitModule(timeUp) {
     const q = questionById(id);
     const a = mod.answers[i];
     if (!q || a === null || a === undefined || a === "") return 0;
-    return (isSpr(q) ? SPR.check(String(a), q.answers, q.tolerance) : a === q.correct) ? 1 : 0;
+    return qtypeOf(q).scoreSaved(q, a) ? 1 : 0;
   });
   if (!Array.isArray(mod.params) || mod.params.length !== mod.ids.length) {
     mod.params = mod.ids.map((id, i) => { const q = questionById(id); return q ? compactParams(q) : null; });
@@ -3620,8 +3498,8 @@ document.getElementById("trReview").addEventListener("toggle", (e) => {
       const q = questionById(id);
       if (!q) return retiredReviewItemHtml(m, i);
       const a = m.answers[i];
-      const rec = historyRecord(q, i, isSpr(q) ? null : (Number.isInteger(a) ? a : null),
-        isSpr(q) ? (typeof a === "string" ? a : null) : null, !!m.results[i]);
+      const saved = qtypeOf(q).fromSaved(a);
+      const rec = historyRecord(q, i, saved.picked, saved.response, !!m.results[i]);
       rec.pretest = (m.pretest || []).includes(i);
       const flagged = !!(m.flagged && m.flagged[i]);
       return `<li class="${m.results[i] ? "correct" : "wrong"}${rec.pretest ? " pretest" : ""}${flagged ? " flagged" : ""}">${reviewItemHtml(rec, flagged)}</li>`;
@@ -3682,7 +3560,17 @@ document.querySelectorAll(".review-filter").forEach(group => {
 // On a typed-answer question the letter/number shortcuts are off: typing goes
 // into the answer box, and Enter in the box submits.
 
-const OPTION_KEYS = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+// Shortcut keys of 4 choices (SAT): a–d and 1–4. A question with k choices
+// gets QTYPES.optionKeys(k) (core/qtypes.js); a typed answer has none.
+const OPTION_KEYS = QTYPES.optionKeys(4);
+const optionKeysByCount = { 4: OPTION_KEYS };
+function optionKeysFor(q) {
+  if (!q) return OPTION_KEYS;
+  const qt = qtypeOf(q);
+  if (qt.typed) return {};
+  const k = qt.choices(q);
+  return optionKeysByCount[k] || (optionKeysByCount[k] = QTYPES.optionKeys(k));
+}
 
 function isTypingTarget(el) {
   if (!el || !el.tagName) return false;
@@ -3737,7 +3625,8 @@ document.addEventListener("keydown", (e) => {
     return; // everything else is typing
   }
 
-  const typed = isSpr(currentQuestions[currentIndex]);
+  const q = currentQuestions[currentIndex];
+  const typed = qtypeOf(q).typed;
   const lower = key.length === 1 ? key.toLowerCase() : key;
   if (typed && /^[0-9.\/-]$/.test(key)) {
     // Typing an answer anywhere in the quiz goes to the answer box (focus moves
@@ -3757,13 +3646,13 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  const optionIdx = OPTION_KEYS[lower];
+  const optionIdx = optionKeysFor(q)[lower];
   if (optionIdx !== undefined) {
     const btn = typed ? null : optionsEl.querySelectorAll(".option")[optionIdx];
     if (btn && !btn.disabled) {
       e.preventDefault();
       // Shift+letter crosses out (Shift+digit types a symbol, so it never gets here).
-      if (e.shiftKey && /^[a-d]$/.test(lower)) toggleStrike(optionIdx);
+      if (e.shiftKey && /^[a-z]$/.test(lower)) toggleStrike(optionIdx);
       else selectOption(optionIdx);
     }
     return;
