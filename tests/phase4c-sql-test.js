@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 3, "three migrations", files);
+  check(files.length === 4 && files[3] === "20261113000001_platform.sql", "four migrations (the fourth: platform E1.7)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -489,6 +489,108 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.query("insert into public.card_refunds (payment_intent) values ('pi_123')");
   await db.query("delete from auth.users where id = $1", [pk]);
   check((await db.query("select count(*)::int n from public.card_refunds")).rows[0].n === 1, "R3: a refund we owe outlives the account");
+
+  // ── Platform E1.7: pattern allowlist, packs, banks, enrolments, entitlements ──
+  {
+    const K = require(path.join(ROOT, "core", "storage-keys.js"));
+    // The server's rule equals storage-keys.js's (which sync.js and the mock use; tests/phase4c-unit-test.js).
+    const cands = [...new Set([...K.LEGACY_SERVER_KEYS, ...Object.keys(K.LEGACY), "sat-prep-new-thing", "xp.pf.enrol", "xp.pf.locale", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen",
+      ...["sat", "jee-main", "sat-r", "sat-m", "phy", "pf", "-x", "a", "abcdefghijklmnopqrstu", "abcdefghijklmnopqrst", "SAT"].flatMap(sc => [...Object.keys(K.PACK_KINDS), ...Object.keys(K.BANK_KINDS), "schema", "enrol", "other"].map(k => "xp." + sc + "." + k)),
+      "xp.sat.profile\n", "xp.sat.profile.x", "xp..profile", "x".repeat(5000), "xp." + "a".repeat(300) + ".seen"])];
+    const sqlOk = async (k) => (await db.query("select public.progress_key_ok($1) ok", [k])).rows[0].ok;
+    const shapeOk = async (k) => (await db.query("select public.progress_key_shape_ok($1) ok", [k])).rows[0].ok;
+    const diff = [], shapeDiff = [];
+    for (const k of cands) {
+      if ((await sqlOk(k)) !== K.serverKeyOk(k)) diff.push(k);
+      if ((await shapeOk(k)) !== K.keyShapeOk(k)) shapeDiff.push(k);
+    }
+    check(diff.length === 0 && shapeDiff.length === 0, "E1.7: progress_key_ok() and progress_key_shape_ok() equal core/storage-keys.js on " + cands.length + " keys", { diff, shapeDiff });
+    const packs = (await db.query("select id, status, audience_min_age, languages from public.packs order by id")).rows;
+    const banks = (await db.query("select id from public.banks order by id")).rows.map(r => r.id);
+    check(packs.length === 1 && packs[0].id === "sat" && packs[0].status === "live" && JSON.stringify(packs[0].languages) === '["en"]' && JSON.stringify(banks) === JSON.stringify([...K.SCOPES.banks].sort()), "E1.7: pack 'sat' and banks sat-r, sat-w, sat-m seeded", { packs, banks });
+    check(!!(await tryQ("insert into public.packs (id) values ('pf')")).error && !!(await tryQ("insert into public.banks (id) values ('Bad_ID')")).error, "E1.7: 'pf' and malformed IDs can't be packs or banks");
+    const con = (await db.query("select conname from pg_constraint where conrelid = 'public.progress'::regclass and contype = 'c' order by conname")).rows.map(r => r.conname);
+    check(con.includes("progress_key_shape") && !con.includes("progress_key_check"), "E1.7: the progress table checks the key shape (no table lookup in a check constraint)", con);
+    check((await db.query("select provolatile v from pg_proc where proname = 'progress_key_ok'")).rows[0].v === "s" && (await db.query("select provolatile v from pg_proc where proname = 'progress_key_shape_ok'")).rows[0].v === "i", "E1.7: progress_key_ok() stable, progress_key_shape_ok() immutable");
+    // A student: pattern keys through save_progress, and the 200-key backstop.
+    const P1 = await mkUser("plat1@example.com", { birth_year: year - 30, country: "GB" });
+    const P2 = await mkUser("plat2@example.com", { birth_year: year - 30, country: "GB" });
+    const PK = await mkUser("platkid@example.com", { birth_year: year - 15, country: "IN" }); // pending
+    await as(P1, async () => {
+      const okX = (await tryQ("select public.save_progress('xp.sat-r.seen', '{}'::jsonb, '{}'::jsonb, 0) r")).rows;
+      const okPf = (await tryQ("select public.save_progress('xp.pf.locale', '\"en\"'::jsonb, '{}'::jsonb, 0) r")).rows;
+      check(okX && okX[0].r.ok && okPf && okPf[0].r.ok, "E1.7: save_progress accepts a known bank's key and an xp.pf key");
+      await tryQ("select public.save_progress('sat-prep-stats', '{}'::jsonb, '{}'::jsonb, 0)"); // P1 has used the SAT
+      const unknown = await tryQ("select public.save_progress('xp.jee-main.profile', '{}'::jsonb, '{}'::jsonb, 0)");
+      check(!!unknown.error && /invalid key/.test(unknown.error), "E1.7: save_progress refuses a pack that isn't in public.packs", unknown);
+      const schemaKey = await tryQ("select public.save_progress('xp.pf.schema', '1'::jsonb, '{}'::jsonb, 0)");
+      check(!!schemaKey.error, "E1.7: xp.pf.schema (device only) is refused", schemaKey);
+      const imp = (await tryQ("select public.my_enrolments() r")).rows[0].r;
+      check(imp.implied === true && imp.active_pack === "sat" && imp.enrolments.length === 1 && imp.enrolments[0].pack_id === "sat" && imp.enrolments[0].implied === true, "E1.7: no enrolment rows: 'sat' implicitly", imp);
+      check((await tryQ("select count(*)::int n from public.enrolments")).rows[0].n === 0, "E1.7: the implicit 'sat' enrolment isn't stored");
+      const direct = await tryQ("insert into public.enrolments (user_id, pack_id) values ($1, 'sat')", [P1]);
+      check(!!direct.error, "E1.7: enrolments can't be written directly (only through set_enrolment)", direct);
+      const badPack = await tryQ("select public.set_enrolment('jee-main')");
+      check(!!badPack.error && /invalid pack/.test(badPack.error), "E1.7: set_enrolment refuses an unknown pack", badPack);
+      for (const [args, what] of [["'sat', 'Bad Variant'", "variant"], ["'sat', null, 'x y'", "stage"], ["'sat', null, null, date '1999-01-01'", "exam date"], ["'sat', null, null, null, -1", "target"], ["'sat', null, null, null, null, false, true", "inactive active"]]) {
+        const r = await tryQ(`select public.set_enrolment(${args})`);
+        check(!!r.error && /invalid/.test(r.error), "E1.7: set_enrolment refuses a bad " + what, r);
+      }
+      const en = (await tryQ("select public.set_enrolment('sat', 'psat89', 'grade9', current_date + 100, 1200.456, true, true) r")).rows[0].r;
+      check(en.implied === false && en.active_pack === "sat" && en.enrolments.length === 1 && en.enrolments[0].variant === "psat89" && Number(en.enrolments[0].target) === 1200.46, "E1.7: set_enrolment stores the enrolment and the active pack", en);
+      const prof = (await tryQ("select locale, active_pack from public.profiles where id = $1", [P1])).rows[0];
+      check(prof && prof.active_pack === "sat" && prof.locale === null, "E1.7: the student reads profiles.active_pack and locale", prof);
+      check(!(await tryQ("update public.profiles set locale = 'hi-IN' where id = $1", [P1])).error && !!(await tryQ("update public.profiles set locale = 'hindi' where id = $1", [P1])).error, "E1.7: the student sets locale (a language tag only)");
+      check(!!(await tryQ("update public.profiles set active_pack = 'sat' where id = $1", [P1])).error, "E1.7: active_pack only through set_enrolment");
+      check(!!(await tryQ("select * from public.entitlements")).error, "E1.7: a student can't read entitlements");
+      check((await tryQ("select id from public.packs")).rows.length === 1 && (await tryQ("select id from public.banks")).rows.length === 3, "E1.7: students read the catalogue");
+      const del = await tryQ("delete from public.enrolments where pack_id = 'sat' returning pack_id");
+      check(del.rows && del.rows.length === 1, "E1.7: a student may delete their own enrolment", del);
+      check((await tryQ("select active_pack from public.profiles where id = $1", [P1])).rows[0].active_pack === null && (await tryQ("select public.my_enrolments() r")).rows[0].r.implied === true,
+        "E1.7: ... which clears it as the active pack, and they're back to the implicit 'sat'");
+    });
+    // A second pack (as an operator would add one): hidden ones aren't offered, age limits hold, the implicit 'sat' is kept.
+    await db.query("insert into public.packs (id, status, audience_min_age) values ('test-pack', 'hidden', 0), ('adult-pack', 'live', 40)");
+    await db.query("insert into public.banks (id, status) values ('test-bank', 'live')");
+    await as(P1, async () => {
+      check(!!(await tryQ("select public.set_enrolment('test-pack')")).error, "E1.7: a hidden pack can't be enrolled in");
+      check((await tryQ("select id from public.packs where id = 'test-pack'")).rows.length === 0, "E1.7: hidden packs aren't in the student's catalogue");
+      const old = await tryQ("select public.set_enrolment('adult-pack')");
+      check(!!old.error && /age/.test(old.error), "E1.7: a pack below its audience_min_age is refused", old);
+      check((await tryQ("select public.save_progress('xp.test-bank.mistakes', '{}'::jsonb, '{}'::jsonb, 0) r")).rows[0].r.ok === true && (await tryQ("select public.save_progress('xp.test-pack.scores', '{}'::jsonb, '{}'::jsonb, 0) r")).rows[0].r.ok === true,
+        "E1.7: a pack or bank added to the catalogue makes its keys valid at once");
+    });
+    await db.query("update public.packs set status = 'beta', audience_min_age = 0 where id = 'test-pack'");
+    await as(P1, async () => {
+      const two = (await tryQ("select public.set_enrolment('test-pack', null, null, null, null, true, true) r")).rows[0].r;
+      check(two.active_pack === "test-pack" && two.enrolments.map(e => e.pack_id).sort().join() === "sat,test-pack", "E1.7: the first other pack of an SAT user also stores their implicit 'sat' enrolment", two);
+    });
+    await as(P2, async () => {
+      const r = (await tryQ("select public.set_enrolment('test-pack') r")).rows[0].r;
+      check(r.enrolments.map(e => e.pack_id).join() === "test-pack", "E1.7: an account with no SAT progress enrols in the other pack only", r);
+      check((await tryQ("select user_id from public.enrolments where user_id = $1", [P1])).rows.length === 0, "E1.7: RLS: a student can't see another's enrolments");
+    });
+    await as(PK, async () => {
+      const r = await tryQ("select public.set_enrolment('sat')");
+      check(!!r.error && /consent_required/.test(r.error), "E1.7: pending consent: set_enrolment refused", r);
+      check((await tryQ("select public.my_enrolments() r")).rows[0].r.implied === true, "E1.7: pending consent: still 'sat' implicitly (read only)");
+    });
+    // The 200-key backstop (raised from 64).
+    await db.query("insert into public.progress (user_id, key, value) select $1, 'xp.p' || i || '.scores', '1' from generate_series(1, 200 - (select count(*)::int from public.progress where user_id = $1)) i", [P1]);
+    const over = await tryQ("insert into public.progress (user_id, key, value) values ($1, 'xp.p999.scores', '1')", [P1]);
+    check(!!over.error && /at most 200/.test(over.error), "E1.7: at most 200 progress keys per student", over.error);
+    // Deleting the account (and retention, which deletes accounts) takes enrolments and entitlements with it.
+    await asService(() => tryQ("insert into public.entitlements (user_id, pack_id, plan, source) values ($1, 'sat', 'family-plus', 'stripe')", [P1]));
+    check((await db.query("select count(*)::int n from public.entitlements where user_id = $1", [P1])).rows[0].n === 1, "E1.7: the service role writes entitlements");
+    check(!!(await tryQ("insert into public.entitlements (user_id, pack_id, plan, source) values ($1, 'nope', 'x', 'grant')", [P1])).error, "E1.7: entitlements only for known packs");
+    await db.query("delete from auth.users where id = $1", [P1]);
+    check((await db.query("select (select count(*) from public.enrolments where user_id = $1)::int e, (select count(*) from public.entitlements where user_id = $1)::int n", [P1])).rows[0].e === 0 &&
+      (await db.query("select count(*)::int n from public.entitlements where user_id = $1", [P1])).rows[0].n === 0, "E1.7: deleting the account deletes its enrolments and entitlements");
+    await db.query("update public.profiles set last_active_at = now() - interval '25 months' where id = $1", [P2]);
+    await db.query("update auth.users set created_at = now() - interval '25 months' where id = $1", [P2]);
+    await db.query("select public.run_retention()");
+    check((await db.query("select count(*)::int n from public.enrolments where user_id = $1", [P2])).rows[0].n === 0, "E1.7: retention (inactive 24 months) deletes enrolments with the account");
+  }
 
   const jobs = (await db.query("select name, schedule from cron.jobs order by name")).rows;
   check(jobs.length === 2 && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention"), "cron: hourly report and daily retention jobs", jobs);

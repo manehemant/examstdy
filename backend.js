@@ -38,6 +38,8 @@
  *          setTimezone
  *   data   loadProgress, saveProgress, setParentContacts, setReportEnabled,
  *          requestConsent, exportMyData, deleteMyAccount, confirmLink
+ *   packs  loadEnrolments, setEnrolment, setLocale (platform E1.7; nothing in
+ *          the app calls them yet, the pack switcher is E1.8)
  */
 (function (root) {
   "use strict";
@@ -51,13 +53,41 @@
   };
   const MAX_CONTACTS = 3;
   const CONSENT_TTL_DAYS = 7; // consents.expires_at in the schema
-  // The keys the server stores (progress_key_ok() in the schema; sync.js
-  // STRATEGY plus "_digest"). tests/phase4c-unit-test.js checks all three agree.
-  const PROGRESS_KEYS = new Set(["_digest",
+  // The keys the server stores (progress_key_ok() in the schema; sync.js's
+  // allowlist plus "_digest"), from core/storage-keys.js since platform E1.7.
+  // PROGRESS_KEYS: the 17 fixed (SAT) keys; progressKeyOk(): those, or an
+  // xp.* pattern key whose pack or bank is in the mock's catalogue (MOCK_PACKS,
+  // MOCK_BANKS: the migration's seed). A page that loads this file without
+  // core/storage-keys.js (confirm.html) only ever gets the fixed keys.
+  // tests/phase4c-unit-test.js checks all three agree.
+  const KEYS = root.STORAGE_KEYS || (typeof module !== "undefined" && module.exports && typeof require === "function" ? require("./core/storage-keys.js") : null);
+  const PROGRESS_KEYS = new Set(KEYS ? KEYS.LEGACY_SERVER_KEYS : ["_digest",
     "sat-prep-scores", "sat-prep-seen", "sat-prep-mistakes", "sat-prep-tests", "sat-prep-badges",
     "sat-prep-stats", "sat-prep-daily", "sat-prep-study-time", "sat-prep-activity",
     "sat-prep-profile", "sat-prep-goal", "sat-prep-practice", "sat-prep-settings",
     "sat-prep-level", "sat-prep-plan", "sat-prep-fulltest"]);
+  // public.packs / public.banks as seeded by 20261113000001_platform.sql.
+  const MOCK_PACKS = { sat: { status: "live", audienceMinAge: 0, languages: ["en"] } };
+  const MOCK_BANKS = { "sat-r": { status: "live", languages: ["en"] }, "sat-w": { status: "live", languages: ["en"] }, "sat-m": { status: "live", languages: ["en"] } };
+  function progressKeyOk(key) {
+    if (!KEYS) return PROGRESS_KEYS.has(key);
+    return KEYS.serverKeyOk(key, { packs: Object.keys(MOCK_PACKS), banks: Object.keys(MOCK_BANKS) });
+  }
+  const ENROL_ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+  const LOCALE_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
+  // my_enrolments()'s answer as the app sees it.
+  function enrolmentsOut(r) {
+    const x = r || {};
+    return {
+      activePack: x.active_pack || null,
+      implied: x.implied === true,
+      enrolments: (Array.isArray(x.enrolments) ? x.enrolments : []).map(e => ({
+        pack: e.pack_id, variant: e.variant || null, stage: e.stage || null, examDate: e.exam_date || null,
+        target: e.target === null || e.target === undefined ? null : Number(e.target), active: e.active !== false,
+        createdAt: e.created_at || null, implied: e.implied === true,
+      })),
+    };
+  }
   const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone";
 
   class BackendError extends Error {
@@ -287,6 +317,20 @@
       async saveProgress({ key, value, meta, baseRev }) {
         const res = unwrap(await sb.rpc("save_progress", { p_key: key, p_value: value, p_meta: meta || {}, p_base_rev: baseRev || 0 }));
         return { ok: !!res.ok, row: res.row || null };
+      },
+      async loadEnrolments() {
+        return enrolmentsOut(unwrap(await sb.rpc("my_enrolments")));
+      },
+      async setEnrolment({ pack, variant, stage, examDate, target, active, makeActive } = {}) {
+        return enrolmentsOut(unwrap(await sb.rpc("set_enrolment", {
+          p_pack: pack, p_variant: variant || null, p_stage: stage || null, p_exam_date: examDate || null,
+          p_target: target === undefined ? null : target, p_active: active !== false, p_make_active: makeActive === true,
+        })));
+      },
+      async setLocale(locale) {
+        if (locale !== null && !LOCALE_RE.test(String(locale))) throw new BackendError("invalid", "invalid locale");
+        const id = await uid();
+        unwrap(await sb.from("profiles").update({ locale }).eq("id", id));
       },
       async setParentContacts(emails) {
         const res = await invoke("account", { action: "set-contacts", emails });
@@ -853,11 +897,26 @@
       };
     }
 
+    // my_enrolments(): with no rows, 'sat' implicitly (nothing stored).
+    function myEnrolments(db, uid) {
+      const p = db.profiles[uid] || {};
+      const rows = Object.values((db.enrolments && db.enrolments[uid]) || {})
+        .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.pack_id < b.pack_id ? -1 : 1))
+        .map(e => ({ pack_id: e.pack_id, variant: e.variant, stage: e.stage, exam_date: e.exam_date, target: e.target, active: e.active, created_at: e.created_at, implied: false }));
+      if (rows.length) return { active_pack: p.activePack || null, implied: false, enrolments: rows };
+      if (MOCK_PACKS.sat && MOCK_PACKS.sat.status !== "hidden") {
+        return { active_pack: p.activePack || "sat", implied: true, enrolments: [{ pack_id: "sat", variant: null, stage: null, exam_date: null, target: null, active: true, created_at: null, implied: true }] };
+      }
+      return { active_pack: p.activePack || null, implied: false, enrolments: [] };
+    }
+
     // Consent records stay, marked deleted (the schema's consent_records_on_delete).
     async function deleteUser(db, uid) {
       const h = await subjectHash(uid);
       for (const r of db.consentRecords) if (r.subjectHash === h && !r.deletedAt) r.deletedAt = new Date().toISOString();
       delete db.users[uid]; delete db.profiles[uid]; delete db.progress[uid]; delete db.contacts[uid];
+      if (db.enrolments) delete db.enrolments[uid];
+      if (db.entitlements) delete db.entitlements[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
       db.reportLog = db.reportLog.filter(x => x.uid !== uid);
       for (const [t, v] of Object.entries(db.tokens)) if (v.uid === uid) delete db.tokens[t];
@@ -1020,7 +1079,7 @@
         return tx(async (db) => {
           const uid = await me(db);
           if (!canSyncStatus(db.profiles[uid].consentStatus)) throw new BackendError("consent-required", "consent_required");
-          if (!PROGRESS_KEYS.has(key)) throw new BackendError("invalid", "invalid key"); // progress_key_ok()
+          if (!progressKeyOk(key)) throw new BackendError("invalid", "invalid key"); // progress_key_ok()
           const rows = db.progress[uid] || (db.progress[uid] = {});
           const cur = rows[key];
           if ((cur ? cur.rev : 0) !== (baseRev || 0)) return { ok: false, row: cur ? { key, ...JSON.parse(JSON.stringify(cur)) } : null };
@@ -1028,6 +1087,52 @@
           db.profiles[uid].lastActiveAt = new Date().toISOString();
           return { ok: true, row: { key, ...JSON.parse(JSON.stringify(rows[key])) } };
         });
+      },
+      // my_enrolments(), set_enrolment() and the locale column (20261113000001_platform.sql).
+      async loadEnrolments() {
+        net();
+        const db = await load();
+        return enrolmentsOut(myEnrolments(db, await me(db)));
+      },
+      async setEnrolment({ pack, variant, stage, examDate, target, active, makeActive } = {}) {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          const p = db.profiles[uid];
+          if (!canSyncStatus(p.consentStatus)) throw new BackendError("consent-required", "consent_required");
+          const pk = Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack) ? MOCK_PACKS[pack] : null;
+          if (!pk || pk.status === "hidden") throw new BackendError("invalid", "invalid pack");
+          if (!p.birthYear || new Date().getFullYear() - p.birthYear - 1 < pk.audienceMinAge) throw new BackendError("invalid", "invalid: this pack isn't offered at this age");
+          const isActive = active !== false;
+          if (variant && !ENROL_ID_RE.test(variant)) throw new BackendError("invalid", "invalid variant");
+          if (stage && !ENROL_ID_RE.test(stage)) throw new BackendError("invalid", "invalid stage");
+          if (examDate) {
+            const d = /^\d{4}-\d{2}-\d{2}$/.test(examDate) ? Date.parse(examDate + "T00:00:00Z") : NaN;
+            const day = 86400000, today = Date.parse(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+            if (!Number.isFinite(d) || d < today - 366 * day || d > today + 6 * 366 * day) throw new BackendError("invalid", "invalid exam date");
+          }
+          if (target !== undefined && target !== null && !(typeof target === "number" && target >= 0 && target <= 100000)) throw new BackendError("invalid", "invalid target");
+          if (makeActive === true && !isActive) throw new BackendError("invalid", "invalid: an inactive pack can't be the active one");
+          const rows = db.enrolments && db.enrolments[uid];
+          const now = new Date().toISOString();
+          const mine = (db.enrolments || (db.enrolments = {}))[uid] || (db.enrolments[uid] = {});
+          if (pack !== "sat" && !(rows && Object.keys(rows).length) && Object.keys(db.progress[uid] || {}).some(k => k.startsWith("sat-prep-"))) {
+            mine.sat = { pack_id: "sat", variant: null, stage: null, exam_date: null, target: null, active: true, created_at: now, updated_at: now };
+          }
+          const cur = mine[pack];
+          mine[pack] = { pack_id: pack, variant: variant || null, stage: stage || null, exam_date: examDate || null,
+            target: target === undefined || target === null ? null : Math.round(target * 100) / 100, active: isActive,
+            created_at: cur ? cur.created_at : now, updated_at: now };
+          if (makeActive === true) p.activePack = pack;
+          else if (!isActive && p.activePack === pack) p.activePack = null;
+          p.lastActiveAt = now;
+          return enrolmentsOut(myEnrolments(db, uid));
+        });
+      },
+      async setLocale(locale) {
+        net();
+        if (locale !== null && !LOCALE_RE.test(String(locale))) throw new BackendError("invalid", "invalid locale");
+        await tx(async (db) => { db.profiles[await me(db)].locale = locale; });
       },
       async setParentContacts(emails) {
         net();
@@ -1288,6 +1393,18 @@
         });
       },
       async consentRecords() { const db = await load(); return JSON.parse(JSON.stringify(db.consentRecords)); },
+      // public.entitlements is service role only: no client method, these stand in for the Edge Functions.
+      async mockGrantEntitlement({ userId, pack = null, plan, source = "grant" }) {
+        return tx(async (db) => {
+          if (!db.users[userId]) throw new BackendError("invalid", "no such user");
+          if (pack !== null && !Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack)) throw new BackendError("invalid", "invalid pack");
+          if (!ENROL_ID_RE.test(String(plan || "")) || !["stripe", "razorpay", "grant", "trial"].includes(source)) throw new BackendError("invalid", "invalid entitlement");
+          const list = (db.entitlements || (db.entitlements = {}))[userId] || (db.entitlements[userId] = []);
+          list.push({ pack_id: pack, plan, source, starts_at: new Date().toISOString(), ends_at: null });
+        });
+      },
+      async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
+      async mockEnrolmentRows(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.enrolments && db.enrolments[userId]) || {})); },
       async clearOutbox() { await tx(async (db) => { db.outbox = []; }); inboxListeners.forEach(f => f()); },
       onOutbox(cb) { inboxListeners.add(cb); return () => inboxListeners.delete(cb); },
       setSimulatedOffline(on) { simulatedOffline = !!on; },
@@ -1343,5 +1460,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, choose, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

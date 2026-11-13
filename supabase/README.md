@@ -10,6 +10,7 @@ is the server side:
 | `migrations/20261012000001_schema.sql` | Tables, Row Level Security, `save_progress()`, `complete_profile()`, consent rules, retention |
 | `migrations/20261012000002_consent_ages.sql` | Consent age per country. **Generated** from `consent.js` by `node supabase/build-consent-sql.js`; don't edit by hand |
 | `migrations/20261012000003_schedule.sql` | pg_cron jobs: hourly daily-report run, daily retention |
+| `migrations/20261113000001_platform.sql` | Platform E1.7: `packs`, `banks`, `enrolments` (`my_enrolments()`, `set_enrolment()`), `entitlements`, `profiles.locale` / `active_pack`, the progress allowlist as a pattern, 200-key cap |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
 | `functions/daily-report` | Hourly job: sends due consent confirmation emails, retries failed card-check refunds, then each student's report via Resend |
@@ -71,7 +72,7 @@ npm i -g supabase            # or: brew install supabase/tap/supabase
 cd /path/to/SATPrep
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push             # runs the three files in supabase/migrations in order
+supabase db push             # runs the four files in supabase/migrations in order
 ```
 
 or by pasting each file, in order, into **SQL Editor → New query → Run**.
@@ -449,11 +450,28 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
   without it, and on a shared family computer an adult who wants their own
   account after a child signed up there has to use another browser.
 - **Sync.** One `progress` row per synced localStorage key, plus `_digest` (the
-  daily report's input). Only the keys in `progress_key_ok()` (the same list as
-  `sync.js` `STRATEGY`; the unit test checks) are accepted: a new key stays on
-  the device until it is added to both, the privacy notice and, for a new kind of
-  data, the consent notice version. Writes go through `save_progress(key, value,
-  meta, base_rev)` with optimistic concurrency; the merge rules are in `sync.js`.
+  daily report's input). Only the keys `progress_key_ok()` allows are accepted:
+  the 17 SAT keys (`sync.js` `STRATEGY` and `_digest`), and since platform E1.7
+  the pattern keys of other exam packs (`xp.<pack>.profile|scores|tests|fulltest|level|plan|practice`,
+  `xp.<bank>.seen|mistakes`, `xp.pf.enrol|locale`) whose pack or bank is in
+  `public.packs` / `public.banks`. The rule lives in `core/storage-keys.js`, which
+  `sync.js` and the mock use; the unit and SQL tests check all three agree. A new
+  key kind stays on the device until it is added to all three, the privacy
+  notice and, for a new kind of data, the consent notice version. At most 200
+  keys per student (`progress_limit()`). Writes go through `save_progress(key,
+  value, meta, base_rev)` with optimistic concurrency; the merge rules are in `sync.js`.
+- **Exam packs and enrolments** (platform E1.7; no app screen uses them yet).
+  `packs` and `banks` are a public catalogue (hidden ones aren't listed; only
+  the service role edits it). Adding a pack: insert its row (and its banks') in a
+  new migration and add it to `core/storage-keys.js` `SCOPES` and the mock's
+  `MOCK_PACKS` / `MOCK_BANKS` (the unit test checks they match). `enrolments`:
+  one row per pack a student enrolled in, read and deleted by the student,
+  written only by `set_enrolment()` (refused while consent is pending or the
+  birth year is missing, for hidden or unknown packs and below a pack's
+  `audience_min_age`). An account with no rows is in `sat` implicitly
+  (`my_enrolments()` returns it with `implied: true`; nothing is stored), so
+  current SAT accounts need no backfill and sign-up is unchanged. `entitlements`
+  (paid access per pack): service role only. All of these go with the account.
 - **Reports.** Hourly at :05, `daily-report` picks students whose local time is
   `REPORT_LOCAL_HOUR`, builds yesterday's summary from `_digest` and emails each
   recipient (`reportRecipients()`: confirmed, subscribed; the student's switch
@@ -467,7 +485,8 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
   unconfirmed accounts 30 days, accounts inactive 24 months, link requests 1 day,
   emailed links and page sessions (`link_tokens`) a day after they expire.
   Consent records are kept ([legal to set]); `card_refunds` rows go when the
-  refund goes through.
+  refund goes through. Enrolments and entitlements are deleted with the account
+  (on delete cascade), whichever way it is deleted.
 
 Changing the consent ages: edit `consent.js`, run `node supabase/build-consent-sql.js`,
 then run the regenerated `20261012000002_consent_ages.sql` in the SQL editor (it
@@ -517,7 +536,7 @@ For automated tests:
 
 - `node tests/phase4c-unit-test.js`: consent table vs SQL, every merge rule, the
   sync engine with two simulated devices, digest, report summary and email templates.
-- `node tests/phase4c-sql-test.js`: runs the three migrations in PGlite (real
+- `node tests/phase4c-sql-test.js`: runs the four migrations in PGlite (real
   Postgres in WebAssembly) with stand-ins for Supabase's auth schema, Vault, pg_cron
   and pg_net, and checks RLS, grants, `save_progress()`, consent, retention and the
   cron jobs. Needs `cd tests && npm i --no-save @electric-sql/pglite`.

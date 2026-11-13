@@ -661,8 +661,8 @@ scenarios.staleSW = async () => {
   fs.cpSync(path.join(ROOT, "icons"), path.join(dir, "icons"), { recursive: true });
   fs.cpSync(path.join(ROOT, "data"), path.join(dir, "data"), { recursive: true });
   // Platform E1.2/E1.3: the exam-pack registry, the content loader and the SAT pack are shell files too.
-  // Platform E1.5: the scoring engine and the SAT scoring file too.
-  for (const f of ["core/exam-packs.js", "core/loader.js", "packs/sat/pack.js", "core/scoring.js", "packs/sat/scoring.js"]) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(dir, f)); }
+  // Platform E1.5: the scoring engine and the SAT scoring file too. E1.7: the storage keys.
+  for (const f of ["core/exam-packs.js", "core/loader.js", "packs/sat/pack.js", "core/scoring.js", "packs/sat/scoring.js", "core/storage-keys.js"]) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(dir, f)); }
   // Phase 4c fix round 3: the product name file is a shell file too.
   fs.mkdirSync(path.join(dir, "supabase", "functions", "_shared"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, "supabase", "functions", "_shared", "brand.js"), path.join(dir, "supabase", "functions", "_shared", "brand.js"));

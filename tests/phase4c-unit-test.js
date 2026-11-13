@@ -681,6 +681,56 @@ const COACH = require(path.join(ROOT, "coach.js"));
   const allow = (/progress_key_ok[\s\S]*?array\[([\s\S]*?)\]\)/.exec(schema) || [, ""])[1].match(/'([^']+)'/g).map(x => x.slice(1, -1)).sort();
   check(eq(allow, ["_digest", ...Object.keys(S.STRATEGY)].sort()), "R9: progress_key_ok() in the schema allows exactly sync.js's keys and _digest", allow);
   check(eq([...globalThis.SATPREP_BACKEND.PROGRESS_KEYS].sort(), allow), "R9: the mock backend's key list is the schema's", [...globalThis.SATPREP_BACKEND.PROGRESS_KEYS]);
+  // E1.7: the allowlist became a pattern (core/storage-keys.js); the platform
+  // migration redefines progress_key_ok(). Same rule in the SQL, sync.js and the mock.
+  {
+    const K = require(path.join(ROOT, "core", "storage-keys.js"));
+    const plat = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261113000001_platform.sql"), "utf8");
+    const fn = (name) => (new RegExp("function public\\." + name + "\\(p_key text\\)[\\s\\S]*?\\$\\$([\\s\\S]*?)\\$\\$").exec(plat) || [, ""])[1];
+    const shape = fn("progress_key_shape_ok"), keyOk = fn("progress_key_ok");
+    const arrays = [...shape.matchAll(/array\[([\s\S]*?)\]/g)].map(m => m[1].match(/'([^']+)'/g).map(x => x.slice(1, -1)));
+    const res = (src) => [...src.matchAll(/~ '([^']+)'/g)].map(m => m[1]);
+    check(eq(arrays[0].slice().sort(), allow) && eq(arrays[0].slice().sort(), K.LEGACY_SERVER_KEYS.slice().sort()), "E1.7: the platform migration keeps exactly the 17 Phase 4c keys", arrays[0]);
+    check(eq(arrays[1], K.XP_PLATFORM_KEYS), "E1.7: SQL and storage-keys.js agree on the synced xp.pf keys (xp.pf.schema stays on the device)", arrays[1]);
+    check(eq(res(shape), [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN]) && eq(res(keyOk), [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN]), "E1.7: SQL key patterns are storage-keys.js's, character for character", { shape: res(shape), keyOk: res(keyOk), js: [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN] });
+    check(/from public\.packs where id = split_part\(p_key, '\.', 2\)/.test(keyOk) && /from public\.banks where id = split_part\(p_key, '\.', 2\)/.test(keyOk), "E1.7: progress_key_ok() looks pack keys up in packs and bank keys in banks");
+    const seedPacks = [...plat.matchAll(/insert into public\.packs [^;]*?values ([^;]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
+    const seedBanks = [...plat.matchAll(/insert into public\.banks [^;]*?values ([\s\S]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
+    const B = globalThis.SATPREP_BACKEND;
+    check(eq(seedPacks, [...K.SCOPES.packs]) && eq(seedBanks, [...K.SCOPES.banks]) && eq(Object.keys(B.MOCK_PACKS), seedPacks) && eq(Object.keys(B.MOCK_BANKS), seedBanks),
+      "E1.7: packs and banks seeded in SQL = storage-keys.js SCOPES = the mock's catalogue", { seedPacks, seedBanks });
+    check(/>= 200 then/.test(plat) && /at most 200 progress keys/.test(plat), "E1.7: progress_limit() raised to 200 keys");
+    // One candidate list through all three client-side rules.
+    const cands = [...new Set([...K.LEGACY_SERVER_KEYS, ...Object.keys(K.LEGACY), "sat-prep-new-thing", "satprep:account", "_digest", "xp.pf.enrol", "xp.pf.locale", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen",
+      ...["sat", "jee-main", "sat-r", "phy", "pf", "-x", "a", "abcdefghijklmnopqrstu", "abcdefghijklmnopqrst", "SAT", "sat_r"].flatMap(sc => [...Object.keys(K.PACK_KINDS), ...Object.keys(K.BANK_KINDS), "schema", "enrol", "other"].map(k => "xp." + sc + "." + k)),
+      "xp.sat.profile\n", " xp.sat.profile", "xp.sat.profile.x", "xp..profile", "xp.sat-r.seen.", "x".repeat(5000), "xp." + "a".repeat(300) + ".seen"])];
+    const sqlOk = (k) => K.serverKeyOk(k);
+    const mismatch = cands.filter(k => (!!S.strategyFor(k) || k === "_digest") !== sqlOk(k) || B.progressKeyOk(k) !== sqlOk(k));
+    check(mismatch.length === 0, "E1.7: sync.js, the mock and the server rule accept the same keys (" + cands.length + " candidates)", mismatch);
+    const want = ["xp.sat.profile", "xp.sat.scores", "xp.sat-r.seen", "xp.sat-m.mistakes", "xp.pf.enrol", "xp.pf.locale"];
+    const refuse = ["xp.jee-main.profile", "xp.phy.seen", "xp.sat.seen", "xp.sat-r.profile", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen", "xp.SAT.profile", "xp.a.profile", "xp.abcdefghijklmnopqrstu.profile", "xp.sat.profile\n", "sat-prep-schema", "sat-prep-new-thing"];
+    check(want.every(sqlOk) && !refuse.some(sqlOk), "E1.7: pattern keys accepted only with a known scope of the right kind", { want: want.filter(k => !sqlOk(k)), refuse: refuse.filter(sqlOk) });
+    check(K.serverKeyOk("xp.jee-main.profile", { packs: ["sat", "jee-main"], banks: [] }) && K.serverKeyOk("xp.phy.seen", { packs: [], banks: ["phy"] }), "E1.7: a pack or bank added to the catalogue makes its keys valid");
+    // Identity: SAT's key sets are what sync.js had before E1.7.
+    check(eq(S.STRATEGY, { "sat-prep-scores": "scores", "sat-prep-seen": "seen", "sat-prep-mistakes": "mistakes", "sat-prep-tests": "tests", "sat-prep-badges": "badges", "sat-prep-stats": "stats", "sat-prep-daily": "daily", "sat-prep-study-time": "dayMax", "sat-prep-activity": "activity", "sat-prep-profile": "lww", "sat-prep-goal": "lww", "sat-prep-practice": "lww", "sat-prep-settings": "lww", "sat-prep-level": "lww", "sat-prep-plan": "lww", "sat-prep-fulltest": "lww" }) &&
+      eq([...S.LOCAL_ONLY].sort(), ["sat-prep-history", "sat-prep-layout", "sat-prep-mistakes-copy", "sat-prep-schema"]) && eq([...S.KEEP_ON_SIGN_OUT].sort(), ["sat-prep-layout", "sat-prep-settings"]) &&
+      eq([...S.ID_KEYS].sort(), ["sat-prep-fulltest", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests"]) && S.PREFIX === "sat-prep-", "E1.7: sync.js STRATEGY, LOCAL_ONLY, KEEP_ON_SIGN_OUT, ID_KEYS unchanged for SAT");
+    check(Object.keys(K.LEGACY).length === 20 && eq(K.PLATFORM_WIDE.slice().sort(), ["sat-prep-activity", "sat-prep-badges", "sat-prep-daily", "sat-prep-goal", "sat-prep-layout", "sat-prep-settings", "sat-prep-stats", "sat-prep-study-time"]),
+      "E1.7: storage-keys.js knows all 20 sat-prep-* keys; the 8 generic ones are platform-wide under their own names", K.PLATFORM_WIDE);
+    const kinds = Object.keys(K.LEGACY).map(k => K.describe(k)).concat(["xp.jee-main.scores", "xp.phy.mistakes", "xp.pf.enrol", "xp.pf.schema"].map(k => K.describe(k)));
+    check(kinds.every(d => d && (d.merge === null || ["union", "max", "lww"].includes(d.mergeClass))) && K.describe("xp.jee-main.scores").mergeClass === "union" && K.describe("sat-prep-stats").mergeClass === "max" && K.describe("xp.pf.enrol").mergeClass === "lww" && K.describe("xp.pf.schema").sync === false,
+      "E1.7: every key has a kind and a merge class (union / max / lww) or is device only");
+    check(Object.keys(K.MERGE_CLASS).every(m => m === "lww" || typeof S.MERGERS[m] === "function") && Object.values(K.LEGACY_STRATEGY).every(m => m in K.MERGE_CLASS), "E1.7: every merge named in storage-keys.js is a sync.js merger");
+    check(K.packKey("sat", "profile") === "sat-prep-profile" && K.bankKey("sat-m", "seen") === "sat-prep-seen" && K.packKey("jee-main", "tests") === "xp.jee-main.tests" && K.bankKey("phy", "mistakes") === "xp.phy.mistakes" &&
+      K.platformKey("daily") === "sat-prep-daily" && K.platformKey("locale") === "xp.pf.locale", "E1.7: key names (SAT keeps its legacy keys)");
+    // A pattern key merges with its kind's rule; sign-out and export include xp keys.
+    const xm = S.merge3("xp.sat-r.seen", { reading: ["a"] }, { reading: ["b"] }, null);
+    check(eq(xm.reading.slice().sort(), ["a", "b"]), "E1.7: xp.<bank>.seen merges as a union, like sat-prep-seen", xm);
+    const st = new Map([["sat-prep-stats", "1"], ["sat-prep-settings", "1"], ["xp.pf.locale", "\"hi\""], ["xp.jee-main.scores", "{}"], ["other", "1"]]);
+    const fake = { get length() { return st.size; }, key: (i) => [...st.keys()][i] };
+    check(eq(S.progressKeys(fake, true).sort(), ["sat-prep-stats", "xp.jee-main.scores", "xp.pf.locale"]) && eq(S.progressKeys(fake, false).sort(), ["sat-prep-settings", "sat-prep-stats", "xp.jee-main.scores", "xp.pf.locale"]),
+      "E1.7: sign-out wipes and export includes every sat-prep-* and xp.* key (settings and layout still stay)");
+  }
   // Deploy: Render copies a fixed list into public/ (render.yaml). Every file the
   // service worker precaches, brand.js and the vendored supabase-js must be in it.
   const build = /buildCommand: >-([\s\S]*?)staticPublishPath/.exec(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"))[1];
@@ -831,6 +881,38 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(par20.every(r => r.ok) && keys.every(k => rowsNow.includes(k)), "bug 3: parallel writes to the mock all land", { ok: par20.filter(r => r.ok).length, rows: rowsNow.length });
   const race = await Promise.all([1, 2].map(n => be.saveProgress({ key: "sat-prep-stats", value: { n }, meta: {}, baseRev: 1 })));
   check(race.filter(r => r.ok).length === 1, "bug 3: of two writes from the same rev, exactly one wins (like save_progress)", race);
+  // E1.7: pattern keys, enrolments, entitlements and locale in the mock (as in 20261113000001_platform.sql).
+  check((await be.saveProgress({ key: "xp.sat-r.seen", value: { reading: [] }, meta: {}, baseRev: 0 })).ok === true && (await be.saveProgress({ key: "xp.pf.enrol", value: {}, meta: {}, baseRev: 0 })).ok === true,
+    "E1.7: the mock accepts xp keys of known banks and the xp.pf keys");
+  check((await err(() => be.saveProgress({ key: "xp.jee-main.profile", value: 1, meta: {}, baseRev: 0 }))) === "invalid" && (await err(() => be.saveProgress({ key: "xp.pf.schema", value: 1, meta: {}, baseRev: 0 }))) === "invalid" &&
+    (await err(() => be.saveProgress({ key: "xp." + "a".repeat(300) + ".seen", value: 1, meta: {}, baseRev: 0 }))) === "invalid", "E1.7: the mock refuses unknown packs, device-only and oversized keys");
+  await be.signInWithGoogle({ email: "enrol-adult@example.com" });
+  await be.completeProfile({ birthYear: Y - 30, country: "GB", grade: 9 });
+  const adultId = (await be.currentUser()).id;
+  const imp = await be.loadEnrolments();
+  check(imp.implied === true && imp.activePack === "sat" && imp.enrolments.length === 1 && imp.enrolments[0].pack === "sat" && imp.enrolments[0].implied === true && eq(await be.mockEnrolmentRows(adultId), {}),
+    "E1.7: an account with no enrolments is in 'sat' implicitly, with nothing stored", imp);
+  check(!("locale" in (await be.exportMyData()).profile) && !("activePack" in (await be.exportMyData()).profile), "E1.7: nothing new in the profile until something sets it (export unchanged)");
+  check((await err(() => be.setEnrolment({ pack: "jee-main" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", variant: "Bad Variant" }))) === "invalid" &&
+    (await err(() => be.setEnrolment({ pack: "sat", examDate: "1999-01-01" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", target: -5 }))) === "invalid" &&
+    (await err(() => be.setEnrolment({ pack: "sat", active: false, makeActive: true }))) === "invalid", "E1.7: setEnrolment refuses unknown packs and out-of-range values");
+  const en = await be.setEnrolment({ pack: "sat", variant: "psat89", stage: "grade9", target: 1200.456, makeActive: true });
+  check(en.implied === false && en.activePack === "sat" && en.enrolments.length === 1 && en.enrolments[0].variant === "psat89" && en.enrolments[0].target === 1200.46 && en.enrolments[0].implied === false,
+    "E1.7: setEnrolment stores the enrolment and the active pack", en);
+  check(eq(Object.keys(await be.mockEnrolmentRows(adultId)), ["sat"]), "E1.7: one row stored after enrolling");
+  const off2 = await be.setEnrolment({ pack: "sat", active: false });
+  check(off2.activePack === null && off2.enrolments[0].active === false, "E1.7: an enrolment set inactive stops being the active pack", off2);
+  await be.setLocale("hi-IN");
+  check((await err(() => be.setLocale("hindi"))) === "invalid", "E1.7: setLocale takes a language tag only");
+  await be.mockGrantEntitlement({ userId: adultId, pack: "sat", plan: "family-plus" });
+  check((await be.mockEntitlements(adultId)).length === 1 && (await err(() => be.mockGrantEntitlement({ userId: adultId, pack: "nope", plan: "x" }))) === "invalid", "E1.7: entitlements (service role stand-in) only for known packs");
+  await be.deleteMyAccount();
+  check(eq(await be.mockEnrolmentRows(adultId), {}) && (await be.mockEntitlements(adultId)).length === 0, "E1.7: deleting the account deletes its enrolments and entitlements");
+  await be.signInWithGoogle({ email: "enrol-kid@example.com" });
+  await be.completeProfile({ birthYear: Y - 14, country: "IN", grade: 9 });
+  const kidImp = await be.loadEnrolments();
+  check(kidImp.implied === true && kidImp.activePack === "sat" && (await err(() => be.setEnrolment({ pack: "sat" }))) === "consent-required",
+    "E1.7: while consent is pending the student is still in 'sat' implicitly, but can't enrol (nothing stored)", kidImp);
   }
   }
 

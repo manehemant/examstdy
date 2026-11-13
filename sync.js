@@ -36,10 +36,13 @@
  * uploaded once the device's own ID migration has run (sat-prep-schema is
  * current), so old index-based IDs never reach the server.
  *
- * Only the keys in STRATEGY are uploaded (an allowlist; the server refuses
- * any other key, progress_key_ok() in the schema). A new sat-prep-* key stays
- * on the device until it is added there and here, to the privacy notice and,
- * for a new kind of data, to the consent notice (CONSENT_NOTICE_VERSION).
+ * Only allowlisted keys are uploaded; the server refuses any other key
+ * (progress_key_ok() in the schema). Since platform E1.7 the allowlist lives in
+ * core/storage-keys.js: SAT's keys in STRATEGY (unchanged), plus the pattern
+ * keys of other exam packs (xp.<pack>.*, xp.<bank>.*, xp.pf.*) whose pack or
+ * bank the server knows. A new sat-prep-* key, or a new xp kind, stays on the
+ * device until it is added there, to the SQL, to the privacy notice and, for a
+ * new kind of data, to the consent notice (CONSENT_NOTICE_VERSION).
  *
  * A row that disappeared from the server (deleted through the API or by an
  * operator) is uploaded again from the device; a key that still can't be
@@ -57,36 +60,25 @@
   const DAYS_CAP = 400;           // script.js DAILY_CAP
   const DIGEST_DAYS = 14;
 
-  const STRATEGY = {
-    "sat-prep-scores": "scores",
-    "sat-prep-seen": "seen",
-    "sat-prep-mistakes": "mistakes",
-    "sat-prep-tests": "tests",
-    "sat-prep-badges": "badges",
-    "sat-prep-stats": "stats",
-    "sat-prep-daily": "daily",
-    "sat-prep-study-time": "dayMax",
-    "sat-prep-activity": "activity",
-    "sat-prep-profile": "lww",
-    "sat-prep-goal": "lww",
-    "sat-prep-practice": "lww",
-    "sat-prep-settings": "lww",
-    "sat-prep-level": "lww",
-    "sat-prep-plan": "lww",
-    "sat-prep-fulltest": "lww",
-  };
+  // Which keys sync and how they merge: core/storage-keys.js (loaded first;
+  // under Node, required). STRATEGY and the sets below are SAT's keys, as before.
+  const KEYS = root.STORAGE_KEYS || (typeof require === "function" ? require("./core/storage-keys.js") : null);
+  const STRATEGY = { ...KEYS.LEGACY_STRATEGY };
   // Device-only keys: the ID migration's own version, the weak-spot safety
   // copy (rewritten whenever weak spots are), pane sizes, and the pre-Phase-2
   // score history (script.js converts it into sat-prep-scores, which syncs).
-  const LOCAL_ONLY = new Set(["sat-prep-schema", "sat-prep-mistakes-copy", "sat-prep-layout", "sat-prep-history"]);
+  const LOCAL_ONLY = new Set(KEYS.LEGACY_LOCAL_ONLY);
   // Kept on the device when someone signs out (display preferences, not progress).
-  const KEEP_ON_SIGN_OUT = new Set(["sat-prep-settings", "sat-prep-layout"]);
-  const ID_KEYS = new Set(["sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-fulltest"]);
+  const KEEP_ON_SIGN_OUT = new Set(KEYS.LEGACY_KEEP_ON_SIGN_OUT);
+  // SAT keys holding question IDs, gated on sat-prep-schema (see the top). The
+  // xp ones (seen, mistakes, tests, fulltest of other banks and packs) never
+  // held SAT's old index IDs; their own ID epochs (xp.pf.schema) come later.
+  const ID_KEYS = new Set(KEYS.LEGACY_ID_KEYS);
 
   // Synced keys only (see the top); anything else stays on the device.
   function strategyFor(key) {
-    if (typeof key !== "string" || !key.startsWith(PREFIX) || LOCAL_ONLY.has(key)) return null;
-    return Object.prototype.hasOwnProperty.call(STRATEGY, key) ? STRATEGY[key] : null;
+    if (typeof key !== "string" || LOCAL_ONLY.has(key)) return null;
+    return KEYS.strategyFor(key);
   }
 
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -698,7 +690,7 @@
   // One wrapper around localStorage writes, so a sync follows soon after the
   // page saves progress (instead of waiting for the next minute's check).
   // Hooks get (key, value before, value after).
-  // The write guard (account.js) is asked before any sat-prep-* write: once
+  // The write guard (account.js) is asked before any sat-prep-* (or xp.*) write: once
   // another tab has switched this device to another account, this tab's
   // writes are dropped instead of landing in the other account's progress.
   const writeHooks = new Set();
@@ -707,7 +699,7 @@
   if (typeof Storage !== "undefined" && !Storage.prototype.__satprepHooked) {
     const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
     const isLocal = (s) => typeof localStorage !== "undefined" && s === localStorage;
-    const blocked = (k) => !!writeGuard && k.startsWith(PREFIX) && !writeGuard(k);
+    const blocked = (k) => !!writeGuard && KEYS.isManaged(k) && !writeGuard(k);
     Storage.prototype.setItem = function (k, v) {
       const mine = isLocal(this);
       k = String(k);
@@ -727,13 +719,13 @@
     Storage.prototype.__satprepHooked = true;
   }
 
-  // Progress keys of this device: all synced keys (for sign-out and export).
+  // Progress keys of this device: every sat-prep-* and xp.* key (for sign-out and export).
   function progressKeys(storage, keepPrefs) {
     const out = [];
     try {
       for (let i = 0; i < storage.length; i++) {
         const k = storage.key(i);
-        if (typeof k !== "string" || !k.startsWith(PREFIX)) continue;
+        if (!KEYS.isManaged(k)) continue;
         if (keepPrefs && KEEP_ON_SIGN_OUT.has(k)) continue;
         out.push(k);
       }
