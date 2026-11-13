@@ -1,12 +1,30 @@
-# SATPrep backlog
+# Platform backlog
 
-> **PAUSED (2026-11-13, owner decision).** All development now runs in the owner's Mac session while SATPrep becomes a multi-exam platform. Operator: start no work, change no files except your cycle report, and write a one-line report saying the backlog is paused. The owner or the Mac session will remove this note when the PC should resume.
+> **Dhruv's PC is retired (2026-11-13).** Operator on the PC, if it ever runs: start no work, change no files except your cycle report, and write a one-line report saying the backlog is paused. All development runs in the owner's Mac session.
 
-The operator works top to bottom, skipping `[owner]`, `[stuck]` and `[mac]` items (`[mac]` = being worked on in the owner's Mac session; don't touch its files until the tag is removed). The owner can reorder, add or remove items at any time (commit and push). Each item names its gate: the checks that must pass before it moves to Done.
+Plan: `ops/platform-plan.md` (architecture, phases, content strategy, open questions). SATPrep is being turned into a multi-exam platform (SAT first pack; then JEE Main, NEET, GRE, UPSC and MPSC Prelims, JEE Advanced). SATPrep's own launch is paused; SAT content is frozen during Phase 1 except bug fixes.
 
-Rollout plan (from the business plan): accounts and question audit by Dec 18, 2026; payments Dec to Jan; paid launch Feb 1, 2027; teacher view Feb to Apr; Phase 4b SAT-level content Apr to Jul; AI explanations Jun to Aug.
+## Now: Phase 1, platform core (SAT on the pack model, zero behaviour change)
+Gate for the phase: every suite in `reports/testing/2026-11-13-baseline.md` still passes with the same counts; golden master identical; pixel diff zero at the standard widths; `data/v4` checksums unchanged; compliance on brand, trademarks, privacy key list and the new SQL.
+- E1.1 **Golden master.** Seeded, scripted sessions recording question picks, scores, plan, chart SVG and localStorage; pixel baselines (desktop and phone shots); `data/v4` checksums. Tests only, no app changes. Gate: runs green twice in a row on the unchanged app.
+- E1.2 **SAT exam pack.** `packs/sat/pack.json` + `pack.js`; `script.js` constants become views built from the pack. Gate: golden master + all suites.
+- E1.3 **Loader + manifest.** `core/loader.js` `ensureChunks`; SAT manifest wraps the 3 `data/v4` files; build checks move to the manifest. Gate: as E1.2 plus `validate-bank`, `id-stability-check`.
+- E1.4 **Question-type registry** with `mcq-single` and `numeric` (SPR); SAT render identical. Gate: as E1.2.
+- E1.5 **Scoring core.** `irt.js` → `core/scoring.js` + SAT config facade (`IRT` global kept). Gate: as E1.2 plus `irt-sim-test`, `phase2c-test`.
+- E1.6 **Pack-driven dashboard.** Chart series/scale/legend, estimate card, level and plan from the pack; same look. Gate: as E1.2 plus pixel diff.
+- E1.7 **Storage keys, sync allowlist, SQL.** Pattern allowlist in `sync.js`, `backend.js`, SQL; `packs`, `enrolments`, `entitlements` tables with RLS; mock parity. Gate: tester + compliance (SQL, RLS).
+- E1.8 **i18n + brand + pack switcher.** `core/i18n.js`, English string extraction, umbrella brand in `brand.js` (placeholder name until the owner decides), pack switcher behind a flag. Gate: tester + compliance.
 
-## Now
+## Next: Phase 2 (see the plan)
+E2.1 content toolchain; E2.2 new question types, form runner, OMR mode, GRE calculator; E2.3 raw-marks scoring and percentile bands; E2.4 content for Physics, Chemistry, JEE Maths, GRE; E2.5 `gre` and `jee-main` packs; E2.6 INR payments. New agents from plan section 7 are created at the start of Phase 2.
+
+## Later
+Phase 3 (NEET Biology, UPSC Prelims, MPSC content, current-affairs pipeline), Phase 4 (JEE Advanced), Phase 5 (Hindi, Marathi), Phase 6 (Mains evaluation).
+
+## SATPrep items (paused; parts are reused by the platform)
+Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, compliance round 6 PASS with conditions); its tester recheck is folded into the 2026-11-13 baseline run.
+
+### Was Now
 2. [mac] **Close Phase 4c fix round 6 (the last items from round 5's final checks).** Round 5 itself is done (see Done). Still open:
    - (a) **R5-1, an approve link opened but not pressed stays live in browser history for 7 days** (MEDIUM in `reports/testing/2026-10-26-phase-4c-round5-final.md` bug 2; compliance "fix soon" in `reports/compliance/2026-10-26-phase-4c-round5.md`). On a shared computer a child could approve an adult. Stricter default: after an approval, email the parent "You approved X" with a remove link. Consider also shortening the life of unpressed approve, manage and withdraw links. Add N5-2: `privacy.html:73` should say the device's `age-entry` flag survives deletion.
    - (b) Tester LOW bugs 3 and 4 from the same report: reloading "Already confirmed" or "Link used" gives "doesn't work"; Withdraw opened in a new tab gives "doesn't work".
@@ -15,7 +33,7 @@ Rollout plan (from the business plan): accounts and question audit by Dec 18, 20
    - Gate: tester PASS with no MEDIUM; compliance has no code blocker; content has zero known critical faults and the 16 majors fixed.
 3. [mac] **Prepare the release PR (don't merge).** When item 2 passes, write `reports/ops/release-phase-4c.md`: what changed since master, the effect on live users' saved progress, the deploy steps from `supabase/README.md`, and the owner's pre-launch checklist from the latest compliance report. Gate: none (document only); then add an `[owner]` item for the owner to review and merge.
 
-## Next
+### Was Next
 4. **Payments (Family Plus) against the mock.** Free tier plus Family Plus USD 9.99/mo and 59/yr (owner hasn't confirmed 59 vs the 39 season pass: build both as config), regional prices, Stripe Checkout and webhooks, entitlement checks, in the mock and in Supabase. No real keys. Gate: tester and compliance (payments, children's data, advertising claims).
 5. **Low-priority app items.** Sliding level window flips about 1 in 25 sets for between-level students (consider non-overlapping 40-answer windows); progress chart doesn't fill its card at 1920 px; screen readers read superscripts as plain digits ("x 2"); keep study-passage scenarios from repeating within a practice set; exposure caps; the degenerate sum-of-roots item. Gate: tester; content reviewer for bank changes.
 5a. **Test-harness follow-ups (low).** From `reports/testing/2026-10-26-windows-suites-recheck.md`: `tests/seen-test.js:31` use `seed.slice(-(3000 - 10))` (rare false failure); `p4c-sql-attack-test` reports every PGlite import error as "not found" (show the real error when the module exists); add a sync-sim case for a page write landing while a save is in flight (`sync.js:546-550`, not caught by either version); optional `tests/setup-servers.js` for the 5510/5600/5730 servers; add PGlite to the `satprep-ops-deployer` tool list. From the 2026-10-26 cycle: `csp-test` port clashes with the tester's 5520 build server (make `CSP_PORT` settable from `run-suites.js`); the many `tests/r5-*` probes could be folded into `run-suites.js`; `p4a-explore-test` refused connections on 5500 once (Windows server limit). Gate: tester.
@@ -29,17 +47,18 @@ Rollout plan (from the business plan): accounts and question audit by Dec 18, 20
    - The renamed build must drop the marks on the screens the creatives show (R2).
    - `satprep-growth-writer`: per-market parent landing pages (owner approval A4 first) and more guide pages. Use the placeholder product name from `supabase/functions/_shared/brand.js` (the owner is renaming the product; never use "SAT" in a name, domain or ad). Gate: compliance review of every draft.
 
-## Later
+### Was Later
 7. **Teacher view** (class codes, class progress). Gate: tester and compliance.
 8. **Phase 4b: PSAT/NMSQT- and SAT-level content.** SAT-hard (toughness 4 to 5) items in every reading and writing topic, plus deeper hard pools. Gate: content reviewer every batch.
 9. **AI explanations** (needs a backend endpoint and API budget: add an `[owner]` item for the budget decision before building).
 
 ## Owner (blocked on a third party; see reports/ops/needs-owner.md)
-- [owner] New product name and domain without "SAT"; then Google OAuth app, Resend sender and Stripe statement descriptor under it.
+- [owner] Umbrella brand name and domain (no exam marks in it; needed before Phase 1 ends); then Google OAuth app, Resend sender and Stripe statement descriptor under it.
 - [owner] Operator identity, address, phone, privacy email, and where the operator is established.
 - [owner] Lawyer review of the privacy and consent notices, consent ages, trademark footnote, EU/UK lawful basis, Stripe's role, DPDP, retention periods.
 - [owner] Written security programme, retention policy, DPIA, and DPAs with Supabase, Resend, Stripe, Render and Desmos.
 - [owner] Keys and secrets: Supabase project and keys, Resend key and verified domain, Google OAuth client, Stripe keys and webhook, `TOKEN_SECRET`, `OPS_ALERT_EMAIL`, Desmos production key and terms.
+- [owner] Platform open questions in `ops/platform-plan.md` section 8 (subject-expert budget, DPDP points, past-paper licensing, India payments, token budget, cloud scheduling, signed URLs).
 - [owner] Human spot check of the questions the content reviewer set aside (ids in `reports/content/queue.md`).
 
 ## Done
