@@ -1,0 +1,92 @@
+[
+ {
+  "id": "gre-q:8ufywoaevq",
+  "family": "pct-successive",
+  "seed": 101,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:0g2kdzknlx",
+  "family": "pct-successive",
+  "seed": 102,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:30cphwzt57",
+  "family": "ratio-add",
+  "seed": 101,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:0mtmwtoogz",
+  "family": "ratio-add",
+  "seed": 104,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:i0ltputekz",
+  "family": "work-rate",
+  "seed": 102,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:y937y29jwj",
+  "family": "work-rate",
+  "seed": 101,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:149yq5e8k8",
+  "family": "mixture",
+  "seed": 102,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:z5et86m3do",
+  "family": "mixture",
+  "seed": 101,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:txrt7uqci1",
+  "family": "remainder",
+  "seed": 102,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:we9jvzoi6d",
+  "family": "remainder",
+  "seed": 103,
+  "chapter": "arithmetic"
+ },
+ {
+  "id": "gre-q:2nd45m0uup",
+  "family": "linear-system",
+  "seed": 101,
+  "chapter": "algebra"
+ },
+ {
+  "id": "gre-q:yylm8ywq9x",
+  "family": "linear-system",
+  "seed": 102,
+  "chapter": "algebra"
+ },
+ {
+  "id": "gre-q:q77zplsogx",
+  "family": "quad-root-qc",
+  "seed": 102,
+  "chapter": "algebra"
+ },
+ {
+  "id": "gre-q:qdh3tq8e42",
+  "family": "quad-root-qc",
+  "seed": 103,
+  "chapter": "algebra"
+ },
+ {
+  "id": "gre-q:govl38gyw7",
+  "family": "quad-root-qc",
+  "seed": 104,
+  "chapter": "algebra"
+ }
+]
