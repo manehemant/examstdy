@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+/*
+ * Content validator (platform plan E2.1): checks content/<bank>/*.jsonl against
+ * the question schema (tools/content-schema.js, content/SCHEMA.md) and the
+ * bank's rules, and prints a readable report. Exit code 1 on any error
+ * (warnings alone exit 0).
+ *
+ *   node tools/validate-content.js phy [chem ...]   those banks
+ *   node tools/validate-content.js --all            every content/<bank>/ (not _templates)
+ *   options:
+ *     --update-lock      add new item IDs to content/<bank>/ids.lock (after minting)
+ *     --base <git ref>   also compare with the items at that commit: revs only go
+ *                        up, a changed question bumps rev, a changed key or option
+ *                        list records resetProgress, an approved item isn't edited
+ *                        without going back through review, the review log is
+ *                        only appended to, and no item disappears
+ *     --mint <n>         print n fresh IDs for the (one) bank and exit
+ *     --json             the report as JSON
+ *     --quiet            errors and the summary only
+ *
+ * Per bank:
+ *   - every line parses as JSON and passes validateItem (schema, qtype keys,
+ *     KaTeX/mhchem, numeric answers, options, translations, provenance, review
+ *     log transitions, revisions, retire)
+ *   - IDs: "<bank>:" + 10 base36, unique across the bank's files; every ID is in
+ *     ids.lock; every ID in ids.lock is still an item or in exactly one item's
+ *     renamedFrom (items are retired, never deleted, so an ID is never reused);
+ *     a renamed-from ID is not live
+ *   - the topic is in content/<bank>/syllabus.json and the file is its chapter's
+ *     (content/<bank>/<chapter without "<bank>.">.jsonl); when the topic lists
+ *     the packs that cover it ("in"), every pack the item names is one of them
+ *   - a child's set is a set item in this bank; no duplicate questions in the
+ *     bank (same stem, structured parts and options)
+ *   - levels are on the pack's ladder when packs/<id>/pack.json has levels.ladder
+ *
+ * Module: validateBank(bank, { root, base, updateLock }) -> report (used by
+ * tools/build-content.js and tests/content-toolchain-test.js).
+ */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+const S = require("./content-schema.js");
+
+function readLock(file) {
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, "utf8").split("\n").map(l => l.replace(/#.*$/, "").trim()).filter(Boolean);
+}
+function lockText(ids) {
+  return "# Every ID ever minted in this bank, one per line, sorted (tools/validate-content.js).\n" +
+    "# Never remove a line: an ID is never reused. Retire items instead of deleting them.\n" +
+    [...new Set(ids)].sort().join("\n") + "\n";
+}
+
+// Items of a bank: [{ file, chapter, line, item | parseError }] in file then line order.
+function readBank(bankDir, bank) {
+  const files = fs.existsSync(bankDir) ? fs.readdirSync(bankDir).filter(f => f.endsWith(".jsonl")).sort() : [];
+  const rows = [];
+  for (const f of files) {
+    const short = f.slice(0, -".jsonl".length);
+    const chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
+    const lines = fs.readFileSync(path.join(bankDir, f), "utf8").split("\n");
+    lines.forEach((text, i) => {
+      if (!text.trim()) return;
+      const row = { file: f, chapter, line: i + 1 };
+      try { row.item = JSON.parse(text); } catch (e) { row.parseError = e.message; }
+      rows.push(row);
+    });
+  }
+  return { files, rows };
+}
+
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return null; }
+}
+
+// Pack ids that have a pack.json, and the level ladders they declare.
+function packInfo(root) {
+  const dir = path.join(root, "packs");
+  const known = new Set(), ladders = {};
+  if (!fs.existsSync(dir)) return { known, ladders };
+  for (const id of fs.readdirSync(dir).sort()) {
+    const pj = readJson(path.join(dir, id, "pack.json"));
+    if (!pj) continue;
+    known.add(id);
+    if (pj.levels && Array.isArray(pj.levels.ladder) && pj.levels.ladder.every(x => typeof x === "string")) ladders[id] = pj.levels.ladder;
+  }
+  return { known, ladders };
+}
+
+// The bank's items at a git ref: Map id -> item (only files that existed then).
+function itemsAt(root, ref, bank) {
+  const out = new Map();
+  let list = "";
+  try { list = execFileSync("git", ["-C", root, "ls-tree", "--name-only", ref, "content/" + bank + "/"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); }
+  catch (_) { return out; }
+  for (const f of list.split("\n").filter(x => x.endsWith(".jsonl"))) {
+    const text = execFileSync("git", ["-C", root, "show", ref + ":" + f], { encoding: "utf8", maxBuffer: 1 << 28 });
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      try { const it = JSON.parse(line); if (it && typeof it.id === "string") out.set(it.id, it); } catch (_) { /* a broken old line: nothing to compare */ }
+    }
+  }
+  return out;
+}
+
+const questionPart = (it) => JSON.stringify({ c: Object.fromEntries(Object.entries((it.content && it.content.en) || {}).filter(([k]) => !["explanation", "hint", "why"].includes(k))), q: it.qtype, s: it.set || null });
+const keyPart = (it) => JSON.stringify({ k: it.key, o: it.content && it.content.en && it.content.en.options });
+
+function validateBank(bank, opts = {}) {
+  const root = opts.root || S.ROOT;
+  const bankDir = path.join(root, "content", bank);
+  const report = { bank, files: 0, items: 0, errors: 0, warnings: 0, issues: [], byStatus: {}, newIds: [] };
+  const add = (where, iss) => {
+    report.issues.push({ file: where.file || null, line: where.line || null, id: where.id || null, ...iss });
+    if (iss.level === "error") report.errors++; else report.warnings++;
+  };
+  if (!S.BANK_RE.test(bank)) { add({}, { level: "error", code: "bank", path: "", msg: `bank ids are lowercase a-z, 0-9, - (got ${JSON.stringify(bank)})` }); return report; }
+  if (!fs.existsSync(bankDir)) { add({}, { level: "error", code: "bank", path: "", msg: `content/${bank}/ does not exist` }); return report; }
+
+  const sylJson = readJson(path.join(bankDir, "syllabus.json"));
+  if (!sylJson) add({ file: "syllabus.json" }, { level: "error", code: "syllabus", path: "", msg: `content/${bank}/syllabus.json is missing or not JSON` });
+  const syl = S.readSyllabus(sylJson || {});
+  const { known, ladders } = packInfo(root);
+
+  const { files, rows } = readBank(bankDir, bank);
+  report.files = files.length;
+  const chapterIds = new Set(syl.chapters.map(c => c.id));
+  for (const f of files) {
+    const short = f.slice(0, -6), chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
+    if (sylJson && !chapterIds.has(chapter)) add({ file: f }, { level: "error", code: "topic", path: "", msg: `no chapter ${chapter} in syllabus.json for this file` });
+  }
+
+  const byId = new Map();
+  const prints = new Map();
+  const ctxBase = { bank, topics: syl.topicChapter, topicPacks: syl.topicPacks, ladders, bankDir };
+  for (const r of rows) {
+    const where = { file: r.file, line: r.line };
+    if (r.parseError) { add(where, { level: "error", code: "json", path: "", msg: "not JSON: " + r.parseError }); continue; }
+    const it = r.item;
+    where.id = it && it.id;
+    report.items++;
+    for (const iss of S.validateItem(it, { ...ctxBase, chapter: r.chapter })) add(where, iss);
+    if (it && typeof it.id === "string") {
+      if (byId.has(it.id)) { const o = byId.get(it.id); add(where, { level: "error", code: "id-duplicate", path: "id", msg: `id also used at ${o.file}:${o.line}` }); }
+      else byId.set(it.id, r);
+    }
+    if (it && it.review && typeof it.review.status === "string") report.byStatus[it.review.status] = (report.byStatus[it.review.status] || 0) + 1;
+    if (it && it.content && it.content.en && it.qtype !== "set" && !(it.review && it.review.status === "retired")) {
+      const fp = S.fingerprint(it);
+      if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
+      else prints.set(fp, r);
+    }
+  }
+
+  // Packs named by items but not (yet) defined: one warning per pack.
+  const named = new Set();
+  for (const r of rows) if (r.item && r.item.packs && typeof r.item.packs === "object") for (const p of Object.keys(r.item.packs)) named.add(p);
+  for (const p of [...named].sort()) if (!known.has(p)) add({}, { level: "warning", code: "packs", path: "", msg: `items name pack ${p}, but there is no packs/${p}/pack.json yet (levels checked against the default ladder)` });
+
+  // Sets
+  for (const r of rows) {
+    const it = r.item;
+    if (!it || !it.set) continue;
+    const p = byId.get(it.set);
+    if (!p) add({ file: r.file, line: r.line, id: it.id }, { level: "error", code: "set", path: "set", msg: `set ${it.set} is not an item in this bank` });
+    else if (p.item.qtype !== "set") add({ file: r.file, line: r.line, id: it.id }, { level: "error", code: "set", path: "set", msg: `${it.set} is a ${p.item.qtype}, not a set` });
+  }
+  for (const r of rows) {
+    const it = r.item;
+    if (it && it.qtype === "set" && !rows.some(x => x.item && x.item.set === it.id)) add({ file: r.file, line: r.line, id: it.id }, { level: "warning", code: "set", path: "", msg: "a set with no questions" });
+    if (it && it.retired && it.retired.replacedBy && !byId.has(it.retired.replacedBy)) add({ file: r.file, line: r.line, id: it.id }, { level: "error", code: "retired", path: "retired.replacedBy", msg: `${it.retired.replacedBy} is not an item in this bank` });
+  }
+
+  // IDs: the lock, renames, never reused
+  const lockFile = path.join(bankDir, "ids.lock");
+  const lock = readLock(lockFile);
+  const lockSet = new Set(lock);
+  const renamedBy = new Map();
+  for (const r of rows) {
+    const it = r.item;
+    if (!it || !Array.isArray(it.renamedFrom)) continue;
+    for (const old of it.renamedFrom) {
+      const where = { file: r.file, line: r.line, id: it.id };
+      if (renamedBy.has(old)) add(where, { level: "error", code: "rename", path: "renamedFrom", msg: `${old} is already renamed to ${renamedBy.get(old)}` });
+      else renamedBy.set(old, it.id);
+      if (byId.has(old)) add(where, { level: "error", code: "id-reused", path: "renamedFrom", msg: `${old} was renamed but is still a live item` });
+      if (!lockSet.has(old)) add(where, { level: "error", code: "rename", path: "renamedFrom", msg: `${old} was never minted (not in ids.lock)` });
+    }
+  }
+  const fresh = [...byId.keys()].filter(id => !lockSet.has(id) && S.ID_RE(bank).test(id)).sort();
+  if (fresh.length) {
+    if (opts.updateLock) {
+      fs.writeFileSync(lockFile, lockText(lock.concat(fresh)));
+      report.newIds = fresh;
+    } else for (const id of fresh) { const r = byId.get(id); add({ file: r.file, line: r.line, id }, { level: "error", code: "id-lock", path: "id", msg: "not in ids.lock (mint IDs with --mint, then record them with --update-lock)" }); }
+  }
+  for (const id of lock) {
+    if (!S.ID_RE(bank).test(id)) add({ file: "ids.lock" }, { level: "error", code: "id-format", path: "", msg: `bad id in ids.lock: ${id}` });
+    else if (!byId.has(id) && !renamedBy.has(id)) add({ file: "ids.lock", id }, { level: "error", code: "id-vanished", path: "", msg: `${id} is in ids.lock but no longer an item (retire items, never delete them, so IDs are never reused)` });
+  }
+  if (lock.length !== lockSet.size) add({ file: "ids.lock" }, { level: "error", code: "id-duplicate", path: "", msg: "ids.lock lists an id twice" });
+
+  // Against an earlier commit
+  if (opts.base) {
+    const old = itemsAt(root, opts.base, bank);
+    for (const [id, was] of old) {
+      const r = byId.get(id);
+      if (!r) { if (!renamedBy.has(id)) add({ id }, { level: "error", code: "id-vanished", path: "", msg: `${id} existed at ${opts.base} and is gone (retire it instead)` }); continue; }
+      const it = r.item, where = { file: r.file, line: r.line, id };
+      if (!(it.rev >= was.rev)) add(where, { level: "error", code: "rev", path: "rev", msg: `rev went down (${was.rev} at ${opts.base}, now ${it.rev})` });
+      const qChanged = questionPart(it) !== questionPart(was), kChanged = keyPart(it) !== keyPart(was);
+      if ((qChanged || kChanged) && it.rev === was.rev) add(where, { level: "error", code: "rev", path: "rev", msg: `the question or key changed since ${opts.base} without a new rev` });
+      if (kChanged && it.rev > was.rev) {
+        const revs = Array.isArray(it.revisions) ? it.revisions : [];
+        const reset = revs.some(x => x && x.rev > was.rev && x.resetProgress === true);
+        if (!reset) add(where, { level: "error", code: "rev", path: "revisions", msg: `key or options changed: the new revision needs resetProgress: true (clients drop this item's review state)` });
+      }
+      const oldLog = (was.review && Array.isArray(was.review.log)) ? was.review.log : [];
+      const newLog = (it.review && Array.isArray(it.review.log)) ? it.review.log : [];
+      if (JSON.stringify(newLog.slice(0, oldLog.length)) !== JSON.stringify(oldLog)) add(where, { level: "error", code: "review-transition", path: "review.log", msg: `the review log at ${opts.base} was rewritten (only append to it)` });
+      if ((qChanged || kChanged) && was.review && was.review.status === "approved" && it.review && it.review.status === "approved" && newLog.length === oldLog.length) {
+        add(where, { level: "error", code: "review-transition", path: "review.status", msg: "an approved item was edited without going back through review (log a transition to draft)" });
+      }
+    }
+  }
+
+  report.issues.sort((a, b) => (a.file || "").localeCompare(b.file || "") || (a.line || 0) - (b.line || 0) || (a.level === b.level ? 0 : a.level === "error" ? -1 : 1));
+  return report;
+}
+
+function format(report, quiet) {
+  const out = [];
+  out.push(`content/${report.bank}: ${report.files} file(s), ${report.items} item(s)` +
+    (Object.keys(report.byStatus).length ? " (" + Object.entries(report.byStatus).sort().map(([k, v]) => `${v} ${k}`).join(", ") + ")" : ""));
+  let lastFile = null;
+  for (const i of report.issues) {
+    if (quiet && i.level !== "error") continue;
+    if (i.file !== lastFile) { out.push("  " + (i.file || "(bank)")); lastFile = i.file; }
+    out.push(`    ${i.level === "error" ? "ERROR" : "warn "} ${i.line ? "line " + i.line + " " : ""}${i.id ? i.id + " " : ""}[${i.code}]${i.path ? " " + i.path : ""}: ${i.msg}`);
+  }
+  if (report.newIds.length) out.push(`  ids.lock: added ${report.newIds.length} new id(s)`);
+  out.push(`  ${report.errors} error(s), ${report.warnings} warning(s)`);
+  return out.join("\n");
+}
+
+module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson };
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const flag = (n) => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true; };
+  const value = (n) => { const i = args.indexOf(n); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
+  const json = flag("--json"), quiet = flag("--quiet"), updateLock = flag("--update-lock"), all = flag("--all");
+  const base = value("--base"), mint = value("--mint");
+  let banks = args;
+  if (all) {
+    const dir = path.join(S.ROOT, "content");
+    banks = fs.existsSync(dir) ? fs.readdirSync(dir).filter(d => !d.startsWith("_") && !d.startsWith(".") && fs.statSync(path.join(dir, d)).isDirectory()).sort() : [];
+  }
+  if (mint !== null) {
+    if (banks.length !== 1) { console.error("--mint needs exactly one bank"); process.exit(2); }
+    const bank = banks[0];
+    const taken = new Set(readLock(path.join(S.ROOT, "content", bank, "ids.lock")));
+    for (const r of readBank(path.join(S.ROOT, "content", bank), bank).rows) if (r.item && r.item.id) taken.add(r.item.id);
+    for (let i = 0; i < Number(mint); i++) { const id = S.mintId(bank, taken); taken.add(id); console.log(id); }
+    process.exit(0);
+  }
+  if (!banks.length) { console.error("usage: node tools/validate-content.js <bank...> | --all [--update-lock] [--base <ref>] [--json] [--quiet]"); process.exit(2); }
+  const reports = banks.map(b => validateBank(b, { base, updateLock }));
+  if (json) console.log(JSON.stringify(reports, null, 2));
+  else for (const r of reports) console.log(format(r, quiet));
+  process.exit(reports.some(r => r.errors) ? 1 : 0);
+}

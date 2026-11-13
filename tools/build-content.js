@@ -1,0 +1,341 @@
+#!/usr/bin/env node
+/*
+ * Content build (platform plan E2.1, section 3): compiles the platform's item
+ * banks (content/<bank>/*.jsonl) into content-addressed chunks and per-pack
+ * manifests that core/loader.js registers. SAT is not built here: its data
+ * stays data/v4 from build-bank.js, and this tool never writes packs/sat/.
+ *
+ *   node tools/build-content.js                    approved items only -> content-dist/, packs/<id>/manifest.json
+ *   node tools/build-content.js --include-drafts   also draft..reviewed and flagged items, for local
+ *                                                  preview only -> content-preview/ (git-ignored;
+ *                                                  the manifests say "preview": true)
+ *   node tools/build-content.js --check            exit 1 if the output on disk is out of date
+ *   --root <dir>                                   another checkout (tests)
+ *
+ * Steps: validate every bank (tools/validate-content.js; any error stops the
+ * build), keep the items that ship (status approved, or with --include-drafts
+ * anything not rejected or retired; a set ships with at least one shipping
+ * question), then per bank and chapter write
+ *
+ *   content-dist/<bank>/<chapter>.<hash>.en.json   format 4: interned strings, one row per question
+ *   content-dist/<bank>/<chapter>.<hash>.<lang>.json  translation: localised strings only, keyed by
+ *                                                  ID (tr.status reviewed/approved and tr.rev = rev)
+ *   content-dist/<bank>/ids.<hash>.json            which chunk holds which ID, renames, retired IDs
+ *
+ * (<chapter> without the "<bank>." prefix, <hash> the first 12 hex digits of
+ * the file's sha256), and for every pack that items name in `packs`:
+ *
+ *   packs/<id>/manifest.json   format 1, data format 4: the pack's chunks (chapters with at least one
+ *                              of its items) with sizes and hashes, banks with their ID index,
+ *                              counts per topic x level x qtype, total
+ *
+ * When packs/<id>/pack.js has a "// BEGIN manifest.json" block, tools/build-packs.js
+ * then copies the manifest into it. Output is deterministic (same input, same
+ * bytes: no dates, sorted maps, input order kept). Files under content-dist/
+ * that the build didn't write are removed, as are manifests it wrote earlier
+ * (they carry "generator") for packs that no longer have content.
+ */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const S = require("./content-schema.js");
+const V = require("./validate-content.js");
+const LOADER = require("../core/loader.js");
+
+const GENERATOR = "tools/build-content.js";
+const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
+const sortKeys = (o) => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
+const posix = (p) => p.split(path.sep).join("/");
+
+function banksOf(root) {
+  const dir = path.join(root, "content");
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter(d => !d.startsWith("_") && !d.startsWith(".") && fs.statSync(path.join(dir, d)).isDirectory() &&
+    fs.readdirSync(path.join(dir, d)).some(f => f.endsWith(".jsonl"))).sort();
+}
+
+// Interned string table (format 3's idea): each distinct string once, in first-use order.
+function interner() {
+  const strings = [], index = new Map();
+  const intern = (s) => {
+    if (!index.has(s)) { index.set(s, strings.length); strings.push(s); }
+    return index.get(s);
+  };
+  return { strings, intern };
+}
+
+// The text fields of one language as a format 4 row (shared by chunks and translations).
+function textRow(c, intern, row) {
+  if (typeof c.stem === "string" && c.stem !== "") row.q = intern(c.stem);
+  if (Array.isArray(c.options)) row.o = c.options.map(intern);
+  if (typeof c.explanation === "string" && c.explanation !== "") row.e = intern(c.explanation);
+  if (typeof c.hint === "string" && c.hint !== "") row.h = intern(c.hint);
+  if (Array.isArray(c.why)) row.w = c.why.map(w => w === "" ? null : intern(w));
+  const x = {};
+  for (const [field, code, kind] of LOADER.FORMAT4.parts) {
+    const v = c[field];
+    if (v === undefined) continue;
+    x[code] = kind === "s" ? intern(v) : kind === "a" ? v.map(intern) : v.map(b => b.map(intern));
+  }
+  if (Object.keys(x).length) row.x = x;
+  return row;
+}
+
+function questionRow(it, intern, setIndex) {
+  const row = { id: it.id, t: it.syllabus.topic };
+  if (it.qtype !== "mcq-single") row.y = it.qtype;
+  textRow(it.content.en, intern, row);
+  const key = it.key || {};
+  const kind = S.choiceKind(it.qtype);
+  if (kind === "single") row.c = key.correct[0];
+  else if (kind === "multi") row.c = key.correct.slice();
+  if (it.qtype === "numeric") {
+    if (Array.isArray(key.answers)) row.a = key.answers.slice();
+    if (typeof key.tolerance === "number") row.tol = key.tolerance;
+    if (Array.isArray(key.range)) row.rg = key.range.slice();
+    if (key.integer === true) row.int = 1;
+    if (key.decimals !== undefined) row.dp = key.decimals;
+    if (key.unit !== undefined) row.u = intern(key.unit);
+  }
+  const k = {};
+  if (Array.isArray(key.matrix)) k.mx = key.matrix;
+  if (Array.isArray(key.match)) k.mt = key.match;
+  if (Array.isArray(key.statementsTrue)) k.st = key.statementsTrue;
+  if (Array.isArray(key.rubric)) k.rb = key.rubric.map(r => [intern(r.criterion), r.marks]);
+  if (key.wordLimit !== undefined) k.wl = key.wordLimit;
+  if (key.modelAnswer !== undefined) k.ma = intern(key.modelAnswer);
+  if (Object.keys(k).length) row.k = k;
+  if (it.set) row.p = setIndex(it.set);
+  row.d = it.difficulty.label;
+  row.lv = sortKeys(Object.fromEntries(Object.entries(it.packs).map(([p, v]) => [p, v.level])));
+  row.tg = it.difficulty.toughness;
+  const irt = it.difficulty.irt;
+  if (irt && (irt.a !== null || irt.b !== null || irt.c !== null)) row.irt = [irt.a, irt.b, irt.c];
+  row.r = it.rev;
+  const resets = (it.revisions || []).filter(r => r.resetProgress === true).map(r => r.rev);
+  if (resets.length) row.rr = resets[resets.length - 1];
+  if (it.fig) row.fig = it.fig;
+  if (it.syllabus.alsoIn && it.syllabus.alsoIn.length) row.al = it.syllabus.alsoIn.slice();
+  if (it.math === "none") row.m = 0;
+  return row;
+}
+
+// Everything the build would write: { files: Map relPath -> Buffer, manifests: Map pack -> object }.
+function compile(root, opts) {
+  const statuses = opts.includeDrafts ? S.PREVIEW_STATUSES : S.SHIP_STATUSES;
+  const outRoot = opts.includeDrafts ? "content-preview" : "";
+  const distRel = posix(path.join(outRoot, "content-dist"));
+  const files = new Map();
+  const packChunks = {};   // pack -> [chunk meta]
+  const packCounts = {};   // pack -> topic -> level -> qtype -> n
+  const packBanks = {};    // pack -> Set(bank)
+  const bankMeta = {};     // bank -> { idPrefix, ids }
+  const reports = [];
+
+  for (const bank of banksOf(root)) {
+    const report = V.validateBank(bank, { root });
+    reports.push(report);
+    if (report.errors) continue;
+    const bankDir = path.join(root, "content", bank);
+    const syl = S.readSyllabus(V.readJson(path.join(bankDir, "syllabus.json")) || {});
+    const { rows } = V.readBank(bankDir, bank);
+    const items = rows.filter(r => r.item).map(r => ({ item: r.item, chapter: r.chapter }));
+    const byId = new Map(items.map(r => [r.item.id, r.item]));
+    const ships = (it) => statuses.includes(it.review.status) && !it.retired;
+    const shipping = items.filter(r => r.item.qtype !== "set" && ships(r.item) && (!r.item.set || ships(byId.get(r.item.set))));
+
+    // Chapters in syllabus order, then any others by name.
+    const order = syl.chapters.map(c => c.id);
+    const chapters = [...new Set(shipping.map(r => r.chapter))].sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || (a < b ? -1 : a > b ? 1 : 0);
+    });
+    const idPrefix = bank + ":";
+    const idIndex = { format: 4, kind: "ids", bank, chunks: {}, renames: {}, retired: [] };
+    for (const chapter of chapters) {
+      const list = shipping.filter(r => r.chapter === chapter).map(r => r.item);
+      const short = chapter.startsWith(bank + ".") ? chapter.slice(bank.length + 1) : chapter;
+      // English chunk
+      const { strings, intern } = interner();
+      const sets = [], setAt = new Map();
+      const setIndex = (sid) => {
+        if (!setAt.has(sid)) {
+          const s = byId.get(sid);
+          const entry = { id: sid, s: intern(s.content.en.stimulus) };
+          if (s.fig) entry.fig = s.fig;
+          setAt.set(sid, sets.length);
+          sets.push(entry);
+        }
+        return setAt.get(sid);
+      };
+      const questions = list.map(it => questionRow(it, intern, setIndex));
+      const chunk = { format: 4, bank, chunk: chapter, lang: "en", count: questions.length, strings, questions };
+      if (sets.length) chunk.sets = sets;
+      const buf = Buffer.from(JSON.stringify(chunk));
+      const hash = sha256(buf);
+      const file = `${bank}/${short}.${hash.slice(0, 12)}.en.json`;
+      files.set(distRel + "/" + file, buf);
+      const meta = { id: chapter, bank, idPrefix, file, topics: (syl.chapters.find(c => c.id === chapter) || { topics: [] }).topics.slice(),
+        count: questions.length, bytes: buf.length, sha256: hash };
+      // Translations
+      const langs = [...new Set(list.flatMap(it => Object.keys(it.content).filter(l => l !== "en")))].sort();
+      const langMeta = {};
+      for (const lang of langs) {
+        const t = interner();
+        const tSets = [], tSetAt = new Set();
+        const rowsT = [];
+        for (const it of list) {
+          const c = it.content[lang];
+          if (!c || !S.TR_SHIP.includes(c.tr.status) || c.tr.rev !== it.rev) continue;
+          if (it.set) {
+            const s = byId.get(it.set), sc = s.content[lang];
+            if (!sc || !S.TR_SHIP.includes(sc.tr.status) || sc.tr.rev !== s.rev) continue;   // half-translated sets stay English
+            if (!tSetAt.has(it.set)) { tSetAt.add(it.set); tSets.push({ id: it.set, s: t.intern(sc.stimulus) }); }
+          }
+          rowsT.push(textRow(c, t.intern, { id: it.id, r: it.rev }));
+        }
+        if (!rowsT.length) continue;
+        const tr = { format: 4, kind: "tr", bank, chunk: chapter, lang, count: rowsT.length, strings: t.strings, questions: rowsT };
+        if (tSets.length) tr.sets = tSets;
+        const tb = Buffer.from(JSON.stringify(tr));
+        const th = sha256(tb);
+        const tf = `${bank}/${short}.${th.slice(0, 12)}.${lang}.json`;
+        files.set(distRel + "/" + tf, tb);
+        langMeta[lang] = { file: tf, count: rowsT.length, bytes: tb.length, sha256: th };
+      }
+      if (Object.keys(langMeta).length) meta.langs = langMeta;
+      idIndex.chunks[chapter] = list.map(it => it.id.slice(idPrefix.length));
+      // Packs
+      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort();
+      for (const p of packsHere) {
+        (packChunks[p] = packChunks[p] || []).push(meta);
+        (packBanks[p] = packBanks[p] || new Set()).add(bank);
+        const counts = (packCounts[p] = packCounts[p] || {});
+        for (const it of list) {
+          if (!it.packs[p]) continue;
+          const lv = it.packs[p].level, t = it.syllabus.topic;
+          counts[t] = counts[t] || {};
+          counts[t][lv] = counts[t][lv] || {};
+          counts[t][lv][it.qtype] = (counts[t][lv][it.qtype] || 0) + 1;
+        }
+      }
+    }
+    if (!chapters.length) continue;
+    for (const r of items) {
+      for (const old of r.item.renamedFrom || []) idIndex.renames[old] = r.item.id;
+      if (r.item.review.status === "retired") idIndex.retired.push(r.item.id);
+    }
+    idIndex.renames = sortKeys(idIndex.renames);
+    idIndex.retired.sort();
+    const ib = Buffer.from(JSON.stringify(idIndex));
+    const ih = sha256(ib);
+    const idFile = `${bank}/ids.${ih.slice(0, 12)}.json`;
+    files.set(distRel + "/" + idFile, ib);
+    bankMeta[bank] = { idPrefix, ids: { file: idFile, bytes: ib.length, sha256: ih } };
+  }
+
+  const manifests = new Map();
+  for (const p of Object.keys(packChunks).sort()) {
+    const chunks = packChunks[p];
+    const banks = sortKeys(Object.fromEntries([...packBanks[p]].map(b => [b, bankMeta[b]])));
+    const counts = sortKeys(Object.fromEntries(Object.entries(packCounts[p]).map(([t, lv]) =>
+      [t, sortKeys(Object.fromEntries(Object.entries(lv).map(([l, q]) => [l, sortKeys(q)])))])));
+    let total = 0;
+    for (const lv of Object.values(counts)) for (const q of Object.values(lv)) for (const n of Object.values(q)) total += n;
+    const version = sha256(JSON.stringify([chunks.map(c => [c.file, c.langs ? Object.values(c.langs).map(l => l.file) : []]), Object.values(banks).map(b => b.ids.file)])).slice(0, 12);
+    const m = { format: 1, pack: p, dataFormat: 4, release: 1, dir: distRel + "/", version, generator: GENERATOR };
+    if (opts.includeDrafts) { m.preview = true; m.statuses = statuses.slice(); }
+    Object.assign(m, { banks, chunks, counts, total });
+    manifests.set(p, m);
+  }
+  for (const [p, m] of manifests) files.set(posix(path.join(outRoot, "packs", p, "manifest.json")), Buffer.from(JSON.stringify(m, null, 2) + "\n"));
+  return { files, manifests, reports, distRel, outRoot };
+}
+
+// Files under dir (relative to root, posix), recursively.
+function listFiles(root, rel) {
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) return [];
+  const out = [];
+  for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+    const r = rel + "/" + e.name;
+    if (e.isDirectory()) out.push(...listFiles(root, r)); else out.push(r);
+  }
+  return out.sort();
+}
+
+// Earlier build output that this build no longer produces.
+function staleFiles(root, built) {
+  const stale = listFiles(root, built.distRel).filter(f => !built.files.has(f));
+  const packsDir = path.join(root, built.outRoot, "packs");
+  if (fs.existsSync(packsDir)) {
+    for (const id of fs.readdirSync(packsDir).sort()) {
+      const rel = posix(path.join(built.outRoot, "packs", id, "manifest.json"));
+      if (built.files.has(rel) || !fs.existsSync(path.join(root, rel))) continue;
+      const m = V.readJson(path.join(root, rel));
+      if (m && m.generator === GENERATOR) stale.push(rel);   // never a hand-made or build-bank.js manifest
+    }
+  }
+  return stale;
+}
+
+function build(opts = {}) {
+  const root = opts.root || S.ROOT;
+  const built = compile(root, opts);
+  const failed = built.reports.filter(r => r.errors);
+  const result = { ...built, failed, written: [], removed: [], outOfDate: [] };
+  if (failed.length) return result;
+  for (const [rel, buf] of built.files) {
+    const abs = path.join(root, rel);
+    const same = fs.existsSync(abs) && fs.readFileSync(abs).equals(buf);
+    if (same) continue;
+    if (opts.check) { result.outOfDate.push(rel); continue; }
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, buf);
+    result.written.push(rel);
+  }
+  for (const rel of staleFiles(root, built)) {
+    if (opts.check) { result.outOfDate.push(rel + " (stale)"); continue; }
+    fs.unlinkSync(path.join(root, rel));
+    result.removed.push(rel);
+    const dir = path.dirname(path.join(root, rel));
+    if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);   // a folder only the build's files were in
+  }
+  // Copy manifests into pack.js where the pack has a manifest block (not for previews).
+  if (!opts.includeDrafts && !opts.check && root === S.ROOT) {
+    const BP = require("./build-packs.js");
+    for (const p of built.manifests.keys()) {
+      const js = path.join(root, "packs", p, "pack.js");
+      if (fs.existsSync(js) && fs.existsSync(path.join(root, "packs", p, "pack.json")) && /\/\/ BEGIN manifest\.json/.test(fs.readFileSync(js, "utf8"))) {
+        if (BP.update(p, false) === "written") result.written.push(posix(path.join("packs", p, "pack.js")));
+      }
+    }
+  }
+  return result;
+}
+
+module.exports = { build, compile, questionRow, textRow, GENERATOR };
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const ri = args.indexOf("--root");
+  const opts = { includeDrafts: args.includes("--include-drafts"), check: args.includes("--check"), root: ri >= 0 ? path.resolve(args[ri + 1]) : undefined };
+  const r = build(opts);
+  if (r.failed.length) {
+    for (const rep of r.failed) console.log(V.format(rep, true));
+    console.log("build-content: validation failed; nothing written");
+    process.exit(1);
+  }
+  const banks = r.reports.map(x => x.bank);
+  console.log(`build-content: ${banks.length} bank(s) (${banks.join(", ") || "none"}), ${opts.includeDrafts ? "approved + drafts (PREVIEW, content-preview/)" : "approved only"}`);
+  for (const [p, m] of r.manifests) console.log(`  pack ${p}: ${m.chunks.length} chunk(s), ${m.total} question(s), ${m.chunks.reduce((a, c) => a + c.bytes, 0)} bytes, version ${m.version}`);
+  if (!r.manifests.size) console.log("  no items ship" + (opts.includeDrafts ? "" : " yet (none approved); try --include-drafts for a local preview"));
+  if (opts.check) {
+    if (r.outOfDate.length) { r.outOfDate.forEach(f => console.log("  OUT OF DATE " + f)); process.exit(1); }
+    console.log("  up to date");
+  } else {
+    r.written.forEach(f => console.log("  wrote " + f));
+    r.removed.forEach(f => console.log("  removed " + f));
+  }
+}
