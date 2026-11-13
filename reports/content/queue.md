@@ -900,3 +900,23 @@ Source: reports/content/2026-11-13-gre-batch1-audit.md
 ### Human spot check of passed items (2%)
 
 3 of 124 passed keyed items, seed 20261113 (mulberry32 shuffle of passed ids in file order): gre-q:nug5rtm1ww, gre-q:0g2kdzknlx, gre-q:h6tq35xw10.
+
+## 2026-11-13 platform banks bio + csat, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-bio-csat-batch1-audit.md (census of 125 items; scorecards in reports/content/2026-11-13-bio-csat-batch1-audit.scorecards.jsonl). bio FAIL, csat PASS.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 13 bio items
+
+| Item | Reason |
+| --- | --- |
+| bio:xzrp3xan7n, bio:5wzucjhptx, bio:ysmh3gc3p5, bio:187yzlwd1c, bio:ewjr9la0de, bio:63jt2u1174, bio:vq6crbxnwz, bio:x2q16oxk1h, bio:ixrkvgeh6z | T1: match-list key is one swap from every distractor, so the option agreeing most with the others is the key (answerable with no knowledge). |
+| bio:p7mosptuex | T2: statements in 3+ options are exactly the key's statements. |
+| bio:2gihoqsoan | T2 as above, and the hint names the two false statements. |
+| bio:5js714xwbw | Hint "Two statements reverse what NCERT says" gives the count, i.e. the key. |
+| bio:alz80emcun | Two distractors contradict the stem's own premise; effectively a two-option item. |
+
+### Human spot check (2% of passed, seed 20261113): 3 items
+
+bio:tnib4qb6hj, csat:kp9tmaq0gl, bio:dfpxx39cel
