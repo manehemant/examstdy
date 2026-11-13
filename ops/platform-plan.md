@@ -53,7 +53,7 @@ pack.json (abridged; every exam fact carries `source` and `verifiedOn`):
 }
 ```
 
-Question types (registry in `core/qtypes/`; each supplies render, response, score, IRT guessing floor, review HTML):
+Question types (registry in `core/qtypes.js` (E1.4, 6d06eb5); each supplies render, response, score, IRT guessing floor, review HTML):
 
 | qtype | Used by | Notes |
 |---|---|---|
