@@ -123,7 +123,7 @@ function workRate(seed) {
     }
     if (t.d === 1 || t.n / t.d > 60) return null;   // fraction entry should need a fraction
     const item = L.item({ name: "work-rate", seed, template, qtype: "numeric", topic: "gre-q.arithmetic.ratio-rate",
-      level, toughness: 3, key: { answers: [L.fracText(t)] },
+      level, toughness: 3, key: { answers: [L.fracText(t)], entry: "fraction" },
       en: { stem, explanation, hint: "Add (or subtract) the hourly rates, not the times." } });
     const check = () => {
       // simulate in small time steps on an exact rational clock: after t hours the tank is exactly full
