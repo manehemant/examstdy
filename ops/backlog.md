@@ -26,6 +26,8 @@ Lanes run side by side on disjoint files:
 - **Content lanes (start when E2.1 lands):** one per bank (`phy`, `chem`, `math-in`, `bio`, `gre-q`, `gre-v`, `gs`, `csat`, `mh-gs`), each author → item-solver → fact-checker (factual banks) → content reviewer, writing only `content/<bank>/` and `reports/content/`.
 New agents: `xp-exam-pattern-analyst`, `xp-content-author`, `xp-item-solver`, `xp-fact-checker` (in `.claude/agents/`).
 
+Content toolchain follow-ups: (1) a `cue-consensus` validator check for match-list items whose key is the modal pairing per entry across the options (distractors should differ from the key in 2–3 pairs, not 1); (2) an originality check — fuzzy-match each authored item's distinctive expressions against a local index of known past-paper problems the solvers have flagged, and require `provenance.pyq` or a rewrite.
+
 ## Next: Phase 2 (see the plan)
 E2.1 content toolchain; E2.2 new question types, form runner, OMR mode, GRE calculator; E2.3 raw-marks scoring and percentile bands; E2.4 content for Physics, Chemistry, JEE Maths, GRE; E2.5 `gre` and `jee-main` packs; E2.6 INR payments. New agents from plan section 7 are created at the start of Phase 2.
 
