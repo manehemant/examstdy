@@ -920,3 +920,25 @@ Source: reports/content/2026-11-13-bio-csat-batch1-audit.md (census of 125 items
 ### Human spot check (2% of passed, seed 20261113): 3 items
 
 bio:tnib4qb6hj, csat:kp9tmaq0gl, bio:dfpxx39cel
+
+## 2026-11-13 platform bank chem, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-chem-batch1-audit.md (census of 63 items; scorecards in reports/content/2026-11-13-chem-batch1-audit.scorecards.jsonl). chem FAIL (0 critical, 9 major).
+
+### Failed (critical): 0 items
+
+### Flagged (major): 9 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:72hku9aa2f, chem:pjginrea2a, chem:nubvj07w5d | M1: the match-list key is the per-position majority option (every distractor is 1-2 changes from the key), so it can be answered without chemistry. | Rewrite the distractors so they share wrong pairs with each other; say whether List II entries can repeat; set resetProgress. |
+| chem:u2nvf7dfwb, chem:zrsc2677mb, chem:x3qf9htw04, chem:y3skn2xyga, chem:9q98cc1xx3 | M2: the generator fixes the key's rank among the ascending options. Over 1000 seeds, atoms-in-mass and molarity never put the key in the bottom two, and mixing puts it in the bottom two in 951 of 955 valid seeds. | Make the mole-concept.js pools straddle the key and choose the target rank uniformly; regenerate the items. |
+| chem:vkn0637y2g | M3: tagged jee-adv medium-hard t4, but O2 consumed = 0.66 + 0.27 - 0.45 in one step. | Retag to jee-main t2-3, or rework it so the formula is needed. |
+
+### Minor
+
+chem:enp83ep64k and chem:jl80dfybvf: limiting-reagent key is never the largest option. chem:k89ahd0bc5: "central atom" in a stem with a diatomic NO option. One step too high on level: utl3p63srx, swps1plrna, tgcx0r9km0, pglwdo8mjk, 7yex82hib2.
+
+### Human spot check of passed items (2%)
+
+2 of 54 passed items, seed 20261113 (mulberry32 shuffle of the sorted passed ids): chem:vm3b735s53, chem:hqmshwo9rx.
