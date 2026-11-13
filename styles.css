@@ -3641,6 +3641,8 @@ body.has-update-banner .float-dock { display: none !important; }
 .confirm-card { text-align: left; display: flex; flex-direction: column; gap: 0.9rem; }
 .confirm-card .onboard-title, .confirm-card .onboard-sub { margin: 0; }
 .confirm-card .onboard-title:focus { outline: none; }
+/* Titles can hold an email address, which has no break point: let it wrap on phones. */
+#cfTitle { overflow-wrap: anywhere; }
 .confirm-brand { margin-bottom: 0.25rem; }
 .confirm-points { display: flex; flex-direction: column; gap: 0.45rem; padding-left: 1.2rem; font-size: 0.92rem; line-height: 1.5; color: var(--ink-soft); }
 .confirm-actions { justify-content: flex-start; flex-wrap: wrap; }

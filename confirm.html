@@ -16,7 +16,7 @@
       document.documentElement.setAttribute("data-font-size", "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body data-screen="auth">
   <!-- Links from the app's emails land here (a parent or tutor, usually not signed in).
@@ -138,15 +138,38 @@
       // in this browser now, or by this tab within 30 minutes), "elsewhere"
       // (loaded by another tab, or by one since closed) or "timeout" (this
       // tab, more than 30 minutes ago). Without localStorage: always "here".
+      // The stored record, as { fingerprint: { tab, at } } with expired or
+      // malformed entries dropped. Anything else stored there (a number, an
+      // array, bad JSON) counts as empty, and is replaced on the next write.
+      function openedLinks(now) {
+        var o = null;
+        try { o = JSON.parse(localStorage.getItem(OPENED_KEY) || "{}"); } catch (_) { o = null; }
+        if (!o || typeof o !== "object" || Array.isArray(o)) o = {};
+        for (var k in o) {
+          var e = o[k];
+          if (!e || typeof e !== "object" || typeof e.tab !== "string" || typeof e.at !== "number" || !(now - e.at < OPENED_MS)) delete o[k];
+        }
+        return o;
+      }
       function linkHere(t) {
         if (!GUARDED[action] || !t) return "here";
-        var o = {}, now = Date.now();
-        try { o = JSON.parse(localStorage.getItem(OPENED_KEY) || "{}") || {}; } catch (_) { o = {}; }
-        for (var k in o) if (!o[k] || !(now - o[k].at < OPENED_MS)) delete o[k];
+        var now = Date.now(), o = openedLinks(now);
         var key = fingerprint(t), rec = o[key];
         if (!rec) o[key] = { tab: tabId, at: now };
         try { localStorage.setItem(OPENED_KEY, JSON.stringify(o)); } catch (_) {}
-        if (!rec) return "here";
+        if (!rec) {
+          // Firefox's tabs can overwrite each other's write when two links
+          // load at the same moment: check again shortly, and add this link
+          // back if it was lost (read, merge, write).
+          var mine = o[key];
+          setTimeout(function () {
+            var again = openedLinks(Date.now());
+            if (again[key]) return;
+            again[key] = mine;
+            try { localStorage.setItem(OPENED_KEY, JSON.stringify(again)); } catch (_) {}
+          }, 300 + Math.floor(Math.random() * 300));
+          return "here";
+        }
         if (rec.tab !== tabId) return "elsewhere";
         return now - rec.at > UNPRESSED_MS ? "timeout" : "here";
       }
