@@ -6,6 +6,7 @@
  *   node tests/run-suites.js browser-test "xbrowser-test" "p4c-tester-browser-test devices tabs" ...
  *   node tests/run-suites.js --repeat 3 browser-test
  *   node tests/run-suites.js --timeout 20 p4c-sync-sim-test     (minutes per run, default 45)
+ *   node tests/run-suites.js "golden/golden check"             (golden master, tests/golden/golden.js)
  * Each argument is a suite name (with or without .js) and its own arguments.
  * A run that times out is stopped (only that node process; a browser it had
  * open may be left behind) and counted as failed.

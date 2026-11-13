@@ -1,0 +1,34 @@
+{
+ "data/v4/math.json": {
+  "sha256": "7395a794e47e11dfce5ef2061bc8fab1af9fd994871cdd152dc7a651872a849d",
+  "bytes": 5345512
+ },
+ "data/v4/reading.json": {
+  "sha256": "e67475faca4b4947efd21795caac4ced43f26a88ab27425ba5ef9222f3f957aa",
+  "bytes": 6749012
+ },
+ "data/v4/writing.json": {
+  "sha256": "329a6cad213c5be065187ac68f3220f7819a456590a1d4eccff1f17b3a062eb4",
+  "bytes": 5501371
+ },
+ "data/legacy/math.json": {
+  "sha256": "ece84a2a7b8ec37f38b11a11254f82daa0ebc2ab54c1bc930f495abaa812ca08",
+  "bytes": 110987
+ },
+ "data/legacy/reading.json": {
+  "sha256": "f8f7c76bb3229511aca8c3e0717e3f2e7effed8d045deb3087ad4a5909d177a1",
+  "bytes": 350446
+ },
+ "data/legacy/renames.json": {
+  "sha256": "9aae76f83628bb344b69964439d7e41af2347289ac1d35b7d1f8680343f145ef",
+  "bytes": 601544
+ },
+ "data/legacy/retired-v4.json": {
+  "sha256": "03e43291d3ee7507dffa4ab7b5591d5dbb3c0cbe7e79976cd4104342f94d08f8",
+  "bytes": 613526
+ },
+ "data/legacy/writing.json": {
+  "sha256": "947cfed912b7237a0f116d0abed0a4853137cd476fb7742824ba3715c3d0346a",
+  "bytes": 350516
+ }
+}

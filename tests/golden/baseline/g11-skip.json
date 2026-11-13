@@ -1,0 +1,3244 @@
+{
+ "steps": [
+  {
+   "step": "onboarding",
+   "view": {
+    "screens": [
+     "onboarding"
+    ],
+    "dialogs": [],
+    "theme": "light",
+    "fontSize": "m"
+   },
+   "model": {
+    "skillLevels": {
+     "rw": {
+      "id": "medium",
+      "label": "Medium",
+      "index": 1,
+      "mix": {
+       "easy": 0.25,
+       "medium": 0.5,
+       "hard": 0.25
+      },
+      "plan": {
+       "none": "medium",
+       "weak": "easy",
+       "mid": "medium",
+       "strong": "hard"
+      },
+      "trend": "new",
+      "sets": 0,
+      "from": "default",
+      "moved": null,
+      "dir": null
+     },
+     "math": {
+      "id": "medium",
+      "label": "Medium",
+      "index": 1,
+      "mix": {
+       "easy": 0.25,
+       "medium": 0.5,
+       "hard": 0.25
+      },
+      "plan": {
+       "none": "medium",
+       "weak": "easy",
+       "mid": "medium",
+       "strong": "hard"
+      },
+      "trend": "new",
+      "sets": 0,
+      "from": "default",
+      "moved": null,
+      "dir": null
+     }
+    },
+    "levelEstimate": {
+     "rw": null,
+     "math": null,
+     "total": null
+    },
+    "planState": {
+     "today": "2026-03-02",
+     "testDate": null,
+     "daysLeft": null,
+     "targetScore": null,
+     "schedule": [],
+     "goal": {
+      "type": "questions",
+      "amount": 20,
+      "schedule": []
+     },
+     "due": 0,
+     "lastTestDate": null,
+     "testInProgress": false,
+     "setsTotal": 0,
+     "topics": {},
+     "gapSection": null,
+     "gapWhy": "",
+     "level": {
+      "rw": null,
+      "math": null,
+      "total": null
+     },
+     "skill": {
+      "rw": {
+       "id": "medium",
+       "label": "Medium",
+       "index": 1,
+       "mix": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+       },
+       "plan": {
+        "none": "medium",
+        "weak": "easy",
+        "mid": "medium",
+        "strong": "hard"
+       },
+       "trend": "new",
+       "sets": 0,
+       "from": "default",
+       "moved": null,
+       "dir": null
+      },
+      "math": {
+       "id": "medium",
+       "label": "Medium",
+       "index": 1,
+       "mix": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+       },
+       "plan": {
+        "none": "medium",
+        "weak": "easy",
+        "mid": "medium",
+        "strong": "hard"
+       },
+       "trend": "new",
+       "sets": 0,
+       "from": "default",
+       "moved": null,
+       "dir": null
+      }
+     }
+    },
+    "test": null,
+    "session": {
+     "answered": 0,
+     "correct": 0,
+     "rw": null,
+     "math": null
+    },
+    "set": null
+   },
+   "digest": {
+    "v": 1,
+    "test": {
+     "key": "psat89",
+     "name": "PSAT 8/9",
+     "min": 120,
+     "max": 720
+    },
+    "tz": "America/New_York",
+    "updated": "2026-03-02",
+    "days": {},
+    "streak": {
+     "current": 0,
+     "best": 0,
+     "asOf": "2026-03-02"
+    }
+   },
+   "serverKeys": [
+    "_digest",
+    "sat-prep-daily",
+    "sat-prep-stats"
+   ],
+   "lsChanged": {
+    "sat-prep-daily": {},
+    "sat-prep-stats": {
+     "v": 1,
+     "total": 0,
+     "correct": 0,
+     "sets": 0,
+     "tests": 0,
+     "hints": 0,
+     "bestStreak": 0,
+     "topics": {},
+     "since": "2026-03-02"
+    },
+    "sat-prep-schema": 6
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "onboarding filled",
+   "form": {
+    "grade": "",
+    "test": "psat89",
+    "date": "",
+    "target": "",
+    "notes": [
+     null,
+     null
+    ]
+   },
+   "view": {},
+   "model": {},
+   "lsChanged": {},
+   "lsRemoved": []
+  },
+  {
+   "step": "dashboard after onboarding",
+   "view": {
+    "screens": [
+     "landing"
+    ],
+    "goal": "🗓️ Add your test date and target score\nSet goal",
+    "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, medium\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Algebraic Expressions, medium\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "skillLevel": "Reading and Writing level: Medium · starting point\nMath level: Medium · starting point",
+    "gradePrompt": null,
+    "fullTest": "Full practice test\nPSAT 8/9 format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
+    "mistakeBank": "Your weak spots\nNo weak spots yet. Miss a question and it'll show up here for targeted review.",
+    "status": "TODAY",
+    "streak": "🔥 No streak yet",
+    "goalText": "0 of 20 questions today",
+    "studyTimer": "0s",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">No scores yet.</desc></svg>",
+    "chartTable": "",
+    "chartDesc": "",
+    "chartEmpty": "Finish a set to start tracking daily progress.",
+    "setup": [
+     "Reading and Writing Short passages, one question each 10 questions · All topics · Auto · Medium",
+     "Math Algebra, geometry, data 10 questions · All topics · Auto · Medium",
+     "Mixed Set Reading, writing and math shuffled 10 questions · Auto · Medium"
+    ]
+   },
+   "model": {},
+   "serverKeys": [
+    "_digest",
+    "sat-prep-daily",
+    "sat-prep-plan",
+    "sat-prep-profile",
+    "sat-prep-stats"
+   ],
+   "lsChanged": {
+    "sat-prep-plan": {
+     "day": "2026-03-02",
+     "sig": "psat89|questions|20|0123456||",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 14.",
+     "tasks": [
+      {
+       "id": "set:rw:vocabulary:medium:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "vocabulary"
+       ],
+       "difficulty": "medium",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Vocabulary in Context, medium",
+       "why": "You haven't practiced Vocabulary in Context much yet."
+      },
+      {
+       "id": "set:math:algebra:medium:10",
+       "kind": "set",
+       "section": "math",
+       "topics": [
+        "algebra"
+       ],
+       "difficulty": "medium",
+       "length": 10,
+       "label": "10-question Math set: Algebraic Expressions, medium",
+       "why": "You haven't practiced Algebraic Expressions much yet."
+      }
+     ],
+     "done": [],
+     "log": {}
+    },
+    "sat-prep-profile": {
+     "test": "psat89",
+     "testDate": null,
+     "targetScore": null,
+     "onboarded": true,
+     "grade": null,
+     "gradeAsked": true
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "grade prompt answered",
+   "view": {
+    "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, hard\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "skillLevel": "Reading and Writing level: Hard · starting point from your grade\nMath level: Hard · starting point from your grade",
+    "setup": [
+     "Reading and Writing Short passages, one question each 10 questions · All topics · Auto · Hard",
+     "Math Algebra, geometry, data 10 questions · All topics · Auto · Hard",
+     "Mixed Set Reading, writing and math shuffled 10 questions · Auto · Hard"
+    ]
+   },
+   "model": {
+    "skillLevels": {
+     "rw": {
+      "id": "hard",
+      "label": "Hard",
+      "index": 3,
+      "mix": {
+       "easy": 0.05,
+       "medium": 0.3,
+       "hard": 0.65
+      },
+      "plan": {
+       "none": "hard",
+       "weak": "medium",
+       "mid": "hard",
+       "strong": "hard"
+      },
+      "trend": "new",
+      "sets": 0,
+      "from": "grade",
+      "moved": null,
+      "dir": null
+     },
+     "math": {
+      "id": "hard",
+      "label": "Hard",
+      "index": 3,
+      "mix": {
+       "easy": 0.05,
+       "medium": 0.3,
+       "hard": 0.65
+      },
+      "plan": {
+       "none": "hard",
+       "weak": "medium",
+       "mid": "hard",
+       "strong": "hard"
+      },
+      "trend": "new",
+      "sets": 0,
+      "from": "grade",
+      "moved": null,
+      "dir": null
+     }
+    },
+    "planState": {
+     "today": "2026-03-02",
+     "testDate": null,
+     "daysLeft": null,
+     "targetScore": null,
+     "schedule": [],
+     "goal": {
+      "type": "questions",
+      "amount": 20,
+      "schedule": []
+     },
+     "due": 0,
+     "lastTestDate": null,
+     "testInProgress": false,
+     "setsTotal": 0,
+     "topics": {},
+     "gapSection": null,
+     "gapWhy": "",
+     "level": {
+      "rw": null,
+      "math": null,
+      "total": null
+     },
+     "skill": {
+      "rw": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "new",
+       "sets": 0,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      },
+      "math": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "new",
+       "sets": 0,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      }
+     }
+    }
+   },
+   "lsChanged": {
+    "sat-prep-plan": {
+     "day": "2026-03-02",
+     "sig": "psat89|questions|20|0123456|||lv:hard,hard",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 14.",
+     "tasks": [
+      {
+       "id": "set:rw:vocabulary:hard:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "vocabulary"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Vocabulary in Context, hard",
+       "why": "You haven't practiced Vocabulary in Context much yet."
+      },
+      {
+       "id": "set:math:algebra:hard:10",
+       "kind": "set",
+       "section": "math",
+       "topics": [
+        "algebra"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Math set: Algebraic Expressions, hard",
+       "why": "You haven't practiced Algebraic Expressions much yet."
+      }
+     ],
+     "done": [],
+     "log": {}
+    },
+    "sat-prep-profile": {
+     "test": "psat89",
+     "testDate": null,
+     "targetScore": null,
+     "onboarded": true,
+     "grade": 11,
+     "gradeAsked": true
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "switched to the SAT",
+   "view": {},
+   "model": {},
+   "digest": {
+    "v": 1,
+    "test": {
+     "key": "sat",
+     "name": "SAT",
+     "min": 200,
+     "max": 800
+    },
+    "tz": "America/New_York",
+    "updated": "2026-03-02",
+    "days": {},
+    "streak": {
+     "current": 0,
+     "best": 0,
+     "asOf": "2026-03-02"
+    }
+   },
+   "lsChanged": {
+    "sat-prep-plan": {
+     "day": "2026-03-02",
+     "sig": "sat|questions|20|0123456|||lv:hard,hard",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 14.",
+     "tasks": [
+      {
+       "id": "set:rw:vocabulary:hard:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "vocabulary"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Vocabulary in Context, hard",
+       "why": "You haven't practiced Vocabulary in Context much yet."
+      },
+      {
+       "id": "set:math:algebra:hard:10",
+       "kind": "set",
+       "section": "math",
+       "topics": [
+        "algebra"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Math set: Algebraic Expressions, hard",
+       "why": "You haven't practiced Algebraic Expressions much yet."
+      }
+     ],
+     "done": [],
+     "log": {}
+    },
+    "sat-prep-profile": {
+     "test": "sat",
+     "testDate": null,
+     "targetScore": null,
+     "onboarded": true,
+     "grade": 11,
+     "gradeAsked": true
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "plan (set:rw:vocabulary:hard:10): first question",
+   "set": {
+    "label": "Plan · Vocabulary in Context · Hard",
+    "ids": [
+     "refe742929c",
+     "rffa3b52b3f",
+     "re204a5683a",
+     "r594baa6606",
+     "rf2ceb7253d",
+     "r588c3e3c68",
+     "r07aafaebaa",
+     "r9fd0402dab",
+     "r63434ae07d",
+     "r59370d5c99"
+    ],
+    "section": "plan"
+   },
+   "view": {
+    "screens": [
+     "quiz"
+    ],
+    "quizHead": "Plan · Vocabulary in Context · Hard",
+    "question": "Dorothea Lange's 1936 photograph of a mother and her children in a California pea-pickers' camp, now known as \"Migrant Mother,\" is often treated as a plain record of the Great Depression. Yet Lange did not merely record what was in front of her. She took several exposures that day, moving closer to the family each time, and chose which of them to show. She composed, selected, and framed her subjects with the eye of a painter. In this sense, her documentary work is less a mirror held up to reality than a persuasive argument about it.\nAs used in the final sentence, \"persuasive\" most nearly means\nA\nmisleading\nB\nrhetorically compelling\nC\nadvertising\nD\nmildly interesting",
+    "feedback": null,
+    "goal": "(gone)",
+    "today": "(gone)",
+    "skillLevel": "(gone)",
+    "gradePrompt": "(gone)",
+    "fullTest": "(gone)",
+    "mistakeBank": "(gone)",
+    "status": "(gone)",
+    "streak": "(gone)",
+    "goalText": "(gone)",
+    "studyTimer": "(gone)",
+    "chartSvg": "(gone)",
+    "chartTable": "(gone)",
+    "chartDesc": "(gone)",
+    "chartEmpty": "(gone)",
+    "setup": "(gone)"
+   },
+   "model": {
+    "set": {
+     "section": "plan",
+     "ids": [
+      "refe742929c",
+      "rffa3b52b3f",
+      "re204a5683a",
+      "r594baa6606",
+      "rf2ceb7253d",
+      "r588c3e3c68",
+      "r07aafaebaa",
+      "r9fd0402dab",
+      "r63434ae07d",
+      "r59370d5c99"
+     ],
+     "index": 0
+    }
+   },
+   "serverKeys": [
+    "_digest",
+    "sat-prep-daily",
+    "sat-prep-plan",
+    "sat-prep-profile",
+    "sat-prep-seen",
+    "sat-prep-stats"
+   ],
+   "lsChanged": {
+    "sat-prep-seen": {
+     "reading": [
+      "refe742929c",
+      "rffa3b52b3f",
+      "re204a5683a",
+      "r594baa6606",
+      "rf2ceb7253d",
+      "r588c3e3c68",
+      "r07aafaebaa",
+      "r9fd0402dab",
+      "r63434ae07d",
+      "r59370d5c99"
+     ],
+     "writing": [],
+     "math": []
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "plan (set:rw:vocabulary:hard:10): results",
+   "answers": [
+    {
+     "i": 0,
+     "id": "refe742929c",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 1.16,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": false,
+     "hint": "💡 Hint Cover the choices and put your own word in place of the one asked about, then find the closest match.",
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "\"Persuasive argument\" here means one designed to convince the viewer — a rhetorically compelling case. It's not accusing Lange of manipulation. WHY THE OTHER CHOICES ARE WRONG Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 1,
+     "id": "rffa3b52b3f",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 3,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.93,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": true,
+     "struck": [
+      true,
+      true,
+      false,
+      false
+     ],
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "In this sentence \"qualified\" means \"limited.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 2,
+     "id": "re204a5683a",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 1,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "flag": true,
+     "navigator": "1 2 3 4 5 6 7 8 9 10",
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "In this sentence \"arresting\" means \"striking.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 3,
+     "id": "r594baa6606",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 3,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 1.05,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "In this sentence \"fair\" means \"clear.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 4,
+     "id": "rf2ceb7253d",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 1.07,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "hint": "💡 Hint Cover the choices and put your own word in place of the one asked about, then find the closest match.",
+     "struck": [
+      true,
+      false,
+      true,
+      false
+     ],
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "The temperature analogy makes it clear: \"emergent\" means arising from more basic components — not fundamental itself. WHY THE OTHER CHOICES ARE WRONG Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 5,
+     "id": "r588c3e3c68",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.99,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "In this sentence \"exacting\" means \"strict.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) B This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 6,
+     "id": "r07aafaebaa",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.96,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "In this sentence \"sanction\" means \"approve.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 7,
+     "id": "r9fd0402dab",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.94,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "In this sentence \"temper\" means \"moderate.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) B This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 8,
+     "id": "r63434ae07d",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 1,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "In this sentence \"conservative\" means \"cautious.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 9,
+     "id": "r59370d5c99",
+     "topic": "vocabulary",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.88,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "In this sentence \"realize\" means \"achieve.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    }
+   ],
+   "view": {
+    "screens": [
+     "results"
+    ],
+    "result": "💪\nNice effort!\n5 / 10\n50%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
+    "score": "5/10 50%",
+    "estimate": "📋 SAT® READING AND WRITING SCORE ESTIMATE\n540\n/800\nLikely range 440–630. 10 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
+    "session": "SESSION PROGRESS\n5 / 10 · 50%",
+    "insights": "Where you stand\nStrengths\nNot enough data yet — do another set.\nTo work on\nVocabulary in Context\n5/10 · 50%\nYour weakest area is Vocabulary in Context (50%). Practice more Reading problems targeting this.",
+    "review": "As used in the final sentence, \"persuasive\" most nearly meansHard💡 Hint used Your answer: advertising · Correct: rhetorically compelling Show detailed explanation Dorothea Lange's 1936 photograph of a mother and her children in a California pea-pickers' camp, now known as \"Migrant Mother,\" is often treated as a plain record of the Great Depression. Yet Lange did not merely record what was in front of her. She took several exposures that day, moving closer to the family each time, and chose which of them to show. She composed, selected, and framed her subjects with the eye of a painter. In this sense, her documentary work is less a mirror held up to reality than a persuasive argument about it. As used in the final sentence, \"persuasive\" most nearly means AmisleadingBrhetorically compelling · correct answerCadvertising · your answerDmildly interesting Explanation. \"Persuasive argument\" here means one designed to convince the viewer — a rhetorically compelling case. It's not accusing Lange of manipulation. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"qualified\" most nearly mean?Hard Your answer: limited ✓ Show detailed explanation The judges gave the plan qualified praise, calling it promising but too expensive. As used in the text, what does the word \"qualified\" most nearly mean? AlicensedThis meaning doesn't fit how the word is used in the passage.BtrainedThis meaning doesn't fit how the word is used in the passage.CeligibleThis meaning doesn't fit how the word is used in the passage.Dlimited · your answer Explanation. In this sentence \"qualified\" means \"limited.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"arresting\" most nearly mean?HardMarked for review Your answer: striking ✓ Show detailed explanation The museum's most arresting exhibit is a model whale that hangs from the ceiling of the main hall. As used in the text, what does the word \"arresting\" most nearly mean? AseizingThis meaning doesn't fit how the word is used in the passage.Bstriking · your answerCjailingThis meaning doesn't fit how the word is used in the passage.DstoppingThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"arresting\" means \"striking.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"fair\" most nearly mean?Hard Your answer: clear ✓ Show detailed explanation The forecast called for fair weather all weekend, so the race organizers didn't bother setting up tents. As used in the text, what does the word \"fair\" most nearly mean? ApaleThis meaning doesn't fit how the word is used in the passage.BevenhandedThis meaning doesn't fit how the word is used in the passage.CjustThis meaning doesn't fit how the word is used in the passage.Dclear · your answer Explanation. In this sentence \"fair\" means \"clear.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the passage, \"emergent\" most nearly meansHard💡 Hint used Your answer: obviously true · Correct: arising from something more basic Show detailed explanation Physicists have long debated whether time is fundamental or emergent. On one side, time appears as a basic dimension in most physical theories — a coordinate as real as space. On the other, some interpretations of quantum gravity suggest that time might arise from more basic ingredients, the way temperature emerges from the random motion of countless molecules. As used in the passage, \"emergent\" most nearly means AurgentBarising from something more basic · correct answerCnewly discoveredDobviously true · your answer Explanation. The temperature analogy makes it clear: \"emergent\" means arising from more basic components — not fundamental itself. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"exacting\" most nearly mean?Hard Your answer: extorting · Correct: strict Show detailed explanation The museum's exacting standards meant that every label was checked by three different experts. As used in the text, what does the word \"exacting\" most nearly mean? Astrict · correct answerBforgivingThis meaning doesn't fit how the word is used in the passage.Cextorting · your answerThis meaning doesn't fit how the word is used in the passage.DcollectingThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"exacting\" means \"strict.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"sanction\" most nearly mean?Hard Your answer: approve ✓ Show detailed explanation The city refused to sanction the street fair until the organizers hired more safety staff. As used in the text, what does the word \"sanction\" most nearly mean? Aapprove · your answerBpunishThis meaning doesn't fit how the word is used in the passage.CforbidThis meaning doesn't fit how the word is used in the passage.DpenalizeThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"sanction\" means \"approve.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"temper\" most nearly mean?Hard Your answer: provoke · Correct: moderate Show detailed explanation A cool breeze from the lake helped temper the afternoon heat at the outdoor concert. As used in the text, what does the word \"temper\" most nearly mean? Amoderate · correct answerBhardenThis meaning doesn't fit how the word is used in the passage.Cprovoke · your answerThis meaning doesn't fit how the word is used in the passage.DangerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"temper\" means \"moderate.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"conservative\" most nearly mean?Hard Your answer: traditional · Correct: cautious Show detailed explanation Even by a conservative estimate, the new trail will draw ten thousand hikers a year. As used in the text, what does the word \"conservative\" most nearly mean? ApoliticalThis meaning doesn't fit how the word is used in the passage.Bold-fashionedThis meaning doesn't fit how the word is used in the passage.Ccautious · correct answerDtraditional · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"conservative\" means \"cautious.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. As used in the text, what does the word \"realize\" most nearly mean?Hard Your answer: achieve ✓ Show detailed explanation With the new grant, the club was finally able to realize its plan for a rooftop garden. As used in the text, what does the word \"realize\" most nearly mean? Aachieve · your answerBnoticeThis meaning doesn't fit how the word is used in the passage.Csell for cashThis meaning doesn't fit how the word is used in the passage.DunderstandThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"realize\" means \"achieve.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+    "quizHead": "(gone)",
+    "question": "(gone)",
+    "feedback": "(gone)"
+   },
+   "model": {
+    "skillLevels": {
+     "rw": {
+      "id": "hard",
+      "label": "Hard",
+      "index": 3,
+      "mix": {
+       "easy": 0.05,
+       "medium": 0.3,
+       "hard": 0.65
+      },
+      "plan": {
+       "none": "hard",
+       "weak": "medium",
+       "mid": "hard",
+       "strong": "hard"
+      },
+      "trend": "falling",
+      "sets": 1,
+      "from": "grade",
+      "moved": null,
+      "dir": null
+     },
+     "math": {
+      "id": "hard",
+      "label": "Hard",
+      "index": 3,
+      "mix": {
+       "easy": 0.05,
+       "medium": 0.3,
+       "hard": 0.65
+      },
+      "plan": {
+       "none": "hard",
+       "weak": "medium",
+       "mid": "hard",
+       "strong": "hard"
+      },
+      "trend": "new",
+      "sets": 0,
+      "from": "grade",
+      "moved": null,
+      "dir": null
+     }
+    },
+    "levelEstimate": {
+     "rw": 540,
+     "math": null,
+     "total": null
+    },
+    "planState": {
+     "today": "2026-03-02",
+     "testDate": null,
+     "daysLeft": null,
+     "targetScore": null,
+     "schedule": [],
+     "goal": {
+      "type": "questions",
+      "amount": 20,
+      "schedule": []
+     },
+     "due": 0,
+     "lastTestDate": null,
+     "testInProgress": false,
+     "setsTotal": 1,
+     "topics": {
+      "vocabulary": {
+       "n": 10,
+       "c": 5
+      }
+     },
+     "gapSection": null,
+     "gapWhy": "",
+     "level": {
+      "rw": 540,
+      "math": null,
+      "total": null
+     },
+     "skill": {
+      "rw": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "falling",
+       "sets": 1,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      },
+      "math": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "new",
+       "sets": 0,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      }
+     }
+    },
+    "session": {
+     "answered": 10,
+     "correct": 5,
+     "rw": {
+      "theta": 0.263,
+      "rawTheta": 0.263,
+      "se": 0.679,
+      "f": 0.5598,
+      "lo": 0.4055,
+      "hi": 0.7141,
+      "n": 10,
+      "capped": null,
+      "score": 540,
+      "low": 440,
+      "high": 630
+     },
+     "math": null
+    },
+    "set": {
+     "section": "plan",
+     "ids": [
+      "refe742929c",
+      "rffa3b52b3f",
+      "re204a5683a",
+      "r594baa6606",
+      "rf2ceb7253d",
+      "r588c3e3c68",
+      "r07aafaebaa",
+      "r9fd0402dab",
+      "r63434ae07d",
+      "r59370d5c99"
+     ],
+     "index": 9
+    }
+   },
+   "digest": {
+    "v": 1,
+    "test": {
+     "key": "sat",
+     "name": "SAT",
+     "min": 200,
+     "max": 800
+    },
+    "tz": "America/New_York",
+    "updated": "2026-03-02",
+    "days": {
+     "2026-03-02": {
+      "q": 10,
+      "c": 5,
+      "rw": [
+       10,
+       5
+      ],
+      "math": [
+       0,
+       0
+      ],
+      "secs": 763,
+      "sets": 1,
+      "est": {
+       "rw": 540,
+       "math": null
+      }
+     }
+    },
+    "streak": {
+     "current": 0,
+     "best": 0,
+     "asOf": "2026-03-02"
+    }
+   },
+   "serverKeys": [
+    "_digest",
+    "sat-prep-activity",
+    "sat-prep-badges",
+    "sat-prep-daily",
+    "sat-prep-level",
+    "sat-prep-mistakes",
+    "sat-prep-plan",
+    "sat-prep-profile",
+    "sat-prep-scores",
+    "sat-prep-seen",
+    "sat-prep-stats",
+    "sat-prep-study-time"
+   ],
+   "lsChanged": {
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 10,
+      "c": 5
+     }
+    },
+    "sat-prep-plan": {
+     "day": "2026-03-02",
+     "sig": "sat|questions|20|0123456|||lv:hard,hard",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 14.",
+     "tasks": [
+      {
+       "id": "set:rw:vocabulary:hard:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "vocabulary"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Vocabulary in Context, hard",
+       "why": "You haven't practiced Vocabulary in Context much yet."
+      },
+      {
+       "id": "set:math:algebra:hard:10",
+       "kind": "set",
+       "section": "math",
+       "topics": [
+        "algebra"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Math set: Algebraic Expressions, hard",
+       "why": "You haven't practiced Algebraic Expressions much yet."
+      }
+     ],
+     "done": [
+      "set:rw:vocabulary:hard:10"
+     ],
+     "log": {}
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       10,
+       5
+      ]
+     }
+    },
+    "sat-prep-study-time": {
+     "2026-03-02": 763
+    },
+    "sat-prep-stats": {
+     "v": 1,
+     "total": 10,
+     "correct": 5,
+     "sets": 1,
+     "tests": 0,
+     "hints": 2,
+     "bestStreak": 0,
+     "topics": {
+      "vocabulary": {
+       "n": 10,
+       "c": 5,
+       "r": "0111001001"
+      }
+     },
+     "since": "2026-03-02"
+    },
+    "sat-prep-level": {
+     "rw": {
+      "tier": null,
+      "sets": [
+       {
+        "d": "2026-03-02",
+        "n": 10,
+        "c": 5,
+        "th": 0.263
+       }
+      ],
+      "moved": null,
+      "dir": null
+     }
+    },
+    "sat-prep-mistakes-copy": {
+     "vocabulary": [
+      {
+       "id": "refe742929c",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "rf2ceb7253d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r588c3e3c68",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r9fd0402dab",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r63434ae07d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ]
+    },
+    "sat-prep-badges": {
+     "first-set": "2026-03-02"
+    },
+    "sat-prep-scores": {
+     "2026-03-02": {
+      "reading": [],
+      "writing": [],
+      "math": [],
+      "irt": {
+       "rw": [
+        0.5598
+       ],
+       "math": []
+      }
+     }
+    },
+    "sat-prep-mistakes": {
+     "vocabulary": [
+      {
+       "id": "refe742929c",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "rf2ceb7253d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r588c3e3c68",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r9fd0402dab",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r63434ae07d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ]
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "plan: dashboard",
+   "view": {
+    "screens": [
+     "landing"
+    ],
+    "goal": "🗓️ Add your test date and target score\nSet goal",
+    "today": "Today's plan\nEstimated Reading and Writing 540/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 2 tasks done\nM\n·\n1/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "skillLevel": "Reading and Writing level: Hard ↘ easing\nMath level: Hard · starting point from your grade",
+    "gradePrompt": null,
+    "fullTest": "Full practice test\nSAT format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
+    "mistakeBank": "Your weak spots\nSpaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.\n📖\nVocabulary in Context\n5 questions to review\nNext: tomorrow\n→",
+    "status": "TODAY",
+    "streak": "🔥 No streak yet",
+    "goalText": "10 of 20 questions today",
+    "studyTimer": "12m 43s",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 536 on Mar 2; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"82.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 536</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 536 — —",
+    "chartDesc": "",
+    "chartEmpty": null,
+    "setup": [
+     "Reading and Writing Short passages, one question each 10 questions · All topics · Auto · Hard",
+     "Math Algebra, geometry, data 10 questions · All topics · Auto · Hard",
+     "Mixed Set Reading, writing and math shuffled 10 questions · Auto · Hard"
+    ],
+    "result": "(gone)",
+    "score": "(gone)",
+    "estimate": "(gone)",
+    "session": "(gone)",
+    "insights": "(gone)",
+    "review": "(gone)"
+   },
+   "model": {},
+   "lsChanged": {},
+   "lsRemoved": []
+  },
+  {
+   "step": "goal: goal dialog",
+   "view": {
+    "dialogs": [
+     "goalDialog"
+    ],
+    "dialog:goalDialog": "Daily goal\n✕\nCOUNT MY GOAL IN\nQuestions\nMinutes\nEACH STUDY DAY\n10 questions\n20 questions\n30 questions\n40 questions\n60 questions\nSTUDY DAYS\nMon\nTue\nWed\nThu\nFri\nSat\nSun\nDays you leave unticked are rest days: no tasks are planned and they never break your streak.\nCancel\nSave"
+   },
+   "model": {},
+   "lsChanged": {},
+   "lsRemoved": []
+  },
+  {
+   "step": "goal: dashboard after goal",
+   "view": {
+    "dialogs": [],
+    "today": "Today's plan\nEstimated Reading and Writing 540/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "goalText": "10 of 40 questions today",
+    "dialog:goalDialog": "(gone)"
+   },
+   "model": {
+    "planState": {
+     "today": "2026-03-02",
+     "testDate": null,
+     "daysLeft": null,
+     "targetScore": null,
+     "schedule": [],
+     "goal": {
+      "type": "questions",
+      "amount": 40,
+      "schedule": []
+     },
+     "due": 0,
+     "lastTestDate": null,
+     "testInProgress": false,
+     "setsTotal": 1,
+     "topics": {
+      "vocabulary": {
+       "n": 10,
+       "c": 5
+      }
+     },
+     "gapSection": null,
+     "gapWhy": "",
+     "level": {
+      "rw": 540,
+      "math": null,
+      "total": null
+     },
+     "skill": {
+      "rw": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "falling",
+       "sets": 1,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      },
+      "math": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "new",
+       "sets": 0,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      }
+     }
+    }
+   },
+   "serverKeys": [
+    "_digest",
+    "sat-prep-activity",
+    "sat-prep-badges",
+    "sat-prep-daily",
+    "sat-prep-goal",
+    "sat-prep-level",
+    "sat-prep-mistakes",
+    "sat-prep-plan",
+    "sat-prep-profile",
+    "sat-prep-scores",
+    "sat-prep-seen",
+    "sat-prep-stats",
+    "sat-prep-study-time"
+   ],
+   "lsChanged": {
+    "sat-prep-plan": {
+     "day": "2026-03-02",
+     "sig": "sat|questions|40|0123456|||lv:hard,hard",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 14.",
+     "tasks": [
+      {
+       "id": "set:rw:vocabulary:hard:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "vocabulary"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Vocabulary in Context, hard",
+       "why": "You haven't practiced Vocabulary in Context much yet."
+      },
+      {
+       "id": "set:rw:vocabulary:hard:20",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "vocabulary"
+       ],
+       "difficulty": "hard",
+       "length": 20,
+       "label": "20-question Reading and Writing set: Vocabulary in Context, hard",
+       "why": "Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions."
+      },
+      {
+       "id": "set:math:algebra:hard:10",
+       "kind": "set",
+       "section": "math",
+       "topics": [
+        "algebra"
+       ],
+       "difficulty": "hard",
+       "length": 10,
+       "label": "10-question Math set: Algebraic Expressions, hard",
+       "why": "You haven't practiced Algebraic Expressions much yet."
+      }
+     ],
+     "done": [
+      "set:rw:vocabulary:hard:10"
+     ],
+     "log": {}
+    },
+    "sat-prep-goal": {
+     "type": "questions",
+     "amount": 40,
+     "schedule": []
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "practice options math hard 20",
+   "view": {
+    "dialogs": [
+     "practiceDialog"
+    ],
+    "dialog:practiceDialog": "Math practice\n✕\nTOPICS\nAll topics\nLinear Equations\nGeometry\nPercentages & Rates\nFunctions\nRatios & Rates\nAlgebraic Expressions\nData & Statistics\nExponents & Powers\nArithmetic\nNumber Sense\nSystems of Equations\nQuadratics\nProbability\nGeometry Figures\nGraphs of Lines\nGraphs of Parabolas\nScatterplots & Best Fit\nBar Graphs & Histograms\nTwo-Way Tables\nDIFFICULTY\nAuto\nMixed\nEasy\nMedium\nHard\nThis difficulty stays as you set it. Choose Auto to follow your level (Math: Hard).\nQUESTIONS PER SET\n5\n10\n20\n4,072 questions match.\nCancel\nStart 20 questions"
+   },
+   "model": {},
+   "lsChanged": {},
+   "lsRemoved": []
+  },
+  {
+   "step": "math hard 20: first question",
+   "set": {
+    "label": "Math · Hard",
+    "ids": [
+     "m5ecfc61413",
+     "m0ab5b66831",
+     "m8d8ae8c48e",
+     "mb98d9d77f6",
+     "m01901030c1",
+     "m729ab04f7c",
+     "m274073428c",
+     "mc93014afbb",
+     "mf12a398b6e",
+     "m61ef7c4c9c",
+     "m890997b26f",
+     "m1a0570e65f",
+     "m16aa80f1eb",
+     "m322085100d",
+     "mff21cc38af",
+     "m4d34bdaca7",
+     "me3aa927486",
+     "mdf37186009",
+     "me2162437c6",
+     "mac46a0fac7"
+    ],
+    "section": "math"
+   },
+   "view": {
+    "screens": [
+     "quiz"
+    ],
+    "dialogs": [],
+    "quizHead": "Math · Hard",
+    "question": "x\ny\n−5\n5\n−5\n5\nO\nData shown in the graph\nGraph x y\ny = f(x) −2 2\ny = f(x) −1 −3\ny = f(x) 0 −6\ny = f(x) 1 −7\ny = f(x) 2 −6\ny = f(x) 3 −3\ny = f(x) 4 2\nThe graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 2 have?\nA\n2\nB\n0\nC\n1\nD\nInfinitely many",
+    "feedback": null,
+    "goal": "(gone)",
+    "today": "(gone)",
+    "skillLevel": "(gone)",
+    "gradePrompt": "(gone)",
+    "fullTest": "(gone)",
+    "mistakeBank": "(gone)",
+    "status": "(gone)",
+    "streak": "(gone)",
+    "goalText": "(gone)",
+    "studyTimer": "(gone)",
+    "chartSvg": "(gone)",
+    "chartTable": "(gone)",
+    "chartDesc": "(gone)",
+    "chartEmpty": "(gone)",
+    "setup": "(gone)",
+    "dialog:practiceDialog": "(gone)"
+   },
+   "model": {
+    "set": {
+     "section": "math",
+     "ids": [
+      "m5ecfc61413",
+      "m0ab5b66831",
+      "m8d8ae8c48e",
+      "mb98d9d77f6",
+      "m01901030c1",
+      "m729ab04f7c",
+      "m274073428c",
+      "mc93014afbb",
+      "mf12a398b6e",
+      "m61ef7c4c9c",
+      "m890997b26f",
+      "m1a0570e65f",
+      "m16aa80f1eb",
+      "m322085100d",
+      "mff21cc38af",
+      "m4d34bdaca7",
+      "me3aa927486",
+      "mdf37186009",
+      "me2162437c6",
+      "mac46a0fac7"
+     ],
+     "index": 0
+    }
+   },
+   "serverKeys": [
+    "_digest",
+    "sat-prep-activity",
+    "sat-prep-badges",
+    "sat-prep-daily",
+    "sat-prep-goal",
+    "sat-prep-level",
+    "sat-prep-mistakes",
+    "sat-prep-plan",
+    "sat-prep-practice",
+    "sat-prep-profile",
+    "sat-prep-scores",
+    "sat-prep-seen",
+    "sat-prep-stats",
+    "sat-prep-study-time"
+   ],
+   "lsChanged": {
+    "sat-prep-seen": {
+     "reading": [
+      "refe742929c",
+      "rffa3b52b3f",
+      "re204a5683a",
+      "r594baa6606",
+      "rf2ceb7253d",
+      "r588c3e3c68",
+      "r07aafaebaa",
+      "r9fd0402dab",
+      "r63434ae07d",
+      "r59370d5c99"
+     ],
+     "writing": [],
+     "math": [
+      "mc93014afbb",
+      "m274073428c",
+      "m5ecfc61413",
+      "mb98d9d77f6",
+      "m01901030c1",
+      "m729ab04f7c",
+      "me3aa927486",
+      "mff21cc38af",
+      "m0ab5b66831",
+      "m890997b26f",
+      "m322085100d",
+      "m16aa80f1eb",
+      "mf12a398b6e",
+      "m8d8ae8c48e",
+      "mac46a0fac7",
+      "mdf37186009",
+      "m61ef7c4c9c",
+      "me2162437c6",
+      "m4d34bdaca7",
+      "m1a0570e65f"
+     ]
+    },
+    "sat-prep-practice": {
+     "math": {
+      "topics": [],
+      "difficulty": "hard",
+      "length": 20,
+      "v": 2
+     }
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "math hard 20: results",
+   "answers": [
+    {
+     "i": 0,
+     "id": "m5ecfc61413",
+     "topic": "parabola-graphs",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.14,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "The solutions of f(x) = 2 are where the graph meets the horizontal line y = 2. The vertex is at y = −7 and the parabola opens up, so the line crosses it twice: 2 solutions. 💡 Speed tip 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 1,
+     "id": "m0ab5b66831",
+     "topic": "systems",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.95,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Solving the system by elimination or substitution gives x = 1 and y = 8. WHY THE OTHER CHOICES ARE WRONG B The values of x and y are swapped. 💡 Speed tip 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 2,
+     "id": "m8d8ae8c48e",
+     "topic": "exponents",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.09,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Write 9 as 32: 9x − 5 = 32x − 10. The bases match, so x + 6 = 2x − 10. Then 16 = x, so x = 16. WHY THE OTHER CHOICES ARE WRONG B This multiplies only x by the outer exponent, not the whole expression in parentheses. 💡 Speed tip 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 3,
+     "id": "mb98d9d77f6",
+     "topic": "arithmetic",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.11,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Division and multiplication come before subtraction, and they are done left to right: 48 ÷ 6 = 8, then 8 × 4 = 32. Finally 36 − 32 = 4. WHY THE OTHER CHOICES ARE WRONG A This multiplies before dividing; division and multiplication are done left to right. D This subtracts first; division and multiplication come before subtraction. 💡 Speed tip 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 4,
+     "id": "m01901030c1",
+     "topic": "line-graphs",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.88,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "The graph shows f(x) = −(3/2)x + 2. Adding 4 to every output moves the graph 4 units up but keeps its slope: g(x) = −(3/2)x + 6. WHY THE OTHER CHOICES ARE WRONG D This moves the graph in the wrong direction. (your answer) B This changes the slope; adding a number to f(x) only moves the graph up or down. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 5,
+     "id": "m729ab04f7c",
+     "topic": "data-displays",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.15,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "For Wed: 40 in 2023 and 60 in 2024. Percent increase = (change ÷ original) × 100 = 20 ÷ 40 × 100 = 50%. WHY THE OTHER CHOICES ARE WRONG C This is the amount of the change, not the percent change. (your answer) D This is the new value as a percent of the old one; subtract 100% to get the increase. 💡 Speed tip 📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 6,
+     "id": "m274073428c",
+     "topic": "arithmetic",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.87,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Division and multiplication come before subtraction, and they are done left to right: 9 ÷ 3 = 3, then 3 × 6 = 18. Finally 24 − 18 = 6. WHY THE OTHER CHOICES ARE WRONG D This subtracts first; division and multiplication come before subtraction. 💡 Speed tip 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 7,
+     "id": "mc93014afbb",
+     "topic": "parabola-graphs",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.93,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "The parabola crosses the x-axis at x = −6 and x = −4, so (x + 6) and (x + 4) are factors. It opens down, and its vertex (−5, 1) fixes the number in front: −1. So y = −(x + 6)(x + 4). WHY THE OTHER CHOICES ARE WRONG D This parabola opens the other way: the sign of the number in front decides whether it opens up or down. (your answer) C These are the opposites of the roots: if (x − p) is a factor, the root is p, not −p. 💡 Speed tip 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 8,
+     "id": "mf12a398b6e",
+     "topic": "systems",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.98,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Solving the system by elimination or substitution gives x = 4 and y = -5. WHY THE OTHER CHOICES ARE WRONG C The values of x and y are swapped. 💡 Speed tip 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 9,
+     "id": "m61ef7c4c9c",
+     "topic": "line-graphs",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "12"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.34,
+      "c": 0
+     },
+     "given": "12",
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Correct answer: 12 From the graph, the slope is −2/3 and the y-intercept is 4, so f(x) = −(2/3)x + 4. Then f(−12) = −2/3 × (−12) + 4 = 12. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 10,
+     "id": "m890997b26f",
+     "topic": "two-way-tables",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 3,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.16,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "First find the missing entry from its row total: 97 − 36 − 28 = 33. Then, of the 97 voters under 40, 33 were undecided about the new park: probability = 33/97. WHY THE OTHER CHOICES ARE WRONG C This divides by everyone surveyed; only the group the person is chosen from counts. (your answer) B This divides by the total of the wrong group. 💡 Speed tip 🔲 Find the group the person is chosen from first. Its total is the denominator.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 11,
+     "id": "m1a0570e65f",
+     "topic": "two-way-tables",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "11/30"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.34,
+      "c": 0
+     },
+     "given": "11/30",
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Correct answer: 11/30 (or .3667) First find the missing entry from its row total: 30 − 19 = 11. Then, of the 30 test takers who used the practice app, 11 did not pass: probability = 11/30. 💡 Speed tip 🔲 Find the group the person is chosen from first. Its total is the denominator.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 12,
+     "id": "m16aa80f1eb",
+     "topic": "probability",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.06,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "The student is chosen from the 16 + 18 = 34 students on a sports team. 16 of them are in grade 8, so the probability is 16/34 = 8/17. WHY THE OTHER CHOICES ARE WRONG A This divides by everyone surveyed; the student is chosen only from the group named. (your answer) C This ignores which group the student is chosen from and uses all grade 8 students. D This divides by the wrong group: the student is chosen only from the students in the activity. 💡 Speed tip 🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 13,
+     "id": "m322085100d",
+     "topic": "arithmetic",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.97,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "The exponent applies only to 6: −6² = −36. Inside the parentheses, 4 − 9 = -5, and 3 × (-5) = -15. So −36 − 15 = -51. WHY THE OTHER CHOICES ARE WRONG B This ignores the parentheses: work inside them first. C This squares the negative sign too: −a² means −(a²). D This adds before multiplying; multiplication comes first. 💡 Speed tip 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 14,
+     "id": "mff21cc38af",
+     "topic": "geo-figures",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.1,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Draw a line through P parallel to ℓ and m. It splits the angle at P into two parts, each an alternate interior angle with one of the marked angles: 48° and 61°. So x = 48 + 61 = 109. 💡 Speed tip 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 15,
+     "id": "m4d34bdaca7",
+     "topic": "line-graphs",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "11"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.27,
+      "c": 0
+     },
+     "given": "11",
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Correct answer: 11 From the graph, the slope is 2/3 and the y-intercept is 1, so f(x) = (2/3)x + 1. Then f(15) = 2/3 × 15 + 1 = 11. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 16,
+     "id": "me3aa927486",
+     "topic": "quadratics",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.85,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Sum of roots = −b/a = -12/3 = -4. WHY THE OTHER CHOICES ARE WRONG A This is b/a; the sum of the roots is −b/a. D This is the coefficient b itself; the sum of the roots is −b/a. 💡 Speed tip 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 17,
+     "id": "mdf37186009",
+     "topic": "quadratics",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "1/2"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.39,
+      "c": 0
+     },
+     "given": "0",
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Correct answer: 1/2 (or 0.5) The vertex is at x = −b/(2a) = 3/6 = 1/2. 💡 Speed tip 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 18,
+     "id": "me2162437c6",
+     "topic": "geo-figures",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "48"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.32,
+      "c": 0
+     },
+     "given": "0",
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Correct answer: 48 Slide the two inner sides of the cut-out (3 and 9) outward: they fill exactly the missing parts of the top and right sides. So the perimeter is the same as the 10 by 14 rectangle's: 2(10 + 14) = 48. 💡 Speed tip 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 19,
+     "id": "mac46a0fac7",
+     "topic": "geo-figures",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.89,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Draw a line through P parallel to ℓ and m. It splits the angle at P into two parts, each an alternate interior angle with one of the marked angles: 26° and 46°. So x = 26 + 46 = 72. 💡 Speed tip 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+      "answered": true,
+      "isCorrect": false
+     }
+    }
+   ],
+   "view": {
+    "screens": [
+     "results"
+    ],
+    "result": "💪\nNice effort!\n12 / 20\n60%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
+    "score": "12/20 60%",
+    "estimate": "📋 SAT® SCORE ESTIMATE\n1190\n/1600\nREADING AND WRITING\n540\n/800\n440–630\nMATH\n650\n/800\n620–690\nLikely range 1060–1320.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
+    "session": "SESSION PROGRESS\n17 / 30 · 57%\nReading and Writing\n5/10\nMath\n12/20",
+    "insights": "Where you stand\nStrengths\nArithmetic\n3/3 · 100%\nSystems of Equations\n2/2 · 100%\nExponents & Powers\n1/1 · 100%\nTo work on\nBar Graphs & Histograms\n0/1 · 0%\nProbability\n0/1 · 0%\nGeometry Figures\n1/3 · 33%\nYour weakest area is Bar Graphs & Histograms (0%). Practice more Math problems targeting this.",
+    "review": "The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 2 have?Hard Your answer: 2 ✓ Show detailed explanation xy−55−55OData shown in the graphGraphxyy = f(x)−22y = f(x)−1−3y = f(x)0−6y = f(x)1−7y = f(x)2−6y = f(x)3−3y = f(x)42 The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 2 have? A2 · your answerB0C1DInfinitely many Explanation. The solutions of f(x) = 2 are where the graph meets the horizontal line y = 2. The vertex is at y = −7 and the parabola opens up, so the line crosses it twice: 2 solutions. 💡 Speed tip. 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0. Solve the system: 5x + 3y = 29 and 2x − 3y = -22Hard Your answer: x = 1, y = 8 ✓ Show detailed explanation Solve the system: 5x + 3y = 29 and 2x − 3y = -22 Ax = 1, y = 8 · your answerBx = 8, y = 1The values of x and y are swapped.Cx = -1, y = -8Dx = 2, y = 8 Explanation. Solving the system by elimination or substitution gives x = 1 and y = 8. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. If 3x + 6 = 9x − 5, what is the value of x?Hard Your answer: 16 ✓ Show detailed explanation If 3x + 6 = 9x − 5, what is the value of x? A16 · your answerB11This multiplies only x by the outer exponent, not the whole expression in parentheses.C17D15 Explanation. Write 9 as 32: 9x − 5 = 32x − 10. The bases match, so x + 6 = 2x − 10. Then 16 = x, so x = 16. 💡 Speed tip. 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts. What is the value of 36 − 48 ÷ 6 × 4?Hard Your answer: 4 ✓ Show detailed explanation What is the value of 36 − 48 ÷ 6 × 4? A34This multiplies before dividing; division and multiplication are done left to right.B4 · your answerC8D-8This subtracts first; division and multiplication come before subtraction. Explanation. Division and multiplication come before subtraction, and they are done left to right: 48 ÷ 6 = 8, then 8 × 4 = 32. Finally 36 − 32 = 4. 💡 Speed tip. 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right). The graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) + 4. Which equation defines g?Hard Your answer: g(x) = −(3/2)x − 2 · Correct: g(x) = −(3/2)x + 6 Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyy = f(x)−25y = f(x)02y = f(x)2−1y = f(x)4−4 The graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) + 4. Which equation defines g? Ag(x) = −(3/2)x + 6 · correct answerBg(x) = (5/2)x + 2This changes the slope; adding a number to f(x) only moves the graph up or down.Cg(x) = (3/2)x + 6Dg(x) = −(3/2)x − 2 · your answerThis moves the graph in the wrong direction. Explanation. The graph shows f(x) = −(3/2)x + 2. Adding 4 to every output moves the graph 4 units up but keeps its slope: g(x) = −(3/2)x + 6. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. The bar graph shows books sold at a fictional bookstore in 2023 and 2024. By what percent did the value for Wed incre…Hard Your answer: 20% · Correct: 50% Show detailed explanation Books sold at a fictional bookstore, 2023 and 20240102030405060Books soldDayMonTueWedThu20232024Data shown in the bar graphDay20232024Mon1040Tue3055Wed4060Thu4035 The bar graph shows books sold at a fictional bookstore in 2023 and 2024. By what percent did the value for Wed increase from 2023 to 2024? A50% · correct answerB60%C20% · your answerThis is the amount of the change, not the percent change.D150%This is the new value as a percent of the old one; subtract 100% to get the increase. Explanation. For Wed: 40 in 2023 and 60 in 2024. Percent increase = (change ÷ original) × 100 = 20 ÷ 40 × 100 = 50%. 💡 Speed tip. 📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total. What is the value of 24 − 9 ÷ 3 × 6?Hard Your answer: 6 ✓ Show detailed explanation What is the value of 24 − 9 ÷ 3 × 6? A42B6 · your answerC12D30This subtracts first; division and multiplication come before subtraction. Explanation. Division and multiplication come before subtraction, and they are done left to right: 9 ÷ 3 = 3, then 3 × 6 = 18. Finally 24 − 18 = 6. 💡 Speed tip. 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right). Which equation could define the parabola shown in the xy-plane?Hard Your answer: y = (x + 6)(x + 4) · Correct: y = −(x + 6)(x + 4) Show detailed explanation xy−55−55OData shown in the graphGraphxyGraph−8−8Graph−7−3Graph−60Graph−51Graph−40Graph−3−3Graph−2−8 Which equation could define the parabola shown in the xy-plane? Ay = −(x + 6)(x − 4)By = −(x + 6)(x + 4) · correct answerCy = −(x − 6)(x − 4)These are the opposites of the roots: if (x − p) is a factor, the root is p, not −p.Dy = (x + 6)(x + 4) · your answerThis parabola opens the other way: the sign of the number in front decides whether it opens up or down. Explanation. The parabola crosses the x-axis at x = −6 and x = −4, so (x + 6) and (x + 4) are factors. It opens down, and its vertex (−5, 1) fixes the number in front: −1. So y = −(x + 6)(x + 4). 💡 Speed tip. 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0. Solve the system: 2x + y = 3 and 4x − 2y = 26Hard Your answer: x = 4, y = -5 ✓ Show detailed explanation Solve the system: 2x + y = 3 and 4x − 2y = 26 Ax = -4, y = 5Bx = 4, y = -5 · your answerCx = -5, y = 4The values of x and y are swapped.Dx = 5, y = -5 Explanation. Solving the system by elimination or substitution gives x = 4 and y = -5. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. The graph of the linear function f is shown in the xy-plane. What is the value of f(−12)?Hard Your answer: 12 ✓ Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyGraph−36Graph04Graph32Graph60 The graph of the linear function f is shown in the xy-plane. What is the value of f(−12)? ✓12 · correct answer✎12 · your answer Explanation. From the graph, the slope is −2/3 and the y-intercept is 4, so f(x) = −(2/3)x + 4. Then f(−12) = −2/3 × (−12) + 4 = 12. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. The table shows the results of a survey of 175 voters in a fictional town; one entry is missing. If one of the voters…Hard Your answer: 33/175 · Correct: 33/97 Show detailed explanation Voters in a fictional townAge / Opinion on a new parkForAgainstUndecidedTotalUnder 403628?9740 or older40132578Total764158175 The table shows the results of a survey of 175 voters in a fictional town; one entry is missing. If one of the voters under 40 is selected at random, what is the probability that the voter was undecided about the new park? A64/97B33/58This divides by the total of the wrong group.C33/175 · your answerThis divides by everyone surveyed; only the group the person is chosen from counts.D33/97 · correct answer Explanation. First find the missing entry from its row total: 97 − 36 − 28 = 33. Then, of the 97 voters under 40, 33 were undecided about the new park: probability = 33/97. 💡 Speed tip. 🔲 Find the group the person is chosen from first. Its total is the denominator. The table shows the results of a survey of 56 test takers in a fictional driving school; one entry is missing. If one…Hard Your answer: 11/30 ✓ Show detailed explanation Test takers in a fictional driving schoolPractice / ResultPassedDid not passTotalUsed the app19?30Did not use the app18826Total371956 The table shows the results of a survey of 56 test takers in a fictional driving school; one entry is missing. If one of the test takers who used the practice app is selected at random, what is the probability that the test taker did not pass? ✓11/30 (or .3667) · correct answer✎11/30 · your answer Explanation. First find the missing entry from its row total: 30 − 19 = 11. Then, of the 30 test takers who used the practice app, 11 did not pass: probability = 11/30. 💡 Speed tip. 🔲 Find the group the person is chosen from first. Its total is the denominator. In a survey of 59 students, 29 are in grade 8 and the rest are in grade 9. Of the grade 8 students, 16 are on a sport…Hard Your answer: 16/59 · Correct: 8/17 Show detailed explanation In a survey of 59 students, 29 are in grade 8 and the rest are in grade 9. Of the grade 8 students, 16 are on a sports team. Of the grade 9 students, 18 are on a sports team. One student who is on a sports team is chosen at random. What is the probability that this student is in grade 8? A16/59 · your answerThis divides by everyone surveyed; the student is chosen only from the group named.B8/17 · correct answerC29/59This ignores which group the student is chosen from and uses all grade 8 students.D16/29This divides by the wrong group: the student is chosen only from the students in the activity. Explanation. The student is chosen from the 16 + 18 = 34 students on a sports team. 16 of them are in grade 8, so the probability is 16/34 = 8/17. 💡 Speed tip. 🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely. What is the value of −6² + 3 × (4 − 9)?Hard Your answer: -51 ✓ Show detailed explanation What is the value of −6² + 3 × (4 − 9)? A-51 · your answerB-33This ignores the parentheses: work inside them first.C21This squares the negative sign too: −a² means −(a²).D165This adds before multiplying; multiplication comes first. Explanation. The exponent applies only to 6: −6² = −36. Inside the parentheses, 4 − 9 = -5, and 3 × (-5) = -15. So −36 − 15 = -51. 💡 Speed tip. 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right). In the figure, line ℓ is parallel to line m. What is the value of x?Hard Your answer: 109 ✓ Show detailed explanation ℓm48°61°x°Note: Figure not drawn to scale. In the figure, line ℓ is parallel to line m. What is the value of x? A13B251C109 · your answerD71 Explanation. Draw a line through P parallel to ℓ and m. It splits the angle at P into two parts, each an alternate interior angle with one of the marked angles: 48° and 61°. So x = 48 + 61 = 109. 💡 Speed tip. 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°. The graph of the linear function f is shown in the xy-plane. What is the value of f(15)?Hard Your answer: 11 ✓ Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyGraph−6−3Graph−3−1Graph01Graph33Graph65 The graph of the linear function f is shown in the xy-plane. What is the value of f(15)? ✓11 · correct answer✎11 · your answer Explanation. From the graph, the slope is 2/3 and the y-intercept is 1, so f(x) = (2/3)x + 1. Then f(15) = 2/3 × 15 + 1 = 11. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. What is the sum of the roots of 3x² + 12x + 12 = 0?Hard Your answer: -4 ✓ Show detailed explanation What is the sum of the roots of 3x² + 12x + 12 = 0? A4This is b/a; the sum of the roots is −b/a.B-4 · your answerC-3D12This is the coefficient b itself; the sum of the roots is −b/a. Explanation. Sum of roots = −b/a = -12/3 = -4. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. The graph of y = 3x² − 3x + 7 is a parabola. What is the x-coordinate of its vertex?Hard Your answer: 0 · Correct: 1/2 (or 0.5) Show detailed explanation The graph of y = 3x² − 3x + 7 is a parabola. What is the x-coordinate of its vertex? ✓1/2 (or 0.5) · correct answer✎0 · your answer Explanation. The vertex is at x = −b/(2a) = 3/6 = 1/2. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. In the figure, all angles are right angles. What is the perimeter of the figure?Hard Your answer: 0 · Correct: 48 Show detailed explanation 101439 In the figure, all angles are right angles. What is the perimeter of the figure? ✓48 · correct answer✎0 · your answer Explanation. Slide the two inner sides of the cut-out (3 and 9) outward: they fill exactly the missing parts of the top and right sides. So the perimeter is the same as the 10 by 14 rectangle's: 2(10 + 14) = 48. 💡 Speed tip. 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°. In the figure, line ℓ is parallel to line m. What is the value of x?Hard Your answer: 20 · Correct: 72 Show detailed explanation ℓm26°46°x°Note: Figure not drawn to scale. In the figure, line ℓ is parallel to line m. What is the value of x? A72 · correct answerB108C288D20 · your answer Explanation. Draw a line through P parallel to ℓ and m. It splits the angle at P into two parts, each an alternate interior angle with one of the marked angles: 26° and 46°. So x = 26 + 46 = 72. 💡 Speed tip. 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+    "quizHead": "(gone)",
+    "question": "(gone)",
+    "feedback": "(gone)"
+   },
+   "model": {
+    "skillLevels": {
+     "rw": {
+      "id": "hard",
+      "label": "Hard",
+      "index": 3,
+      "mix": {
+       "easy": 0.05,
+       "medium": 0.3,
+       "hard": 0.65
+      },
+      "plan": {
+       "none": "hard",
+       "weak": "medium",
+       "mid": "hard",
+       "strong": "hard"
+      },
+      "trend": "falling",
+      "sets": 1,
+      "from": "grade",
+      "moved": null,
+      "dir": null
+     },
+     "math": {
+      "id": "hard",
+      "label": "Hard",
+      "index": 3,
+      "mix": {
+       "easy": 0.05,
+       "medium": 0.3,
+       "hard": 0.65
+      },
+      "plan": {
+       "none": "hard",
+       "weak": "medium",
+       "mid": "hard",
+       "strong": "hard"
+      },
+      "trend": "steady",
+      "sets": 1,
+      "from": "grade",
+      "moved": null,
+      "dir": null
+     }
+    },
+    "levelEstimate": {
+     "rw": 540,
+     "math": 650,
+     "total": 1190
+    },
+    "planState": {
+     "today": "2026-03-02",
+     "testDate": null,
+     "daysLeft": null,
+     "targetScore": null,
+     "schedule": [],
+     "goal": {
+      "type": "questions",
+      "amount": 40,
+      "schedule": []
+     },
+     "due": 0,
+     "lastTestDate": null,
+     "testInProgress": false,
+     "setsTotal": 2,
+     "topics": {
+      "vocabulary": {
+       "n": 10,
+       "c": 5
+      },
+      "parabola-graphs": {
+       "n": 2,
+       "c": 1
+      },
+      "systems": {
+       "n": 2,
+       "c": 2
+      },
+      "exponents": {
+       "n": 1,
+       "c": 1
+      },
+      "arithmetic": {
+       "n": 3,
+       "c": 3
+      },
+      "line-graphs": {
+       "n": 3,
+       "c": 2
+      },
+      "data-displays": {
+       "n": 1,
+       "c": 0
+      },
+      "two-way-tables": {
+       "n": 2,
+       "c": 1
+      },
+      "probability": {
+       "n": 1,
+       "c": 0
+      },
+      "geo-figures": {
+       "n": 3,
+       "c": 1
+      },
+      "quadratics": {
+       "n": 2,
+       "c": 1
+      }
+     },
+     "gapSection": "rw",
+     "gapWhy": "Reading and Writing is your lower section right now (about 540).",
+     "level": {
+      "rw": 540,
+      "math": 650,
+      "total": 1190
+     },
+     "skill": {
+      "rw": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "falling",
+       "sets": 1,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      },
+      "math": {
+       "id": "hard",
+       "label": "Hard",
+       "index": 3,
+       "mix": {
+        "easy": 0.05,
+        "medium": 0.3,
+        "hard": 0.65
+       },
+       "plan": {
+        "none": "hard",
+        "weak": "medium",
+        "mid": "hard",
+        "strong": "hard"
+       },
+       "trend": "steady",
+       "sets": 1,
+       "from": "grade",
+       "moved": null,
+       "dir": null
+      }
+     }
+    },
+    "session": {
+     "answered": 30,
+     "correct": 17,
+     "rw": {
+      "theta": 0.263,
+      "rawTheta": 0.263,
+      "se": 0.679,
+      "f": 0.5598,
+      "lo": 0.4055,
+      "hi": 0.7141,
+      "n": 10,
+      "capped": null,
+      "score": 540,
+      "low": 440,
+      "high": 630
+     },
+     "math": {
+      "theta": 1.11,
+      "rawTheta": 1.11,
+      "se": 0.265,
+      "f": 0.7523,
+      "lo": 0.692,
+      "hi": 0.8125,
+      "n": 20,
+      "capped": null,
+      "score": 650,
+      "low": 620,
+      "high": 690
+     }
+    },
+    "set": {
+     "section": "math",
+     "ids": [
+      "m5ecfc61413",
+      "m0ab5b66831",
+      "m8d8ae8c48e",
+      "mb98d9d77f6",
+      "m01901030c1",
+      "m729ab04f7c",
+      "m274073428c",
+      "mc93014afbb",
+      "mf12a398b6e",
+      "m61ef7c4c9c",
+      "m890997b26f",
+      "m1a0570e65f",
+      "m16aa80f1eb",
+      "m322085100d",
+      "mff21cc38af",
+      "m4d34bdaca7",
+      "me3aa927486",
+      "mdf37186009",
+      "me2162437c6",
+      "mac46a0fac7"
+     ],
+     "index": 19
+    }
+   },
+   "digest": {
+    "v": 1,
+    "test": {
+     "key": "sat",
+     "name": "SAT",
+     "min": 200,
+     "max": 800
+    },
+    "tz": "America/New_York",
+    "updated": "2026-03-02",
+    "days": {
+     "2026-03-02": {
+      "q": 30,
+      "c": 17,
+      "rw": [
+       10,
+       5
+      ],
+      "math": [
+       20,
+       12
+      ],
+      "secs": 2160,
+      "sets": 2,
+      "est": {
+       "rw": 540,
+       "math": 650
+      }
+     }
+    },
+    "streak": {
+     "current": 0,
+     "best": 0,
+     "asOf": "2026-03-02"
+    }
+   },
+   "lsChanged": {
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 30,
+      "c": 17
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       10,
+       5
+      ],
+      "math": [
+       20,
+       12
+      ]
+     }
+    },
+    "sat-prep-study-time": {
+     "2026-03-02": 2160
+    },
+    "sat-prep-stats": {
+     "v": 1,
+     "total": 30,
+     "correct": 17,
+     "sets": 2,
+     "tests": 0,
+     "hints": 2,
+     "bestStreak": 0,
+     "topics": {
+      "vocabulary": {
+       "n": 10,
+       "c": 5,
+       "r": "0111001001"
+      },
+      "parabola-graphs": {
+       "n": 2,
+       "c": 1,
+       "r": "10"
+      },
+      "systems": {
+       "n": 2,
+       "c": 2,
+       "r": "11"
+      },
+      "exponents": {
+       "n": 1,
+       "c": 1,
+       "r": "1"
+      },
+      "arithmetic": {
+       "n": 3,
+       "c": 3,
+       "r": "111"
+      },
+      "line-graphs": {
+       "n": 3,
+       "c": 2,
+       "r": "011"
+      },
+      "data-displays": {
+       "n": 1,
+       "c": 0,
+       "r": "0"
+      },
+      "two-way-tables": {
+       "n": 2,
+       "c": 1,
+       "r": "01"
+      },
+      "probability": {
+       "n": 1,
+       "c": 0,
+       "r": "0"
+      },
+      "geo-figures": {
+       "n": 3,
+       "c": 1,
+       "r": "100"
+      },
+      "quadratics": {
+       "n": 2,
+       "c": 1,
+       "r": "10"
+      }
+     },
+     "since": "2026-03-02"
+    },
+    "sat-prep-level": {
+     "rw": {
+      "tier": null,
+      "sets": [
+       {
+        "d": "2026-03-02",
+        "n": 10,
+        "c": 5,
+        "th": 0.263
+       }
+      ],
+      "moved": null,
+      "dir": null
+     },
+     "math": {
+      "tier": null,
+      "sets": [
+       {
+        "d": "2026-03-02",
+        "n": 20,
+        "c": 12,
+        "th": 1.11
+       }
+      ],
+      "moved": null,
+      "dir": null
+     }
+    },
+    "sat-prep-mistakes-copy": {
+     "vocabulary": [
+      {
+       "id": "refe742929c",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "rf2ceb7253d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r588c3e3c68",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r9fd0402dab",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r63434ae07d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "line-graphs": [
+      {
+       "id": "m01901030c1",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "data-displays": [
+      {
+       "id": "m729ab04f7c",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "parabola-graphs": [
+      {
+       "id": "mc93014afbb",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "two-way-tables": [
+      {
+       "id": "m890997b26f",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "probability": [
+      {
+       "id": "m16aa80f1eb",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "quadratics": [
+      {
+       "id": "mdf37186009",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "geo-figures": [
+      {
+       "id": "me2162437c6",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "mac46a0fac7",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ]
+    },
+    "sat-prep-scores": {
+     "2026-03-02": {
+      "reading": [],
+      "writing": [],
+      "math": [],
+      "irt": {
+       "rw": [
+        0.5598
+       ],
+       "math": [
+        0.7523
+       ]
+      }
+     }
+    },
+    "sat-prep-mistakes": {
+     "vocabulary": [
+      {
+       "id": "refe742929c",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "rf2ceb7253d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r588c3e3c68",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r9fd0402dab",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "r63434ae07d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "line-graphs": [
+      {
+       "id": "m01901030c1",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "data-displays": [
+      {
+       "id": "m729ab04f7c",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "parabola-graphs": [
+      {
+       "id": "mc93014afbb",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "two-way-tables": [
+      {
+       "id": "m890997b26f",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "probability": [
+      {
+       "id": "m16aa80f1eb",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "quadratics": [
+      {
+       "id": "mdf37186009",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ],
+     "geo-figures": [
+      {
+       "id": "me2162437c6",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      },
+      {
+       "id": "mac46a0fac7",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4
+      }
+     ]
+    }
+   },
+   "lsRemoved": []
+  },
+  {
+   "step": "dashboard after math hard 20",
+   "view": {
+    "screens": [
+     "landing"
+    ],
+    "goal": "🗓️ Add your test date and target score\nSet goal",
+    "today": "Today's plan\nEstimated level 1190/1600\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "skillLevel": "Reading and Writing level: Hard ↘ easing\nMath level: Hard · steady",
+    "gradePrompt": null,
+    "fullTest": "Full practice test\nSAT format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
+    "mistakeBank": "Your weak spots\nSpaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.\n📖\nVocabulary in Context\n5 questions to review\nNext: tomorrow\n→\n🔺\nGeometry Figures\n2 questions to review\nNext: tomorrow\n→\n📏\nGraphs of Lines\n1 question to review\nNext: tomorrow\n→\n📶\nBar Graphs & Histograms\n1 question to review\nNext: tomorrow\n→\n🌙\nGraphs of Parabolas\n1 question to review\nNext: tomorrow\n→\n🔲\nTwo-Way Tables\n1 question to review\nNext: tomorrow\n→\n🎲\nProbability\n1 question to review\nNext: tomorrow\n→\n📈\nQuadratics\n1 question to review\nNext: tomorrow\n→\n1 more topic below · scroll the list",
+    "status": "TODAY",
+    "streak": "🔥 No streak yet",
+    "goalText": "30 of 40 questions today",
+    "studyTimer": "36m 00s",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 536 on Mar 2; Math 651 on Mar 2. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"82.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 536</title></circle><circle cx=\"265.0\" cy=\"51.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 651</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 536 651 —",
+    "chartDesc": "",
+    "chartEmpty": null,
+    "setup": [
+     "Reading and Writing Short passages, one question each 10 questions · All topics · Auto · Hard",
+     "Math Algebra, geometry, data 20 questions · All topics · Hard",
+     "Mixed Set Reading, writing and math shuffled 10 questions · Auto · Hard"
+    ],
+    "result": "(gone)",
+    "score": "(gone)",
+    "estimate": "(gone)",
+    "session": "(gone)",
+    "insights": "(gone)",
+    "review": "(gone)"
+   },
+   "model": {},
+   "lsChanged": {},
+   "lsRemoved": []
+  }
+ ],
+ "lsFinal": {
+  "sat-prep-daily": {
+   "2026-03-02": {
+    "q": 30,
+    "c": 17
+   }
+  },
+  "sat-prep-plan": {
+   "day": "2026-03-02",
+   "sig": "sat|questions|40|0123456|||lv:hard,hard",
+   "kind": "study",
+   "note": "Next full practice test: Saturday, Mar 14.",
+   "tasks": [
+    {
+     "id": "set:rw:vocabulary:hard:10",
+     "kind": "set",
+     "section": "rw",
+     "topics": [
+      "vocabulary"
+     ],
+     "difficulty": "hard",
+     "length": 10,
+     "label": "10-question Reading and Writing set: Vocabulary in Context, hard",
+     "why": "You haven't practiced Vocabulary in Context much yet."
+    },
+    {
+     "id": "set:rw:vocabulary:hard:20",
+     "kind": "set",
+     "section": "rw",
+     "topics": [
+      "vocabulary"
+     ],
+     "difficulty": "hard",
+     "length": 20,
+     "label": "20-question Reading and Writing set: Vocabulary in Context, hard",
+     "why": "Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions."
+    },
+    {
+     "id": "set:math:algebra:hard:10",
+     "kind": "set",
+     "section": "math",
+     "topics": [
+      "algebra"
+     ],
+     "difficulty": "hard",
+     "length": 10,
+     "label": "10-question Math set: Algebraic Expressions, hard",
+     "why": "You haven't practiced Algebraic Expressions much yet."
+    }
+   ],
+   "done": [
+    "set:rw:vocabulary:hard:10"
+   ],
+   "log": {}
+  },
+  "sat-prep-activity": {
+   "2026-03-02": {
+    "rw": [
+     10,
+     5
+    ],
+    "math": [
+     20,
+     12
+    ]
+   }
+  },
+  "sat-prep-study-time": {
+   "2026-03-02": 2160
+  },
+  "sat-prep-stats": {
+   "v": 1,
+   "total": 30,
+   "correct": 17,
+   "sets": 2,
+   "tests": 0,
+   "hints": 2,
+   "bestStreak": 0,
+   "topics": {
+    "vocabulary": {
+     "n": 10,
+     "c": 5,
+     "r": "0111001001"
+    },
+    "parabola-graphs": {
+     "n": 2,
+     "c": 1,
+     "r": "10"
+    },
+    "systems": {
+     "n": 2,
+     "c": 2,
+     "r": "11"
+    },
+    "exponents": {
+     "n": 1,
+     "c": 1,
+     "r": "1"
+    },
+    "arithmetic": {
+     "n": 3,
+     "c": 3,
+     "r": "111"
+    },
+    "line-graphs": {
+     "n": 3,
+     "c": 2,
+     "r": "011"
+    },
+    "data-displays": {
+     "n": 1,
+     "c": 0,
+     "r": "0"
+    },
+    "two-way-tables": {
+     "n": 2,
+     "c": 1,
+     "r": "01"
+    },
+    "probability": {
+     "n": 1,
+     "c": 0,
+     "r": "0"
+    },
+    "geo-figures": {
+     "n": 3,
+     "c": 1,
+     "r": "100"
+    },
+    "quadratics": {
+     "n": 2,
+     "c": 1,
+     "r": "10"
+    }
+   },
+   "since": "2026-03-02"
+  },
+  "sat-prep-seen": {
+   "reading": [
+    "refe742929c",
+    "rffa3b52b3f",
+    "re204a5683a",
+    "r594baa6606",
+    "rf2ceb7253d",
+    "r588c3e3c68",
+    "r07aafaebaa",
+    "r9fd0402dab",
+    "r63434ae07d",
+    "r59370d5c99"
+   ],
+   "writing": [],
+   "math": [
+    "mc93014afbb",
+    "m274073428c",
+    "m5ecfc61413",
+    "mb98d9d77f6",
+    "m01901030c1",
+    "m729ab04f7c",
+    "me3aa927486",
+    "mff21cc38af",
+    "m0ab5b66831",
+    "m890997b26f",
+    "m322085100d",
+    "m16aa80f1eb",
+    "mf12a398b6e",
+    "m8d8ae8c48e",
+    "mac46a0fac7",
+    "mdf37186009",
+    "m61ef7c4c9c",
+    "me2162437c6",
+    "m4d34bdaca7",
+    "m1a0570e65f"
+   ]
+  },
+  "sat-prep-goal": {
+   "type": "questions",
+   "amount": 40,
+   "schedule": []
+  },
+  "sat-prep-level": {
+   "rw": {
+    "tier": null,
+    "sets": [
+     {
+      "d": "2026-03-02",
+      "n": 10,
+      "c": 5,
+      "th": 0.263
+     }
+    ],
+    "moved": null,
+    "dir": null
+   },
+   "math": {
+    "tier": null,
+    "sets": [
+     {
+      "d": "2026-03-02",
+      "n": 20,
+      "c": 12,
+      "th": 1.11
+     }
+    ],
+    "moved": null,
+    "dir": null
+   }
+  },
+  "sat-prep-schema": 6,
+  "sat-prep-mistakes-copy": {
+   "vocabulary": [
+    {
+     "id": "refe742929c",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "rf2ceb7253d",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "r588c3e3c68",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "r9fd0402dab",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "r63434ae07d",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "line-graphs": [
+    {
+     "id": "m01901030c1",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "data-displays": [
+    {
+     "id": "m729ab04f7c",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "parabola-graphs": [
+    {
+     "id": "mc93014afbb",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "two-way-tables": [
+    {
+     "id": "m890997b26f",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "probability": [
+    {
+     "id": "m16aa80f1eb",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "quadratics": [
+    {
+     "id": "mdf37186009",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "geo-figures": [
+    {
+     "id": "me2162437c6",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "mac46a0fac7",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ]
+  },
+  "sat-prep-badges": {
+   "first-set": "2026-03-02"
+  },
+  "sat-prep-scores": {
+   "2026-03-02": {
+    "reading": [],
+    "writing": [],
+    "math": [],
+    "irt": {
+     "rw": [
+      0.5598
+     ],
+     "math": [
+      0.7523
+     ]
+    }
+   }
+  },
+  "sat-prep-profile": {
+   "test": "sat",
+   "testDate": null,
+   "targetScore": null,
+   "onboarded": true,
+   "grade": 11,
+   "gradeAsked": true
+  },
+  "sat-prep-mistakes": {
+   "vocabulary": [
+    {
+     "id": "refe742929c",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "rf2ceb7253d",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "r588c3e3c68",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "r9fd0402dab",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "r63434ae07d",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "line-graphs": [
+    {
+     "id": "m01901030c1",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "data-displays": [
+    {
+     "id": "m729ab04f7c",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "parabola-graphs": [
+    {
+     "id": "mc93014afbb",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "two-way-tables": [
+    {
+     "id": "m890997b26f",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "probability": [
+    {
+     "id": "m16aa80f1eb",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "quadratics": [
+    {
+     "id": "mdf37186009",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ],
+   "geo-figures": [
+    {
+     "id": "me2162437c6",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    },
+    {
+     "id": "mac46a0fac7",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4
+    }
+   ]
+  },
+  "sat-prep-practice": {
+   "math": {
+    "topics": [],
+    "difficulty": "hard",
+    "length": 20,
+    "v": 2
+   }
+  }
+ },
+ "errors": [],
+ "external": []
+}
