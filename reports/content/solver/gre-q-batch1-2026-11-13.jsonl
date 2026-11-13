@@ -1,0 +1,69 @@
+{"id": "gre-q:vdvxx5975w", "answer": "QC equal (lcm 30 | n, remainder 0)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:ukmig0n3qs", "answer": "QC A (6 divisors > 5)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:nug5rtm1ww", "answer": "n(n+5); (n+3)^2; n^2+1", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:e2podovykk", "answer": "2 (7^k mod 5 cycle 2,4,3,1; 45≡1 mod 4)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:be7m9fetia", "answer": "22 (33 multiples of 6 minus 11 of 18)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:rqbkle1psz", "answer": "7√3", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:zhvbz93v5i", "answer": "QC equal (rationalise)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:8pui5okuwu", "answer": "QC B (102 < √10500≈102.47)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:mdtobpukao", "answer": "20 (≈20.39)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:yxzp77tb23", "answer": "15", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:vtvp1f30e1", "answer": "QC A (1.32C vs 1.25C)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:l0yu6kr0lq", "answer": "37.5%", "verdict": "style", "reason": "Key right. Distractor 30% (\"halves the 60%\") has no plausible error path; GRE distractors normally come from real slips. Replace with a value produced by a real slip."}
+{"id": "gre-q:2sa0tq0uvw", "answer": "24, 30, 45 (need p > 23.08)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:9tsk6glgki", "answer": "850", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:899dp2p58m", "answer": "QC A (40 vs 33.3 min)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:gvpl7l563d", "answer": "128 (k=16)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:u2pk4tg383", "answer": "6 (x = 0..5)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:cxtgljz228", "answer": "QC cannot be determined (sign of x+y = sign of x)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:n6fmiwo8se", "answer": "QC equal (a = -1)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:4s1bmxoz4r", "answer": "7/15", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:iicfl7ipbf", "answer": "11/40", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:cfahrpift9", "answer": "QC A (4 vs 1; period 6, 25≡1)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:xgj2o15mik", "answer": "97 (d=5)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:cvd9f509lh", "answer": "1025 (a_n = 2^n + 1)", "verdict": "level-mismatch", "reason": "Key right, but labelled hard: with the on-screen calculator, iterating 3,5,9,17,... to a_10 takes under a minute and the 2^n+1 pattern shows by the 3rd term. Medium / medium-hard."}
+{"id": "gre-q:4fyiy906ua", "answer": "-24, -384, 768", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:jgya9wc7or", "answer": "(set stimulus; totals check: 1000, 1150)", "verdict": "agree", "reason": "Set stimulus (no key). Table data internally consistent (column totals 1000 and 1150). KaTeX array is acceptable for a 5-row, 3-column table; see summary for caveats."}
+{"id": "gre-q:drj8mii06c", "answer": "Software (55% vs Gaming 45%)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:tzu939v8ci", "answer": "15", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:ynlhvk2b5z", "answer": "Audio, Gaming, Software", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:kudc81pgof", "answer": "QC B (336.4 vs 361)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:8ufywoaevq", "answer": "135%", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:0g2kdzknlx", "answer": "57.5%", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:30cphwzt57", "answer": "36", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:0mtmwtoogz", "answer": "50", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:i0ltputekz", "answer": "28/9", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:y937y29jwj", "answer": "42/11", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:149yq5e8k8", "answer": "26", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:z5et86m3do", "answer": "18", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:txrt7uqci1", "answer": "6", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:we9jvzoi6d", "answer": "1", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:d293b020el", "answer": "QC equal (2^20 both)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:qxq5z1sowk", "answer": "10/3", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:zm4ick18ve", "answer": "4 (2^{ab} = 5^b = 16)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:67dxsq5s1y", "answer": "(x-8)(x+3)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:2kcumzgt0n", "answer": "QC A (x=6.5, y=2.5)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:19qlw23h7i", "answer": "11/18", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:mrewirecu1", "answer": "1, 3.5", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:b20cf78ks6", "answer": "25", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:5ql8mwlw1z", "answer": "QC equal (min 6 on [-4,2]; g(0)=6)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:m9lvpct3wk", "answer": "QC A (x=6)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:7jeuc08d8m", "answer": "21 (roots 7, 3)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:d2wi616dtw", "answer": "-2, 0, 2 (-3 < x <= 2)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:2qu1dsjrnd", "answer": "12 (6,4,2)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:2u8mw1fuyj", "answer": "QC A (only (3,2))", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:h47v1r79ya", "answer": "4", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:ccuo8xu3t8", "answer": "26", "verdict": "style", "reason": "Key right. Distractor 20 is an admitted \"guess\" with no error path, and 94 exceeds the 50 tickets sold so is eliminable by sense. Replace with slips such as 30 (adults if 20 child) or 18."}
+{"id": "gre-q:p274th3asx", "answer": "40", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:h6tq35xw10", "answer": "QC B (smallest 12)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:ctautt4p0f", "answer": "-2", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:n7izz706a6", "answer": "3.5 (=7/2)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:u8txlrrnq5", "answer": "QC A (8 vs 6)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:7nqfk8jzm0", "answer": "(0,4), (6,1), (8,-0.5) [(2,2) on line]", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:46c35ouwdi", "answer": "QC B", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:bml0hydiah", "answer": "-5 (19-24)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:2nd45m0uup", "answer": "15 (9,6)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:yylm8ywq9x", "answer": "-20 (4,-5)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:q77zplsogx", "answer": "QC B (-9 vs 14)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:qdh3tq8e42", "answer": "QC A (6 or 7 > 5)", "verdict": "agree", "reason": "Independent answer matches key."}
+{"id": "gre-q:govl38gyw7", "answer": "QC cannot be determined (5 or 10 vs 8)", "verdict": "agree", "reason": "Independent answer matches key."}
