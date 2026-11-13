@@ -885,3 +885,18 @@ Severity: critical = wrong key, two or more defensible answers, or no correct an
 - mefcfccb05a (math/scatterplots/easy)
 - mad5c6f2da2 (math/arithmetic/easy)
 - w8cde8747d7 (writing/punctuation/hard)
+
+## GRE batch 1 (gre-v, gre-q), audit 2026-11-13
+
+Source: reports/content/2026-11-13-gre-batch1-audit.md
+
+| Item | Bank/topic/level | Reason | Fix |
+|---|---|---|---|
+| gre-q:ccuo8xu3t8 | gre-q/algebra.word-problems/medium | [MAJOR, blocking] Hint still says "write the adult tickets as $50$ minus it" (rev-1 numbers); stem now sells 48. Following it gives c = 38, a shipped distractor. | Hint: "$48$ minus it"; rev 3, explanation-only fix. |
+| gre-v:f42gxnnvud | gre-v/rc.application/hard | [minor] Explanation names choices by letter ("A:", "B:", "C is wrong"). | Refer to statements by content. |
+| gre-v:0p35h5vop2, gre-v:mdqeksmktl | gre-v/rc | [minor] Hint quotes the answer's location. | Hint names the skill, not the line. |
+| gre-q:drj8mii06c, tzu939v8ci, ynlhvk2b5z, kudc81pgof | gre-q/arithmetic.percent | [minor] DI set should be primary gre-q.data-analysis.data-displays. | Retag; move set to data-analysis.jsonl. |
+
+### Human spot check of passed items (2%)
+
+3 of 124 passed keyed items, seed 20261113 (mulberry32 shuffle of passed ids in file order): gre-q:nug5rtm1ww, gre-q:0g2kdzknlx, gre-q:h6tq35xw10.
