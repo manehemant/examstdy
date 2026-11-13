@@ -49,7 +49,10 @@ function pctSuccessive(seed) {
       "Gives the size of the net percent change, not the final price as a percent of the original price."];
     const m = L.mcq(values, pct, why);
     if (!m) return null;
-    const what = r.pick(["bicycle", "laptop", "sofa", "camera"]);
+    // Context indexed by seed (not drawn) so that any 6 consecutive seeds use 6
+    // different objects (audit 2026-11-13: seeds 101 and 102 both drew "bicycle").
+    const OBJECTS = ["camera", "sofa", "laptop", "kayak", "piano", "bicycle"];
+    const what = OBJECTS[seed % OBJECTS.length];
     const stem = up
       ? `The price of a ${what} was raised by $${a}\\%$. Later, the raised price was cut by $${b}\\%$. The final price is what percent of the price before the raise?`
       : `The price of a ${what} was cut by $${a}\\%$. Later, the reduced price was raised by $${b}\\%$. The final price is what percent of the price before the cut?`;
