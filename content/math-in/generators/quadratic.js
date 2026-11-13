@@ -91,7 +91,8 @@ const FAMILIES = {
         const ans = k1 * k1 + k2 * k2;
         const lin = poly([A, B], "k"); // A k + B
         return {
-          stem: `The equation $x^2 - 2kx + (${lin}) = 0$, where $k$ is real, has equal roots. What is the sum of the squares of all the values of $k$ for which this happens?`,
+          // the constant term A k + B written as signed terms: "x^2 - 2kx - 6k - 5", not "+ (-6k - 5)"
+          stem: `The equation $x^2 - 2kx ${A < 0 ? "-" : "+"} ${Math.abs(A) === 1 ? "" : Math.abs(A)}k ${B < 0 ? "-" : "+"} ${Math.abs(B)} = 0$, where $k$ is real, has equal roots. What is the sum of the squares of all the values of $k$ for which this happens?`,
           answers: [String(ans)],
           explanation: `Equal roots need the discriminant to vanish: $4k^2 - 4(${lin}) = 0$, that is $${poly([1, -A, -B], "k")} = 0$, so $k = ${Math.min(k1, k2)}$ or $k = ${Math.max(k1, k2)}$. The sum of their squares is $${par(Math.min(k1, k2))}^2 + ${par(Math.max(k1, k2))}^2 = ${ans}$. (Equivalently $(k_1+k_2)^2 - 2k_1k_2 = ${A * A} ${-2 * k1 * k2 < 0 ? "-" : "+"} ${Math.abs(2 * k1 * k2)} = ${ans}$.)`,
           hint: "Set the discriminant to zero and treat the result as a quadratic in $k$.",

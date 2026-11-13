@@ -55,7 +55,7 @@ def gen_check(d):
         return ("num", limit((1 - cos(P["p"] * x)) / (x * sin(P["q"] * x)), x, 0))
     if fam == "lim-one-inf":
         a, b, c = P["a"], P["b"], P["c"]
-        truth = limit(((x + a) / (x - b))**(c * x), x, oo)
+        truth = limit(((x + a) / (x + b))**(c * x), x, oo)   # template v2: base (x + a)/(x + b)
         return ("mcq", truth, [exp(R(v)) for v in d["optionExponents"]])
     if fam == "diff-piecewise-ab":
         r_, m, n = P["r"], P["m"], P["n"]; a, b = symbols("a b")
@@ -84,8 +84,8 @@ def check(id_):
 # --- quadratic equations, JEE Main ---
 @check("math-in:pyrd2eu318")
 def _():
-    D = (4 * sqrt(3))**2 - 4 * 3 * 4
-    r = roots2(-4 * sqrt(3), 4, 3)
+    D = 16 - 4 * sqrt(3) * sqrt(3)
+    r = roots2(-4, sqrt(3), sqrt(3))
     rational = all(ri.is_rational for ri in r)
     return ("bools", [D > 0 and rational, D > 0 and not rational, D == 0, D < 0])
 
@@ -95,8 +95,8 @@ def _():
 
 @check("math-in:21tgdwnhfo")
 def _():
-    n = len(sp.solveset(x**2 - 3 * Abs(x) - 10, x, S.Reals))
-    return ("mcq", n, [0, 2, 3, 4])
+    s = sp.solveset(x**2 - 3 * Abs(x - 2) - 4, x, S.Reals)
+    return ("mcq", sum(s), [-5, -3, -2, 0])
 
 @check("math-in:jnwcxqr655")
 def _():
@@ -105,8 +105,9 @@ def _():
 
 @check("math-in:hc1njxb96f")
 def _():
-    s = sp.solveset(sqrt(2 * x + 7) - (x + 2), x, S.Reals)
-    opts = [sp.FiniteSet(-3, 1), sp.FiniteSet(1), sp.FiniteSet(-3), S.EmptySet]
+    s = sp.solveset(sqrt(x + 7) + 1 - x, x, S.Reals)
+    a, b = (3 + sqrt(33)) / 2, (3 - sqrt(33)) / 2
+    opts = [sp.FiniteSet(a), sp.FiniteSet(b), sp.FiniteSet(a, b), S.EmptySet]
     return ("bools", [s == o for o in opts])
 
 @check("math-in:nqeo65qwzz")
@@ -132,18 +133,24 @@ def _():
 
 @check("math-in:3l6ugviatc")
 def _():
-    # sample k on a fine grid and compare membership with each option
+    # rev 2: both roots of x^2 - 2kx + 3k - 2 real and in (0, 4); sample k on a fine grid
+    # (step 1/60, which hits 2/3, 1, 2 and 14/5 exactly) and compare membership with each option
     def ok(kk):
-        r = roots2(-2 * kk, kk**2 - 4)
-        return all(ri.is_real and -3 < ri < 5 for ri in r)
-    opts = [iv(-5, 7), iv(-3, 5), iv(-1, 3), iv(-1, 3, False, False)]
-    grid = [R(i, 4) for i in range(-32, 33)]
-    return ("bools", [all(ok(g) == (g in o) for g in grid) for o in opts])
+        r = roots2(-2 * kk, 3 * kk - 2)
+        return all(ri.is_real and 0 < ri < 4 for ri in r)
+    U = lambda *ivs: sp.Union(*ivs)
+    opts = [iv(R(2, 3), R(14, 5)), U(Interval.Lopen(0, 1), Interval.Ropen(2, 4)),
+            U(Interval.Lopen(R(2, 3), 1), Interval.Ropen(2, R(14, 5))),
+            U(Interval.open(-oo, R(2, 3)), Interval.open(R(14, 5), oo))]
+    grid = [R(i, 60) for i in range(-120, 361)]
+    return ("bools", [all(ok(g) == bool(o.contains(g)) for g in grid) for o in opts])
 
 @check("math-in:rj3097ijmh")
 def _():
-    opts = [x**2 + 6 * x + 13, x**2 - 6 * x + 5, x**2 - 6 * x - 13, x**2 - 6 * x + 13]
-    return ("bools", [eq(o.subs(x, 3 - 2 * I), 0) for o in opts])
+    z = (5 - I * sqrt(11)) / 2
+    p, q = symbols("p q", real=True)
+    sol = solve([sp.re(sp.expand(z**2 + p * z + q)), sp.im(sp.expand(z**2 + p * z + q))], [p, q])
+    return ("mcq", sol[p] + sol[q], [R(-3, 2), 4, R(17, 2), 14])
 
 @check("math-in:tgali01ssa")
 def _():
@@ -169,8 +176,9 @@ def _():
 
 @check("math-in:m89k11qcnh")
 def _():
-    r = set(roots2(-2, 5))
-    opts = [{-1 + 2 * I, -1 - 2 * I}, {1 + 2 * I, 1 - 2 * I}, {1 + sqrt(5), 1 - sqrt(5)}, {1 + 4 * I, 1 - 4 * I}]
+    r = set(roots2(-12, 13, 9))
+    opts = [{R(2, 3) + I, R(2, 3) - I}, {R(-2, 3) + I, R(-2, 3) - I}, {R(4, 3) + 2 * I, R(4, 3) - 2 * I},
+            {(2 + sqrt(17)) / 3, (2 - sqrt(17)) / 3}]
     return ("bools", [r == o for o in opts])
 
 @check("math-in:iz8ywtjbwo")
@@ -184,9 +192,13 @@ def _():
 
 @check("math-in:akmdxjt0bl")
 def _():
-    def ok(v):
-        return all(all(ri.is_real for ri in r) and eq((r[0] - r[1])**2, 1) for r in (roots2(v, 12), roots2(-v, 12)))
-    return ("bools", [ok(v) for v in (1, sqrt(13), 7, sqrt(47))])
+    # rev 2: which option c gives real roots alpha > beta of x^2 - 10x + c with alpha^2 - beta^2 = 40
+    def ok(cv):
+        r = roots2(-10, cv)
+        if not all(ri.is_real for ri in r): return False
+        hi, lo = max(r, key=float), min(r, key=float)
+        return eq(hi**2 - lo**2, 40)
+    return ("bools", [ok(cv) for cv in (15, 21, 42, 84)])
 
 @check("math-in:4kp6h2ahnu")
 def _():
@@ -208,13 +220,12 @@ def _():
 
 @check("math-in:aphepdwxpl")
 def _():
-    rels = [lambda a, b, c: 49 * b**2 - 12 * a * c, lambda a, b, c: 12 * b**2 - 49 * a * c,
-            lambda a, b, c: 12 * b**2 - 25 * a * c, lambda a, b, c: 12 * b**2 - 7 * a * c]
-    cases = []
-    for a0, t0 in ((2, 1), (3, -2), (1, R(1, 3))):
-        p = sp.Poly(sp.expand(a0 * (x - 3 * t0) * (x - 4 * t0)), x).all_coeffs()
-        cases.append(p)
-    return ("bools", [all(f(*c) == 0 for c in cases) for f in rels])
+    b = symbols("b", positive=True)
+    good = []
+    for bv in [R(15, 2), 3 * sqrt(13), 15, 15 * sqrt(2)]:
+        r = roots2(bv, 27, 2)
+        good.append(all(ri.is_real for ri in r) and (eq(r[0] / r[1], R(2, 3)) or eq(r[1] / r[0], R(2, 3))))
+    return ("bools", good)
 
 # --- quadratic equations, JEE Advanced ---
 @check("math-in:51o430d2vb")
@@ -256,34 +267,34 @@ def _():
     seen = 0
     while seen < 4000:
         a, b, c = (rnd.uniform(-10, 10) for _ in range(3))
-        if b * b - 4 * a * c >= 0 or a + b + c >= 0: continue
+        if b * b - 4 * a * c >= 0 or a + c >= 0: continue
         seen += 1
-        vals = [c < 0, a < 0, 4 * a - 2 * b + c < 0, a - b + c > 0]
+        vals = [a < 0, c > 0, 9 * a + 3 * b + c < 0, b < 0]
         st = [s and v for s, v in zip(st, vals)]
     return ("bools", st)
 
 @check("math-in:g15jmlc645")
 def _():
-    a, b = roots2(-2, 4); return ("num", simplify(Abs(sp.expand(a**5 - b**5))))
+    a, b = roots2(-3, 3); return ("num", simplify(Abs(sp.expand(a**5 - b**5))))
 
 # --- limits and continuity, JEE Main ---
 @check("math-in:w2l74ccjkw")
 def _(): return ("mcq", limit(tan(6 * x) / sin(3 * x), x, 0), [0, R(1, 2), 1, 2])
 
 @check("math-in:0i3awnjyap")
-def _(): return ("mcq", limit((x**3 - 8) / (x**2 - 4), x, 2), [0, 2, 3, 12])
+def _(): return ("mcq", limit((x**3 - 27) / (x**2 - x - 6), x, 3), [0, R(9, 5), R(27, 5), 27])
 
 @check("math-in:030ln8w576")
-def _(): return ("mcq", limit((exp(4 * x) - 1) / x, x, 0), [R(1, 4), 1, 4, exp(4)])
+def _(): return ("mcq", limit(log(1 + 5 * x) / (exp(2 * x) - 1), x, 0), [R(2, 5), R(5, 2), 5, 10])
 
 @check("math-in:sau94ba2sh")
 def _(): return ("mcq", limit((sqrt(9 + 2 * x) - 3) / x, x, 0), [R(1, 6), R(1, 3), R(2, 3), 3])
 
 @check("math-in:5h53ngktsg")
-def _(): return ("mcq", limit((1 - sin(x)) / (pi / 2 - x)**2, x, pi / 2), [0, R(1, 4), R(1, 2), 1])
+def _(): return ("mcq", limit((1 + cos(3 * x)) / (x - pi)**2, x, pi), [R(3, 2), R(9, 4), R(9, 2), 9])
 
 @check("math-in:s03cysy256")
-def _(): return ("mcq", limit((sin(x) - x) / x**3, x, 0), [R(-1, 3), R(-1, 6), 0, R(1, 6)])
+def _(): return ("mcq", limit((sin(2 * x) - 2 * tan(x)) / x**3, x, 0), [R(-10, 3), -2, R(-4, 3), 0])
 
 @check("math-in:ckp3mkd7xs")
 def _():
@@ -317,22 +328,25 @@ def _():
 
 @check("math-in:lfq53zamhi")
 def _():
-    f = x * Abs(x)
-    cont = limit(f, x, 0) == 0
-    d1 = onesided_deriv(f, 0); diff = d1[0] == d1[1]
-    fp = 2 * Abs(x)  # f'(x) = 2|x|
-    d2 = onesided_deriv(fp, 0); twice = diff and d2[0] == d2[1]
-    return ("bools", [cont and not diff, diff and d1[0] == 0 and not twice, twice, not cont])
+    # rev 2: f = e^(x-1) (x <= 1), x^2 - x + 1 (x > 1), at x = 1
+    Lf, Rf = exp(x - 1), x**2 - x + 1
+    cont = Lf.subs(x, 1) == Rf.subs(x, 1)
+    d1 = sp.diff(Lf, x).subs(x, 1) == sp.diff(Rf, x).subs(x, 1)
+    d2 = sp.diff(Lf, x, 2).subs(x, 1) == sp.diff(Rf, x, 2).subs(x, 1)
+    return ("bools", [not cont, cont and not d1, cont and d1 and not d2, cont and d1 and d2])
 
 @check("math-in:14hlp6mgjk")
 def _():
-    f0 = limit(x**2 * sin(1 / x), x, 0)
-    d = limit(h * sin(1 / h), h, 0)
-    fp = sp.diff(x**2 * sin(1 / x), x)
-    lfp = limit(fp, x, 0)           # AccumBounds: no limit
-    fp_cont = (not isinstance(lfp, sp.AccumBounds)) and lfp == d
-    cont, diff = f0 == 0, d == 0
-    return ("bools", [not cont, cont and not diff, diff and not fp_cont, diff and fp_cont])
+    # rev 2: f = x^2 sin(ln|x|), f(0) = 0. f'(0) from the difference quotient; f' continuity; f''(0) quotient.
+    d = limit(h * sin(log(Abs(h))), h, 0)                       # f'(0)
+    fp = 2 * x * sin(log(Abs(x))) + x * cos(log(Abs(x)))       # f'(x), x != 0
+    assert simplify(sp.diff(x**2 * sin(log(x)), x) - fp.subs(Abs(x), x)) == 0
+    lfp = limit(fp, x, 0)                                      # 0: f' continuous at 0
+    q = (fp - d) / x                                           # difference quotient of f' at 0
+    samples = [float(q.subs(x, sp.exp(-t))) for t in (10, 10 + float(pi) / 2, 10 + float(pi), 10 + 3 * float(pi) / 2)]
+    f2_exists = max(samples) - min(samples) < 1e-6
+    diff, fp_cont = d == 0, lfp == d
+    return ("bools", [not diff, diff and not fp_cont, fp_cont and not f2_exists, f2_exists])
 
 @check("math-in:r4hle1mcwv")
 def _(): return ("num", limit(((1 + x)**12 - 1 - 12 * x) / x**2, x, 0))
@@ -341,34 +355,45 @@ def _(): return ("num", limit(((1 + x)**12 - 1 - 12 * x) / x**2, x, 0))
 def _(): return ("num", limit((exp(2 * x**2) - cos(2 * x)) / x**2, x, 0))
 
 @check("math-in:4lbnwo4h0c")
-def _(): return ("mcq", limit((2**x - 1) / (sqrt(1 + x) - 1), x, 0), [log(2) / 2, log(2), log(4), 2])
+def _(): return ("mcq", limit(log(1 + 3 * x) / (sqrt(4 + x) - 2), x, 0), [3, 6, 12, 24])
 
 @check("math-in:posxe359oh")
-def _(): return ("mcq", limit(((1 + x)**(1 / x) - E) / x, x, 0), [-E, -E / 2, 0, E / 2])
+def _(): return ("mcq", limit(((1 - x)**(-1 / x) - (1 + x)**(1 / x)) / x, x, 0), [0, E / 2, E, 2 * E])
 
 @check("math-in:pdcird82tk")
 def _():
-    a = symbols("a")
-    L = limit((sin(a * x) + sin(x)) / x, x, 0, "-"); Rr = limit((sqrt(1 + 8 * x) - 1) / x, x, 0, "+")
-    av = solve(L - Rr, a)[0]
-    return ("num", av + Rr)
+    a = symbols("a", real=True)
+    L = limit((tan(a * x) - sin(a * x)) / x**3, x, 0, "-"); Rr = limit((16**x - 1) / (2**x - 1), x, 0, "+")
+    av = [v for v in solve(L - Rr, a) if v.is_real]
+    assert len(av) == 1
+    return ("num", av[0] + Rr)
 
 @check("math-in:kwvd11almu")
 def _():
-    vals = [float(v * floor(1 / v)) for v in [R(s, 10**n) for n in range(4, 10) for s in (1, -1, 3, -3, 7, -7)]]
-    exists = all(abs(v - 1) < 1e-3 for v in vals)
-    return ("bools", [False, False, exists, not exists])
+    # rev 2: lim (sqrt([x^2 + 6x]) - x) as x -> oo; sample large x (exact floor) and the two squeeze bounds
+    vals = [float(sqrt(floor(v**2 + 6 * v)) - v) for v in [R(10**n) + R(k, 7) for n in range(3, 9) for k in range(7)]]
+    lo = limit(sqrt(x**2 + 6 * x - 1) - x, x, oo); hi = limit(sqrt(x**2 + 6 * x) - x, x, oo)
+    exists = lo == hi and all(abs(v - float(lo)) < 1e-2 for v in vals)
+    truth = lo if exists else None
+    return ("bools", [exists and truth == 0, exists and truth == 3, exists and truth == 6, not exists])
 
 # --- limits and continuity, JEE Advanced ---
 @check("math-in:rfbuo8ipi5")
 def _():
-    f = (x**2 - 1) * Abs(x**2 - 3 * x + 2)
-    cont = all(limit(f, x, p) == f.subs(x, p) for p in (1, 2))
-    d1 = onesided_deriv(f, 1); d2 = onesided_deriv(f, 2)
-    # second derivative at 1 from the two polynomial pieces
-    left = (x**2 - 1) * (x**2 - 3 * x + 2); right = -left    # sign of (x-1)(x-2): + for x<1, - for 1<x<2
-    f2l = sp.diff(left, x, 2).subs(x, 1); f2r = sp.diff(right, x, 2).subs(x, 1)
-    return ("bools", [d1[0] == d1[1], d2[0] == d2[1], cont, d1[0] == d1[1] and f2l == f2r])
+    # rev 2: f = |x| sin x + |x - pi|(1 + cos x). On each side of a corner f is one analytic
+    # piece; f is n times differentiable at the corner iff the pieces agree in derivatives 0..n.
+    L0, R0 = -x * sin(x) + (pi - x) * (1 + cos(x)), x * sin(x) + (pi - x) * (1 + cos(x))     # x < 0, 0 < x < pi
+    Lp, Rp = x * sin(x) + (pi - x) * (1 + cos(x)), x * sin(x) + (x - pi) * (1 + cos(x))      # 0 < x < pi, x > pi
+    def order(Lf, Rf, p):
+        n = 0
+        while n < 6 and simplify(sp.diff(Lf, x, n).subs(x, p) - sp.diff(Rf, x, n).subs(x, p)) == 0: n += 1
+        return n - 1    # highest order that matches
+    o0, op = order(L0, R0, 0), order(Lp, Rp, pi)
+    # cross-check the corner at 0 with a limit of the difference quotient of f' (sympy, Abs form)
+    f = Abs(x) * sin(x) + Abs(x - pi) * (1 + cos(x))
+    d1 = onesided_deriv(f, 0)
+    assert d1[0] == d1[1]
+    return ("bools", [o0 >= 1 and op >= 1, o0 >= 2, op >= 2, op >= 3])
 
 @check("math-in:419oduo1hd")
 def _():
@@ -387,14 +412,14 @@ def _():
     B = has_root(lambda v: zero(v) - v - 0.5); D = has_root(lambda v: zero(v) - 0.5)
     return ("bools", [okA, B, okC, D])
 
-@check("math-in:hhp0cqz2aj")
-def _(): return ("num", limit((cos(sin(x)) - cos(x)) / x**4, x, 0))
+@check("math-in:aw8wy98fy3")
+def _(): return ("num", limit((log(1 / cos(x)**2) - x * sin(x)) / x**4, x, 0))
 
 @check("math-in:c26h0tn1be")
 def _():
     vals = [limit((1 + sin(x))**sp.cot(x), x, 0), limit((2**x + 3**x - 2) / x, x, 0),
             limit(x * (exp(1 / x) - 1), x, oo), limit(cos(x)**(1 / x**2), x, 0)]
-    II = [exp(R(-1, 2)), 1, exp(R(1, 2)), log(6), E]
+    II = [exp(R(-1, 2)), 1, exp(R(1, 2)), log(6), E, log(5)]   # rev 2 adds ln 5
     match = []
     for v in vals:
         hit = [j for j, w in enumerate(II) if eq(v, w)]
@@ -463,6 +488,7 @@ def main():
             if not line.strip(): continue
             it = json.loads(line)
             if it["qtype"] == "set": continue
+            if it["review"]["status"] == "retired": print(f"skip {it['id']}  retired"); continue
             if it["origin"] == "generated":
                 res = gen_check(gen[it["id"]])
             elif it["id"] in A:

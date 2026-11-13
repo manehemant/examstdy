@@ -3,7 +3,7 @@
  *
  *   lim-factor        mcq-single  0/0 rational limit by factorising
  *   lim-trig          numeric     (1 - cos px) / (x sin qx) as x -> 0
- *   lim-one-inf       mcq-single  ((x + a)/(x - b))^(cx) as x -> infinity
+ *   lim-one-inf       mcq-single  ((x + a)/(x + b))^(cx) as x -> infinity (template v2)
  *   diff-piecewise-ab numeric     a + b making a quadratic/linear piecewise f differentiable
  *   lim-sqrt-diff     mcq-single  sqrt(x^2+px+c) - sqrt(x^2+qx+d) as x -> infinity
  */
@@ -75,24 +75,36 @@ const FAMILIES = {
   "lim-one-inf": {
     topic: "math-in.limits-continuity.limits",
     qtype: "mcq-single",
+    template: "v2",
+    // v2 (rev 2 of its items): base (x + a)/(x + b) with signed a, b, so the key
+    // e^{c(a - b)} can be smaller or larger than the distractors (v1 always keyed
+    // the largest option).
     make(seed) {
       const R = makeRng(seed);
+      // The key c(a - b) lies beyond (a - b)/c and 0, so it is a middle value only when
+      // c(a + b) is further out on the same side, i.e. ab > 0 and |a| > |b|. Draw that
+      // case half the time, so the key's rank is about uniform over the four positions.
+      const mid = R.next() < 0.5;
       for (;;) {
-        const a = R.int(1, 5), b = R.int(1, 5), c = R.int(2, 4);
-        if (a === b) continue;
-        const ek = frac(c * (a + b)), e1 = frac(c * (a - b)), e2 = frac(a + b, c);
+        const a = R.intNot(-5, 5, [0]), b = R.intNot(-5, 5, [0]), c = R.int(2, 4);
+        if (a === b || a === -b) continue;
+        if ((a * b > 0 && Math.abs(a) > Math.abs(b)) !== mid) continue;
+        const ek = frac(c * (a - b)), e1 = frac(c * (a + b)), e2 = frac(a - b, c);
         if (!allDistinct([ek, e1, e2, frac(0)], fstr)) continue;
         const etex = (f) => (f.n === 0 ? "1" : `e^{${ftex(f, "\\frac")}}`);
+        const num = poly([1, a]), den = poly([1, b]);
+        // signed fraction n/d with the sign in front: "-\tfrac{5}{x + 2}"
+        const q = (n, d, st = "\\tfrac") => (n < 0 ? `-${st}{${-n}}{${d}}` : `${st}{${n}}{${d}}`);
         const o = sortedOptions([
           { f: ek, key: true },
-          { f: e1, why: `This treats the base as $1 ${a - b < 0 ? "-" : "+"} \\tfrac{${Math.abs(a - b)}}{x}$; in fact $\\tfrac{x + ${a}}{x - ${b}} = 1 + \\tfrac{${a + b}}{x - ${b}}$.` },
+          { f: e1, why: `This adds the constants, taking the base minus $1$ as $${q(a + b, den)}$; in fact $\\tfrac{${num}}{${den}} - 1 = ${q(a - b, den)}$.` },
           { f: e2, why: `This divides by the ${c} in the exponent instead of multiplying by it.` },
           { f: frac(0), why: "The base tends to $1$ while the exponent grows without bound: $1^\\infty$ is an indeterminate form, not $1$." },
-        ].map((x) => ({ ...x, v: Math.exp(fval(x.f)), s: fstr(x.f) })), (x) => etex(x.f), R);
+        ].map((x) => ({ ...x, v: Math.exp(fval(x.f)), s: fstr(x.f) })), (x) => etex(x.f));
         return {
-          stem: `What is the value of $\\displaystyle\\lim_{x \\to \\infty} \\left(\\frac{x + ${a}}{x - ${b}}\\right)^{${c}x}$?`,
+          stem: `What is the value of $\\displaystyle\\lim_{x \\to \\infty} \\left(\\frac{${num}}{${den}}\\right)^{${c}x}$?`,
           options: o.options, why: o.why, correct: o.correct,
-          explanation: `This is a $1^\\infty$ form. Write $\\dfrac{x + ${a}}{x - ${b}} = 1 + \\dfrac{${a + b}}{x - ${b}}$. If $f \\to 1$ and $g \\to \\infty$, then $f^g \\to e^{\\lim g(f - 1)}$. Here $g(f - 1) = \\dfrac{${c * (a + b)}x}{x - ${b}} \\to ${c * (a + b)}$, so the limit is $e^{${c * (a + b)}}$.`,
+          explanation: `This is a $1^\\infty$ form. Write $\\dfrac{${num}}{${den}} = 1 ${a - b < 0 ? "-" : "+"} \\dfrac{${Math.abs(a - b)}}{${den}}$. If $f \\to 1$ and $g \\to \\infty$, then $f^g \\to e^{\\lim g(f - 1)}$. Here $g(f - 1) = ${c * (a - b) < 0 ? "-" : ""}\\dfrac{${Math.abs(c * (a - b))}x}{${den}} \\to ${c * (a - b)}$, so the limit is $e^{${c * (a - b)}}$.`,
           hint: "For a $1^\\infty$ form, look at the limit of (exponent) $\\times$ (base $- 1$).",
           check: { params: { a, b, c }, optionExponents: o.values },
         };
