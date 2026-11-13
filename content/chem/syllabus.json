@@ -1,0 +1,1714 @@
+{
+  "bank": "chem",
+  "schema": 1,
+  "name": {
+    "en": "Chemistry"
+  },
+  "updated": "2026-11-13",
+  "owner": "xp-exam-pattern-analyst",
+  "note": "Shared Chemistry syllabus for jee-main, neet and jee-adv. Chapters follow the NTA/NMC units grouped as in the official syllabus (Physical, Inorganic, Organic); chapters with only jee-adv topics come from the JEE (Advanced) 2026 syllabus. ncert null = not in the rationalised NCERT 2026-27 Chemistry textbooks (kech1/kech2 Class XI, lech1/lech2 Class XII); p-Block (Unit 10) is in the NTA/NMC syllabus but not in the rationalised NCERT books.",
+  "inCodes": {
+    "jee-main": "JEE Main 2027 syllabus (NTA)",
+    "neet": "NEET (UG) 2026 syllabus (NMC)",
+    "jee-adv": "JEE (Advanced) 2026 syllabus (IIT brochure; the 2027 brochure is not out yet)"
+  },
+  "sources": [
+    {
+      "id": "jm27-syl",
+      "title": "Syllabus for JEE (Main) 2027",
+      "body": "NTA",
+      "date": "2026-10-24",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf"
+    },
+    {
+      "id": "neet26-syl",
+      "title": "Syllabus for NEET (UG) 2026 (NMC UGMEB public notice dated 22.12.2025)",
+      "body": "NMC, published by NTA",
+      "date": "2025-12-22",
+      "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/01/202601081066816297.pdf"
+    },
+    {
+      "id": "ja26-ib",
+      "title": "JEE (Advanced) 2026 Information Brochure",
+      "body": "IIT Roorkee (organising institute 2026) for the Joint Admission Board",
+      "date": "2026",
+      "url": "https://jeeadv.ac.in/documents/IBEnglish_2026.pdf"
+    }
+  ],
+  "groups": [
+    {
+      "id": "chem-physical",
+      "name": {
+        "en": "Physical Chemistry"
+      }
+    },
+    {
+      "id": "chem-inorganic",
+      "name": {
+        "en": "Inorganic Chemistry"
+      }
+    },
+    {
+      "id": "chem-organic",
+      "name": {
+        "en": "Organic Chemistry"
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "chem.basic-concepts",
+      "name": {
+        "en": "Some Basic Concepts of Chemistry"
+      },
+      "group": "chem-physical",
+      "class": 11,
+      "ncert": "kech1 unit1",
+      "refs": {
+        "jee-main": "Unit 1",
+        "neet": "Unit 1",
+        "jee-adv": "General topics"
+      },
+      "topics": [
+        {
+          "id": "chem.basic-concepts.atomic-theory",
+          "name": {
+            "en": "Matter, Dalton's atomic theory, laws of chemical combination"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.basic-concepts.mole-concept",
+          "name": {
+            "en": "Atomic and molecular masses, mole concept, molar mass"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.basic-concepts.formulae",
+          "name": {
+            "en": "Percentage composition, empirical and molecular formulae"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.basic-concepts.stoichiometry",
+          "name": {
+            "en": "Chemical equations and stoichiometry"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.states-of-matter",
+      "name": {
+        "en": "States of Matter: Gases and Liquids"
+      },
+      "group": "chem-physical",
+      "class": 11,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "States of Matter: Gases and Liquids"
+      },
+      "topics": [
+        {
+          "id": "chem.states-of-matter.gas-laws",
+          "name": {
+            "en": "Gas laws, ideal gas equation, absolute temperature"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.states-of-matter.real-gases",
+          "name": {
+            "en": "Deviation from ideality, van der Waals equation"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.states-of-matter.kinetic-theory",
+          "name": {
+            "en": "Kinetic theory; average, rms and most probable speeds"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.states-of-matter.partial-pressure-diffusion",
+          "name": {
+            "en": "Dalton's law of partial pressures; diffusion"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.states-of-matter.liquids",
+          "name": {
+            "en": "Intermolecular interactions; vapour pressure, surface tension, viscosity of liquids"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.atomic-structure",
+      "name": {
+        "en": "Atomic Structure"
+      },
+      "group": "chem-physical",
+      "class": 11,
+      "ncert": "kech1 unit2",
+      "refs": {
+        "jee-main": "Unit 2",
+        "neet": "Unit 2",
+        "jee-adv": "Atomic Structure"
+      },
+      "topics": [
+        {
+          "id": "chem.atomic-structure.em-radiation",
+          "name": {
+            "en": "Electromagnetic radiation, photoelectric effect"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.atomic-structure.bohr-model",
+          "name": {
+            "en": "Hydrogen spectrum and the Bohr model"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.atomic-structure.dual-nature-uncertainty",
+          "name": {
+            "en": "de Broglie relation and the uncertainty principle"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.atomic-structure.quantum-model",
+          "name": {
+            "en": "Quantum mechanical model, quantum numbers, shapes of orbitals"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.atomic-structure.electronic-configuration",
+          "name": {
+            "en": "Aufbau, Pauli and Hund's rules; electronic configuration"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.chemical-bonding",
+      "name": {
+        "en": "Chemical Bonding and Molecular Structure"
+      },
+      "group": "chem-physical",
+      "class": 11,
+      "ncert": "kech1 unit4",
+      "refs": {
+        "jee-main": "Unit 3",
+        "neet": "Unit 3",
+        "jee-adv": "Chemical Bonding and Molecular Structure"
+      },
+      "topics": [
+        {
+          "id": "chem.chemical-bonding.ionic-bonding",
+          "name": {
+            "en": "Kossel-Lewis approach, ionic bonding, lattice enthalpy"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.chemical-bonding.polarity",
+          "name": {
+            "en": "Electronegativity, Fajan's rule, dipole moment"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.chemical-bonding.vsepr",
+          "name": {
+            "en": "VSEPR theory and shapes of molecules"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.chemical-bonding.vbt-hybridisation",
+          "name": {
+            "en": "Valence bond theory, hybridisation (s, p, d), resonance"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.chemical-bonding.mot",
+          "name": {
+            "en": "Molecular orbital theory, bond order, homonuclear diatomics"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.chemical-bonding.hydrogen-metallic-bonding",
+          "name": {
+            "en": "Hydrogen bonding and metallic bonding"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.thermodynamics",
+      "name": {
+        "en": "Chemical Thermodynamics"
+      },
+      "group": "chem-physical",
+      "class": 11,
+      "ncert": "kech1 unit5",
+      "refs": {
+        "jee-main": "Unit 4",
+        "neet": "Unit 4",
+        "jee-adv": "Chemical Thermodynamics"
+      },
+      "topics": [
+        {
+          "id": "chem.thermodynamics.system-state-functions",
+          "name": {
+            "en": "System, surroundings, intensive and extensive properties, state functions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.thermodynamics.first-law-enthalpy",
+          "name": {
+            "en": "First law: work, heat, internal energy, enthalpy, heat capacity"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.thermodynamics.thermochemistry",
+          "name": {
+            "en": "Hess's law; enthalpies of formation, combustion, bond dissociation, lattice"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.thermodynamics.entropy-gibbs",
+          "name": {
+            "en": "Second law, entropy, Gibbs energy and spontaneity"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.thermodynamics.gibbs-equilibrium",
+          "name": {
+            "en": "Standard Gibbs energy change and the equilibrium constant"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.solutions",
+      "name": {
+        "en": "Solutions"
+      },
+      "group": "chem-physical",
+      "class": 12,
+      "ncert": "lech1 unit1",
+      "refs": {
+        "jee-main": "Unit 5",
+        "neet": "Unit 5",
+        "jee-adv": "Solutions"
+      },
+      "topics": [
+        {
+          "id": "chem.solutions.concentration",
+          "name": {
+            "en": "Concentration terms: molality, molarity, mole fraction, percentage, normality"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solutions.henrys-law",
+          "name": {
+            "en": "Henry's law"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solutions.raoults-law",
+          "name": {
+            "en": "Vapour pressure, Raoult's law, ideal and non-ideal solutions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solutions.colligative",
+          "name": {
+            "en": "Colligative properties and molar mass determination"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solutions.vant-hoff",
+          "name": {
+            "en": "Abnormal molar mass, van't Hoff factor"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.equilibrium",
+      "name": {
+        "en": "Equilibrium"
+      },
+      "group": "chem-physical",
+      "class": 11,
+      "ncert": "kech1 unit6",
+      "refs": {
+        "jee-main": "Unit 6",
+        "neet": "Unit 6",
+        "jee-adv": "Chemical and Ionic Equilibrium"
+      },
+      "topics": [
+        {
+          "id": "chem.equilibrium.physical-equilibria",
+          "name": {
+            "en": "Equilibria in physical processes"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.equilibrium.equilibrium-constants",
+          "name": {
+            "en": "Law of mass action, Kp and Kc, reaction quotient"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.equilibrium.le-chatelier",
+          "name": {
+            "en": "Le Chatelier's principle; factors affecting equilibrium"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.equilibrium.acids-bases",
+          "name": {
+            "en": "Arrhenius, Bronsted-Lowry and Lewis acids and bases; ionisation constants"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.equilibrium.ph",
+          "name": {
+            "en": "Ionisation of water, pH, multistage ionisation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.equilibrium.buffers-hydrolysis",
+          "name": {
+            "en": "Common ion effect, salt hydrolysis, buffer solutions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.equilibrium.solubility-product",
+          "name": {
+            "en": "Solubility product of sparingly soluble salts"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.redox-electrochemistry",
+      "name": {
+        "en": "Redox Reactions and Electrochemistry"
+      },
+      "group": "chem-physical",
+      "class": 12,
+      "ncert": "kech2 unit7; lech1 unit2",
+      "refs": {
+        "jee-main": "Unit 7",
+        "neet": "Unit 7",
+        "jee-adv": "General topics; Electrochemistry"
+      },
+      "topics": [
+        {
+          "id": "chem.redox-electrochemistry.redox",
+          "name": {
+            "en": "Oxidation number, redox reactions and balancing"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.redox-electrochemistry.conductance",
+          "name": {
+            "en": "Electrolytic conductance, molar conductivity, Kohlrausch's law"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.redox-electrochemistry.galvanic-cells",
+          "name": {
+            "en": "Galvanic and electrolytic cells, electrode potentials, emf"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.redox-electrochemistry.nernst",
+          "name": {
+            "en": "Nernst equation; cell potential and Gibbs energy"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.redox-electrochemistry.batteries",
+          "name": {
+            "en": "Dry cell, lead accumulator, fuel cells"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.redox-electrochemistry.faraday-laws",
+          "name": {
+            "en": "Faraday's laws of electrolysis"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.redox-electrochemistry.corrosion",
+          "name": {
+            "en": "Corrosion"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.kinetics",
+      "name": {
+        "en": "Chemical Kinetics"
+      },
+      "group": "chem-physical",
+      "class": 12,
+      "ncert": "lech1 unit3",
+      "refs": {
+        "jee-main": "Unit 8",
+        "neet": "Unit 8",
+        "jee-adv": "Chemical Kinetics"
+      },
+      "topics": [
+        {
+          "id": "chem.kinetics.rate-factors",
+          "name": {
+            "en": "Rate of reaction and factors affecting it"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.kinetics.rate-law",
+          "name": {
+            "en": "Order, molecularity, rate law and rate constant"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.kinetics.integrated-rate",
+          "name": {
+            "en": "Zero and first order reactions, half-life"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.kinetics.arrhenius",
+          "name": {
+            "en": "Temperature dependence, Arrhenius equation, activation energy"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.kinetics.collision-theory",
+          "name": {
+            "en": "Collision theory of bimolecular gaseous reactions"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.kinetics.catalysis",
+          "name": {
+            "en": "Homogeneous, heterogeneous and enzyme catalysis"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.solid-state",
+      "name": {
+        "en": "Solid State"
+      },
+      "group": "chem-physical",
+      "class": 12,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Solid State"
+      },
+      "topics": [
+        {
+          "id": "chem.solid-state.crystal-systems",
+          "name": {
+            "en": "Classification of solids, seven crystal systems"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solid-state.close-packing",
+          "name": {
+            "en": "Close packing; fcc, bcc and hcp; nearest neighbours"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solid-state.radius-ratio",
+          "name": {
+            "en": "Ionic radii and radius ratio"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.solid-state.point-defects",
+          "name": {
+            "en": "Point defects"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.surface-chemistry",
+      "name": {
+        "en": "Surface Chemistry"
+      },
+      "group": "chem-physical",
+      "class": 12,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Surface Chemistry"
+      },
+      "topics": [
+        {
+          "id": "chem.surface-chemistry.adsorption",
+          "name": {
+            "en": "Physisorption, chemisorption, Freundlich isotherm"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.surface-chemistry.colloids",
+          "name": {
+            "en": "Colloids: types, preparation, properties"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.surface-chemistry.emulsions-micelles",
+          "name": {
+            "en": "Emulsions, surfactants and micelles"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.periodicity",
+      "name": {
+        "en": "Classification of Elements and Periodicity"
+      },
+      "group": "chem-inorganic",
+      "class": 11,
+      "ncert": "kech1 unit3",
+      "refs": {
+        "jee-main": "Unit 9",
+        "neet": "Unit 9",
+        "jee-adv": "Classification of Elements and Periodicity in Properties"
+      },
+      "topics": [
+        {
+          "id": "chem.periodicity.periodic-table",
+          "name": {
+            "en": "Modern periodic law and the periodic table; s, p, d, f blocks"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.periodicity.periodic-trends",
+          "name": {
+            "en": "Trends in radii, ionisation enthalpy, electron gain enthalpy, valence, electronegativity"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.hydrogen",
+      "name": {
+        "en": "Hydrogen"
+      },
+      "group": "chem-inorganic",
+      "class": 11,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Hydrogen"
+      },
+      "topics": [
+        {
+          "id": "chem.hydrogen.hydrogen-hydrides",
+          "name": {
+            "en": "Position, isotopes, preparation and uses of hydrogen; hydrides"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.hydrogen.water-peroxide",
+          "name": {
+            "en": "Water, heavy water, hydrogen peroxide; hydrogen as a fuel"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.s-block",
+      "name": {
+        "en": "s-Block Elements"
+      },
+      "group": "chem-inorganic",
+      "class": 11,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "s-Block Elements"
+      },
+      "topics": [
+        {
+          "id": "chem.s-block.alkali-alkaline-earth",
+          "name": {
+            "en": "Reactivity and properties of alkali and alkaline earth metals; anomalous Li and Be"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.s-block.s-block-compounds",
+          "name": {
+            "en": "Compounds of sodium and calcium"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.p-block",
+      "name": {
+        "en": "p-Block Elements"
+      },
+      "group": "chem-inorganic",
+      "class": 12,
+      "ncert": null,
+      "refs": {
+        "jee-main": "Unit 10",
+        "neet": "Unit 10",
+        "jee-adv": "p-Block Elements"
+      },
+      "topics": [
+        {
+          "id": "chem.p-block.group-trends",
+          "name": {
+            "en": "Groups 13 to 18: trends in properties; anomalous first elements"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.p-block.group-13-14",
+          "name": {
+            "en": "Group 13 and 14 compounds: borax, boric acid, diborane, carbon oxides, silicones, silicates"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.p-block.group-15-16",
+          "name": {
+            "en": "Group 15 and 16 compounds: ammonia, nitric acid, phosphorus halides, ozone, sulphuric acid, oxoacids"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.p-block.group-17-18",
+          "name": {
+            "en": "Group 17 and 18 compounds: chlorine, HCl, interhalogens, oxoacids, xenon compounds"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.d-f-block",
+      "name": {
+        "en": "d- and f-Block Elements"
+      },
+      "group": "chem-inorganic",
+      "class": 12,
+      "ncert": "lech1 unit4",
+      "refs": {
+        "jee-main": "Unit 11",
+        "neet": "Unit 11",
+        "jee-adv": "d-Block Elements; f-Block Elements"
+      },
+      "topics": [
+        {
+          "id": "chem.d-f-block.transition-trends",
+          "name": {
+            "en": "Transition elements: configuration, oxidation states, colour, magnetism, catalysis, alloys"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.d-f-block.dichromate-permanganate",
+          "name": {
+            "en": "Potassium dichromate and permanganate; oxoanions of Cr and Mn"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.d-f-block.lanthanoids-actinoids",
+          "name": {
+            "en": "Lanthanoids and actinoids; lanthanoid contraction"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.coordination",
+      "name": {
+        "en": "Coordination Compounds"
+      },
+      "group": "chem-inorganic",
+      "class": 12,
+      "ncert": "lech1 unit5",
+      "refs": {
+        "jee-main": "Unit 12",
+        "neet": "Unit 12",
+        "jee-adv": "Coordination Compounds"
+      },
+      "topics": [
+        {
+          "id": "chem.coordination.werner-nomenclature",
+          "name": {
+            "en": "Werner's theory, ligands, denticity, IUPAC nomenclature"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.coordination.isomerism",
+          "name": {
+            "en": "Isomerism in coordination compounds"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.coordination.bonding-vbt-cft",
+          "name": {
+            "en": "Valence bond and crystal field theory; colour and magnetism"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.coordination.applications-carbonyls",
+          "name": {
+            "en": "Stability, importance and applications; metal carbonyls"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.metallurgy",
+      "name": {
+        "en": "Isolation of Metals"
+      },
+      "group": "chem-inorganic",
+      "class": 12,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Isolation of Metals"
+      },
+      "topics": [
+        {
+          "id": "chem.metallurgy.ores-concentration",
+          "name": {
+            "en": "Ores and their concentration"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.metallurgy.extraction",
+          "name": {
+            "en": "Thermodynamic and electrochemical principles of extraction (Fe, Cu, Zn, Al)"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.metallurgy.cyanide-refining",
+          "name": {
+            "en": "Cyanide process (Ag, Au) and refining"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.environmental",
+      "name": {
+        "en": "Environmental Chemistry"
+      },
+      "group": "chem-inorganic",
+      "class": 11,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Environmental Chemistry"
+      },
+      "topics": [
+        {
+          "id": "chem.environmental.pollution",
+          "name": {
+            "en": "Air, water and soil pollution; industrial waste"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.environmental.green-chemistry",
+          "name": {
+            "en": "Pollution control strategies and green chemistry"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.purification-characterisation",
+      "name": {
+        "en": "Purification and Characterisation of Organic Compounds"
+      },
+      "group": "chem-organic",
+      "class": 11,
+      "ncert": "kech2 unit8",
+      "refs": {
+        "jee-main": "Unit 13",
+        "neet": "Unit 13",
+        "jee-adv": "Basic Principles of Organic Chemistry; Practical Organic Chemistry"
+      },
+      "topics": [
+        {
+          "id": "chem.purification-characterisation.purification",
+          "name": {
+            "en": "Crystallisation, sublimation, distillation, extraction, chromatography"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.purification-characterisation.qualitative-elements",
+          "name": {
+            "en": "Detection of nitrogen, sulphur, phosphorus and halogens"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.purification-characterisation.quantitative-analysis",
+          "name": {
+            "en": "Estimation of elements; empirical and molecular formulae"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.goc",
+      "name": {
+        "en": "Basic Principles of Organic Chemistry"
+      },
+      "group": "chem-organic",
+      "class": 11,
+      "ncert": "kech2 unit8",
+      "refs": {
+        "jee-main": "Unit 14",
+        "neet": "Unit 14",
+        "jee-adv": "Basic Principles of Organic Chemistry"
+      },
+      "topics": [
+        {
+          "id": "chem.goc.hybridisation-shapes",
+          "name": {
+            "en": "Tetravalency, hybridisation and shapes of organic molecules"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.goc.nomenclature",
+          "name": {
+            "en": "Classification, functional groups, homologous series, IUPAC nomenclature"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.goc.isomerism",
+          "name": {
+            "en": "Structural and stereoisomerism"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.goc.reactive-intermediates",
+          "name": {
+            "en": "Bond fission; carbocations, carbanions, free radicals; electrophiles and nucleophiles"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.goc.electronic-effects",
+          "name": {
+            "en": "Inductive, electromeric, resonance and hyperconjugation effects"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.goc.reaction-types",
+          "name": {
+            "en": "Substitution, addition, elimination and rearrangement"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.goc.acidity-basicity",
+          "name": {
+            "en": "Acidity and basicity of organic compounds; hydrogen bonding effects"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.hydrocarbons",
+      "name": {
+        "en": "Hydrocarbons"
+      },
+      "group": "chem-organic",
+      "class": 11,
+      "ncert": "kech2 unit9",
+      "refs": {
+        "jee-main": "Unit 15",
+        "neet": "Unit 15",
+        "jee-adv": "Alkanes; Alkenes and Alkynes; Benzene"
+      },
+      "topics": [
+        {
+          "id": "chem.hydrocarbons.alkanes",
+          "name": {
+            "en": "Alkanes: conformations, halogenation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.hydrocarbons.alkenes",
+          "name": {
+            "en": "Alkenes: geometrical isomerism, electrophilic addition, peroxide effect, ozonolysis"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.hydrocarbons.alkynes",
+          "name": {
+            "en": "Alkynes: acidity, additions, polymerisation"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.hydrocarbons.aromatic",
+          "name": {
+            "en": "Benzene: aromaticity, electrophilic substitution, Friedel-Crafts, directing groups"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.haloalkanes",
+      "name": {
+        "en": "Organic Compounds Containing Halogens"
+      },
+      "group": "chem-organic",
+      "class": 12,
+      "ncert": "lech2 unit6",
+      "refs": {
+        "jee-main": "Unit 16",
+        "neet": "Unit 16",
+        "jee-adv": "Alkyl Halides; Haloarenes"
+      },
+      "topics": [
+        {
+          "id": "chem.haloalkanes.substitution",
+          "name": {
+            "en": "Preparation, C-X bond, nucleophilic substitution mechanisms"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.haloalkanes.haloarenes",
+          "name": {
+            "en": "Haloarenes: Fittig, Wurtz-Fittig, nucleophilic aromatic substitution"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.haloalkanes.uses-environment",
+          "name": {
+            "en": "Chloroform, iodoform, freons, DDT: uses and effects"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.oxygen-compounds",
+      "name": {
+        "en": "Organic Compounds Containing Oxygen"
+      },
+      "group": "chem-organic",
+      "class": 12,
+      "ncert": "lech2 unit7-8",
+      "refs": {
+        "jee-main": "Unit 17",
+        "neet": "Unit 17",
+        "jee-adv": "Phenols; Alcohols; Ethers; Aldehydes and Ketones; Carboxylic Acids"
+      },
+      "topics": [
+        {
+          "id": "chem.oxygen-compounds.alcohols",
+          "name": {
+            "en": "Alcohols: identification, dehydration and other reactions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.oxygen-compounds.phenols",
+          "name": {
+            "en": "Phenols: acidity, electrophilic substitution, Reimer-Tiemann"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.oxygen-compounds.ethers",
+          "name": {
+            "en": "Ethers: structure, Williamson synthesis, C-O cleavage"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.oxygen-compounds.carbonyls",
+          "name": {
+            "en": "Aldehydes and ketones: nucleophilic addition, Grignard, aldol, Cannizzaro, haloform"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.oxygen-compounds.carboxylic-acids",
+          "name": {
+            "en": "Carboxylic acids: acidity, preparation and reactions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.nitrogen-compounds",
+      "name": {
+        "en": "Organic Compounds Containing Nitrogen"
+      },
+      "group": "chem-organic",
+      "class": 12,
+      "ncert": "lech2 unit9",
+      "refs": {
+        "jee-main": "Unit 18",
+        "neet": "Unit 18",
+        "jee-adv": "Amines"
+      },
+      "topics": [
+        {
+          "id": "chem.nitrogen-compounds.amines",
+          "name": {
+            "en": "Amines: classification, structure, basicity, identification"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.nitrogen-compounds.diazonium",
+          "name": {
+            "en": "Diazonium salts: Sandmeyer and azo coupling"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.nitrogen-compounds.amine-reactions",
+          "name": {
+            "en": "Hoffmann bromamide, Gabriel, carbylamine, Hinsberg"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.biomolecules",
+      "name": {
+        "en": "Biomolecules"
+      },
+      "group": "chem-organic",
+      "class": 12,
+      "ncert": "lech2 unit10",
+      "refs": {
+        "jee-main": "Unit 19",
+        "neet": "Unit 19",
+        "jee-adv": "Biomolecules"
+      },
+      "topics": [
+        {
+          "id": "chem.biomolecules.carbohydrates",
+          "name": {
+            "en": "Carbohydrates: classification, glucose, fructose, disaccharides"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.biomolecules.proteins",
+          "name": {
+            "en": "Amino acids, peptides, protein structure, denaturation, enzymes"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.biomolecules.vitamins-hormones",
+          "name": {
+            "en": "Vitamins and hormones"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.biomolecules.nucleic-acids",
+          "name": {
+            "en": "DNA and RNA"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.polymers",
+      "name": {
+        "en": "Polymers"
+      },
+      "group": "chem-organic",
+      "class": 12,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Polymers"
+      },
+      "topics": [
+        {
+          "id": "chem.polymers.polymerisation",
+          "name": {
+            "en": "Addition and condensation polymerisation; homo- and copolymers"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.polymers.common-polymers",
+          "name": {
+            "en": "Natural rubber, cellulose, nylon, Teflon, Bakelite, PVC, biodegradable polymers"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.everyday-life",
+      "name": {
+        "en": "Chemistry in Everyday Life"
+      },
+      "group": "chem-organic",
+      "class": 12,
+      "ncert": null,
+      "refs": {
+        "jee-adv": "Chemistry in Everyday Life"
+      },
+      "topics": [
+        {
+          "id": "chem.everyday-life.drugs",
+          "name": {
+            "en": "Drug-target interaction; classes of drugs"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.everyday-life.sweeteners-soaps",
+          "name": {
+            "en": "Artificial sweeteners, soaps, detergents"
+          },
+          "in": [
+            "jee-adv"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chem.practical",
+      "name": {
+        "en": "Principles of Practical Chemistry"
+      },
+      "group": "chem-organic",
+      "class": null,
+      "ncert": null,
+      "refs": {
+        "jee-main": "Unit 20",
+        "neet": "Unit 20",
+        "jee-adv": "Practical Organic Chemistry; Principles of Qualitative Analysis"
+      },
+      "topics": [
+        {
+          "id": "chem.practical.functional-group-tests",
+          "name": {
+            "en": "Detection of extra elements and functional groups"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.practical.preparations",
+          "name": {
+            "en": "Preparation of Mohr's salt, potash alum, acetanilide, p-nitroacetanilide, aniline yellow, iodoform"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.practical.titrimetry",
+          "name": {
+            "en": "Acid-base and KMnO4 titrations"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        },
+        {
+          "id": "chem.practical.salt-analysis",
+          "name": {
+            "en": "Qualitative salt analysis: cations and anions"
+          },
+          "in": [
+            "jee-main",
+            "neet",
+            "jee-adv"
+          ]
+        },
+        {
+          "id": "chem.practical.physical-experiments",
+          "name": {
+            "en": "Enthalpy of solution and neutralisation; sols; iodide-peroxide kinetics"
+          },
+          "in": [
+            "jee-main",
+            "neet"
+          ]
+        }
+      ]
+    }
+  ]
+}
