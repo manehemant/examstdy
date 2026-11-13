@@ -17,6 +17,14 @@ Gate for the phase: every suite in `reports/testing/2026-11-13-baseline.md` stil
 - E1.8 notes from E1.7 (3fea874): before writing enrolments (exam, variant, stage, exam date, target) or locale, add them to the privacy notice table and decide on a consent-notice bump; add enrolments to `exportMyData` (entitlements via an Edge Function); compliance to decide whether keys for hidden packs should sync (currently accepted, capped at 200 keys).
 - E1.8 **i18n + brand + pack switcher.** `core/i18n.js`, English string extraction, umbrella brand in `brand.js` (placeholder name until the owner decides), pack switcher behind a flag. Gate: tester + compliance.
 
+## Active in parallel (owner, 2026-11-13: "build the entire platform, not just SAT")
+Lanes run side by side on disjoint files:
+- **Core lane:** E1.4, then E1.6, E1.8, then E2.2 question types and runner, E2.3 raw-marks scoring.
+- **Exam-pattern lane:** `packs/{jee-main,jee-adv,neet,gre,upsc-pre,mpsc-pre}/` facts and pack.json; shared syllabi in `content/<bank>/syllabus.json`.
+- **Content toolchain lane:** E2.1 (`tools/`, `content/` schema, validator, build, KaTeX/mhchem).
+- **Content lanes (start when E2.1 lands):** one per bank (`phy`, `chem`, `math-in`, `bio`, `gre-q`, `gre-v`, `gs`, `csat`, `mh-gs`), each author → item-solver → fact-checker (factual banks) → content reviewer, writing only `content/<bank>/` and `reports/content/`.
+New agents: `xp-exam-pattern-analyst`, `xp-content-author`, `xp-item-solver`, `xp-fact-checker` (in `.claude/agents/`).
+
 ## Next: Phase 2 (see the plan)
 E2.1 content toolchain; E2.2 new question types, form runner, OMR mode, GRE calculator; E2.3 raw-marks scoring and percentile bands; E2.4 content for Physics, Chemistry, JEE Maths, GRE; E2.5 `gre` and `jee-main` packs; E2.6 INR payments. New agents from plan section 7 are created at the start of Phase 2.
 
