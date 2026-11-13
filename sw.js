@@ -13,7 +13,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "17";
+const SHELL_VERSION = "19";
 // Where the current question files live; matches script.js (build-bank.js checks).
 const DATA_DIR = "data/v4/";
 const DATA_VERSION = "01aba9de5bae";
@@ -43,6 +43,8 @@ const SHELL_FILES = [
   "coach.js",
   "irt.js",
   "figures.js",
+  "core/exam-packs.js",
+  "packs/sat/pack.js",
   "script.js",
   "manifest.webmanifest",
   "icons/icon-192.png",

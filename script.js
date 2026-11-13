@@ -44,13 +44,12 @@ const moduleReview = document.getElementById("moduleReview");
 const testReport = document.getElementById("testReport");
 const testTimerWrap = document.getElementById("testTimerWrap");
 
-const SECTION_LABELS = {
-  rw: "Reading and Writing",
-  reading: "Reading",
-  writing: "Writing",
-  math: "Math",
-  mixed: "Mixed",
-};
+// The exam's facts come from its pack: packs/sat/pack.json, registered by
+// packs/sat/pack.js, with core/exam-packs.js building these views. Each view
+// keeps the name, shape and key order script.js has always used.
+const PACK_VIEWS = EXAM_PACKS.views(EXAM_PACKS.active().id);
+
+const SECTION_LABELS = PACK_VIEWS.sectionLabels; // rw, reading, writing, math, mixed
 // Layout breakpoints (match styles.css): phones scroll one column with the
 // floating Submit bar; from 768px the quiz has fixed top and bottom bars;
 // from 1024px a passage or figure sits beside the question.
@@ -58,7 +57,7 @@ const media = (q) => (window.matchMedia ? window.matchMedia(q) : null);
 const PHONE_QUERY = media("(max-width: 767.98px)");
 const SHELL_QUERY = media("(min-width: 768px)");
 
-const QUESTIONS_PER_SET = 10;
+const QUESTIONS_PER_SET = PACK_VIEWS.practice.questionsPerSet; // 10
 const NEXT_GUARD_MS = 400;
 let nextShownAt = 0; // when the Next button last appeared (see the nextBtn click guard)
 
@@ -73,170 +72,31 @@ const IS_RETURNING_USER = (() => {
 })();
 
 
-const TOPIC_NAMES = {
-  "main-idea":         "Main Idea",
-  "vocabulary":        "Vocabulary in Context",
-  "detail":            "Supporting Details",
-  "inference":         "Inference",
-  "purpose":           "Author's Purpose",
-  "tone":              "Tone & Mood",
-  "grammar":           "Grammar & Usage",
-  "punctuation":       "Punctuation",
-  "word-choice":       "Word Choice",
-  "structure":         "Sentence Structure",
-  "style":             "Style & Concision",
-  "transitions":       "Transitions",
-  "synthesis":         "Rhetorical Synthesis",
-  "cross-text":        "Cross-Text Connections",
-  "evidence-text":     "Command of Evidence: Textual",
-  "evidence-data":     "Command of Evidence: Quantitative",
-  "linear-equations":  "Linear Equations",
-  "geometry":          "Geometry",
-  "percentages":       "Percentages & Rates",
-  "functions":         "Functions",
-  "ratios":            "Ratios & Rates",
-  "algebra":           "Algebraic Expressions",
-  "statistics":        "Data & Statistics",
-  "exponents":         "Exponents & Powers",
-  "arithmetic":        "Arithmetic",
-  "numbers":           "Number Sense",
-  "systems":           "Systems of Equations",
-  "quadratics":        "Quadratics",
-  "probability":       "Probability",
-  "geo-figures":       "Geometry Figures",
-  "line-graphs":       "Graphs of Lines",
-  "parabola-graphs":   "Graphs of Parabolas",
-  "scatterplots":      "Scatterplots & Best Fit",
-  "data-displays":     "Bar Graphs & Histograms",
-  "two-way-tables":    "Two-Way Tables",
-};
-
-const TOPIC_ICONS = {
-  "main-idea":        "🎯",
-  "vocabulary":       "📖",
-  "detail":           "🔍",
-  "inference":        "🧠",
-  "purpose":          "🎬",
-  "tone":             "🎭",
-  "grammar":          "👂",
-  "punctuation":      "✂️",
-  "word-choice":      "💎",
-  "structure":        "🧱",
-  "style":            "🪶",
-  "transitions":      "🔀",
-  "synthesis":        "🗒️",
-  "cross-text":       "🔗",
-  "evidence-text":    "🧾",
-  "evidence-data":    "📉",
-  "linear-equations": "⚡",
-  "geometry":         "📐",
-  "percentages":      "💯",
-  "functions":        "🔁",
-  "ratios":           "⚖️",
-  "algebra":          "➕",
-  "statistics":       "📊",
-  "exponents":        "🔢",
-  "arithmetic":       "🧮",
-  "numbers":          "🔑",
-  "systems":          "🤝",
-  "quadratics":       "📈",
-  "probability":      "🎲",
-  "geo-figures":      "🔺",
-  "line-graphs":      "📏",
-  "parabola-graphs":  "🌙",
-  "scatterplots":     "📍",
-  "data-displays":    "📶",
-  "two-way-tables":   "🔲",
-};
+const TOPIC_NAMES = PACK_VIEWS.topicNames;
+const TOPIC_ICONS = PACK_VIEWS.topicIcons;
 
 // Speed-solving tips per topic — shown in feedback after every question.
-const TOPIC_TIPS = {
-  "main-idea":        "🎯 The main idea is usually signaled in the first sentence or the last sentence of a passage. Skim the middle only to confirm.",
-  "vocabulary":       "📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-  "detail":           "🔍 Find the exact sentence the question references. If a choice isn't directly stated in that spot, cross it out.",
-  "inference":        "🧠 Never pick a choice that isn't backed by the passage. \"Could be true\" is not the same as \"the passage suggests.\"",
-  "purpose":          "🎬 Ask why the author included this part. Look at its job (introduce, contrast, conclude) — not its content.",
-  "tone":             "🎭 Circle emotionally loaded adjectives and verbs. The author's word choice reveals the mood.",
-  "grammar":          "👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches.",
-  "punctuation":      "✂️ Test whether each side of a semicolon can stand alone as a sentence. If not, use a comma or restructure.",
-  "word-choice":      "💎 Pick the shortest correct option. Concise, precise wording is usually the right answer.",
-  "structure":        "🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun.",
-  "style":            "✂️ Cut redundancy: \"two twins\", \"return back\", \"end result\" all repeat themselves. Shorter is usually right.",
-  "transitions":      "🔀 Name the relationship between the two sentences first (contrast, cause, example, sequence), then pick the transition that signals it.",
-  "synthesis":        "🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true.",
-  "linear-equations": "⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check.",
-  "geometry":         "📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.",
-  "percentages":      "💯 Convert percent → decimal (÷100). \"Of\" means multiply. Chained percent changes MULTIPLY, they don't add — 40% up then 20% down ≠ 20% up.",
-  "functions":        "🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first.",
-  "ratios":           "⚖️ Turn a ratio into \"parts.\" 3:5 = 3 parts + 5 parts = 8 total. Each part = total ÷ 8. Then multiply out.",
-  "algebra":          "➕ Combine like terms only when both the variable and exponent match. When multiplying powers of the same base, ADD exponents.",
-  "statistics":       "📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
-  "exponents":        "🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
-  "arithmetic":       "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
-  "numbers":          "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.",
-  "systems":          "🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
-  "quadratics":       "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
-  "probability":      "🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
-  "cross-text":       "🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part?",
-  "evidence-text":    "🧾 Restate the claim as \"more X goes with more Y\". The supporting finding links the same X and Y in that direction; a weakening one reverses it.",
-  "evidence-data":    "📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text.",
-  "geo-figures":      "🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
-  "line-graphs":      "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
-  "parabola-graphs":  "🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.",
-  "scatterplots":     "⚬ Predictions come from the line of best fit, not from the nearest dot.",
-  "data-displays":    "📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.",
-  "two-way-tables":   "🔲 Find the group the person is chosen from first. Its total is the denominator.",
-};
+const TOPIC_TIPS = PACK_VIEWS.topicTips;
 
 // Fallback topic-based difficulty for hand-written questions (questions.js) that don't have _difficulty.
-const TOPIC_DIFFICULTY = {
-  "main-idea": "medium", "vocabulary": "medium", "detail": "easy",
-  "inference": "hard", "purpose": "hard", "tone": "medium",
-  "grammar": "medium", "punctuation": "medium", "word-choice": "medium",
-  "structure": "hard", "style": "medium", "transitions": "medium", "synthesis": "medium",
-  "linear-equations": "medium", "geometry": "medium", "percentages": "medium",
-  "functions": "medium", "ratios": "medium", "algebra": "medium",
-  "statistics": "easy", "exponents": "easy", "arithmetic": "easy",
-  "numbers": "easy", "systems": "hard", "quadratics": "hard",
-  "probability": "medium",
-  "cross-text": "hard", "evidence-text": "medium", "evidence-data": "medium",
-  "geo-figures": "medium", "line-graphs": "medium", "parabola-graphs": "hard",
-  "scatterplots": "medium", "data-displays": "easy", "two-way-tables": "medium",
-};
+const TOPIC_DIFFICULTY = PACK_VIEWS.topicDifficulty;
 
-// Which section each topic belongs to (topics never span sections).
-const SECTION_TOPICS = {
-  reading: ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
-  writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
-  math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
-         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability",
-         "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
-};
-const TOPIC_SECTION = {};
-for (const [section, topics] of Object.entries(SECTION_TOPICS)) {
-  for (const t of topics) TOPIC_SECTION[t] = section;
-}
+// Which section each topic belongs to (topics never span sections): reading,
+// writing, math, as the data files are split.
 // The test has one Reading and Writing section; its questions still live in the
-// reading and writing data files, under the same topic keys as before.
-SECTION_TOPICS.rw = SECTION_TOPICS.reading.concat(SECTION_TOPICS.writing);
+// reading and writing data files, under the same topic keys as before. So
+// SECTION_TOPICS also has rw (reading then writing), and TOPIC_SECTION maps a
+// topic to reading, writing or math, never rw.
+const SECTION_TOPICS = PACK_VIEWS.sectionTopics;
+const TOPIC_SECTION = PACK_VIEWS.topicSection;
 
 // Content domains of the digital test. Reading and Writing sets and test
 // modules are ordered by domain in this order, as on the real test; in a test
 // module, questions of one type (topic) are grouped in the order listed here.
-const RW_DOMAINS = [
-  { key: "craft", name: "Craft and Structure", topics: ["vocabulary", "word-choice", "purpose", "tone", "cross-text"] },
-  { key: "info", name: "Information and Ideas", topics: ["main-idea", "detail", "evidence-text", "evidence-data", "inference"] },
-  { key: "conventions", name: "Standard English Conventions", topics: ["grammar", "punctuation", "structure"] },
-  { key: "expression", name: "Expression of Ideas", topics: ["transitions", "synthesis", "style"] },
-];
-const MATH_DOMAINS = [
-  { key: "algebra", name: "Algebra", topics: ["linear-equations", "systems", "algebra", "line-graphs"] },
-  { key: "advanced", name: "Advanced Math", topics: ["functions", "quadratics", "exponents", "parabola-graphs"] },
-  { key: "psda", name: "Problem-Solving and Data Analysis", topics: ["percentages", "ratios", "statistics", "probability", "arithmetic", "numbers", "scatterplots", "data-displays", "two-way-tables"] },
-  { key: "geometry", name: "Geometry and Trigonometry", topics: ["geometry", "geo-figures"] },
-];
-const TOPIC_DOMAIN = {};
-for (const d of RW_DOMAINS.concat(MATH_DOMAINS)) for (const t of d.topics) TOPIC_DOMAIN[t] = d;
+// Each is { key, name, topics }; TOPIC_DOMAIN maps a topic to its domain object.
+const RW_DOMAINS = PACK_VIEWS.domains.rw;     // craft, info, conventions, expression
+const MATH_DOMAINS = PACK_VIEWS.domains.math; // algebra, advanced, psda, geometry
+const TOPIC_DOMAIN = PACK_VIEWS.topicDomain;
 const RW_DOMAIN_ORDER = Object.fromEntries(RW_DOMAINS.map((d, i) => [d.key, i]));
 
 // Reading and Writing questions in domain order (stable within a domain).
@@ -863,8 +723,8 @@ function renderLanding() {
 // hard were always explicit choices and stay as they are.
 
 const PRACTICE_KEY = "sat-prep-practice";
-const SET_LENGTHS = [5, 10, 20];
-const DIFFICULTIES = ["auto", "mixed", "easy", "medium", "hard"];
+const SET_LENGTHS = PACK_VIEWS.practice.setLengths;   // [5, 10, 20]
+const DIFFICULTIES = PACK_VIEWS.practice.difficulties; // ["auto", "mixed", "easy", "medium", "hard"]
 
 function loadPractice(section) {
   const all = parseStoredObject(PRACTICE_KEY);
@@ -1161,7 +1021,7 @@ function pickRandomQuestions(pool, n) {
 // About a quarter of real math questions are typed answers, so a math set gets
 // that share of SPR questions whatever the pool's mix (when the pool has both).
 // Reading and Writing sets are ordered by content domain, as on the test.
-const SPR_SHARE = 0.25;
+const SPR_SHARE = PACK_VIEWS.practice.sprShare; // 0.25
 
 // byLevel: an "auto" set, whose difficulty mix follows the skill level of each
 // question's section (pickByLevel); otherwise questions come as the pool has them.
@@ -2058,12 +1918,10 @@ function showResults() {
 // the score scale and labels. Section scores (EBRW, Math) are estimates from
 // item response theory (irt.js), placed on the scale as min + f × (max − min)
 // with f from 0 to 1; the total is their sum.
-const TESTS = {
-  psat89: { name: "PSAT 8/9", min: 120, max: 720 },
-  psat:   { name: "PSAT/NMSQT & PSAT 10", min: 160, max: 760 },
-  sat:    { name: "SAT", min: 200, max: 800 },
-};
-const DEFAULT_TEST = "psat89";
+// (pack variants: psat89 PSAT 8/9 120–720, psat PSAT/NMSQT & PSAT 10 160–760,
+// sat SAT 200–800, each as { name, min, max }).
+const TESTS = PACK_VIEWS.tests;
+const DEFAULT_TEST = PACK_VIEWS.defaultTest; // "psat89"
 
 // A test's name with its College Board marks (brand.js), for the first visible
 // use on a screen: the dashboard badge, the results and score-report titles and
@@ -4482,7 +4340,7 @@ function syncTestFields(form) {
 // The grade sets the starting skill level (coach.js) and suggests a test
 // scale. The scale only follows it on its own in onboarding, until the test
 // is picked by hand; anywhere else a different grade offers the switch.
-const GRADE_TEST = { 8: "psat89", 9: "psat89", 10: "psat", 11: "sat", 12: "sat" };
+const GRADE_TEST = PACK_VIEWS.gradeTest; // 8, 9: psat89; 10: psat; 11, 12: sat
 
 function readGrade(select) {
   const g = Number(select.value);
