@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Seeded generator: respiratory volumes and capacities (NCERT Class 11 Biology, ch. 14, sec. 14.2.1).
-// Each template picks spirometer volumes inside the NCERT average ranges, computes the asked
-// capacity from the NCERT definitions, and builds three distractors from real slips
-// (adding the wrong volumes, leaving one out, using a capacity in place of a volume).
+// Each template picks spirometer volumes near the NCERT averages (TV near the approx. 500 mL;
+// IRV, ERV and RV inside NCERT's ranges), computes the asked capacity from the NCERT definitions,
+// and builds three distractors from real slips (adding the wrong volumes, leaving one out, using a
+// capacity in place of a volume, counting a shared volume twice), some below and some above the key.
 //
 //   node content/bio/generators/respiratory-volumes.js <template> <seed>   -> prints the item parts as JSON
 //   node content/bio/generators/respiratory-volumes.js --check              -> regenerates every generated item
@@ -32,7 +33,7 @@ function rng(seed) {
 }
 const pick = (r, lo, hi, step) => lo + step * Math.floor(r() * ((hi - lo) / step + 1));
 
-// Volumes in mL, inside the NCERT averages: TV approx. 500; IRV 2500-3000; ERV 1000-1100; RV 1100-1200.
+// Volumes in mL: TV near NCERT's approx. 500; IRV 2500-3000; ERV 1000-1100; RV 1100-1200 (NCERT ranges).
 function volumes(r) {
   return {
     TV: pick(r, 450, 550, 50),
@@ -42,11 +43,14 @@ function volumes(r) {
   };
 }
 
-const fmt = n => n.toLocaleString("en-IN");
-const mL = n => "$" + fmt(n).replace(/,/g, "{,}") + "\\ \\text{mL}$";
+// Plain digits, as NCERT writes these volumes ("2500-3000 mL"); a {,} separator would also stop
+// the build from reading the options as numbers and sorting them.
+const mL = n => "$" + n + "\\ \\text{mL}$";
 
+// Each template lists more slips than it needs, some giving a smaller value than the key and
+// some a larger one. generate() picks three per seed, varying how many fall below the key, so
+// once the options are sorted the key is not always the smallest or the largest.
 const TEMPLATES = {
-  // capacity templates: [asked, definition text, correct(v), distractors [(v) => value, why]]
   "vital-capacity": {
     asked: "vital capacity",
     correct: v => v.TV + v.IRV + v.ERV,
@@ -54,8 +58,10 @@ const TEMPLATES = {
     hint: "Vital capacity is everything you can move in one breath after the deepest possible breath out; air that never leaves the lungs is not part of it.",
     wrong: [
       [v => v.TV + v.IRV + v.ERV + v.RV, "This adds the residual volume as well, which gives the total lung capacity."],
+      [v => (v.TV + v.IRV) + (v.TV + v.ERV), "This adds the inspiratory capacity (TV + IRV) and the expiratory capacity (TV + ERV), which counts the tidal volume twice."],
       [v => v.IRV + v.ERV, "This leaves out the tidal volume, which lies between the two reserve volumes."],
       [v => v.TV + v.IRV, "This is the inspiratory capacity (TV + IRV); it leaves out the expiratory reserve volume."],
+      [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV); it leaves out the inspiratory reserve volume."],
     ],
   },
   "inspiratory-capacity": {
@@ -65,8 +71,9 @@ const TEMPLATES = {
     hint: "Start from the end of a normal expiration and count only what can still be breathed in.",
     wrong: [
       [v => v.IRV, "This is the inspiratory reserve volume alone; the tidal volume is also breathed in after a normal expiration."],
-      [v => v.TV + v.IRV + v.ERV, "This is the vital capacity; the expiratory reserve volume is breathed out, not in, after a normal expiration."],
       [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV)."],
+      [v => v.TV + v.IRV + v.ERV, "This is the vital capacity; the expiratory reserve volume is breathed out, not in, after a normal expiration."],
+      [v => v.IRV + v.ERV, "This adds the two reserve volumes; inspiratory capacity is the tidal volume plus the inspiratory reserve volume, and the expiratory reserve volume is breathed out, not in."],
     ],
   },
   "expiratory-capacity": {
@@ -75,6 +82,8 @@ const TEMPLATES = {
     expl: v => `Expiratory capacity is the total air a person can breathe out after a normal inspiration: $\\text{EC} = \\text{TV} + \\text{ERV} = ${v.TV} + ${v.ERV} = ${v.TV + v.ERV}\\ \\text{mL}$.`,
     hint: "Start from the end of a normal inspiration and count only what can be breathed out.",
     wrong: [
+      [v => v.ERV, "This is the expiratory reserve volume alone; the tidal volume taken in by the normal inspiration is breathed out too."],
+      [v => v.TV, "This is only the tidal volume, the air breathed out in a normal expiration; a forcible expiration also removes the expiratory reserve volume."],
       [v => v.ERV + v.RV, "This is the functional residual capacity (ERV + RV); the residual volume cannot be breathed out."],
       [v => v.TV + v.ERV + v.RV, "This adds the residual volume, which stays in the lungs even after a forcible expiration."],
       [v => v.TV + v.IRV, "This is the inspiratory capacity (TV + IRV)."],
@@ -89,6 +98,7 @@ const TEMPLATES = {
       [v => v.RV, "This is the residual volume alone, the air left after a forcible expiration, not after a normal one."],
       [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV)."],
       [v => v.TV + v.ERV + v.RV, "This adds the tidal volume, which has already been breathed out at the end of a normal expiration."],
+      [v => v.IRV + v.ERV + v.RV, "This takes only the tidal volume away from the total lung capacity; at the end of a normal expiration the inspiratory reserve volume is not in the lungs either."],
     ],
   },
   "total-lung-capacity": {
@@ -100,9 +110,22 @@ const TEMPLATES = {
       [v => v.TV + v.IRV + v.ERV, "This is the vital capacity; it leaves out the residual volume, which is still in the lungs."],
       [v => v.IRV + v.ERV + v.RV, "This leaves out the tidal volume."],
       [v => v.TV + v.ERV + v.RV, "This leaves out the inspiratory reserve volume, which fills the lungs only in a forced inspiration."],
+      [v => (v.TV + v.IRV + v.ERV) + (v.ERV + v.RV), "This adds the vital capacity and the functional residual capacity, which counts the expiratory reserve volume twice."],
+      [v => (v.TV + v.IRV) + (v.TV + v.ERV) + v.RV, "This adds the inspiratory capacity, the expiratory capacity and the residual volume, which counts the tidal volume twice."],
     ],
   },
 };
+
+// Choose three slips: first how many lie below the key (uniform over what the pool allows),
+// then which ones on each side.
+function chooseWrong(r, key, pool) {
+  const below = pool.filter(w => w[0] < key), above = pool.filter(w => w[0] > key);
+  if (below.length + above.length !== pool.length) throw new Error("a slip equals the key");
+  const lo = Math.max(0, 3 - above.length), hi = Math.min(3, below.length);
+  const k = lo + Math.floor(r() * (hi - lo + 1));
+  const take = (arr, n) => { const a = arr.slice(), out = []; while (out.length < n) out.push(a.splice(Math.floor(r() * a.length), 1)[0]); return out; };
+  return [...take(below, k), ...take(above, 3 - k)];
+}
 
 function generate(template, seed) {
   const r = rng(seed);
@@ -112,7 +135,7 @@ function generate(template, seed) {
   return assemble({
     stem: `A spirometer gives the following values for a healthy adult: tidal volume ${mL(v.TV)}, inspiratory reserve volume ${mL(v.IRV)}, expiratory reserve volume ${mL(v.ERV)} and residual volume ${mL(v.RV)}. What is this person's ${t.asked}?`,
     correct: t.correct(v),
-    wrong: t.wrong.map(([g, why]) => [g(v), why]),
+    wrong: chooseWrong(r, t.correct(v), t.wrong.map(([g, why]) => [g(v), why])),
     explanation: t.expl(v),
     hint: t.hint,
     values: v,

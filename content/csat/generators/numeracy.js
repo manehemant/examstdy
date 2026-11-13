@@ -45,6 +45,19 @@ function frac(p, q) { const g = gcd(p, q); p /= g; q /= g; return q === 1 ? Stri
 // Options: [{ v: number, text, why }], first one is the key. Distinct values required.
 function distinct(opts) { return new Set(opts.map(o => o.v.toFixed(9))).size === opts.length && new Set(opts.map(o => o.text)).size === opts.length; }
 
+// Key plus three slips from a pool that has slips on both sides of the key: first choose how
+// many slips lie below the key (uniform over what the pool allows), then which ones. Sorted by
+// value, the key then lands at different ranks for different seeds (validator cue-rank).
+function straddle(rng, key, pool) {
+  const below = pool.filter(o => o.v < key.v), above = pool.filter(o => o.v > key.v);
+  if (below.length + above.length !== pool.length) return null;          // a slip equals the key
+  const lo = Math.max(0, 3 - above.length), hi = Math.min(3, below.length);
+  if (lo > hi) return null;
+  const k = lo + Math.floor(rng() * (hi - lo + 1));
+  const take = (arr, n) => { const a = arr.slice(), out = []; while (out.length < n) out.push(a.splice(Math.floor(rng() * a.length), 1)[0]); return out; };
+  return [key, ...take(below, k), ...take(above, 3 - k)];
+}
+
 const FAMILIES = {
   // ---------------------------------------------------------------------
   "pct-successive": {
@@ -111,13 +124,16 @@ const FAMILIES = {
       const d = pick(rng, [1, 1, 0.5]);
       const T = A + (n + 1) * d;
       if (!isInt(T) || T < 30 || T > 60) return null;
-      const opts = [
-        { v: T, text: `${T} years`, why: "" },
-        { v: A + n * d, text: `${dec(A + n * d, 1)} years`, why: `Multiplies the rise by the ${n} students only and forgets that the new average is over ${n + 1} people.` },
-        { v: A + (n - 1) * d, text: `${dec(A + (n - 1) * d, 1)} years`, why: `Uses ${n - 1} people, one fewer than the class, instead of ${n + 1}.` },
-        { v: (n + 1) * d, text: `${dec((n + 1) * d, 1)} years`, why: `Finds the extra $${n + 1} \\times ${dec(d, 1)}$ years the teacher adds but forgets to add the old average of ${A} years.` },
+      const yrs = (x) => `${dec(x, 1)} years`;
+      const pool = [
+        { v: A + n * d, text: yrs(A + n * d), why: `Multiplies the rise by the ${n} students only and forgets that the new average is over ${n + 1} people.` },
+        { v: A + (n - 1) * d, text: yrs(A + (n - 1) * d), why: `Uses ${n - 1} people, one fewer than the class, instead of ${n + 1}.` },
+        { v: (n + 1) * d, text: yrs((n + 1) * d), why: `Finds the extra $${n + 1} \\times ${dec(d, 1)}$ years the teacher adds but forgets to add the old average of ${A} years.` },
+        { v: A + d, text: yrs(A + d), why: "This is the new average age of the class with the teacher, not the teacher's age." },
+        { v: T + d, text: yrs(T + d), why: `Adds $${n + 1} \\times ${dec(d, 1)}$ to the new average of ${dec(A + d, 1)} years instead of to the old average of ${A} years.` },
       ];
-      if (!distinct(opts) || opts.some(o => !isInt(o.v * 2))) return null;
+      const opts = straddle(rng, { v: T, text: yrs(T), why: "" }, pool);
+      if (!opts || !distinct(opts) || opts.some(o => !isInt(o.v * 2))) return null;
       return {
         params: { n, A, d }, level: "easy", toughness: 2,
         stem: `The average age of the ${n} students in a class is ${A} years. When the teacher's age is included, the average rises by ${d === 1 ? "1 year" : "half a year"}. What is the teacher's age?`,
@@ -218,53 +234,97 @@ const FAMILIES = {
   },
   // ---------------------------------------------------------------------
   "ci-si-difference": {
+    // Two forms: find the difference from the sum, or the sum from the difference.
     topic: "csat.numeracy.profit-interest",
     make(rng) {
       const P = 1000 * int(rng, 5, 60);
       const r = pick(rng, [4, 5, 6, 8, 10, 12, 15, 20]);
-      const ans = P * r * r / 10000;
-      const d1 = P * r / 100;
-      const d2 = 2 * ans;
-      const d3 = P * r * r * (300 + r) / 1000000;
-      if (![ans, d1, d2, d3].every(isInt)) return null;
-      const opts = [
-        { v: ans, text: inr(ans), why: "" },
-        { v: d1, text: inr(d1), why: "This is one year's simple interest, not the difference between the two kinds of interest." },
-        { v: d2, text: inr(d2), why: "Counts the interest-on-interest twice; in two years it arises only once, on the first year's interest." },
-        { v: d3, text: inr(d3), why: "This is the difference over three years, not two." },
-      ];
-      if (!distinct(opts)) return null;
+      const D = P * r * r / 10000;               // CI - SI for 2 years
+      const si = P * r / 100;                    // one year's simple interest
+      const three = P * r * r * (300 + r) / 1000000;
+      const reverse = rng() < 0.5;
+      if (!isInt(D)) return null;
+      if (!reverse) {
+        const pool = [
+          { v: si, text: inr(si), why: "This is one year's simple interest, not the difference between the two kinds of interest." },
+          { v: 2 * D, text: inr(2 * D), why: "Counts the interest-on-interest twice; in two years it arises only once, on the first year's interest." },
+          { v: three, text: inr(three), why: "This is the difference over three years, not two." },
+          { v: P * r / 10000, text: inr(P * r / 10000), why: `Squares the 100 but not the rate: $${numM(P)} \\times \\tfrac{${r}}{100^2}$ instead of $${numM(P)} \\times \\left(\\tfrac{${r}}{100}\\right)^2$.` },
+        ].filter(o => isInt(o.v) && o.v > 0);
+        const opts = straddle(rng, { v: D, text: inr(D), why: "" }, pool);
+        if (!opts || !distinct(opts)) return null;
+        return {
+          params: { P, r, form: "difference" }, level: "medium", toughness: 2,
+          stem: `What is the difference between the compound interest (compounded annually) and the simple interest on ${inr(P)} for 2 years at ${r}% per annum?`,
+          explanation: `Simple interest for each year is $${numM(P)} \\times \\tfrac{${r}}{100} = ${numM(si)}$. Compound interest earns the same in the first year, and in the second year also earns interest on the first year's ${inr(si)}: $${numM(si)} \\times \\tfrac{${r}}{100} = ${numM(D)}$. That extra ${inr(D)} is the difference ($P\\left(\\tfrac{r}{100}\\right)^2$).`,
+          hint: "Over two years, compound interest exceeds simple interest only by the interest on the first year's interest.",
+          opts, sort: "value",
+        };
+      }
+      const pool = [
+        { v: D * 100 / r, text: inr(D * 100 / r), why: `Treats the difference of ${inr(D)} as one year's simple interest on the sum.` },
+        { v: P / 2, text: inr(P / 2), why: "Takes the difference to be twice the interest on the first year's interest; in two years it arises only once." },
+        { v: D * 1000000 / (r * r * (300 + r)), text: inr(D * 1000000 / (r * r * (300 + r))), why: "Uses the formula for the difference over three years, not two." },
+        { v: D * 10000 / r, text: inr(D * 10000 / r), why: `Squares the 100 but not the rate: $${numM(D)} \\times \\tfrac{100^2}{${r}}$ instead of $${numM(D)} \\times \\left(\\tfrac{100}{${r}}\\right)^2$.` },
+      ].filter(o => isInt(o.v) && o.v > 0);
+      const opts = straddle(rng, { v: P, text: inr(P), why: "" }, pool);
+      if (!opts || !distinct(opts)) return null;
       return {
-        params: { P, r }, level: "medium", toughness: 2,
-        stem: `What is the difference between the compound interest (compounded annually) and the simple interest on ${inr(P)} for 2 years at ${r}% per annum?`,
-        explanation: `Simple interest for each year is $${numM(P)} \\times \\tfrac{${r}}{100} = ${numM(d1)}$. Compound interest earns the same in the first year, and in the second year also earns interest on the first year's ${inr(d1)}: $${numM(d1)} \\times \\tfrac{${r}}{100} = ${numM(ans)}$. That extra ${inr(ans)} is the difference ($P\\left(\\tfrac{r}{100}\\right)^2$).`,
-        hint: "Over two years, compound interest exceeds simple interest only by the interest on the first year's interest.",
+        params: { P, r, form: "sum" }, level: "medium", toughness: 3,
+        stem: `The difference between the compound interest (compounded annually) and the simple interest on a certain sum for 2 years at ${r}% per annum is ${inr(D)}. What is the sum?`,
+        explanation: `Over two years the difference is the interest on the first year's interest: $P \\left(\\tfrac{${r}}{100}\\right)^2 = ${numM(D)}$. So $P = ${numM(D)} \\times \\left(\\tfrac{100}{${r}}\\right)^2 = ${numM(D)} \\times ${numM(10000 / (r * r))} = ${numM(P)}$, that is ${inr(P)}.`,
+        hint: "Write the two-year difference in terms of the sum and the rate, then solve for the sum.",
         opts, sort: "value",
       };
     },
   },
   // ---------------------------------------------------------------------
   "markup-discount": {
+    // Two forms: find the profit from the markup and discount, or the markup from the discount and profit.
     topic: "csat.numeracy.profit-interest",
     make(rng) {
-      const m = pick(rng, [20, 25, 30, 40, 50, 60]);
-      const d = pick(rng, [10, 15, 20, 25]);
-      const p = m - d - m * d / 100;
-      if (p <= 0) return null;
-      const onMarkup = m * (100 - d) / 100;       // discount taken off the markup only
       const lab = (x) => `${dec(x, 2)}%`;
-      const opts = [
-        { v: p, text: lab(p), why: "" },
-        { v: m - d, text: lab(m - d), why: "Subtracts the discount from the markup directly, but the discount is on the marked price, not on the cost." },
-        { v: m - d + m * d / 100, text: lab(m - d + m * d / 100), why: `Gets the term $\\tfrac{${m}\\times${d}}{100}$ right but adds it instead of subtracting it.` },
-        { v: onMarkup, text: lab(onMarkup), why: `Takes the ${d}% discount off the ${m}% markup only, as if the discount came out of the profit margin rather than the whole marked price.` },
-      ];
-      if (!distinct(opts) || opts.some(o => dec(o.v, 2) === null)) return null;
+      const clean = (o) => dec(o.v, 2) !== null && o.v > 0;
+      if (rng() < 0.5) {
+        const m = pick(rng, [20, 25, 30, 40, 50, 60]);
+        const d = pick(rng, [10, 15, 20, 25]);
+        const p = m - d - m * d / 100;
+        if (p <= 0) return null;
+        const pool = [
+          { v: m - d, text: lab(m - d), why: "Subtracts the discount from the markup directly, but the discount is on the marked price, not on the cost." },
+          { v: m - d + m * d / 100, text: lab(m - d + m * d / 100), why: `Gets the term $\\tfrac{${m}\\times${d}}{100}$ right but adds it instead of subtracting it.` },
+          { v: m * (100 - d) / 100, text: lab(m * (100 - d) / 100), why: `Takes the ${d}% discount off the ${m}% markup only, as if the discount came out of the profit margin rather than the whole marked price.` },
+          { v: p * 100 / (100 + p), text: lab(p * 100 / (100 + p)), why: "Works out the profit as a percentage of the selling price instead of the cost price." },
+          { v: p * 100 / (100 + m), text: lab(p * 100 / (100 + m)), why: "Works out the profit as a percentage of the marked price instead of the cost price." },
+        ].filter(clean);
+        const opts = straddle(rng, { v: p, text: lab(p), why: "" }, pool);
+        if (!opts || !distinct(opts)) return null;
+        return {
+          params: { m, d, form: "profit" }, level: "medium", toughness: 2,
+          stem: `A shopkeeper marks an article ${m}% above its cost price and then allows a discount of ${d}% on the marked price. What is his profit as a percentage of the cost price?`,
+          explanation: `Let the cost price be 100. The marked price is ${100 + m}. A ${d}% discount on ${100 + m} is ${dec((100 + m) * d / 100, 2)}, so the selling price is ${dec((100 + m) * (100 - d) / 100, 2)}. Profit $= ${dec(p, 2)}$ on a cost of 100, that is ${lab(p)}.`,
+          hint: "Take the cost price as 100 and work out the selling price step by step.",
+          opts, sort: "value",
+        };
+      }
+      const d = pick(rng, [10, 20, 25]);
+      const p = pick(rng, [8, 10, 12, 15, 17, 20, 26, 35]);
+      const m = 100 * (p + d) / (100 - d);
+      if (dec(m, 2) === null) return null;
+      const mp = 100 + m;
+      const pool = [
+        { v: p + d, text: lab(p + d), why: "Adds the profit and the discount percentages, but the discount is taken on the marked price, which is more than the cost." },
+        { v: p + d + p * d / 100, text: lab(p + d + p * d / 100), why: "Treats the markup as a successive rise of the profit and the discount percentages; the discount is a share of the marked price, not of the cost." },
+        { v: (p + d) * (100 + d) / 100, text: lab((p + d) * (100 + d) / 100), why: `Raises ${p + d}% by a further ${d}% instead of dividing by $\\tfrac{${100 - d}}{100}$, the share of the marked price that is paid.` },
+        { v: mp, text: lab(mp), why: `This is the marked price as a percentage of the cost price; the markup is ${dec(mp, 2)}% minus 100%.` },
+      ].filter(clean);
+      const opts = straddle(rng, { v: m, text: lab(m), why: "" }, pool);
+      if (!opts || !distinct(opts)) return null;
       return {
-        params: { m, d }, level: "medium", toughness: 2,
-        stem: `A shopkeeper marks an article ${m}% above its cost price and then allows a discount of ${d}% on the marked price. What is his profit as a percentage of the cost price?`,
-        explanation: `Let the cost price be 100. The marked price is ${100 + m}. A ${d}% discount on ${100 + m} is ${dec((100 + m) * d / 100, 2)}, so the selling price is ${dec((100 + m) * (100 - d) / 100, 2)}. Profit $= ${dec(p, 2)}$ on a cost of 100, that is ${lab(p)}.`,
-        hint: "Take the cost price as 100 and work out the selling price step by step.",
+        params: { d, p, form: "markup" }, level: "medium", toughness: 3,
+        stem: `A shopkeeper allows a discount of ${d}% on the marked price of an article and still makes a profit of ${p}% on its cost price. By what percentage above the cost price did he mark the article?`,
+        explanation: `Let the cost price be 100, so the selling price is ${100 + p}. The selling price is ${100 - d}% of the marked price, so the marked price is $${100 + p} \\times \\tfrac{100}{${100 - d}} = ${dec(mp, 2)}$. The article was marked ${lab(m)} above its cost price.`,
+        hint: "Take the cost price as 100; the selling price is the marked price less the discount.",
         opts, sort: "value",
       };
     },

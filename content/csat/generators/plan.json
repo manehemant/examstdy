@@ -23,12 +23,12 @@
   },
   {
    "family": "avg-teacher",
-   "seed": 11,
+   "seed": 1,
    "id": "csat:ud929swbht"
   },
   {
    "family": "avg-teacher",
-   "seed": 37,
+   "seed": 2,
    "id": "csat:kp9tmaq0gl"
   },
   {
@@ -63,22 +63,22 @@
   },
   {
    "family": "ci-si-difference",
-   "seed": 23,
+   "seed": 32,
    "id": "csat:ntvopvzryn"
   },
   {
    "family": "ci-si-difference",
-   "seed": 41,
+   "seed": 87,
    "id": "csat:yex0pbe253"
   },
   {
    "family": "markup-discount",
-   "seed": 37,
+   "seed": 6,
    "id": "csat:o7zq8of35x"
   },
   {
    "family": "markup-discount",
-   "seed": 41,
+   "seed": 7,
    "id": "csat:jfzsb5glgx"
   },
   {
