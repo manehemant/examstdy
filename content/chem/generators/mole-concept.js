@@ -1,0 +1,565 @@
+#!/usr/bin/env node
+/*
+ * Seeded generators for chem.basic-concepts numericals (mole concept,
+ * empirical formulae, stoichiometry, solution concentration).
+ *
+ * Each template is a pure function of an integer seed: the same seed always
+ * gives the same stem, options and key. Every key is computed here (never
+ * typed by hand) and passes through a small dimension checker (Q below), so a
+ * key in grams cannot come out of a calculation that ends in moles.
+ *
+ *   node content/chem/generators/mole-concept.js <template> <seed> [variant]
+ *        prints the generated parts as JSON
+ *   node content/chem/generators/mole-concept.js --check
+ *        regenerates every generated item in content/chem/*.jsonl and fails
+ *        if its stem, options or key differ from the file
+ *
+ * Items record generator: { name: "chem-mole-concept", seed, template }, where
+ * template is "<template>" or "<template>:<variant>" (variant num | mcq).
+ * RNG: the same LCG as build-bank.js, with the seed scrambled first.
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const GENERATOR_NAME = "chem-mole-concept";
+
+// ── RNG (same LCG as build-bank.js) ──────────────────────────
+// The seed is scrambled first (and a few values dropped) so that nearby seeds
+// such as 1, 2, 3 do not start from nearly equal first draws.
+function seedRandom(seed) {
+  let s = (Math.imul(seed >>> 0, 2654435761) ^ 0x9e3779b9) >>> 0;
+  for (let i = 0; i < 4; i++) s = (s * 1664525 + 1013904223) >>> 0;
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+function pick(rand, list) { return list[Math.floor(rand() * list.length)]; }
+
+// ── Units: value with dimensions in g, mol, L ────────────────
+class Q {
+  constructor(v, d) { this.v = v; this.d = Object.assign({ g: 0, mol: 0, L: 0 }, d || {}); }
+  mul(o) { o = asQ(o); return new Q(this.v * o.v, { g: this.d.g + o.d.g, mol: this.d.mol + o.d.mol, L: this.d.L + o.d.L }); }
+  div(o) { o = asQ(o); return new Q(this.v / o.v, { g: this.d.g - o.d.g, mol: this.d.mol - o.d.mol, L: this.d.L - o.d.L }); }
+  add(o) { sameDims(this, o, "add"); return new Q(this.v + o.v, this.d); }
+  sub(o) { sameDims(this, o, "sub"); return new Q(this.v - o.v, this.d); }
+}
+function asQ(x) { return x instanceof Q ? x : new Q(x, {}); }
+function sameDims(a, b, op) {
+  for (const k of ["g", "mol", "L"]) if (a.d[k] !== b.d[k]) throw new Error(`units: ${op} of ${JSON.stringify(a.d)} and ${JSON.stringify(b.d)}`);
+}
+const UNITS = {
+  "g": { g: 1 }, "mol": { mol: 1 }, "L": { L: 1 }, "g/mol": { g: 1, mol: -1 },
+  "mol/L": { mol: 1, L: -1 }, "g/L": { g: 1, L: -1 }, "1": {},
+};
+function expectUnit(q, unit) {
+  const want = Object.assign({ g: 0, mol: 0, L: 0 }, UNITS[unit]);
+  for (const k of ["g", "mol", "L"]) if (q.d[k] !== want[k]) throw new Error(`units: key should be ${unit}, got ${JSON.stringify(q.d)}`);
+  return q.v;
+}
+const grams = (v) => new Q(v, { g: 1 });
+const moles = (v) => new Q(v, { mol: 1 });
+const litres = (v) => new Q(v, { L: 1 });
+const gPerMol = (v) => new Q(v, { g: 1, mol: -1 });
+const molPerL = (v) => new Q(v, { mol: 1, L: -1 });
+
+// ── Data ─────────────────────────────────────────────────────
+// Atomic masses as rounded in NCERT Class 11 Chemistry examples (Cl 35.5).
+const AM = { H: 1, C: 12, N: 14, O: 16, Na: 23, Mg: 24, Al: 27, S: 32, Cl: 35.5, K: 39, Ca: 40 };
+function molarMass(comp) { let m = 0; for (const [el, n] of Object.entries(comp)) m += AM[el] * n; return m; }
+function atomCount(comp) { return Object.values(comp).reduce((a, b) => a + b, 0); }
+function massList(els) { return els.map(e => `${e} = ${AM[e]}`).join(", "); }
+function amStem(els) { return `(Atomic masses: ${massList(els)}.)`; }
+
+function near(a, b) { return Math.abs(a - b) < 1e-9; }
+function isInt(x) { return near(x, Math.round(x)); }
+function fmt(x, dp) {
+  // Plain decimal without trailing zeros (dp = max decimals).
+  const s = (dp === undefined ? +x.toFixed(6) : +x.toFixed(dp)).toString();
+  return s;
+}
+function sci(x, sig) {
+  sig = sig || 3;
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  let ms = m.toFixed(sig - 1);
+  let ee = e;
+  if (parseFloat(ms) >= 10) { ms = (m / 10).toFixed(sig - 1); ee = e + 1; }
+  return `${ms} \\times 10^{${ee}}`;
+}
+function round2(x) { return Math.round((x + 1e-12) * 100) / 100; }
+function trunc2(x) { return Math.floor((x + 1e-12) * 100) / 100; }
+
+const NA = 6.022e23;
+
+// Shuffle options deterministically, return { options, correct, why }.
+function arrange(rand, entries, ascending) {
+  // entries: [{ text, value?, why }] with entries[0] the key
+  if (entries.length !== 4) throw new Error(`need 4 options, have ${entries.length}`);
+  const seen = new Set();
+  for (const e of entries) {
+    const n = e.text.replace(/\s+/g, "");
+    if (seen.has(n)) throw new Error("duplicate option " + e.text);
+    seen.add(n);
+  }
+  let order = entries.map((_, i) => i);
+  if (ascending) order.sort((a, b) => entries[a].value - entries[b].value);
+  else for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return {
+    options: order.map(i => entries[i].text),
+    why: order.map(i => i === 0 ? "" : entries[i].why),
+    correct: [order.indexOf(0)],
+  };
+}
+
+// The key plus three distractors drawn at random from a pool of distinct
+// misconception values (so the key's place in an ascending list varies).
+function choose(rand, key, pool) {
+  const out = [key];
+  const p = pool.slice();
+  for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  for (const c of p) {
+    if (out.length === 4) break;
+    if (!(c.value > 0)) continue;
+    if (out.some(e => Math.abs(e.value - c.value) <= 1e-9 * Math.max(1, Math.abs(c.value)) || e.text.replace(/\s+/g, "") === c.text.replace(/\s+/g, ""))) continue;
+    out.push(c);
+  }
+  if (out.length < 4) throw new Error("not enough distinct distractors");
+  return out;
+}
+
+const NCERT1 = (sec, title) => ({ kind: "ncert", ref: `NCERT Class 11 Chemistry Part I, Unit 1 (Some Basic Concepts of Chemistry), sec. ${sec} ${title}`, url: "https://ncert.nic.in/textbook/pdf/kech101.pdf" });
+
+// ── T1: atoms in a given mass of a molecular substance ───────
+const MOLECULES = [
+  { tex: "\\ce{H2O}", name: "water", comp: { H: 2, O: 1 }, other: "H" },
+  { tex: "\\ce{CO2}", name: "carbon dioxide", comp: { C: 1, O: 2 }, other: "O" },
+  { tex: "\\ce{NH3}", name: "ammonia", comp: { N: 1, H: 3 }, other: "H" },
+  { tex: "\\ce{CH4}", name: "methane", comp: { C: 1, H: 4 }, other: "H" },
+  { tex: "\\ce{C6H12O6}", name: "glucose", comp: { C: 6, H: 12, O: 6 }, other: "C" },
+  { tex: "\\ce{C2H5OH}", name: "ethanol", comp: { C: 2, H: 6, O: 1 }, other: "H" },
+  { tex: "\\ce{H2SO4}", name: "sulphuric acid", comp: { H: 2, S: 1, O: 4 }, other: "O" },
+  { tex: "\\ce{C12H22O11}", name: "sucrose", comp: { C: 12, H: 22, O: 11 }, other: "O" },
+];
+function atomsInMass(seed, variant) {
+  const rand = seedRandom(seed);
+  let mol, n;
+  for (let tries = 0; ; tries++) {
+    mol = pick(rand, MOLECULES);
+    n = pick(rand, [0.25, 0.5, 1.5, 2, 2.5, 3, 4]);
+    const M = molarMass(mol.comp);
+    if (isInt(n * M) && isInt(n * atomCount(mol.comp))) break;
+    if (tries > 200) throw new Error("atoms-in-mass: no combination");
+  }
+  const M = gPerMol(molarMass(mol.comp));
+  const mass = grams(molarMass(mol.comp) * n);
+  const nMol = mass.div(M);                                     // mol
+  const nAtoms = nMol.mul(atomCount(mol.comp));                 // mol of atoms
+  const keyMolAtoms = expectUnit(nAtoms, "mol");
+  const els = Object.keys(mol.comp);
+  const molText = `${mol.name}, $${mol.tex}$`;
+  const expl = `Molar mass of $${mol.tex}$ $= ${els.map(e => `${mol.comp[e] > 1 ? mol.comp[e] + "(" + AM[e] + ")" : AM[e]}`).join(" + ")} = ${fmt(M.v)}\\ \\text{g mol}^{-1}$. ` +
+    `Amount: $n = \\dfrac{${fmt(mass.v)}}{${fmt(M.v)}} = ${fmt(nMol.v)}\\ \\text{mol}$ of molecules. Each molecule has ${atomCount(mol.comp)} atoms, so the amount of atoms is $${fmt(nMol.v)} \\times ${atomCount(mol.comp)} = ${fmt(keyMolAtoms)}\\ \\text{mol}$`;
+  const source = [NCERT1("1.8", "Mole Concept and Molar Masses"), NCERT1("1.7.3", "Molecular Mass")];
+  if (variant === "num") {
+    return {
+      qtype: "numeric", topic: "chem.basic-concepts.mole-concept",
+      packs: { "jee-main": { level: "easy" } }, difficulty: { label: "easy", toughness: 2 },
+      content: { en: {
+        stem: `A sample of ${molText}, has a mass of $${fmt(mass.v)}\\ \\text{g}$. The total number of atoms in the sample is $x N_\\text{A}$, where $N_\\text{A}$ is the Avogadro constant. What is the value of $x$? ${amStem(els)}`,
+        explanation: expl + `, that is $${fmt(keyMolAtoms)} N_\\text{A}$ atoms. So $x = ${fmt(keyMolAtoms)}$.`,
+        hint: "Find the amount of molecules first, then count the atoms in one molecule.",
+      } },
+      key: { answers: [fmt(keyMolAtoms)], integer: true },
+      sources: source,
+    };
+  }
+  // MCQ: number of atoms
+  const atoms = keyMolAtoms * NA;
+  const pool = [
+    { text: `$${sci(nMol.v * NA)}$`, value: nMol.v * NA, why: "This is the number of molecules; each molecule contains several atoms." },
+    ...els.filter(e => mol.comp[e] > 1).map(e => ({ text: `$${sci(nMol.v * mol.comp[e] * NA)}$`, value: nMol.v * mol.comp[e] * NA, why: `This counts only the ${e} atoms, not all the atoms in each molecule.` })),
+    { text: `$${sci(mass.v * atomCount(mol.comp) * NA)}$`, value: mass.v * atomCount(mol.comp) * NA, why: "This treats the mass in grams as if it were the amount in moles (the molar mass was not used)." },
+    { text: `$${sci(nMol.v * NA / atomCount(mol.comp))}$`, value: nMol.v * NA / atomCount(mol.comp), why: "This divides the number of molecules by the atoms per molecule instead of multiplying." },
+  ];
+  const entries = choose(rand, { text: `$${sci(atoms)}$`, value: atoms, why: "" }, pool);
+  const a = arrange(rand, entries, true);
+  return {
+    qtype: "mcq-single", topic: "chem.basic-concepts.mole-concept",
+    packs: { "neet": { level: "easy" }, "jee-main": { level: "easy" } }, difficulty: { label: "easy", toughness: 2 },
+    content: { en: {
+      stem: `How many atoms in total are present in $${fmt(mass.v)}\\ \\text{g}$ of ${molText}? (Take $N_\\text{A} = 6.022 \\times 10^{23}\\ \\text{mol}^{-1}$; atomic masses: ${massList(els)}.)`,
+      options: a.options,
+      explanation: expl + `, or $${fmt(keyMolAtoms)} \\times 6.022 \\times 10^{23} = ${sci(atoms)}$ atoms.`,
+      hint: "Grams to moles of molecules needs the molar mass; moles of molecules to atoms needs the formula.",
+      why: a.why,
+    } },
+    key: { correct: a.correct },
+    sources: source,
+  };
+}
+
+// ── T2: limiting reagent ─────────────────────────────────────
+// r: reactants [A, B] with coefficients, product P (the one asked about).
+const REACTIONS = [
+  { eq: "2H2 + O2 -> 2H2O", R: [{ tex: "\\ce{H2}", comp: { H: 2 }, c: 2 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 1 }], P: { tex: "\\ce{H2O}", comp: { H: 2, O: 1 }, c: 2 } },
+  { eq: "N2 + 3H2 -> 2NH3", R: [{ tex: "\\ce{N2}", comp: { N: 2 }, c: 1 }, { tex: "\\ce{H2}", comp: { H: 2 }, c: 3 }], P: { tex: "\\ce{NH3}", comp: { N: 1, H: 3 }, c: 2 } },
+  { eq: "CH4 + 2O2 -> CO2 + 2H2O", R: [{ tex: "\\ce{CH4}", comp: { C: 1, H: 4 }, c: 1 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 2 }], P: { tex: "\\ce{CO2}", comp: { C: 1, O: 2 }, c: 1 } },
+  { eq: "2Mg + O2 -> 2MgO", R: [{ tex: "\\ce{Mg}", comp: { Mg: 1 }, c: 2 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 1 }], P: { tex: "\\ce{MgO}", comp: { Mg: 1, O: 1 }, c: 2 } },
+  { eq: "C3H8 + 5O2 -> 3CO2 + 4H2O", R: [{ tex: "\\ce{C3H8}", comp: { C: 3, H: 8 }, c: 1 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 5 }], P: { tex: "\\ce{H2O}", comp: { H: 2, O: 1 }, c: 4 } },
+  { eq: "4Al + 3O2 -> 2Al2O3", R: [{ tex: "\\ce{Al}", comp: { Al: 1 }, c: 4 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 3 }], P: { tex: "\\ce{Al2O3}", comp: { Al: 2, O: 3 }, c: 2 } },
+];
+function limitingReagent(seed, variant) {
+  const rand = seedRandom(seed);
+  let r, L, k, f;
+  for (let tries = 0; ; tries++) {
+    r = pick(rand, REACTIONS);
+    L = Math.floor(rand() * 2);
+    k = pick(rand, [0.25, 0.5, 1, 1.5, 2, 2.5]);
+    f = pick(rand, [1.25, 1.5, 2, 3]);
+    const mL = r.R[L].c * k * molarMass(r.R[L].comp), mE = r.R[1 - L].c * k * f * molarMass(r.R[1 - L].comp);
+    const mP = r.P.c * k * molarMass(r.P.comp);
+    if (isInt(mL * 10) && isInt(mE * 10) && isInt(mP) && mL < 400 && mE < 400) break;
+    if (tries > 500) throw new Error("limiting: no combination");
+  }
+  const E = 1 - L;
+  const MA = gPerMol(molarMass(r.R[0].comp)), MB = gPerMol(molarMass(r.R[1].comp)), MP = gPerMol(molarMass(r.P.comp));
+  const Ms = [MA, MB];
+  const massR = [0, 1].map(i => grams(r.R[i].c * k * (i === L ? 1 : f) * Ms[i].v));
+  const nR = [0, 1].map(i => massR[i].div(Ms[i]));
+  const extent = [0, 1].map(i => nR[i].div(r.R[i].c)); // mol
+  if (!(extent[L].v < extent[E].v)) throw new Error("limiting: wrong reagent");
+  const nP = extent[L].mul(r.P.c);
+  const mP = expectUnit(nP.mul(MP), "g");
+  const els = [...new Set([...Object.keys(r.R[0].comp), ...Object.keys(r.R[1].comp), ...Object.keys(r.P.comp)])];
+  const eq = `$\\ce{${r.eq}}$`;
+  const expl = `Moles taken: $${r.R[0].tex}$: $${fmt(massR[0].v)}/${fmt(MA.v)} = ${fmt(nR[0].v)}\\ \\text{mol}$; $${r.R[1].tex}$: $${fmt(massR[1].v)}/${fmt(MB.v)} = ${fmt(nR[1].v)}\\ \\text{mol}$. ` +
+    `Dividing by the coefficients gives ${fmt(extent[0].v)} and ${fmt(extent[1].v)}, so $${r.R[L].tex}$ is the limiting reagent. ` +
+    `It gives $${fmt(nR[L].v)} \\times \\tfrac{${r.P.c}}{${r.R[L].c}} = ${fmt(nP.v)}\\ \\text{mol}$ of $${r.P.tex}$, which is $${fmt(nP.v)} \\times ${fmt(MP.v)} = ${fmt(mP)}\\ \\text{g}$.`;
+  const stemCore = `For the reaction ${eq}, a mixture of $${fmt(massR[0].v)}\\ \\text{g}$ of $${r.R[0].tex}$ and $${fmt(massR[1].v)}\\ \\text{g}$ of $${r.R[1].tex}$ reacts until one reactant is used up.`;
+  const source = [NCERT1("1.10.1", "Limiting Reagent"), NCERT1("1.10", "Stoichiometry and Stoichiometric Calculations")];
+  if (variant === "num") {
+    return {
+      qtype: "numeric", topic: "chem.basic-concepts.stoichiometry",
+      packs: { "jee-main": { level: "medium" } }, difficulty: { label: "medium", toughness: 3 },
+      content: { en: {
+        stem: `${stemCore} What mass of $${r.P.tex}$, in grams, is formed? ${amStem(els)}`,
+        explanation: expl,
+        hint: "Compare moles of each reactant divided by its coefficient; the smaller one runs out first.",
+      } },
+      key: { answers: [fmt(mP)], integer: true, unit: "g" },
+      sources: source,
+    };
+  }
+  const wrongE = expectUnit(extent[E].mul(r.P.c).mul(MP), "g");
+  const total = massR[0].add(massR[1]).v;
+  const oneToOne = expectUnit(nR[L].mul(MP), "g");
+  const inverted = expectUnit(nR[L].mul(r.R[L].c / r.P.c).mul(MP), "g");
+  const pool = [
+    { text: `$${fmt(wrongE)}\\ \\text{g}$`, value: wrongE, why: `This assumes $${r.R[E].tex}$ is used up; it is in excess, so it cannot fix the yield.` },
+    { text: `$${fmt(total)}\\ \\text{g}$`, value: total, why: "This adds the reactant masses, as if both reactants were used up completely; one is left over." },
+    { text: `$${fmt(oneToOne)}\\ \\text{g}$`, value: oneToOne, why: `This takes the moles of $${r.R[L].tex}$ as the moles of product, ignoring the ${r.R[L].c}:${r.P.c} ratio in the equation.` },
+    { text: `$${fmt(inverted)}\\ \\text{g}$`, value: inverted, why: `This uses the mole ratio upside down (${r.P.c}:${r.R[L].c} instead of ${r.R[L].c}:${r.P.c}).` },
+  ];
+  const entries = choose(rand, { text: `$${fmt(mP)}\\ \\text{g}$`, value: mP, why: "" }, pool);
+  const a = arrange(rand, entries, true);
+  return {
+    qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
+    packs: { "neet": { level: "medium" }, "jee-main": { level: "easy" } }, difficulty: { label: "medium", toughness: 3 },
+    content: { en: {
+      stem: `${stemCore} What mass of $${r.P.tex}$ is formed? ${amStem(els)}`,
+      options: a.options, explanation: expl,
+      hint: "Find which reactant runs out first; only that one fixes how much product forms.",
+      why: a.why,
+    } },
+    key: { correct: a.correct },
+    sources: source,
+  };
+}
+
+// ── T3: molarity ─────────────────────────────────────────────
+const SOLUTES = [
+  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 } },
+  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 } },
+  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 } },
+  { tex: "\\ce{C6H12O6}", name: "glucose", comp: { C: 6, H: 12, O: 6 } },
+  { tex: "\\ce{CO(NH2)2}", name: "urea", comp: { C: 1, O: 1, N: 2, H: 4 } },
+];
+function molarity(seed, variant) {
+  const rand = seedRandom(seed);
+  let s, M, V;
+  for (let tries = 0; ; tries++) {
+    s = pick(rand, SOLUTES);
+    M = pick(rand, [0.1, 0.2, 0.25, 0.4, 0.5, 0.8, 1.2, 1.5, 2]);
+    V = pick(rand, [100, 200, 250, 400, 500, 750]);
+    const m = M * (V / 1000) * molarMass(s.comp);
+    if (isInt(m * 10) && m >= 1 && (variant !== "num" || isInt(m))) break;
+    if (tries > 500) throw new Error("molarity: no combination");
+  }
+  const Mw = gPerMol(molarMass(s.comp));
+  const vol = litres(V / 1000);
+  const conc = molPerL(M);
+  const mass = expectUnit(conc.mul(vol).mul(Mw), "g");
+  const n = conc.mul(vol);
+  const els = Object.keys(s.comp);
+  const source = [NCERT1("1.10.2", "Reactions in Solutions (molarity)")];
+  if (variant === "num") {
+    return {
+      qtype: "numeric", topic: "chem.basic-concepts.stoichiometry",
+      packs: { "jee-main": { level: "easy" } }, difficulty: { label: "easy", toughness: 2 },
+      content: { en: {
+        stem: `What mass of ${s.name}, $${s.tex}$, in grams, is needed to make $${V}\\ \\text{mL}$ of a $${fmt(M)}\\ \\text{M}$ aqueous solution? ${amStem(els)}`,
+        explanation: `Moles needed: $n = MV = ${fmt(M)}\\ \\text{mol L}^{-1} \\times ${fmt(vol.v)}\\ \\text{L} = ${fmt(n.v)}\\ \\text{mol}$. Molar mass of $${s.tex}$ $= ${fmt(Mw.v)}\\ \\text{g mol}^{-1}$, so the mass is $${fmt(n.v)} \\times ${fmt(Mw.v)} = ${fmt(mass)}\\ \\text{g}$.`,
+        hint: "Molarity times volume in litres gives moles of solute.",
+      } },
+      key: { answers: [fmt(mass)], integer: true, unit: "g" },
+      sources: source,
+    };
+  }
+  // MCQ: given mass and volume, find molarity
+  const nQ = grams(mass).div(Mw);
+  const key = expectUnit(nQ.div(vol), "mol/L");
+  const perML = key / 1000;                      // used V in mL
+  const gL = expectUnit(grams(mass).div(vol), "g/L"); // g/L mistaken for mol/L
+  const molesOnly = nQ.v;                        // forgot to divide by volume
+  const timesV = nQ.v * vol.v;                   // multiplied by the volume instead of dividing (mol L, a wrong unit)
+  const pool = [
+    { text: `$${fmt(perML, 6)}\\ \\text{M}$`, value: perML, why: "This divides by the volume in millilitres instead of litres." },
+    { text: `$${fmt(gL, 4)}\\ \\text{M}$`, value: gL, why: "This is the concentration in grams per litre, not moles per litre." },
+    { text: `$${fmt(molesOnly, 4)}\\ \\text{M}$`, value: molesOnly, why: "This is the amount of solute in moles; it has not been divided by the volume." },
+    { text: `$${fmt(timesV, 4)}\\ \\text{M}$`, value: timesV, why: "This multiplies the moles by the volume in litres instead of dividing by it." },
+  ];
+  const entries = choose(rand, { text: `$${fmt(key, 4)}\\ \\text{M}$`, value: key, why: "" }, pool);
+  const a = arrange(rand, entries, true);
+  return {
+    qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
+    packs: { "neet": { level: "easy" }, "jee-main": { level: "easy" } }, difficulty: { label: "easy", toughness: 2 },
+    content: { en: {
+      stem: `$${fmt(mass)}\\ \\text{g}$ of ${s.name}, $${s.tex}$, is dissolved in water and the solution is made up to $${V}\\ \\text{mL}$. What is the molarity of the solution? ${amStem(els)}`,
+      options: a.options,
+      explanation: `Molar mass of $${s.tex}$ $= ${fmt(Mw.v)}\\ \\text{g mol}^{-1}$, so $n = ${fmt(mass)}/${fmt(Mw.v)} = ${fmt(nQ.v)}\\ \\text{mol}$. Molarity $= n/V = ${fmt(nQ.v)}/${fmt(vol.v)} = ${fmt(key, 4)}\\ \\text{mol L}^{-1}$.`,
+      hint: "Molarity is moles of solute per litre of solution.",
+      why: a.why,
+    } },
+    key: { correct: a.correct },
+    sources: source,
+  };
+}
+
+// ── T4: thermal decomposition of a two-component mixture (JEE Advanced) ──
+const MIXTURES = [
+  {
+    id: "ca-mg-carbonate",
+    A: { tex: "\\ce{CaCO3}", comp: { Ca: 1, C: 1, O: 3 } }, B: { tex: "\\ce{MgCO3}", comp: { Mg: 1, C: 1, O: 3 } },
+    eqs: "$\\ce{CaCO3 -> CaO + CO2}$ and $\\ce{MgCO3 -> MgO + CO2}$",
+    lossA: 44 / 100, lossB: 44 / 84, // g of CO2 lost per g of A, B
+    lossText: "Each carbonate loses one $\\ce{CO2}$ ($44\\ \\text{g mol}^{-1}$) per formula unit",
+    els: ["C", "O", "Mg", "Ca"],
+  },
+  {
+    id: "bicarbonate-carbonate",
+    A: { tex: "\\ce{NaHCO3}", comp: { Na: 1, H: 1, C: 1, O: 3 } }, B: { tex: "\\ce{Na2CO3}", comp: { Na: 2, C: 1, O: 3 } },
+    eqs: "$\\ce{2NaHCO3 -> Na2CO3 + H2O + CO2}$, while $\\ce{Na2CO3}$ does not decompose",
+    lossA: 62 / 168, lossB: 0, // 2 x 84 g NaHCO3 lose 18 + 44 = 62 g
+    lossText: "Two $\\ce{NaHCO3}$ ($2 \\times 84 = 168\\ \\text{g}$) lose $\\ce{H2O + CO2}$ ($18 + 44 = 62\\ \\text{g}$)",
+    els: ["H", "C", "O", "Na"],
+  },
+];
+function mixtureDecomposition(seed) {
+  const rand = seedRandom(seed);
+  const mx = pick(rand, MIXTURES);
+  const m = pick(rand, [5, 6, 8, 10, 12, 15, 20]);
+  const wTrue = 0.15 + Math.floor(rand() * 71) / 100; // 0.15..0.85
+  // mass lost, stated to 2 decimals; the key is computed from the stated numbers
+  const lossStated = round2(m * (wTrue * mx.lossA + (1 - wTrue) * mx.lossB));
+  const mass = grams(m), loss = grams(lossStated);
+  // a*lossA + (m - a)*lossB = loss  ->  a = (loss - m lossB) / (lossA - lossB)
+  const a = loss.sub(mass.mul(mx.lossB)).div(mx.lossA - mx.lossB);
+  const pct = expectUnit(a.div(mass), "1") * 100;
+  const residue = m - lossStated;
+  if (!(pct > 0 && pct < 100)) throw new Error("mixture: bad percent");
+  const ans = round2(pct);
+  const isCa = mx.id === "ca-mg-carbonate";
+  const stem = isCa
+    ? `A $${m}\\ \\text{g}$ mixture of $\\ce{CaCO3}$ and $\\ce{MgCO3}$ is heated strongly until its mass is constant. Both carbonates decompose completely: ${mx.eqs}. The residue weighs $${fmt(residue, 2)}\\ \\text{g}$. What is the percentage by mass of $\\ce{CaCO3}$ in the original mixture? ${amStem(mx.els)} Give the answer to two decimal places.`
+    : `A $${m}\\ \\text{g}$ mixture of $\\ce{NaHCO3}$ and $\\ce{Na2CO3}$ is heated until its mass is constant. The change is ${mx.eqs}. The residue weighs $${fmt(residue, 2)}\\ \\text{g}$. What is the percentage by mass of $\\ce{NaHCO3}$ in the original mixture? ${amStem(mx.els)} Give the answer to two decimal places.`;
+  const expl = isCa
+    ? `Mass lost (all $\\ce{CO2}$) $= ${m} - ${fmt(residue, 2)} = ${fmt(lossStated, 2)}\\ \\text{g}$. Let the mixture contain $a$ g of $\\ce{CaCO3}$ and $(${m} - a)$ g of $\\ce{MgCO3}$. ${mx.lossText}, so $\\dfrac{44a}{100} + \\dfrac{44(${m} - a)}{84} = ${fmt(lossStated, 2)}$. ` +
+      `Solving, $a = \\dfrac{${fmt(lossStated, 2)} - \\tfrac{44 \\times ${m}}{84}}{\\tfrac{44}{100} - \\tfrac{44}{84}} = ${fmt(a.v, 4)}\\ \\text{g}$, so $\\ce{CaCO3}$ is $\\dfrac{${fmt(a.v, 4)}}{${m}} \\times 100 = ${fmt(pct, 4)}\\% \\approx ${ans.toFixed(2)}\\%$.`
+    : `Mass lost $= ${m} - ${fmt(residue, 2)} = ${fmt(lossStated, 2)}\\ \\text{g}$, all from $\\ce{NaHCO3}$. ${mx.lossText}, so the mass of $\\ce{NaHCO3}$ is $a = ${fmt(lossStated, 2)} \\times \\dfrac{168}{62} = ${fmt(a.v, 4)}\\ \\text{g}$, and its percentage is $\\dfrac{${fmt(a.v, 4)}}{${m}} \\times 100 = ${fmt(pct, 4)}\\% \\approx ${ans.toFixed(2)}\\%$.`;
+  return {
+    qtype: "numeric", topic: "chem.basic-concepts.stoichiometry",
+    packs: { "jee-adv": { level: "medium-hard" } }, difficulty: { label: "medium-hard", toughness: 4 },
+    content: { en: {
+      stem, explanation: expl,
+      hint: isCa ? "The mass lost is carbon dioxide from both carbonates; set up one equation in the mass of one carbonate." : "Only one component loses mass; relate the mass lost to the mass of that component through the equation.",
+    } },
+    // JEE Advanced accepts the value truncated or rounded to two decimals.
+    key: { answers: [ans.toFixed(2)], range: [round2(trunc2(pct) - 0.01), round2(ans + 0.01)], decimals: 2, unit: "%" },
+    sources: [NCERT1("1.10", "Stoichiometry and Stoichiometric Calculations"), NCERT1("1.9", "Percentage Composition")],
+    notes: `Mixture ${mx.id}; true mass fraction used to make the data ${wTrue.toFixed(2)}; key computed from the stated (rounded) residue mass.`,
+  };
+}
+
+// ── T5: empirical and molecular formula from percentage composition ──
+const FORMULAE = [
+  { tex: "\\ce{C2H4O2}", comp: { C: 2, H: 4, O: 2 } },
+  { tex: "\\ce{C3H6O3}", comp: { C: 3, H: 6, O: 3 } },
+  { tex: "\\ce{C6H12O6}", comp: { C: 6, H: 12, O: 6 } },
+  { tex: "\\ce{C4H8O2}", comp: { C: 4, H: 8, O: 2 } },
+  { tex: "\\ce{C2H6O2}", comp: { C: 2, H: 6, O: 2 } },
+  { tex: "\\ce{C4H10O2}", comp: { C: 4, H: 10, O: 2 } },
+  { tex: "\\ce{C5H10O5}", comp: { C: 5, H: 10, O: 5 } },
+  { tex: "\\ce{C6H6}", comp: { C: 6, H: 6 } },
+  { tex: "\\ce{C8H8}", comp: { C: 8, H: 8 } },
+  { tex: "\\ce{C4H4O4}", comp: { C: 4, H: 4, O: 4 } },
+];
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+function empiricalFormula(seed) {
+  const rand = seedRandom(seed);
+  const f = pick(rand, FORMULAE);
+  const ask = pick(rand, ["H", "total"]);
+  const M = molarMass(f.comp);
+  const pc = {};
+  for (const el of Object.keys(f.comp)) pc[el] = round2(100 * AM[el] * f.comp[el] / M);
+  const hasO = "O" in f.comp;
+  if (hasO) pc.O = round2(100 - pc.C - pc.H);
+  // Re-derive from the stated percentages, as a student would.
+  const ratio = {};
+  for (const el of Object.keys(f.comp)) ratio[el] = pc[el] / AM[el];
+  const minR = Math.min(...Object.values(ratio));
+  const g = Object.values(f.comp).reduce(gcd);
+  const emp = {}; for (const el of Object.keys(f.comp)) emp[el] = f.comp[el] / g;
+  for (const el of Object.keys(f.comp)) {
+    const scaled = ratio[el] / minR * Math.min(...Object.values(emp));
+    if (Math.abs(scaled - emp[el]) > 0.02 * emp[el]) throw new Error("empirical: rounding breaks the ratio for " + f.tex);
+  }
+  const empMass = gPerMol(molarMass(emp));
+  const factor = expectUnit(gPerMol(M).div(empMass), "1");
+  if (!isInt(factor)) throw new Error("empirical: n not integer");
+  const keyVal = ask === "H" ? f.comp.H : atomCount(f.comp);
+  const empTex = "\\ce{" + Object.keys(emp).map(e => e + (emp[e] > 1 ? emp[e] : "")).join("") + "}";
+  const els = Object.keys(f.comp);
+  const pcText = hasO ? `carbon $${pc.C.toFixed(2)}\\%$, hydrogen $${pc.H.toFixed(2)}\\%$ and oxygen $${pc.O.toFixed(2)}\\%$` : `carbon $${pc.C.toFixed(2)}\\%$ and hydrogen $${pc.H.toFixed(2)}\\%$`;
+  const ratioText = els.map(e => `${e}: ${pc[e].toFixed(2)}/${AM[e]} = ${ratio[e].toFixed(3)}`).join("; ");
+  return {
+    qtype: "numeric", topic: "chem.basic-concepts.formulae",
+    packs: { "jee-main": { level: "medium" } }, difficulty: { label: "medium", toughness: 3 },
+    content: { en: {
+      stem: `An organic compound contains ${pcText} by mass. Its molar mass is $${M}\\ \\text{g mol}^{-1}$. How many ${ask === "H" ? "hydrogen atoms" : "atoms in total"} are there in one molecule of the compound? ${amStem(els)}`,
+      explanation: `Relative moles in $100\\ \\text{g}$: ${ratioText}. Dividing by the smallest gives the empirical formula $${empTex}$, with empirical formula mass $${fmt(empMass.v)}\\ \\text{g mol}^{-1}$. ` +
+        `$n = ${M}/${fmt(empMass.v)} = ${factor}$, so the molecular formula is $${f.tex}$, which has ${ask === "H" ? `${f.comp.H} hydrogen atoms` : `${atomCount(f.comp)} atoms`}.`,
+      hint: "Get the empirical formula from the mole ratio, then scale it to the molar mass.",
+    } },
+    key: { answers: [String(keyVal)], integer: true },
+    sources: [NCERT1("1.9", "Percentage Composition"), NCERT1("1.9.1", "Empirical Formula for Molecular Formula")],
+  };
+}
+
+// ── T6: mixing and dilution ──────────────────────────────────
+function mixing(seed, variant) {
+  const rand = seedRandom(seed);
+  let V1, M1, V2, M2, Vt;
+  for (let tries = 0; ; tries++) {
+    V1 = pick(rand, [50, 100, 150, 200, 250]);
+    M1 = pick(rand, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
+    V2 = pick(rand, [50, 100, 150, 200, 300]);
+    M2 = pick(rand, [0.05, 0.1, 0.25, 0.8, 1.0]);
+    Vt = pick(rand, [500, 1000, 400, 800]);
+    const c = (M1 * V1 + M2 * V2) / Vt * 1000;   // mmol/L
+    if (M1 !== M2 && Vt > V1 + V2 && isInt(c) && c > 0) break;
+    if (tries > 1000) throw new Error("mixing: no combination");
+  }
+  const n1 = molPerL(M1).mul(litres(V1 / 1000)), n2 = molPerL(M2).mul(litres(V2 / 1000));
+  const n = n1.add(n2);
+  const c = expectUnit(n.div(litres(Vt / 1000)), "mol/L");
+  const cm = c * 1000;
+  const stem0 = `$${V1}\\ \\text{mL}$ of $${fmt(M1)}\\ \\text{M}$ $\\ce{HCl}$ is mixed with $${V2}\\ \\text{mL}$ of $${fmt(M2)}\\ \\text{M}$ $\\ce{HCl}$, and the mixture is diluted with water to a total volume of $${Vt}\\ \\text{mL}$.`;
+  const expl = `Moles of $\\ce{HCl}$: $${fmt(M1)} \\times ${fmt(V1 / 1000)} + ${fmt(M2)} \\times ${fmt(V2 / 1000)} = ${fmt(n1.v)} + ${fmt(n2.v)} = ${fmt(n.v)}\\ \\text{mol}$. Dilution does not change the moles, so the final molarity is $${fmt(n.v)}/${fmt(Vt / 1000)} = ${fmt(c)}\\ \\text{mol L}^{-1}$`;
+  const source = [NCERT1("1.10.2", "Reactions in Solutions (molarity)")];
+  if (variant === "num") {
+    return {
+      qtype: "numeric", topic: "chem.basic-concepts.stoichiometry",
+      packs: { "jee-main": { level: "medium" } }, difficulty: { label: "medium", toughness: 3 },
+      content: { en: {
+        stem: `${stem0} What is the concentration of $\\ce{HCl}$ in the final solution, in millimoles per litre?`,
+        explanation: expl + ` $= ${fmt(cm)}\\ \\text{mmol L}^{-1}$.`,
+        hint: "Add the moles from both solutions, then divide by the final volume.",
+      } },
+      key: { answers: [fmt(cm)], integer: true, unit: "mmol/L" },
+      sources: source,
+    };
+  }
+  const avg = (M1 + M2) / 2;
+  const noDil = n.v / ((V1 + V2) / 1000);
+  const sumM = M1 + M2;
+  const pool = [
+    { text: `$${fmt(noDil, 4)}\\ \\text{M}$`, value: noDil, why: "This divides by the volume before the water was added." },
+    { text: `$${fmt(avg, 4)}\\ \\text{M}$`, value: avg, why: "This averages the two molarities, ignoring the different volumes and the dilution." },
+    { text: `$${fmt(n.v, 4)}\\ \\text{M}$`, value: n.v, why: "This is the total amount of $\\ce{HCl}$ in moles, not divided by the volume." },
+    { text: `$${fmt(sumM, 4)}\\ \\text{M}$`, value: sumM, why: "This adds the two molarities; concentrations do not add on mixing, amounts do." },
+  ];
+  const entries = choose(rand, { text: `$${fmt(c, 4)}\\ \\text{M}$`, value: c, why: "" }, pool);
+  const a = arrange(rand, entries, true);
+  return {
+    qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
+    packs: { "neet": { level: "medium" }, "jee-main": { level: "easy" } }, difficulty: { label: "medium", toughness: 3 },
+    content: { en: {
+      stem: `${stem0} What is the molarity of $\\ce{HCl}$ in the final solution?`,
+      options: a.options, explanation: expl + ".",
+      hint: "Moles are conserved on mixing and on dilution; volume is not the volume before dilution.",
+      why: a.why,
+    } },
+    key: { correct: a.correct },
+    sources: source,
+  };
+}
+
+const TEMPLATES = {
+  "atoms-in-mass": atomsInMass,
+  "limiting-reagent": limitingReagent,
+  "molarity": molarity,
+  "mixture-decomposition": mixtureDecomposition,
+  "empirical-formula": empiricalFormula,
+  "mixing": mixing,
+};
+
+function generate(template, seed) {
+  const [name, variant] = String(template).split(":");
+  const fn = TEMPLATES[name];
+  if (!fn) throw new Error("unknown template " + template);
+  return fn(seed, variant);
+}
+
+module.exports = { GENERATOR_NAME, TEMPLATES, generate, seedRandom, Q, expectUnit, AM };
+
+// ── CLI ──────────────────────────────────────────────────────
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  if (args[0] === "--check") {
+    const dir = path.join(__dirname, "..");
+    let n = 0, bad = 0;
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".jsonl"))) {
+      fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).forEach((line, i) => {
+        const it = JSON.parse(line);
+        if (it.origin !== "generated" || !it.generator || it.generator.name !== GENERATOR_NAME) return;
+        n++;
+        const g = generate(it.generator.template, it.generator.seed);
+        const same = g.qtype === it.qtype && g.content.en.stem === it.content.en.stem &&
+          JSON.stringify(g.content.en.options || null) === JSON.stringify(it.content.en.options || null) &&
+          JSON.stringify(g.key) === JSON.stringify(it.key);
+        if (!same) { bad++; console.error(`${f}:${i + 1} ${it.id}: differs from ${it.generator.template} seed ${it.generator.seed}`); }
+      });
+    }
+    console.log(`${GENERATOR_NAME}: ${n} generated item(s) checked, ${bad} differ`);
+    process.exit(bad ? 1 : 0);
+  } else if (args.length >= 2) {
+    const t = args[2] ? args[0] + ":" + args[2] : args[0];
+    console.log(JSON.stringify(generate(t, parseInt(args[1], 10)), null, 2));
+  } else {
+    console.error("usage: mole-concept.js <template> <seed> [num|mcq] | --check");
+    process.exit(2);
+  }
+}
