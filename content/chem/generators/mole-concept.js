@@ -367,9 +367,22 @@ const MIXTURES = [
     els: ["H", "C", "O", "Na"],
   },
 ];
+// The CaCO3/MgCO3 pair is ill-conditioned: the two loss fractions (44/100 and
+// 44/84) differ by only 0.084, so the answer is about 12 times as sensitive to
+// rounding as the data. That variant therefore uses exact data only: the
+// mixture mass m and the whole-number percentage w are chosen so that the
+// residue is an exact 3-decimal number (21 | m(100 - w) and 5 | m w), and the
+// answer is the whole number w. Checked by script (fix round 2026-11-13): over
+// all 26 allowed (m, w) pairs, rounding every intermediate to 4 significant
+// figures moves the result by at most 0.25, and rounding 40/84 to 0.476 by at
+// most 0.19, so the nearest whole number is always w.
+const CA_MG_EXACT = [];
+for (const m of [5, 6, 8, 10, 12, 15, 20]) for (let w = 15; w <= 85; w++) if ((m * (100 - w)) % 21 === 0 && (m * w) % 5 === 0) CA_MG_EXACT.push([m, w]);
+
 function mixtureDecomposition(seed) {
   const rand = seedRandom(seed);
   const mx = pick(rand, MIXTURES);
+  if (mx.id === "ca-mg-carbonate") return caMgExact(rand, mx);
   const m = pick(rand, [5, 6, 8, 10, 12, 15, 20]);
   const wTrue = 0.15 + Math.floor(rand() * 71) / 100; // 0.15..0.85
   // mass lost, stated to 2 decimals; the key is computed from the stated numbers
@@ -381,25 +394,50 @@ function mixtureDecomposition(seed) {
   const residue = m - lossStated;
   if (!(pct > 0 && pct < 100)) throw new Error("mixture: bad percent");
   const ans = round2(pct);
-  const isCa = mx.id === "ca-mg-carbonate";
-  const stem = isCa
-    ? `A $${m}\\ \\text{g}$ mixture of $\\ce{CaCO3}$ and $\\ce{MgCO3}$ is heated strongly until its mass is constant. Both carbonates decompose completely: ${mx.eqs}. The residue weighs $${fmt(residue, 2)}\\ \\text{g}$. What is the percentage by mass of $\\ce{CaCO3}$ in the original mixture? ${amStem(mx.els)} Give the answer to two decimal places.`
-    : `A $${m}\\ \\text{g}$ mixture of $\\ce{NaHCO3}$ and $\\ce{Na2CO3}$ is heated until its mass is constant. The change is ${mx.eqs}. The residue weighs $${fmt(residue, 2)}\\ \\text{g}$. What is the percentage by mass of $\\ce{NaHCO3}$ in the original mixture? ${amStem(mx.els)} Give the answer to two decimal places.`;
-  const expl = isCa
-    ? `Mass lost (all $\\ce{CO2}$) $= ${m} - ${fmt(residue, 2)} = ${fmt(lossStated, 2)}\\ \\text{g}$. Let the mixture contain $a$ g of $\\ce{CaCO3}$ and $(${m} - a)$ g of $\\ce{MgCO3}$. ${mx.lossText}, so $\\dfrac{44a}{100} + \\dfrac{44(${m} - a)}{84} = ${fmt(lossStated, 2)}$. ` +
-      `Solving, $a = \\dfrac{${fmt(lossStated, 2)} - \\tfrac{44 \\times ${m}}{84}}{\\tfrac{44}{100} - \\tfrac{44}{84}} = ${fmt(a.v, 4)}\\ \\text{g}$, so $\\ce{CaCO3}$ is $\\dfrac{${fmt(a.v, 4)}}{${m}} \\times 100 = ${fmt(pct, 4)}\\% \\approx ${ans.toFixed(2)}\\%$.`
-    : `Mass lost $= ${m} - ${fmt(residue, 2)} = ${fmt(lossStated, 2)}\\ \\text{g}$, all from $\\ce{NaHCO3}$. ${mx.lossText}, so the mass of $\\ce{NaHCO3}$ is $a = ${fmt(lossStated, 2)} \\times \\dfrac{168}{62} = ${fmt(a.v, 4)}\\ \\text{g}$, and its percentage is $\\dfrac{${fmt(a.v, 4)}}{${m}} \\times 100 = ${fmt(pct, 4)}\\% \\approx ${ans.toFixed(2)}\\%$.`;
+  const stem = `A $${m}\\ \\text{g}$ mixture of $\\ce{NaHCO3}$ and $\\ce{Na2CO3}$ is heated until its mass is constant. The change is ${mx.eqs}. The residue weighs $${fmt(residue, 2)}\\ \\text{g}$. What is the percentage by mass of $\\ce{NaHCO3}$ in the original mixture? ${amStem(mx.els)} Give the answer to two decimal places.`;
+  const expl = `Mass lost $= ${m} - ${fmt(residue, 2)} = ${fmt(lossStated, 2)}\\ \\text{g}$, all from $\\ce{NaHCO3}$. ${mx.lossText}, so the mass of $\\ce{NaHCO3}$ is $a = ${fmt(lossStated, 2)} \\times \\dfrac{168}{62} = ${fmt(a.v, 4)}\\ \\text{g}$, and its percentage is $\\dfrac{${fmt(a.v, 4)}}{${m}} \\times 100 = ${fmt(pct, 4)}\\% \\approx ${ans.toFixed(2)}\\%$.`;
   return {
     qtype: "numeric", topic: "chem.basic-concepts.stoichiometry",
     packs: { "jee-adv": { level: "medium-hard" } }, difficulty: { label: "medium-hard", toughness: 4 },
     content: { en: {
       stem, explanation: expl,
-      hint: isCa ? "The mass lost is carbon dioxide from both carbonates; set up one equation in the mass of one carbonate." : "Only one component loses mass; relate the mass lost to the mass of that component through the equation.",
+      hint: "Only one component loses mass; relate the mass lost to the mass of that component through the equation.",
     } },
     // JEE Advanced accepts the value truncated or rounded to two decimals.
     key: { answers: [ans.toFixed(2)], range: [round2(trunc2(pct) - 0.01), round2(ans + 0.01)], decimals: 2, unit: "%" },
     sources: [NCERT1("1.10", "Stoichiometry and Stoichiometric Calculations"), NCERT1("1.9", "Percentage Composition")],
     notes: `Mixture ${mx.id}; true mass fraction used to make the data ${wTrue.toFixed(2)}; key computed from the stated (rounded) residue mass.`,
+  };
+}
+
+function caMgExact(rand, mx) {
+  const [m, w] = pick(rand, CA_MG_EXACT);
+  const mass = grams(m);
+  const aTrue = mass.mul(w / 100);
+  // residue = CaO + MgO = 56/100 of the CaCO3 + 40/84 of the MgCO3
+  const residue = aTrue.mul(1 - mx.lossA).add(mass.sub(aTrue).mul(1 - mx.lossB));
+  if (!near(residue.v * 1000, Math.round(residue.v * 1000))) throw new Error("mixture: residue is not an exact 3-decimal number");
+  const res = Math.round(residue.v * 1000) / 1000;
+  const loss = mass.sub(grams(res));
+  // a lossA + (m - a) lossB = loss  ->  a = (loss - m lossB) / (lossA - lossB), solved from the stated residue
+  const a = loss.sub(mass.mul(mx.lossB)).div(mx.lossA - mx.lossB);
+  const pct = expectUnit(a.div(mass), "1") * 100;
+  if (!near(pct, w)) throw new Error("mixture: key does not reproduce the chosen percentage");
+  const mg = m - a.v;
+  const stem = `A $${m}\\ \\text{g}$ mixture of $\\ce{CaCO3}$ and $\\ce{MgCO3}$ is heated strongly until its mass is constant. Both carbonates decompose completely: ${mx.eqs}. The residue weighs $${res.toFixed(3)}\\ \\text{g}$. What is the percentage by mass of $\\ce{CaCO3}$ in the original mixture? ${amStem(mx.els)} Give the answer as the nearest whole number.`;
+  const expl = `Mass lost (all $\\ce{CO2}$) $= ${m} - ${res.toFixed(3)} = ${fmt(loss.v, 3)}\\ \\text{g}$. Let the mixture contain $a$ g of $\\ce{CaCO3}$ and $(${m} - a)$ g of $\\ce{MgCO3}$. ${mx.lossText}, so $\\dfrac{44a}{100} + \\dfrac{44(${m} - a)}{84} = ${fmt(loss.v, 3)}$, that is $\\dfrac{11a}{25} + \\dfrac{11(${m} - a)}{21} = ${fmt(loss.v, 3)}$. ` +
+    `Keeping the fractions exact, $a = \\dfrac{${fmt(loss.v, 3)} - \\tfrac{11 \\times ${m}}{21}}{\\tfrac{11}{25} - \\tfrac{11}{21}} = ${fmt(a.v, 4)}\\ \\text{g}$ (check: $${fmt(a.v, 4)}\\ \\text{g}$ of $\\ce{CaCO3}$ loses $${fmt(a.v * mx.lossA, 4)}\\ \\text{g}$ and $${fmt(mg, 4)}\\ \\text{g}$ of $\\ce{MgCO3}$ loses $${fmt(mg * mx.lossB, 4)}\\ \\text{g}$, total $${fmt(loss.v, 3)}\\ \\text{g}$), so $\\ce{CaCO3}$ is $\\dfrac{${fmt(a.v, 4)}}{${m}} \\times 100 = ${w}\\%$. ` +
+    `The two loss fractions ($0.440$ and $0.524$) are close, so rounding them early shifts the answer; keep at least four significant figures.`;
+  return {
+    qtype: "numeric", topic: "chem.basic-concepts.stoichiometry",
+    packs: { "jee-adv": { level: "medium-hard" } }, difficulty: { label: "medium-hard", toughness: 4 },
+    content: { en: {
+      stem, explanation: expl,
+      hint: "The mass lost is carbon dioxide from both carbonates; set up one equation in the mass of one carbonate and keep the fractions exact.",
+    } },
+    key: { answers: [String(w)], integer: true, unit: "%" },
+    sources: [NCERT1("1.10", "Stoichiometry and Stoichiometric Calculations"), NCERT1("1.9", "Percentage Composition")],
+    notes: `Mixture ${mx.id}; exact data (m = ${m} g, ${w}% CaCO3) so the residue is exact to 3 decimals and the key is the whole number ${w}.`,
   };
 }
 
