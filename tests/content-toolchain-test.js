@@ -149,13 +149,14 @@ const treeHash = (dir) => {
   // ── The repo's sample bank and tools ──
   {
     const r = V.validateBank("phy");
-    check(r.errors === 0 && r.items === 5, "content/phy: the 5 sample items pass the validator", r.issues.filter(i => i.level === "error"));
+    // The bank grows as authors add items: check what holds for any size.
+    check(r.errors === 0 && r.items >= 5, "content/phy: the bank's items pass the validator", r.issues.filter(i => i.level === "error"));
     const { rows } = V.readBank(path.join(ROOT, "content", "phy"), "phy");
     const qt = rows.map(x => x.item.qtype).sort();
-    check(rows.every(x => x.item.review.status === "draft" && x.item.origin === "authored") && new Set(qt).size === 5, "content/phy samples: 5 different qtypes, all draft and authored", qt);
+    check(new Set(qt).size >= 5, "content/phy: at least 5 different qtypes", [...new Set(qt)]);
     const md = CS.status("phy");
     check(fs.readFileSync(path.join(ROOT, "content", "phy", "STATUS.md"), "utf8") === md, "content/phy/STATUS.md is up to date (tools/content-status.js)");
-    check(/\| phy\.kinematics \| 3 \| 3 \|/.test(md), "STATUS.md counts chapter x status");
+    check(/\| phy\.kinematics \| \d+ \| \d+ \|/.test(md), "STATUS.md counts chapter x status");
     let bc = true;
     try { execFileSync(process.execPath, [path.join(ROOT, "tools", "build-content.js"), "--check"], { stdio: "pipe" }); } catch (_) { bc = false; }
     check(bc, "node tools/build-content.js --check: the committed output is current (nothing approved yet, so no chunks)");
@@ -450,6 +451,168 @@ const treeHash = (dir) => {
       const out = V.format(r);
       check(/answer cues/.test(out) && /single-answer \(4 options\), 6 key\(s\): shipped/.test(out) && /key is the longest option: 6 of 6/.test(out), "validator report prints the key-position distribution and the longest-key rate");
     }
+    // Structural cues the auditor found (reports/content/2026-11-13-*-audit.md):
+    // match-list consensus, statement-subset majority, more letter forms, {,} numbers.
+    {
+      const ml = (id, options, k) => item(id, "match-list", { stem: "Match the organelles " + id + ".", listI: ["p", "q", "r", "s"], listII: ["w", "x", "y", "z"], options, explanation: "By definition." },
+        { correct: [k], match: S.parseMatchOption(options[k], 4) });
+      const oneSwap = ml("cc00000001", ["A-I, B-II, C-III, D-IV", "A-II, B-I, C-III, D-IV", "A-I, B-III, C-II, D-IV", "A-I, B-II, C-IV, D-III"], 0);
+      const modalOnly = ml("cc00000002", ["A-I, B-II, C-III, D-IV", "A-II, B-III, C-IV, D-I", "A-I, B-IV, C-III, D-II", "A-III, B-II, C-I, D-IV"], 0);
+      const swapOnly = ml("cc00000003", ["A-I, B-II, C-III, D-IV", "A-II, B-I, C-III, D-IV", "A-III, B-II, C-I, D-IV", "A-IV, B-II, C-III, D-I"], 0);
+      const balanced = ml("cc00000004", ["A-I, B-II, C-III, D-IV", "A-II, B-I, C-IV, D-III", "A-I, B-II, C-IV, D-III", "A-II, B-I, C-III, D-IV"], 0);
+      const r = run([oneSwap, modalOnly, swapOnly, balanced]);
+      const w = warns(r, "cue-consensus");
+      const at = (id) => w.find(i => i.id === "tst:" + id);
+      check(w.length === 3 && w.every(i => i.level === "warning") && /consensus/.test(at("cc00000001").msg) && /one pair/.test(at("cc00000001").msg),
+        "cue-consensus: a match-list key whose distractors are each one swap from it is the modal option (both reasons named)", w.map(i => i.id + " " + i.msg));
+      check(/consensus/.test(at("cc00000002").msg) && !/one pair/.test(at("cc00000002").msg) && /one pair/.test(at("cc00000003").msg) && !/consensus/.test(at("cc00000003").msg) && !at("cc00000004"),
+        "cue-consensus: modal key alone, one-swap distractors alone, and no warning when distractors share wrong pairings (tied votes)");
+      const rs = run([oneSwap], true);
+      check(rs.issues.some(i => i.code === "cue-consensus" && i.level === "error" && /--strict/.test(i.msg)), "--strict: cue-consensus is an error");
+    }
+    {
+      const sc = (id, statements, options, k, extra) => item(id, "statement-count", { stem: "Which of the statements are correct?", statements, options, explanation: "Check each." }, { correct: [k] }, extra);
+      const five = ["first fact", "second fact", "third fact", "fourth fact", "fifth fact"];
+      const majority = sc("cs00000001", five, ["1, 3 and 4 only", "1, 2 and 3 only", "2, 4 and 5 only", "1, 3, 4 and 5 only"], 0);
+      const even = sc("cs00000002", five, ["1, 3 and 4 only", "2 and 5 only", "1, 2 and 4 only", "3, 4 and 5 only"], 0);
+      const twoWay = item("cs00000003", "mcq-single", { stem: "Consider the following statements:\n1. One fact.\n2. Another fact.\nWhich of the statements given above is/are correct?", options: ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"], explanation: "Both hold." }, { correct: [2] }, { fixedOrder: true });
+      const upsc = item("cs00000004", "mcq-single", { stem: "Consider the following statements:\n1. One fact.\n2. Another fact.\n3. A third fact.\nWhich of the statements given above are correct?", options: ["1 only", "1 and 2 only", "2 and 3 only", "1, 2 and 3"], explanation: "The first two hold." }, { correct: [1] });
+      const lettered = sc("cs00000005", five, ["A, C and D only", "A, B and E only", "B, D and E only", "C and E only"], 0);
+      const r = run([majority, even, twoWay, upsc, lettered]);
+      const w = warns(r, "cue-subset");
+      check(w.length === 2 && w.some(i => i.id === "tst:cs00000001" && /1, 3, 4/.test(i.msg)) && w.some(i => i.id === "tst:cs00000004") && w.every(i => i.level === "warning"),
+        "cue-subset: the statements in more than half the options are the key's (statement-count, and UPSC-style mcq-single with stem statements)", w.map(i => i.id + " " + i.msg));
+      check(!w.some(i => /cs0000000[235]/.test(i.id)), "cue-subset: no warning for balanced options or the 1 only / 2 only / Both / Neither list");
+      check(warns(r, "statement-label").length === 1 && warns(r, "statement-label")[0].id === "tst:cs00000005" && warns(r, "statement-label")[0].level === "warning" && r.errors === 0,
+        "statement-label: lettered statements in combination options are a warning (convert to 1, 2, 3)", warns(r, "statement-label"));
+      const bad = run([sc("cs00000006", five, ["1, 3 and 6 only", "1, 2 and 3 only", "2, 4 and 5 only", "3 and 4 only"], 0),
+        item("cs00000007", "mcq-single", { stem: "Consider the following statements:\n1. One fact.\n2. Another fact.\n3. A third fact.\nWhich are correct?", options: ["1 only", "1 and 4 only", "2 and 3 only", "1, 2 and 3"], explanation: "Only the first." }, { correct: [0] })]);
+      const be = bad.issues.filter(i => i.code === "statement-label" && i.level === "error");
+      check(be.length === 2 && be.some(i => /"6"/.test(i.msg)) && be.some(i => /"4"/.test(i.msg)), "statement-label: an option naming a statement that doesn't exist is an error", bad.issues.filter(i => i.code === "statement-label"));
+      check(JSON.stringify(S.parseCombination("A, B, C and D only")) === '["A","B","C","D"]' && JSON.stringify(S.parseCombination("Neither 1 nor 2")) === "[]" && S.parseCombination("Only two") === null &&
+        JSON.stringify(S.parseCombination("(i) and (iii) only")) === '["i","iii"]' && JSON.stringify(S.parseCombination("All of them", ["1", "2"])) === '["1","2"]',
+        "parseCombination: lists with and/only, Both/Neither, roman labels; count options are not combinations");
+    }
+    {
+      // gre-v:f42gxnnvud as written in batch 1: "A: ...", "B: ...", "C is wrong" in a shuffled select-all item.
+      const f42 = "A: the passage says that because songs are learned from older males, 'a failure to observe lengthening in the first season or two would prove little'. B: the noise hypothesis predicts lengthening after the closure. C is wrong: the passage already states that density rose.";
+      check(JSON.stringify(S.letterRefs(f42, "mcq-multi")) === '["A:","B:","C is wrong"]', "letterRefs: the \"A:\" list form and \"C is wrong\" (gre-v:f42gxnnvud)", S.letterRefs(f42, "mcq-multi"));
+      check(S.letterRefs("So (ii) is correct and (B) fails.", "mcq-single").join("|") === "(B)|So (ii) is correct" && S.letterRefs("Hence (2) is right.", "mcq-single").length === 1,
+        "letterRefs: \"(ii) is correct\", \"(2) is right\" in a clause");
+      const none = [["Statement A is wrong; vitamin A is correct; Quantity B: 5.", "mcq-single"], ["A is true but R is false; so A: holds.", "assertion-reason"], ["A: force goes with newton. C is wrong.", "match-list"],
+        ["Blank (i): bold. (ii) is correct.", "multi-blank"], ["Then $A: x \\to y$ and $C$ is wrong.", "mcq-single"], ["1 is false, so 3 is correct.", "mcq-single"]];
+      check(none.every(([t, q]) => S.letterRefs(t, q).length === 0), "letterRefs: no hit on named statements, Assertion/Reason, List I labels, multi-blank (i)/(ii), maths or bare numbers", none.map(([t, q]) => S.letterRefs(t, q)));
+      check(S.letterRefs("B is false and C: true.", "statement-count", ["1", "2", "3", "A", "B", "C"]).length === 0 && S.letterRefs("A: true. D is false.", "mcq-single", ["A", "B"]).join() === "D is false",
+        "letterRefs: the item's statement labels are excluded, other letters still count");
+      const r = validateEdited((f) => { const it = find(f, "a000000003"); it.content.en.explanation = f42; delete it.content.hi; });
+      check(warns(r, "cue-letter").some(i => i.id === "tst:a000000003" && /"A:"/.test(i.msg)), "cue-letter: the validator warns on the f42gxnnvud form", warns(r, "cue-letter"));
+      const r2 = validateEdited((f) => { const it = find(f, "a000000003"); it.content.en.stem = "Which are true?\n1. Large means big.\n2. Huge means big.\n3. Tiny means big."; it.content.en.explanation = "Statement 1 holds, so (2) is also correct; (3) is wrong."; delete it.content.hi; });
+      check(warns(r2, "cue-letter").length === 0, "cue-letter: numbered stem statements referred to by number are fine", warns(r2, "cue-letter"));
+    }
+    {
+      const v = S.choiceValue("$3{,}050\\ \\text{mL}$");
+      check(v && v.v === 3050 && v.suf === "mL" && S.choiceValue("$1{,}00{,}000$").v === 100000, "choiceValue: TeX {,} thousands separators (and Indian grouping) read as numbers; \\text{unit} is the unit", v);
+      const ml = item("cv00000001", "mcq-single", { stem: "Total volume?", options: ["$3{,}050\\ \\text{mL}$", "$950\\ \\text{mL}$", "$2{,}100\\ \\text{mL}$", "$1{,}200\\ \\text{mL}$"], explanation: "Add." }, { correct: [0] });
+      const o = S.optionOrder(ml);
+      check(o.mode === "ascending" && o.options.join() === "1,3,2,0", "order: options written with {,} sort ascending instead of shuffling", o);
+    }
+    // cue-rank seed sweep (--sweep): the generator's own sample() over many seeds
+    {
+      const F = V.sweepFaults;
+      check(F([0, 0, 312, 188]).some(f => /never.*the smallest, value number 2/.test(f)) && F([0, 0, 312, 188]).some(f => /100% of keys are value number 3 or the largest/.test(f)) &&
+        F([0, 500, 0, 0]).some(f => /value number 2 in 100%/.test(f)) && F([118, 85, 228, 69]).length === 0 && F([0, 0, 2, 1]).length === 0,
+        "sweepFaults: never-taken ranks, two adjacent ranks over 90%, one rank 75%+; balanced counts and tiny samples pass", [F([0, 0, 312, 188]), F([118, 85, 228, 69])]);
+      const root = tmpRoot("sw");
+      const gen = (id, tpl, seed, vals, k) => item(id, "mcq-single", { stem: "Compute case " + id + ".", options: vals.map(v => "$" + v + "$"), explanation: "It is " + vals[k] + "." }, { correct: [k] },
+        { origin: "generated", generator: { name: "tst-sw", seed, template: tpl } });
+      // Items: the key's rank differs between the two items of each template, so the item-based rule is silent.
+      const items = [gen("sw00000001", "low", 1, [5, 6, 7, 8], 0), gen("sw00000002", "low", 2, [5, 6, 7, 8], 1), gen("sw00000003", "even", 1, [5, 6, 7, 8], 2), gen("sw00000004", "even", 2, [5, 6, 7, 8], 3)];
+      writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
+      fs.mkdirSync(path.join(root, "content", "tst", "generators"));
+      // "low" puts the key in the bottom two ranks; "even" rotates it through all four.
+      fs.writeFileSync(path.join(root, "content", "tst", "generators", "g.js"), `"use strict";
+function sample(name, template, seed) {
+  if (name !== "tst-sw") return null;
+  if (seed % 7 === 0) return null;   // a rejected seed
+  const k = 10 + seed, r = template === "low" ? seed % 2 : seed % 4;
+  const vals = [k - r, k - r + 1, k - r + 2, k - r + 3];
+  return { options: vals.map(v => "$" + v + "$").reverse(), correct: 3 - r };
+}
+module.exports = { sample };
+`);
+      const plain = V.validateBank("tst", { root });
+      check(warns(plain, "cue-rank").length === 0, "cue-rank: without --sweep, two items per template at different ranks pass", warns(plain, "cue-rank"));
+      const sw = V.validateBank("tst", { root, sweep: 200 });
+      const w = warns(sw, "cue-rank");
+      check(w.length === 1 && /tst-sw\/low/.test(w[0].msg) && /never/.test(w[0].msg) && /seeds 1-200/.test(w[0].msg) && sw.cues.sweep["tst-sw/low"].skipped === 28 && sw.cues.sweep["tst-sw/even"].n === 172,
+        "cue-rank --sweep: a template whose key is never in the top two ranks warns (the generator's sample() interface, rejected seeds skipped)", w.map(i => i.msg));
+      check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-rank" && i.level === "error"), "--strict --sweep: the sweep's cue-rank is an error");
+      fs.rmSync(root, { recursive: true, force: true });
+      const G = require(path.join(ROOT, "tools", "generator-sweep.js"));
+      const real = ["chem", "csat", "bio", "phy", "math-in", "gre-q"].filter(b => fs.existsSync(path.join(ROOT, "content", b, "generators")));
+      check(real.every(b => typeof G.samplerFor(path.join(ROOT, "content", b), b) === "function"), "generator-sweep: every repo generator bank has a sampler", real);
+    }
+    // Toughness bands come from each pack's pack.json (syllabus bands)
+    {
+      const root = tmpRoot("tb");
+      writeBank(root, fixture());
+      fs.writeFileSync(path.join(root, "packs", "pk-two", "pack.json"), JSON.stringify({ id: "pk-two", syllabus: { bands: { default: [3, 5] }, sections: [{ topics: [{ id: "tst.beta", band: [1, 2] }] }] } }));
+      const r = V.validateBank("tst", { root });
+      const t = warns(r, "toughness");
+      check(t.length === 1 && t[0].id === "tst:a000000001" && /pk-two's band \[3, 5\]/.test(t[0].msg) && t[0].level === "warning", "toughness: outside a pack's default band (pack.json) is a warning", t);
+      fs.writeFileSync(path.join(root, "packs", "pk-two", "pack.json"), JSON.stringify({ id: "pk-two", syllabus: { bands: { default: [3, 5] }, sections: [{ topics: [{ id: "tst.alpha", band: [1, 2] }, { id: "tst.beta", band: [2, 3] }] }] } }));
+      check(warns(V.validateBank("tst", { root }), "toughness").length === 0, "toughness: a chapter's own band overrides the default");
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+    // tools/review.js: promote, approve, flag through the append-only log
+    {
+      const RV = require(path.join(ROOT, "tools", "review.js"));
+      const draft = (it) => Object.assign(it, { review: { status: "draft", log: [] } });
+      const mk = () => [
+        draft(item("rv00000001", "mcq-single", { stem: "What is $3 + 4$?", options: ["$6$", "$7$", "$8$", "$9$"], explanation: "$3 + 4 = 7$." }, { correct: [1] })),
+        draft(item("rv00000002", "mcq-single", { stem: "Which word means big?", options: ["large", "tiny", "pale", "quick"], explanation: "Large. Option A is right." }, { correct: [0] })),
+        draft(item("rv00000003", "set", { stimulus: "A short passage." }, null)),
+        draft(item("rv00000004", "mcq-single", { stem: "In the passage, what colour is the sky?", options: ["blue", "green", "red", "grey"], explanation: "Blue, as stated." }, { correct: [0] }, { set: "tst:rv00000003" })),
+      ];
+      const root = tmpRoot("rv");
+      const items = mk();
+      writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
+      const file = path.join(root, "content", "tst", "alpha.jsonl");
+      const read = () => Object.fromEntries(fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)).map(i => [i.id.slice(4), i]));
+      const lines = [];
+      const go = (...a) => RV.run(a, { root, today: "2026-11-14", out: (x) => lines.push(x) });
+      const before = fs.readFileSync(file, "utf8");
+      const dry = go("promote", "tst", "--to", "reviewed", "--by", "rev-bot", "--note", "reports/x.md", "--dry-run");
+      check(fs.readFileSync(file, "utf8") === before && dry.results.filter(r => r.ok && r.steps.length).length === 3, "review.js --dry-run: reports the moves, writes nothing", lines.slice(-6));
+      const p = go("promote", "tst/alpha.jsonl", "--to", "reviewed", "--by", "rev-bot", "--note", "reports/x.md");
+      const a = read();
+      check(p.code === 1 && a.rv00000001.review.status === "reviewed" && a.rv00000001.review.log.map(e => e.from + ">" + e.to).join() === "draft>auto-checked,auto-checked>solved-agree,solved-agree>reviewed" &&
+        a.rv00000001.review.log.every(e => e.by === "rev-bot" && e.at === "2026-11-14" && e.note === "reports/x.md"),
+        "review.js promote: appends every intermediate transition with by, at and note", a.rv00000001.review);
+      check(a.rv00000003.review.log.map(e => e.to).join() === "auto-checked,reviewed", "review.js promote: a set skips solved-agree", a.rv00000003.review.log);
+      check(a.rv00000002.review.status === "draft" && p.results.some(r => r.id === "tst:rv00000002" && !r.ok && /cue-letter/.test(r.msg)), "review.js promote: refuses an item that fails validate --strict (letter reference)", p.results.filter(r => !r.ok));
+      check(V.validateBank("tst", { root }).errors === 0, "review.js: the bank still validates after promoting");
+      const again = go("promote", "tst:rv00000001", "--to", "solved-agree", "--by", "rev-bot", "--note", "n");
+      check(again.code === 0 && read().rv00000001.review.log.length === 3, "review.js promote: an item already past the target is left alone");
+      check(go("approve", "tst:rv00000001", "--by", "lead", "--note", "batch ok").code === 2 && read().rv00000001.review.status === "reviewed", "review.js approve: needs --spotcheck or --no-spotcheck");
+      check(go("approve", "tst:rv00000002", "--by", "lead", "--note", "n", "--no-spotcheck").code === 1, "review.js approve: refuses an item that isn't reviewed");
+      const ap = go("approve", "tst:rv00000001", "tst:rv00000004", "--by", "lead", "--note", "reports/audit.md", "--spotcheck", "Anup, 2% sample in reports/audit.md");
+      const b = read();
+      const lastE = (it) => it.review.log[it.review.log.length - 1];
+      check(ap.code === 0 && b.rv00000001.review.status === "approved" && lastE(b.rv00000001).from === "reviewed" && /human spot-check: Anup/.test(lastE(b.rv00000001).note) && b.rv00000004.review.status === "approved",
+        "review.js approve: reviewed -> approved, the spot check recorded in the note", lastE(b.rv00000001));
+      go("approve", "tst:rv00000003", "--by", "lead", "--note", "n", "--no-spotcheck");
+      check(/no human spot-check \(--no-spotcheck\)/.test(lastE(read().rv00000003).note), "review.js approve --no-spotcheck: noted in the log");
+      const fl = go("flag", "tst:rv00000001", "--by", "student-report", "--note", "ambiguous wording");
+      const c = read();
+      check(fl.code === 0 && c.rv00000001.review.status === "flagged" && lastE(c.rv00000001).from === "approved" && c.rv00000001.review.log.slice(0, 4).join() === b.rv00000001.review.log.join(),
+        "review.js flag: approved -> flagged, earlier entries untouched", c.rv00000001.review.log);
+      check(go("promote", "tst:rv00000001", "--to", "reviewed", "--by", "x", "--note", "n").code === 1, "review.js promote: refuses a flagged item (back to draft first)");
+      check(go("promote", "tst:zz99999999", "--to", "reviewed", "--by", "x", "--note", "n").code === 1 && go("promote", "nobank", "--to", "reviewed", "--by", "x", "--note", "n").code === 2 &&
+        go("promote", "tst", "--to", "approved", "--by", "x", "--note", "n").code === 2 && go("flag", "tst:rv00000002", "--by", "x").code === 2, "review.js: unknown ids, bad targets, --to approved and a missing note are refused");
+      check(V.validateBank("tst", { root }).errors === 0, "review.js: the bank validates after approve and flag");
+      fs.rmSync(root, { recursive: true, force: true });
+    }
     // Fraction entry
     expectError("fraction entry with a decimal answer", "numeric", (f) => { find(f, "a00000000a").key = { answers: ["2.5"], entry: "fraction" }; });
     expectError("an unknown entry", "numeric", (f) => { find(f, "a00000000a").key.entry = "boxes"; });
@@ -642,7 +805,7 @@ window.RESULT = (async () => {
   const st = LOADER.register(m);
   const chunk = st.chunkOfTopic("phy.kinematics.projectile");
   const d = await st.loadChunk(chunk);
-  const where = await st.locate(["phy:ukde0faawt", "phy:cwgvwipra0"]);
+  const where = await st.locate(["phy:ukde0faawt", "phy:zzzzzzzzzz"]);
   await MATH_RENDER.load();
   const html = (q) => '<div class="q"><p>' + MATH_RENDER.toHtml(q.question) + '</p>' +
     (q.assertion ? '<p>A: ' + MATH_RENDER.toHtml(q.assertion) + '</p><p>R: ' + MATH_RENDER.toHtml(q.reason) + '</p>' : '') +
@@ -667,7 +830,8 @@ window.RESULT = (async () => {
           const log = L.instrument(page);
           await page.goto(url, { waitUntil: "networkidle0" });
           const r = (await page.evaluate(() => window.RESULT)) || { error: "no RESULT: " + JSON.stringify(log) };
-          check(!r.error && r.n === 3 && r.chunk === "phy.kinematics" && JSON.stringify(r.where) === JSON.stringify(["phy.units-measurements", null]) && r.qtypes.join() === "mcq-single,numeric,assertion-reason",
+          // The phy bank grows as authors add items: check what holds for any size.
+          check(!r.error && r.n >= 3 && r.chunk === "phy.kinematics" && JSON.stringify(r.where) === JSON.stringify(["phy.units-measurements", null]) && r.qtypes.length === r.n && ["mcq-single", "numeric"].every(q => r.qtypes.includes(q)),
             `page ${width}px: the loader registers the preview manifest, loads the kinematics chunk and locates IDs`, r);
           check(r.katex > 15 && r.fallback === 0 && r.chem === 2 && r.font, `page ${width}px: KaTeX renders every formula (mhchem included) with its self-hosted font`, r);
           check(r.width <= width, `page ${width}px: no horizontal overflow`, r.width);

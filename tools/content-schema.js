@@ -9,7 +9,8 @@
  *   validateItem(item, ctx)    issues for one item: [{ level: "error"|"warning", code, path, msg }]
  *                              ctx: { bank, topics: Map topic -> chapter, chapter (of
  *                              the file), topicPacks: Map topic -> [packs] (optional),
- *                              ladders: { pack: [levels] }, checkMath, bankDir }
+ *                              ladders: { pack: [levels] }, bands: { pack: { default, byChapter } }
+ *                              (optional, toughness bands from pack.json), checkMath, bankDir }
  *   readSyllabus(json)         { chapters: [{ id, topics: [ids] }], topicChapter: Map, topicPacks: Map }
  *   checkTex(text)             { errors: [msg], warnings: [msg] } for one string's maths
  *   parseNumber(text)          number or NaN for a numeric answer ("12", "-3.5", ".5", "7/2")
@@ -19,7 +20,11 @@
  *   optionOrder(item)          how the build orders the choices: { mode, options, blanks } (perms)
  *   shuffleItem(item)          a copy in shipped order: options, why, blanks and keys remapped
  *   choiceValue(text), numericChoices(list)   a choice's numeric value (auto-ascending order)
- *   letterRefs(text, qtype)    "(B)", "option C" ... references that break when options move
+ *   letterRefs(text, qtype, exclude)   "(B)", "option C", "A:", "C is wrong" ... references
+ *                              that break when options move (exclude: the item's statement labels)
+ *   statementLabels(item)      labels in the item that name statements, not options
+ *   parseCombination(text, all), comboUniverse(item)   "1 and 3 only" -> ["1", "3"]; an item's statement labels
+ *   subsetCue(sets, k), matchConsensus(maps, k)        the cue-subset and cue-consensus tests
  *   constants: QTYPES, STATUSES, TRANSITIONS, SHIP_STATUSES, PREVIEW_STATUSES,
  *              TR_STATUSES, TR_SHIP, ORIGINS, LEVELS, SOURCE_KINDS, FIG_KINDS,
  *              BANK_RULES, ID_RE(bank), BANK_RE, PACK_RE, QC_OPTIONS, LONG_KEY, CUE_CODES
@@ -234,7 +239,7 @@ const NUMERIC_ENTRY = ["number", "fraction"];
 // the key is the longest option in more than `rate` of single-answer items is
 // a warning (with at least `minItems` such items).
 const LONG_KEY = { margin: 0.3, minChars: 12, rate: 0.4, minItems: 5 };
-const CUE_CODES = ["cue-position", "cue-balance", "cue-count", "cue-rank", "cue-match", "cue-longest", "cue-letter"];
+const CUE_CODES = ["cue-position", "cue-balance", "cue-count", "cue-rank", "cue-match", "cue-longest", "cue-letter", "cue-consensus", "cue-subset"];
 const ORDER_QTYPES = ["mcq-single", "mcq-multi", "select-two", "assertion-reason", "statement-count", "match-list", "multi-blank"];
 
 // mulberry32 seeded from sha256(salt|seed): deterministic on every platform.
@@ -256,11 +261,12 @@ function permutation(n, seed) {
 }
 
 // The value of a choice that is a number or a small expression ("$12$",
-// "$-\frac{3}{4}$", "$2\sqrt{3}$ cm", "\$1,200", "35\%"): { pre, v, suf } or null.
+// "$-\frac{3}{4}$", "$2\sqrt{3}$ cm", "\$1,200", "$3{,}050\ \text{mL}$", "35\%"):
+// { pre, v, suf } or null. Thousands separators "1,200" and TeX's "1{,}200" are dropped.
 // The parser reads + - × · / ^, juxtaposition, \frac, \sqrt, \pi, () and {};
 // whatever follows the expression is the unit (suf).
 function choiceValue(text) {
-  let s = String(text).replace(/\\\$/g, "¤").replace(/\$/g, "").replace(/−/g, "-").replace(/(\d),(?=\d)/g, "$1")
+  let s = String(text).replace(/\\\$/g, "¤").replace(/\$/g, "").replace(/−/g, "-").replace(/(\d)(?:,|\{,\})(?=\d)/g, "$1")
     .replace(/\\left|\\right/g, "").replace(/\\[,;:! ]|~/g, " ").replace(/\\[dt]frac/g, "\\frac").trim();
   const pm = /^(¤|₹|Rs\.?)\s*/.exec(s);
   const pre = pm ? pm[1] : "";
@@ -321,7 +327,7 @@ function choiceValue(text) {
   }
   const v = sum();
   if (v === null || !Number.isFinite(v)) return null;
-  const suf = s.slice(i).replace(/\s+/g, " ").trim();
+  const suf = s.slice(i).replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
   if (/^[\d.]/.test(suf) || /^[+\-*/^×]/.test(suf)) return null;   // an expression the parser couldn't finish
   return { pre, v, suf };
 }
@@ -391,18 +397,46 @@ function shuffleItem(item) {
 }
 
 // Text that refers to an option by its letter or number ("(B)", "option C",
-// "choice 2", "the answer is D"): such text goes wrong once options move.
-// Maths is ignored. List I entries are lettered in match-list items, so there
-// only the explicit "option X" forms count.
-function letterRefs(text, qtype) {
+// "choice 2", "the answer is D", "A: ...", "C is wrong", "(ii) is correct"):
+// such text goes wrong once options move. Maths is ignored. `exclude` lists
+// the item's own labels that are not options (statement labels "1", "A",
+// "(ii)" written in the stem or the statements list): bare forms naming them
+// are fine. List I entries are lettered in match-list items, and A / R name
+// the assertion and the reason, so there only the explicit "option X" forms
+// count; multi-blank's blanks are (i), (ii), (iii), so roman forms don't count there.
+function letterRefs(text, qtype, exclude) {
   if (typeof text !== "string" || !text) return [];
   let plain = text;
   try { const seg = MATH_RENDER.segments(text); if (!seg.error) plain = seg.parts.filter(p => !p.math).map(p => p.text).join(" "); } catch (_) { /* keep the raw text */ }
+  const skip = new Set((exclude || []).map(l => String(l).replace(/[()]/g, "")));
   const hits = [];
-  const re = [/\b(?:options?|choices?|answers?)\s*\(?[A-Ea-e1-5]\)?(?![\w-])/gi, /\b(?:the\s+)?(?:correct\s+)?answer\s+is\s+\(?[A-E]\)?(?![\w-])/g];
-  if (qtype !== "match-list") re.push(/(^|[^\w$])\([A-E]\)(?!\w)/g);
-  for (const r of re) for (const m of plain.matchAll(r)) hits.push(m[0].trim());
+  const add = (m, label) => { if (label === undefined || !skip.has(label)) hits.push(m.replace(/^[^\w(]+/, "").trim()); };
+  for (const m of plain.matchAll(/\b(?:options?|choices?|answers?)\s*\(?(?:[A-Fa-f1-5]|i{1,3}|iv|v)\)?(?![\w-])/gi)) add(m[0]);
+  for (const m of plain.matchAll(/\b(?:the\s+)?(?:correct\s+)?answer\s+is\s+\(?[A-F]\)?(?![\w-])/g)) add(m[0]);
+  if (qtype === "match-list" || qtype === "assertion-reason") return [...new Set(hits)];
+  const roman = qtype === "multi-blank" ? "" : "|\\((?:i{1,3}|iv|v|vi)\\)";
+  const label = "(\\([A-F]\\)|[A-F]|\\([1-6]\\)" + roman + ")";
+  const lab = (x) => x.replace(/[()]/g, "");
+  // "(B)" anywhere in prose.
+  for (const m of plain.matchAll(/(^|[^\w$])\(([A-F])\)(?!\w)/g)) add(m[0], m[2]);
+  // "A: ..." opening a sentence, a line or a list ("A: true. B: false.").
+  const lead = "(?:^|[.;!?]\\s+|\\n\\s*|[(\\[]\\s*)";
+  for (const m of plain.matchAll(new RegExp(lead + label + ":\\s", "g"))) add(m[0], lab(m[1]));
+  // "C is wrong", "so (ii) is correct": a bare label opening a clause.
+  const clause = "(?:^|[.;:,!?]\\s+|\\n\\s*|[(\\[]\\s*|\\b(?:[Ss]o|[Aa]nd|[Bb]ut|[Tt]hus|[Hh]ence|[Tt]herefore|[Tt]hen|[Ww]hile|[Ww]hereas|[Oo]nly)\\s+)";
+  const verdict = "\\s+(?:is|was)\\s+(?:(?:also|not|therefore|thus)\\s+)?(?:(?:in)?correct|wrong|right|true|false|the\\s+(?:key|answer)|supported|unsupported)\\b";
+  for (const m of plain.matchAll(new RegExp(clause + label + verdict, "g"))) add(m[0], lab(m[1]));
   return [...new Set(hits)];
+}
+// Labels in an item that name statements, not options: the statements list
+// (statement-count; numbered 1, 2, 3 ..., or lettered by older items) and
+// lines of the stem that open with a label ("1. ...", "(ii) ...", "B. ...").
+function statementLabels(item) {
+  const en = (item && item.content && item.content.en) || {};
+  const out = [];
+  if (Array.isArray(en.statements)) en.statements.forEach((_, i) => out.push(String(i + 1), String.fromCharCode(65 + i)));
+  if (typeof en.stem === "string") for (const m of en.stem.matchAll(/^[ \t]*\(?(\d{1,2}|[A-H]|[a-h]|[ivx]{1,4}|[IVX]{1,4})[.)][ \t]+\S/gm)) out.push(m[1]);
+  return [...new Set(out)];
 }
 // Option text that only makes sense in a fixed order ("all of the above",
 // "both A and B", "option 2").
@@ -414,6 +448,75 @@ function orderDependent(text) {
 // Visible length of a choice, roughly (TeX command names count as one letter).
 function visibleLength(text) {
   return String(text).replace(/\\[a-zA-Z]+/g, "x").replace(/[${}\\]/g, "").replace(/\s+/g, " ").trim().length;
+}
+
+// ── Structural answer cues (content/SCHEMA.md, "Answer cues") ──
+// A statement-combination option ("1 and 3 only", "A, C and D only", "Only 2",
+// "1, 2 and 3", "Both 1 and 2", "Neither 1 nor 2", "None", "All of them"):
+// the statement labels it names, in written order, or null. `all` is the full
+// list of labels ("All of them" names every one; without it that form is null).
+const COMBO_LABEL = "\\(?(\\d{1,2}|[A-H]|[ivx]{1,4}|[IVX]{1,4})\\)?";
+const COMBO_LABEL_NC = "\\(?(?:\\d{1,2}|[A-H]|[ivx]{1,4}|[IVX]{1,4})\\)?";
+function parseCombination(text, all) {
+  const t = String(text).replace(/\s+/g, " ").trim().replace(/[.]$/, "");
+  const L = COMBO_LABEL;
+  const list = new RegExp("^(?:only )?" + L + "((?: ?, ?" + COMBO_LABEL_NC + ")*)(?:,? and " + L + ")?(?: only)?$", "i");
+  let m;
+  if ((m = new RegExp("^both " + L + " and " + L + "$", "i").exec(t))) return [m[1], m[2]];
+  if ((m = new RegExp("^neither " + L + " nor " + L + "$", "i").exec(t))) return [];
+  if (/^none(?: of (?:them|these|the above|the statements))?$/i.test(t)) return [];
+  if (/^all (?:of )?(?:them|these|the above|the statements|three|four|five|six)$/i.test(t)) return all ? all.slice() : null;
+  if ((m = list.exec(t))) {
+    if (/^only /i.test(t) && / only$/i.test(t)) return null;
+    const out = [m[1]];
+    if (m[2]) for (const x of m[2].matchAll(new RegExp(L, "g"))) out.push(x[1]);
+    if (m[3]) out.push(m[3]);
+    return out;
+  }
+  return null;
+}
+// The labels a combination item's statements carry, in order: numbered
+// "1".."n" for statement-count (the renderer's convention), or the labels of
+// stem lines that open with one ("1. ...", "(ii) ...", "B. ..."). null if none.
+function comboUniverse(item) {
+  const en = (item && item.content && item.content.en) || {};
+  if (Array.isArray(en.statements)) return en.statements.map((_, i) => String(i + 1));
+  if (typeof en.stem !== "string") return null;
+  const ls = [...en.stem.matchAll(/^[ \t]*\(?(\d{1,2}|[A-H]|[ivx]{1,4}|[IVX]{1,4})[.)][ \t]+\S/gm)].map(m => m[1]);
+  return ls.length >= 2 ? ls : null;
+}
+// cue-subset: take every statement named by more than half the options; if
+// that set is the key's set, a student finds the key by counting. Ties at
+// exactly half count as "not in" but only matter when some label is decided
+// (the balanced "1 only / 2 only / Both / Neither" list gives nothing away).
+// Returns { counts, majority } when the cue fires, else null.
+function subsetCue(sets, k) {
+  if (!Array.isArray(sets) || sets.length < 3 || !sets.every(Array.isArray) || !sets[k]) return null;
+  const n = sets.length, counts = {};
+  for (const s of sets) for (const l of new Set(s)) counts[l] = (counts[l] || 0) + 1;
+  const labels = Object.keys(counts);
+  if (labels.every(l => counts[l] * 2 === n)) return null;
+  const majority = labels.filter(l => counts[l] * 2 > n);
+  const key = [...new Set(sets[k])];
+  const same = majority.length === key.length && key.every(l => majority.includes(l));
+  return same ? { counts, majority } : null;
+}
+// cue-consensus (match-list): maps[i][e] = the List II index option i pairs
+// with List I entry e; k = the key's option. Fires when, for every List I
+// entry, the key's pairing is chosen by strictly more options than any other
+// pairing (the key is the modal option), or when every distractor is the key
+// with one pair changed or swapped (2 entries or fewer differ). Returns
+// { modal, oneSwap } when either holds, else null.
+function matchConsensus(maps, k) {
+  if (!Array.isArray(maps) || maps.length < 3 || !maps.every(Array.isArray) || !maps[k]) return null;
+  const key = maps[k];
+  const modal = key.every((v, e) => {
+    const c = {};
+    for (const m of maps) c[m[e]] = (c[m[e]] || 0) + 1;
+    return Object.entries(c).every(([w, n]) => Number(w) === v || n < c[v]);
+  });
+  const oneSwap = maps.every((m, i) => i === k || m.filter((v, e) => v !== key[e]).length <= 2);
+  return modal || oneSwap ? { modal, oneSwap } : null;
 }
 
 // ── One item ──
@@ -487,6 +590,16 @@ function validateItem(item, ctx) {
         if (irt.source !== undefined && irt.source !== "prior" && irt.source !== "calibrated") err("difficulty", "difficulty.irt.source", "source is prior or calibrated");
         if (irt.n !== undefined && !isInt(irt.n, 0)) err("difficulty", "difficulty.irt.n", "n is a count >= 0");
         if (irt.source === "calibrated" && !(irt.n > 0)) err("difficulty", "difficulty.irt.n", "calibrated parameters need n > 0 responses");
+      }
+    }
+    // Each pack's toughness band for the item's chapter (packs/<id>/pack.json
+    // syllabus: a chapter entry's band, else bands.default) is the source of truth.
+    if (isObj(d) && isInt(d.toughness, 1, 5) && ctx.bands && isObj(item.packs) && isObj(syl) && ctx.topics.has(syl.topic)) {
+      const chapter = ctx.topics.get(syl.topic);
+      for (const p of Object.keys(item.packs)) {
+        const b = ctx.bands[p];
+        const band = b && (b.byChapter.get(chapter) || b.byChapter.get(syl.topic) || b.default);
+        if (band && (d.toughness < band[0] || d.toughness > band[1])) warn("toughness", "difficulty.toughness", `toughness ${d.toughness} is outside pack ${p}'s band [${band[0]}, ${band[1]}] for ${chapter} (packs/${p}/pack.json); retag it, or drop the pack if the item doesn't belong at that level`);
       }
     }
   }
@@ -678,11 +791,12 @@ function validateItem(item, ctx) {
     const moving = ord.options ? (ord.mode === "shuffle" || moves(ord.options)) : (ord.blanks || []).some((p, j) => ord.modes[j] === "shuffle" || moves(p));
     if (moving) {
       if (Array.isArray(en.options)) en.options.forEach((o, i) => { if (typeof o === "string" && orderDependent(o)) err("order-dependent", "content.en.options[" + i + "]", `${JSON.stringify(o.slice(0, 60))} depends on the option order, but the build ${ord.mode === "ascending" ? "sorts" : "shuffles"} the options: rewrite it or set fixedOrder: true`); });
+      const labels = statementLabels(item);
       for (const [lang, c] of Object.entries(content)) {
         if (!isObj(c)) continue;
         const fields = [["explanation", c.explanation], ["hint", c.hint]].concat(Array.isArray(c.why) ? c.why.map((w, i) => ["why[" + i + "]", w]) : []);
         for (const [f, t] of fields) {
-          const refs = letterRefs(t, item.qtype);
+          const refs = letterRefs(t, item.qtype, labels);
           if (refs.length) warn("cue-letter", "content." + lang + "." + f, `refers to an option by letter or number (${refs.slice(0, 3).map(r => JSON.stringify(r)).join(", ")}); options are ${ord.mode === "ascending" ? "sorted" : "shuffled"} at build time, so refer to the option's content instead`);
         }
       }
@@ -695,6 +809,37 @@ function validateItem(item, ctx) {
     const rest = len.filter((_, i) => i !== k);
     const longest = Math.max(...rest);
     if (longest >= LONG_KEY.minChars && len[k] > longest * (1 + LONG_KEY.margin)) warn("cue-longest", "content.en.options[" + k + "]", `the key (${len[k]} characters) is more than ${Math.round(LONG_KEY.margin * 100)}% longer than every distractor (longest ${longest}); balance the option lengths`);
+  }
+
+  // Statement-combination options: valid labels (statements are numbered
+  // 1, 2, 3 ...; the renderer letters the options) and the majority-set cue.
+  const keyIdx = isObj(key) && Array.isArray(key.correct) && isInt(key.correct[0], 0, nOpt - 1) ? key.correct[0] : null;
+  if ((item.qtype === "mcq-single" || item.qtype === "statement-count") && Array.isArray(en.options) && en.options.length >= 2) {
+    const universe = comboUniverse(item);
+    const letters = Array.isArray(en.statements) ? en.statements.map((_, i) => String.fromCharCode(65 + i)) : null;
+    const sets = en.options.map(o => parseCombination(o, universe));
+    // A combination list, not plain answers like "2" or "B": some option names
+    // two or more statements or says "only".
+    if (sets.every(Boolean) && (sets.some(x => x.length >= 2) || en.options.some(o => /\bonly\b/i.test(o)))) {
+      const used = [...new Set(sets.flat())];
+      const lettered = letters && used.length && used.every(l => /^[A-Z]$/.test(l));
+      if (lettered) warn("statement-label", "content.en.options", `the options name statements by letter (${used.sort().join(", ")}); statements are numbered 1, 2, 3 ... and the options are lettered by the page: write "1, 3 and 4 only"`);
+      const valid = lettered ? letters : universe;
+      if (valid) {
+        const bad = used.filter(l => !valid.includes(l));
+        if (bad.length) err("statement-label", "content.en.options", `the options name ${bad.map(l => JSON.stringify(l)).join(", ")}, but the statements are labelled ${valid.join(", ")}`);
+      }
+      const hit = keyIdx === null ? null : subsetCue(sets, keyIdx);
+      if (hit) warn("cue-subset", "content.en.options", `the statements named by more than half the options (${hit.majority.slice().sort().join(", ") || "none"}; counts ${Object.keys(hit.counts).sort().map(l => l + " " + hit.counts[l]).join(", ")}) are exactly the key's: balance how often true and false statements appear across the options`);
+    }
+  }
+  // Match-list: the key is the modal option, or every distractor is one swap from it.
+  if (item.qtype === "match-list" && keyIdx !== null && Array.isArray(en.listI) && Array.isArray(en.options)) {
+    const maps = en.options.map(o => parseMatchOption(o, en.listI.length));
+    const hit = maps.every(Boolean) ? matchConsensus(maps, keyIdx) : null;
+    if (hit) warn("cue-consensus", "content.en.options", (hit.modal ? "for every List I entry the key's pairing is the one most options choose, so the key is the consensus of the options" : "") +
+      (hit.modal && hit.oneSwap ? "; and " : "") + (hit.oneSwap ? "every distractor is the key with one pair changed or swapped" : "") +
+      ": build distractors that share wrong pairings with each other (two swaps from the key, or two distractors with the same wrong pair)");
   }
 
   // Figure
@@ -800,4 +945,5 @@ module.exports = {
   choiceKind, katex, checkTex, parseNumber, fingerprint, readSyllabus, mintId, validateItem, parseMatchOption,
   SHUFFLE_SALT, DEFAULT_FIXED, ORDER_QTYPES, NUMERIC_ENTRY, LONG_KEY, CUE_CODES,
   permutation, choiceValue, numericChoices, optionOrder, shuffleItem, letterRefs, orderDependent, visibleLength,
+  statementLabels, parseCombination, comboUniverse, subsetCue, matchConsensus,
 };

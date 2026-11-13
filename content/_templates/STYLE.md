@@ -31,24 +31,25 @@ Copy to `content/<bank>/STYLE.md` and fill in the bracketed parts. Authors (xp-c
 - 4 options for JEE/NEET/UPSC/MPSC-style items, 5 for GRE where the real test uses 5.
 - Write options in any order: the build shuffles them per item (content/SCHEMA.md, "Option order"), so where you put the key doesn't matter and doesn't show. Options that are all numbers (same unit) are shown in ascending order automatically.
 - Set `fixedOrder: true` only when the order means something: options following a table's row order, "Only I / Only II / Both / Neither", data-sufficiency's standard choices, an "all of the above" the exam really uses. Then vary which position is right across the bank yourself, as you must for quant comparison, assertion-reason and statement-count (the validator reports their balance).
-- Numeric distractors straddle the key: some smaller, some larger. Distractors that are all larger (or all smaller) put the key first (or last) once the options are sorted; a generator template must vary the key's rank across seeds (`cue-rank`).
+- Numeric distractors straddle the key: some smaller, some larger. Distractors that are all larger (or all smaller) put the key first (or last) once the options are sorted; a generator template must vary the key's rank across seeds, so every rank is about equally likely (`cue-rank`; check with `validate-content --sweep`). A generator should export `sample(name, template, seed) -> { options, correct }` for the sweep (`tools/generator-sweep.js`).
 - Balance option lengths: the key is not the longest, most qualified or most precise-sounding option. Trim it or lengthen the distractors (`cue-longest`).
 - Vary the shape of keys across a bank: the number of correct options in select-all items (not always 3 of 5), the matching keyed in match-list items (shuffle List II per item), and the answer in fixed-order formats.
 - Each distractor comes from a real misconception or a typical slip (sign error, wrong component, unit conversion, swapped formula), and gets a one-line rationale in `why`.
 - Exactly one defensible key (or the exact set for `mcq-multi`). Numeric keys: the exact value plus the exam's rule (`integer: true` for JEE Main numerical answers; `decimals` or `tolerance` otherwise).
-- Match-list options are written `A-IV, B-II, C-III, D-I` so the validator can check them against `key.match`.
+- Match-list options are written `A-IV, B-II, C-III, D-I` so the validator can check them against `key.match`. Don't make every distractor the key with one pair swapped: then the key is the consensus of the options and can be found with no knowledge (`cue-consensus`). Let distractors share wrong pairings with each other, and put some two swaps from the key.
+- Statements are numbered 1, 2, 3 (content/SCHEMA.md, "Statement labels"); the page letters the options. Combination options name numbers ("1 and 3 only"), and true and false statements appear about equally often across the options: if the statements named by more than half the options are exactly the key's, counting finds the key (`cue-subset`).
 
 ## Explanations, hints, why
 
 - Explanation: the shortest complete solution a strong student would write, with the key step in maths, ending at the answer. Never just restate the answer.
 - Hint: one sentence pointing to the idea, without giving the answer.
 - Why: for each wrong option, what mistake leads there. `""` for the key.
-- Refer to options by their content, never by letter or number ("the claim that dyes fade evenly", not "(B)" or "option 2"): students see the options in a different order from the file. The validator flags letter references (`cue-letter`).
+- Refer to options by their content, never by letter or number ("the claim that dyes fade evenly", not "(B)", "option 2", "A: ..." or "C is wrong"): students see the options in a different order from the file. The validator flags letter references (`cue-letter`). Name statements as "statement 2".
 
 ## Difficulty
 
 - `difficulty.label` is the bank-wide level; `packs.<id>.level` is the level for that exam (the same item can be easy for JEE Main and medium for NEET).
-- Toughness 1-5: 1 one-step recall, 2 one-step application, 3 two or three steps, 4 multi-concept, 5 JEE Advanced hardest.
+- Toughness 1-5: 1 one-step recall, 2 one-step application, 3 two or three steps, 4 multi-concept, 5 JEE Advanced hardest. Stay inside each pack's band for the chapter (`packs/<id>/pack.json` syllabus bands, e.g. jee-adv [3, 5]); the validator warns (`toughness`).
 
 ## Sources
 

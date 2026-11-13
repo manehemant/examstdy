@@ -27,6 +27,10 @@ content/_templates/      STYLE.md and REVIEW.md templates
 | `node tools/validate-content.js <bank> --update-lock` | records new item IDs in `ids.lock` |
 | `node tools/validate-content.js <bank> --base master` | also checks edits against that commit (rev, resetProgress, review log, no deletions) |
 | `node tools/validate-content.js <bank> --strict` | answer-cue warnings (see Option order) are errors; use before approving a batch |
+| `node tools/validate-content.js <bank> --strict --sweep [n]` | also draws every generator template for seeds 1..n (default 500, `tools/generator-sweep.js`) and checks the key's rank (`cue-rank`); use before approving generated items |
+| `node tools/review.js promote <bank\|file\|id...> --to reviewed --by <who> --note <report>` | appends each step (draft -> auto-checked -> solved-agree -> reviewed; sets and written prompts skip solved-agree) to `review.log`; refuses items that fail `--strict`; `--dry-run` writes nothing |
+| `node tools/review.js approve <targets> --by <who> --note <report> --spotcheck "<who, where recorded>"` | reviewed -> approved; needs a recorded human spot check, or `--no-spotcheck` (written into the log note) |
+| `node tools/review.js flag <targets> --by <who> --note <what is wrong>` | -> flagged from any status that allows it |
 | `node tools/build-content.js` | approved items -> `content-dist/` chunks + `packs/<id>/manifest.json`, choices in shipped order (`--check` to verify, `--strict` to stop on cue warnings) |
 | `node tools/build-content.js --include-drafts` | local preview of drafts -> `content-preview/` (git-ignored, never deployed) |
 | `node tools/content-status.js <bank>` | counts -> `content/<bank>/STATUS.md` |
@@ -69,7 +73,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 ### Fields in detail
 
 - **packs**: pack id (2-20 of `a-z 0-9 -`) -> `{ "level" }`. The level is on the pack's `levels.ladder` when `packs/<id>/pack.json` has one, else on `easy | medium | medium-hard | hard`. Packs share banks; an item serves every pack it names.
-- **difficulty**: `label` (the bank-wide level), `toughness` 1-5 (JEE Advanced items are 4-5), optional `irt` with `a > 0`, `c` in [0, 1), `source` `prior | calibrated` (calibrated needs `n > 0`).
+- **difficulty**: `label` (the bank-wide level), `toughness` 1-5, inside the band of every pack the item names: the pack's `pack.json` is the source of truth (`syllabus.bands.default`, overridden by a chapter entry's `band`; for example jee-adv [3, 5] and [2, 4] for the practical chapters, jee-main and neet [1, 4] and [1, 3]). The validator warns (`toughness`) when an item is outside a band, optional `irt` with `a > 0`, `c` in [0, 1), `source` `prior | calibrated` (calibrated needs `n > 0`).
 - **content.<lang>**: English (`en`) is canonical and required; IDs never depend on translations. Strings: `stem`, `options`, `explanation`, `hint` (optional), `why` (optional, one string per option, `""` where there is nothing to say), plus the structured parts of the qtype. A translation has the same shape as `en` (same option count, same list lengths) and `tr: { status: machine | draft | reviewed | approved, rev }`, where `rev` is the item rev it was translated from. Only `reviewed`/`approved` translations of the current rev ship; an older `rev` is reported as stale.
 - **math notation**: inline maths `$...$`, display `$$...$$`, chemistry `\ce{...}` (mhchem) inside them, and `\$` for a dollar sign. Every string is checked with the vendored KaTeX 0.19.1 + mhchem; `\ce` outside `$...$` is an error, other TeX commands outside `$...$` and `$` that look like prices are warnings.
 - **fig**: `null` or `{ "kind": "img" | "svg", "src": "img/x.png", "alt" }` (file inside `content/<bank>/`), `{ "kind": "chem", "smiles" | "molfile", "alt" }`, `{ "kind": "circuit", "spec" | "netlist", "alt" }`. `alt` is required. (Renderers for chem and circuit figures are later E2.1/E2.2 work.)
@@ -87,7 +91,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
   | rejected | draft, retired |
   | retired | (final) |
 
-  Only `approved` items ship. See `content/_templates/REVIEW.md` for who moves an item and when.
+  Only `approved` items ship. See `content/_templates/REVIEW.md` for who moves an item and when. Record transitions with `tools/review.js` rather than by hand.
 - **rev and revisions**: any change to the stem, structured parts, options, set or key needs `rev + 1` and a `revisions` entry; a change to the key, the option list or `fixedOrder` (all of which change what students see in which position) also sets `resetProgress: true`, so clients drop the item's review state (spaced review, mistakes). With `--base <ref>` the validator enforces this, refuses an approved item edited without a new review transition, and refuses a rewritten review log.
 - **IDs, rename, retire**: mint with `--mint`, record with `--update-lock`. Items are never deleted: set `review.status: "retired"` and `retired: { at, reason, replacedBy? }`. To replace an ID (a merge), the new item lists the old one in `renamedFrom`; the old ID must not be live anywhere. Every ID in `ids.lock` must be an item or a `renamedFrom`, so an ID can never come back with different content.
 - **Duplicates**: two items with the same English stem, structured parts, set and options (as a set, ignoring case and spacing) are an error, as are repeated options, statements, list entries or blank choices within an item.
@@ -100,7 +104,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 | `mcq-multi` | `options` | `correct: [i, j, ...]` (ascending, at least 1) |
 | `select-two` | `options` (3+) | `correct: [i, j]` (exactly 2) |
 | `assertion-reason` | `assertion`, `reason`, `options` (stem optional) | `correct: [i]` |
-| `statement-count` | `statements` (2+), `options` | `correct: [i]`, optional `statementsTrue: [...]` for the solver |
+| `statement-count` | `statements` (2+), `options` (counts like "Only two", or combinations like "1, 3 and 4 only"; see Statement labels) | `correct: [i]`, optional `statementsTrue: [...]` for the solver |
 | `match-list` | `listI`, `listII`, `options` | `correct: [i]`, optional `match` (List I index -> List II index); options written `A-IV, B-II, ...` are checked against it |
 | `quant-comparison` | `quantityA`, `quantityB` (stem optional; the 4 answers are fixed, in this order: A greater, B greater, equal, cannot be determined) | `correct: [i]`, i in 0-3 |
 | `multi-blank` | `blanks`: 1-3 lists of choices; the stem marks them `{{1}}`, `{{2}}`, ... | `correct: [i per blank]` |
@@ -108,6 +112,18 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 | `numeric` | none | `answers: ["125", "7/2"]` (each typeable: integer, decimal, fraction) and/or `range: [lo, hi]`; optional `tolerance` (absolute), `integer`, `decimals`, `unit`, `entry` (`"number"`, the default, or `"fraction"`: the GRE's numerator/denominator boxes; answers are then integers or `a/b`, no decimals or `range`) |
 | `set` | `stimulus` (no key, no difficulty needed; children point at it with `set`) | none |
 | `written` | none (explanation optional) | `rubric: [{ criterion, marks }]`, optional `wordLimit`, `modelAnswer` |
+
+## Statement labels
+
+One convention, the one UPSC and NEET papers use, so that a choice never reads "A) A, C and D only":
+
+- **Statements are numbered 1, 2, 3, ...** In `statement-count` the page numbers the `statements` list itself (write the statements without labels). In an `mcq-single` that lists statements in its stem, write each on its own line as `1. ...`, `2. ...`.
+- **Options are lettered A, B, C, D by the page** (or numbered (1)-(4) where a pack's paper does that); authors never write option labels.
+- Combination options name statements by number: "1 only", "1 and 3 only", "1, 2 and 3", "Both 1 and 2", "Neither 1 nor 2".
+- Explanations, hints and `why` name statements as "statement 2" (or by content), never by a bare letter.
+- `match-list` keeps List I lettered A, B, C, D and List II numbered I, II, III, IV, with options written `A-IV, B-II, ...`; `assertion-reason` keeps A and R.
+
+The validator checks combination options: every label they name must be a statement (`statement-label` error, for example "1 and 6 only" with five statements), and letters in a `statement-count` item's options are a warning (`statement-label`) until they are converted to numbers. Items still on letters (batch 1, to convert): the bio statement-count items `bio:p7mosptuex` and `bio:2gihoqsoan` (options "A, C and D only"), and the explanations of `bio:a8wdto5m9m`, `uvrrivn4d0`, `5js714xwbw`, `p7mosptuex`, `fqb9eizcee`, `ui0mg4ipue`, `2gihoqsoan`, `rfkw0dc9z2`, `ybp329p5fz` and `0c0o8xl90n` ("B is false"). The gs items already use numbers.
 
 ## Option order
 
@@ -119,7 +135,7 @@ What is not shuffled:
 | --- | --- |
 | `quant-comparison` | the four fixed answers, always |
 | `assertion-reason`, `statement-count` | as written (their standard answer lists), unless `fixedOrder: false` |
-| every choice reads as a number or expression with the same unit (`$12$`, `$-\frac{3}{4}$`, `$2\sqrt{3}$ cm`, `35\%`, `\$1,200`) | ascending by value, whatever order they are written in, unless `fixedOrder: false` |
+| every choice reads as a number or expression with the same unit (`$12$`, `$-\frac{3}{4}$`, `$2\sqrt{3}$ cm`, `35\%`, `\$1,200`, `$3{,}050\ \text{mL}$`) | ascending by value, whatever order they are written in, unless `fixedOrder: false` |
 | `fixedOrder: true` | as written: options in a table's row order, "Only I / Only II / Both / Neither" style lists, data-sufficiency's standard choices, anything whose order means something |
 | `fixedOrder: "ascending"` | ascending by value; the validator errors if a choice doesn't read as a number (write them in order and use `true`) |
 
@@ -127,7 +143,7 @@ What is not shuffled:
 
 Because options move:
 
-- Explanations, hints and `why` refer to options by their content ("the claim that dyes fade evenly"), never by letter or number ("(B)", "option C", "choice 2", "the answer is D"). The validator warns (`cue-letter`) when an item's options move.
+- Explanations, hints and `why` refer to options by their content ("the claim that dyes fade evenly"), never by letter or number ("(B)", "option C", "choice 2", "the answer is D", "A: ...", "C is wrong", "(ii) is correct"). The validator warns (`cue-letter`) when an item's options move. Labels the item itself gives to statements (the statements list, stem lines "1. ..."), List I entries, A and R in assertion-reason, multi-blank's (i)/(ii), and anything inside maths are not counted.
 - An option that names other options ("all of the above", "both A and B", "option 2") is an error in an item whose options move; rewrite it or set `fixedOrder: true`.
 
 Answer cues the validator reports (per bank and per file, in shipped order; warnings, errors with `--strict`):
@@ -137,10 +153,12 @@ Answer cues the validator reports (per bank and per file, in shipped order; warn
 | `cue-position` | a group of keys (single-answer by option count, multi-answer, blanks, and each unshuffled qtype) is far from uniform: chi-square at p = 0.001 with at least 5 keys per position |
 | `cue-balance` | unshuffled answers (quant comparison, assertion-reason, statement-count, `fixedOrder`, numbers in ascending order): with at least 4 keys per position, one position is used under half or over twice as often as uniform |
 | `cue-count` | 75% or more of 5+ `mcq-multi` items with the same option count have the same number of keys |
-| `cue-rank` | a generator template (or generator) with ascending numeric options puts the key at the same rank in 75% or more of 3+ items, or always at the smallest or largest value (2+ items): the distractors must straddle the key |
+| `cue-rank` | a generator template (or generator) with ascending numeric options puts the key at the same rank in 75% or more of 3+ items, or always at the smallest or largest value (2+ items): the distractors must straddle the key. With `--sweep`, each template is also drawn for seeds 1..500 (50+ valid draws): it warns when some rank gets under 2% of keys (for example never the largest), two adjacent ranks hold over 90%, or one rank 75% or more |
 | `cue-match` | 3 or more `match-list` items, and 30% or more of those with as many List I entries, key the same matching |
 | `cue-longest` | per item, the key is over 30% longer than every distractor (longest distractor 12+ characters); per bank or file, the key is the longest option in more than 40% of 5+ single-answer items with text options |
 | `cue-letter` | an explanation, hint or `why` refers to an option by letter or number in an item whose options move |
+| `cue-consensus` | `match-list`: for every List I entry the key's pairing is the one most options choose (the key is the consensus of the options), or every distractor is the key with one pair changed or swapped. Build distractors that share wrong pairings with each other (two swaps from the key; two distractors with the same wrong pair). (`matrix-match` has no options, so no such cue.) |
+| `cue-subset` | statement-combination options (`mcq-single`, `statement-count`): the statements named by more than half the options are exactly the key's set. Ties at exactly half count as not named, and a list where every statement is named by exactly half the options (1 only / 2 only / Both / Neither) gives nothing away. Balance how often true and false statements appear |
 
 The report prints each group's key positions as shipped and as written, generator key ranks and keyed matchings (`--json`: `report.cues`).
 

@@ -18,7 +18,12 @@
  *     --json             the report as JSON
  *     --quiet            errors and the summary only
  *     --strict           answer-cue warnings (cue-position, cue-balance, cue-count,
- *                        cue-rank, cue-match, cue-longest, cue-letter) are errors
+ *                        cue-rank, cue-match, cue-longest, cue-letter, cue-consensus,
+ *                        cue-subset) are errors
+ *     --sweep [n]        also draw each generator template for seeds 1..n (default
+ *                        500; tools/generator-sweep.js) and warn (cue-rank) when
+ *                        the key's sorted rank is never some rank, sits in two
+ *                        adjacent ranks over 90% of the time, or in one rank 75%+
  *
  * Per bank:
  *   - every line parses as JSON and passes validateItem (schema, qtype keys,
@@ -46,7 +51,7 @@
  *     in explanations, hints and why when the options move. The distribution
  *     is printed (report.cues)
  *
- * Module: validateBank(bank, { root, base, updateLock, strict }) -> report (used by
+ * Module: validateBank(bank, { root, base, updateLock, strict, sweep }) -> report (used by
  * tools/build-content.js and tests/content-toolchain-test.js).
  */
 "use strict";
@@ -87,18 +92,33 @@ function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return null; }
 }
 
-// Pack ids that have a pack.json, and the level ladders they declare.
+// Pack ids that have a pack.json, the level ladders they declare, and their
+// toughness bands: { pack: { default: [lo, hi] | null, byChapter: Map chapter -> [lo, hi] } }
+// from syllabus.bands.default and every syllabus entry { id, band: [lo, hi] }.
 function packInfo(root) {
   const dir = path.join(root, "packs");
-  const known = new Set(), ladders = {};
-  if (!fs.existsSync(dir)) return { known, ladders };
+  const known = new Set(), ladders = {}, bands = {};
+  if (!fs.existsSync(dir)) return { known, ladders, bands };
+  const isBand = (b) => Array.isArray(b) && b.length === 2 && b.every(x => Number.isInteger(x) && x >= 1 && x <= 5) && b[0] <= b[1];
   for (const id of fs.readdirSync(dir).sort()) {
     const pj = readJson(path.join(dir, id, "pack.json"));
     if (!pj) continue;
     known.add(id);
     if (pj.levels && Array.isArray(pj.levels.ladder) && pj.levels.ladder.every(x => typeof x === "string")) ladders[id] = pj.levels.ladder;
+    const syl = pj.syllabus;
+    if (syl && typeof syl === "object") {
+      const byChapter = new Map();
+      const walk = (o) => {
+        if (!o || typeof o !== "object") return;
+        if (!Array.isArray(o) && typeof o.id === "string" && isBand(o.band)) byChapter.set(o.id, o.band);
+        for (const v of Object.values(o)) walk(v);
+      };
+      walk(syl);
+      const def = syl.bands && isBand(syl.bands.default) ? syl.bands.default : null;
+      if (def || byChapter.size) bands[id] = { default: def, byChapter };
+    }
   }
-  return { known, ladders };
+  return { known, ladders, bands };
 }
 
 // The bank's items at a git ref: Map id -> item (only files that existed then).
@@ -136,7 +156,7 @@ function validateBank(bank, opts = {}) {
   const sylJson = readJson(path.join(bankDir, "syllabus.json"));
   if (!sylJson) add({ file: "syllabus.json" }, { level: "error", code: "syllabus", path: "", msg: `content/${bank}/syllabus.json is missing or not JSON` });
   const syl = S.readSyllabus(sylJson || {});
-  const { known, ladders } = packInfo(root);
+  const { known, ladders, bands } = packInfo(root);
 
   const { files, rows } = readBank(bankDir, bank);
   report.files = files.length;
@@ -148,7 +168,7 @@ function validateBank(bank, opts = {}) {
 
   const byId = new Map();
   const prints = new Map();
-  const ctxBase = { bank, topics: syl.topicChapter, topicPacks: syl.topicPacks, ladders, bankDir };
+  const ctxBase = { bank, topics: syl.topicChapter, topicPacks: syl.topicPacks, ladders, bands, bankDir };
   for (const r of rows) {
     const where = { file: r.file, line: r.line };
     if (r.parseError) { add(where, { level: "error", code: "json", path: "", msg: "not JSON: " + r.parseError }); continue; }
@@ -247,6 +267,18 @@ function validateBank(bank, opts = {}) {
     const n = counts.reduce((a, b) => a + b, 0), top = Math.max(...counts), at = counts.indexOf(top);
     const extreme = top === n && n >= RANK.minExtreme && (at === 0 || at === Number(k) - 1);
     if ((n >= RANK.minItems && top / n >= RANK.share) || extreme) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}: the key is ${at === 0 ? "the smallest" : at === Number(k) - 1 ? "the largest" : "value number " + (at + 1)} of the ${k} sorted options in ${top} of ${n} items (${posText(counts)}); make the distractors straddle the key` });
+  }
+  // Seed sweep: each generator template drawn for many seeds (tools/generator-sweep.js).
+  if (opts.sweep) {
+    const seeds = typeof opts.sweep === "number" ? opts.sweep : SWEEP.seeds;
+    let sw = {};
+    try { sw = require("./generator-sweep.js").sweep(rows, bankDir, bank, { seeds }); }
+    catch (e) { add({}, { level: "warning", code: "sweep", path: "", msg: "generator sweep failed: " + e.message }); }
+    report.cues.sweep = sw;
+    for (const [fam, x] of Object.entries(sw)) for (const [k, counts] of Object.entries(x.counts || {})) {
+      const faults = sweepFaults(counts);
+      if (faults.length) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${counts.reduce((a, b) => a + b, 0)} draws with ${k} sorted options): ${faults.join("; ")} (${posText(counts)}); make the distractors straddle the key so every rank is about equally likely` });
+    }
   }
   for (const [n1, sigs] of Object.entries(report.cues.matches)) {
     const n = Object.values(sigs).reduce((a, b) => a + b.length, 0);
@@ -363,6 +395,26 @@ function balance(counts) {
 // keyed in 3 or more match-list items and 30% or more of those with as many
 // List I entries.
 const RANK = { minItems: 3, share: 0.75, minExtreme: 2 };
+// Seed sweep (--sweep): with at least `minSamples` valid draws of a template,
+// a rank the key takes in under `rare` of them, two adjacent ranks holding more
+// than `adjacent`, or one rank holding `share` or more is a warning.
+const SWEEP = { seeds: 500, minSamples: 50, rare: 0.02, adjacent: 0.9 };
+// The ways a template's key-rank counts (by sorted position) give the key away; [] if none.
+function sweepFaults(counts) {
+  const n = counts.reduce((a, b) => a + b, 0), k = counts.length;
+  if (n < SWEEP.minSamples || k < 3) return [];
+  const name = (i) => i === 0 ? "the smallest" : i === k - 1 ? "the largest" : "value number " + (i + 1);
+  const out = [];
+  const top = Math.max(...counts);
+  if (top / n >= RANK.share) out.push(`the key is ${name(counts.indexOf(top))} in ${Math.round(100 * top / n)}%`);
+  const rare = counts.map((c, i) => c / n < SWEEP.rare ? i : -1).filter(i => i >= 0);
+  if (rare.length) out.push(`the key is never (or under ${Math.round(100 * SWEEP.rare)}% of the time) ${rare.map(name).join(", ")}`);
+  for (let i = 0; i + 1 < k; i++) {
+    const two = counts[i] + counts[i + 1];
+    if (two / n > SWEEP.adjacent && top / n < RANK.share) { out.push(`${Math.round(100 * two / n)}% of keys are ${name(i)} or ${name(i + 1)}`); break; }
+  }
+  return out;
+}
 const MATCH = { minSame: 3, share: 0.3 };
 // mcq-multi: the number of keys is a cue when nearly every item has the same
 // count (at least 5 items, the commonest count in 75% or more of them).
@@ -425,13 +477,16 @@ function format(report, quiet) {
   return out.join("\n");
 }
 
-module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, BALANCE, KEY_COUNT, RANK, MATCH };
+module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const flag = (n) => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true; };
   const value = (n) => { const i = args.indexOf(n); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
   const json = flag("--json"), quiet = flag("--quiet"), updateLock = flag("--update-lock"), all = flag("--all"), strict = flag("--strict");
+  // --sweep [n]: draw every generator template for seeds 1..n (default 500).
+  let sweep = false;
+  { const i = args.indexOf("--sweep"); if (i >= 0) { const n = Number(args[i + 1]); sweep = Number.isInteger(n) && n > 0 ? n : true; args.splice(i, sweep === true ? 1 : 2); } }
   const base = value("--base"), mint = value("--mint");
   let banks = args;
   if (all) {
@@ -446,8 +501,8 @@ if (require.main === module) {
     for (let i = 0; i < Number(mint); i++) { const id = S.mintId(bank, taken); taken.add(id); console.log(id); }
     process.exit(0);
   }
-  if (!banks.length) { console.error("usage: node tools/validate-content.js <bank...> | --all [--update-lock] [--base <ref>] [--strict] [--json] [--quiet]"); process.exit(2); }
-  const reports = banks.map(b => validateBank(b, { base, updateLock, strict }));
+  if (!banks.length) { console.error("usage: node tools/validate-content.js <bank...> | --all [--update-lock] [--base <ref>] [--strict] [--sweep [n]] [--json] [--quiet]"); process.exit(2); }
+  const reports = banks.map(b => validateBank(b, { base, updateLock, strict, sweep }));
   if (json) console.log(JSON.stringify(reports, null, 2));
   else for (const r of reports) console.log(format(r, quiet));
   process.exit(reports.some(r => r.errors) ? 1 : 0);
