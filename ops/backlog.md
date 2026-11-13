@@ -6,6 +6,7 @@ Plan: `ops/platform-plan.md` (architecture, phases, content strategy, open quest
 
 ## Now: Phase 1, platform core (SAT on the pack model, zero behaviour change)
 Gate for the phase: every suite in `reports/testing/2026-11-13-baseline.md` still passes with the same counts; golden master identical; pixel diff zero at the standard widths; `data/v4` checksums unchanged; compliance on brand, trademarks, privacy key list and the new SQL.
+- E1.0 **Baseline fixes (small, after E1.1 records).** From `reports/testing/2026-11-13-baseline.md`: MEDIUM long email addresses overflow `#cfTitle` on the Approve/Decline/Remove pages at 360/390 (`overflow-wrap: anywhere`); LOW a non-array `satprep:opened-links` value throws at `confirm.html:147` (validate and reset); note the Firefox guard race. Gate: tester (`p4c-r6-tester-layout`, `p4c-r6-tester-probe`).
 - E1.1 **Golden master.** Seeded, scripted sessions recording question picks, scores, plan, chart SVG and localStorage; pixel baselines (desktop and phone shots); `data/v4` checksums. Tests only, no app changes. Gate: runs green twice in a row on the unchanged app.
 - E1.2 **SAT exam pack.** `packs/sat/pack.json` + `pack.js`; `script.js` constants become views built from the pack. Gate: golden master + all suites.
 - E1.3 **Loader + manifest.** `core/loader.js` `ensureChunks`; SAT manifest wraps the 3 `data/v4` files; build checks move to the manifest. Gate: as E1.2 plus `validate-bank`, `id-stability-check`.
