@@ -1,0 +1,105 @@
+{
+ "note": "Generated csat numeracy items: family + seed -> item id (minted once, never reused). Run node content/csat/generators/build.js after editing.",
+ "items": [
+  {
+   "family": "pct-successive",
+   "seed": 11,
+   "id": "csat:jfdwotj9f8"
+  },
+  {
+   "family": "pct-successive",
+   "seed": 41,
+   "id": "csat:5ibd3rjyox"
+  },
+  {
+   "family": "ratio-difference",
+   "seed": 23,
+   "id": "csat:sq7hofm2rl"
+  },
+  {
+   "family": "ratio-difference",
+   "seed": 41,
+   "id": "csat:gjd2jk2ej5"
+  },
+  {
+   "family": "avg-teacher",
+   "seed": 11,
+   "id": "csat:ud929swbht"
+  },
+  {
+   "family": "avg-teacher",
+   "seed": 37,
+   "id": "csat:kp9tmaq0gl"
+  },
+  {
+   "family": "mixture-replacement",
+   "seed": 23,
+   "id": "csat:9cznfzutds"
+  },
+  {
+   "family": "mixture-replacement",
+   "seed": 11,
+   "id": "csat:rk2xd8pdz5"
+  },
+  {
+   "family": "trains-crossing",
+   "seed": 41,
+   "id": "csat:sil0psj7lc"
+  },
+  {
+   "family": "trains-crossing",
+   "seed": 37,
+   "id": "csat:s2kekl5fh7"
+  },
+  {
+   "family": "work-leaves",
+   "seed": 11,
+   "id": "csat:7j9g4f30ft"
+  },
+  {
+   "family": "work-leaves",
+   "seed": 23,
+   "id": "csat:pfb6lv59yz"
+  },
+  {
+   "family": "ci-si-difference",
+   "seed": 23,
+   "id": "csat:ntvopvzryn"
+  },
+  {
+   "family": "ci-si-difference",
+   "seed": 41,
+   "id": "csat:yex0pbe253"
+  },
+  {
+   "family": "markup-discount",
+   "seed": 37,
+   "id": "csat:o7zq8of35x"
+  },
+  {
+   "family": "markup-discount",
+   "seed": 41,
+   "id": "csat:jfzsb5glgx"
+  },
+  {
+   "family": "lcm-bells",
+   "seed": 23,
+   "id": "csat:3qfws9zrab"
+  },
+  {
+   "family": "lcm-bells",
+   "seed": 53,
+   "id": "csat:8wu3gmwqa2"
+  },
+  {
+   "family": "prob-two-draws",
+   "seed": 11,
+   "id": "csat:xeq54og3rt"
+  },
+  {
+   "family": "prob-two-draws",
+   "seed": 37,
+   "id": "csat:zds29oej0i"
+  }
+ ]
+}
