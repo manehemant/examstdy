@@ -14,6 +14,7 @@ Gate for the phase: every suite in `reports/testing/2026-11-13-baseline.md` stil
 - E1.5 **Scoring core.** `irt.js` → `core/scoring.js` + SAT config facade (`IRT` global kept). Gate: as E1.2 plus `irt-sim-test`, `phase2c-test`.
 - E1.6 **Pack-driven dashboard.** Chart series/scale/legend, estimate card, level and plan from the pack; same look. Gate: as E1.2 plus pixel diff.
 - E1.7 **Storage keys, sync allowlist, SQL.** Pattern allowlist in `sync.js`, `backend.js`, SQL; `packs`, `enrolments`, `entitlements` tables with RLS; mock parity. Gate: tester + compliance (SQL, RLS).
+- E1.8 notes from E1.7 (3fea874): before writing enrolments (exam, variant, stage, exam date, target) or locale, add them to the privacy notice table and decide on a consent-notice bump; add enrolments to `exportMyData` (entitlements via an Edge Function); compliance to decide whether keys for hidden packs should sync (currently accepted, capped at 200 keys).
 - E1.8 **i18n + brand + pack switcher.** `core/i18n.js`, English string extraction, umbrella brand in `brand.js` (placeholder name until the owner decides), pack switcher behind a flag. Gate: tester + compliance.
 
 ## Next: Phase 2 (see the plan)
