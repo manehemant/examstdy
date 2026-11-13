@@ -1,5 +1,7 @@
 # SATPrep backlog
 
+> **PAUSED (2026-11-13, owner decision).** All development now runs in the owner's Mac session while SATPrep becomes a multi-exam platform. Operator: start no work, change no files except your cycle report, and write a one-line report saying the backlog is paused. The owner or the Mac session will remove this note when the PC should resume.
+
 The operator works top to bottom, skipping `[owner]`, `[stuck]` and `[mac]` items (`[mac]` = being worked on in the owner's Mac session; don't touch its files until the tag is removed). The owner can reorder, add or remove items at any time (commit and push). Each item names its gate: the checks that must pass before it moves to Done.
 
 Rollout plan (from the business plan): accounts and question audit by Dec 18, 2026; payments Dec to Jan; paid launch Feb 1, 2027; teacher view Feb to Apr; Phase 4b SAT-level content Apr to Jul; AI explanations Jun to Aug.
