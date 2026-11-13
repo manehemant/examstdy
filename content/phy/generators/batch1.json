@@ -1,0 +1,22 @@
+[
+  {"id": "phy:byx8gblnyc", "gen": "kin-projectile", "template": "flight", "seed": 321, "packs": {"jee-main": "easy", "neet": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:2hcxgymj7z", "gen": "kin-projectile", "template": "flight", "seed": 314, "packs": {"jee-main": "easy", "neet": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:prvs26ywan", "gen": "kin-projectile", "template": "flight", "seed": 310, "packs": {"jee-main": "easy", "neet": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:pp5l535u8u", "gen": "kin-projectile", "template": "cliff", "seed": 203, "packs": {"jee-main": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:et9irw02jm", "gen": "kin-projectile", "template": "cliff", "seed": 206, "packs": {"jee-main": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:3wd2tlueij", "gen": "kin-relvel", "template": "river-drift", "seed": 207, "packs": {"jee-main": "easy", "neet": "medium"}, "label": "easy", "toughness": 2},
+  {"id": "phy:e16mub9thr", "gen": "kin-relvel", "template": "river-shortest", "seed": 208, "packs": {"jee-main": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:e799zsbk7v", "gen": "kin-relvel", "template": "river-shortest", "seed": 212, "packs": {"jee-main": "medium-hard"}, "label": "medium", "toughness": 3},
+  {"id": "phy:xd9f1w3re3", "gen": "kin-relvel", "template": "rain", "seed": 201, "packs": {"jee-main": "medium", "neet": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:vx7sboby3a", "gen": "kin-relvel", "template": "rain", "seed": 302, "packs": {"jee-main": "easy", "neet": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:3op3gfmpx4", "gen": "kin-relvel", "template": "trains", "seed": 203, "packs": {"jee-main": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:e3bh1wqqlb", "gen": "lom-dynamics", "template": "atwood", "seed": 316, "packs": {"jee-main": "easy", "neet": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:y6bq6vf836", "gen": "lom-dynamics", "template": "atwood", "seed": 300, "packs": {"jee-main": "easy", "neet": "medium"}, "label": "easy", "toughness": 2},
+  {"id": "phy:xodek90b4y", "gen": "lom-dynamics", "template": "table", "seed": 203, "packs": {"jee-main": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:ltu10ckzng", "gen": "lom-dynamics", "template": "table", "seed": 210, "packs": {"jee-main": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:kaam1nc7b6", "gen": "lom-dynamics", "template": "incline-down", "seed": 205, "packs": {"jee-main": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:i8fnjph7qq", "gen": "lom-dynamics", "template": "incline-up", "seed": 207, "packs": {"jee-main": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:ji1190x67m", "gen": "lom-dynamics", "template": "lift", "seed": 304, "packs": {"jee-main": "medium", "neet": "medium"}, "label": "medium", "toughness": 3},
+  {"id": "phy:xn3znpqizs", "gen": "lom-dynamics", "template": "banked", "seed": 207, "packs": {"jee-main": "easy"}, "label": "easy", "toughness": 2},
+  {"id": "phy:9sowdpinti", "gen": "lom-dynamics", "template": "banked", "seed": 206, "packs": {"jee-main": "easy"}, "label": "easy", "toughness": 2}
+]
