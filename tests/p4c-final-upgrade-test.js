@@ -54,7 +54,19 @@ for (const s of ["reading", "writing", "math"]) {
   const d = JSON.parse(fs.readFileSync(path.join(NEW_PUB, "data/v4", s + ".json"), "utf8"));
   for (const r of d.questions) NEWQ[r.id] = { s, t: r.t, d: r.d, spr: Array.isArray(r.a) };
 }
-const renamedList = Object.keys(ren);
+let renamedList = Object.keys(ren);
+const renamedAll = renamedList;
+// Mode "r6" (tester, fix round 6): rw mode, but every planted renamed question
+// is a master question whose current ID is new in bank fix round 6 (the 504
+// changed items; IDs absent at R6_PREV, default 6657bc6), and all of them are
+// also added to the weak spots and seen lists.
+function r6Renamed() {
+  const { execFileSync } = require("child_process");
+  const prev = new Set();
+  for (const s of ["reading", "writing", "math"]) for (const q of JSON.parse(execFileSync("git", ["-C", ROOT, "show", (process.env.R6_PREV || "6657bc6") + ":data/v4/" + s + ".json"], { encoding: "utf8", maxBuffer: 1 << 30 })).questions) prev.add(q.id);
+  const added = new Set(Object.keys(NEWQ).filter(id => !prev.has(id)));
+  return Object.keys(ren).filter(k => added.has(ren[k]));
+}
 
 let server;
 async function startServer() { server = L.serveStatic(SITE, PORT); for (let i = 0; i < 50; i++) { try { await fetch(BASE); return; } catch (_) { await sleep(100); } } }
@@ -207,6 +219,28 @@ async function run(mode) {
     return out;
   }, retiredList, renamedList);
   info("planted weak spots: " + JSON.stringify(plantedMis));
+  if (renamedList !== renamedAll) {
+    // r6: every round-6 renamed master question as a weak spot and in the seen lists
+    const r6 = await page.evaluate((ids) => {
+      const N = new Set(ids), m = JSON.parse(localStorage.getItem("sat-prep-mistakes") || "{}"), seen = JSON.parse(localStorage.getItem("sat-prep-seen") || "{}");
+      let nm = 0, ns = 0, inMaster = 0;
+      for (const s of ["reading", "writing", "math"]) {
+        if (!sectionData[s]) continue;
+        for (const q of sectionData[s].questions) {
+          if (!N.has(q._id)) continue;
+          inMaster++;
+          const arr = (m[q._topic] = m[q._topic] || []);
+          if (!arr.some(x => x.id === q._id)) { arr.push({ id: q._id, timesMissed: 1, timesFixed: 0, due: "2000-01-01", step: 0 }); nm++; }
+          const sl = (seen[s] = seen[s] || []);
+          if (!sl.includes(q._id)) { sl.push(q._id); ns++; }
+        }
+      }
+      localStorage.setItem("sat-prep-mistakes", JSON.stringify(m)); localStorage.setItem("sat-prep-seen", JSON.stringify(seen));
+      return { inMaster, nm, ns };
+    }, renamedList);
+    info(`r6: ${renamedList.length} round-6 renamed master IDs; ${r6.inMaster} found in the loaded master bank; added ${r6.nm} weak spots, ${r6.ns} seen entries`);
+    check(r6.inMaster > 0 && r6.nm > 0, "r6: round-6 renamed master questions planted as weak spots and seen", r6);
+  }
   if (retiredList !== retiredAll) {
     // scurve: the S-curve items in the math seen list too
     const nSeen = await page.evaluate((ids) => { const s = JSON.parse(localStorage.getItem("sat-prep-seen") || "{}"); s.math = (s.math || []).concat(ids.filter(id => !(s.math || []).includes(id))); localStorage.setItem("sat-prep-seen", JSON.stringify(s)); return s.math.length; }, retiredList);
@@ -391,8 +425,9 @@ async function run(mode) {
   for (const n of process.argv.slice(2).length ? process.argv.slice(2) : ["rw", "math"]) {
     console.log("\n=== " + n + " ===");
     retiredList = n === "scurve" ? SCURVE.filter(id => retired.has(id)) : retiredAll;
+    renamedList = n === "r6" ? r6Renamed() : renamedAll;
     if (n === "scurve") info(`scurve: ${retiredList.length} of the 18 S-curve IDs are in retired-v4.json; planting only those`);
-    try { await run(n === "scurve" ? "math" : n); } catch (e) { check(false, n + " crashed", String(e.stack || e)); }
+    try { await run(n === "scurve" ? "math" : n === "r6" ? "rw" : n); } catch (e) { check(false, n + " crashed", String(e.stack || e)); }
   }
   server.kill();
   process.exit(L.summary() ? 1 : 0);
