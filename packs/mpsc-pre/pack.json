@@ -7,10 +7,10 @@
     "mr": "राज्य सेवा पूर्व परीक्षा"
   },
   "examContext": {
-    "value": "State Services prelims is held as part of the Maharashtra Gazetted Civil Services Combined Preliminary Examination (महाराष्ट्र राजपत्रित नागरी सेवा संयुक्त पूर्व परीक्षा)",
-    "source": "mpsc-corrigendum-2026-01-30",
+    "value": "State Services prelims is held as the Maharashtra Civil Services Gazetted Group-A and Group-B Combined Preliminary Examination (महाराष्ट्र नागरी सेवा राजपत्रित गट-अ व गट-ब संयुक्त पूर्व परीक्षा), one common prelims for State Services and the other gazetted services named in the advertisement; separate Main examinations follow per service",
+    "source": "mpsc-scheme-2025-12",
     "verifiedOn": "2026-11-13",
-    "note": "The corrigendum names the combined examination; the combined-prelims scheme document itself was not reachable (mpsc.gov.in is a script-only site)."
+    "note": "Scheme §2.1-2.9: three stages (combined prelims, service-wise Main, interview). The 2026 cycle (advt 132/2025) covered State Services (79 posts) and Maharashtra Veterinary Service; prelims held Sunday 31 May 2026."
   },
   "trademark": {
     "mark": null,
@@ -35,9 +35,9 @@
         "mr",
         "en"
       ],
-      "source": "mpsc-scheme-2022",
+      "source": "mpsc-scheme-2025-12",
       "verifiedOn": "2026-11-13",
-      "note": "Medium 'Marathi & English' for both papers; Paper II language passages are not cross-translated."
+      "note": "Medium 'मराठी व इंग्रजी' for both papers (scheme §6.1.1.2). Every question is printed in Marathi and English, except that Paper II Marathi-comprehension and English-comprehension items are printed only in Marathi and only in English respectively (Paper II 2026 booklet, instruction 4(क); syllabus note 1). If a printing error makes the two versions inconsistent, candidates are told to compare the question with the other language's version (booklet instruction 4(ब))."
     }
   },
   "audience": {
@@ -53,43 +53,142 @@
   "facts": {
     "file": "packs/mpsc-pre/facts.md",
     "verifiedOn": "2026-11-13",
-    "officialSourceGap": true,
+    "officialSourceGap": false,
     "sources": {
-      "mpsc-scheme-2022": {
-        "url": "https://adexams.com/wp-content/uploads/2022/12/stateservicesprelimsmainssyllabus2023-english-1.pdf",
-        "title": "MPSC State Services Preliminary and Main Examination scheme and syllabus (English), PDF titled 'syllabus of State Services Main - English - final' created 2022-07-21; third-party mirror of the MPSC document of 2022-07-21",
-        "date": "2022-07-21",
-        "mirror": true
+      "mpsc-scheme-2025-12": {
+        "url": "https://mpsc.gov.in/examination_scheme/17",
+        "listTitle": "Maharashtra Civil Services Gazzetted Group A & Group B Examination - Scheme of Examination (24-12-2025)",
+        "title": "महाराष्ट्र नागरी सेवा राजपत्रित गट-अ व गट-ब परीक्षा: परीक्षा योजना (Marathi, 15 pages; prelims scheme §6.1-6.3 on pp. 10-11)",
+        "date": "2025-12-24",
+        "retrieved": "2026-11-13",
+        "sha256": "71288a03bfe0a553",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
       },
-      "mpsc-prelims-syllabus-2022-11": {
-        "url": "https://blogmedia.testbook.com/blog/wp-content/uploads/2022/11/mpsc-prelims-syllabus-1-3c94250f.pdf",
-        "title": "State Services (Preliminary) Examination scheme and syllabus, PDF titled 'State Services _Pre_ revise' created 2022-11-24; third-party mirror",
-        "date": "2022-11-24",
-        "mirror": true
+      "mpsc-scheme-corr-2026-04": {
+        "url": "https://mpsc.gov.in/examination_scheme/17",
+        "listTitle": "Maharashtra Civil Services Gazzetted Group A & Group B Examination - Scheme of Examination - Corrigendum (27-04-2026)",
+        "title": "शुद्धीपत्रक क्रमांक सीएमए-०४२५/प्र.क्र.१४१/२०२५/जाहिरात: Main cut-off rule §6.5.2.1 only; 'no other change'",
+        "date": "2026-04-27",
+        "retrieved": "2026-11-13",
+        "sha256": "9f62799594f59430",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-syllabus-2022-12": {
+        "url": "https://mpsc.gov.in/examination_syllabus/18",
+        "listTitle": "Maharashtra Civil Services Gazetted Combine Preliminary Examination-Syllabus (07-12-2022)",
+        "title": "Maharashtra Civil Services Gazetted Combine Preliminary Examination: scheme of examination, negative marking and syllabus (English with Marathi notes), signed Secretary, MPSC",
+        "date": "2022-12-07",
+        "retrieved": "2026-11-13",
+        "sha256": "1b9235e5659b7aa5",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-prelims-syllabus-2022-05": {
+        "url": "https://mpsc.gov.in/examination_syllabus/18",
+        "listTitle": "State Services Preliminary Examination - Syllabus (17-05-2022)",
+        "title": "राज्य सेवा (पूर्व) परीक्षा / State Services (Preliminary) Examination: scheme and syllabus (superseded by mpsc-syllabus-2022-12; kept for the History wording)",
+        "date": "2022-05-17",
+        "retrieved": "2026-11-13",
+        "sha256": "35ea71c34902de4b",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-scheme-2022": {
+        "url": "https://mpsc.gov.in/examination_syllabus/18",
+        "listTitle": "State Services Examination-Revised syllabus (21-07-2022)",
+        "title": "State Services Examination revised scheme and syllabus, prelims and descriptive Main (English, 74 pages; Word title 'syllabus of State Services Main - English - final')",
+        "date": "2022-07-21",
+        "retrieved": "2026-11-13",
+        "sha256": "7c225d87c9e4daca",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-advt-132-2025": {
+        "url": "https://mpsc.gov.in/adv_notification/8",
+        "listTitle": "Advt.No.132/2025 Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026 - Advertisement (24-12-2025)",
+        "title": "जाहिरात क्रमांक १३२/२०२५, महाराष्ट्र नागरी सेवा राजपत्रित गट-अ व गट-ब संयुक्त पूर्व परीक्षा-२०२६ (87 posts; exam Sunday 31 May 2026 at 37 district centres)",
+        "date": "2025-12-24",
+        "retrieved": "2026-11-13",
+        "sha256": "5f0a65c7d98ae269",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-advt-132-2025-corr-2026-05": {
+        "url": "https://mpsc.gov.in/adv_notification/8",
+        "listTitle": "Advt.No.132/2025 Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026 - Corrigendum (06-05-2026)",
+        "title": "शुद्धीपत्रक: Veterinary posts 8 -> 7; total posts 86",
+        "date": "2026-05-06",
+        "retrieved": "2026-11-13",
+        "sha256": "34e18ec42a69f4a8",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-qp-2026-p1": {
+        "url": "https://mpsc.gov.in/prev_que_papers/9",
+        "listTitle": "Advt. No.132/2025 Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026 - Paper No. 1 - Question Paper (01-06-2026)",
+        "title": "प्रश्नपुस्तिका पेपर-I, संच A, D25, exam of 31 May 2026: cover instructions (100 questions, 200 marks, 2 hours, 4 options, 25% deduction)",
+        "date": "2026-06-01",
+        "retrieved": "2026-11-13",
+        "sha256": "234ab75db370a1e4",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-qp-2026-p2": {
+        "url": "https://mpsc.gov.in/prev_que_papers/9",
+        "listTitle": "Advt. No.132/2025 Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026 - Paper No. 2 - Question Paper (01-06-2026)",
+        "title": "प्रश्नपुस्तिका पेपर-II, संच A, E25, exam of 31 May 2026: cover instructions (80 questions, 200 marks, 2 hours, 4 options, decision-making exception, OMR sample)",
+        "date": "2026-06-01",
+        "retrieved": "2026-11-13",
+        "sha256": "119c371247ec7095",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
       },
       "mpsc-notice-2026-06-25": {
-        "url": "https://cdn.testbook.com/1782454254089-11e14006-6f23-48dd-9550-510ed5969cf6.pdf/1782454255.pdf",
-        "title": "MPSC press note No. एमआयएस-०१२२/प्र.क्र.३५/२०२६/३१: removal of optional subjects from State Services Main from 2027 (Marathi); third-party mirror",
+        "url": "https://mpsc.gov.in/announcement_and_circular/4",
+        "listTitle": "Announcement Regarding the Removal of the Optional Subject from the State Services Main Examination from 2027 Onwards (25-06-2026)",
+        "title": "प्रसिद्धीपत्रक क्रमांक एमआयएस-०१२२/प्र.क्र.३५/२०२६/३१: सन २०२७ पासून राज्य सेवा मुख्य परीक्षेमधील वैकल्पिक विषय वगळण्याबाबत",
         "date": "2026-06-25",
-        "mirror": true
+        "retrieved": "2026-11-13",
+        "sha256": "f50ca4f814c65fb4",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-corr-2026-07-22": {
+        "url": "https://mpsc.gov.in/announcement_and_circular/4",
+        "listTitle": "Announcement Regarding the removal of the optional subject from the State Services Main Examination and the revision of interview marks from the year 2027 onwards (22-07-2026)",
+        "title": "शुद्धीपत्रक क्रमांक एमआयएस-०१२२/प्र.क्र.३५/२०२६/३१: interview marks for State Services Main 2027 onward fixed at 175",
+        "date": "2026-07-22",
+        "retrieved": "2026-11-13",
+        "sha256": "768aea0eef536304",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
+      },
+      "mpsc-press-2026-09-28": {
+        "url": "https://mpsc.gov.in/announcement_and_circular/4",
+        "listTitle": "Announcement Regarding State Services Main Examination 2026 and Other Examinations (28-09-2026)",
+        "title": "प्रसिद्धीपत्रक क्र. नामुजा-०४२५/प्र.क्र.१४१/२०२५/जाहिरात: State Services Main 2026 (from 3 Oct 2026) postponed; a state high-level committee reviewing all exam systems is expected to report soon",
+        "date": "2026-09-28",
+        "retrieved": "2026-11-13",
+        "sha256": "aea6d9186e999cbb",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
       },
       "mpsc-corrigendum-2026-01-30": {
-        "url": "https://cdn.testbook.com/1769845127533-364d34e0-cd8c-4d47-bfff-93817db07d96%20%281%29.pdf/1769845130.pdf",
-        "title": "MPSC corrigendum No. १४७७/रासेपू/९००७/१५ (Marathi): State Services Main within the Maharashtra Gazetted Civil Services Combined Examination is descriptive from 2025; third-party mirror",
+        "url": "https://mpsc.gov.in/examination_syllabus/18",
+        "listTitle": "State Services Examination-Corrigendum regarding syllabus of Marathi Literature optional paper (30-01-2026)",
+        "title": "शुद्धीपत्रक क्रमांक १४७७/रासेपू/९००७/१५: State Services Main within the Maharashtra Gazetted Civil Services Combined Examination is descriptive from 2025",
         "date": "2026-01-30",
-        "mirror": true
+        "retrieved": "2026-11-13",
+        "sha256": "a8f744d8278c1e8b",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
       },
-      "sec-mpsc-pattern": {
-        "url": "https://testbook.com/mpsc-state-service/syllabus-exam-pattern",
-        "title": "Testbook: MPSC Rajyaseva syllabus and exam pattern (secondary)",
-        "date": "fetched 2026-11-13",
-        "secondary": true
+      "mpsc-general-instructions-2025-06": {
+        "url": "https://mpsc.gov.in/general_instruction/34",
+        "listTitle": "General Instructions to Candidates - Revised dated 10 June 2025 (11-06-2025)",
+        "title": "उमेदवारांना सर्वसाधारण सूचना (General Instructions to Candidates), revised 10 June 2025, 48 pages; §9.2.4 prohibited items incl. calculator",
+        "date": "2025-06-10",
+        "retrieved": "2026-11-13",
+        "sha256": "9ec81854dec1770e",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
       },
-      "sec-mpsc-2026": {
-        "url": "https://www.pw.live/state-psc/exams/mpsc-rajyaseva-2026",
-        "title": "Physics Wallah: MPSC Rajyaseva 2026 (secondary)",
-        "date": "fetched 2026-11-13",
-        "secondary": true
+      "mpsc-percentile-2025-06-23": {
+        "url": "https://mpsc.gov.in/announcement_and_circular/4",
+        "listTitle": "Announcement regarding the implementation of minimum percentile qualification for direct recruitment process as in competitive examination (23-06-2025)",
+        "title": "प्रसिद्धीपत्रक क्रमांक एमआयएस-०१२२/प्र.क्र.११/२०२४/एकतीस: minimum percentile qualification (rules of procedure rule 8(vi), amended 13 Jan 2021) extended from competitive examinations to direct-recruitment screening tests",
+        "date": "2025-06-23",
+        "retrieved": "2026-11-13",
+        "sha256": "13c4e48013cc946f",
+        "access": "Listed on the mpsc.gov.in page given in url; the site opens the PDF through a script (blob URL), so there is no stable direct PDF link. Find the row by listTitle and date."
       }
     }
   },
@@ -739,7 +838,7 @@
       "id": "current",
       "name": "Current pattern (2026 cycle)",
       "default": true,
-      "note": "Prelims pattern unchanged by the 2026-06-25 notice, which changes only the Main examination from 2027."
+      "note": "Prelims pattern per mpsc-scheme-2025-12, used for the 31 May 2026 exam. The 2026 notices change only the State Services Main from 2027."
     },
     {
       "id": "2027",
@@ -747,17 +846,21 @@
       "default": false,
       "changes": [
         {
-          "value": "State Services Main: optional subject papers removed from 2027; Main = 7 compulsory papers (Marathi 300 and English 300 qualifying at 25%; Essay and GS 1-4, 250 each), written 1250 + interview 275 = 1525",
+          "value": "State Services Main: both optional-subject papers removed from 2027; Main = 7 compulsory papers (Marathi 300 and English 300, qualifying at 25%; Essay and GS 1-4, 250 each); written 1250",
           "source": "mpsc-notice-2026-06-25",
           "verifiedOn": "2026-11-13"
         },
         {
-          "value": "Prelims to move to computer-based testing, possibly more than once a year, from 2027",
-          "source": "sec-mpsc-pattern",
+          "value": "State Services Main interview marks 175 from 2027 (was 275), so Main + interview = 1425; supersedes the 1525 total in the 2026-06-25 note",
+          "source": "mpsc-corr-2026-07-22",
+          "verifiedOn": "2026-11-13"
+        },
+        {
+          "value": "Prelims to move to computer-based testing from 2027",
+          "source": "mpsc-press-2026-09-28",
           "verifiedOn": "2026-11-13",
-          "secondary": true,
           "unverified": true,
-          "note": "Reported by secondary sites only; not in the 2026-06-25 MPSC note. Do not model until an MPSC notice is found."
+          "note": "Reported only by coaching sites. No MPSC notice found on mpsc.gov.in (announcements searched for 'pattern', 'Computer' and '2027' on 2026-11-13). MPSC's 2026-09-28 press note says a state high-level committee on exam systems will recommend a model exam system soon, so the prelims pattern may change. Do not model CBT until MPSC publishes it."
         }
       ]
     }
@@ -765,27 +868,26 @@
   "paper": {
     "mode": {
       "value": "omr",
-      "source": "sec-mpsc-pattern",
+      "source": "mpsc-qp-2026-p2",
       "verifiedOn": "2026-11-13",
-      "secondary": true,
-      "note": "Objective type per mpsc-scheme-2022; OMR delivery is from secondary sources; CBT from 2027 is reported but unverified."
+      "note": "Printed question booklet with an answer sheet on which the chosen circle is fully darkened with a black ball-point pen (booklet instruction 4(अ) and sample question 201). The 2022-12-07 scheme also counts a circle not fully darkened as a wrong answer. No MPSC notice of CBT prelims found."
     },
     "totalMinutes": {
       "value": 240,
-      "source": "mpsc-scheme-2022",
+      "source": "mpsc-scheme-2025-12",
       "verifiedOn": "2026-11-13",
-      "note": "Two papers, two hours each."
+      "note": "Two papers, two hours (दोन तास) each."
     },
     "sections": [
       {
         "id": "gs1",
         "subject": "gs1",
-        "name": "Paper I (General Studies)",
+        "name": "Paper I (General Studies, compulsory)",
         "count": {
           "value": 100,
-          "source": "sec-mpsc-pattern",
+          "source": "mpsc-qp-2026-p1",
           "verifiedOn": "2026-11-13",
-          "secondary": true
+          "note": "'एकूण प्रश्न : 100, एकूण गुण : 200'; all questions carry equal marks; 4 options each (instruction 4(अ)); paper code 514"
         },
         "minutes": 120,
         "maxMarks": 200,
@@ -798,24 +900,25 @@
         ],
         "attemptRule": {
           "compulsory": 0,
-          "optional": 100
+          "optional": 100,
+          "note": "No internal choice: all 100 questions are set for every candidate (booklet: '100 अनिवार्य प्रश्न'). Answering is optional; blank = 0."
         },
         "blueprint": {
           "byChapterWeight": true
         },
         "marking": "mpsc-gs1",
-        "source": "mpsc-scheme-2022",
+        "source": "mpsc-scheme-2025-12",
         "verifiedOn": "2026-11-13"
       },
       {
         "id": "csat",
         "subject": "csat",
-        "name": "Paper II (CSAT)",
+        "name": "Paper II (CSAT, qualifying)",
         "count": {
           "value": 80,
-          "source": "sec-mpsc-pattern",
+          "source": "mpsc-qp-2026-p2",
           "verifiedOn": "2026-11-13",
-          "secondary": true
+          "note": "'एकूण प्रश्न : 80, एकूण गुण : 200'; all questions carry equal marks; 4 options each (instruction 4(अ)); paper code 515"
         },
         "minutes": 120,
         "maxMarks": 200,
@@ -827,20 +930,22 @@
         ],
         "attemptRule": {
           "compulsory": 0,
-          "optional": 80
+          "optional": 80,
+          "note": "No internal choice: all 80 questions are set for every candidate. Answering is optional; blank = 0."
         },
         "blueprint": {
           "byChapterWeight": true
         },
         "marking": "mpsc-csat",
-        "source": "mpsc-scheme-2022",
+        "source": "mpsc-scheme-2025-12",
         "verifiedOn": "2026-11-13"
       }
     ],
     "mustAppearInBoth": {
       "value": true,
-      "source": "mpsc-scheme-2022",
-      "verifiedOn": "2026-11-13"
+      "source": "mpsc-scheme-2025-12",
+      "verifiedOn": "2026-11-13",
+      "note": "§6.1.1.2 'दोन अनिवार्य प्रश्नपुस्तिका' (both papers must be taken); §6.1.5 a candidate absent from either paper is not evaluated."
     },
     "adaptivity": {
       "kind": "none"
@@ -850,10 +955,9 @@
       "referenceSheet": false,
       "periodicTable": false,
       "toolsSource": {
-        "value": "no calculator rule found in the MPSC documents read; assumed none like UPSC",
-        "source": "mpsc-scheme-2022",
-        "verifiedOn": "2026-11-13",
-        "estimated": true
+        "value": "No calculator: calculators (परिगणक) are among the items confiscated if carried into the exam hall (General Instructions §9.2.4); the 2021 edition lists bringing or using one as malpractice (§9.1(6))",
+        "source": "mpsc-general-instructions-2025-06",
+        "verifiedOn": "2026-11-13"
       }
     }
   },
@@ -862,20 +966,18 @@
       "correct": 2,
       "wrong": -0.5,
       "blank": 0,
-      "secondary": true,
-      "note": "Secondary sources: 100 questions x 2 marks; one quarter of the question's marks deducted per wrong answer (one secondary page also says one third). Not verified against an MPSC notice.",
-      "source": "sec-mpsc-pattern",
-      "verifiedOn": "2026-11-13"
+      "source": "mpsc-scheme-2025-12",
+      "verifiedOn": "2026-11-13",
+      "note": "+2 = 200 marks / 100 equal-mark questions (mpsc-qp-2026-p1). Wrong: 25% (1/4) of the question's marks deducted (scheme §6.2.1). More than one answer marked = wrong, same deduction (§6.2.3). Blank: no deduction (§6.2.4). Fractional totals are kept as fractions (§6.2.5)."
     },
     "mpsc-csat": {
       "correct": 2.5,
       "wrong": -0.625,
       "blank": 0,
-      "secondary": true,
-      "exceptions": "Secondary sources: no negative marking for decision-making questions.",
-      "note": "80 questions x 2.5 marks, one quarter deduction; not verified against an MPSC notice.",
-      "source": "sec-mpsc-pattern",
-      "verifiedOn": "2026-11-13"
+      "source": "mpsc-scheme-2025-12",
+      "verifiedOn": "2026-11-13",
+      "exceptions": "No negative marking for questions on 'Decision Making & Problem Solving' (wrong = 0); the 25% deduction applies to every other question in Paper I and Paper II (scheme §6.2.2; Paper II booklet instruction 7(ब)). Free text: scoring code must not read this until schema proposal 2 in facts.md is adopted.",
+      "note": "+2.5 = 200 marks / 80 equal-mark questions (mpsc-qp-2026-p2). Wrong -0.625 = 25% of 2.5 (§6.2.1); multiple answers = wrong (§6.2.3); blank 0 (§6.2.4)."
     }
   },
   "scoring": {
@@ -898,15 +1000,15 @@
       "csat": {
         "minPercent": 33,
         "minMarks": 66,
-        "source": "sec-mpsc-pattern",
-        "secondary": true,
+        "source": "mpsc-scheme-2025-12",
         "verifiedOn": "2026-11-13",
-        "officialNote": "mpsc-scheme-2022 labels Paper II '(Qualifying)' but the 2022-11 scheme labels it '(compulsory)'; 33% is from secondary sources."
+        "officialNote": "§6.1.4: Paper II is qualifying (अर्हताकारी); candidates scoring at least 33% in it are ranked on Paper I marks for the Main cut-off. Same rule in mpsc-syllabus-2022-12 (टीप)."
       },
       "gs1": {
-        "cutoff": "determined by MPSC per cadre and category",
-        "source": "mpsc-scheme-2022",
-        "verifiedOn": "2026-11-13"
+        "cutoff": "set by MPSC per service and category so that about 12 candidates per post qualify for the Main (§6.3.2); separate cut-offs for sports, orphan and PwBD posts (§6.3.3)",
+        "source": "mpsc-scheme-2025-12",
+        "verifiedOn": "2026-11-13",
+        "note": "Prelims marks are not counted in final selection (§2.12). Prelims answer sheets are not re-evaluated (§6.3.8)."
       }
     },
     "bands": {
@@ -965,7 +1067,7 @@
       {
         "series": "csat",
         "value": 66,
-        "label": "CSAT qualifying (33%, unverified)"
+        "label": "CSAT qualifying (33%)"
       }
     ],
     "estimateCard": {
