@@ -26,7 +26,8 @@ content/_templates/      STYLE.md and REVIEW.md templates
 | `node tools/validate-content.js <bank> --mint 5` | prints 5 fresh IDs |
 | `node tools/validate-content.js <bank> --update-lock` | records new item IDs in `ids.lock` |
 | `node tools/validate-content.js <bank> --base master` | also checks edits against that commit (rev, resetProgress, review log, no deletions) |
-| `node tools/build-content.js` | approved items -> `content-dist/` chunks + `packs/<id>/manifest.json` (`--check` to verify) |
+| `node tools/validate-content.js <bank> --strict` | answer-cue warnings (see Option order) are errors; use before approving a batch |
+| `node tools/build-content.js` | approved items -> `content-dist/` chunks + `packs/<id>/manifest.json`, choices in shipped order (`--check` to verify, `--strict` to stop on cue warnings) |
 | `node tools/build-content.js --include-drafts` | local preview of drafts -> `content-preview/` (git-ignored, never deployed) |
 | `node tools/content-status.js <bank>` | counts -> `content/<bank>/STATUS.md` |
 
@@ -48,6 +49,7 @@ content/_templates/      STYLE.md and REVIEW.md templates
     "hi": { "stem": "", "options": [], "explanation": "", "tr": { "status": "reviewed", "rev": 1 } }
   },
   "key": { "correct": [1] },
+  "fixedOrder": null,              // omit normally; true | "ascending" | false (see Option order)
   "math": "katex",                 // katex (default) | none ($ is then plain text)
   "fig": null,
   "difficulty": { "label": "easy", "toughness": 2,
@@ -86,7 +88,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
   | retired | (final) |
 
   Only `approved` items ship. See `content/_templates/REVIEW.md` for who moves an item and when.
-- **rev and revisions**: any change to the stem, structured parts, options, set or key needs `rev + 1` and a `revisions` entry; a change to the key or the option list also sets `resetProgress: true`, so clients drop the item's review state (spaced review, mistakes). With `--base <ref>` the validator enforces this, refuses an approved item edited without a new review transition, and refuses a rewritten review log.
+- **rev and revisions**: any change to the stem, structured parts, options, set or key needs `rev + 1` and a `revisions` entry; a change to the key, the option list or `fixedOrder` (all of which change what students see in which position) also sets `resetProgress: true`, so clients drop the item's review state (spaced review, mistakes). With `--base <ref>` the validator enforces this, refuses an approved item edited without a new review transition, and refuses a rewritten review log.
 - **IDs, rename, retire**: mint with `--mint`, record with `--update-lock`. Items are never deleted: set `review.status: "retired"` and `retired: { at, reason, replacedBy? }`. To replace an ID (a merge), the new item lists the old one in `renamedFrom`; the old ID must not be live anywhere. Every ID in `ids.lock` must be an item or a `renamedFrom`, so an ID can never come back with different content.
 - **Duplicates**: two items with the same English stem, structured parts, set and options (as a set, ignoring case and spacing) are an error, as are repeated options, statements, list entries or blank choices within an item.
 
@@ -103,9 +105,44 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 | `quant-comparison` | `quantityA`, `quantityB` (stem optional; the 4 answers are fixed, in this order: A greater, B greater, equal, cannot be determined) | `correct: [i]`, i in 0-3 |
 | `multi-blank` | `blanks`: 1-3 lists of choices; the stem marks them `{{1}}`, `{{2}}`, ... | `correct: [i per blank]` |
 | `matrix-match` | `rows`, `cols` | `matrix: [[col indexes] per row]` |
-| `numeric` | none | `answers: ["125", "7/2"]` (each typeable: integer, decimal, fraction) and/or `range: [lo, hi]`; optional `tolerance` (absolute), `integer`, `decimals`, `unit` |
+| `numeric` | none | `answers: ["125", "7/2"]` (each typeable: integer, decimal, fraction) and/or `range: [lo, hi]`; optional `tolerance` (absolute), `integer`, `decimals`, `unit`, `entry` (`"number"`, the default, or `"fraction"`: the GRE's numerator/denominator boxes; answers are then integers or `a/b`, no decimals or `range`) |
 | `set` | `stimulus` (no key, no difficulty needed; children point at it with `set`) | none |
 | `written` | none (explanation optional) | `rubric: [{ criterion, marks }]`, optional `wordLimit`, `modelAnswer` |
+
+## Option order
+
+Students never see the order an author wrote the options in. `tools/build-content.js` permutes each item's `options` (with `why` and every translation's options alongside) and each blank's choices with a PRNG seeded by the item id (and the blank index), and remaps `key.correct` (single, multi, select-two, per blank). The permutation depends only on the id and the number of choices, so it is the same on every rebuild and a revision that keeps the number of choices keeps the order (adding or removing an option reorders; that change needs `resetProgress` anyway). `content-schema.js` `optionOrder(item)` and `shuffleItem(item)` are the reference.
+
+What is not shuffled:
+
+| Choices | Order shipped |
+| --- | --- |
+| `quant-comparison` | the four fixed answers, always |
+| `assertion-reason`, `statement-count` | as written (their standard answer lists), unless `fixedOrder: false` |
+| every choice reads as a number or expression with the same unit (`$12$`, `$-\frac{3}{4}$`, `$2\sqrt{3}$ cm`, `35\%`, `\$1,200`) | ascending by value, whatever order they are written in, unless `fixedOrder: false` |
+| `fixedOrder: true` | as written: options in a table's row order, "Only I / Only II / Both / Neither" style lists, data-sufficiency's standard choices, anything whose order means something |
+| `fixedOrder: "ascending"` | ascending by value; the validator errors if a choice doesn't read as a number (write them in order and use `true`) |
+
+`matrix-match` rows and columns, and `match-list` lists, are labelled parts of the question, not choices: they are never moved (`key.match` and `key.matrix` stay as written). `fixedOrder` on a qtype with no choices is an error (except `true` on `quant-comparison`).
+
+Because options move:
+
+- Explanations, hints and `why` refer to options by their content ("the claim that dyes fade evenly"), never by letter or number ("(B)", "option C", "choice 2", "the answer is D"). The validator warns (`cue-letter`) when an item's options move.
+- An option that names other options ("all of the above", "both A and B", "option 2") is an error in an item whose options move; rewrite it or set `fixedOrder: true`.
+
+Answer cues the validator reports (per bank and per file, in shipped order; warnings, errors with `--strict`):
+
+| Code | Warns when |
+| --- | --- |
+| `cue-position` | a group of keys (single-answer by option count, multi-answer, blanks, and each unshuffled qtype) is far from uniform: chi-square at p = 0.001 with at least 5 keys per position |
+| `cue-balance` | unshuffled answers (quant comparison, assertion-reason, statement-count, `fixedOrder`, numbers in ascending order): with at least 4 keys per position, one position is used under half or over twice as often as uniform |
+| `cue-count` | 75% or more of 5+ `mcq-multi` items with the same option count have the same number of keys |
+| `cue-rank` | a generator template (or generator) with ascending numeric options puts the key at the same rank in 75% or more of 3+ items, or always at the smallest or largest value (2+ items): the distractors must straddle the key |
+| `cue-match` | 3 or more `match-list` items, and 30% or more of those with as many List I entries, key the same matching |
+| `cue-longest` | per item, the key is over 30% longer than every distractor (longest distractor 12+ characters); per bank or file, the key is the longest option in more than 40% of 5+ single-answer items with text options |
+| `cue-letter` | an explanation, hint or `why` refers to an option by letter or number in an item whose options move |
+
+The report prints each group's key positions as shipped and as written, generator key ranks and keyed matchings (`--json`: `report.cues`).
 
 ## Shipped format (format 4)
 
@@ -120,7 +157,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
                   "q": 0, "o": [1, 2, 3, 4], "e": 5, "h": 6, "w": [7, null, 8, 9],
                   "x": { "as": 10, "rs": 11, "st": [..], "l1": [..], "l2": [..], "qa": 0, "qb": 0, "bl": [[..]], "rw": [..], "cl": [..] },
                   "c": 1,                     // single-answer types; a list for mcq-multi, select-two, multi-blank
-                  "a": ["125"], "tol": 0, "rg": [lo, hi], "int": 1, "dp": 2, "u": 13,   // numeric
+                  "a": ["125"], "tol": 0, "rg": [lo, hi], "int": 1, "dp": 2, "u": 13, "fe": 1,   // numeric (fe: fraction entry)
                   "k": { "mx": [[..]], "mt": [..], "st": [..], "rb": [[criterion, marks]], "wl": 250, "ma": 14 },
                   "p": 0,                     // index into sets
                   "d": "easy", "lv": { "jee-main": "easy" }, "tg": 2, "irt": [a, b, c],
@@ -134,4 +171,4 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
   "renames": { "phy:old": "phy:new" }, "retired": ["phy:..."] }
 ```
 
-Decoded questions keep the field names the app already uses (`question`, `options`, `correct`, `explanation`, `passage`, `answers`, `tolerance`, `fig`, `_id`, `_topic`, `_section` = the chunk id, `_difficulty`) and add `qtype`, `_bank`, `_rev`, `_resetRev`, `_levels`, `_toughness`, `_irt`, `_set`, `_alsoIn`, `hint` and `why` (inline text, unlike SAT's `_hint`/`_why` coach codes), the structured parts by their schema names, `numeric` (`range`, `integer`, `decimals`, `unit`), `matrix`, `match`, `statementsTrue`, `rubric`, `wordLimit`, `modelAnswer`, and `tr[lang]` after `loadLang`.
+Options, `why`, blank choices and `c` are in shipped order (see Option order); the loader shows them as they come. Decoded questions keep the field names the app already uses (`question`, `options`, `correct`, `explanation`, `passage`, `answers`, `tolerance`, `fig`, `_id`, `_topic`, `_section` = the chunk id, `_difficulty`) and add `qtype`, `_bank`, `_rev`, `_resetRev`, `_levels`, `_toughness`, `_irt`, `_set`, `_alsoIn`, `hint` and `why` (inline text, unlike SAT's `_hint`/`_why` coach codes), the structured parts by their schema names, `numeric` (`range`, `integer`, `decimals`, `unit`, `entry`), `matrix`, `match`, `statementsTrue`, `rubric`, `wordLimit`, `modelAnswer`, and `tr[lang]` after `loadLang`.

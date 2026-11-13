@@ -17,6 +17,8 @@
  *     --mint <n>         print n fresh IDs for the (one) bank and exit
  *     --json             the report as JSON
  *     --quiet            errors and the summary only
+ *     --strict           answer-cue warnings (cue-position, cue-balance, cue-count,
+ *                        cue-rank, cue-match, cue-longest, cue-letter) are errors
  *
  * Per bank:
  *   - every line parses as JSON and passes validateItem (schema, qtype keys,
@@ -32,8 +34,19 @@
  *   - a child's set is a set item in this bank; no duplicate questions in the
  *     bank (same stem, structured parts and options)
  *   - levels are on the pack's ladder when packs/<id>/pack.json has levels.ladder
+ *   - answer cues, per bank and per file, in the order the build ships
+ *     (content-schema.js shuffleItem): key positions per group roughly uniform
+ *     (chi-square, p = 0.001, when there are enough keys), unshuffled answers
+ *     (quant comparison, assertion-reason, fixedOrder) balanced, mcq-multi
+ *     items not nearly all with the same number of keys, generator families'
+ *     key rank among sorted numeric options varies, match-list items don't
+ *     keep keying the same matching, the key is the
+ *     longest option in at most 40% of single-answer items; per item: the key
+ *     much longer than every distractor, letter references ("(B)", "option C")
+ *     in explanations, hints and why when the options move. The distribution
+ *     is printed (report.cues)
  *
- * Module: validateBank(bank, { root, base, updateLock }) -> report (used by
+ * Module: validateBank(bank, { root, base, updateLock, strict }) -> report (used by
  * tools/build-content.js and tests/content-toolchain-test.js).
  */
 "use strict";
@@ -105,13 +118,15 @@ function itemsAt(root, ref, bank) {
 }
 
 const questionPart = (it) => JSON.stringify({ c: Object.fromEntries(Object.entries((it.content && it.content.en) || {}).filter(([k]) => !["explanation", "hint", "why"].includes(k))), q: it.qtype, s: it.set || null });
-const keyPart = (it) => JSON.stringify({ k: it.key, o: it.content && it.content.en && it.content.en.options });
+// fixedOrder changes the shipped order, so it counts as an option change.
+const keyPart = (it) => JSON.stringify({ k: it.key, o: it.content && it.content.en && it.content.en.options, f: it.fixedOrder === undefined ? null : it.fixedOrder });
 
 function validateBank(bank, opts = {}) {
   const root = opts.root || S.ROOT;
   const bankDir = path.join(root, "content", bank);
   const report = { bank, files: 0, items: 0, errors: 0, warnings: 0, issues: [], byStatus: {}, newIds: [] };
   const add = (where, iss) => {
+    if (opts.strict && iss.level === "warning" && S.CUE_CODES.includes(iss.code)) iss = { ...iss, level: "error", msg: iss.msg + " (--strict)" };
     report.issues.push({ file: where.file || null, line: where.line || null, id: where.id || null, ...iss });
     if (iss.level === "error") report.errors++; else report.warnings++;
   };
@@ -201,6 +216,43 @@ function validateBank(bank, opts = {}) {
   }
   if (lock.length !== lockSet.size) add({ file: "ids.lock" }, { level: "error", code: "id-duplicate", path: "", msg: "ids.lock lists an id twice" });
 
+  // Answer-position and length cues, per bank and per file, in shipped order
+  report.cues = cueStats(rows);
+  for (const [scope, st] of [["(bank)", report.cues.bank]].concat(Object.entries(report.cues.files))) {
+    const where = scope === "(bank)" ? {} : { file: scope };
+    const what = scope === "(bank)" ? "bank " + bank : scope;
+    for (const [g, x] of Object.entries(st.groups)) {
+      const u = uniformity(x.shipped);
+      const fixed = g.startsWith("fixed:") || g.startsWith("asc:");
+      const advice = g.startsWith("asc:") ? ": these choices are sorted by value, so vary whether the key is the smallest, a middle or the largest value" : ": these choices are not shuffled, so vary which answer is right";
+      if (u.tested && !u.uniform) add(where, { level: "warning", code: "cue-position", path: "", msg: `${what}: ${groupName(g)} key positions are far from uniform${fixed ? "" : " after shuffling"} (${posText(x.shipped)}; chi-square ${u.chi2.toFixed(1)} > ${u.crit.toFixed(1)})${fixed ? advice : ""}` });
+      else if (fixed) {
+        const b = balance(x.shipped);
+        if (b.tested && !b.ok) add(where, { level: "warning", code: "cue-balance", path: "", msg: `${what}: ${groupName(g)} answers are unbalanced (${posText(x.shipped)}; ` +
+          [b.under.length ? "under-used " + b.under.map(i => LETTERS[i]).join(", ") : "", b.over.length ? "over-used " + b.over.map(i => LETTERS[i]).join(", ") : ""].filter(Boolean).join("; ") + ")" + advice });
+      }
+    }
+    for (const [k, counts] of Object.entries(st.keyCounts)) {
+      const n = Object.values(counts).reduce((a, b) => a + b, 0);
+      const [top, m] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+      if (n >= KEY_COUNT.minItems && m / n >= KEY_COUNT.share) add(where, { level: "warning", code: "cue-count", path: "", msg: `${what}: ${m} of ${n} mcq-multi items with ${k} options have exactly ${top} keys; vary the number of correct options so students can't count on it` });
+    }
+    const L = st.longest;
+    if (L.n >= S.LONG_KEY.minItems && L.keyLongest / L.n > S.LONG_KEY.rate) add(where, { level: "warning", code: "cue-longest", path: "", msg: `${what}: the key is the longest option in ${L.keyLongest} of ${L.n} single-answer items (${Math.round(100 * L.keyLongest / L.n)}% > ${Math.round(100 * S.LONG_KEY.rate)}%); balance the option lengths` });
+  }
+
+  const famNames = Object.keys(report.cues.families);
+  for (const [fam, byK] of Object.entries(report.cues.families)) for (const [k, counts] of Object.entries(byK)) {
+    if (fam.endsWith("/*") && famNames.filter(f => f !== fam && f.startsWith(fam.slice(0, -1))).length < 2) continue;   // one template: reported as that template
+    const n = counts.reduce((a, b) => a + b, 0), top = Math.max(...counts), at = counts.indexOf(top);
+    const extreme = top === n && n >= RANK.minExtreme && (at === 0 || at === Number(k) - 1);
+    if ((n >= RANK.minItems && top / n >= RANK.share) || extreme) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}: the key is ${at === 0 ? "the smallest" : at === Number(k) - 1 ? "the largest" : "value number " + (at + 1)} of the ${k} sorted options in ${top} of ${n} items (${posText(counts)}); make the distractors straddle the key` });
+  }
+  for (const [n1, sigs] of Object.entries(report.cues.matches)) {
+    const n = Object.values(sigs).reduce((a, b) => a + b.length, 0);
+    for (const [sig, ids] of Object.entries(sigs)) if (ids.length >= MATCH.minSame && ids.length / n >= MATCH.share) add({}, { level: "warning", code: "cue-match", path: "", msg: `${ids.length} of ${n} match-list items with ${n1} List I entries key the same matching (${sig}): ${ids.slice(0, 6).join(", ")}${ids.length > 6 ? ", ..." : ""}; vary the List II order` });
+  }
+
   // Against an earlier commit
   if (opts.base) {
     const old = itemsAt(root, opts.base, bank);
@@ -229,6 +281,127 @@ function validateBank(bank, opts = {}) {
   return report;
 }
 
+// ── Cue statistics ──
+// Groups of keys: "single/<k>" (one key among k options), "multi/<k>" (each
+// key of mcq-multi and select-two), "blank/<k>" (each blank's key among k
+// choices), for choices the build shuffles; choices it doesn't shuffle (quant
+// comparison, assertion-reason, statement-count, fixedOrder, ascending numbers)
+// are grouped by qtype as "fixed:<qtype>/<k>" or "asc:<qtype>/<k>", since
+// there the author's placement (or the key's rank) is what students see. Positions count from 0 (A); "written" is the
+// authored order, "shipped" the order after the build's shuffle. keyCounts:
+// mcq-multi items by option count -> { number of keys: items }.
+function cueStats(rows) {
+  const empty = () => ({ groups: {}, longest: { n: 0, keyLongest: 0 }, keyCounts: {} });
+  const out = { bank: empty(), files: {}, families: {}, matches: {} };
+  const bump = (st, g, k, w, sh) => {
+    const x = st.groups[g] = st.groups[g] || { written: new Array(k).fill(0), shipped: new Array(k).fill(0) };
+    x.written[w]++; x.shipped[sh]++;
+  };
+  for (const r of rows) {
+    const it = r.item;
+    if (!it || !it.content || !it.content.en || !it.key || !Array.isArray(it.key.correct)) continue;
+    if (it.review && (it.review.status === "retired" || it.review.status === "rejected")) continue;
+    const en = it.content.en;
+    let shipped, ord;
+    try { shipped = S.shuffleItem(it); ord = S.optionOrder(it); } catch (_) { continue; }
+    const scopes = [out.bank, out.files[r.file] = out.files[r.file] || empty()];
+    const kind = S.choiceKind(it.qtype);
+    const ok = (i, k) => Number.isInteger(i) && i >= 0 && i < k;
+    const name = (mode, base, k) => mode === "shuffle" ? base + "/" + k : (mode === "ascending" ? "asc:" : "fixed:") + it.qtype + "/" + k;
+    // Generator families with numbers in ascending order: the key's rank among
+    // the sorted values (distractors on one side put the key at an end).
+    // Counted per template ("name/template") and, when there are templates, per generator ("name/*").
+    const gen = it.origin === "generated" && it.generator && typeof it.generator.name === "string" ? it.generator : null;
+    const families = gen ? (gen.template ? [gen.name + "/" + gen.template, gen.name + "/*"] : [gen.name]) : [];
+    const rank = (k, pos) => { for (const family of families) { const f = out.families[family] = out.families[family] || {}; const x = f[k] = f[k] || new Array(k).fill(0); x[pos]++; } };
+    // match-list: which matching is keyed (the same matching over and over is a cue).
+    if (it.qtype === "match-list" && Array.isArray(en.options) && Number.isInteger(it.key.correct[0])) {
+      const n1 = Array.isArray(en.listI) ? en.listI.length : 0;
+      const m = Array.isArray(it.key.match) ? it.key.match : S.parseMatchOption(en.options[it.key.correct[0]] || "", n1);
+      const sig = m ? m.map((v, i) => LETTERS[i] + "-" + (v + 1)).join(" ") : String(en.options[it.key.correct[0]] || "").replace(/\s+/g, " ").trim();
+      const g = out.matches[n1] = out.matches[n1] || {};
+      (g[sig] = g[sig] || []).push(it.id);
+    }
+    if (it.qtype === "quant-comparison") {
+      const k = S.QC_OPTIONS.length, c = it.key.correct[0];
+      if (ok(c, k)) for (const st of scopes) bump(st, name("fixed", "", k), k, c, c);
+    } else if (it.qtype === "multi-blank" && Array.isArray(en.blanks) && ord.blanks) {
+      it.key.correct.forEach((c, j) => {
+        const k = Array.isArray(en.blanks[j]) ? en.blanks[j].length : 0;
+        if (ok(c, k)) { for (const st of scopes) bump(st, name(ord.modes[j], "blank", k), k, c, shipped.key.correct[j]); if (ord.modes[j] === "ascending") rank(k, shipped.key.correct[j]); }
+      });
+    } else if (Array.isArray(en.options) && kind && ord.options) {
+      const k = en.options.length;
+      if (!it.key.correct.every(c => ok(c, k))) continue;
+      const pairs = it.key.correct.map(c => [c, ord.options.indexOf(c)]);
+      for (const st of scopes) for (const [w, sh] of pairs) bump(st, name(ord.mode, kind === "single" ? "single" : "multi", k), k, w, sh);
+      if (ord.mode === "ascending" && kind === "single") rank(k, pairs[0][1]);
+      if (it.qtype === "mcq-multi") for (const st of scopes) { const kc = st.keyCounts[k] = st.keyCounts[k] || {}; kc[it.key.correct.length] = (kc[it.key.correct.length] || 0) + 1; }
+      if (kind === "single" && !S.numericChoices(en.options)) {
+        const len = en.options.map(S.visibleLength), c = it.key.correct[0];
+        const longest = len.every((l, i) => i === c || l < len[c]);
+        for (const st of scopes) { st.longest.n++; if (longest) st.longest.keyLongest++; }
+      }
+    }
+  }
+  return out;
+}
+// Fixed-order answers: with at least 4 keys per position expected, a position
+// used less than half or more than twice as often as uniform is a warning.
+const BALANCE = { minPer: 4, low: 0.5, high: 2 };
+function balance(counts) {
+  const k = counts.length, n = counts.reduce((a, b) => a + b, 0);
+  if (k < 2 || n < BALANCE.minPer * k) return { tested: false, n };
+  const e = n / k;
+  const under = [], over = [];
+  counts.forEach((c, i) => { if (c < BALANCE.low * e) under.push(i); else if (c > BALANCE.high * e) over.push(i); });
+  return { tested: true, n, under, over, ok: !under.length && !over.length };
+}
+// A generator family (generator name + template) whose sorted numeric options
+// put the key at the same rank in 75% or more of at least 3 items, or always
+// at the smallest or the largest value (2 items or more); a matching
+// keyed in 3 or more match-list items and 30% or more of those with as many
+// List I entries.
+const RANK = { minItems: 3, share: 0.75, minExtreme: 2 };
+const MATCH = { minSame: 3, share: 0.3 };
+// mcq-multi: the number of keys is a cue when nearly every item has the same
+// count (at least 5 items, the commonest count in 75% or more of them).
+const KEY_COUNT = { minItems: 5, share: 0.75 };
+
+// Chi-square goodness of fit against uniform, tested only with at least 5
+// expected per position; critical value at p = 0.001 (Wilson-Hilferty).
+function uniformity(counts) {
+  const k = counts.length, n = counts.reduce((a, b) => a + b, 0);
+  if (k < 2 || n < 5 * k) return { tested: false, n };
+  const e = n / k;
+  const chi2 = counts.reduce((a, c) => a + (c - e) * (c - e) / e, 0);
+  const df = k - 1, z = 3.090;
+  const crit = df * Math.pow(1 - 2 / (9 * df) + z * Math.sqrt(2 / (9 * df)), 3);
+  return { tested: true, n, chi2, crit, uniform: chi2 <= crit };
+}
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const posText = (counts) => counts.map((c, i) => LETTERS[i] + " " + c).join(", ");
+const groupName = (g) => {
+  const [kind, k] = g.split("/");
+  if (kind.startsWith("fixed:")) return kind.slice(6) + ", fixed order (" + k + " choices)";
+  if (kind.startsWith("asc:")) return kind.slice(4) + ", numbers in ascending order (" + k + " choices)";
+  return { single: "single-answer (" + k + " options)", multi: "multi-answer (" + k + " options)", blank: "blank (" + k + " choices)" }[kind] || g;
+};
+
+function cueLines(st, indent, withWritten) {
+  const out = [];
+  for (const g of Object.keys(st.groups).sort()) {
+    const x = st.groups[g], n = x.shipped.reduce((a, b) => a + b, 0);
+    out.push(`${indent}${groupName(g)}, ${n} key(s): shipped ${posText(x.shipped)}` + (withWritten ? ` | as written ${posText(x.written)}` : ""));
+  }
+  for (const k of Object.keys(st.keyCounts).sort((a, b) => a - b)) out.push(`${indent}mcq-multi (${k} options), number of keys: ` + Object.entries(st.keyCounts[k]).sort((a, b) => a[0] - b[0]).map(([c, n]) => `${c} keys x${n}`).join(", "));
+  for (const [fam, byK] of Object.entries(st.families || {}).sort()) for (const [k, c] of Object.entries(byK)) out.push(`${indent}generator ${fam}, key rank among ${k} sorted options: ${posText(c)}`);
+  for (const [n1, sigs] of Object.entries(st.matches || {})) out.push(`${indent}match-list (${n1} entries), keyed matchings: ` + Object.entries(sigs).sort((a, b) => b[1].length - a[1].length).map(([g, ids]) => `${g} x${ids.length}`).join(", "));
+  const L = st.longest;
+  if (L.n) out.push(`${indent}key is the longest option: ${L.keyLongest} of ${L.n} single-answer item(s) (${Math.round(100 * L.keyLongest / L.n)}%)`);
+  return out;
+}
+
 function format(report, quiet) {
   const out = [];
   out.push(`content/${report.bank}: ${report.files} file(s), ${report.items} item(s)` +
@@ -239,18 +412,26 @@ function format(report, quiet) {
     if (i.file !== lastFile) { out.push("  " + (i.file || "(bank)")); lastFile = i.file; }
     out.push(`    ${i.level === "error" ? "ERROR" : "warn "} ${i.line ? "line " + i.line + " " : ""}${i.id ? i.id + " " : ""}[${i.code}]${i.path ? " " + i.path : ""}: ${i.msg}`);
   }
+  if (!quiet && report.cues && (Object.keys(report.cues.bank.groups).length || report.cues.bank.longest.n || Object.keys(report.cues.matches).length)) {
+    out.push("  answer cues (key positions A, B, ...):");
+    out.push(...cueLines({ ...report.cues.bank, families: report.cues.families, matches: report.cues.matches }, "    ", true));
+    for (const f of Object.keys(report.cues.files).sort()) {
+      const lines = cueLines(report.cues.files[f], "      ", false);
+      if (lines.length) out.push("    " + f, ...lines);
+    }
+  }
   if (report.newIds.length) out.push(`  ids.lock: added ${report.newIds.length} new id(s)`);
   out.push(`  ${report.errors} error(s), ${report.warnings} warning(s)`);
   return out.join("\n");
 }
 
-module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson };
+module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, BALANCE, KEY_COUNT, RANK, MATCH };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const flag = (n) => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true; };
   const value = (n) => { const i = args.indexOf(n); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
-  const json = flag("--json"), quiet = flag("--quiet"), updateLock = flag("--update-lock"), all = flag("--all");
+  const json = flag("--json"), quiet = flag("--quiet"), updateLock = flag("--update-lock"), all = flag("--all"), strict = flag("--strict");
   const base = value("--base"), mint = value("--mint");
   let banks = args;
   if (all) {
@@ -265,8 +446,8 @@ if (require.main === module) {
     for (let i = 0; i < Number(mint); i++) { const id = S.mintId(bank, taken); taken.add(id); console.log(id); }
     process.exit(0);
   }
-  if (!banks.length) { console.error("usage: node tools/validate-content.js <bank...> | --all [--update-lock] [--base <ref>] [--json] [--quiet]"); process.exit(2); }
-  const reports = banks.map(b => validateBank(b, { base, updateLock }));
+  if (!banks.length) { console.error("usage: node tools/validate-content.js <bank...> | --all [--update-lock] [--base <ref>] [--strict] [--json] [--quiet]"); process.exit(2); }
+  const reports = banks.map(b => validateBank(b, { base, updateLock, strict }));
   if (json) console.log(JSON.stringify(reports, null, 2));
   else for (const r of reports) console.log(format(r, quiet));
   process.exit(reports.some(r => r.errors) ? 1 : 0);

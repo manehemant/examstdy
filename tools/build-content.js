@@ -10,12 +10,16 @@
  *                                                  preview only -> content-preview/ (git-ignored;
  *                                                  the manifests say "preview": true)
  *   node tools/build-content.js --check            exit 1 if the output on disk is out of date
+ *   --strict                                       answer-cue warnings stop the build (validate --strict)
  *   --root <dir>                                   another checkout (tests)
  *
  * Steps: validate every bank (tools/validate-content.js; any error stops the
  * build), keep the items that ship (status approved, or with --include-drafts
  * anything not rejected or retired; a set ships with at least one shipping
- * question), then per bank and chapter write
+ * question), put each item's choices in shipped order (content-schema.js
+ * shuffleItem: options, why and blank choices of every language permuted with a
+ * PRNG seeded by the item id, keys remapped; fixedOrder and numeric choices
+ * excepted, see content/SCHEMA.md "Option order"), then per bank and chapter write
  *
  *   content-dist/<bank>/<chapter>.<hash>.en.json   format 4: interned strings, one row per question
  *   content-dist/<bank>/<chapter>.<hash>.<lang>.json  translation: localised strings only, keyed by
@@ -97,6 +101,7 @@ function questionRow(it, intern, setIndex) {
     if (key.integer === true) row.int = 1;
     if (key.decimals !== undefined) row.dp = key.decimals;
     if (key.unit !== undefined) row.u = intern(key.unit);
+    if (key.entry === "fraction") row.fe = 1;
   }
   const k = {};
   if (Array.isArray(key.matrix)) k.mx = key.matrix;
@@ -134,7 +139,7 @@ function compile(root, opts) {
   const reports = [];
 
   for (const bank of banksOf(root)) {
-    const report = V.validateBank(bank, { root });
+    const report = V.validateBank(bank, { root, strict: opts.strict });
     reports.push(report);
     if (report.errors) continue;
     const bankDir = path.join(root, "content", bank);
@@ -154,7 +159,9 @@ function compile(root, opts) {
     const idPrefix = bank + ":";
     const idIndex = { format: 4, kind: "ids", bank, chunks: {}, renames: {}, retired: [] };
     for (const chapter of chapters) {
-      const list = shipping.filter(r => r.chapter === chapter).map(r => r.item);
+      // Items in shipped order: options (every language), why, blank choices
+      // and keys permuted per item (content-schema.js shuffleItem).
+      const list = shipping.filter(r => r.chapter === chapter).map(r => S.shuffleItem(r.item));
       const short = chapter.startsWith(bank + ".") ? chapter.slice(bank.length + 1) : chapter;
       // English chunk
       const { strings, intern } = interner();
@@ -320,7 +327,7 @@ module.exports = { build, compile, questionRow, textRow, GENERATOR };
 if (require.main === module) {
   const args = process.argv.slice(2);
   const ri = args.indexOf("--root");
-  const opts = { includeDrafts: args.includes("--include-drafts"), check: args.includes("--check"), root: ri >= 0 ? path.resolve(args[ri + 1]) : undefined };
+  const opts = { includeDrafts: args.includes("--include-drafts"), check: args.includes("--check"), strict: args.includes("--strict"), root: ri >= 0 ? path.resolve(args[ri + 1]) : undefined };
   const r = build(opts);
   if (r.failed.length) {
     for (const rep of r.failed) console.log(V.format(rep, true));

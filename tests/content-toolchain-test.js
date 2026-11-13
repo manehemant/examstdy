@@ -2,7 +2,9 @@
 /*
  * Content toolchain (platform plan E2.1): the validator catches each class of
  * error, the build is deterministic and ships only what it should, and a pack
- * manifest round-trips through core/loader.js (in Node, and in a real page
+ * manifest round-trips through core/loader.js, options ship shuffled with
+ * every key shape remapped (fixedOrder and numbers exempt), the answer-cue
+ * warnings fire, and a (in Node, and in a real page
  * that also renders the maths with the vendored KaTeX + mhchem).
  *
  *   node tests/content-toolchain-test.js          Node checks, then the page
@@ -311,6 +313,173 @@ const treeHash = (dir) => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 
+  // ── Option order: build-time shuffle, key remapping, fixedOrder, cue warnings ──
+  {
+    const texts = ["the river flooded the valley", "the harvest failed twice", "the council raised taxes", "merchants left the town", "a new road opened"];
+    const textItem = (id, extra = {}) => item(id, "mcq-single", { stem: "What happened first, according to the passage?", options: texts.slice(0, 4), explanation: "The passage opens with the flood.", why: ["", "Later.", "Not stated.", "Happened last."] }, { correct: [0] }, extra);
+    // Determinism and stability
+    const p1 = S.permutation(5, "tst:abc"), p2 = S.permutation(5, "tst:abc");
+    check(JSON.stringify(p1) === JSON.stringify(p2) && p1.slice().sort().join() === "0,1,2,3,4", "order: the permutation is deterministic and a permutation", p1);
+    const base = textItem("o000000001");
+    const s1 = S.shuffleItem(base), s2 = S.shuffleItem(clone(base));
+    check(JSON.stringify(s1) === JSON.stringify(s2) && JSON.stringify(base) === JSON.stringify(textItem("o000000001")), "order: shuffleItem is deterministic and doesn't change its input");
+    const rev2 = textItem("o000000001", { rev: 2, revisions: [{ rev: 2, at: "2026-11-10", note: "explanation reworded" }] });
+    rev2.content.en.explanation = "The flood comes first in the passage."; rev2.content.en.stem = "Which event came first?";
+    check(JSON.stringify(S.shuffleItem(rev2).content.en.options) === JSON.stringify(s1.content.en.options), "order: a revision that doesn't touch the options keeps the shipped order");
+    const typo = textItem("o000000001"); typo.content.en.options[2] = "the council raised its taxes";
+    check(JSON.stringify(S.optionOrder(typo).options) === JSON.stringify(S.optionOrder(base).options), "order: rewording an option (same count) keeps the permutation");
+    // Spread over many ids: the written key position (always A) no longer shows.
+    const pos = [0, 0, 0, 0];
+    let identity = 0;
+    for (let i = 0; i < 400; i++) { const it = textItem("p" + String(i).padStart(9, "0")); const sh = S.shuffleItem(it); pos[sh.key.correct[0]]++; if (S.optionOrder(it).options.join() === "0,1,2,3") identity++; }
+    check(pos.every(c => c >= 70 && c <= 130) && identity < 40, "order: over 400 ids a key always written as A ships at A/B/C/D about equally", { pos, identity });
+    // Key remapping for every qtype in the fixture, plus a translated text item
+    const tItem = textItem("o000000002");
+    tItem.content.hi = { stem: "पहले क्या हुआ?", options: ["नदी में बाढ़ आई", "फसल दो बार खराब हुई", "परिषद ने कर बढ़ाए", "व्यापारी चले गए"], explanation: "बाढ़ पहले।", why: ["", "बाद में।", "नहीं कहा गया।", "अंत में।"], tr: { status: "reviewed", rev: 1 } };
+    const sel5 = item("o000000003", "select-two", { stem: "Pick the two words closest to brave.", options: ["valiant", "timid", "intrepid", "weary", "placid", "frugal"], explanation: "Valiant and intrepid both mean brave.", why: ["", "The opposite.", "", "Tired.", "Calm.", "Thrifty."] }, { correct: [0, 2] });
+    const mm = item("o000000004", "mcq-multi", { stem: "Which are mammals?", options: ["whale", "shark", "bat", "trout", "eel"], explanation: "Whales and bats are mammals." }, { correct: [0, 2] });
+    const ml = item("o000000005", "match-list", { stem: "Match the lists.", listI: ["Force", "Energy", "Power"], listII: ["watt", "joule", "newton"], options: ["A-III, B-II, C-I", "A-I, B-II, C-III", "A-II, B-III, C-I", "A-III, B-I, C-II"], explanation: "Force is in newtons, energy in joules and power in watts." }, { correct: [0], match: [2, 1, 0] });
+    const mb = item("o000000006", "multi-blank", { stem: "The critic was {{1}} at first but {{2}} by the end.", blanks: [["skeptical", "elated", "indifferent"], ["won over", "bored", "unmoved"]], explanation: "A doubtful critic who changes his mind: skeptical, then won over." }, { correct: [0, 0] });
+    const all = Object.values(fixture()).flat().concat([tItem, sel5, mm, ml, mb]);
+    const bad = [];
+    const syl = S.readSyllabus(SYLLABUS);
+    for (const it of all) {
+      const sh = S.shuffleItem(it), ord = S.optionOrder(it);
+      const en = it.content.en, she = sh.content.en;
+      if (Array.isArray(en.options) && it.key && Array.isArray(it.key.correct)) {
+        const want = it.key.correct.map(i => en.options[i]).sort().join("|"), got = sh.key.correct.map(i => she.options[i]).sort().join("|");
+        if (want !== got) bad.push([it.id, "key text", want, got]);
+        if (en.options.slice().sort().join("|") !== she.options.slice().sort().join("|")) bad.push([it.id, "options lost"]);
+        if (en.why && en.options.some((o, i) => she.why[she.options.indexOf(o)] !== en.why[i])) bad.push([it.id, "why not aligned"]);
+        for (const lang of Object.keys(it.content).filter(l => l !== "en")) if (it.content[lang].options.some((o, i) => sh.content[lang].options[ord.options.indexOf(i)] !== o)) bad.push([it.id, lang + " options not in the same order"]);
+        for (let i = 1; i < sh.key.correct.length; i++) if (sh.key.correct[i] <= sh.key.correct[i - 1]) bad.push([it.id, "key not ascending"]);
+      }
+      if (Array.isArray(en.blanks)) en.blanks.forEach((b, j) => { if (she.blanks[j][sh.key.correct[j]] !== b[it.key.correct[j]]) bad.push([it.id, "blank " + j]); });
+      if (it.key && it.key.match && JSON.stringify(sh.key.match) !== JSON.stringify(it.key.match)) bad.push([it.id, "match changed"]);
+      if (it.key && it.key.matrix && JSON.stringify(sh.key.matrix) !== JSON.stringify(it.key.matrix)) bad.push([it.id, "matrix changed"]);
+      const errs = S.validateItem(sh, { bank: "tst", topics: syl.topicChapter, topicPacks: syl.topicPacks, ladders: { "pk-one": ["easy", "medium", "hard"] }, checkMath: false }).filter(i => i.level === "error");
+      if (errs.length) bad.push([it.id, "shipped copy invalid", errs.slice(0, 2)]);
+    }
+    check(bad.length === 0, "order: every qtype's key (single, multi, select-two, match-list with key.match, blanks), why and translations follow the shuffle; the shipped copy still validates", bad.slice(0, 5));
+    const moved = [tItem, sel5, mm, ml].filter(it => S.optionOrder(it).options.join() !== S.optionOrder(it).options.slice().sort().join());
+    check(moved.length >= 3 && S.optionOrder(mb).blanks.length === 2 && S.optionOrder(mb).mode === "shuffle", "order: text options and each blank are shuffled", moved.map(i => i.id));
+    check(JSON.stringify(S.permutation(3, mb.id + "#0")) === JSON.stringify(S.optionOrder(mb).blanks[0]) && JSON.stringify(S.permutation(3, mb.id + "#1")) === JSON.stringify(S.optionOrder(mb).blanks[1]), "order: each blank is seeded by the id and its index");
+    // Exemptions
+    const fx = (it) => S.optionOrder(it);
+    const ar = find(fixture(), "a000000004"), sc = find(fixture(), "a000000005"), qc = find(fixture(), "a000000007"), mx = find(fixture(), "a000000009");
+    check(fx(ar).mode === "fixed" && fx(ar).options.join() === "0,1,2,3" && fx(sc).mode === "fixed" && fx(sc).options.join() === "0,1,2,3", "order: assertion-reason and statement-count keep their standard order by default");
+    check(fx({ ...ar, fixedOrder: false }).mode === "shuffle", "order: fixedOrder: false shuffles an assertion-reason item");
+    check(fx(qc).mode === "fixed" && !fx(qc).options && S.shuffleItem(qc) === qc && S.shuffleItem(mx) === mx, "order: quant comparison (fixed answers) and matrix-match (labelled rows/cols) are never moved");
+    check(fx(textItem("o000000001", { fixedOrder: true })).options.join() === "0,1,2,3" && S.shuffleItem(textItem("o000000001", { fixedOrder: true })).key.correct[0] === 0, "order: fixedOrder: true keeps the written order");
+    const num = item("o000000007", "mcq-single", { stem: "What is $5 \\times 2$?", options: ["$12$", "$-\\frac{1}{2}$", "$10$", "$2\\sqrt{3}$"], explanation: "$5 \\times 2 = 10$." }, { correct: [2] });
+    const nsh = S.shuffleItem(num);
+    check(fx(num).mode === "ascending" && nsh.content.en.options.join() === "$-\\frac{1}{2}$,$2\\sqrt{3}$,$10$,$12$" && nsh.content.en.options[nsh.key.correct[0]] === "$10$", "order: numeric options (fractions, roots) ship ascending whatever the written order, key remapped", nsh.content.en.options);
+    check(fx({ ...num, fixedOrder: false }).mode === "shuffle" && fx(item("x", "mcq-single", { options: ["$4$ km", "$2$ km", "$3$ m"] }, {})).mode === "shuffle", "order: fixedOrder: false, or mixed units, shuffle numbers");
+    check(JSON.stringify(S.choiceValue("\\$1,200")) === JSON.stringify({ pre: "¤", v: 1200, suf: "" }) && S.choiceValue("35\\%").suf === "\\%" && S.choiceValue("$x + 1$") === null && Math.abs(S.choiceValue("$1.5 \\times 10^{-3}$").v - 0.0015) < 1e-12, "order: choiceValue reads currency, percent, scientific notation; not algebra");
+    expectError('fixedOrder "ascending" on text options', "order", (f) => { find(f, "a000000003").fixedOrder = "ascending"; });
+    expectError("fixedOrder on a numeric item", "order", (f) => { find(f, "a00000000a").fixedOrder = true; });
+    expectError("fixedOrder with a bad value", "order", (f) => { find(f, "a000000003").fixedOrder = "yes"; });
+    expectError("fixedOrder: false on quant comparison", "order", (f) => { find(f, "a000000007").fixedOrder = false; });
+    expectError('"all of the above" in a shuffled item', "order-dependent", (f) => { find(f, "a000000003").content.en.options[4] = "all of the above"; });
+    expectError('"both A and B" in a shuffled item', "order-dependent", (f) => { find(f, "a000000003").content.en.options[4] = "Both A and B"; });
+    {
+      const r = validateEdited((f) => { const it = find(f, "a000000003"); it.content.en.options[4] = "all of the above"; it.fixedOrder = true; find(f, "a000000007").fixedOrder = true; });
+      check(r.errors === 0, "order: fixedOrder: true allows order-dependent options; fixedOrder: true on quant comparison is accepted", r.issues.filter(i => i.level === "error").slice(0, 3));
+    }
+    // Per-item cue warnings
+    const warns = (r, code) => r.issues.filter(i => i.code === code);
+    {
+      const r = validateEdited((f) => { find(f, "a000000003").content.en.explanation = "Choice (A) and option C are the synonyms."; find(f, "a000000003").content.en.why = ["", "Opposite of (A).", "", "", ""]; });
+      const w = warns(r, "cue-letter");
+      check(w.length === 2 && w.every(i => i.level === "warning") && r.errors === 0, "cue-letter: letter references in an explanation and a why are warnings", w);
+      const r2 = validateEdited((f) => { const it = find(f, "a000000003"); it.content.en.explanation = "Choice (A) and option C are the synonyms."; it.fixedOrder = true; find(f, "a000000004").content.en.explanation = "So option (A) is correct."; });
+      check(warns(r2, "cue-letter").length === 0, "cue-letter: not for fixedOrder items or standard-order assertion-reason", warns(r2, "cue-letter"));
+      const r3 = validateEdited((f) => { const it = find(f, "a000000006"); it.content.en.explanation = "(A) force goes with (II) newton, so A-II, B-I."; });
+      const r4 = validateEdited((f) => { const it = find(f, "a000000006"); it.content.en.explanation = "Option A gives A-II, B-I."; });
+      check(warns(r3, "cue-letter").length === 0 && warns(r4, "cue-letter").length === 1, "cue-letter: match-list List I labels are fine; \"Option A\" is not");
+      check(/^(the )?answer is B$/.test(S.letterRefs("Then $f(A) = 2$ and the answer is B.").join()) && S.letterRefs("Statement (B) in the stem").join() === "(B)" && S.letterRefs("Option 2 is wrong").length === 1, "letterRefs: maths ignored; (B), answer is B, option 2 found");
+    }
+    {
+      const r = validateEdited((f) => { const it = find(f, "a000000001"); it.content.en.options = ["a short one here", "the clearly much longer and far more qualified key option", "another short one", "a short distractor"]; delete it.content.hi; delete it.content.en.why; });
+      check(warns(r, "cue-longest").some(i => i.id === "tst:a000000001" && i.level === "warning"), "cue-longest: a key over 30% longer than every distractor", warns(r, "cue-longest"));
+    }
+    // Bank-level cue warnings: a small bank per pattern
+    const bankOf = (items) => { const root = tmpRoot("cue"); writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) }); return root; };
+    const run = (items, strict) => { const root = bankOf(items); const r = V.validateBank("tst", { root, strict }); fs.rmSync(root, { recursive: true, force: true }); return r; };
+    const ids = (pfx, n) => Array.from({ length: n }, (_, i) => pfx + String(i).padStart(10 - pfx.length, "0"));
+    {
+      const arItems = ids("ar", 20).map((id, i) => item(id, "assertion-reason", { stem: "Choose.", assertion: "Assertion number " + i + " holds.", reason: "Reason " + i + ".", options: opts4("AR"), explanation: "Both true." }, { correct: [0] }));
+      const r = run(arItems);
+      check(warns(r, "cue-position").length >= 1 && r.errors === 0 && r.cues.bank.groups["fixed:assertion-reason/4"].shipped.join() === "20,0,0,0", "cue-position: 20 assertion-reason keys all A (fixed order) is reported and warned", warns(r, "cue-position").map(i => i.msg));
+      const rs = run(arItems, true);
+      check(rs.issues.some(i => i.code === "cue-position" && i.level === "error" && /--strict/.test(i.msg)) && rs.errors > 0, "--strict: cue warnings become errors");
+      const txt = ids("tx", 20).map((id, i) => item(id, "mcq-single", { stem: "Question " + i + "?", options: ["first choice " + i, "second choice " + i, "third choice " + i, "fourth choice " + i], explanation: "Because." }, { correct: [1] }));
+      const rt = run(txt);
+      const g = rt.cues.bank.groups["single/4"];
+      check(g.written.join() === "0,20,0,0" && g.shipped[1] < 20 && warns(rt, "cue-position").length === 0, "cue stats: keys always written as B are reported as written and spread when shipped; no warning", g);
+    }
+    {
+      const qcs = ids("qc", 21).map((id, i) => item(id, "quant-comparison", { quantityA: "$" + i + "$", quantityB: "$" + (i + 1) + "$", explanation: "Compare." }, { correct: [i < 9 ? 0 : i < 14 ? 1 : i < 19 ? 2 : 3] }));
+      const r = run(qcs);
+      check(warns(r, "cue-balance").some(i => /quant-comparison/.test(i.msg) && /under-used D/.test(i.msg)), "cue-balance: quant comparison A 9 / B 5 / C 5 / D 2 warns that D is under-used", warns(r, "cue-balance").map(i => i.msg));
+    }
+    {
+      const mms = ids("mm", 6).map((id, i) => item(id, "mcq-multi", { stem: "Which of these hold for case " + i + "?", options: ["alpha " + i, "beta " + i, "gamma " + i, "delta " + i, "epsilon " + i], explanation: "Three hold." }, { correct: [0, 2, 4] }));
+      const r = run(mms);
+      check(warns(r, "cue-count").filter(i => !i.file).length === 1 && r.cues.bank.keyCounts["5"]["3"] === 6, "cue-count: 6 of 6 select-all items with exactly 3 keys", warns(r, "cue-count").map(i => i.msg));
+      mms[0].key.correct = [1]; mms[1].key.correct = [0, 1]; mms[2].key.correct = [0, 1, 2, 3];
+      check(warns(run(mms), "cue-count").length === 0, "cue-count: varied key counts pass");
+    }
+    {
+      const gen = (id, i, distractors) => item(id, "mcq-single", { stem: "Compute value " + i + ".", options: ["$" + (10 + i) + "$"].concat(distractors(10 + i).map(v => "$" + v + "$")), explanation: "It is " + (10 + i) + "." }, { correct: [0] },
+        { origin: "generated", generator: { name: "tst-gen", seed: i, template: "t1" } });
+      const r = run(ids("gn", 4).map((id, i) => gen(id, i, (k) => [k + 1, k + 2, k + 3])));
+      check(warns(r, "cue-rank").some(i => /tst-gen\/t1/.test(i.msg) && /smallest/.test(i.msg)), "cue-rank: a generator whose distractors are all larger puts the key first once sorted", warns(r, "cue-rank").map(i => i.msg));
+      check(warns(run(ids("gn", 4).map((id, i) => gen(id, i, (k) => i % 2 ? [k - 1, k + 1, k + 2] : [k - 2, k - 1, k + 1]))), "cue-rank").length === 0, "cue-rank: distractors straddling the key pass");
+    }
+    {
+      const mls = ids("ml", 6).map((id, i) => item(id, "match-list", { stem: "Match set " + i + ".", listI: ["p" + i, "q" + i, "r" + i, "s" + i], listII: ["w" + i, "x" + i, "y" + i, "z" + i],
+        options: ["A-III, B-IV, C-I, D-II", "A-I, B-II, C-III, D-IV", "A-II, B-I, C-IV, D-III", "A-IV, B-III, C-II, D-I"], explanation: "By definition." }, { correct: [0], match: [2, 3, 0, 1] }));
+      const r = run(mls);
+      check(warns(r, "cue-match").length === 1 && /A-3 B-4 C-1 D-2/.test(warns(r, "cue-match")[0].msg), "cue-match: the same keyed matching in 6 of 6 match-list items", warns(r, "cue-match").map(i => i.msg));
+    }
+    {
+      const long = ids("lg", 6).map((id, i) => item(id, "mcq-single", { stem: "Which is supported, case " + i + "?", options: ["a brief option", "the key, which is noticeably the longest here " + i, "another brief one", "short again"], explanation: "Because." }, { correct: [1] }));
+      const r = run(long);
+      check(warns(r, "cue-longest").some(i => !i.id && /6 of 6/.test(i.msg)), "cue-longest: the key is the longest option in over 40% of a bank's single-answer items", warns(r, "cue-longest").filter(i => !i.id).map(i => i.msg));
+      const out = V.format(r);
+      check(/answer cues/.test(out) && /single-answer \(4 options\), 6 key\(s\): shipped/.test(out) && /key is the longest option: 6 of 6/.test(out), "validator report prints the key-position distribution and the longest-key rate");
+    }
+    // Fraction entry
+    expectError("fraction entry with a decimal answer", "numeric", (f) => { find(f, "a00000000a").key = { answers: ["2.5"], entry: "fraction" }; });
+    expectError("an unknown entry", "numeric", (f) => { find(f, "a00000000a").key.entry = "boxes"; });
+    // Build: shipped chunks carry the shuffled order, translations follow, --strict stops the build
+    {
+      const root = tmpRoot("ob");
+      const fr = item("o000000008", "numeric", { stem: "What is $\\frac{1}{2} + \\frac{1}{3}$? Give a fraction.", explanation: "$\\frac{5}{6}$." }, { answers: ["5/6"], entry: "fraction" });
+      writeBank(root, { "alpha.jsonl": [tItem, sel5, mb, num, fr] }, { lock: [tItem, sel5, mb, num, fr].map(i => i.id) });
+      const res = B.build({ root });
+      const m = JSON.parse(fs.readFileSync(path.join(root, "packs", "pk-one", "manifest.json"), "utf8"));
+      const st = freshLoader(fsFetch(root)).register(m);
+      const d = await st.loadChunk("tst.alpha");
+      await st.loadLang("tst.alpha", "hi");
+      const q = d.byId.get(tItem.id), qs = d.byId.get(sel5.id), qb = d.byId.get(mb.id), qn = d.byId.get(num.id), qf = d.byId.get(fr.id);
+      const shT = S.shuffleItem(tItem);
+      check(res.failed.length === 0 && JSON.stringify(q.options) === JSON.stringify(shT.content.en.options) && q.options[q.correct] === texts[0] && q.why[q.options.indexOf(texts[1])] === "Later.",
+        "build: the chunk ships options, why and key in shuffled order", { options: q.options, correct: q.correct });
+      check(q.tr.hi.options[q.correct] === "नदी में बाढ़ आई" && q.tr.hi.why[q.correct] === "", "build: the translation chunk uses the same order as English");
+      check(qs.correct.map(i => qs.options[i]).sort().join() === "intrepid,valiant" && qb.blanks[0][qb.correct[0]] === "skeptical" && qb.blanks[1][qb.correct[1]] === "won over" && qn.options[qn.correct] === "$10$" && qn.options[0] === "$-\\frac{1}{2}$",
+        "build: select-two, multi-blank and ascending numeric keys round-trip through the loader");
+      check(qf.numeric && qf.numeric.entry === "fraction" && qf.answers[0] === "5/6", "build + loader: numeric fraction entry (fe) decodes to numeric.entry", qf.numeric);
+      const again = B.build({ root });
+      check(again.written.length === 0, "build: rebuilding gives the same shuffled bytes");
+      const arItems = ids("ar", 20).map((id, i) => item(id, "assertion-reason", { stem: "Choose.", assertion: "Assertion number " + i + " holds.", reason: "Reason " + i + ".", options: opts4("AR"), explanation: "Both true." }, { correct: [0] }));
+      writeBank(root, { "alpha.jsonl": arItems }, { lock: arItems.map(i => i.id) });
+      check(B.build({ root, check: true }).failed.length === 0 && B.build({ root, strict: true, check: true }).failed.length === 1, "build --strict: cue warnings stop the build; without it they don't");
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+
   // ── Build: approved only, deterministic, --check, stale files ──
   const rootA = tmpRoot("bA"), rootB = tmpRoot("bB");
   for (const r of [rootA, rootB]) writeBank(r, fixture());
@@ -359,7 +528,7 @@ const treeHash = (dir) => {
     const src = new Map(Object.values(fixture()).flat().map(i => [i.id, i]));
     const bad = [];
     for (const q of d.questions) {
-      const it = src.get(q._id), en = it.content.en, k = it.key || {};
+      const it = S.shuffleItem(src.get(q._id)), en = it.content.en, k = it.key || {};   // shipped order
       const exp = { question: en.stem || "", explanation: en.explanation || "", qtype: it.qtype, _topic: it.syllabus.topic, _section: "tst.alpha", _bank: "tst",
         _difficulty: it.difficulty.label, _toughness: it.difficulty.toughness, _rev: it.rev, _levels: Object.fromEntries(Object.entries(it.packs).map(([p, v]) => [p, v.level])) };
       if (en.options) exp.options = en.options;

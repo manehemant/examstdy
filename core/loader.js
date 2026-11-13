@@ -152,12 +152,13 @@
         if (r.c !== undefined) q.correct = r.c;
         if (Array.isArray(r.a)) q.answers = r.a;
         if (typeof r.tol === "number") q.tolerance = r.tol;
-        if (r.rg || r.int || r.dp !== undefined || r.u !== undefined) {
+        if (r.rg || r.int || r.dp !== undefined || r.u !== undefined || r.fe) {
           q.numeric = {};
           if (r.rg) q.numeric.range = r.rg;
           if (r.int) q.numeric.integer = true;
           if (r.dp !== undefined) q.numeric.decimals = r.dp;
           if (r.u !== undefined) q.numeric.unit = S[r.u];
+          if (r.fe) q.numeric.entry = "fraction";
         }
         const k = r.k;
         if (k) {

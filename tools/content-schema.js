@@ -16,9 +16,13 @@
  *   fingerprint(item)          the text that makes two items the same question
  *   choiceKind(qtype)          "single" | "multi" | null (which key.correct shape)
  *   mintId(bank, taken)        a fresh ID: "<bank>:" + 10 random base36 characters
+ *   optionOrder(item)          how the build orders the choices: { mode, options, blanks } (perms)
+ *   shuffleItem(item)          a copy in shipped order: options, why, blanks and keys remapped
+ *   choiceValue(text), numericChoices(list)   a choice's numeric value (auto-ascending order)
+ *   letterRefs(text, qtype)    "(B)", "option C" ... references that break when options move
  *   constants: QTYPES, STATUSES, TRANSITIONS, SHIP_STATUSES, PREVIEW_STATUSES,
  *              TR_STATUSES, TR_SHIP, ORIGINS, LEVELS, SOURCE_KINDS, FIG_KINDS,
- *              BANK_RULES, ID_RE(bank), BANK_RE, PACK_RE, QC_OPTIONS
+ *              BANK_RULES, ID_RE(bank), BANK_RE, PACK_RE, QC_OPTIONS, LONG_KEY, CUE_CODES
  */
 "use strict";
 const fs = require("fs");
@@ -91,7 +95,7 @@ const QTYPES = {
   "set": { options: null, fields: { stimulus: "s" }, key: null, stem: false, explanation: false },
   "written": { options: null, fields: {}, key: "rubric", stem: true, explanation: false },
 };
-const ITEM_KEYS = ["id", "bank", "rev", "origin", "generator", "qtype", "set", "syllabus", "packs", "content", "key", "math", "fig",
+const ITEM_KEYS = ["id", "bank", "rev", "origin", "generator", "qtype", "set", "syllabus", "packs", "content", "key", "fixedOrder", "math", "fig",
   "difficulty", "provenance", "review", "revisions", "renamedFrom", "retired", "notes"];
 const CONTENT_KEYS = ["stem", "options", "explanation", "hint", "why", "assertion", "reason", "statements", "listI", "listII",
   "quantityA", "quantityB", "blanks", "rows", "cols", "stimulus", "tr"];
@@ -211,6 +215,205 @@ function mintId(bank, taken) {
     for (const b of bytes) s += A[b % 36];
     if (!taken || !taken.has(s)) return s;
   }
+}
+
+// ── Option order: the build shuffles answer choices (content/SCHEMA.md, "Option order") ──
+// Authors write options in any order; the build permutes each item's options
+// (and each blank's choices) with a PRNG seeded by the item id (+ blank
+// index), so the stored order never reaches students. The permutation depends
+// only on the id and the number of choices: a revision that keeps the count
+// keeps the order. `fixedOrder` overrides: true keeps the written order,
+// "ascending" sorts by value, false always shuffles. Without it, assertion-reason
+// and statement-count keep their conventional order, and choices that all read
+// as numbers (same unit) are sorted ascending, as GRE and Indian papers list them.
+const SHUFFLE_SALT = "option-order-v1";
+const DEFAULT_FIXED = ["assertion-reason", "statement-count"];
+const NUMERIC_ENTRY = ["number", "fraction"];
+// Cue thresholds (validator): a key more than `margin` longer than every
+// distractor of at least `minChars` is an item warning; a bank or file where
+// the key is the longest option in more than `rate` of single-answer items is
+// a warning (with at least `minItems` such items).
+const LONG_KEY = { margin: 0.3, minChars: 12, rate: 0.4, minItems: 5 };
+const CUE_CODES = ["cue-position", "cue-balance", "cue-count", "cue-rank", "cue-match", "cue-longest", "cue-letter"];
+const ORDER_QTYPES = ["mcq-single", "mcq-multi", "select-two", "assertion-reason", "statement-count", "match-list", "multi-blank"];
+
+// mulberry32 seeded from sha256(salt|seed): deterministic on every platform.
+function seededRandom(seed) {
+  let a = crypto.createHash("sha256").update(SHUFFLE_SALT + "|" + seed).digest().readUInt32LE(0);
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// perm[i] = the written index shown at position i (Fisher-Yates).
+function permutation(n, seed) {
+  const p = Array.from({ length: n }, (_, i) => i);
+  const rnd = seededRandom(seed);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+  return p;
+}
+
+// The value of a choice that is a number or a small expression ("$12$",
+// "$-\frac{3}{4}$", "$2\sqrt{3}$ cm", "\$1,200", "35\%"): { pre, v, suf } or null.
+// The parser reads + - × · / ^, juxtaposition, \frac, \sqrt, \pi, () and {};
+// whatever follows the expression is the unit (suf).
+function choiceValue(text) {
+  let s = String(text).replace(/\\\$/g, "¤").replace(/\$/g, "").replace(/−/g, "-").replace(/(\d),(?=\d)/g, "$1")
+    .replace(/\\left|\\right/g, "").replace(/\\[,;:! ]|~/g, " ").replace(/\\[dt]frac/g, "\\frac").trim();
+  const pm = /^(¤|₹|Rs\.?)\s*/.exec(s);
+  const pre = pm ? pm[1] : "";
+  s = s.slice(pre.length);
+  let i = 0;
+  const ws = () => { while (s[i] === " ") i++; };
+  const peek = (str) => { ws(); return s.startsWith(str, i); };
+  const eat = (str) => { if (peek(str)) { i += str.length; return true; } return false; };
+  const cmd = (name) => { ws(); if (s.startsWith("\\" + name, i) && !/[A-Za-z]/.test(s[i + name.length + 1] || "")) { i += name.length + 1; return true; } return false; };
+  function group() { const save = i; if (!eat("{")) return null; const v = sum(); if (v === null || !eat("}")) { i = save; return null; } return v; }
+  function atom() {
+    ws();
+    const m = /^(\d+(?:\.\d*)?|\.\d+)/.exec(s.slice(i));
+    if (m) { i += m[0].length; return Number(m[0]); }
+    if (cmd("pi")) return Math.PI;
+    if (cmd("frac")) { const a = group(), b = group(); return a === null || b === null ? null : a / b; }
+    if (cmd("sqrt")) {
+      let n = 2;
+      if (eat("[")) { const k = sum(); if (k === null || !eat("]")) return null; n = k; }
+      const v = group();
+      return v === null ? null : Math.pow(v, 1 / n);
+    }
+    if (peek("{")) return group();
+    if (eat("(")) { const v = sum(); return v === null || !eat(")") ? null : v; }
+    return null;
+  }
+  function power() {
+    const b = atom();
+    if (b === null) return null;
+    const save = i;
+    if (eat("^")) { const e = peek("{") ? group() : atom(); if (e === null) { i = save; return b; } return Math.pow(b, e); }
+    return b;
+  }
+  function product() {
+    let v = power();
+    if (v === null) return null;
+    for (;;) {
+      const save = i;
+      if (eat("\\times") || eat("\\cdot") || eat("*") || eat("×")) { const r = power(); if (r === null) { i = save; return v; } v *= r; continue; }
+      if (eat("/")) { const r = power(); if (r === null) { i = save; return v; } v /= r; continue; }
+      const r = power();   // juxtaposition: 2\sqrt{3}, 3\pi
+      if (r === null) { i = save; return v; }
+      v *= r;
+    }
+  }
+  function unary() { if (eat("-")) { const v = product(); return v === null ? null : -v; } eat("+"); return product(); }
+  function sum() {
+    let v = unary();
+    if (v === null) return null;
+    for (;;) {
+      const save = i;
+      const op = eat("+") ? 1 : eat("-") ? -1 : 0;
+      if (!op) return v;
+      const r = product();
+      if (r === null) { i = save; return v; }
+      v += op * r;
+    }
+  }
+  const v = sum();
+  if (v === null || !Number.isFinite(v)) return null;
+  const suf = s.slice(i).replace(/\s+/g, " ").trim();
+  if (/^[\d.]/.test(suf) || /^[+\-*/^×]/.test(suf)) return null;   // an expression the parser couldn't finish
+  return { pre, v, suf };
+}
+// Values of a list of choices when every one reads as a number with the same
+// prefix and unit; else null.
+function numericChoices(list) {
+  if (!Array.isArray(list) || list.length < 2) return null;
+  const vals = list.map(choiceValue);
+  if (vals.some(x => !x) || vals.some(x => x.pre !== vals[0].pre || x.suf !== vals[0].suf)) return null;
+  return vals.map(x => x.v);
+}
+function ascendingOrder(values) {
+  return values.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[1]);
+}
+
+// How the build orders an item's choices:
+//   { mode: "shuffle" | "fixed" | "ascending" | "none", options: perm | null, blanks: [perm] | null }
+// perm[i] is the written index shown at position i (from content.en).
+function optionOrder(item) {
+  const en = (item && item.content && item.content.en) || {};
+  const q = item && item.qtype;
+  const fo = item ? item.fixedOrder : undefined;
+  const identity = (n) => Array.from({ length: n }, (_, i) => i);
+  const orderOf = (list, seed) => {
+    const n = list.length;
+    if (fo === true) return { mode: "fixed", p: identity(n) };
+    const vals = numericChoices(list);
+    if (fo === "ascending") return { mode: "ascending", p: vals ? ascendingOrder(vals) : identity(n) };
+    if (fo === false) return { mode: "shuffle", p: permutation(n, seed) };
+    if (DEFAULT_FIXED.includes(q)) return { mode: "fixed", p: identity(n) };
+    if (vals) return { mode: "ascending", p: ascendingOrder(vals) };
+    return { mode: "shuffle", p: permutation(n, seed) };
+  };
+  if (q === "multi-blank" && Array.isArray(en.blanks)) {
+    const os = en.blanks.map((b, j) => orderOf(Array.isArray(b) ? b : [], item.id + "#" + j));
+    const modes = [...new Set(os.map(o => o.mode))];
+    return { mode: modes.length === 1 ? modes[0] : "mixed", modes: os.map(o => o.mode), options: null, blanks: os.map(o => o.p) };
+  }
+  if (ORDER_QTYPES.includes(q) && Array.isArray(en.options)) {
+    const o = orderOf(en.options, item.id);
+    return { mode: o.mode, options: o.p, blanks: null };
+  }
+  return { mode: q === "quant-comparison" ? "fixed" : "none", options: null, blanks: null };
+}
+
+// The item as it ships: options, why and blank choices of every language put
+// in the build's order and every key shape remapped (key.correct for single,
+// multi, select-two and blanks; key.match is about List I/II, which don't move).
+// Returns a copy; the input is not changed.
+function shuffleItem(item) {
+  const ord = optionOrder(item);
+  if (!ord.options && !ord.blanks) return item;
+  const out = JSON.parse(JSON.stringify(item));
+  const apply = (list, p) => Array.isArray(list) && list.length === p.length ? p.map(i => list[i]) : list;
+  const inverse = (p) => { const inv = []; p.forEach((w, i) => { inv[w] = i; }); return inv; };
+  for (const c of Object.values(out.content || {})) {
+    if (!c || typeof c !== "object") continue;
+    if (ord.options) { c.options = apply(c.options, ord.options); if (c.why !== undefined) c.why = apply(c.why, ord.options); }
+    if (ord.blanks && Array.isArray(c.blanks)) c.blanks = c.blanks.map((b, j) => ord.blanks[j] ? apply(b, ord.blanks[j]) : b);
+  }
+  const key = out.key;
+  if (key && Array.isArray(key.correct)) {
+    if (ord.options) { const inv = inverse(ord.options); key.correct = key.correct.map(i => inv[i]).sort((a, b) => a - b); }
+    else if (ord.blanks) key.correct = key.correct.map((i, j) => ord.blanks[j] ? inverse(ord.blanks[j])[i] : i);
+  }
+  return out;
+}
+
+// Text that refers to an option by its letter or number ("(B)", "option C",
+// "choice 2", "the answer is D"): such text goes wrong once options move.
+// Maths is ignored. List I entries are lettered in match-list items, so there
+// only the explicit "option X" forms count.
+function letterRefs(text, qtype) {
+  if (typeof text !== "string" || !text) return [];
+  let plain = text;
+  try { const seg = MATH_RENDER.segments(text); if (!seg.error) plain = seg.parts.filter(p => !p.math).map(p => p.text).join(" "); } catch (_) { /* keep the raw text */ }
+  const hits = [];
+  const re = [/\b(?:options?|choices?|answers?)\s*\(?[A-Ea-e1-5]\)?(?![\w-])/gi, /\b(?:the\s+)?(?:correct\s+)?answer\s+is\s+\(?[A-E]\)?(?![\w-])/g];
+  if (qtype !== "match-list") re.push(/(^|[^\w$])\([A-E]\)(?!\w)/g);
+  for (const r of re) for (const m of plain.matchAll(r)) hits.push(m[0].trim());
+  return [...new Set(hits)];
+}
+// Option text that only makes sense in a fixed order ("all of the above",
+// "both A and B", "option 2").
+function orderDependent(text) {
+  return /\b(?:all|none|both|neither|either)\s+of\s+the\s+(?:above|below|preceding|following|options|choices)\b/i.test(text) ||
+    /\b(?:[Bb]oth|[Ee]ither|[Nn]either)\s+\(?[A-E]\)?\s+(?:and|or|nor)\s+\(?[A-E]\)?(?!\w)/.test(text) ||
+    /\b(?:options?|choices?)\s+\(?[A-E1-5]\)?(?![\w-])/i.test(text);
+}
+// Visible length of a choice, roughly (TeX command names count as one letter).
+function visibleLength(text) {
+  return String(text).replace(/\\[a-zA-Z]+/g, "x").replace(/[${}\\]/g, "").replace(/\s+/g, " ").trim().length;
 }
 
 // ── One item ──
@@ -381,7 +584,7 @@ function validateItem(item, ctx) {
   } else if (!isObj(key)) err("key", "key", "key is required");
   else {
     const allowed = { single: ["correct", "statementsTrue", "match"], multi: ["correct"], two: ["correct"], blanks: ["correct"],
-      numeric: ["answers", "range", "tolerance", "integer", "decimals", "unit"], matrix: ["matrix"], rubric: ["rubric", "wordLimit", "modelAnswer"] }[spec.key];
+      numeric: ["answers", "range", "tolerance", "integer", "decimals", "unit", "entry"], matrix: ["matrix"], rubric: ["rubric", "wordLimit", "modelAnswer"] }[spec.key];
     for (const k of Object.keys(key)) if (!allowed.includes(k)) err("key", "key." + k, `not a ${item.qtype} key field`);
     if (spec.key === "single") choiceList(key.correct, nOpt, "key.correct", 1, 1);
     if (spec.key === "multi") choiceList(key.correct, nOpt, "key.correct", 1, nOpt);
@@ -435,6 +638,16 @@ function validateItem(item, ctx) {
         else (key.answers || []).forEach((a, i) => { const m = /\.(\d+)$/.exec(String(a)); if (m && m[1].length > key.decimals) err("numeric", "key.answers[" + i + "]", `more than ${key.decimals} decimal places`); });
       }
       if (key.unit !== undefined && !isStr(key.unit)) err("numeric", "key.unit", "unit is text");
+      // entry: how the answer is typed. "fraction" is the GRE's two-box
+      // numerator/denominator entry: answers are integers or a/b, no decimals.
+      if (key.entry !== undefined) {
+        if (!NUMERIC_ENTRY.includes(key.entry)) err("numeric", "key.entry", "entry is " + NUMERIC_ENTRY.join(" or "));
+        else if (key.entry === "fraction") {
+          (key.answers || []).forEach((a, i) => { if (!/^-?\d+(\/\d+)?$/.test(String(a).trim())) err("numeric", "key.answers[" + i + "]", `fraction entry takes integers or a/b, not ${JSON.stringify(a)}`); });
+          if (!hasAns) err("numeric", "key.answers", "fraction entry needs exact answers (a/b)");
+          if (key.decimals !== undefined) err("numeric", "key.decimals", "fraction entry has no decimal places");
+        }
+      }
     }
     if (spec.key === "matrix") {
       const nr = Array.isArray(en.rows) ? en.rows.length : 0, nc = Array.isArray(en.cols) ? en.cols.length : 0;
@@ -446,6 +659,42 @@ function validateItem(item, ctx) {
       if (key.wordLimit !== undefined && !isInt(key.wordLimit, 1)) err("key", "key.wordLimit", "wordLimit is a positive integer");
       if (key.modelAnswer !== undefined && !isStr(key.modelAnswer)) err("key", "key.modelAnswer", "modelAnswer is text");
     }
+  }
+
+  // Option order (the build shuffles choices: optionOrder, shuffleItem)
+  const fo = item.fixedOrder;
+  if (fo !== undefined && fo !== null) {
+    if (fo !== true && fo !== false && fo !== "ascending") err("order", "fixedOrder", 'fixedOrder is true (keep the written order), "ascending" (sort by value) or false (always shuffle)');
+    else if (item.qtype === "quant-comparison") { if (fo !== true) err("order", "fixedOrder", "quant-comparison's four answers are always in their fixed order (only fixedOrder: true is allowed)"); }
+    else if (!ORDER_QTYPES.includes(item.qtype)) err("order", "fixedOrder", `${item.qtype} has no answer choices to order`);
+    else if (fo === "ascending") {
+      const lists = item.qtype === "multi-blank" ? (Array.isArray(en.blanks) ? en.blanks : []) : [en.options];
+      lists.forEach((l, j) => { if (Array.isArray(l) && !numericChoices(l)) err("order", item.qtype === "multi-blank" ? "content.en.blanks[" + j + "]" : "content.en.options", 'fixedOrder "ascending" needs every choice to read as a number or expression with the same unit; write them in order and use fixedOrder: true instead'); });
+    }
+  }
+  if (ORDER_QTYPES.includes(item.qtype) && (Array.isArray(en.options) || Array.isArray(en.blanks))) {
+    const ord = optionOrder(item);
+    const moves = (p) => Array.isArray(p) && p.some((w, i) => w !== i);
+    const moving = ord.options ? (ord.mode === "shuffle" || moves(ord.options)) : (ord.blanks || []).some((p, j) => ord.modes[j] === "shuffle" || moves(p));
+    if (moving) {
+      if (Array.isArray(en.options)) en.options.forEach((o, i) => { if (typeof o === "string" && orderDependent(o)) err("order-dependent", "content.en.options[" + i + "]", `${JSON.stringify(o.slice(0, 60))} depends on the option order, but the build ${ord.mode === "ascending" ? "sorts" : "shuffles"} the options: rewrite it or set fixedOrder: true`); });
+      for (const [lang, c] of Object.entries(content)) {
+        if (!isObj(c)) continue;
+        const fields = [["explanation", c.explanation], ["hint", c.hint]].concat(Array.isArray(c.why) ? c.why.map((w, i) => ["why[" + i + "]", w]) : []);
+        for (const [f, t] of fields) {
+          const refs = letterRefs(t, item.qtype);
+          if (refs.length) warn("cue-letter", "content." + lang + "." + f, `refers to an option by letter or number (${refs.slice(0, 3).map(r => JSON.stringify(r)).join(", ")}); options are ${ord.mode === "ascending" ? "sorted" : "shuffled"} at build time, so refer to the option's content instead`);
+        }
+      }
+    }
+  }
+  // Key much longer than every distractor (single-answer, text options).
+  if (choiceKind(item.qtype) === "single" && Array.isArray(en.options) && isObj(key) && Array.isArray(key.correct) && isInt(key.correct[0], 0, en.options.length - 1) && !numericChoices(en.options)) {
+    const len = en.options.map(visibleLength);
+    const k = key.correct[0];
+    const rest = len.filter((_, i) => i !== k);
+    const longest = Math.max(...rest);
+    if (longest >= LONG_KEY.minChars && len[k] > longest * (1 + LONG_KEY.margin)) warn("cue-longest", "content.en.options[" + k + "]", `the key (${len[k]} characters) is more than ${Math.round(LONG_KEY.margin * 100)}% longer than every distractor (longest ${longest}); balance the option lengths`);
   }
 
   // Figure
@@ -549,4 +798,6 @@ module.exports = {
   ROOT, BANK_RE, PACK_RE, ID_RE, LANG_RE, DATE_RE, ORIGINS, LEVELS, STATUSES, TRANSITIONS, NO_SOLVER, SHIP_STATUSES, PREVIEW_STATUSES,
   TR_STATUSES, TR_SHIP, SOURCE_KINDS, FIG_KINDS, QC_OPTIONS, BANK_RULES, QTYPES, ITEM_KEYS, CONTENT_KEYS,
   choiceKind, katex, checkTex, parseNumber, fingerprint, readSyllabus, mintId, validateItem, parseMatchOption,
+  SHUFFLE_SALT, DEFAULT_FIXED, ORDER_QTYPES, NUMERIC_ENTRY, LONG_KEY, CUE_CODES,
+  permutation, choiceValue, numericChoices, optionOrder, shuffleItem, letterRefs, orderDependent, visibleLength,
 };
