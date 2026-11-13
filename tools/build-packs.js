@@ -56,7 +56,10 @@ function update(id, check) {
 module.exports = { built, update };
 
 if (require.main === module) {
-  const ids = fs.readdirSync(PACKS).filter(d => fs.existsSync(path.join(PACKS, d, "pack.json")));
+  // Only packs that already have a runtime pack.js; new packs get one when the
+  // app starts loading them.
+  const ids = fs.readdirSync(PACKS).filter(d =>
+    fs.existsSync(path.join(PACKS, d, "pack.json")) && fs.existsSync(path.join(PACKS, d, "pack.js")));
   const check = process.argv.includes("--check");
   let stale = 0;
   for (const id of ids) {
