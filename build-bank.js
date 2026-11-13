@@ -4776,7 +4776,10 @@ console.log("\nGENERATED TOTAL: " + total);
 //   small set of stems, explanations and options, which halves the raw size.
 //   data/legacy/<section>.json   (frozen, written once; see LEGACY_COUNTS)
 //   data/legacy/renames.json     ({ oldId: newId }, cumulative; see RENAMES below)
-//   sw.js                        (DATA_VERSION line rewritten to a hash of the data)
+//   packs/sat/manifest.json      (the content manifest: data format, release, path,
+//                                data version and the three files as chunks; also
+//                                copied into packs/sat/pack.js, see MANIFEST below)
+//   sw.js                        (DATA_DIR and DATA_VERSION lines stamped from the manifest)
 //
 // Order inside each section is exactly what the old bank.js merge produced:
 // the hand-written questions.js entries first, then the generated questions
@@ -4800,8 +4803,8 @@ const DATA_FORMAT = 3;
 // old IDs. Old pages then report an error and change nothing; current pages
 // ask the user to reload. Older pages also deleted saved weak spots whose IDs
 // were missing from the data they loaded; with the new path that can't happen.
-// The old paths are removed, never reused. script.js and sw.js have the same
-// DATA_DIR; the build checks that.
+// The old paths are removed, never reused. The page finds the path in the
+// manifest (core/loader.js) and sw.js in its DATA_DIR line; the build writes both.
 // 4 (2026-10 content audit): retired templates and duplicate copies removed,
 //    fixed questions renamed. data/legacy/retired-v4.json (tools/build-retired.js)
 //    lists the release-3 IDs that are gone, so script.js's schema-6 migration
@@ -5060,11 +5063,15 @@ function loadPreviousSection(section) {
   }));
 }
 
-// The page and the service worker must look for the data where it is written.
-for (const f of ["script.js", "sw.js"]) {
-  const src = fs.readFileSync(path.join(__dirname, f), "utf8");
-  if (!src.includes(`const DATA_DIR = "${DATA_DIR_URL}";`)) throw new Error(f + " must declare const DATA_DIR = \"" + DATA_DIR_URL + "\"; (DATA_RELEASE " + DATA_RELEASE + ")");
-}
+// The content manifest (platform E1.3): what the page (core/loader.js, via
+// packs/sat/pack.js) and the service worker (sw.js DATA_DIR / DATA_VERSION) are
+// told about the data, written from what is built here. A section is a chunk,
+// found by its ID letter (ID_PREFIX) and by its topics, which must be the SAT
+// pack's topics for that subject (packs/sat/pack.json syllabus), in its order.
+const PACK_DIR = path.join(__dirname, "packs", "sat");
+const MANIFEST_FILE = path.join(PACK_DIR, "manifest.json");
+const packSubjects = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(PACK_DIR, "pack.json"), "utf8")).syllabus.subjects.map(s => [s.id, s.topics]));
+const manifestChunks = [];
 
 const handWritten = loadHandWritten();
 fs.mkdirSync(LEGACY_DIR, { recursive: true });
@@ -5203,6 +5210,12 @@ for (const section of Object.keys(output)) {
   for (const r of rows) liveIds.add(r.id);
   dataHash.update(json);
   grandTotal += rows.length;
+  if (!packSubjects[section]) throw new Error("packs/sat/pack.json has no subject " + section);
+  const used = new Set(rows.map(r => r.t));
+  const strays = [...used].filter(t => !packSubjects[section].includes(t));
+  if (strays.length) throw new Error(section + ": topics not in packs/sat/pack.json's " + section + " subject: " + strays.join(", "));
+  manifestChunks.push({ id: section, file: section + ".json", idPrefix: ID_PREFIX[section], topics: packSubjects[section].filter(t => used.has(t)),
+    count: rows.length, sha256: crypto.createHash("sha256").update(json).digest("hex") });
   const gz = require("zlib").gzipSync(json).length;
   console.log(`  ${(section + ".json").padEnd(14)} ${String(rows.length).padStart(6)} questions  ${String(passages.length).padStart(5)} passages  ${String(strings.length).padStart(6)} strings  ` +
     `${(json.length / 1048576).toFixed(2)} MB  (gzip ${(gz / 1048576).toFixed(2)} MB)`);
@@ -5241,16 +5254,26 @@ fs.writeFileSync(RENAMES_FILE, renamesJson);
 dataHash.update(renamesJson);
 console.log("legacy/renames.json: " + Object.keys(sortedRenames).length + " renamed IDs");
 
-// Stamp the data version into the service worker so a new build makes
-// installed copies fetch fresh data (new cache name) on the next visit.
+// The manifest, then the page's copy of it (packs/sat/pack.js).
 const dataVersion = dataHash.digest("hex").slice(0, 12);
+const manifest = { format: 1, pack: "sat", dataFormat: DATA_FORMAT, release: DATA_RELEASE, dir: DATA_DIR_URL, version: dataVersion, chunks: manifestChunks };
+// (arrays of names on one line each, so the page's copy stays short)
+fs.writeFileSync(MANIFEST_FILE, JSON.stringify(manifest, null, 2).replace(/\[\s*("[^"]*"(?:,\s*"[^"]*")*)\s*\]/g, (_, list) => "[" + list.split(/,\s*/).join(", ") + "]") + "\n");
+console.log("packs/sat/manifest.json: " + manifestChunks.length + " chunks in " + manifest.dir + ", version " + dataVersion);
+console.log("packs/sat/pack.js: " + require("./tools/build-packs.js").update("sat"));
+
+// Stamp the data path and version into the service worker so a new build makes
+// installed copies fetch fresh data (new cache name) on the next visit.
 const swFile = path.join(__dirname, "sw.js");
 if (fs.existsSync(swFile)) {
-  const sw = fs.readFileSync(swFile, "utf8");
-  const re = /const DATA_VERSION = "[^"]*";/;
-  if (!re.test(sw)) throw new Error("sw.js has no DATA_VERSION line to update");
-  fs.writeFileSync(swFile, sw.replace(re, `const DATA_VERSION = "${dataVersion}";`));
-  console.log("sw.js DATA_VERSION = " + dataVersion);
+  let sw = fs.readFileSync(swFile, "utf8");
+  for (const [name, value] of [["DATA_DIR", manifest.dir], ["DATA_VERSION", manifest.version]]) {
+    const re = new RegExp("const " + name + ' = "[^"]*";');
+    if (!re.test(sw)) throw new Error("sw.js has no " + name + " line to update");
+    sw = sw.replace(re, `const ${name} = "${value}";`);
+  }
+  fs.writeFileSync(swFile, sw);
+  console.log("sw.js DATA_DIR = " + manifest.dir + ", DATA_VERSION = " + dataVersion);
 } else {
-  console.warn("sw.js not found; DATA_VERSION not stamped");
+  console.warn("sw.js not found; DATA_DIR / DATA_VERSION not stamped");
 }

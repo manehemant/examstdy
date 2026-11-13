@@ -128,116 +128,54 @@ function topicFor(q) {
 }
 
 // ── Question data (lazy-loaded per section) ──
-// `node build-bank.js` writes data/<section>.json. Nothing is downloaded until a
-// section is started; the service worker then keeps a copy for offline use.
-// Every question carries a stable content-hash ID ("m3fa9c01b2d"): the first
-// letter is the section, so an ID alone tells us which file to load.
+// `node build-bank.js` writes data/v4/<section>.json and the pack's content
+// manifest (packs/sat/manifest.json, embedded in packs/sat/pack.js), which
+// core/loader.js loads them from. Nothing is downloaded until a section is
+// started; the service worker then keeps a copy for offline use. Every
+// question carries a stable content-hash ID ("m3fa9c01b2d"): the first letter
+// is the section, so an ID alone tells us which file to load. The names below
+// are the ones script.js (and the tests) have always used, now read from the
+// loader: a section is one of the manifest's chunks.
+const CONTENT = LOADER.forPack(EXAM_PACKS.active().id);
 
-const SECTIONS = ["reading", "writing", "math"];
-// 2: typed-answer (SPR) math rows. Phase 3 only added optional fields (hint and
-// rationale codes), which older pages ignore, so it stayed 2.
-// 3 (Phase 2C): rows may carry a figure or data display (fig, see figures.js).
-// An older page would show those questions without their figure, so it must
-// not read these files: it sees format 3 and asks to reload. See build-bank.js.
-const DATA_FORMAT = 3;
+const SECTIONS = CONTENT.chunkIds(); // reading, writing, math
+// The data format this page reads (see DATA_FORMAT in build-bank.js and the
+// decoder in core/loader.js): 3 (Phase 2C) rows may carry a figure or data
+// display (fig, see figures.js), so an older page must not read these files.
+const DATA_FORMAT = CONTENT.dataFormat;
 // The data's release, which is also in its path (data/v4/…). Raised whenever
 // question IDs change, so pages from different releases never read each
 // other's files (see DATA_RELEASE in build-bank.js; sw.js has the same DATA_DIR).
 // 4: the 2026-10 content audit removed and renamed questions (schema 6 below).
-const DATA_RELEASE = 4;
-const DATA_DIR = "data/v4/";
-const ID_SECTION = { r: "reading", w: "writing", m: "math" };
+const DATA_RELEASE = CONTENT.release;
+const DATA_DIR = CONTENT.dir;
+const ID_SECTION = CONTENT.idChunks(); // { r: "reading", w: "writing", m: "math" }
 
-// The server has data this page can't read: the page is an older (or newer)
-// release than the files being served, e.g. a tab left open during a deploy.
-// Unlike a network error, trying again can't help; reloading the app can.
-class DataVersionError extends Error {}
+// The server has data this page can't read (see core/loader.js): reloading the
+// app helps, trying again doesn't.
+const DataVersionError = LOADER.DataVersionError;
 
-const sectionData = {};   // section -> { questions: [...], byId: Map, byTopic: { topic: [...] } }
-const sectionLoads = {};  // section -> in-flight Promise
+const sectionData = CONTENT.data; // section -> { questions: [...], byId: Map, byTopic: { topic: [...] } }
 
 function sectionOfId(id) {
-  return (typeof id === "string" && ID_SECTION[id.charAt(0)]) || null;
+  return CONTENT.chunkOfId(id);
 }
 
 function fetchJson(url) {
-  return fetch(url).then(res => {
-    if (!res.ok) {
-      const err = new Error("HTTP " + res.status + " for " + url);
-      err.status = res.status;
-      throw err;
-    }
-    return res.json();
-  });
+  return LOADER.fetchJson(url);
 }
 
 function loadSection(section) {
-  if (sectionData[section]) return Promise.resolve(sectionData[section]);
-  if (!sectionLoads[section]) {
-    sectionLoads[section] = fetchJson(DATA_DIR + section + ".json")
-      .catch(err => {
-        // A data file that no longer exists means the app was updated on the server.
-        if (err && err.status === 404) throw new DataVersionError(DATA_DIR + section + ".json is gone (404)");
-        throw err;
-      })
-      .then(raw => {
-        if (!raw || typeof raw !== "object" || raw.format !== DATA_FORMAT || !Array.isArray(raw.questions) || !Array.isArray(raw.strings)) {
-          throw new DataVersionError(DATA_DIR + section + ".json has format " + (raw && raw.format) + "; this page reads format " + DATA_FORMAT);
-        }
-        sectionData[section] = expandSection(section, raw);
-        return sectionData[section];
-      })
-      .finally(() => { delete sectionLoads[section]; });
-  }
-  return sectionLoads[section];
+  return CONTENT.loadChunk(section);
 }
 
 function loadSections(sections) {
-  return Promise.all(sections.map(loadSection));
+  return CONTENT.loadChunks(sections);
 }
 
 // Turns the compact build format back into the question objects the UI uses.
-// _hint and _why are code names (see coach.js); kits/codes are optional, so
-// files without them simply have no question-specific hints or notes.
 function expandSection(section, raw) {
-  const S = raw.strings;
-  const codes = Array.isArray(raw.codes) ? raw.codes : [];
-  const kits = Array.isArray(raw.kits) ? raw.kits : [];
-  const questions = raw.questions.map(r => {
-    const q = {
-      question: S[r.q],
-      explanation: S[r.e],
-      _topic: r.t || null,
-      _section: section,
-      _id: r.id,
-    };
-    if (Array.isArray(r.a)) {
-      // Typed answer: no choices, one or more exact accepted answers (see spr.js).
-      q._spr = true;
-      q.answers = r.a;
-      if (typeof r.tol === "number") q.tolerance = r.tol;
-    } else {
-      q.options = r.o.map(i => S[i]);
-      q.correct = r.c;
-    }
-    if (r.p !== undefined) q.passage = raw.passages[r.p];
-    if (r.d) q._difficulty = r.d;
-    if (r.tip) q.tip = r.tip;
-    if (r.fig && typeof r.fig === "object") q.fig = r.fig;
-    const kit = r.k !== undefined ? kits[r.k] : null;
-    if (Array.isArray(kit)) {
-      if (codes[kit[0]]) q._hint = codes[kit[0]];
-      if (kit.length > 1 && q.options && kit.length - 1 === q.options.length) q._why = kit.slice(1).map(c => codes[c] || "");
-    }
-    return q;
-  });
-  const byId = new Map();
-  const byTopic = {};
-  for (const q of questions) {
-    byId.set(q._id, q);
-    if (q._topic) (byTopic[q._topic] = byTopic[q._topic] || []).push(q);
-  }
-  return { questions, byId, byTopic };
+  return CONTENT.expand(section, raw);
 }
 
 // Shows the loading screen until every section is in memory. Resolves true when
@@ -246,7 +184,7 @@ function expandSection(section, raw) {
 let loadToken = 0;
 
 function ensureSections(sections) {
-  const missing = sections.filter(s => !sectionData[s]);
+  const missing = CONTENT.missing(sections);
   if (missing.length === 0) return Promise.resolve(true);
   const token = ++loadToken;
   return new Promise(resolve => {
@@ -256,7 +194,7 @@ function ensureSections(sections) {
       const names = (both ? ["Reading and Writing"].concat(missing.filter(s => s === "math").map(s => SECTION_LABELS[s]))
         : missing.map(s => SECTION_LABELS[s])).join(", ");
       showLoading("Loading " + names + " questions…");
-      loadSections(missing)
+      CONTENT.ensureChunks(missing)
         .then(() => resolve(token === loadToken))
         .catch(err => {
           if (token !== loadToken) return resolve(false);

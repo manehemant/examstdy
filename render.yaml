@@ -11,6 +11,10 @@
 # source only and isn't published.
 # Platform E1.5: core/scoring.js (the scoring engine) and packs/sat/scoring.js (the
 # SAT's scoring numbers) are shell files; irt.js is the IRT facade over them.
+# Platform E1.3: core/loader.js (loads question data through the content manifest,
+# packs/sat/manifest.json, which build-bank.js writes and embeds in pack.js) is a
+# shell file too; manifest.json itself is source only. build-bank.js stamps the
+# manifest's data path into sw.js's DATA_DIR line, which the build below reads.
 # Question data (data/*.json) is generated locally with `node build-bank.js` and
 # committed. Only the data release sw.js names (DATA_DIR) and data/legacy/ are
 # published: a leftover older release directory must never be served, or a page
@@ -28,11 +32,11 @@ services:
       rm -rf public && mkdir public &&
       cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js confirm.html privacy.html public/ &&
       cp -R icons vendor public/ &&
-      mkdir -p public/core public/packs/sat && cp core/scoring.js core/exam-packs.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ &&
+      mkdir -p public/core public/packs/sat && cp core/scoring.js core/exam-packs.js core/loader.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ &&
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
       mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js public/supabase/functions/_shared/ &&
-      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/exam-packs.js public/packs/sat/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
+      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
     headers:

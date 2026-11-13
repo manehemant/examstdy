@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Build determinism: copies the repo (without .git, tests/node_modules,
 // reports, marketing) to a scratch dir, runs `node build-bank.js` twice there
-// and compares md5 of data/v4/*, data/legacy/* and sw.js between the runs and
-// with the repo's committed files.
+// and compares md5 of data/v4/*, data/legacy/*, sw.js and the content manifest
+// (packs/sat/manifest.json and its copy in packs/sat/pack.js, platform E1.3)
+// between the runs and with the repo's committed files.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -15,7 +16,7 @@ fs.cpSync(ROOT, DIR, { recursive: true, filter: (src) => !skip.has(path.basename
 const files = (base) => {
   const out = {};
   for (const sub of ["data/v4", "data/legacy"]) for (const f of fs.readdirSync(path.join(base, sub))) out[sub + "/" + f] = path.join(base, sub, f);
-  out["sw.js"] = path.join(base, "sw.js");
+  for (const f of ["sw.js", "packs/sat/manifest.json", "packs/sat/pack.js"]) out[f] = path.join(base, f);
   return out;
 };
 const md5 = (f) => crypto.createHash("md5").update(fs.readFileSync(f)).digest("hex");

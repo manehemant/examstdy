@@ -89,6 +89,7 @@ function loadPacks(packSrc) {
   ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-packs.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "loader.js"), "utf8"), ctx); // E1.3: pack.js registers its content manifest
   vm.runInContext(packSrc || fs.readFileSync(path.join(ROOT, "packs", "sat", "pack.js"), "utf8"), ctx);
   return Object.assign(Object.create(ctx.EXAM_PACKS), { realm: ctx });
 }

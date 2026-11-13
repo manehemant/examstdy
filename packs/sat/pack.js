@@ -3,12 +3,17 @@
  * packs/sat/pack.json with core/exam-packs.js, plus the hooks for what JSON
  * can't say.
  *
- * pack.json is the source. The block between the BEGIN/END lines below is a
- * copy of it written by `node tools/build-packs.js` (never edit it by hand):
- * embedding it means no fetch, so the pack is there synchronously before
- * script.js runs and works offline from the service worker's shell cache.
- * `node tools/build-packs.js --check` (and tests/pack-test.js) fail when the
- * copy is stale.
+ * pack.json is the source. The block between the BEGIN/END pack.json lines
+ * below is a copy of it written by `node tools/build-packs.js` (never edit it
+ * by hand): embedding it means no fetch, so the pack is there synchronously
+ * before script.js runs and works offline from the service worker's shell
+ * cache. `node tools/build-packs.js --check` (and tests/pack-test.js) fail when
+ * the copy is stale.
+ *
+ * The BEGIN/END manifest.json block is packs/sat/manifest.json, the content
+ * manifest `node build-bank.js` writes (and copies here) with the data: the
+ * three data/v4 files as chunks reading / writing / math, found by the ID's
+ * first letter r / w / m. It is registered with core/loader.js (platform E1.3).
  *
  * Every value reproduces what script.js had as constants before the platform
  * refactor (E1.2): topic names, icons, tips and fallback difficulties, the
@@ -225,5 +230,43 @@
     })(),
   };
 
+  // BEGIN manifest.json (build-bank.js, tools/build-packs.js)
+  const MANIFEST = {
+    "format": 1,
+    "pack": "sat",
+    "dataFormat": 3,
+    "release": 4,
+    "dir": "data/v4/",
+    "version": "01aba9de5bae",
+    "chunks": [
+      {
+        "id": "reading",
+        "file": "reading.json",
+        "idPrefix": "r",
+        "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
+        "count": 12071,
+        "sha256": "e67475faca4b4947efd21795caac4ced43f26a88ab27425ba5ef9222f3f957aa"
+      },
+      {
+        "id": "writing",
+        "file": "writing.json",
+        "idPrefix": "w",
+        "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
+        "count": 17578,
+        "sha256": "329a6cad213c5be065187ac68f3220f7819a456590a1d4eccff1f17b3a062eb4"
+      },
+      {
+        "id": "math",
+        "file": "math.json",
+        "idPrefix": "m",
+        "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
+        "count": 15306,
+        "sha256": "7395a794e47e11dfce5ef2061bc8fab1af9fd994871cdd152dc7a651872a849d"
+      }
+    ]
+  };
+  // END manifest.json
+
   root.EXAM_PACKS.register(PACK, HOOKS);
+  root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);

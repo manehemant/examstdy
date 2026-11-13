@@ -4,6 +4,9 @@
  * - The app shell (page, styles, scripts, manifest, icons) is precached on install.
  * - Question data (data/v<release>/*.json, see DATA_DIR) is cached the first
  *   time a section is opened, so any section opened once keeps working offline.
+ *   The page finds those files through the content manifest (core/loader.js,
+ *   packs/sat/manifest.json); `node build-bank.js` stamps the manifest's path
+ *   and version into DATA_DIR and DATA_VERSION below.
  * - Both caches are versioned. Bump SHELL_VERSION whenever a shell file changes;
  *   `node build-bank.js` rewrites DATA_VERSION automatically. A changed sw.js is
  *   what makes browsers pick up a new deploy; the page then offers a reload.
@@ -13,8 +16,9 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "20";
-// Where the current question files live; matches script.js (build-bank.js checks).
+const SHELL_VERSION = "21";
+// Where the current question files live and their version: the content
+// manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
 const DATA_VERSION = "01aba9de5bae";
 
@@ -46,6 +50,7 @@ const SHELL_FILES = [
   "irt.js",
   "figures.js",
   "core/exam-packs.js",
+  "core/loader.js",
   "packs/sat/pack.js",
   "script.js",
   "manifest.webmanifest",
