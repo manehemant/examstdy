@@ -2357,9 +2357,23 @@ function renderProgressChart() {
   const emptyMsg = document.getElementById("chartEmpty");
   if (!svg || !chartBlock) return;
 
-  const history = loadScores();
-  const tests = loadTestHistory();
-  const dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
+  let history = loadScores();
+  let tests = loadTestHistory();
+  let dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
+  // A demo deployment (no real server yet) shows a week of made-up scores,
+  // labelled as a sample, until the visitor finishes a set of their own.
+  let sample = false;
+  if (dates.length === 0 && self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo()) {
+    const rw = [0.38, 0.41, 0.40, 0.46, 0.49, 0.52, 0.55], ma = [0.33, 0.37, 0.42, 0.41, 0.47, 0.50, 0.54];
+    history = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() - (7 - i));
+      history[d.toISOString().slice(0, 10)] = { irt: { rw: [rw[i]], math: [ma[i]] } };
+    }
+    tests = [];
+    dates = Object.keys(history).sort();
+    sample = true;
+  }
   const tableEl = document.getElementById("chartTable");
   // A fresh profile gets a one-line card (styles.css: .is-empty), not an empty chart.
   chartBlock.classList.toggle("is-empty", dates.length === 0);
@@ -2459,6 +2473,8 @@ function renderProgressChart() {
   });
   const legendOld = document.getElementById("legendOld");
   if (legendOld) legendOld.hidden = !anyOld;
+
+  if (sample) markup += `<text class="chart-axis" x="${W - padR}" y="${padT + 8}" text-anchor="end" font-size="10" font-weight="600" font-family="system-ui, sans-serif">Sample data: finish a set to see yours</text>`;
 
   // X labels
   shown.forEach((date, i) => {
