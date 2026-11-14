@@ -23,4 +23,9 @@ self.SATPREP_CONFIG = {
   // for a later embedded checkout. The secret key and the webhook secret are
   // Supabase secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), never here.
   STRIPE_PUBLISHABLE_KEY: "",
+  // true: with no Supabase keys, a deployed copy runs the in-browser mock
+  // backend under a "Demo" banner instead of the "not set up" screen. For
+  // showing the app only; never with real students. Keep false here; it is
+  // switched on only in the demo deploy commit on master.
+  DEMO_MODE: false,
 };

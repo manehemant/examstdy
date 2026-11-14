@@ -125,7 +125,9 @@
     const c = cfg();
     const configured = !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY);
     const asked = params.get("backend") || hook.backend || "";
-    const mockAllowed = isLocalHost();
+    // DEMO_MODE (config.js) lets a deployed copy run the in-browser mock, with
+    // a banner saying so; for showing the app before a real server exists.
+    const mockAllowed = isLocalHost() || c.DEMO_MODE === true;
     let kind = configured ? "supabase" : mockAllowed ? "mock" : "unconfigured";
     if (asked === "mock" && mockAllowed) kind = "mock";
     if (asked === "supabase" && configured) kind = "supabase";
@@ -138,8 +140,24 @@
     };
   }
 
+  // A demo deployment (DEMO_MODE on a non-local host) says plainly that
+  // nothing leaves this browser.
+  function showDemoBanner() {
+    const add = () => {
+      if (document.getElementById("demoBanner")) return;
+      const b = document.createElement("div");
+      b.id = "demoBanner";
+      b.setAttribute("role", "status");
+      b.textContent = "Demo: accounts, progress and emails stay in this browser only. No real server is connected.";
+      b.style.cssText = "position:sticky;top:0;z-index:9999;padding:6px 12px;text-align:center;font:600 13px/1.4 system-ui,sans-serif;background:#fff3cd;color:#5c4400;border-bottom:1px solid #e0c36c";
+      document.body.prepend(b);
+    };
+    if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+  }
+
   function create() {
     const pick = choose();
+    if (pick.kind === "mock" && !isLocalHost()) showDemoBanner();
     if (pick.kind === "unconfigured") return createUnconfigured();
     return pick.kind === "supabase" ? createSupabase() : createMock(pick);
   }
