@@ -140,6 +140,7 @@
       autologin,
       consent: params.get("consent") || hook.consent || "",
       persist: params.get("persist") === "1" || hook.persist === true || demo,
+      demo,
     };
   }
 
@@ -1482,5 +1483,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

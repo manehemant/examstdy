@@ -5101,7 +5101,10 @@ syncTestFields(onboardForm);
 if (loadProfile().grade) onboardGrade.value = String(loadProfile().grade);
 applySettings();
 registerServiceWorker();
-if (!IS_RETURNING_USER && !loadProfile().onboarded) showScreen("onboarding");
+// A demo deployment (no real server yet) lands on the dashboard; the goal
+// questions stay available in Settings.
+const DEMO_LANDING = !!(self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo());
+if (!IS_RETURNING_USER && !loadProfile().onboarded && !DEMO_LANDING) showScreen("onboarding");
 else showScreen("landing");
 // Convert saved weak spots from old index-based IDs, if any (fetches only the
 // small legacy ID maps, and only for users who have old data).
