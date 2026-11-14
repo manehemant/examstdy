@@ -131,12 +131,15 @@
     let kind = configured ? "supabase" : mockAllowed ? "mock" : "unconfigured";
     if (asked === "mock" && mockAllowed) kind = "mock";
     if (asked === "supabase" && configured) kind = "supabase";
-    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "")) : "";
+    // A demo deployment skips the sign-in page: everyone is signed in to one
+    // guest account kept in this browser (IndexedDB), until a real server exists.
+    const demo = kind === "mock" && !configured && c.DEMO_MODE === true && !isLocalHost();
+    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "") || (demo ? "guest" : "")) : "";
     return {
       kind,
       autologin,
       consent: params.get("consent") || hook.consent || "",
-      persist: params.get("persist") === "1" || hook.persist === true,
+      persist: params.get("persist") === "1" || hook.persist === true || demo,
     };
   }
 
@@ -148,7 +151,7 @@
       const b = document.createElement("div");
       b.id = "demoBanner";
       b.setAttribute("role", "status");
-      b.textContent = "Demo: accounts and progress stay in this browser only.";
+      b.textContent = "Demo: progress stays in this browser only.";
       // A small corner label that never takes clicks or covers the app's header.
       b.style.cssText = "position:fixed;left:8px;bottom:8px;max-width:min(360px,calc(100vw - 16px));z-index:50;pointer-events:none;padding:4px 10px;border-radius:8px;font:600 12px/1.35 system-ui,sans-serif;background:#fff3cd;color:#5c4400;border:1px solid #e0c36c;opacity:.92";
       document.body.appendChild(b);
