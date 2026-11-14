@@ -148,9 +148,10 @@
       const b = document.createElement("div");
       b.id = "demoBanner";
       b.setAttribute("role", "status");
-      b.textContent = "Demo: accounts, progress and emails stay in this browser only. No real server is connected.";
-      b.style.cssText = "position:sticky;top:0;z-index:9999;padding:6px 12px;text-align:center;font:600 13px/1.4 system-ui,sans-serif;background:#fff3cd;color:#5c4400;border-bottom:1px solid #e0c36c";
-      document.body.prepend(b);
+      b.textContent = "Demo: accounts and progress stay in this browser only.";
+      // A small corner label that never takes clicks or covers the app's header.
+      b.style.cssText = "position:fixed;left:8px;bottom:8px;max-width:min(360px,calc(100vw - 16px));z-index:50;pointer-events:none;padding:4px 10px;border-radius:8px;font:600 12px/1.35 system-ui,sans-serif;background:#fff3cd;color:#5c4400;border:1px solid #e0c36c;opacity:.92";
+      document.body.appendChild(b);
     };
     if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
   }
