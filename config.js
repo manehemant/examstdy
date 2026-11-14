@@ -27,5 +27,5 @@ self.SATPREP_CONFIG = {
   // backend under a "Demo" banner instead of the "not set up" screen. For
   // showing the app only; never with real students. Keep false here; it is
   // switched on only in the demo deploy commit on master.
-  DEMO_MODE: false,
+  DEMO_MODE: true,
 };
