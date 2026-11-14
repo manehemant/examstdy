@@ -3348,10 +3348,10 @@ body.has-update-banner .float-dock { display: none !important; }
   .test-intro, .ti-main, .ti-side { display: contents; }
 }
 
-/* Phones and tablets: weak spots come before the progress chart, as before the redesign. */
+/* Phones and tablets: the progress chart comes first, as on desktop. */
 @media (max-width: 1023.98px) {
   .dash-main, .dash-side { display: contents; }
-  #progressChart { order: 1; } /* its parent is display: contents, so it orders within .dash */
+  #progressChart { order: -1; } /* its parent is display: contents, so it orders within .dash */
 }
 
 /* ── Phase 4a: grade prompt, skill level, compact empty chart, wide screens ── */
