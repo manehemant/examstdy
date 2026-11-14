@@ -324,6 +324,24 @@
 
         <div class="dash-main">
           <!-- TODAY'S PLAN and this week -->
+          <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
+            <div class="chart-head">
+              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT 8/9 score estimate</h2>
+              <span class="chart-note">Best score per section per day · ◆ full practice test</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot legend-rw"></span> Reading and Writing</span>
+              <span class="legend-item"><span class="legend-dot legend-math"></span> Math</span>
+              <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
+              <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
+            </div>
+            <div id="chartTable" class="sr-only"></div>
+            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
+          </section>
+
           <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
             <h2 id="todayTitle" class="today-title">Today's plan</h2>
             <p id="planLevel" class="plan-level"></p>
@@ -395,23 +413,6 @@
             <ul id="ftHistory" class="ft-history" hidden></ul>
           </section>
 
-          <section id="progressChart" class="progress-chart" aria-labelledby="chartTitle" hidden>
-            <div class="chart-head">
-              <h2 id="chartTitle" class="chart-title">Daily progress · PSAT 8/9 score estimate</h2>
-              <span class="chart-note">Best score per section per day · ◆ full practice test</span>
-            </div>
-            <div class="chart-wrap">
-              <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
-            </div>
-            <div class="chart-legend">
-              <span class="legend-item"><span class="legend-dot legend-rw"></span> Reading and Writing</span>
-              <span class="legend-item"><span class="legend-dot legend-math"></span> Math</span>
-              <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
-              <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
-            </div>
-            <div id="chartTable" class="sr-only"></div>
-            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
-          </section>
         </div>
 
         <div class="dash-side">
