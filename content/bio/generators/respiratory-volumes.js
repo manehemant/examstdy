@@ -97,7 +97,7 @@ const TEMPLATES = {
     asked: "functional residual capacity",
     correct: v => v.ERV + v.RV,
     expl: v => `Functional residual capacity is the air left in the lungs after a normal expiration: $\\text{FRC} = \\text{ERV} + \\text{RV} = ${v.ERV} + ${v.RV} = ${v.ERV + v.RV}\\ \\text{mL}$.`,
-    hint: "After a normal expiration, some air could still be forced out and some can never be forced out; add both.",
+    hint: "Picture the lungs at the end of a quiet breath out: which of the given volumes are still inside them?",
     wrong: [
       [v => v.RV, "This is the residual volume alone, the air left after a forcible expiration, not after a normal one."],
       [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV)."],
@@ -111,7 +111,7 @@ const TEMPLATES = {
     asked: "total lung capacity",
     correct: v => v.TV + v.IRV + v.ERV + v.RV,
     expl: v => `Total lung capacity is the air in the lungs at the end of a forced inspiration: $\\text{TLC} = \\text{RV} + \\text{ERV} + \\text{TV} + \\text{IRV} = ${v.RV} + ${v.ERV} + ${v.TV} + ${v.IRV} = ${v.TV + v.IRV + v.ERV + v.RV}\\ \\text{mL}$ (vital capacity + residual volume).`,
-    hint: "At the end of the deepest possible breath in, every one of the four volumes is in the lungs.",
+    hint: "Picture the lungs at the end of the deepest possible breath in: which of the given volumes are inside them then?",
     wrong: [
       [v => v.TV + v.IRV + v.ERV, "This is the vital capacity; it leaves out the residual volume, which is still in the lungs."],
       [v => v.IRV + v.ERV + v.RV, "This leaves out the tidal volume."],
