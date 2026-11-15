@@ -120,3 +120,7 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
   - mcq-multi keys never at A;
   - the NaCl "leaving out the chlorine" slip;
   - the 7c2gynbvel label.
+- **E2.2 follow-ups (merged b153b8a):**
+  - Add the `select-sentence` qtype to content/SCHEMA.md and tools/content-schema.js. Proposed shape: the passage's sentences as `options` in passage order, `fixedOrder: true`, `key.correct [i]`.
+  - E2.3 wires each type's `guessFloor` into `SCORING.itemParams`, and discounts hinted answers (the response carries `hinted: true`; script.js still pushes `u: 1` for a hinted correct answer).
+  - E2.3 applies pack marking (+4/−1, partial marks) from the checkers' `{correct, partial}` results.
