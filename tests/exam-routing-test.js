@@ -272,16 +272,20 @@ async function browserChecks() {
       chartParent: document.getElementById("progressChart").parentElement.id, chartTitle: document.getElementById("chartTitle").textContent,
       empty: !document.getElementById("chartEmpty").hidden && document.getElementById("chartEmpty").textContent,
       legend: [...document.querySelectorAll("#progressChart .legend-item:not([hidden])")].map(x => x.textContent.trim()),
-      facts: [...document.querySelectorAll(".eh-fact dt")].map(x => x.textContent),
-      rows: document.querySelectorAll(".eh-table tbody tr").length,
-      chapters: document.querySelectorAll(".eh-chapter").length, topics: document.querySelectorAll(".eh-topics li").length,
+      tiles: [...document.querySelectorAll(".eh-tile dt")].map(x => x.textContent),
+      rows: document.querySelectorAll(".eh-more .eh-table tbody tr").length, moreOpen: document.querySelector(".eh-more").open,
+      subjects: [...document.querySelectorAll(".eh-subj")].map(d => ({ open: d.open, name: d.querySelector(".eh-subj-name").textContent, count: d.querySelector(".eh-subj-count").textContent, top: !!d.querySelector(".eh-subj-top") })),
+      chapters: document.querySelectorAll(".eh-chapter").length,
     }));
     check(ws.path === "/" && ws.ws === "gre", "choose at the root: GRE's workspace opens and the address stays /", ws);
     check((await enrol(page)).activeExam === "gre", "choose: activeExam gre is stored in xp.pf.enrol");
-    check(ws.soon === "Practice for GRE General Test is coming soon", "coming soon: an honest note naming the exam", ws.soon);
+    check(ws.soon === "Practice for GRE General Test is coming soon.", "coming soon: an honest one-line note naming the exam", ws.soon);
     check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && /scores will show here/.test(ws.empty || "") &&
       JSON.stringify(ws.legend) === JSON.stringify(["Verbal Reasoning", "Quantitative Reasoning"]), "coming soon: the pack's own chart (its series, empty until practice opens)", ws);
-    check(ws.facts.includes("Mode") && ws.facts.includes("Duration") && ws.rows === 5 && ws.chapters === 7 && ws.topics > 20, "coming soon: exam pattern (facts, 5 sections) and syllabus (7 chapters with topics) from the pack", ws);
+    check(ws.tiles.length >= 3 && ws.tiles.length <= 5 && ws.tiles.includes("Duration") && ws.tiles.includes("Questions") && ws.rows === 5 && ws.moreOpen === false,
+      "pattern: 3 to 5 key-fact tiles; the 5 sections folded under \"See the full pattern\"", ws);
+    check(ws.subjects.length === 2 && ws.subjects.every(x => !x.open && x.top) && ws.subjects[0].count === "3 chapters" && ws.subjects[1].count === "4 chapters" && ws.chapters === 7,
+      "syllabus: one folded row per subject with its chapter count and most weighted chapters (7 chapters inside)", ws.subjects);
     // Synced: the mock server gets xp.pf.enrol; the data export has it on both sides.
     const sync = await page.evaluate(async () => {
       await self.SATPREP_ACCOUNT.engine.syncNow();
@@ -394,17 +398,35 @@ async function browserChecks() {
       chapters: document.querySelectorAll(".eh-chapter").length, notice: document.getElementById("ehNotice").textContent,
       title: document.title, chart: document.getElementById("progressChart").parentElement.id,
     }));
-    check(/^Practice for .+ is coming soon$/.test(w.soon) && w.rows > 0 && w.chapters > 0 && w.notice.length > 20 && w.title === "ExamStdy" && w.chart === "ehChartSlot",
+    check(/^Practice for .+ is coming soon\.$/.test(w.soon) && w.rows > 0 && w.chapters > 0 && w.notice.length > 20 && w.title === "ExamStdy" && w.chart === "ehChartSlot",
       `${id}: coming-soon note, pattern table, syllabus, the pack's non-affiliation notice, its chart; the title names no exam`, w);
-    const over = [];
-    for (const width of widths) {
-      await page.setViewport({ width, height: 900 });
-      await L.sleep(150);
-      const o = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll("#examHome *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".eh-table-wrap")).length }));
-      if (o.doc > 0 || o.wide > 0) over.push({ width, ...o });
-      if (id === "jee-adv" || id === "upsc-pre") await shot(page, id + "-" + width);
+    // Heights of the collapsed workspace (coordinator target: about 1.5 screens
+    // at 390x844, about 1 screen at 1280x800). "content" ends with the pack's
+    // notice; "page" adds the site-wide trademark footer under it.
+    const heights = {};
+    for (const [vw, vh] of [[390, 844], [1280, 800]]) {
+      await page.setViewport({ width: vw, height: vh });
+      await L.sleep(200);
+      heights[vw] = await page.evaluate((vh) => {
+        const content = document.querySelector("#examHome .eh").getBoundingClientRect().bottom + scrollY;
+        return { content: +(content / vh).toFixed(2), page: +(document.documentElement.scrollHeight / vh).toFixed(2) };
+      }, vh);
+      if (id === "jee-adv" || id === "upsc-pre" || id === "gre") await shot(page, id + "-" + vw + "-collapsed");
     }
-    check(over.length === 0, `${id}: no horizontal overflow at ${widths.join(", ")}`, over);
+    info(`${id} heights (screens): 390x844 content ${heights[390].content}, page ${heights[390].page}; 1280x800 content ${heights[1280].content}, page ${heights[1280].page}`);
+    check(heights[390].content <= 1.5 && heights[1280].content <= 1.0, `${id}: the collapsed workspace fits in 1.5 screens at 390 and 1 screen at 1280`, heights);
+    const over = [];
+    for (const open of [false, true]) {
+      await page.evaluate((o) => { for (const d of document.querySelectorAll("#examHome details")) d.open = o; }, open);
+      for (const width of widths) {
+        await page.setViewport({ width, height: 900 });
+        await L.sleep(150);
+        const o = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll("#examHome *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".eh-table-wrap")).length }));
+        if (o.doc > 0 || o.wide > 0) over.push({ width, open, ...o });
+        if (open && (id === "jee-adv" || id === "upsc-pre") && (width === 390 || width === 1280)) await shot(page, id + "-" + width + "-expanded");
+      }
+    }
+    check(over.length === 0, `${id}: no horizontal overflow at ${widths.join(", ")}, collapsed and with every detail open`, over);
     check(log.errors.length === 0 && log.failed.length === 0, `${id}: no page errors or failed requests`, { e: log.errors, f: log.failed });
     await ctx.close();
   }

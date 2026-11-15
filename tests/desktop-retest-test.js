@@ -776,7 +776,10 @@ scen.items = async () => {
       await page.evaluate(() => { const l = document.getElementById("mbTopicList"); l.scrollTop = l.scrollHeight; }); await sleep(200);
       const end = await page.evaluate(() => { const more = document.getElementById("mbMore"); return more.hidden || getComputedStyle(more).opacity === "0" || getComputedStyle(more).visibility === "hidden"; });
       check(end, "1440: the hint goes away at the end of the list", end);
-    } else check(m.chartBelowBank, "390: weak spots are above the chart again", m);
+    // Phones put the progress chart first, above the weak spots (owner's
+    // decision with the E1.6 dashboard, 2026-11-15); this used to check the
+    // opposite order from an earlier fix round.
+    } else check(!m.chartBelowBank, "390: the progress chart comes before the weak spots (chart-first on phones)", m);
     check(!/[\u{1F300}-\u{1FAFF}]/u.test(m.chartName || ""), `${vp.join("x")}: no emoji in the chart's name`, m.chartName);
     // results: sticky score card
     if (vp[0] >= 1024) {

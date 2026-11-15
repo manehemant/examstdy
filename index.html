@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -219,31 +219,25 @@
     </section>
 
     <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
-         the pack's progress chart, its pattern and syllabus, and a coming-soon note -->
+         a compact landing: the exam, a one-line coming-soon note, the pack's progress
+         chart, a pattern summary (detail folded) and the syllabus by subject (folded) -->
     <section id="examHome" class="screen" hidden>
-      <header class="app-header">
+      <header class="app-header picker-header">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
-        <div id="ehBadge" class="hero-badge"></div>
         <button type="button" id="ehSettingsBtn" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
       </header>
       <div class="eh">
         <div class="eh-head">
           <h1 id="ehTitle" class="eh-title" tabindex="-1"></h1>
-          <p id="ehDesc" class="eh-desc"></p>
+          <p id="ehSoon" class="eh-soon"><span id="ehSoonTitle"></span> <button type="button" id="ehPick" class="link-btn">Choose another exam</button></p>
         </div>
-        <section id="ehSoon" class="eh-card eh-soon" aria-labelledby="ehSoonTitle">
-          <h2 id="ehSoonTitle" class="eh-card-title"></h2>
-          <p id="ehSoonText" class="eh-text"></p>
-          <button type="button" id="ehPick" class="btn btn-secondary">Choose another exam</button>
-        </section>
         <div id="ehChartSlot" class="eh-chart"></div>
         <section id="ehPattern" class="eh-card" aria-labelledby="ehPatternTitle">
           <h2 id="ehPatternTitle" class="eh-card-title">Exam pattern</h2>
           <div id="ehPatternBody"></div>
         </section>
         <section id="ehSyllabus" class="eh-card" aria-labelledby="ehSyllabusTitle">
-          <h2 id="ehSyllabusTitle" class="eh-card-title">Syllabus</h2>
-          <p class="eh-note" id="ehSyllabusNote"></p>
+          <h2 id="ehSyllabusTitle" class="eh-card-title">Syllabus <span class="eh-note" id="ehSyllabusNote"></span></h2>
           <div id="ehSyllabusBody"></div>
         </section>
         <p id="ehNotice" class="eh-notice"></p>
@@ -1121,7 +1115,7 @@
   <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/registry.js?v=1"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=3"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=4"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=2"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=4"></script>

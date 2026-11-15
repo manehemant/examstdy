@@ -133,11 +133,8 @@
     current = id;
     setWorkspaceAttr(id);
     syncSwitcher();
-    $("ehBadge").textContent = "🎯 " + markedName(examName(id));
     $("ehTitle").textContent = markedName(examName(id));
-    $("ehDesc").textContent = (R().entry(id) || {}).description || "";
-    $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon";
-    $("ehSoonText").textContent = "We're still writing and reviewing the practice questions. Until they're ready, the exam pattern and syllabus below can help you plan.";
+    $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
     $("ehPatternBody").innerHTML = "";
     $("ehSyllabusBody").innerHTML = "";
     $("ehSyllabusNote").textContent = "";
@@ -158,16 +155,12 @@
   function renderExam(pack) {
     const J = pack.json;
     $("ehTitle").textContent = markedName(T(J.names));
-    $("ehBadge").textContent = "🎯 " + markedName(T(J.names));
-    if (J.description) $("ehDesc").textContent = T(J.description);
     moveChart(pack);
     $("ehPatternBody").innerHTML = patternHtml(J);
     const syl = P().syllabus(pack.id);
     $("ehSyllabusBody").innerHTML = syllabusHtml(syl);
     const anyEstimated = syl.some(s => s.subjects.some(d => d.chapters.some(c => c.weight !== null && c.estimated)));
-    $("ehSyllabusNote").textContent = anyEstimated
-      ? "Percentages are our estimates of each chapter's share of its paper; the exam's conducting body doesn't publish them."
-      : "";
+    $("ehSyllabusNote").textContent = anyEstimated ? "· chapter shares are our estimates" : "";
     const notice = J.trademark && T(J.trademark.notice);
     $("ehNotice").textContent = notice || "";
   }
@@ -230,8 +223,13 @@
     const h = Math.floor(n / 60), m = n % 60;
     return (h ? h + (h === 1 ? " hour" : " hours") : "") + (h && m ? " " : "") + (m ? m + " minutes" : "");
   }
+  // The duration tile's short form: "3 h", "1 h 58 min", "30 min".
+  function shortMinutes(n) {
+    if (!(n > 0)) return "";
+    const h = Math.floor(n / 60), m = n % 60;
+    return (h ? h + " h" : "") + (h && m ? " " : "") + (m ? m + " min" : "");
+  }
   const MODE = { cbt: "Computer-based test", omr: "Pen and paper (OMR answer sheet)" };
-  const CALC = { none: "No calculator", basic: "On-screen basic calculator", desmos: "On-screen graphing calculator" };
 
   function sourceRef(J, refs) {
     const ids = Array.isArray(refs) ? refs : refs ? [refs] : [];
@@ -251,53 +249,74 @@
   }
   const tableHead = `<thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th></tr></thead>`;
 
+  // The paper's sections: [{ paper: label or null, minutes, sections }].
+  function paperGroups(J) {
+    const paper = J.paper || {};
+    const v = (J.variants || []).find(x => x.default) || {};
+    if (Array.isArray(v.papers)) return v.papers.map(p => ({ paper: "Paper " + String(p.id).replace(/^p/, ""), minutes: p.minutes, sections: p.sections || [] }));
+    const secs = F(paper.sections);
+    return Array.isArray(secs) ? [{ paper: null, minutes: null, sections: secs }] : [];
+  }
+
+  // Pattern: up to five key facts as tiles (duration, papers or sections,
+  // questions, marks, negative marking), one line of mode / body / source, and
+  // the per-section detail folded away ("See the full pattern"): a table per
+  // paper on wider screens, a stacked list on phones (styles.css).
   function patternHtml(J) {
     const paper = J.paper || {};
     const v = (J.variants || []).find(x => x.default) || {};
-    const facts = [];
-    const add = (label, value) => { if (value !== undefined && value !== null && value !== "") facts.push(`<div class="eh-fact"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`); };
-    if (J.exam && J.exam.conductingBody) add("Conducted by", J.exam.conductingBody);
-    add("Pattern", T(v.name));
-    add("Mode", MODE[F(paper.mode)] || "");
+    const groups = paperGroups(J);
+    const all = [].concat(...groups.map(g => g.sections));
+    const schemes = J.marking || {};
+    const tiles = [];
+    const tile = (label, value) => { if (value !== undefined && value !== null && value !== "") tiles.push(`<div class="eh-tile"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`); };
     const papers = Array.isArray(v.papers) ? v.papers : null;
-    if (papers) add("Duration", papers.length + " papers, " + minutesText(papers[0].minutes || paper.minutesPerPaper) + " each");
-    else add("Duration", minutesText(F(paper.totalMinutes)));
-    const totalQ = papers ? v.totalQuestions : paper.totalQuestions;
-    const totalM = papers ? v.totalMarks : paper.totalMarks;
-    if (totalQ) add("Questions", totalQ);
-    if (totalM) add("Total marks", totalM);
-    const tools = paper.tools || {};
-    if (tools.calculator) add("Calculator", CALC[F(tools.calculator)] || "");
-    let html = `<dl class="eh-facts">${facts.join("")}</dl>`;
-    const wrap = (inner, caption) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc(caption)}</caption>${tableHead}<tbody>${inner}</tbody></table></div>`;
-    if (papers) {
-      for (const p of papers) html += wrap(sectionRows(J, p.sections || []), "Paper " + String(p.id).replace(/^p/, "") + (p.minutes ? " · " + minutesText(p.minutes) : ""));
-    } else if (Array.isArray(F(paper.sections))) {
-      html += wrap(sectionRows(J, F(paper.sections)), "Sections");
+    if (papers) tile("Duration", papers.length + " × " + shortMinutes(papers[0].minutes || paper.minutesPerPaper));
+    else tile("Duration", shortMinutes(F(paper.totalMinutes)));
+    if (papers) tile("Papers", papers.length);
+    else if (all.length) tile("Sections", all.length);
+    const sum = (k) => all.every(x => Number.isFinite(F(x[k]))) ? all.reduce((a, x) => a + F(x[k]), 0) : null;
+    tile("Questions", (papers ? v.totalQuestions : paper.totalQuestions) || sum("count"));
+    tile("Marks", (papers ? v.totalMarks : paper.totalMarks) || sum("maxMarks"));
+    const neg = new Set();
+    for (const x of all) {
+      const m = schemes[x.marking] || {};
+      for (const k of ["wrong", "otherwise", "anyWrong"]) if (typeof m[k] === "number" && m[k] < 0) neg.add(Math.round(m[k] * 100) / 100);
     }
+    if (all.some(x => schemes[x.marking])) tile("Negative marks", neg.size ? [...neg].sort((a, b) => b - a).map(n => "−" + Math.abs(n)).join(" / ") : "None");
+    let html = `<dl class="eh-tiles">${tiles.slice(0, 5).join("")}</dl>`;
     const src = sourceRef(J, paper.source) || sourceRef(J, (J.facts || {}).sources);
     const checked = paper.verifiedOn || (J.facts || {}).verifiedOn;
-    if (src || checked) {
-      const title = src ? esc(src.title || src.url) : "";
-      const link = src && /^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title;
-      html += `<p class="eh-source">${src ? "Source: " + link + (src.body ? " (" + esc(src.body) + ")" : "") + "." : ""}${checked ? " Checked " + esc(checked) + "." : ""} Always confirm with the official notice before the exam.</p>`;
+    const bits = [];
+    if (MODE[F(paper.mode)]) bits.push(esc(MODE[F(paper.mode)]));
+    if (J.exam && J.exam.conductingBody) bits.push("by " + esc(J.exam.conductingBody));
+    if (src) {
+      const title = esc(src.title || src.url);
+      bits.push("Source: " + (/^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title));
+    }
+    if (checked) bits.push("checked " + esc(checked));
+    if (bits.length) html += `<p class="eh-source">${bits.join(" · ")}. Confirm with the official notice before the exam.</p>`;
+    if (groups.length) {
+      const wrap = (g) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc((g.paper || "Sections") + (g.minutes ? " · " + minutesText(g.minutes) : ""))}</caption>${tableHead}<tbody>${sectionRows(J, g.sections)}</tbody></table></div>`;
+      html += `<details class="eh-more"><summary>See the full pattern</summary>${groups.map(wrap).join("")}</details>`;
     }
     return html;
   }
 
+  // Syllabus: one row per subject (or paper) with its chapter count and its
+  // three most weighted chapters; each opens to its chapters and their shares.
   function syllabusHtml(syl) {
+    const pct = (c) => (c.weight !== null ? Math.round(c.weight * 100) + "%" : "");
     return syl.map(sec => {
-      const subjects = sec.subjects.map(d => {
-        const chapters = d.chapters.map(c => {
-          const w = c.weight !== null ? `<span class="eh-weight">${c.estimated ? "about " : ""}${Math.round(c.weight * 100)}%</span>` : "";
-          if (!c.topics.length) return `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span>${w}</li>`;
-          return `<li class="eh-chapter"><details><summary><span class="eh-chapter-name">${esc(c.name)}</span>${w}</summary>` +
-            `<ul class="eh-topics">${c.topics.map(t => `<li>${esc(t.name)}</li>`).join("")}</ul></details></li>`;
-        }).join("");
-        const head = sec.subjects.length > 1 || d.name !== sec.name ? `<h4 class="eh-subject">${esc(d.name)}</h4>` : "";
-        return head + `<ul class="eh-chapters">${chapters}</ul>`;
+      const chapters = [].concat(...sec.subjects.map(d => d.chapters));
+      const top = chapters.slice().sort((a, b) => (b.weight || 0) - (a.weight || 0)).slice(0, 3)
+        .map(c => esc(c.name) + (c.weight !== null ? " " + pct(c) : "")).join(", ");
+      const groups = sec.subjects.map(d => {
+        const head = sec.subjects.length > 1 ? `<h4 class="eh-subject">${esc(d.name)}</h4>` : "";
+        return head + `<ul class="eh-chapters">${d.chapters.map(c => `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span><span class="eh-weight">${pct(c)}</span></li>`).join("")}</ul>`;
       }).join("");
-      return `<section class="eh-syl-section"><h3 class="eh-syl-title">${esc(sec.name)}</h3>${subjects}</section>`;
+      return `<details class="eh-subj"><summary><span class="eh-subj-name">${esc(sec.name)}</span><span class="eh-subj-count">${chapters.length} chapters</span>` +
+        (top ? `<span class="eh-subj-top">Most weight: ${top}</span>` : "") + `</summary>${groups}</details>`;
     }).join("");
   }
 
