@@ -21,13 +21,19 @@
 (function (root) {
   "use strict";
 
-  // Placeholders the owner must fill in before launch (B4) are in [brackets].
+  // The operator's details (B4), supplied by the owner on 2026-11-15. An empty
+  // value is left out of the pages (its [data-operator-line] wrapper is hidden);
+  // a value in [brackets] is a placeholder still to be filled in.
   const OPERATOR = {
-    name: "[legal name of the owner or company]",
-    address: "[postal address]",
-    phone: "[telephone number]",
-    privacyEmail: "[privacy contact email]",
+    name: "ExamStdy",
+    address: "",
+    phone: "",
+    privacyEmail: "admin@examstdy.com",
   };
+  // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
+  // pins a hash of the notice's text: change the text and that test fails until
+  // this date (and the pinned hash) are updated, so "Last updated" stays true.
+  const PRIVACY_UPDATED = "2026-11-15";
 
   // The tests' display names (script.js TESTS) with the College Board's
   // marks, as written on first use. Verify each mark against the College
@@ -75,6 +81,7 @@
       "UPSC and MPSC are the Union and Maharashtra Public Service Commissions. " +
       NAME + " is not affiliated with, endorsed by or approved by any of these bodies, or by the National Medical Commission; their names are used only to describe the exams the practice is for.",
     operator: Object.freeze(OPERATOR),
+    privacyUpdated: PRIVACY_UPDATED,
     MARKS: Object.freeze(MARKS),
     markTest,
     isPlaceholder: (s) => /^\[[^\]]+\]$/.test(String(s || "")),
@@ -95,6 +102,11 @@
         const v = OPERATOR[el.getAttribute("data-operator")];
         if (typeof v === "string") el.textContent = v;
       }
+      // A detail the owner hasn't given (empty) is left out with its wording.
+      for (const el of d.querySelectorAll("[data-operator-line]")) {
+        el.hidden = !OPERATOR[el.getAttribute("data-operator-line")];
+      }
+      set("[data-privacy-updated]", BRAND.privacyUpdated);
       // <title>Confirm</title> -> "ExamStdy · Confirm"; an empty title is the name alone.
       if (!d.documentElement || d.documentElement.hasAttribute("data-brand-titled")) return;
       d.documentElement.setAttribute("data-brand-titled", "");

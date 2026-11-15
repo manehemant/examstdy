@@ -445,7 +445,7 @@ scenarios.consent = async () => {
     // Fix round 3: time zone and the parent's email in "What we collect"; sharing only with the card check (R1).
     const needs = ["What we collect", "birth year, country, grade and time zone", "practice answers and scores", "study time", "Why",
       ...(card ? ["only the tutors or teachers you approve", "without allowing any sharing"] : ["Only you", "can't share their progress with anyone else"]),
-      "review, download or delete", "withdraw your consent", "[privacy contact email]"];
+      "review, download or delete", "withdraw your consent", "admin@examstdy.com"];
     check(needs.every(x => page0.notice.includes(x)), `[consent] ${k.tag}: consent page shows the full notice (B3)`, needs.filter(x => !page0.notice.includes(x)));
     check(card ? page0.share && !page0.shareOn : !page0.share, `[consent] ${k.tag}: ${card ? "sharing opt-in shown and unticked by default" : "no sharing opt-in (email plus can't allow sharing)"}`, page0);
     check(card ? /card check/i.test(page0.go) : /I agree/.test(page0.go), `[consent] ${k.tag}: ${card ? "card check" : "email plus"} button`, page0.go);

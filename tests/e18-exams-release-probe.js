@@ -73,7 +73,7 @@ const expectFor = (p) => {
 async function openExam(page, id) {
   if (PATHED.includes(id)) { await page.goto(R + "/" + id + "/", { waitUntil: "networkidle0" }); }
   else {
-    await page.goto(R + "/sw.js");
+    await page.goto(R + "/privacy.html", { waitUntil: "load" }); // a page with an icon link (a script as a document makes Chrome ask for /favicon.ico)
     await page.evaluate((x) => localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: x })), id);
     await page.goto(R + "/", { waitUntil: "networkidle0" });
   }
@@ -135,7 +135,7 @@ scen.satuser = async () => {
   };
   for (const [name, seed] of Object.entries(variants)) {
     const { ctx, page, log } = await fresh(browser);
-    await page.goto(R + "/sw.js");
+    await page.goto(R + "/privacy.html", { waitUntil: "load" }); // a page with an icon link (a script as a document makes Chrome ask for /favicon.ico)
     await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, seed);
     const before = await snap(page);
     await page.goto(R + "/", { waitUntil: "networkidle0" });
@@ -576,7 +576,7 @@ scen.edge = async () => {
     "corrupt profile + scores": { "sat-prep-profile": "not json", "sat-prep-scores": "also not" },
   })) {
     const { ctx, page, log } = await fresh(browser);
-    await page.goto(R + "/sw.js");
+    await page.goto(R + "/privacy.html", { waitUntil: "load" }); // a page with an icon link (a script as a document makes Chrome ask for /favicon.ico)
     await page.evaluate((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, seed);
     await page.goto(R + "/", { waitUntil: "networkidle0" });
     const ok = await waitAny(page, ["examPicker", "landing", "onboarding"], 15000).then(() => true, () => false);
