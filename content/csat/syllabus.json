@@ -31,7 +31,7 @@
   },
   "weightMethods": {
     "upsc-csat-qp2026-count": "Estimated. Analyst's approximate classification of the 80 items in the official CS(P) 2026 GS Paper II booklet (upsc-qp2-2026, OCR of the English text): 23 passage items (11 passages), 5 data-sufficiency items, about 6 communication/interpersonal items, about 26 numeracy items, about 20 reasoning and mental-ability items, at most 1-2 decision-making items. One year only, about plus or minus 3 items per category; reasoning vs mental-ability split is judgement.",
-    "mpsc-csat-syllabus-share": "Estimated. MPSC Paper II has seven official items (mpsc-scheme-2022); with no MPSC paper analysed yet, the UPSC 2026 count is reused for the six shared items, scaled to 6/7 of the paper, and the seventh item (Marathi and English language comprehension) gets 1/7. Replace with a count of MPSC's own published Paper II booklets."
+    "mpsc-csat-upsc2026-scaled": "Estimated. MPSC Paper II has seven official items (mpsc-scheme-2022); with no MPSC paper analysed yet, the UPSC 2026 count is reused for the six shared items, scaled to 6/7 of the paper, and the seventh item (Marathi and English language comprehension) gets 1/7. Replace with a count of MPSC's own published Paper II booklets."
   },
   "chapters": [
     {
@@ -51,7 +51,7 @@
           "paper": "csat",
           "value": 0.2486,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -104,7 +104,7 @@
           "paper": "csat",
           "value": 0.06,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -139,7 +139,7 @@
           "paper": "csat",
           "value": 0.1286,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -198,7 +198,7 @@
           "paper": "csat",
           "value": 0.0171,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -233,7 +233,7 @@
           "paper": "csat",
           "value": 0.0857,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -286,7 +286,7 @@
           "paper": "csat",
           "value": 0.2657,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -357,7 +357,7 @@
           "paper": "csat",
           "value": 0.0514,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [
@@ -386,7 +386,7 @@
           "paper": "csat",
           "value": 0.1429,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share"
+          "method": "mpsc-csat-upsc2026-scaled"
         }
       },
       "topics": [

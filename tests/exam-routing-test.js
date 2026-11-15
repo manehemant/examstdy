@@ -203,6 +203,8 @@ function nodeChecks() {
   check(missing.length === 0, "render.yaml: every exam path redirects to its / form, rewrites to index.html and has the app's no-cache and CSP headers; aliases redirect", missing);
   const marked = routes.filter(r => MARK_IN_PATH.test(r.source) || MARK_IN_PATH.test(r.destination)).map(r => r.source).concat(hdrs.filter(h => MARK_IN_PATH.test(h.path)).map(h => h.path));
   check(marked.length === 0, "F1: no route, redirect or header path in render.yaml names sat, gre or nmsqt", marked);
+  check(["/data/*", "/packs/*"].every(p => hdrs.some(h => h.path === p && h.name === "X-Robots-Tag" && h.value === "noindex")),
+    "render.yaml: question data and pack files carry X-Robots-Tag: noindex");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const re = new RegExp(/const EXAM_PATH = \/(.*)\/;/.exec(sw)[1]);
   check(PATH_PACKS.concat(Object.keys(ALIASES)).every(id => re.test("/" + id + "/") && re.test("/" + id) && re.test("/hi/" + id + "/")) && !re.test("/") && !re.test("/sat/") && !re.test("/gre/") && !re.test("/script.js"),
@@ -488,6 +490,10 @@ async function browserChecks() {
       "gre: F2: GRE's even splits are labelled \"even split\" (our assumption); Reading Comprehension's half is marked official", { weights: c.weights, note: c.sylNote });
     if (id === "upsc-pre") check(c.tops.some(t => /^Most questions in the 2026 paper: /.test(t)) && /CSAT % = the chapter's share of the questions in the 2026 paper/.test(c.sylNote),
       "upsc-pre: F2: CSAT's shares are labelled as question counts from the 2026 paper", c.tops);
+    // Re-check R1: MPSC Paper II's shares are UPSC's 2026 CSAT counts, scaled, not syllabus shares.
+    if (id === "mpsc-pre") check(c.tops.length === 2 && /^Largest share of the syllabus: /.test(c.tops[0]) && /^Largest shares \(UPSC 2026, scaled\): /.test(c.tops[1]) &&
+      c.sylNote.includes("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet."),
+      "mpsc-pre: R1: Paper II's shares are labelled as UPSC's 2026 CSAT counts, scaled (not a syllabus share), with their note", { tops: c.tops, note: c.sylNote });
     // F3: the pattern's year.
     if (id === "jee-adv") check(/^JEE Advanced 2026 pattern · /.test(c.source) && /Paper 1/.test(c.links[0].text) && /changes every year/.test(c.note),
       "jee-adv: F3: the 2026 pattern is named, cited to the 2026 Paper 1 instructions first, and noted to change every year", { source: c.source, link: c.links[0], note: c.note });
@@ -613,8 +619,18 @@ async function browserChecks() {
         await waitScreen(page, "landing");
       },
     };
+    // The page's clock runs on the profile's own day (its plan, daily and study
+    // entries are dated 2026-11-15): on a later day the app rightly starts a new
+    // daily plan, which isn't what this test is about.
+    const captureDay = JSON.parse(PROFILE["sat-prep-plan"]).day;
     for (const [name, run] of Object.entries(flows)) {
       const { ctx, page, log } = await fresh({ hook: { features: { examSwitcher: true } } });
+      await page.evaluateOnNewDocument((day) => {
+        const Real = Date, start = Real.now(), base = new Real(day + "T15:00:00").getTime();
+        const now = () => base + (Real.now() - start);
+        class Pinned extends Real { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } }
+        window.Date = Pinned;
+      }, captureDay);
       await page.goto(BASE + "/manifest.webmanifest");
       await page.evaluate((p) => { localStorage.clear(); for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v); }, PROFILE);
       await run(page);
