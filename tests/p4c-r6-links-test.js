@@ -95,6 +95,7 @@ async function run(engine) {
   const tag = `[${engine}]`;
   const browser = engine === "chrome" ? await PW.chromium.launch({ channel: "chrome", headless: true }) : await PW.firefox.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   const errors = [];
   ctx.on("page", (pg) => pg.on("pageerror", (e) => errors.push(String(e && e.message || e))));
   const kid = `r6kid-${engine}@example.com`, mum = `r6mum-${engine}@example.com`, t1 = `r6t1-${engine}@example.com`, t2 = `r6t2-${engine}@example.com`;

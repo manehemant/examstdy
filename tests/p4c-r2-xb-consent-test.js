@@ -52,6 +52,7 @@ async function run(name) {
   const t = `[${name}]`;
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   await ctx.route(/desmos\.com/, r => r.abort());
   const errors = [];
   const watch = (p) => { p.on("pageerror", e => errors.push(String(e.message || e))); p.on("dialog", d => d.accept()); };

@@ -167,6 +167,7 @@ async function practiceWithDesmos(page, tag) {
 async function cardFlow(engine, browser, bag) {
   const tag = `[${engine} card]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-card-${engine}@example.com`, mum = `mum-card-${engine}@example.com`, tutor = `tutor-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "US", parentEmail: mum });
@@ -411,6 +412,7 @@ async function cardFlow(engine, browser, bag) {
 async function plusFlow(engine, browser, bag) {
   const tag = `[${engine} plus]`;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-plus-${engine}@example.com`, dad = `dad-plus-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "GB", parentEmail: dad });
@@ -455,6 +457,7 @@ async function plusFlow(engine, browser, bag) {
 async function privacyAndSignin(engine, browser, bag) {
   const tag = `[${engine} pages]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   await ctx.addInitScript(VIOLATION_HOOK);
   const p = await ctx.newPage(); attach(p, bag, tag);
   await p.goto(BASE + "privacy.html", { waitUntil: "load" }); await sleep(500);

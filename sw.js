@@ -167,7 +167,10 @@ async function navigationResponse(req) {
   const cache = await caches.open(SHELL_CACHE);
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
-  if (EXAM_PATH.test(new URL(req.url).pathname)) {
+  // (Only addresses that don't name a file: /sat/confirm.html goes to the network,
+  // which in production answers with index.html anyway.)
+  const where = new URL(req.url).pathname;
+  if (EXAM_PATH.test(where) && !/\.[a-z0-9]+$/i.test(where)) {
     const app = await cache.match("index.html");
     if (app) return app;
   }

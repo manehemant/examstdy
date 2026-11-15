@@ -117,6 +117,9 @@ function nodeChecks() {
   const st = mem();
   check(R.resolve({ pathname: "/", storage: st }).source === "picker" && R.resolve({ pathname: "/", storage: st, satUser: true }).exam === "sat" &&
     R.resolve({ pathname: "/gre/", storage: st, satUser: true }).exam === "gre", "router: path, then stored exam, then SAT for a SAT user, else the picker");
+  check(R.resolve({ pathname: "/", storage: st, hookExam: "sat" }).source === "hook" && R.resolve({ pathname: "/gre/", storage: st, hookExam: "sat" }).exam === "gre" &&
+    R.resolve({ pathname: "/", storage: st, hookExam: "nope" }).source === "picker" && st.getItem("xp.pf.enrol") === null,
+    "router: the test hook's exam (older suites) applies only at the root with nothing stored, and writes nothing");
   st.setItem("xp.pf.enrol", JSON.stringify({ other: 1 }));
   R.setActiveExam(st, "neet");
   check(R.resolve({ pathname: "/", storage: st, satUser: true }).exam === "neet" && R.resolve({ pathname: "/sat/", storage: st }).exam === "sat" &&

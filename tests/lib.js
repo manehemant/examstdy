@@ -203,6 +203,9 @@ async function launch(opts = {}) {
     const page = await newPage(...args);
     clickCountCompat(page.mouse);
     if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    // Platform E1.8: a root visit with no exam chosen shows the exam picker; the
+    // suites written for SAT open SAT there (opts.exam: null keeps the picker).
+    if (opts.exam !== null) await page.evaluateOnNewDocument((x) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: x }); }, opts.exam || "sat");
     return page;
   };
   return { browser, userDataDir };
@@ -254,6 +257,11 @@ async function shot(page, name, full = true) {
   const file = path.join(SHOTS, name + ".png");
   await page.screenshot({ path: file, fullPage: full });
   return file;
+}
+
+// Playwright contexts: the same default as launch() (SAT at the root, no picker).
+function satHook(ctx) {
+  return ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: "sat" }); });
 }
 
 // Skips SAT's goal screen. Platform E1.8: a new account at the site root (where
@@ -360,6 +368,6 @@ async function noTyped(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, BASE, SITE, SHOTS,
+module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks };

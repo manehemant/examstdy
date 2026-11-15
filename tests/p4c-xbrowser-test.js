@@ -39,6 +39,7 @@ const noScroll = (page) => page.evaluate(() => document.documentElement.scrollWi
 async function run(name) {
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message || e)));
@@ -137,6 +138,7 @@ async function run(name) {
   // Phone: sign-up form at 390x844.
   const b2 = await pw[name].launch();
   const c2 = await b2.newContext({ viewport: { width: 390, height: 844 }, isMobile: name !== "firefox", hasTouch: true });
+  await require("./lib").satHook(c2); // E1.8: SAT at the root
   const p2 = await c2.newPage();
   await p2.goto(BASE, { waitUntil: "networkidle" });
   await p2.click('[data-panel="signin"] [data-go="signup"]');
@@ -150,6 +152,7 @@ async function run(name) {
   // Retest 1: cross-tab account change (storage events, focus) in this engine.
   const b3 = await pw[name].launch();
   const c3 = await b3.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(c3); // E1.8: SAT at the root
   await c3.route(/desmos\.com/, r => r.abort());
   const errs3 = [];
   const t1 = await c3.newPage();

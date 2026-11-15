@@ -67,7 +67,8 @@
   function start(opts) {
     const o = opts || {};
     R().replaceCanonical();
-    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: o.satUser });
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: o.satUser, hookExam: typeof hook.exam === "string" ? hook.exam : null });
     root.EXAM_ROUTE = r;
     syncSwitcher();
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }

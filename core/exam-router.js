@@ -32,7 +32,7 @@
  *   EXAM_ROUTER.entry(id)           its catalogue entry or null
  *   EXAM_ROUTER.parse(pathname)     { lang, exam, alias, rest, root }
  *   EXAM_ROUTER.pathFor(id, lang)   "/gre/" (or "/hi/gre/")
- *   EXAM_ROUTER.resolve(opts)       { exam, source } (opts: pathname, storage, satUser)
+ *   EXAM_ROUTER.resolve(opts)       { exam, source } (opts: pathname, storage, satUser, hookExam)
  *   EXAM_ROUTER.activeExam(storage) / setActiveExam(storage, id)
  *   EXAM_ROUTER.loadPack(id)        Promise of the registered pack (loads its pack.js once)
  *   EXAM_ROUTER.loadMath()          Promise of MATH_RENDER with KaTeX loaded (non-SAT workspaces only)
@@ -86,6 +86,10 @@
     const stored = activeExam(o.storage);
     if (stored) return { exam: stored, source: "profile", lang: p.lang };
     if (o.satUser && entry("sat")) return { exam: "sat", source: "sat-user", lang: p.lang };
+    // Automated suites written for SAT (SATPREP_TEST_HOOK.exam, see tests/lib.js):
+    // what a root visit opens when nothing is stored. Writes nothing; real
+    // visitors never have a test hook.
+    if (o.hookExam && entry(o.hookExam)) return { exam: o.hookExam, source: "hook", lang: p.lang };
     return { exam: null, source: "picker", lang: p.lang };
   }
 
