@@ -235,7 +235,9 @@ async function finishSet(page, plan) {
     if (done) break;
     const how = plan[i] || "right";
     if (how === "hint") {
-      await page.keyboard.press("h");
+      // H by keyboard, or the Hint button when the question has a choice H.
+      const hIsChoice = await page.evaluate(() => { const r = RUNNER.state(), q = r.questions[r.index], t = QTYPES.of(q); return !t.typed && t.choices(q) >= 8; });
+      if (hIsChoice) { await page.click("#pfHintBtn"); await page.focus("#pfQCard"); } else await page.keyboard.press("h");
       await page.waitForFunction(() => !document.getElementById("pfHintBox").hidden, { timeout: 3000 });
     }
     const a = await answerByKeys(page, how === "hint" ? "right" : how);
@@ -392,6 +394,23 @@ async function browserChecks() {
         await page.click("[data-eh-pick]");
         await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
       }
+    }
+
+    // Guest session (E1.9 try-before-sign-up reuses the runner): capped, records nothing.
+    {
+      await page.setViewport({ width: 1280, height: 900 });
+      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+      const before = await snap();
+      await page.evaluate(() => RUNNER.start({ pack: "neet", guest: true, cap: 3, length: 20, label: "Try it" }));
+      await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
+      const n = await page.evaluate(() => RUNNER.state().questions.length);
+      await finishSet(page, ["wrong", "right", "right"]);
+      const after = await snap();
+      check(n === 3 && before === after, "guest session: capped at 3 questions, and nothing is stored (no xp, streak, stats or study-time change)", { n, same: before === after });
+      await page.click("#pfHome");
+      await home(page, "neet");
+      await page.click("[data-eh-pick]");
+      await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }
 
     // Dark mode.

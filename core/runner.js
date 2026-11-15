@@ -43,7 +43,10 @@
  *
  *   RUNNER.hasContent(id)     the pack has a content manifest (practice ready)
  *   RUNNER.renderHome(pack)   fills #ehPractice
- *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task }
+ *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task, ids,
+ *                               pack (open that pack first), guest (record nothing:
+ *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
+ *                               cap (at most that many questions) }
  *   RUNNER.state()            the set on show (tests)
  */
 (function (root) {
@@ -214,8 +217,12 @@
 
   // ── Starting a set ──
   function start(spec) {
+    // spec.pack: open another pack first (a guest session can start from anywhere).
+    if (spec && spec.pack && (!pack || pack.id !== spec.pack)) pack = P().get(spec.pack);
     const C = ctx(pack);
-    const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: practiceStore().length || 10 }, spec);
+    const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: spec && spec.guest ? 10 : practiceStore().length || 10 }, spec);
+    // spec.cap: the most questions this session may show (guest sessions).
+    if (Number.isInteger(s.cap) && s.cap > 0) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
     const load = s.ids
@@ -245,7 +252,7 @@
     const satOptions = $("options");
     if (satOptions && $("quiz") && $("quiz").hidden) satOptions.innerHTML = "";
     root.showScreen("pfQuiz");
-    root.beginStudying && root.beginStudying();
+    if (!run.spec.guest && root.beginStudying) root.beginStudying();
     $("pfQuizTitle").textContent = run.spec.label || "Practice set";
     $("pfQuizExam").textContent = "Back";
     $("pfBack").setAttribute("aria-label", "Back to " + examName() + " (Esc)");
@@ -420,7 +427,8 @@
     clearInterval(r.timer);
     const secs = Math.round((Date.now() - r.started) / 1000);
     const items = r.questions.map((q, i) => ({ q, st: r.states[i], ch: C.chapter[chapterOf(q)] }));
-    const estimates = record(C, items, r.spec);
+    // A guest session (E1.9, "try 10 questions before sign-up") records nothing.
+    const estimates = r.spec.guest ? {} : record(C, items, r.spec);
     last = { spec: r.spec, items, secs, estimates };
     stopRun();
     renderResults(C, last);
@@ -780,8 +788,10 @@
       if (box && !box.disabled) box.focus({ preventScroll: true });
       return;
     }
-    if (key === "h") { e.preventDefault(); if (!e.repeat) showHint(); return; }
     const keys = type.typed ? {} : root.QTYPES.optionKeys(type.choices(q));
+    // H is the hint, unless the question has a choice H (GRE's three-blank
+    // completions run to I); then the Hint button gives it.
+    if (key === "h" && keys.h === undefined) { e.preventDefault(); if (!e.repeat) showHint(); return; }
     if (keys[key] !== undefined && !st.answer) {
       e.preventDefault();
       if (e.shiftKey && /^[a-z]$/.test(key)) strike(keys[key]);

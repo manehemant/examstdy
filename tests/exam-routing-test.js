@@ -258,8 +258,8 @@ async function browserChecks() {
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
     check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
-    check(pk.items[0].name === "SAT® Suite" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === "Coming soon") && pk.items.every(i => i.desc.length > 20),
-      "picker: SAT® Suite is ready; the six new exams say Coming soon; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
+    check(pk.items[0].name === "SAT® Suite" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Practice ready" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
+      "picker: SAT® Suite is ready; each new exam says Practice ready once it has approved content (else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/ETS/.test(pk.notice) && /National Merit Scholarship Corporation/.test(pk.notice), "picker: the trademark notice is on the page");
@@ -303,7 +303,7 @@ async function browserChecks() {
     await waitScreen(page, "examHome");
     check((await page.evaluate(() => self.EXAM_ROUTE)).source === "profile", "returning visitor at /: goes straight to the stored workspace (source profile)");
     // "Choose another exam" goes back to the picker; picking SAT opens SAT's first-run screen.
-    await page.click("#ehPick");
+    await page.click((await page.evaluate(() => document.getElementById("ehSoon").hidden)) ? "[data-eh-pick]" : "#ehPick");
     await waitScreen(page, "examPicker");
     await page.click('.exam-option[data-exam="sat"]');
     await waitScreen(page, "onboarding");
