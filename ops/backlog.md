@@ -105,3 +105,11 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
 - 2026-10-26: February push plan draft (part of item 6). Compliance CLEAR WITH NOTES: `reports/compliance/2026-10-26-marketing-february-plan-recheck.md`.
 - 2026-10-26: Every test suite runs on Windows (item 1). Harness fixes in `tests/`, PGlite in the PC's tools folder. Tester PASS: `reports/testing/2026-10-26-windows-suites-recheck.md` (first run: `reports/testing/2026-10-25-windows-suites.md`).
 - 2026-10-25/26: Phase 4c fix rounds 3 and 4, bank integration (release 4, schema 6), bank fix rounds 1 to 3. Reports in `reports/testing/`, `reports/compliance/`, `reports/content/`.
+
+## Content toolchain follow-ups (from 2026-11-15 final audits; after phy-fix3 and mathin-fix2 land)
+- **cue-subset** (`tools/content-schema.js`): also warn when every statement in more than half the options is in the key, or when the key ties for the top statement-frequency score with at most one other option. The bio audit found this in 2gihoqsoan and p7mosptuex.
+- **generator-sweep:** warn when more than one distractor equals a value printed in the stem. The bio audit found this in the respiratory-volumes expiratory-capacity template.
+- **Count-option match-lists** ("how many pairs"): ship the options in fixed natural order (Only one / two / three / All four), not shuffled. The gs audit raised this.
+- **Hint-cue check:** add "does the hint plus the options leave only the key?" to xp-item-solver's checklist and to the content reviewer's audit. Hints that give away answers were found in bio, chem and gs, and `script.js` counts a hinted answer as correct, so these hints inflate mastery data.
+- **Pack REVIEW.md:** add one per pack, and add `gs1` toughness bands to the upsc-pre and mpsc-pre pack.json.
+- **Statement and pair numbering:** the statement-count and match-list renderer (E1.8/E2.2) must number statements and pairs, because explanations refer to "statement 2" and "pair 4".
