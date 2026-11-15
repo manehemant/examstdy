@@ -942,3 +942,49 @@ chem:enp83ep64k and chem:jl80dfybvf: limiting-reagent key is never the largest o
 ### Human spot check of passed items (2%)
 
 2 of 54 passed items, seed 20261113 (mulberry32 shuffle of the sorted passed ids): chem:vm3b735s53, chem:hqmshwo9rx.
+
+## 2026-11-13 platform bank phy, batch 1 (after fix rounds 1 and 2)
+
+Source: reports/content/2026-11-13-phy-batch1-audit.md (census of 72 records, 71 keyed items plus the truck set stimulus; scorecards in reports/content/2026-11-13-phy-batch1-audit.scorecards.jsonl). phy FAIL (0 critical, 5 major, all from generator key-rank template faults).
+
+### Failed (critical): 0 items
+
+### Flagged (major): 5 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| phy:3wd2tlueij | kin-relvel/river-drift: the key is the 2nd-smallest option in 300 of 300 seeds; "0 m" is always the smallest. | Rebuild the pool so the key's rank is uniform (add distractors above and below, or pick the target rank first); regenerate. |
+| phy:e3bh1wqqlb | lom-dynamics/atwood (acceleration variant): the key is the 2nd-smallest option in 133 of 133 draws; only the halved value sits below it. | Add below-key slips (e.g. m2-only, g/2-type) and choose the rank uniformly; regenerate. |
+| phy:prvs26ywan | kin-projectile/flight (height variant): the key is the smallest in 72 of 99 draws and never 3rd or 4th. | Add below-key slips (e.g. H/2, u^2 sin^2/4g) and balance the rank per variant; regenerate. |
+| phy:2hcxgymj7z | kin-projectile/flight (range variant): the key is never in the bottom two (C 72, D 32 of 104). | Add above-key slips (e.g. 2u^2 sin/g, 4u^2 sc/g) and balance the rank per variant; regenerate. |
+| phy:vx7sboby3a | kin-relvel/rain (speed variant): the key is never in the bottom two (C 109, D 37 of 146). | Add above-key slips (e.g. VR+VP+..., sqrt(2)x) and balance; regenerate. |
+
+### Minor
+
+Key-rank skew, not blocking: phy:byx8gblnyc (flight time never smallest), phy:y6bq6vf836 (atwood tension never smallest), phy:ji1190x67m (lift key only 2nd or 4th), phy:xd9f1w3re3 (rain angle key always "east"). Level one step off: phy:e799zsbk7v (jee-main medium-hard -> medium), phy:fc19m0xndn (label medium -> easy at t2), phy:1r6n1303r0 (jee-main hard -> medium-hard). Wording: phy:49odbdm9m4 (why text for the "both true" option). Display: phy:c3vwk73dv8 degree options ship unsorted.
+
+### Human spot check of passed items (2%)
+
+2 of 67 passed records, seed 20261113 (mulberry32 shuffle of the sorted passed ids): phy:l9j4dw0eva, phy:q9978iqf5n.
+
+## 2026-11-13 platform bank math-in, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-math-in-batch1-audit.md (census of all 76 keyed live items; scorecards in reports/content/2026-11-13-math-in-batch1-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 14 major, 5 minor. All keys correct.
+
+### Flagged (major): 14 items
+
+- Generator answer cues (template faults; key found without maths, seeds 1-300 sweep):
+  - lim-factor (key = option whose double is also an option; never the largest): xb9rputx80, s66156gjd5, 18fp56702a
+  - lim-sqrt-diff (same rule; never the largest): agnuwcyy6o, lgz9okmzb0, y2q6sjqebj
+  - quad-sum-squares (key only rank A or C; 300/300 no-math rule): bvvy08kk6g, 03pq6mmmeu, gr3fwkel6p
+  - quad-shift-roots (two options share the x-coefficient; key has the larger constant; 300/300): rdsqc1qjne, 2s2qakgopd, hbuo0kvzbd
+- c26h0tn1be: options A and C are not one-to-one (two rows -> 2), leaving B vs D, which differ in row D only; row C never tested.
+- 1sc7jowbrf: level two steps high (jee-main hard t4 -> medium t2); hint gives the rule away.
+
+### Flagged (minor, level relabel): 5 items
+
+sau94ba2sh (jee-main medium -> easy t1), tgali01ssa (jee-main hard -> medium-hard t3), aw8wy98fy3 (jee-adv hard -> medium-hard t3), 86fgn791la (jee-adv hard t5 -> medium-hard t4), su7t3mjkyh (jee-adv medium-hard -> medium t3).
+
+### Human spot check (2% of 57 passed, seed 20261115): 2 items
+
+math-in:n6o194zc12, math-in:lfq53zamhi

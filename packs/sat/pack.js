@@ -203,9 +203,13 @@
     },
     "dashboard": {
       "series": [
-        { "key": "rw", "color": "s1" },
-        { "key": "math", "color": "s2" }
-      ]
+        { "key": "rw", "color": "s1", "classKey": "rw", "weight": 0.5, "oldKeys": ["rw", "reading", "writing"] },
+        { "key": "math", "color": "s2", "classKey": "math", "weight": 0.5, "oldKeys": ["math"] }
+      ],
+      "chartScale": "variant",
+      "thresholds": [],
+      "estimateCard": { "total": "sum", "showBand": false },
+      "locale": "en-US"
     },
     "keys": { "prefix": "sat-prep-" }
   };
@@ -228,6 +232,12 @@
       const tips = [...r1, ...w, ...m1, ...r2, ...m2];
       return { name: names, icon: names, tip: tips, difficulty: tips };
     })(),
+    // The score series an answer counts towards (platform E1.6): SAT has always
+    // put every non-math answer (reading, writing) in Reading and Writing.
+    scoreGroupOf: (topic, subject) => (subject === "math" ? "math" : "rw"),
+    // The 4-module full practice test (sat-prep-tests, sat-prep-fulltest) is
+    // SAT's: the dashboard draws its diamonds and the plan schedules it.
+    legacyFullTests: true,
   };
 
   // BEGIN manifest.json (build-bank.js, tools/build-packs.js)
