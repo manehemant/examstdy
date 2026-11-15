@@ -1080,7 +1080,9 @@ function renderQuestion() {
   updateProgress();
 
   if (q.passage) {
-    passageBox.textContent = q.passage;
+    // A platform set's stimulus (core/qtypes.js set): paragraphs and maths.
+    if (q._set) passageBox.innerHTML = QTYPES.get("set").stimulusHtml(q);
+    else passageBox.textContent = q.passage;
     passageBox.hidden = false;
   } else {
     passageBox.hidden = true;
@@ -1098,7 +1100,7 @@ function renderQuestion() {
   if (changed) for (const el of [questionCard, stimulusPane, itemPane]) el.scrollTop = 0;
   fitPanes();
 
-  questionText.innerHTML = mathHtml(q.question);
+  questionText.innerHTML = QTYPES.stemHtml(q); // SAT: mathHtml(q.question)
   renderHint(q, st);
 
   qtypeOf(q).render(optionsEl, q, st);
@@ -1136,7 +1138,7 @@ function renderSprEntry(q, st) {
 function onSprInput(input) {
   const st = qStates[currentIndex];
   if (!st || st.answer) return;
-  QTYPES.get("numeric").input(input, st);
+  qtypeOf(currentQuestions[currentIndex]).input(input, st);
   syncOptions();
   if (testMode) {
     updateProgress();
@@ -1216,11 +1218,18 @@ function syncOptions() {
 
 function selectOption(idx) {
   const st = qStates[currentIndex];
-  if (!st || st.answer || qtypeOf(currentQuestions[currentIndex]).typed) return;
-  // Like Bluebook: choosing a crossed-out answer restores it.
-  if (st.struck[idx]) st.struck[idx] = false;
-  st.selected = idx;
-  selectedIdx = idx;
+  const qt = qtypeOf(currentQuestions[currentIndex]);
+  if (!st || st.answer || qt.typed) return;
+  if (qt.choose) {
+    // Several answers, or one per blank (core/qtypes.js): the type keeps them.
+    qt.choose(st, idx, currentQuestions[currentIndex]);
+    selectedIdx = st.selected;
+  } else {
+    // Like Bluebook: choosing a crossed-out answer restores it.
+    if (st.struck[idx]) st.struck[idx] = false;
+    st.selected = idx;
+    selectedIdx = idx;
+  }
   syncOptions();
   if (testMode) {
     updateProgress();
@@ -1261,12 +1270,12 @@ function toggleFlag() {
 // question, from coach.js, that doesn't give the answer away. Using one is
 // recorded with the answer but doesn't change the score.
 
-function hintFor(q) { return COACH.hintText(q && q._hint, topicFor(q)); }
+function hintFor(q) { return (q && q._bank && q.hint) || COACH.hintText(q && q._hint, topicFor(q)); }
 
 function renderHint(q, st) {
   const show = !testMode && !!(st && st.hinted);
   hintBox.hidden = !show;
-  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${mathHtml(hintFor(q))}` : "";
+  hintBox.innerHTML = show ? `<span class="hint-label">💡 Hint</span> ${QTYPES.textHtml(q, hintFor(q))}` : "";
 }
 
 function showHint() {
@@ -1536,7 +1545,7 @@ function revealFeedback() {
 // One answered question as the results review and the score report show it.
 function historyRecord(q, index, picked, response, isCorrect) {
   const topic = topicFor(q);
-  return {
+  const rec = {
     index,
     id: q._id,
     question: q.question,
@@ -1556,6 +1565,9 @@ function historyRecord(q, index, picked, response, isCorrect) {
     difficulty: difficultyFor(q),
     why: q._why || null,
   };
+  // Platform items (core/qtypes.js recordExtra): qtype, bank, structured parts; SAT: none.
+  const extra = QTYPES.recordExtra(q);
+  return extra ? Object.assign(rec, extra) : rec;
 }
 
 // ── Exponents ──
@@ -1611,6 +1623,7 @@ QTYPES.ui({
   select: (i) => selectOption(i),
   strike: (i) => toggleStrike(i),
   input: (el) => onSprInput(el),
+  enter: () => enterAction(),
 });
 
 // The reviewed state of an answered question: marked options, feedback, Next.
@@ -1630,7 +1643,7 @@ function showAnswered(q, st) {
   const tipText = q.tip || (topic && TOPIC_TIPS[topic]) || "";
   // The type's part: the right answer or the completed text, then why the other choices are wrong.
   const parts = qt.feedback(q, picked, topic);
-  feedbackExpl.innerHTML = parts.lead + `<div class="feedback-explanation">${mathHtml(q.explanation)}</div>` +
+  feedbackExpl.innerHTML = parts.lead + `<div class="feedback-explanation">${QTYPES.textHtml(q, q.explanation)}</div>` +
     parts.notes +
     (tipText ? `<div class="feedback-tip"><span class="tip-label">💡 Speed tip</span> ${escapeHtml(tipText)}</div>` : "");
 
@@ -1669,8 +1682,9 @@ function reviewItemHtml(a, flagged) {
   const qShort = title.length > 120 ? title.slice(0, 117).replace(/\^\([^)]*$/, "") + "…" : title;
 
   const optionsHtml = qt.reviewOptionsHtml(a, omitted, yourAns, rightAns);
+  const rt = (s) => QTYPES.textHtml(a, s); // SAT: mathHtml
 
-  const passageHtml = (a.passage ? `<div class="detail-passage">${escapeHtml(a.passage)}</div>` +
+  const passageHtml = (a.passage ? `<div class="detail-passage">${a.set ? QTYPES.get("set").stimulusHtml(a) : escapeHtml(a.passage)}</div>` +
     qt.reviewFilledHtml(a) : "") +
     (a.fig ? FIGURES.render(a.fig) : "");
   const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
@@ -1679,20 +1693,20 @@ function reviewItemHtml(a, flagged) {
   const flagHtml = flagged ? `<span class="review-flag">Marked for review</span>` : "";
   const pretestHtml = a.pretest ? `<span class="review-pretest" title="Like the real test, each module had 2 questions that don't count toward the score. Missing one still adds it to your weak spots.">Unscored (pretest)</span>` : "";
   return `
-      <div class="review-q">${mathHtml(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
+      <div class="review-q">${rt(qShort)}${diffHtml}${pretestHtml}${flagHtml}${hintHtml}</div>
       <div class="review-a">
         ${a.isCorrect
-          ? `Your answer: <b>${mathHtml(yourAns)}</b> ✓`
-          : `Your answer: <i>${mathHtml(yourAns)}</i> · Correct: <b>${mathHtml(rightAns)}</b>`}
+          ? `Your answer: <b>${rt(yourAns)}</b> ✓`
+          : `Your answer: <i>${rt(yourAns)}</i> · Correct: <b>${rt(rightAns)}</b>`}
       </div>
       <details class="review-inline-details">
         <summary>Show detailed explanation</summary>
         <div class="detail-body${passageHtml ? " has-stim" : ""}">
           ${passageHtml ? `<div class="detail-stim">${passageHtml}</div>` : ""}
           <div class="detail-main">
-            <div class="detail-question">${mathHtml(a.question)}</div>
+            <div class="detail-question">${rt(a.question)}</div>
             <div class="detail-options">${optionsHtml}</div>
-            <div class="detail-explanation"><b>Explanation.</b> ${mathHtml(a.explanation || "")}</div>
+            <div class="detail-explanation"><b>Explanation.</b> ${rt(a.explanation || "")}</div>
             ${tipHtml}
           </div>
         </div>

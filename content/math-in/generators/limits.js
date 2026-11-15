@@ -5,7 +5,7 @@
  *   lim-trig          numeric     (1 - cos px) / (x sin qx) as x -> 0
  *   lim-one-inf       mcq-single  ((x + a)/(x + b))^(cx) as x -> infinity (template v2)
  *   diff-piecewise-ab numeric     a + b making a quadratic/linear piecewise f differentiable
- *   lim-sqrt-diff     mcq-single  sqrt(x^2+px+c) - sqrt(x^2+qx+d) as x -> infinity (template v2)
+ *   lim-sqrt-diff     mcq-single  sqrt(m^2x^2+px+c) - sqrt(m^2x^2+qx+d) as x -> infinity (template v3)
  */
 "use strict";
 const { makeRng, frac, fval, ftex, fstr, poly, par, allDistinct, drawTargets, pickDistractors, strictness } = require("./lib");
@@ -26,11 +26,14 @@ const FAMILIES = {
   "lim-factor": {
     topic: "math-in.limits-continuity.limits",
     qtype: "mcq-single",
-    template: "v2",
+    template: "v3",
     // v2 (rev 2 of its items): denominator (x - a)(x + c) instead of x^2 - a^2, and
-    // three distractors from seven named slips, chosen so the key's sorted rank is drawn
+    // three distractors from named slips, chosen so the key's sorted rank is drawn
     // uniformly and no value relation marks it (v1: one distractor was always twice the
-    // key, and the key was never the largest).
+    // key, and the key was never the largest). v3 (rev 3): no option readable from the
+    // stem (the ratio of the x-coefficients and of the constants are gone from the pool),
+    // no numerator-by-denominator grid, and the difference-hub rule at chance (v2: the
+    // key sat diagonal to the x-coefficient ratio in a 2 x 2 grid).
     make(seed) {
       const R = makeRng(seed);
       const targets = drawTargets(R); // the key's ranks by value and by distance from the mean
@@ -40,20 +43,23 @@ const FAMILIES = {
         const a = R.int(2, 8), b = R.intNot(-9, 9, [0]), c = R.intNot(-9, 9, [0]);
         if (b === a || c === -a || b === -c) continue; // limit 0, no 0/0 form, or the fraction is 1
         const key = frac(a - b, a + c);
+        const stem = `What is the value of $\\displaystyle\\lim_{x \\to ${a}} \\frac{${poly([1, -(a + b), a * b])}}{${poly([1, c - a, -a * c])}}$?`;
         const picked = pickDistractors(R, key, [
           { f: frac(a + b, a + c), why: `This takes the numerator's second factor as $${fac(-b)}$; the product of its roots is $${a * b}$ and one root is $${a}$, so the other is $${b}$ and the factor is $${fac(b)}$.` },
           { f: c === a ? null : frac(a - b, a - c), why: `This takes the denominator's second factor as $${fac(c)}$; the product of its roots is $${-a * c}$ and one root is $${a}$, so the other is $${-c}$ and the factor is $${fac(-c)}$.` },
-          { f: frac(-b, c), why: `This is the value of the fraction at $x = 0$ (the ratio of the constant terms); the limit is taken as $x \\to ${a}$.` },
           { f: frac(a - b), why: `This differentiates only the numerator; L'Hospital's rule also divides by the derivative of the denominator, which is $${a + c}$ at $x = ${a}$.` },
-          { f: c === a ? null : frac(a + b, a - c), why: `This applies L'Hospital's rule but evaluates both derivatives at $x = 0$ instead of at $x = ${a}$.` },
+          { f: frac(a - b, 2 * a), why: `This factorises the denominator as $(x - ${a})(x + ${a})$, as if it were $x^2 - ${a * a}$; its other factor is $${fac(-c)}$.` },
           { f: frac(-b, a + c), why: `This takes the numerator's other root as the sum of its roots, $${a + b}$; the roots multiply to $${a * b}$, so the other root is $${b}$.` },
           { f: frac(a - b, c), why: `This takes the denominator's other root as the sum of its roots, $${a - c}$; the roots multiply to $${-a * c}$, so the other root is $${-c}$.` },
-        ], targets, strictness(tries));
+          { f: frac(a - a * b, a + c), why: `This takes the numerator's other root as the product of its roots, $${a * b}$; one root is $${a}$, so the other is $${a * b} \\div ${a} = ${b}$.` },
+          { f: frac(3 * a + b, a + c), why: `This applies L'Hospital's rule with the numerator's derivative taken as $${poly([2, a + b])}$; it is $${poly([2, -(a + b)])}$, which is $${a - b}$ at $x = ${a}$.` },
+          { f: 3 * a === c ? null : frac(a - b, 3 * a - c), why: `This applies L'Hospital's rule with the denominator's derivative taken as $${poly([2, a - c])}$; it is $${poly([2, c - a])}$, which is $${a + c}$ at $x = ${a}$.` },
+        ], targets, strictness(tries), { stem, sameDen: "distinct", hub: "never", readable: "never" });
         if (!picked) continue;
         const o = sortedOptions(picked.map((x) => ({ ...x, v: fval(x.f), s: fstr(x.f) })), (x) => ftex(x.f));
         const raw = ((a - b) * (a + c) < 0 ? "-" : "") + `\\dfrac{${Math.abs(a - b)}}{${Math.abs(a + c)}}`;
         return {
-          stem: `What is the value of $\\displaystyle\\lim_{x \\to ${a}} \\frac{${poly([1, -(a + b), a * b])}}{${poly([1, c - a, -a * c])}}$?`,
+          stem,
           options: o.options, why: o.why, correct: o.correct,
           explanation: `Both numerator and denominator vanish at $x = ${a}$, so factorise: $\\dfrac{(x - ${a})(${fac(b)})}{(x - ${a})(${fac(-c)})} = \\dfrac{${fac(b)}}{${fac(-c)}}$ for $x \\ne ${a}$. Letting $x \\to ${a}$ gives $${raw === ftex(key) ? raw : raw + " = " + ftex(key)}$.`,
           hint: `Both parts vanish at $x = ${a}$, so each has a factor $x - ${a}$.`,
@@ -148,41 +154,47 @@ const FAMILIES = {
   "lim-sqrt-diff": {
     topic: "math-in.limits-continuity.limits",
     qtype: "mcq-single",
-    template: "v2",
-    // v2 (rev 2 of its items): signed x-coefficients and three distractors from nine
-    // named slips, chosen so the key's sorted rank is drawn uniformly and no value
-    // relation marks it (v1: one distractor was always twice the key, another always
-    // larger, and the key was never the largest). Every slip changes sign with
-    // (p, q, c, d), like the key, so either sign is as likely.
+    template: "v3",
+    // v3 (rev 3): leading coefficient m^2 (m = 2 or 3) on both radicands, key
+    // (p - q)/(2m). The slips now sit q/m, q/(2m), p/(2m) or p/m from the key, which are
+    // not numbers on the page, so the difference-hub rule (structure-cue.js) can be held
+    // at chance (v2: the key differed from most options by p, q, p/2 or q/2 and was
+    // picked out 62% of the time); p/2 and -q/2, which could be read off the stem, are
+    // gone. v2 (rev 2): signed x-coefficients, distractors chosen so the key's sorted
+    // rank is drawn uniformly and no value relation marks it (v1: one distractor was
+    // always twice the key). Every slip changes sign with (p, q, c, d), like the key,
+    // so either sign is as likely.
     make(seed) {
       const R = makeRng(seed);
       const targets = drawTargets(R); // the key's ranks by value and by distance from the mean
       for (let tries = 0; ; tries++) {
-        const p = R.intNot(-9, 9, [0]), q = R.intNot(-9, 9, [0]), c = R.intNot(-9, 9, [0]), d = R.intNot(-9, 9, [0]);
+        const m = R.pick([2, 3]);
+        const p = R.intNot(-12, 12, [0]), q = R.intNot(-12, 12, [0]), c = R.intNot(-9, 9, [0]), d = R.intNot(-9, 9, [0]);
         if (p === q || c === d) continue;
-        const key = frac(p - q, 2);
-        const r1 = poly([1, p, c]), r2 = poly([1, q, d]);
-        const half = (n) => `${n < 0 ? "-" : "+"} ${ftex(frac(Math.abs(n), 2), "\\tfrac")}`; // "+ \tfrac{5}{2}"
-        const near = `$\\sqrt{${r1}} \\approx x ${half(p)}$ and $\\sqrt{${r2}} \\approx x ${half(q)}$`;
+        const key = frac(p - q, 2 * m);
+        const r1 = poly([m * m, p, c]), r2 = poly([m * m, q, d]);
+        // "+ \tfrac{5}{4}": n/(2m) with its sign in front
+        const half = (n) => `${n < 0 ? "-" : "+"} ${ftex(frac(Math.abs(n), 2 * m), "\\tfrac")}`;
+        const near = `$\\sqrt{${r1}} \\approx ${m}x ${half(p)}$ and $\\sqrt{${r2}} \\approx ${m}x ${half(q)}$`;
+        const stem = `What is the value of $\\displaystyle\\lim_{x \\to \\infty} \\left(\\sqrt{${r1}} - \\sqrt{${r2}}\\right)$?`;
         const picked = pickDistractors(R, key, [
-          { f: frac(p + q, 2), why: "Rationalising gives the difference of the radicands, so the $x$-coefficients are subtracted, not added." },
-          { f: frac(c - d, 2), why: "This uses the constant terms; after dividing by $x$ they vanish and only the $x$-coefficients remain." },
-          { f: frac(p - q + c - d, 2), why: `This keeps the constant terms of the numerator, $${c - d}$, as well; divided by $x$ they tend to $0$.` },
-          { f: frac(p - 2 * q, 2), why: `This halves only the first $x$-coefficient. For large $x$, ${near}.` },
-          { f: frac(2 * p - q, 2), why: `This halves only the second $x$-coefficient. For large $x$, ${near}.` },
-          { f: frac(-p - q, 2), why: `This takes $\\sqrt{${r1}} \\approx x ${half(-p)}$; the half-coefficient keeps the sign of the $x$-term, so ${near}.` },
-          { f: frac(c - d), why: "This uses the constant terms and divides by $x$; the constants vanish after dividing by $x$, and the sum of the roots is about $2x$, not $x$." },
-          { f: frac(p, 2), why: `This treats $\\sqrt{${r2}}$ as just $x$ for large $x$; it is $x ${half(q)}$ plus terms that vanish.` },
-          { f: frac(-q, 2), why: `This treats $\\sqrt{${r1}}$ as just $x$ for large $x$; it is $x ${half(p)}$ plus terms that vanish.` },
-        ], targets, strictness(tries), { signs: true, sameSign: true });
+          { f: frac(p + q, 2 * m), why: "Rationalising gives the difference of the radicands, so the $x$-coefficients are subtracted, not added." },
+          { f: frac(c - d, 2 * m), why: "This uses the constant terms; after dividing by $x$ they vanish and only the $x$-coefficients remain." },
+          { f: frac(p - q + c - d, 2 * m), why: `This keeps the constant terms of the numerator, $${c - d}$, as well; divided by $x$ they tend to $0$.` },
+          { f: frac(p - 2 * q, 2 * m), why: `This halves only the first $x$-coefficient. For large $x$, ${near}.` },
+          { f: frac(2 * p - q, 2 * m), why: `This halves only the second $x$-coefficient. For large $x$, ${near}.` },
+          { f: frac(p, 2 * m), why: `This treats $\\sqrt{${r2}}$ as just $${m}x$ for large $x$; it is $${m}x ${half(q)}$ plus terms that vanish.` },
+          { f: frac(-q, 2 * m), why: `This treats $\\sqrt{${r1}}$ as just $${m}x$ for large $x$; it is $${m}x ${half(p)}$ plus terms that vanish.` },
+          { f: frac(-p - q, 2 * m), why: `This takes $\\sqrt{${r1}} \\approx ${m}x ${half(-p)}$; the correction keeps the sign of the $x$-term, so ${near}.` },
+        ], targets, strictness(tries, 6), { signs: true, sameSign: true, denShape: true, stem });
         if (!picked) continue;
         const o = sortedOptions(picked.map((x) => ({ ...x, v: fval(x.f), s: fstr(x.f) })), (x) => ftex(x.f));
         return {
-          stem: `What is the value of $\\displaystyle\\lim_{x \\to \\infty} \\left(\\sqrt{${r1}} - \\sqrt{${r2}}\\right)$?`,
+          stem,
           options: o.options, why: o.why, correct: o.correct,
-          explanation: `Multiply and divide by the sum of the roots: the expression equals $\\dfrac{${poly([p - q, c - d])}}{\\sqrt{${r1}} + \\sqrt{${r2}}}$. Divide top and bottom by $x$ (positive for large $x$): the numerator tends to $${p - q}$ and the denominator to $1 + 1 = 2$. The limit is $${ftex(key)}$.`,
+          explanation: `Multiply and divide by the sum of the roots: the expression equals $\\dfrac{${poly([p - q, c - d])}}{\\sqrt{${r1}} + \\sqrt{${r2}}}$. Divide top and bottom by $x$ (positive for large $x$): the numerator tends to $${p - q}$ and the denominator to $${m} + ${m} = ${2 * m}$. The limit is $\\dfrac{${p - q}}{${2 * m}}${ftex(key) === `\\dfrac{${p - q}}{${2 * m}}` ? "" : " = " + ftex(key)}$.`,
           hint: "Rationalise, then divide numerator and denominator by $x$.",
-          check: { params: { p, q, c, d }, optionValues: o.values },
+          check: { params: { m, p, q, c, d }, optionValues: o.values },
         };
       }
     },
@@ -190,3 +202,10 @@ const FAMILIES = {
 };
 
 module.exports = { chapter: "limits-continuity", FAMILIES };
+
+// Each make(seed) can take a few thousand parameter draws; the validator's two sweeps
+// (cue-rank and cue-structure) ask for the same seeds, so results are kept per process.
+for (const f of Object.values(module.exports.FAMILIES)) {
+  const make = f.make, cache = new Map();
+  f.make = (seed) => { if (!cache.has(seed)) cache.set(seed, make(seed)); return cache.get(seed); };
+}

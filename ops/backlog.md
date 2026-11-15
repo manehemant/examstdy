@@ -114,3 +114,14 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
 - **Hint-cue check:** add "does the hint plus the options leave only the key?" to xp-item-solver's checklist and to the content reviewer's audit. Hints that give away answers were found in bio, chem and gs, and `script.js` counts a hinted answer as correct, so these hints inflate mastery data.
 - **Pack REVIEW.md:** add one per pack, and add `gs1` toughness bands to the upsc-pre and mpsc-pre pack.json.
 - **Statement and pair numbering:** the statement-count and match-list renderer (E1.8/E2.2) must number statements and pairs, because explanations refer to "statement 2" and "pair 4".
+- **Chem batch 2 follow-ups (from round 6):**
+  - the limiting-reagent MCQ chain rule: when it applies (about 10% of draws) it picks the key 46% of the time; fixing it regenerates the reviewed items enp83ep64k and jl80dfybvf;
+  - jl80dfybvf's stem-echo slip;
+  - the u2nvf7dfwb why (C or O atoms);
+  - mcq-multi keys never at A;
+  - the NaCl "leaving out the chlorine" slip;
+  - the 7c2gynbvel label.
+- **E2.2 follow-ups (merged b153b8a):**
+  - Add the `select-sentence` qtype to content/SCHEMA.md and tools/content-schema.js. Proposed shape: the passage's sentences as `options` in passage order, `fixedOrder: true`, `key.correct [i]`.
+  - E2.3 wires each type's `guessFloor` into `SCORING.itemParams`, and discounts hinted answers (the response carries `hinted: true`; script.js still pushes `u: 1` for a hinted correct answer).
+  - E2.3 applies pack marking (+4/−1, partial marks) from the checkers' `{correct, partial}` results.

@@ -24,10 +24,12 @@
  *                        500; tools/generator-sweep.js) and warn (cue-rank) when
  *                        the key's sorted rank is never some rank, sits in two
  *                        adjacent ranks over 90% of the time, or in one rank 75%+;
- *                        for templates with equation or expression options, also
- *                        warn (cue-structure, tools/structure-cue.js) when a fixed
- *                        group of options sharing a coefficient, or the largest or
- *                        smallest coefficient, reliably singles out the key
+ *                        and (cue-structure, tools/structure-cue.js) when a rule a
+ *                        student can apply without the maths points to the key or
+ *                        away from it: for equation or expression options, a fixed
+ *                        group sharing a coefficient or the largest or smallest
+ *                        coefficient; for numeric options, a value read off the stem,
+ *                        a grid corner, a stem-sized step, a numerator residue
  *
  * Per bank:
  *   - every line parses as JSON and passes validateItem (schema, qtype keys,
@@ -301,9 +303,10 @@ function validateBank(bank, opts = {}) {
     report.cues.structure = st;
     for (const [fam, x] of Object.entries(st)) {
       const faults = SC.structureFaults(x);
-      if (faults.length) add({}, { level: "warning", code: "cue-structure", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${x.n} draws): the key is ` +
-        faults.slice(0, 2).map(f => `${f.rule} in ${f.hits} of ${f.n} draws (the rule applies in ${f.applies})`).join("; and ") +
-        "; vary which options share each coefficient so that no shared part, and no largest or smallest coefficient, points to the key" });
+      if (faults.length) add({}, { level: "warning", code: "cue-structure", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${x.n} draws): ` +
+        faults.slice(0, 2).map(f => f.why === "rules out an option" ? `"${f.rule}" is the key in only ${f.hits} of the ${f.applies} draws it applies to, so it rules an option out`
+          : `the key is ${f.rule} in ${f.hits} of ${f.n} draws (the rule applies in ${f.applies})`).join("; and ") +
+        "; build the options so that no rule a student can apply without the maths (a shared coefficient, a largest or smallest part, a value read off the stem, a stem-sized step between options, a numerator residue) points to the key or away from it" });
     }
   }
   for (const [n1, sigs] of Object.entries(report.cues.matches)) {
