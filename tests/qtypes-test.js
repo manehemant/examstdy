@@ -323,7 +323,7 @@ function firstDiff(a, b) {
     const oldP = await open(OLD), newP = await open(BASE);
     check(await newP.page.evaluate(() => typeof QTYPES === "object" && typeof qtypeOf === "function") && await oldP.page.evaluate(() => typeof QTYPES === "undefined"),
       "the new page has the registry; the old one doesn't (two different builds compared)");
-    const order = newP.log.requests.map(u => u.replace(BASE, "").replace(/\?.*$/, "")).filter(u => /^(spr|core\/scoring|figures|core\/qtypes|script)\.js$/.test(u));
+    const order = newP.log.requests.map(u => u.replace(L.SITE, "").replace(/\?.*$/, "")).filter(u => /^(spr|core\/scoring|figures|core\/qtypes|script)\.js$/.test(u));
     check(order.join(" ") === "spr.js core/scoring.js figures.js core/qtypes.js script.js", "page: loads core/qtypes.js after spr.js and core/scoring.js, before script.js", order);
 
     const run = new Function("items", "return (" + pageRun.toString() + ")(items);");

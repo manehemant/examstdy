@@ -242,7 +242,7 @@ scenarios.merged = async () => {
   await page.click('#topicList input[value="inference"]');
   await page.click("#practiceStart");
   await L.waitScreen(page, "quiz", 60000);
-  const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+  const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
   info("data requests for reading-only topics: " + reqs.join(", "));
   check(reqs.includes("data/v4/reading.json") && await page.evaluate(() => currentQuestions.every(q => ["main-idea", "inference"].includes(q._topic))), "reading-only topics: set limited to them");
   await page.click("#backBtn");
@@ -265,7 +265,7 @@ scenarios.merged = async () => {
     const b3 = await fresh({ "sat-prep-practice": JSON.stringify({ rw: { topics: ["main-idea", "tone"], difficulty: "mixed", length: 5 } }) });
     await b3.page.click(".section-card[data-section=rw]");
     await L.waitScreen(b3.page, "quiz", 60000);
-    const r3 = b3.log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+    const r3 = b3.log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
     check(JSON.stringify(r3) === JSON.stringify(["data/v4/reading.json"]), "Reading and Writing set with reading-only topics loads only reading.json", r3);
     await b3.browser.close();
   }

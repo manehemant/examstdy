@@ -123,6 +123,17 @@ function nodeChecks() {
     JSON.parse(st.getItem("xp.pf.enrol")).other === 1, "router: the stored exam beats the SAT-user rule; the path beats both; writing keeps the rest of xp.pf.enrol");
   st.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "no-such-exam" }));
   check(R.resolve({ pathname: "/", storage: st }).source === "picker", "router: an unknown stored exam is ignored");
+  // FEATURES.examSwitcher: on by default only in demo; config.js and the test hook override.
+  const flag = (demo, cfg, hook) => {
+    ctx.SATPREP_BACKEND = { isDemo: () => demo };
+    ctx.SATPREP_CONFIG = cfg === undefined ? {} : { FEATURES: { examSwitcher: cfg } };
+    ctx.SATPREP_TEST_HOOK = hook === undefined ? undefined : { features: { examSwitcher: hook } };
+    return R.features().examSwitcher;
+  };
+  check(flag(true) === true && flag(false) === false && flag(false, null) === false && flag(true, null) === true && flag(false, true) === true && flag(true, false) === false && flag(false, false, true) === true,
+    "FEATURES.examSwitcher: on in demo, off otherwise; config.js true/false overrides; the test hook overrides both");
+  const cfgSrc = fs.readFileSync(path.join(ROOT, "config.js"), "utf8");
+  check(/FEATURES: \{\s*examSwitcher: null,/.test(cfgSrc), "config.js: FEATURES.examSwitcher is null (the default) in the repo");
   st.setItem("xp.pf.enrol", "{broken");
   check(K.readActiveExam(st) === null, "storage-keys: a corrupt xp.pf.enrol reads as no active exam");
   let refused = false;

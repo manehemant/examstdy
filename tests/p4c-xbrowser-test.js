@@ -64,7 +64,7 @@ async function run(name) {
   check(!!verify, `${t} verification email in the mock inbox`);
   await page.goto(verify, { waitUntil: "networkidle" });
   check(await waitPanel(page, "app"), `${t} confirmed -> app`, await panelOf(page));
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   await page.click(".section-card[data-section=math]");
   await page.waitForFunction(() => !document.getElementById("quiz").hidden);
   for (let i = 0; i < 3; i++) {
@@ -159,7 +159,7 @@ async function run(name) {
   await t1.evaluate(async (y) => { const b = SATPREP_ACCOUNT.backend; await b.signInWithGoogle({ email: "xt-a@example.com" }); await b.completeProfile({ birthYear: y, country: "US", grade: 9 }); }, YEAR - 30);
   await t1.goto(BASE, { waitUntil: "networkidle" });
   check(await waitPanel(t1, "app"), `${t} tabs: A in tab 1`);
-  if (await t1.evaluate(() => !document.getElementById("onboarding").hidden)) await t1.click("#onboardSkip");
+  if (await t1.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(t1);
   const wroteOk = await t1.evaluate(() => { localStorage.setItem("sat-prep-goal", JSON.stringify({ type: "questions", amount: 12 })); return localStorage.getItem("sat-prep-goal"); });
   check(/12/.test(wroteOk || ""), `${t} tabs: single tab writes go through`, wroteOk);
   const t2 = await c3.newPage();

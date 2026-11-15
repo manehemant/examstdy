@@ -173,7 +173,7 @@ scen.upgrade = async () => {
   const after = await snapshot(page);
   check(await page.evaluate(() => typeof COACH === "object"), "Reload brings up Phase 3");
   check(after["sat-prep-schema"] === "6", "schema 4 -> 6", after["sat-prep-schema"]);
-  const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+  const reqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
   check(reqs.filter(u => u.includes("renames")).length === 1 && reqs.filter(u => u.includes("retired-v4")).length === 1, "renames.json and retired-v4.json fetched once", reqs);
   const mb = JSON.parse(before["sat-prep-mistakes"]), ma = JSON.parse(after["sat-prep-mistakes"]);
   const idsB = Object.values(mb).flat().map(x => x.id), itemsA = Object.values(ma).flat();

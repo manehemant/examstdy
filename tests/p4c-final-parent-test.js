@@ -128,7 +128,7 @@ async function student(ctx, bag, tag, { email, birthYear, country, parentEmail }
   check(await waitPanel(page, "consent-sent"), `${tag} we've emailed your parent`);
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   check(await waitPanel(page, "app", 20000), `${tag} student can practise while waiting`);
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   return page;
 }
 

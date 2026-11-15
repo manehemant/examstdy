@@ -274,15 +274,18 @@
   }
 
   function checkPractice(json, fail) {
+    const L = json.levels;
+    if (L !== undefined && !(isObj(L) && Array.isArray(L.ladder) && L.ladder.includes(L.default))) fail("levels needs a ladder including its default");
     const P = json.practice;
-    if (!isObj(P)) fail("needs practice settings");
+    if (P === undefined) return; // views() then uses DEFAULT_PRACTICE
+    if (!isObj(P)) fail("practice must be an object");
     if (!Array.isArray(P.setLengths) || !P.setLengths.length || !P.setLengths.every(isPosInt) || !P.setLengths.includes(P.defaultLength)) fail("practice needs setLengths (whole numbers) including defaultLength");
     if (!Array.isArray(P.difficulties) || !P.difficulties.every(d => typeof d === "string")) fail("practice needs difficulties");
     if (P.qtypeShare !== undefined && !(isObj(P.qtypeShare) && Object.values(P.qtypeShare).every(v => isNum(v) && v >= 0 && v <= 1))) fail("practice.qtypeShare values must be 0 to 1");
     if (P.mixed !== undefined && !(isObj(P.mixed) && typeof P.mixed.id === "string")) fail("practice.mixed needs an id");
-    const L = json.levels;
-    if (L !== undefined && !(isObj(L) && Array.isArray(L.ladder) && L.ladder.includes(L.default))) fail("levels needs a ladder including its default");
   }
+  // Practice settings for a pack that gives none (SAT's values).
+  const DEFAULT_PRACTICE = Object.freeze({ setLengths: [5, 10, 20], defaultLength: 10, difficulties: ["auto", "mixed", "easy", "medium", "hard"], qtypeShare: {} });
 
   // The dashboard block (E1.6): series, chart scale, dashed thresholds, the
   // estimate card and the date locale.
@@ -370,7 +373,7 @@
   function views(id) {
     const pack = get(id);
     if (!pack) throw new Error("no exam pack " + id);
-    const J = pack.json, syl = pack.model;
+    const J = pack.json, syl = pack.model, PR = J.practice || DEFAULT_PRACTICE;
     const subjectName = Object.fromEntries(syl.subjects.map(s => [s.id, text(s.name)]));
 
     const sectionLabels = {};
@@ -378,7 +381,7 @@
       sectionLabels[sec.id] = text(sec.name);
       for (const s of sec.subjects) if (!(s in sectionLabels)) sectionLabels[s] = subjectName[s];
     }
-    const mixed = J.practice.mixed || { id: "mixed", name: "Mixed" };
+    const mixed = PR.mixed || { id: "mixed", name: "Mixed" };
     sectionLabels[mixed.id] = text(mixed.name);
 
     const sectionTopics = {}, topicSection = {};
@@ -416,10 +419,10 @@
       domains,
       topicDomain,
       practice: {
-        questionsPerSet: J.practice.defaultLength,
-        setLengths: J.practice.setLengths.slice(),
-        difficulties: J.practice.difficulties.slice(),
-        sprShare: (J.practice.qtypeShare || {}).numeric || 0,
+        questionsPerSet: PR.defaultLength,
+        setLengths: PR.setLengths.slice(),
+        difficulties: PR.difficulties.slice(),
+        sprShare: (PR.qtypeShare || {}).numeric || 0,
       },
       tests,
       defaultTest: J.variants.find(v => v.default).id,

@@ -67,7 +67,9 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   };
   try {
     // ── The app, signed in (mock) ──
-    const { page, log } = await open(BASE);
+    // The app at an exam path (E1.8: /sat/ serves index.html with the app's CSP;
+    // a fresh visit to the root shows the exam picker instead of SAT's first run).
+    const { page, log } = await open(BASE + "sat/");
     // First run: the onboarding screen names the tests (with their marks) and has the footnote.
     await L.waitScreen(page, "onboarding");
     const ob = await page.evaluate(() => ({

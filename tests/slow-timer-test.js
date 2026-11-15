@@ -50,7 +50,7 @@ scen.slow = async () => {
   info(`Mixed (reading 5.9 MB + writing 5.1 MB uncompressed) took ${((Date.now() - t1) / 1000).toFixed(1)} s on 200 KB/s; screen=${(await L.screen(page)).join()}`);
   info("NOTE: python http.server sends no gzip; Render/GitHub Pages compress (gzip sizes: reading 0.67 MB, writing 0.71 MB, math 0.24 MB)");
   // Requests: cancelled loads keep running in background (were bytes wasted / reused?)
-  const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+  const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
   info("data requests in slow test: " + dataReqs.join(", "));
   check(log.errors.length === 0, "no page errors on slow network", log.errors);
   await browser.close();

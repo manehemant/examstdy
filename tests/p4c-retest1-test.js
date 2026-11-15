@@ -55,7 +55,7 @@ async function mkUser(page, email, birthYear, country, parentEmail) {
 async function enter(page) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   const ok = await waitPanel(page, "app", 20000);
-  if (ok && await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await page.click("#onboardSkip"); await sleep(300); }
+  if (ok && await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await L.skipOnboarding(page); await sleep(300); }
   return ok;
 }
 const isLocked = (page) => page.evaluate(() => document.body.dataset.locked === "1").catch(() => null);

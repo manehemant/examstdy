@@ -76,7 +76,7 @@ async function mkUser(page, email, birthYear, country, parentEmail) {
 async function enter(page) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   const ok = await waitPanel(page, "app", 20000);
-  if (ok && await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await page.click("#onboardSkip"); await sleep(300); }
+  if (ok && await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await L.skipOnboarding(page); await sleep(300); }
   return ok;
 }
 // The lock a tab shows once another tab signed out or signed someone else in.
@@ -416,7 +416,7 @@ scenarios.consent = async () => {
     check(!!req && req.to === "mum-" + k.c.toLowerCase() + "@example.com", `[consent] ${k.tag}: email to the parent`);
     await p.click('[data-panel="consent-sent"] [data-act="enter"]');
     await waitPanel(p, "app");
-    if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await p.click("#onboardSkip");
+    if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p);
     // Count saveProgress calls.
     await p.evaluate(() => { const b = SATPREP_ACCOUNT.backend; const s = b.saveProgress.bind(b); window.__saves = 0; b.saveProgress = (...a) => { window.__saves++; return s(...a); }; });
     await playSet(p, "math", 3);
@@ -569,7 +569,7 @@ scenarios.slow = async () => {
   check(sawLoading, "[slow] a loading panel shows during the slow first sync");
   check(opened, `[slow] app opens (after ${secs.toFixed(1)} s)`);
   // Answer while the (timed-out) first sync is still running.
-  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) { info("[slow] onboarding shown because the first sync timed out before the account's progress arrived"); await L.shot(p, "p4c-t-slow-onboarding"); await p.click("#onboardSkip"); }
+  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) { info("[slow] onboarding shown because the first sync timed out before the account's progress arrived"); await L.shot(p, "p4c-t-slow-onboarding"); await L.skipOnboarding(p); }
   await playSet(p, "rw", 2);
   await sleep(parseInt(process.env.SLOW_MS || "6000", 10) * 5);
   await p.evaluate(() => { window.__slow = false; });
@@ -849,7 +849,7 @@ scenarios.sbreal = async () => {
   await fill(p1, "signin", { email: "real@example.com", password: "correct-horse-1" });
   await p1.click('[data-panel="signin"] .auth-submit');
   check(await waitPanel(p1, "app", 20000), "[sbreal] real supabase-js password sign-in opens the app", { panel: await panelOf(p1), log: F.srv.log.slice(-6) });
-  if (await p1.evaluate(() => !document.getElementById("onboarding").hidden)) await p1.click("#onboardSkip");
+  if (await p1.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p1);
   const saved = await p1.evaluate(() => { try { return JSON.parse(localStorage.getItem("satprep:sb-auth")); } catch (_) { return "unparseable"; } });
   info("[sbreal] saved session keys: " + (saved && typeof saved === "object" ? Object.keys(saved).join(",") : String(saved)) + "; other sb keys: " + (await p1.evaluate(() => Object.keys(localStorage).filter(k => /sb-auth|supabase/.test(k)).join(","))));
   check(saved && saved.user && saved.user.id === uid, "[sbreal] supabase-js's saved session includes user.id", saved && saved.user);
@@ -868,7 +868,7 @@ scenarios.sbreal = async () => {
   const { pg: p2, lg: log2 } = await open();
   await p2.goto(SB, { waitUntil: "networkidle0" });
   check(await waitPanel(p2, "app", 20000), "[sbreal] tab 2 opens as the same account", await panelOf(p2));
-  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await p2.click("#onboardSkip");
+  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p2);
   await p1.bringToFront();
   await p1.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
   // Token refreshes in both tabs (expires_in 60 s: every 30 s tick refreshes).
@@ -895,7 +895,7 @@ scenarios.sbreal = async () => {
   await fill(p2, "signin", { email: "other@example.com", password: "correct-horse-2" });
   await p2.click('[data-panel="signin"] .auth-submit');
   check(await waitPanel(p2, "app", 20000), "[sbreal] other account signs in in tab 2");
-  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await p2.click("#onboardSkip");
+  if (await p2.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p2);
   check(await p2.evaluate(() => { const s = JSON.parse(localStorage.getItem("sat-prep-stats") || "null"); return !s || !s.total; }), "[sbreal] other account starts without the first account's stats", await local(p2, "sat-prep-stats"));
   await p2.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
   await sleep(2000);
@@ -930,7 +930,7 @@ scenarios.sbmagic = async () => {
   const saved = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem("satprep:sb-auth")); } catch (_) { return null; } });
   check(saved && saved.user && saved.user.id === uid, "[sbmagic] saved session includes user.id", saved && Object.keys(saved));
   check(await p.evaluate(() => !location.hash), "[sbmagic] tokens removed from the address bar");
-  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await p.click("#onboardSkip");
+  if (await p.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(p);
   await playSet(p, "math", 2);
   await p.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
   await sleep(500);

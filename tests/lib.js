@@ -152,6 +152,9 @@ function noWebLocks() {
 }
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
+// The site root. Usually BASE itself; with BASE at an exam path (/sat/, platform
+// E1.8) the page still loads its assets and data from the root (<base href="/">).
+const SITE = new URL("/", BASE).href;
 const SHOTS = path.join(__dirname, "screenshots");
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -253,6 +256,18 @@ async function shot(page, name, full = true) {
   return file;
 }
 
+// Skips SAT's goal screen. Platform E1.8: a new account at the site root (where
+// sign-up and email links land) gets the exam picker first, so SAT is picked
+// there. Works with puppeteer and Playwright pages.
+async function skipOnboarding(page) {
+  await page.waitForFunction(() => ["examPicker", "onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
+  if (await page.evaluate(() => { const p = document.getElementById("examPicker"); return !!p && !p.hidden; })) {
+    await page.click('.exam-option[data-exam="sat"]');
+    await page.waitForFunction(() => !document.getElementById("onboarding").hidden || !document.getElementById("landing").hidden, { timeout: 30000 });
+  }
+  return page.click("#onboardSkip");
+}
+
 // Answers the current question; right=true picks the keyed answer. Typed-answer
 // (SPR) questions get the first accepted answer, or that value + 1 when wrong.
 async function answer(page, right, how = "click") {
@@ -345,6 +360,6 @@ async function noTyped(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, BASE, SHOTS,
+module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks };

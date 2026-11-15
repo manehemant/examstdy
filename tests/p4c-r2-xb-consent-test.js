@@ -122,7 +122,7 @@ async function run(name) {
   // The student's Settings.
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   check(await waitPanel(page, "app"), `${t} student enters the app`);
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   await page.evaluate(() => SATPREP_ACCOUNT.engine && SATPREP_ACCOUNT.engine.syncNow()).catch(() => {});
   await page.reload({ waitUntil: "networkidle" });
   await waitPanel(page, "app");

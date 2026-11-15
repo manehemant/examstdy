@@ -114,7 +114,7 @@ async function run(engine) {
   await waitPanel(sp, "consent-sent");
   await sp.click('[data-panel="consent-sent"] [data-act="enter"]');
   check(await waitPanel(sp, "app", 20000), `${tag} student in the app while waiting`);
-  if (await sp.evaluate(() => !document.getElementById("onboarding").hidden)) await sp.click("#onboardSkip");
+  if (await sp.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(sp);
   const cLink = (await mail(sp, mum, /confirm your child/i))[0].links[0].url;
 
   // ── Consent by card, sharing on ──
@@ -141,7 +141,7 @@ async function run(engine) {
   await sp.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await sp.waitForFunction(() => document.getElementById("accountBanner").hidden, null, { timeout: 20000 }).catch(() => {});
   // The welcome card can come up again once the account syncs.
-  if (await sp.evaluate(() => !document.getElementById("onboarding").hidden)) await sp.click("#onboardSkip");
+  if (await sp.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(sp);
   await sp.click("#settingsBtn"); await sleep(400);
   for (const t of [t1, t2]) { await sp.fill("#acctAddEmail", t); await sp.press("#acctAddEmail", "Enter"); await sleep(1000); }
   await sp.keyboard.press("Escape");
