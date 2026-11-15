@@ -1119,3 +1119,26 @@ chem:0hy7gtnero, chem:3kvljmdvpm, chem:72hku9aa2f, chem:bhzjid6vxy, chem:nubvj07
 ### Human spot check (2% of 11 passed, seed 20261115): 1 item
 
 chem:pjginrea2a
+
+## 2026-11-15 platform bank chem, fix round 7 change audit (7fb446d against a3548f5)
+
+Source: reports/content/2026-11-15-chem-fix7-change-audit.md (4 changed items; scorecards in reports/content/2026-11-15-chem-fix7-change-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 2 major. Both regenerated items were solved blind and agree with their keys. No other reviewed item changed.
+
+### Flagged (major): 2 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04, chem:y3skn2xyga | P1 precision cue (round-7 regression): the key is always a "round" molarity and the new "metal/hydroxide/chlorine alone" slips are 3-digit values. "Take the largest round option" is right in 86-88% of draws, in and out of sample (it was 40-56% before round 7). Both items: round options {0.0480, 1.20} and {0.0160, 0.400}. | Three-digit keys, or round distractors on both sides of the key; add a `cue-precision` sweep rule; add factors 4 and 5 to `CHAIN_FACTORS`; regenerate with different solutes or volumes (the two are near-siblings); rev + 1, resetProgress; blind solve. |
+
+### Ready to promote to reviewed (2)
+
+chem:6zljzc68uu, chem:t1ivvz3kq6
+
+### Notes
+
+- The smallest-key rank of 13-19% is acceptable on its own, but "the upper end of the largest gap" is right 43-45% of the time for NaOH and KOH; fix it with P1.
+- y3skn2xyga's revision note says "Owner-approved via the coordinator", but its log says the coordinator approved it, not the owner; correct the note.
+
+### Human spot check (2% of 2 passed, seed 20261115): 1 item
+
+chem:t1ivvz3kq6
