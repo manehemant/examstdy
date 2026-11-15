@@ -988,3 +988,31 @@ sau94ba2sh (jee-main medium -> easy t1), tgali01ssa (jee-main hard -> medium-har
 ### Human spot check (2% of 57 passed, seed 20261115): 2 items
 
 math-in:n6o194zc12, math-in:lfq53zamhi
+
+## 2026-11-15 platform bank gs, batch 1 final audit (after fix rounds 1 and 2)
+
+Source: reports/content/2026-11-15-gs-batch1-final-audit.md (census of all 54 items; scorecards in reports/content/2026-11-15-gs-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 21 major, 12 minor-only. All 54 keys were confirmed by two blind solves.
+
+### Flagged (major): 21 items, all for M1 (the hint gives the key away)
+
+Each hint states or implies the truth value of the deciding statement, row or option, and with the shipped option set only the key is left. Fix: rewrite the hint as a neutral source or method pointer. This is hint-only: bump rev and add a revision, no resetProgress.
+
+- history: gs:038lzlqhd0 (S3 false), gs:3vauciwafb (S1), gs:h5hc4m0pye (S3), gs:fxqgkff8eo (S2), gs:zigb4ggs4c (S2), gs:5azhfbo95e (S3), gs:jkiqi2ixk6 (S2), gs:6swt0uorkj (key named), gs:mhriaek11d (B-I only in key)
+- polity: gs:zz6fpk894x (S1 and S3), gs:h4mubes4e2 (S1), gs:9b10smolxd (S1), gs:7364ve7nx1 (S2), gs:ysaajc3aqf (S1), gs:9qvv7dq7y9 (S3), gs:0z9odvdo39 (S2), gs:b0sf3n64l9 (S2), gs:ftar9ssxzw (S1), gs:h6ohj28jfn (key named), gs:4h31kuju5a (key named), gs:j01ye7689j (3 rows given)
+
+### Minor (not blocking; these items may be promoted)
+
+- Point-only hints: gs:prnmyfdqlf, gs:mr8mt13v1c, gs:r398zhewcq, gs:m2fin6ncfc, gs:270ilo8gl3, gs:ktzno2jyjo.
+- gs:82ryefcpu1: the explanation contradicts itself on certiorari, and the hint ("two descriptions ... same writ") is misleading.
+- Count options ship shuffled in "how many pairs" match-lists (toolchain): gs:iiim9effg4, gs:82ryefcpu1, gs:6x8eskjy1p.
+- gs:wi87crnb4s: add asOf/validUntil, because the key depends on an NCERT chart.
+- Level:
+  - gs:3vauciwafb: upsc hard / mpsc medium-hard should be medium / medium, t2.
+  - gs:6x8eskjy1p: upsc hard should be medium-hard; mpsc medium.
+- Wording:
+  - gs:33sf29fpbm: "His book" appears before Phule is named.
+  - gs:rxy57pyg0j: the why texts for "Only two" and "All three" each name one false statement only.
+
+### Human spot check of passed items (2%)
+
+1 of 33 passed items, seed 20261115 (mulberry32 shuffle of the sorted passed ids): gs:m2fin6ncfc.
