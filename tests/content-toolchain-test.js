@@ -515,6 +515,12 @@ const treeHash = (dir) => {
       const ml = item("cv00000001", "mcq-single", { stem: "Total volume?", options: ["$3{,}050\\ \\text{mL}$", "$950\\ \\text{mL}$", "$2{,}100\\ \\text{mL}$", "$1{,}200\\ \\text{mL}$"], explanation: "Add." }, { correct: [0] });
       const o = S.optionOrder(ml);
       check(o.mode === "ascending" && o.options.join() === "1,3,2,0", "order: options written with {,} sort ascending instead of shuffling", o);
+      const dg = ["$90^\\circ$", "$180^{\\circ}$", "$120^\\circ$", "$60°$"].map(S.choiceValue);
+      check(dg.every(x => x && x.suf === "°") && dg.map(x => x.v).join() === "90,180,120,60" && S.choiceValue("$x^\\circ$") === null,
+        "choiceValue: degrees ($120^\\circ$, ^{\\circ}, °) read as numbers with the unit °", dg);
+      const deg = item("cv00000002", "mcq-single", { stem: "Angle?", options: ["$90^\\circ$", "$180^\\circ$", "$120^\\circ$", "$60^\\circ$"], explanation: "Cosine rule." }, { correct: [2] });
+      const od = S.optionOrder(deg);
+      check(od.mode === "ascending" && od.options.join() === "3,0,2,1", "order: degree options sort ascending instead of shuffling", od);
     }
     // cue-rank seed sweep (--sweep): the generator's own sample() over many seeds
     {
@@ -548,6 +554,38 @@ module.exports = { sample };
         "cue-rank --sweep: a template whose key is never in the top two ranks warns (the generator's sample() interface, rejected seeds skipped)", w.map(i => i.msg));
       check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-rank" && i.level === "error"), "--strict --sweep: the sweep's cue-rank is an error");
       fs.rmSync(root, { recursive: true, force: true });
+      // Per question: two questions in one template, each confined to two ranks, pool to an even spread.
+      {
+        const root2 = tmpRoot("swq");
+        const qi = [gen("sq00000001", "mix", 1, [5, 6, 7, 8], 0), gen("sq00000002", "mix", 2, [5, 6, 7, 8], 3), gen("sq00000003", "stemq", 1, [5, 6, 7, 8], 1), gen("sq00000004", "stemq", 2, [5, 6, 7, 8], 2), gen("sq00000005", "many", 1, [5, 6, 7, 8], 2)];
+        writeBank(root2, { "alpha.jsonl": qi }, { lock: qi.map(i => i.id) });
+        fs.mkdirSync(path.join(root2, "content", "tst", "generators"));
+        // "mix" names its question in variant; "stemq" only in the stem (numbers differ per seed);
+        // "many" asks a different question every seed (not question types: pooled only).
+        fs.writeFileSync(path.join(root2, "content", "tst", "generators", "g.js"), `"use strict";
+function sample(name, template, seed) {
+  if (name !== "tst-sw") return null;
+  const low = seed % 2 === 0, r = low ? (seed >> 1) % 2 : 2 + (seed >> 1) % 2;
+  const k = 10 + seed, vals = [k - r, k - r + 1, k - r + 2, k - r + 3];
+  const out = { options: vals.map(v => "$" + v + "$"), correct: r };
+  if (template === "mix") out.variant = low ? "range" : "height";
+  else if (template === "stemq") out.stem = "A ball is thrown at $" + seed + "\\\\ \\\\text{m s}^{-1}$ from " + (seed % 5) + " m up. " + (low ? "How far does it go?" : "How high does it go?");
+  else out.stem = "Case " + seed + ". Which is part " + String.fromCharCode(65 + seed % 20) + " of the set?";
+  return out;
+}
+module.exports = { sample };
+`);
+        const G0 = require(path.join(ROOT, "tools", "generator-sweep.js"));
+        const sq = V.validateBank("tst", { root: root2, sweep: 200 });
+        const wq = warns(sq, "cue-rank"), x = sq.cues.sweep;
+        check(Object.keys(x["tst-sw/mix"].variants).join() === "height,range" && x["tst-sw/mix"].variants.range.n === 100 && x["tst-sw/stemq"].variants && Object.keys(x["tst-sw/stemq"].variants).length === 2 && x["tst-sw/many"].variants === null,
+          "generator-sweep: draws counted per question (sample's variant, else the stem's question sentence with numbers blanked); a question per seed is not split", Object.fromEntries(Object.entries(x).map(([f, y]) => [f, y.variants && Object.keys(y.variants)])));
+        const per = (fam, q) => wq.filter(i => i.msg.includes(`generator ${fam}, question "${q}"`) && /never/.test(i.msg));
+        check(wq.every(i => / question "/.test(i.msg)) && per("tst-sw/mix", "range").length === 1 && per("tst-sw/mix", "height").length === 1 && per("tst-sw/stemq", "How far does it go?").length === 1 && per("tst-sw/stemq", "How high does it go?").length === 1 && wq.length === 4,
+          "cue-rank --sweep: each question confined to two ranks warns although the template pooled is even", wq.map(i => i.msg));
+        check(G0.questionOf("A stone at $12\\ \\text{m}$ falls 3.5 m. Take $g = 10$. What is its speed, in $\\text{m s}^{-1}$, after 2 s?") === "What is its speed, in #, after # s?", "questionOf: the last question sentence, maths and numbers blanked");
+        fs.rmSync(root2, { recursive: true, force: true });
+      }
       const G = require(path.join(ROOT, "tools", "generator-sweep.js"));
       const real = ["chem", "csat", "bio", "phy", "math-in", "gre-q"].filter(b => fs.existsSync(path.join(ROOT, "content", b, "generators")));
       check(real.every(b => typeof G.samplerFor(path.join(ROOT, "content", b), b) === "function"), "generator-sweep: every repo generator bank has a sampler", real);

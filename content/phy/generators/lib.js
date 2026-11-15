@@ -11,10 +11,19 @@
  *   u(x, unit)           "$x\ \text{unit}$"
  *   mcq(cands)           [{ v, text, why, key }] -> sorted options, why, correct index;
  *                        throws Retry when two options would read the same
+ *   targetRank(r, ctx)   how many of the 3 distractors sit below the key (0-3), drawn
+ *                        once per item: redraws of the parameters keep it, so every
+ *                        sorted position of the key is equally likely
+ *   keep(ctx, name, fn)  a value drawn once per item, like targetRank (the question asked)
+ *   straddle(r, key, slips, rank)  the key plus `rank` slips below it and 3 - rank
+ *                        above it, drawn from the slips that are exact to 2 dp, not
+ *                        negative and distinct; throws Retry when a side is short
  *   Retry                throw it from a template to make the driver redraw
  *
- * A template is (r) => { topic, qtype, stem, explanation, hint, options?, why?,
- * correct?, key? }; generate(gen, template, seed) runs it with redraws.
+ * A template is (r, ctx) => { topic, qtype, stem, explanation, hint, options?, why?,
+ * correct?, key?, variant? }; generate(gen, template, seed) runs it with redraws (ctx
+ * is kept across them). `variant` names the question asked (range, height, ...) so
+ * tools/generator-sweep.js can check the key's position per question.
  */
 "use strict";
 
@@ -89,14 +98,42 @@ function mcq(cands, order) {
   return { options: list.map(c => c.text), why: list.map(c => c.key ? "" : c.why), correct: [keys[0]] };
 }
 
+// The key's sorted position: drawn first and kept across redraws, so a target
+// that some parameters can't meet doesn't make the other positions commoner.
+function targetRank(r, ctx, n = 3) {
+  if (ctx.rank === undefined) ctx.rank = Math.floor(r() * (n + 1));
+  return ctx.rank;
+}
+// A choice kept across redraws like the rank (the question asked), so each
+// question gets every rank equally often too.
+function keep(ctx, name, draw) {
+  if (ctx[name] === undefined) ctx[name] = draw();
+  return ctx[name];
+}
+// The key and n distractors with `rank` of them below the key. Slips are taken
+// in order, so where two give the same value the first (list the likelier slip
+// first) is kept.
+function straddle(r, key, slips, rank, n = 3) {
+  const seen = [key.v], below = [], above = [];
+  for (const s of slips) {
+    if (!Number.isFinite(s.v) || s.v < 0 || !nice(s.v, 2)) continue;
+    if (seen.some(v => Math.abs(v - s.v) < 1e-9)) continue;
+    seen.push(s.v);
+    (s.v < key.v ? below : above).push(s);
+  }
+  if (below.length < rank || above.length < n - rank) throw new Retry("too few slips on one side of the key");
+  const draw = (list, k) => { const l = list.slice(), out = []; while (out.length < k) out.push(l.splice(Math.floor(r() * l.length), 1)[0]); return out; };
+  return [key, ...draw(below, rank), ...draw(above, n - rank)];
+}
+
 function generate(gen, template, seed) {
   const t = gen.templates[template];
   if (!t) throw new Error(`${gen.name}: no template ${template}`);
-  const r = rng(seed);
-  for (let tries = 0; tries < 200; tries++) {
-    try { return t(r); } catch (e) { if (!(e instanceof Retry)) throw e; }
+  const r = rng(seed), ctx = {};
+  for (let tries = 0; tries < 1000; tries++) {
+    try { return t(r, ctx); } catch (e) { if (!(e instanceof Retry)) throw e; }
   }
-  throw new Error(`${gen.name}/${template} seed ${seed}: no valid draw in 200 tries`);
+  throw new Error(`${gen.name}/${template} seed ${seed}: no valid draw in 1000 tries`);
 }
 
-module.exports = { rng, pick, Retry, Q, q, G, DIM, nice, num, round, u, UNITS, mcq, generate };
+module.exports = { rng, pick, Retry, Q, q, G, DIM, nice, num, round, u, UNITS, mcq, targetRank, keep, straddle, generate };
