@@ -26,7 +26,15 @@ const FAMILIES = {
   "lim-factor": {
     topic: "math-in.limits-continuity.limits",
     qtype: "mcq-single",
-    template: "v4",
+    template: "v5",
+    templates: ["v4", "v5"],
+    // v5 (rev 5 of xb9rputx80; spec entries name their template, so items on v4 stay as
+    // they are): the scaled share hub (structure-cue.js: an option that, scaled by k up
+    // to 9, shares a numerator or denominator with the most others) is the unique hub on
+    // the key only as often as a guess, no lone numerator beside three shared ones, no
+    // lone integer, and a seed that can't be built at strictness level 2 or above gives
+    // null instead of a loosely built item (the fix 4 solve: 5/3, written 15/9, shared
+    // 15 with 15/16 and 15/7 and 9 with 1/9).
     // v4 (rev 4): no numerator the odd one out mod 2 or 4 whatever the denominators (the
     // fix 3 solve: the odd-parity option was never the key, 0 of 193), no option linked
     // to the most others by x2, x3 or x3/2, and the key's rank by numerator size drawn.
@@ -37,12 +45,15 @@ const FAMILIES = {
     // stem (the ratio of the x-coefficients and of the constants are gone from the pool),
     // no numerator-by-denominator grid, and the difference-hub rule at chance (v2: the
     // key sat diagonal to the x-coefficient ratio in a 2 x 2 grid).
-    make(seed) {
+    make(seed, template = "v5") {
+      const v5 = template === "v5";
       const R = makeRng(seed);
       const targets = drawTargets(R); // the key's ranks by value and by distance from the mean
       const numRank = R.int(0, 3); // the key's rank by numerator size (v4)
       const fac = (r) => (r < 0 ? `x + ${-r}` : `x - ${r}`); // the factor (x - r)
       for (let tries = 0; ; tries++) {
+        const level = strictness(tries);
+        if (v5 && level < 2) return null; // v5: never build at the loose levels
         // Wide ranges: the clean-option rules (lib.js cleanOptions) leave about 300 usable (a, b, c).
         const a = R.int(2, 8), b = R.intNot(-9, 9, [0]), c = R.intNot(-9, 9, [0]);
         if (b === a || c === -a || b === -c) continue; // limit 0, no 0/0 form, or the fraction is 1
@@ -58,7 +69,7 @@ const FAMILIES = {
           { f: frac(a - a * b, a + c), why: `This takes the numerator's other root as the product of its roots, $${a * b}$; one root is $${a}$, so the other is $${a * b} \\div ${a} = ${b}$.` },
           { f: frac(3 * a + b, a + c), why: `This applies L'Hospital's rule with the numerator's derivative taken as $${poly([2, a + b])}$; it is $${poly([2, -(a + b)])}$, which is $${a - b}$ at $x = ${a}$.` },
           { f: 3 * a === c ? null : frac(a - b, 3 * a - c), why: `This applies L'Hospital's rule with the denominator's derivative taken as $${poly([2, a - c])}$; it is $${poly([2, c - a])}$, which is $${a + c}$ at $x = ${a}$.` },
-        ], targets, strictness(tries), { stem, sameDen: "distinct", hub: "never", readable: "never", numRank });
+        ], targets, level, { stem, sameDen: "distinct", hub: "never", readable: "never", numRank, v5 });
         if (!picked) continue;
         const o = sortedOptions(picked.map((x) => ({ ...x, v: fval(x.f), s: fstr(x.f) })), (x) => ftex(x.f));
         const raw = ((a - b) * (a + c) < 0 ? "-" : "") + `\\dfrac{${Math.abs(a - b)}}{${Math.abs(a + c)}}`;
@@ -174,6 +185,10 @@ const FAMILIES = {
       const R = makeRng(seed);
       const targets = drawTargets(R); // the key's rank by value, sign and denominator shape
       for (let tries = 0; ; tries++) {
+        // Never build at the loose levels (the fix 4 solve: the 27 level-1 seeds put the key
+        // at an extreme 25 times): such a seed gives null and is not used. Seeds that reach
+        // level 2 or 3 (every item in spec.json) build exactly as before.
+        if (strictness(tries, 6) < 2) return null;
         const m = R.pick([2, 3, 4]);
         const p = R.intNot(-12, 12, [0]), q = R.intNot(-12, 12, [0]), c = R.intNot(-9, 9, [0]), d = R.intNot(-9, 9, [0]);
         if (p === q || c === d) continue;
@@ -218,5 +233,9 @@ module.exports = { chapter: "limits-continuity", FAMILIES };
 // (cue-rank and cue-structure) ask for the same seeds, so results are kept per process.
 for (const f of Object.values(module.exports.FAMILIES)) {
   const make = f.make, cache = new Map();
-  f.make = (seed) => { if (!cache.has(seed)) cache.set(seed, make(seed)); return cache.get(seed); };
+  f.make = (seed, template) => {
+    const k = seed + "/" + (template || f.template || "");
+    if (!cache.has(k)) cache.set(k, template === undefined ? make(seed) : make(seed, template));
+    return cache.get(k);
+  };
 }

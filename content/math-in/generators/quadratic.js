@@ -38,6 +38,7 @@ const FAMILIES = {
       const R = makeRng(seed);
       const targets = drawTargets(R); // the key's ranks by value and by distance from the mean
       for (let tries = 0; ; tries++) {
+        if (strictness(tries, 4) < 2) return null; // never build at the loose levels (seeds in spec.json are unaffected)
         const a = R.pick([2, 3, 4, 5]), b = R.intNot(-12, 12, [0]), c = R.intNot(-12, 12, [0]); // wide enough for variety under the v3 rules
         if (b * b - 4 * a * c <= 0) continue; // real, distinct roots
         if (Math.abs(b) % a === 0 && Math.abs(c) % a === 0) continue; // keep it a genuine fraction step
@@ -166,5 +167,9 @@ module.exports = { chapter: "quadratic-equations", FAMILIES };
 // (cue-rank and cue-structure) ask for the same seeds, so results are kept per process.
 for (const f of Object.values(module.exports.FAMILIES)) {
   const make = f.make, cache = new Map();
-  f.make = (seed) => { if (!cache.has(seed)) cache.set(seed, make(seed)); return cache.get(seed); };
+  f.make = (seed, template) => {
+    const k = seed + "/" + (template || f.template || "");
+    if (!cache.has(k)) cache.set(k, template === undefined ? make(seed) : make(seed, template));
+    return cache.get(k);
+  };
 }

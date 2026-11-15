@@ -675,6 +675,22 @@ module.exports = { sample };
       check(lf3.some(r => /remainder mod 2$/.test(r.rule) && JSON.stringify(r.picks) === "[0]"), "structure-cue numericRules: parity is checked whatever the denominators (xb9rputx80, fix 3: -8/5)", lf3);
       const ch = C.numericRules(fr(["$\\dfrac{1}{6}$", "$\\dfrac{2}{9}$", "$\\dfrac{1}{3}$", "$1$"]), { nums: [], readable: new Set(), divisors: [1] }).find(r => /linked to the most/.test(r.rule));
       check(ch && JSON.stringify(ch.picks) === "[2]", "structure-cue numericRules: the x2 / x3 / x3/2 chain hub (sau94ba2sh rev 3: 1/3)", ch);
+      // fix 4 solve (reports/content/2026-11-15-mathin-fix4-solve.md): xb9rputx80 at seed 2101
+      const xs = "What is the value of $\\displaystyle\\lim_{x \\to 8} \\frac{x^2 - x - 56}{x^2 - 7x - 8}$?";
+      const xo = fr(["$\\dfrac{1}{9}$", "$\\dfrac{15}{16}$", "$\\dfrac{5}{3}$", "$\\dfrac{15}{7}$"]);
+      const share = C.numericRules(xo, C.stemInfo(xs)).find(r => /shares a numerator or denominator/.test(r.rule));
+      check(share && JSON.stringify(share.picks) === "[2]", "structure-cue numericRules: the scaled share hub finds 5/3 (as 15/9 it shares 15 with 15/16 and 15/7, and 9 with 1/9)", share);
+      const lone = C.numericRules(fr(["$\\dfrac{2}{3}$", "$\\dfrac{2}{5}$", "$\\dfrac{2}{7}$", "$\\dfrac{3}{4}$"]), { nums: [], readable: new Set(), divisors: [1] });
+      check(lone.some(r => /numerator differs from the other three/.test(r.rule) && JSON.stringify(r.picks) === "[3]") && lone.every(r => !/only integer/.test(r.rule)) &&
+        C.numericRules(fr(["$\\dfrac{2}{3}$", "$\\dfrac{3}{5}$", "$4$", "$\\dfrac{5}{7}$"]), { nums: [], readable: new Set(), divisors: [1] }).some(r => /only integer option/.test(r.rule) && JSON.stringify(r.picks) === "[2]"),
+        "structure-cue numericRules: the lone numerator beside three shared ones, and the only integer option", lone);
+      // pickDistractors (lim-factor v5) refuses that set; v4 took it
+      const LG = require(path.join(ROOT, "content", "math-in", "generators", "lib.js"));
+      const pool = [{ f: LG.frac(1, 9) }, { f: LG.frac(15, 16) }, { f: LG.frac(15, 7) }];
+      const first = { pick: (l) => l[0] }, tg = [2, 0, 1, "off", 0];
+      const base = { stem: xs, sameDen: "distinct", hub: "never", readable: "never" };
+      check(LG.pickDistractors(first, LG.frac(5, 3), pool, tg, 2, base) !== null && LG.pickDistractors(first, LG.frac(5, 3), pool, tg, 2, { ...base, v5: true }) === null,
+        "pickDistractors: with v5 a set whose scaled share hub is a single option (here the key) is refused");
       const F = C.structureFaults;
       check(F({ n: 500, k: 4, rules: { hubby: { applies: 440, hits: 270 } } }).some(f => f.rule === "hubby" && f.why === "picks the key") &&
         F({ n: 500, k: 4, rules: { odd: { applies: 300, hits: 2 } } }).some(f => f.rule === "odd" && f.why === "rules out an option") &&
@@ -706,6 +722,40 @@ module.exports = { sample };
       const w = warns(sw, "cue-structure");
       check(w.length === 1 && /tst-sn\/grid/.test(w[0].msg) && /diagonal/.test(w[0].msg) && sw.cues.structure["tst-sn/fair"].n === 200,
         "cue-structure --sweep (numeric): the grid-diagonal template warns, a fair template passes", w.map(i => i.msg));
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+    // math-in run.js keeps review transitions recorded in the chapter file (tools/review.js writes only
+    // there), so promoting a generated item can't break `run.js --check` (it did twice in batch 1)
+    {
+      const root = tmpRoot("rl");
+      const copy = (rel) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.copyFileSync(path.join(ROOT, rel), path.join(root, rel)); };
+      for (const f of fs.readdirSync(path.join(ROOT, "content", "math-in", "generators"))) copy(path.join("content", "math-in", "generators", f));
+      for (const f of fs.readdirSync(path.join(ROOT, "content", "math-in")).filter(f => f.endsWith(".jsonl"))) copy(path.join("content", "math-in", f));
+      for (const f of ["tools/structure-cue.js", "tools/content-schema.js", "tools/generator-sweep.js", "core/math-render.js"]) copy(f);
+      const run = (mode) => { try { return { code: 0, out: execFileSync("node", [path.join(root, "content", "math-in", "generators", "run.js"), mode], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) }; } catch (e) { return { code: e.status, out: String(e.stdout) + String(e.stderr) }; } };
+      const file = path.join(root, "content", "math-in", "limits-continuity.jsonl");
+      const lines = fs.readFileSync(file, "utf8").split("\n");
+      const at = lines.findIndex(l => l.trim() && JSON.parse(l).origin === "generated" && JSON.parse(l).review.status === "draft");
+      check(run("--check").code === 0 && at >= 0, "run.js --check passes on a copy of the bank", run("--check").out);
+      // what tools/review.js promote does: append a transition in the chapter file only
+      const it = JSON.parse(lines[at]);
+      it.review.log.push({ from: "draft", to: "auto-checked", by: "test", at: "2026-11-15", note: "promoted in the chapter file only" });
+      it.review.status = "auto-checked";
+      lines[at] = JSON.stringify(it);
+      fs.writeFileSync(file, lines.join("\n"));
+      const after = run("--check");
+      run("");
+      const kept = fs.readFileSync(file, "utf8").split("\n").map(l => l.trim() && JSON.parse(l)).find(x => x && x.id === it.id);
+      check(after.code === 0 && kept.review.status === "auto-checked" && kept.review.log.length === it.review.log.length,
+        "run.js: a transition recorded only in the chapter file keeps --check passing and survives a rebuild", after.out);
+      // a log that disagrees with spec.json (an entry rewritten) is an error, not silently replaced
+      const spec = JSON.parse(fs.readFileSync(path.join(root, "content", "math-in", "generators", "spec.json"), "utf8"));
+      const e = spec.find(x => x.id === it.id);
+      if (!e.log || !e.log.length) e.log = [{ from: "draft", to: "flagged", by: "test", at: "2026-11-15", note: "spec-only entry" }];
+      else e.log[0] = { ...e.log[0], note: "rewritten" };
+      fs.writeFileSync(path.join(root, "content", "math-in", "generators", "spec.json"), JSON.stringify(spec));
+      const bad = run("--check");
+      check(bad.code !== 0 && /disagree/.test(bad.out), "run.js: review logs that disagree between spec.json and the chapter file are an error", bad.out);
       fs.rmSync(root, { recursive: true, force: true });
     }
     // Toughness bands come from each pack's pack.json (syllabus bands)

@@ -41,6 +41,11 @@
  *   double                the one option whose double is also an option
  *   chain                 the option(s) linked to the most others by x2, x3 or x3/2
  *                         (sau94ba2sh: 1/6, 1/3, 1)
+ *   share                 the option(s) that, scaled by some k from 1 to 9, share a
+ *                         numerator or denominator with the most others (lim-factor
+ *                         v4: 5/3 as 15/9 beside 15/16, 15/7 and 1/9)
+ *   lone numerator        three options share a numerator size, the fourth doesn't
+ *   only integer          the one integer among fractions
  * A rule may pick several options (a tie); it is then right 1/t of the time
  * when the key is among the t.
  *
@@ -272,6 +277,20 @@ function numericRules(fracs, info, opts = {}) {
     const lc = all.map(i => all.filter(j => j !== i && link(val(fracs[i]), val(fracs[j]))).length);
     const lt = Math.max(...lc);
     if (lt > 0) out.push({ rule: "the option linked to the most others by doubling, tripling or x3/2", picks: all.filter(i => lc[i] === lt) });
+    // scaled share hub (fix 4 solve: 5/3 written as 15/9 shares 15 with 15/16 and 15/7 and
+    // 9 with 1/9): for each option the most others whose numerator or denominator it
+    // matches after scaling it by some k from 1 to 9
+    const sc = all.map(i => Math.max(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => all.filter(j => j !== i &&
+      (Math.abs(fracs[j].n) === k * Math.abs(fracs[i].n) || fracs[j].d === k * fracs[i].d)).length)));
+    const st = Math.max(...sc);
+    if (st > 0) out.push({ rule: "the option that, scaled by some k from 1 to 9, shares a numerator or denominator with the most others", picks: all.filter(i => sc[i] === st) });
+    // the odd numerator out: three options share a numerator size and the fourth doesn't
+    const nn = fracs.map(f => Math.abs(f.n));
+    const lone = all.filter(i => nn.filter(x => x === nn[i]).length === 1);
+    if (k === 4 && lone.length === 1 && new Set(nn).size === 2) out.push({ rule: "the one option whose numerator differs from the other three's", picks: lone });
+    // the only integer among fractions
+    const ints = all.filter(i => fracs[i].d === 1);
+    if (ints.length === 1) out.push({ rule: "the only integer option", picks: ints });
   }
   return out;
 }
