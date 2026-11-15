@@ -89,6 +89,13 @@ function sci(x, sig) {
   if (parseFloat(ms) >= 10) { ms = (m / 10).toFixed(sig - 1); ee = e + 1; }
   return `${ms} \\times 10^{${ee}}`;
 }
+// Three significant figures, plain decimal (fix round 3: every option of a
+// template prints to the same precision, so the number of decimals is no cue).
+function sig3(x) {
+  let s = Number(x).toPrecision(3);
+  if (/e/.test(s)) s = Number(s).toString();
+  return s;
+}
 function round2(x) { return Math.round((x + 1e-12) * 100) / 100; }
 function trunc2(x) { return Math.floor((x + 1e-12) * 100) / 100; }
 
@@ -173,6 +180,7 @@ const MOLECULES = [
   { tex: "\\ce{H2SO4}", name: "sulphuric acid", comp: { H: 2, S: 1, O: 4 }, other: "O" },
   { tex: "\\ce{C12H22O11}", name: "sucrose", comp: { C: 12, H: 22, O: 11 }, other: "O" },
 ];
+const AIM_RANK_WEIGHTS = [1, 1, 1, 1];
 function atomsInMass(seed, variant) {
   const rand = seedRandom(seed);
   let mol, n;
@@ -215,10 +223,15 @@ function atomsInMass(seed, variant) {
     { text: `$${sci(nMol.v * NA / atomCount(mol.comp))}$`, value: nMol.v * NA / atomCount(mol.comp), why: "This divides the number of molecules by the atoms per molecule instead of multiplying." },
     { text: `$${sci(mass.v * NA)}$`, value: mass.v * NA, why: "This treats the mass in grams as the amount in moles and then counts molecules, not atoms." },
   ];
-  // The heaviest atom's atomic mass used in place of the molar mass (always gives a count above the key).
-  const heavy = els.reduce((a, b) => AM[b] > AM[a] ? b : a);
-  pool.push({ text: `$${sci(mass.v / AM[heavy] * atomCount(mol.comp) * NA)}$`, value: mass.v / AM[heavy] * atomCount(mol.comp) * NA, why: `This divides the mass by the atomic mass of ${heavy} (${AM[heavy]}) instead of the molar mass of the compound (${fmt(M.v)}).` });
-  const entries = chooseRanked(rand, { text: `$${sci(atoms)}$`, value: atoms, why: "" }, pool);
+  // Electrons counted instead of atoms (a common trap in mole-concept counting questions): always above the key.
+  const Z = { H: 1, C: 6, N: 7, O: 8, S: 16 };
+  const zSum = els.reduce((t, e) => t + Z[e] * mol.comp[e], 0);
+  pool.push({ text: `$${sci(nMol.v * zSum * NA)}$`, value: nMol.v * zSum * NA, why: `This counts electrons (${zSum} per molecule, the sum of the atomic numbers) instead of atoms (${atomCount(mol.comp)} per molecule).` });
+  // Amount inverted (molar mass / mass): above the key when n < 1, below it when n > 1.
+  const inv = M.v / mass.v * atomCount(mol.comp) * NA;
+  pool.push({ text: `$${sci(inv)}$`, value: inv, why: "This divides the molar mass by the mass instead of the mass by the molar mass, so the amount in moles is upside down." });
+  // Few molecules give three slips above the key, so the smallest-key rank is weighted up (seed sweep 1-1000).
+  const entries = chooseRanked(rand, { text: `$${sci(atoms)}$`, value: atoms, why: "" }, pool, AIM_RANK_WEIGHTS);
   const a = arrange(rand, entries, true);
   return {
     qtype: "mcq-single", topic: "chem.basic-concepts.mole-concept",
@@ -245,7 +258,6 @@ const REACTIONS = [
   { eq: "C3H8 + 5O2 -> 3CO2 + 4H2O", R: [{ tex: "\\ce{C3H8}", comp: { C: 3, H: 8 }, c: 1 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 5 }], P: { tex: "\\ce{H2O}", comp: { H: 2, O: 1 }, c: 4 } },
   { eq: "4Al + 3O2 -> 2Al2O3", R: [{ tex: "\\ce{Al}", comp: { Al: 1 }, c: 4 }, { tex: "\\ce{O2}", comp: { O: 2 }, c: 3 }], P: { tex: "\\ce{Al2O3}", comp: { Al: 2, O: 3 }, c: 2 } },
 ];
-const LR_RANK_WEIGHTS = [1, 0.5, 1, 1.6];
 function limitingReagent(seed, variant) {
   const rand = seedRandom(seed);
   let r, L, k, f;
@@ -288,31 +300,50 @@ function limitingReagent(seed, variant) {
       sources: source,
     };
   }
+  // MCQ (fix round 3): each option names a limiting reagent and a mass of
+  // product. The core misconception, taking the reactant in excess as the
+  // limiting one, is always an option. A bare product mass could not carry it
+  // without a cue: that value is always above the key, so with sorted numeric
+  // options the key could never be the largest. Mixed text options ship
+  // shuffled instead. Two options name each reactant, so naming the right
+  // limiting reagent halves the field and the mass decides.
+  const ratioText = (i) => `${r.R[i].c}:${r.P.c}`;
+  // slips for "reactant i is limiting": [value, why-fragment]
+  const slips = (i) => {
+    const out = [
+      [expectUnit(nR[i].mul(MP), "g"), `takes the moles of $${r.R[i].tex}$ as the moles of $${r.P.tex}$, ignoring the ${ratioText(i)} ratio`],
+      [expectUnit(nR[i].mul(r.R[i].c / r.P.c).mul(MP), "g"), `uses the mole ratio upside down (${r.P.c}:${r.R[i].c} instead of ${ratioText(i)})`],
+      [expectUnit(extent[i].mul(r.P.c).mul(Ms[i]), "g"), `finds the moles of $${r.P.tex}$ but multiplies by the molar mass of $${r.R[i].tex}$ instead of $${r.P.tex}$`],
+    ];
+    if (r.P.c > 1 && r.R[i].c > 1) out.push([expectUnit(extent[i].mul(MP), "g"), `divides the moles of $${r.R[i].tex}$ by its coefficient but does not multiply by the coefficient ${r.P.c} of $${r.P.tex}$`]);
+    return out;
+  };
   const wrongE = expectUnit(extent[E].mul(r.P.c).mul(MP), "g");
-  const total = massR[0].add(massR[1]).v;
-  const oneToOne = expectUnit(nR[L].mul(MP), "g");
-  const inverted = expectUnit(nR[L].mul(r.R[L].c / r.P.c).mul(MP), "g");
-  const pool = [
-    { text: `$${fmt(wrongE)}\\ \\text{g}$`, value: wrongE, why: `This assumes $${r.R[E].tex}$ is used up; it is in excess, so it cannot fix the yield.` },
-    { text: `$${fmt(total)}\\ \\text{g}$`, value: total, why: "This adds the reactant masses, as if both reactants were used up completely; one is left over." },
-    { text: `$${fmt(oneToOne)}\\ \\text{g}$`, value: oneToOne, why: `This takes the moles of $${r.R[L].tex}$ as the moles of product, ignoring the ${r.R[L].c}:${r.P.c} ratio in the equation.` },
-    { text: `$${fmt(inverted)}\\ \\text{g}$`, value: inverted, why: `This uses the mole ratio upside down (${r.P.c}:${r.R[L].c} instead of ${r.R[L].c}:${r.P.c}).` },
-    { text: `$${fmt(massR[L].v)}\\ \\text{g}$`, value: massR[L].v, why: `This takes the mass of the limiting reagent, $${r.R[L].tex}$, as the mass of product; the product's mass follows from its moles and its own molar mass.` },
-    { text: `$${fmt(expectUnit(nP.mul(Ms[L]), "g"))}\\ \\text{g}$`, value: nP.v * Ms[L].v, why: `This finds the moles of $${r.P.tex}$ correctly but multiplies by the molar mass of $${r.R[L].tex}$ instead of $${r.P.tex}$.` },
+  const opt = (i, v) => `$${r.R[i].tex}$; $${fmt(v)}\\ \\text{g}$`;
+  const used = [mP, wrongE];
+  if (near(mP, wrongE)) throw new Error("limiting: wrong-reagent mass equals the key");
+  const draw = (i) => {
+    const c = slips(i).filter(([v]) => v > 0 && !used.some(u => Math.abs(u - v) < 1e-9));
+    if (!c.length) return null;
+    const [v, w] = c[Math.floor(rand() * c.length)];
+    used.push(v);
+    return { v, w };
+  };
+  const sL = draw(L), sE = draw(E);
+  if (!sL || !sE) throw new Error("limiting: no distinct slip for one reactant");
+  const excessWhy = `moles divided by coefficient are $${fmt(nR[E].v)}/${r.R[E].c} = ${fmt(extent[E].v)}$ for $${r.R[E].tex}$ but only $${fmt(nR[L].v)}/${r.R[L].c} = ${fmt(extent[L].v)}$ for $${r.R[L].tex}$, so $${r.R[E].tex}$ is in excess`;
+  const entries = [
+    { text: opt(L, mP), why: "" },
+    { text: opt(E, wrongE), why: `This assumes $${r.R[E].tex}$ is used up; ${excessWhy}. The mass is what $${r.R[E].tex}$ would give if it ran out first.` },
+    { text: opt(L, sL.v), why: `The limiting reagent is right, but this ${sL.w}.` },
+    { text: opt(E, sE.v), why: `This takes $${r.R[E].tex}$, the reactant in excess, as the limiting reagent and also ${sE.w}.` },
   ];
-  if (r.P.c > 1 && r.R[L].c > 1) { // with a coefficient of 1 this equals the 1:1 slip above
-    const noCoef = expectUnit(extent[L].mul(MP), "g");
-    pool.push({ text: `$${fmt(noCoef)}\\ \\text{g}$`, value: noCoef, why: `This divides the moles of $${r.R[L].tex}$ by its coefficient but does not multiply by the coefficient ${r.P.c} of $${r.P.tex}$.` });
-  }
-  // The largest-key rank needs three slips below the key, which fewer
-  // reactions offer, so the ranks are weighted (seed sweep 1-1000).
-  const entries = chooseRanked(rand, { text: `$${fmt(mP)}\\ \\text{g}$`, value: mP, why: "" }, pool, LR_RANK_WEIGHTS);
-  const a = arrange(rand, entries, true);
+  const a = arrange(rand, entries, false);
   return {
     qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
     packs: { "neet": { level: "medium" }, "jee-main": { level: "easy" } }, difficulty: { label: "medium", toughness: 3 },
     content: { en: {
-      stem: `${stemCore} What mass of $${r.P.tex}$ is formed? ${amStem(els)}`,
+      stem: `${stemCore} Which reactant is the limiting reagent, and what mass of $${r.P.tex}$ is formed? ${amStem(els)}`,
       options: a.options, explanation: expl,
       hint: "Find which reactant runs out first; only that one fixes how much product forms.",
       why: a.why,
@@ -326,12 +357,14 @@ function limitingReagent(seed, variant) {
 const SOLUTES = [
   // slip: a wrong molar mass a student plausibly uses (MCQ distractor, always
   // smaller than the true molar mass, so it gives a molarity above the key).
-  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 }, slip: { M: 39, why: "This takes the molar mass of $\\ce{NaOH}$ as $23 + 16 = 39\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
-  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 }, slip: { M: 55, why: "This takes the molar mass of $\\ce{KOH}$ as $39 + 16 = 55\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
-  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 }, slip: { M: 23, why: "This uses the atomic mass of sodium (23) as the molar mass of $\\ce{NaCl}$ (58.5)." } },
-  { tex: "\\ce{C6H12O6}", name: "glucose", comp: { C: 6, H: 12, O: 6 }, slip: { M: 30, why: "This uses the empirical formula mass of $\\ce{CH2O}$ (30) instead of the molar mass of glucose (180)." } },
-  { tex: "\\ce{CO(NH2)2}", name: "urea", comp: { C: 1, O: 1, N: 2, H: 4 }, slip: { M: 44, why: "This reads the formula as $\\ce{CONH2}$ (44), ignoring the subscript 2 outside the bracket (urea is 60)." } },
+  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{OH-}$" }, slip: { M: 39, why: "This takes the molar mass of $\\ce{NaOH}$ as $23 + 16 = 39\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
+  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{K+}$ and $\\ce{OH-}$" }, slip: { M: 55, why: "This takes the molar mass of $\\ce{KOH}$ as $39 + 16 = 55\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
+  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{Cl-}$" }, slip: { M: 23, why: "This uses the atomic mass of sodium (23) as the molar mass of $\\ce{NaCl}$ (58.5)." } },
+  { tex: "\\ce{C6H12O6}", name: "glucose", comp: { C: 6, H: 12, O: 6 }, slip: { M: 30, why: "This uses the empirical formula mass of $\\ce{CH2O}$ (30) instead of the molar mass of glucose (180)." }, slip2: { M: 168, why: "This takes the molar mass of glucose as $72 + 96 = 168\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
+  { tex: "\\ce{CO(NH2)2}", name: "urea", comp: { C: 1, O: 1, N: 2, H: 4 }, slip: { M: 44, why: "This reads the formula as $\\ce{CONH2}$ (44), ignoring the subscript 2 outside the bracket (urea is 60)." }, slip2: { M: 56, why: "This takes the molar mass of urea as $12 + 16 + 28 = 56\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
 ];
+const MAX_M = 20;
+const MOL_RANK_WEIGHTS = [1.5, 1, 1, 1];
 function molarity(seed, variant) {
   const rand = seedRandom(seed);
   let s, M, V;
@@ -370,18 +403,22 @@ function molarity(seed, variant) {
   const gL = expectUnit(grams(mass).div(vol), "g/L"); // g/L mistaken for mol/L
   const molesOnly = nQ.v;                        // forgot to divide by volume
   const timesV = nQ.v * vol.v;                   // multiplied by the volume instead of dividing (mol L, a wrong unit)
+  const inverted = Mw.v / mass / vol.v;          // n = M/m instead of m/M
+  const Mt = (x) => `$${sig3(x)}\\ \\text{M}$`;
   const pool = [
-    { text: `$${fmt(perML, 6)}\\ \\text{M}$`, value: perML, why: "This divides by the volume in millilitres instead of litres." },
-    { text: `$${fmt(gL, 4)}\\ \\text{M}$`, value: gL, why: "This is the concentration in grams per litre, not moles per litre." },
-    { text: `$${fmt(molesOnly, 4)}\\ \\text{M}$`, value: molesOnly, why: "This is the amount of solute in moles; it has not been divided by the volume." },
-    { text: `$${fmt(timesV, 4)}\\ \\text{M}$`, value: timesV, why: "This multiplies the moles by the volume in litres instead of dividing by it." },
-    { text: `$${fmt(key * 10, 4)}\\ \\text{M}$`, value: key * 10, why: `This converts ${V} mL to ${fmt(V / 10000, 4)} L, one decimal place off (it is ${fmt(V / 1000, 4)} L).` },
+    { text: Mt(perML), value: perML, why: "This divides by the volume in millilitres instead of litres." },
+    { text: Mt(gL), value: gL, why: "This is the concentration in grams per litre, not moles per litre." },
+    { text: Mt(molesOnly), value: molesOnly, why: "This is the amount of solute in moles; it has not been divided by the volume." },
+    { text: Mt(timesV), value: timesV, why: "This multiplies the moles by the volume in litres instead of dividing by it." },
+    { text: Mt(inverted), value: inverted, why: `This divides the molar mass by the mass (${fmt(Mw.v)}/${fmt(mass)}) instead of the mass by the molar mass.` },
   ];
-  if (s.slip) {
-    const wrong = mass / s.slip.M / vol.v;
-    pool.push({ text: `$${fmt(wrong, 4)}\\ \\text{M}$`, value: wrong, why: s.slip.why });
+  for (const sl of [s.slip, s.slip2]) if (sl) {
+    const wrong = mass / sl.M / vol.v;
+    pool.push({ text: Mt(wrong), value: wrong, why: sl.why });
   }
-  const entries = chooseRanked(rand, { text: `$${fmt(key, 4)}\\ \\text{M}$`, value: key, why: "" }, pool);
+  if (s.ions) pool.push({ text: Mt(key * s.ions.n), value: key * s.ions.n, why: `This counts the moles of ions (${s.ions.text}) instead of the moles of $${s.tex}$ formula units.` });
+  // Slips above 20 M are physically absurd for these solutes and easy to strike out: dropped.
+  const entries = chooseRanked(rand, { text: Mt(key), value: key, why: "" }, pool.filter(c => c.value <= MAX_M), MOL_RANK_WEIGHTS);
   const a = arrange(rand, entries, true);
   return {
     qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
@@ -389,7 +426,7 @@ function molarity(seed, variant) {
     content: { en: {
       stem: `$${fmt(mass)}\\ \\text{g}$ of ${s.name}, $${s.tex}$, is dissolved in water and the solution is made up to $${V}\\ \\text{mL}$. What is the molarity of the solution? ${amStem(els)}`,
       options: a.options,
-      explanation: `Molar mass of $${s.tex}$ $= ${fmt(Mw.v)}\\ \\text{g mol}^{-1}$, so $n = ${fmt(mass)}/${fmt(Mw.v)} = ${fmt(nQ.v)}\\ \\text{mol}$. Molarity $= n/V = ${fmt(nQ.v)}/${fmt(vol.v)} = ${fmt(key, 4)}\\ \\text{mol L}^{-1}$.`,
+      explanation: `Molar mass of $${s.tex}$ $= ${fmt(Mw.v)}\\ \\text{g mol}^{-1}$, so $n = ${fmt(mass)}/${fmt(Mw.v)} = ${fmt(nQ.v)}\\ \\text{mol}$. Molarity $= n/V = ${fmt(nQ.v)}/${fmt(vol.v)} = ${sig3(key)}\\ \\text{mol L}^{-1}$.`,
       hint: "Molarity is moles of solute per litre of solution.",
       why: a.why,
     } },
@@ -547,6 +584,7 @@ function empiricalFormula(seed) {
 }
 
 // ── T6: mixing and dilution ──────────────────────────────────
+const MIX_RANK_WEIGHTS = [1.5, 1, 1, 1];
 function mixing(seed, variant) {
   const rand = seedRandom(seed);
   let V1, M1, V2, M2, Vt;
@@ -583,16 +621,19 @@ function mixing(seed, variant) {
   const avg = (M1 + M2) / 2;
   const noDil = n.v / ((V1 + V2) / 1000);
   const sumM = M1 + M2;
+  const Mt = (x) => `$${sig3(x)}\\ \\text{M}$`;
   const pool = [
-    { text: `$${fmt(noDil, 4)}\\ \\text{M}$`, value: noDil, why: "This divides by the volume before the water was added." },
-    { text: `$${fmt(avg, 4)}\\ \\text{M}$`, value: avg, why: "This averages the two molarities, ignoring the different volumes and the dilution." },
-    { text: `$${fmt(n.v, 4)}\\ \\text{M}$`, value: n.v, why: "This is the total amount of $\\ce{HCl}$ in moles, not divided by the volume." },
-    { text: `$${fmt(sumM, 4)}\\ \\text{M}$`, value: sumM, why: "This adds the two molarities; concentrations do not add on mixing, amounts do." },
-    { text: `$${fmt(n1.v / (Vt / 1000), 4)}\\ \\text{M}$`, value: n1.v / (Vt / 1000), why: `This counts only the $\\ce{HCl}$ from the ${V1} mL portion and leaves out the second solution.` },
-    { text: `$${fmt(n2.v / (Vt / 1000), 4)}\\ \\text{M}$`, value: n2.v / (Vt / 1000), why: `This counts only the $\\ce{HCl}$ from the ${V2} mL portion and leaves out the first solution.` },
-    { text: `$${fmt(n.v / ((Vt + V1 + V2) / 1000), 4)}\\ \\text{M}$`, value: n.v / ((Vt + V1 + V2) / 1000), why: `This adds the two acid volumes to ${Vt} mL, treating ${Vt} mL as the water added rather than the final volume.` },
+    { text: Mt(noDil), value: noDil, why: "This divides by the volume before the water was added." },
+    { text: Mt(avg), value: avg, why: "This averages the two molarities, ignoring the different volumes and the dilution." },
+    { text: Mt(n.v), value: n.v, why: "This is the total amount of $\\ce{HCl}$ in moles, not divided by the volume." },
+    { text: Mt(sumM), value: sumM, why: "This adds the two molarities; concentrations do not add on mixing, amounts do." },
+    { text: Mt(n1.v / (Vt / 1000)), value: n1.v / (Vt / 1000), why: `This counts only the $\\ce{HCl}$ from the $${fmt(M1)}\\ \\text{M}$ solution and leaves out the $${fmt(M2)}\\ \\text{M}$ one.` },
+    { text: Mt(n2.v / (Vt / 1000)), value: n2.v / (Vt / 1000), why: `This counts only the $\\ce{HCl}$ from the $${fmt(M2)}\\ \\text{M}$ solution and leaves out the $${fmt(M1)}\\ \\text{M}$ one.` },
+    { text: Mt(n.v / ((Vt + V1 + V2) / 1000)), value: n.v / ((Vt + V1 + V2) / 1000), why: `This adds the two acid volumes to ${Vt} mL, treating ${Vt} mL as the water added rather than the final volume.` },
   ];
-  const entries = chooseRanked(rand, { text: `$${fmt(c, 4)}\\ \\text{M}$`, value: c, why: "" }, pool);
+  // The smallest-key rank needs three slips below the key, which fewer draws
+  // offer, so the ranks are weighted (seed sweep 1-1000).
+  const entries = chooseRanked(rand, { text: Mt(c), value: c, why: "" }, pool.filter(x => x.value <= MAX_M), MIX_RANK_WEIGHTS);
   const a = arrange(rand, entries, true);
   return {
     qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
