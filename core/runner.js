@@ -663,7 +663,9 @@
       const kept = store.day === st.today && Array.isArray(store.tasks) ? store.tasks.filter(x => (store.done || []).includes(x.id)) : [];
       const plan = root.COACH.buildPlan(st);
       store = { day: st.today, sig, kind: plan.kind, note: /full (practice )?test/i.test(plan.note || "") ? "" : plan.note, tasks: kept.concat(plan.tasks.filter(x => x.kind !== "test" && !kept.some(k => k.id === x.id))), done: store.day === st.today ? (store.done || []) : [] };
-      writeJson(key, store);
+      // Not stored here: opening a workspace writes nothing. The plan is kept
+      // once the student starts one of its tasks (startTask), so it can be
+      // checked off; until then the same plan is simply made again.
     }
     return { store, state: st };
   }
@@ -680,6 +682,7 @@
     const { store } = currentPlan(C);
     const t = store.tasks.find(x => x.id === id);
     if (!t) return;
+    writeJson(keyOf("plan", C.id), store);   // kept from now on, so finishing the task checks it off
     if (t.kind === "review") {
       const ids = dueIds(C).slice(0, t.count || 10);
       if (!ids.length) return;

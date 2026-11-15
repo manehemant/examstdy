@@ -270,8 +270,12 @@ async function browserChecks() {
 
     const allMarks = [];
     for (const id of PACKS) {
+      const lsBefore = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k !== "xp.pf.enrol").map(k => [k, localStorage.getItem(k)])));
       await page.click(`.exam-option[data-exam="${id}"]`);
       await home(page, id);
+      await L.sleep(300);
+      const lsAfter = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k !== "xp.pf.enrol").map(k => [k, localStorage.getItem(k)])));
+      check(lsBefore === lsAfter, `${id}: opening the workspace (plan, levels, tiles) writes nothing but the chosen exam`);
       const tiles = await page.$$eval(".pf-series", els => els.map(e => e.dataset.series));
       const series = await page.evaluate(() => dashSeries(RUNNER.pack()).map(x => x.key));
       check(tiles.length === series.length && (await page.$$("[data-pf-auto]")).length >= 2, `${id}: home shows a practice tile per series with an Auto set (${tiles.join(", ")}), today's plan and levels`,

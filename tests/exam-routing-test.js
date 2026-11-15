@@ -505,14 +505,18 @@ async function browserChecks() {
     if (id === "neet") check(/2027: computer-based test announced \(not yet in an official notice\)/.test(c.note), "neet: F4: the announced 2027 move to a computer-based test is noted", c.note);
     // F10: the GRE pack notice carries its mark.
     if (id === "gre") check(c.all.includes("GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS."), "gre: F10: the pack notice reads \"GRE® is a registered trademark of ETS…\"");
-    // F6: a coming-soon exam draws no sample chart, even in demo mode.
-    const sample = await page.evaluate((pid) => {
-      const B = self.SATPREP_BACKEND, was = B.isDemo;
-      B.isDemo = () => true;
-      try { renderProgressChart(EXAM_PACKS.get(pid)); } finally { B.isDemo = was; }
-      return { svg: document.getElementById("progressSvg").innerHTML, empty: !document.getElementById("chartEmpty").hidden };
-    }, id);
-    check(!/Sample data/.test(sample.svg) && sample.empty, `${id}: F6: no sample chart for an exam without practice, even in demo mode`);
+    // F6: a coming-soon exam draws no sample chart, even in demo mode. (An exam
+    // with practice, E2.5, shows the labelled demo sample as SAT does; the
+    // render is then put back as it was, so the checks below see the real page.)
+    if (!(await page.evaluate(() => document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden))) {
+      const sample = await page.evaluate((pid) => {
+        const B = self.SATPREP_BACKEND, was = B.isDemo;
+        B.isDemo = () => true;
+        try { renderProgressChart(EXAM_PACKS.get(pid)); } finally { B.isDemo = was; }
+        return { svg: document.getElementById("progressSvg").innerHTML, empty: !document.getElementById("chartEmpty").hidden };
+      }, id);
+      check(!/Sample data/.test(sample.svg) && sample.empty, `${id}: F6: no sample chart for an exam without practice, even in demo mode`);
+    }
     const w = await page.evaluate(() => ({
       soon: document.getElementById("ehSoonTitle").textContent, rows: document.querySelectorAll(".eh-table tbody tr").length,
       chapters: document.querySelectorAll(".eh-chapter").length, notice: document.getElementById("ehNotice").textContent,
@@ -542,7 +546,7 @@ async function browserChecks() {
       for (const width of widths) {
         await page.setViewport({ width, height: 900 });
         await L.sleep(150);
-        const o = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll("#examHome *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".eh-table-wrap")).length }));
+        const o = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll("#examHome *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".eh-table-wrap") && !e.closest(".sr-only")).length }));
         if (o.doc > 0 || o.wide > 0) over.push({ width, open, ...o });
         if (open && (id === "jee-adv" || id === "upsc-pre") && (width === 390 || width === 1280)) await shot(page, id + "-" + width + "-expanded");
       }
@@ -607,7 +611,8 @@ async function browserChecks() {
       },
       "the picker (from a coming-soon workspace) then SAT": async (page) => {
         await page.goto(BASE + "/jee-main/", { waitUntil: "networkidle0" }); await waitScreen(page, "examHome");
-        await page.click("#ehPick"); await waitScreen(page, "examPicker");
+        await page.waitForFunction(() => document.querySelector("#ehPractice [data-eh-pick], #ehSoon:not([hidden]) #ehPick"), { timeout: 15000 });
+        await page.click((await page.evaluate(() => document.getElementById("ehSoon").hidden)) ? "[data-eh-pick]" : "#ehPick"); await waitScreen(page, "examPicker");
         await page.click('.exam-option[data-exam="sat"]'); await waitScreen(page, "landing");
       },
       "the switcher: SAT -> GRE -> SAT": async (page) => {
