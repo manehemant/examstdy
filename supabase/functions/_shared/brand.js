@@ -49,12 +49,12 @@
     url: "https://examstdy.com",
     // What the app does, for metadata (index.html <meta name="description">,
     // manifest.webmanifest "description"): no College Board mark may appear
-    // in meta tags (compliance C2), so it names the other exams but not the
-    // SAT. The manifest must repeat it word for word (tests/phase4c-unit-test.js).
-    description: "Practice for competitive exams: JEE, NEET, UPSC, MPSC, GRE and more, with instant feedback and timed practice tests.",
+    // or ETS mark may appear in meta tags (compliance C2), and it claims only
+    // what the site offers today, so it names no exam. The manifest must repeat it word for word (tests/phase4c-unit-test.js).
+    description: "Adaptive exam practice with instant feedback and timed practice tests.",
     // The site-level tagline (index.html sign-in screen, [data-tagline]),
     // with the marks as written on first use.
-    tagline: "Practice that adapts to you, for competitive exams: JEE, NEET, UPSC, MPSC, GRE® and SAT®.",
+    tagline: "Practice that adapts to you, for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests. JEE, NEET, UPSC, MPSC and GRE® General Test practice is coming soon.",
     // What the app is for, with the marks (first use on a page or in an email).
     testsLine: "the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®",
     // The non-affiliation footnote on every page and email (wording to be
@@ -66,9 +66,10 @@
       "which is not affiliated with, and does not endorse, this product. " +
       "PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, " +
       "which are not affiliated with, and do not endorse, this product. " +
-      "GRE® is a registered trademark of ETS. JEE and NEET are conducted by the National Testing Agency (NTA); " +
+      "GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS. " +
+      "JEE (Main) and NEET (UG) are conducted by the National Testing Agency (NTA), and JEE (Advanced) by the Indian Institutes of Technology under the Joint Admission Board; " +
       "UPSC and MPSC are the Union and Maharashtra Public Service Commissions. " +
-      NAME + " is not affiliated with or endorsed by any of these bodies; their names are used only to describe the exams the practice is for.",
+      NAME + " is not affiliated with, endorsed by or approved by any of these bodies, or by the National Medical Commission; their names are used only to describe the exams the practice is for.",
     operator: Object.freeze(OPERATOR),
     MARKS: Object.freeze(MARKS),
     markTest,

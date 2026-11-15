@@ -1,7 +1,7 @@
 {
   "name": "ExamStdy",
   "short_name": "ExamStdy",
-  "description": "Practice for competitive exams: JEE, NEET, UPSC, MPSC, GRE and more, with instant feedback and timed practice tests.",
+  "description": "Adaptive exam practice with instant feedback and timed practice tests.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
