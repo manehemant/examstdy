@@ -83,10 +83,13 @@ const allDistinct = (vals, key = (x) => JSON.stringify(x)) => new Set(vals.map(k
 // a student could pick without the maths: the option whose double is also an
 // option, or a key that is never the largest. cleanOptions rejects four values with
 // any such relation: one a multiple (x2, x3, x4, negative or not) of another, two
-// summing to 0, 1, 2, -1 or -2, three in arithmetic or geometric progression, one the sum of
-// two others, a zero, mixed signs, integers mixed with fractions, or denominators
+// summing to 0, 1, 2, -1 or -2, three in arithmetic or geometric progression, one the
+// sum of two others, a zero, mixed signs, integers mixed with fractions, denominators
 // that set a lone option or a lone pair apart (all equal, or two pairs; with
-// sameDen, all equal).
+// sameDen, all equal; with sameDen "distinct", all different, integers allowed among
+// fractions, and the key's rank by denominator is a target instead), or numerator sizes and denominators that form a full 2 x 2
+// grid (the fix 2 blind solve, reports/content/2026-11-15-mathin-fix2-solve.md: one
+// corner was the ratio of the stem's coefficients and the key sat diagonal to it).
 const RATIOS = [2, 3, 4, -1, -2, -3, -4];
 function cleanOptions(fs, sameDen = false, sameSign = false) {
   const v = fs.map(fval), n = v.length, near = (x, y) => Math.abs(x - y) < 1e-9;
@@ -103,10 +106,12 @@ function cleanOptions(fs, sameDen = false, sameSign = false) {
     }
   }
   const ints = fs.filter((f) => f.d === 1).length;
-  if (ints !== 0 && ints !== n) return false;
+  if (sameDen !== "distinct" && ints !== 0 && ints !== n) return false;
   const dens = {};
   for (const f of fs) dens[f.d] = (dens[f.d] || 0) + 1;
-  if (!(sameDen ? ["4"] : ["4", "22"]).includes(Object.values(dens).sort().join(""))) return false;
+  if (!(sameDen === true ? ["4"] : sameDen === "distinct" ? ["1111"] : ["4", "22"]).includes(Object.values(dens).sort().join(""))) return false;
+  const nums = new Set(fs.map((f) => Math.abs(f.n)));
+  if (n === 4 && nums.size === 2 && Object.keys(dens).length === 2 && new Set(fs.map((f) => Math.abs(f.n) + "/" + f.d)).size === 4) return false;
   return true;
 }
 // The key's rank among the four options by value and by distance from the options'
@@ -116,50 +121,95 @@ function keyRanks(key, set) {
   const below = (g) => set.filter((f) => g(f) < g(key)).length;
   return [below(fval), below((f) => Math.abs(fval(f) - mean))];
 }
-// Targets for pickDistractors: [rank, centre, sign], each about equally likely. Of
-// four values, the smallest and the largest are always the two farthest from the
+// Targets for pickDistractors: [rank, centre, sign, hub, den], each about equally likely.
+// Of four values, the smallest and the largest are always the two farthest from the
 // mean (deviations sum to zero), so the centre rank is drawn given the value rank:
 // 2 or 3 for the smallest or largest key, 0 or 1 for a middle one. The sign (+1 or
 // -1) is the sign all four options share; drawn apart from the rank, it keeps "the
-// biggest number" (by size) as uninformative as "the largest".
+// biggest number" (by size) as uninformative as "the largest". The fifth target is
+// the key's rank by denominator (sameDen "distinct" only). hub is for the
+// difference-hub rule (tools/structure-cue.js numericRules: the option that differs
+// from the most others by a stem number or half of one): "off" (the rule doesn't
+// fire) half the time, "key" (the key alone is the hub) an eighth, "other" (a
+// distractor is) three eighths, so when it fires it is right a quarter of the time.
 function drawTargets(R) {
   const rank = R.int(0, 3), extreme = rank === 0 || rank === 3;
   const centre = (extreme ? 2 : 0) + R.int(0, 1);
-  return [rank, centre, R.next() < 0.5 ? -1 : 1];
+  const sign = R.next() < 0.5 ? -1 : 1;
+  const h = R.next();
+  return [rank, centre, sign, h < 0.5 ? "off" : h < 0.625 ? "key" : "other", R.int(0, 3)];
 }
 // Three distractors from `pool` ([{ f, why }], entries with f null are skipped) that
 // pass cleanOptions and put the key at the ranks `targets` (drawTargets, keyRanks).
-// The value rank always has to match. `level` says what else must: 2, the key's
-// sign (when opts.signs: families whose key can have either sign) and the centre
-// rank; 1, the sign only (the centre rank is then preferred); 0, neither. Callers
-// lower the level after many parameter draws (strictness(tries)), so targets out of
-// reach can't loop for ever. opts.sameDen and opts.sameSign go to cleanOptions.
-// Returns [{ f, why, key? }] (key first) or null when nothing fits these parameters
-// (the caller draws new ones). With the targets drawn once per item, before the
-// parameters, "the smallest", "the largest", "the biggest number", "the outlier"
-// and "the one nearest the middle" are about as good as a blind guess.
+// The value rank always has to match. `level` says what else must: 3, the key's
+// sign (when opts.signs: families whose key can have either sign), the hub target,
+// the denominator target (sameDen "distinct": the key's rank by denominator;
+// opts.denShape: all denominators equal, or two pairs with the key in the larger or
+// the smaller) and the centre rank; 2, all but the centre rank (then only preferred);
+// 1, the sign and the hub; 0, none of these. Callers lower the level after many parameter draws
+// (strictness(tries)), so targets out of reach can't loop for ever. opts.sameDen and
+// opts.sameSign go to cleanOptions. opts.stem: the item's stem; with it
+// (structure-cue.js stemInfo), no option may be readable from the stem (a stem
+// number, its half, the ratio of a like term's coefficients), no numerator may be the odd one out by
+// its remainder mod 2 or 4, and the hub target applies (opts.hub "never": the hub
+// rule must not fire at all, for families where the key can't be the hub a quarter
+// of the time). opts.readable "never": no option, key included, may be readable
+// from the stem (families whose slips used to be). Returns [{ f, why, key? }]
+// (key first) or null when nothing fits these parameters (the caller draws new ones).
+// With the targets drawn once per item, before the parameters, "the smallest", "the
+// largest", "the biggest number", "the outlier", "the one nearest the middle" and
+// "the hub" are about as good as a blind guess.
+let SC = null;
 function pickDistractors(R, key, pool, targets, level = 0, opts = {}) {
   if (level >= 1 && opts.signs && Math.sign(fval(key)) !== targets[2]) return null;
+  let info = null;
+  const stemInfo = () => {
+    SC = SC || require("../../../tools/structure-cue.js");
+    return info || (info = SC.stemInfo(opts.stem));
+  };
+  if (opts.stem && opts.readable === "never" && stemInfo().readable.has(key.n + "/" + key.d)) return null;
   const seen = new Set([fstr(key)]);
   const cand = [];
   for (const d of pool) {
     if (!d.f || seen.has(fstr(d.f))) continue;
+    if (opts.stem && opts.readable === "never" && stemInfo().readable.has(d.f.n + "/" + d.f.d)) continue;
     seen.add(fstr(d.f));
     cand.push(d);
   }
+  const kv = fval(key);
   const fits = [];
   for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) for (let m = j + 1; m < cand.length; m++) {
     const set = [cand[i], cand[j], cand[m]];
-    const r = keyRanks(key, set.map((d) => d.f));
-    if (r[0] !== targets[0] || !cleanOptions([key, ...set.map((d) => d.f)], opts.sameDen, opts.sameSign)) continue;
-    fits.push({ set, score: r[1] === targets[1] ? 1 : 0 });
+    const four = [key, set[0].f, set[1].f, set[2].f];
+    // cheap tests first: the value rank, then the denominator targets
+    if (set.filter((d) => fval(d.f) < kv).length !== targets[0]) continue;
+    if (level >= 2 && opts.sameDen === "distinct" && four.filter((f) => f.d < key.d).length !== targets[4]) continue;
+    if (level >= 2 && opts.denShape) {
+      // the fifth target picks the shape: 0 or 1, all denominators equal; 2, two pairs
+      // with the key in the larger-denominator pair; 3, two pairs with the key in the
+      // other, so the pair gives nothing away
+      const ds = [...new Set(four.map((f) => f.d))];
+      const shape = ds.length === 1 ? 0 : key.d === Math.max(...ds) ? 2 : 3;
+      if (shape === 0 ? targets[4] > 1 : shape !== targets[4]) continue;
+    }
+    if (!cleanOptions(four, opts.sameDen, opts.sameSign)) continue;
+    if (opts.stem) {
+      const si = stemInfo(), rules = SC.numericRules(four, si);
+      if (rules.some((x) => /remainder/.test(x.rule))) continue;
+      if (level >= 1) {
+        const hub = rules.find((x) => /differs from the most/.test(x.rule));
+        const got = !hub ? "off" : hub.picks.length === 1 && hub.picks[0] === 0 ? "key" : hub.picks.includes(0) ? "tie" : "other";
+        if (got !== (opts.hub === "never" ? "off" : targets[3])) continue;
+      }
+    }
+    fits.push({ set, score: keyRanks(key, set.map((d) => d.f))[1] === targets[1] ? 1 : 0 });
   }
   if (!fits.length) return null;
   const top = Math.max(...fits.map((x) => x.score));
-  if (level >= 2 && top < 1) return null;
+  if (level >= 3 && top < 1) return null;
   return [{ f: key, key: true }, ...R.pick(fits.filter((x) => x.score === top)).set];
 }
-// The level for pickDistractors after `tries` parameter draws.
-const strictness = (tries) => (tries < 1000 ? 2 : tries < 20000 ? 1 : 0);
+// The level for pickDistractors after `tries` parameter draws (scale: more draws per level, for families whose targets are rarer).
+const strictness = (tries, scale = 1) => (tries < 600 * scale ? 3 : tries < 2500 * scale ? 2 : tries < 6000 * scale ? 1 : 0);
 
 module.exports = { seedRandom, mixSeed, makeRng, gcd, frac, fval, feq, ftex, fstr, poly, sgn, par, allDistinct, cleanOptions, keyRanks, drawTargets, pickDistractors, strictness };
