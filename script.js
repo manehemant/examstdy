@@ -37,6 +37,10 @@ const loadingError = document.getElementById("loadingError");
 const loadingRetry = document.getElementById("loadingRetry");
 const loadingBack = document.getElementById("loadingBack");
 const onboarding = document.getElementById("onboarding");
+// The exam picker and the workspace of an exam without runnable practice
+// (platform E1.8, core/workspace.js).
+const examPicker = document.getElementById("examPicker");
+const examHome = document.getElementById("examHome");
 const questionCard = document.getElementById("questionCard");
 const testIntro = document.getElementById("testIntro");
 const testBreak = document.getElementById("testBreak");
@@ -601,6 +605,8 @@ function showScreen(name) {
   results.hidden = name !== "results";
   loading.hidden = name !== "loading";
   onboarding.hidden = name !== "onboarding";
+  if (examPicker) examPicker.hidden = name !== "examPicker";
+  if (examHome) examHome.hidden = name !== "examHome";
   testIntro.hidden = name !== "testIntro";
   testBreak.hidden = name !== "testBreak";
   moduleReview.hidden = name !== "moduleReview";
@@ -1782,6 +1788,11 @@ function packStoreKey(pack, kind) {
   return K ? K.packKey(pack.id, kind) : pack.json.keys.prefix + kind;
 }
 
+// The pack's syllabus as { subjects, sections } (core/exam-packs.js model:
+// SAT's pack.json syllabus itself; plan-shaped syllabi, GRE, UPSC, MPSC,
+// turned into the same shape, E1.8).
+function packSyllabus(pack) { return pack.model || pack.json.syllabus; }
+
 // Names a pack writes as plain strings or as { en: ... }.
 function packText(v) { return v && typeof v === "object" ? v.en : v; }
 
@@ -1798,8 +1809,8 @@ function packText(v) { return v && typeof v === "object" ? v.en : v; }
 function dashSeries(pack) {
   const J = pack.json, D = J.dashboard || {};
   const secName = {};
-  for (const sec of J.syllabus.sections) secName[sec.id] = packText(sec.name);
-  const list = D.series || J.syllabus.sections.map((sec, i) => ({ key: sec.id, color: "s" + (i % 4 + 1) }));
+  for (const sec of packSyllabus(pack).sections) secName[sec.id] = packText(sec.name);
+  const list = D.series || packSyllabus(pack).sections.map((sec, i) => ({ key: sec.id, color: "s" + (i % 4 + 1) }));
   const total = (D.estimateCard || {}).total;
   const inTotal = (x) => total === undefined || total === "sum" ? true : total === "none" ? false : x.key === total;
   const counted = list.filter(inTotal).length;
@@ -1821,7 +1832,7 @@ function seriesNames(pack) {
 }
 // Topics of each series (its syllabus section's subjects' topics, in subject order).
 function seriesTopics(pack) {
-  const syl = pack.json.syllabus;
+  const syl = packSyllabus(pack);
   const bySubject = Object.fromEntries(syl.subjects.map(x => [x.id, x.topics]));
   const out = {};
   for (const key of seriesKeys(pack)) {
@@ -1833,7 +1844,7 @@ function seriesTopics(pack) {
 function packTopicNames(pack) {
   if (pack === activePack()) return TOPIC_NAMES;
   const out = {};
-  for (const sec of pack.json.syllabus.sections) for (const d of sec.domains) for (const t of d.topics) out[t.id] = packText(t.name);
+  for (const sec of packSyllabus(pack).sections) for (const d of sec.domains) for (const t of d.topics) out[t.id] = packText(t.name);
   return out;
 }
 
@@ -1843,7 +1854,7 @@ function packTopicNames(pack) {
 function scoreGroupOf(pack, topic, subject) {
   if (pack.hooks.scoreGroupOf) return pack.hooks.scoreGroupOf(topic, subject);
   const keys = seriesKeys(pack);
-  for (const sec of pack.json.syllabus.sections) {
+  for (const sec of packSyllabus(pack).sections) {
     if (!keys.includes(sec.id)) continue;
     if (sec.subjects.includes(subject) || sec.domains.some(d => d.topics.some(t => t.id === topic))) return sec.id;
   }
@@ -2425,7 +2436,7 @@ const roundFraction = (f) => Math.round(f * 10000) / 10000;
 function loadScores(pack) {
   pack = packOr(pack);
   const raw = parseStoredObject(packStoreKey(pack, "scores"));
-  const subjects = pack.json.syllabus.subjects.map(x => x.id); // SAT: reading, writing, math (= SECTIONS)
+  const subjects = packSyllabus(pack).subjects.map(x => x.id); // SAT: reading, writing, math (= SECTIONS)
   const series = dashSeries(pack);
   const out = {};
   const keep = (arr) => arr.filter(f => typeof f === "number" && f >= 0 && f <= 1);
@@ -2500,7 +2511,7 @@ function setResponses(pack) {
 // { reading: [], writing: [], math: [] }, as since Phase 2).
 function emptyScoreDay(pack) {
   const day = {};
-  for (const x of pack.json.syllabus.subjects) day[x.id] = [];
+  for (const x of packSyllabus(pack).subjects) day[x.id] = [];
   return day;
 }
 
@@ -5367,7 +5378,8 @@ let lastUpdateCheck = 0;
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
-  navigator.serviceWorker.register("sw.js").then(reg => {
+  // From the site root: exam paths (/sat/, ...) serve this page too (E1.8).
+  navigator.serviceWorker.register("/sw.js").then(reg => {
     // Only offer a reload when replacing an existing version, not on first install.
     const offer = (worker) => { if (worker && navigator.serviceWorker.controller) showUpdateBanner(worker); };
     if (reg.waiting) offer(reg.waiting);
@@ -5407,7 +5419,8 @@ function showUpdateBanner(worker) {
 function syncUpdateBanner() {
   const banner = document.getElementById("updateBanner");
   const safeScreen = !document.getElementById("landing").hidden || !document.getElementById("results").hidden ||
-    !document.getElementById("onboarding").hidden || !testReport.hidden;
+    !document.getElementById("onboarding").hidden || !testReport.hidden ||
+    (examPicker && !examPicker.hidden) || (examHome && !examHome.hidden);
   banner.hidden = !(pendingWorker && !updateDismissed && safeScreen);
   document.body.classList.toggle("has-update-banner", !banner.hidden);
 }
@@ -5507,9 +5520,26 @@ registerServiceWorker();
 // A demo deployment (no real server yet) lands on the dashboard; the goal
 // questions stay available in Settings.
 const DEMO_LANDING = !!(self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo());
-if (!IS_RETURNING_USER && !loadProfile().onboarded && !DEMO_LANDING) showScreen("onboarding");
-else showScreen("landing");
-if (DEMO_LANDING && !landing.hidden) maybeStartTour();
+// The SAT workspace: the goal screen the first time, else the dashboard (also
+// when the student picks SAT on the exam picker, core/workspace.js).
+function startSatWorkspace() {
+  if (!IS_RETURNING_USER && !loadProfile().onboarded && !DEMO_LANDING) showScreen("onboarding");
+  else showScreen("landing");
+  if (DEMO_LANDING && !landing.hidden) maybeStartTour();
+}
+// Someone who used the SAT app before exams had their own workspaces (E1.8):
+// SAT progress, a finished goal screen, or practice tests. A bare visit to the
+// site's root opens SAT for them; anyone else gets the exam picker.
+function isSatUser() {
+  if (IS_RETURNING_USER || loadProfile().onboarded) return true;
+  try {
+    return ["sat-prep-history", "sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-fulltest"]
+      .some(k => localStorage.getItem(k) !== null);
+  } catch (_) { return false; }
+}
+// Which exam opens (core/exam-router.js): the path (/sat/, /gre/, ...), the
+// stored active exam, SAT for an existing SAT user, else the picker.
+if (typeof WORKSPACE !== "object" || WORKSPACE.start({ satUser: isSatUser() }) === "sat") startSatWorkspace();
 // Convert saved weak spots from old index-based IDs, if any (fetches only the
 // small legacy ID maps, and only for users who have old data).
 // Nothing saved yet: mark the schema current right away, so a set started in

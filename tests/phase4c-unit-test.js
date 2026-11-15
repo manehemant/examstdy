@@ -648,7 +648,9 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(ccBad.length === 0, "R-A: render.yaml's connect-src matches config.js SUPABASE_URL (after setting it, run node tools/csp-connect.js)", ccBad);
     const narrowed = cc.rewrite(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), "https://abcdefgh.supabase.co");
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
-    check(lines.length === 4 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === 2 && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
+    // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
+    const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
+    check(lines.length === appCsps + 2 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
   check(Object.values(BR.operator).every(v => BR.isPlaceholder(v)) && BR.operator.privacyEmail === "[privacy contact email]", "B4: the operator's name, address, phone and privacy email are placeholders in one place (brand.js)");

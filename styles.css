@@ -3769,3 +3769,125 @@ body.has-update-banner .float-dock { display: none !important; }
 .empty-action { font-style: normal; font-size: 0.85rem; }
 /* Desktop: the inline action keeps the empty card to one compact line; phones keep the 44px touch target. */
 @media (min-width: 1024px) { .empty-action { padding-top: 0; padding-bottom: 0; min-height: 0; line-height: inherit; vertical-align: baseline; } }
+
+/* ── Exam picker and exam workspaces (platform E1.8, core/workspace.js) ── */
+
+.app-header [data-open-settings] { grid-area: settings; }
+.app-header.picker-header { grid-template-columns: 1fr auto; grid-template-areas: "brand settings"; }
+.picker, .eh { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.picker { max-width: 46rem; margin: 0 auto; }
+.picker-title, .eh-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.picker-title:focus, .eh-title:focus { outline: none; }
+.picker-sub, .eh-desc { color: var(--ink-muted); font-size: 0.92rem; }
+.picker-sub { margin-top: -0.6rem; }
+.exam-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 768px) { .exam-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.exam-list > li { display: flex; min-width: 0; }
+.exam-option {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name badge" "desc desc" "note note";
+  align-content: start;
+  align-items: start;
+  gap: 0.35rem 0.6rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.exam-option:hover { border-color: var(--accent-ink); box-shadow: var(--shadow-md); }
+.exam-option:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.exam-option-name { grid-area: name; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; }
+.exam-option-desc { grid-area: desc; font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; }
+.exam-option-note { grid-area: note; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.4; }
+.exam-badge {
+  grid-area: badge;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--tint);
+  color: var(--ink-soft);
+}
+.exam-badge-ready { color: var(--accent-ink); }
+
+.eh { max-width: 60rem; margin: 0 auto; }
+.eh-head { display: flex; flex-direction: column; gap: 0.4rem; }
+.eh-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.eh-soon { background: var(--tint); }
+.eh-soon .btn { align-self: flex-start; }
+.eh-card-title { font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+.eh-text { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.5; }
+.eh-note, .eh-source { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.5; }
+.eh-note:empty { display: none; }
+.eh-source a { color: var(--accent-ink); overflow-wrap: anywhere; }
+.eh-chart { min-width: 0; }
+.eh-chart .progress-chart { margin: 0; }
+.eh-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem 1rem; margin: 0 0 0.4rem; }
+.eh-fact { min-width: 0; }
+.eh-fact dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+.eh-fact dd { margin: 0; font-weight: 600; font-size: 0.92rem; overflow-wrap: anywhere; }
+.eh-table-wrap { overflow-x: auto; max-width: 100%; }
+.eh-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.eh-table caption { text-align: left; font-weight: 700; font-size: 0.85rem; padding: 0.3rem 0; }
+.eh-table th, .eh-table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border-soft); vertical-align: top; overflow-wrap: anywhere; }
+.eh-table thead th { white-space: nowrap; overflow-wrap: normal; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+@media (max-width: 600px) {
+  /* Phones: each section as a small block instead of a wide table. */
+  .eh-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .eh-table, .eh-table tbody, .eh-table tr, .eh-table th, .eh-table td { display: block; }
+  .eh-table tr { padding: 0.45rem 0; border-bottom: 1px solid var(--border-soft); }
+  .eh-table th, .eh-table td { border: 0; padding: 0.05rem 0; }
+  .eh-table td:nth-of-type(1)::before { content: "Questions: "; color: var(--ink-muted); }
+}
+.eh-syl-section { display: flex; flex-direction: column; gap: 0.4rem; }
+.eh-syl-section + .eh-syl-section { margin-top: 0.6rem; }
+.eh-syl-title { font-size: 0.92rem; font-weight: 800; }
+.eh-subject { font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.3px; margin-top: 0.3rem; }
+.eh-chapters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.25rem; }
+@media (min-width: 768px) { .eh-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.eh-chapter { border-bottom: 1px solid var(--border-soft); padding: 0.35rem 0; font-size: 0.88rem; min-width: 0; display: flex; justify-content: space-between; gap: 0.5rem; }
+.eh-chapter > details { flex: 1; min-width: 0; }
+.eh-chapter summary { cursor: pointer; display: flex; justify-content: space-between; gap: 0.5rem; min-height: 32px; align-items: center; }
+.eh-chapter-name { overflow-wrap: anywhere; }
+.eh-weight { flex-shrink: 0; font-size: 0.75rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.eh-topics { margin: 0.2rem 0 0.4rem 1.1rem; padding: 0; font-size: 0.82rem; color: var(--ink-soft); line-height: 1.45; }
+.eh-notice { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.eh-notice:empty { display: none; }
+@media (min-width: 1024px) {
+  .eh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--sp-5); }
+  .eh { align-items: stretch; }
+  .eh-head, #ehPattern, #ehSyllabus, .eh-notice { grid-column: 1 / -1; }
+  .eh-soon { grid-column: 1; }
+  .eh-chart { grid-column: 2; display: flex; }
+  .eh-chart .progress-chart { flex: 1; }
+}
+
+/* Settings: the exam switcher, and what a non-SAT workspace (or the picker) hides */
+.settings-exam { margin: 0 1.25rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+@media (min-width: 768px) { .settings-exam { margin: 0 1.6rem 1.1rem; } }
+.settings-exam[hidden] { display: none; }
+.settings-exam .btn { align-self: flex-start; }
+body[data-workspace] #settingsForm .goal-form,
+body[data-workspace] #settingsHelp { display: none; }

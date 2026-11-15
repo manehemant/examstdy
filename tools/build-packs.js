@@ -5,7 +5,9 @@
  * synchronous script, with no fetch and no build step for the page itself:
  *
  *   node tools/build-packs.js           rewrite the blocks in packs/<id>/pack.js
- *   node tools/build-packs.js --check   exit 1 if any pack.js is out of date
+ *                                       and packs/registry.js
+ *   node tools/build-packs.js --check   exit 1 if any of them is out of date (or
+ *                                       a pack doesn't pass EXAM_PACKS.check)
  *
  * The pack.json block runs from the line "// BEGIN pack.json" to
  * "// END pack.json" and becomes `const PACK = <pack.json>;`. pack.json must be
@@ -14,21 +16,132 @@
  * too), the "// BEGIN manifest.json" ... "// END manifest.json" block becomes
  * `const MANIFEST = <manifest.json>;`, and its pack must be the folder name.
  * tests/pack-test.js and tests/loader-test.js run the check.
+ *
+ * E1.8: every pack with a pack.json gets a pack.js. A pack that has none yet
+ * gets one from TEMPLATE below (after that it is a normal source file: hooks
+ * may be added by hand; only the blocks are rewritten). Its
+ * "// BEGIN names" ... "// END names" block becomes `const NAMES = {...};`:
+ * the chapter and topic names of the content banks the pack's syllabus uses
+ * (content/<bank>/syllabus.json), which the plan-shaped pack.json files leave
+ * out, as { chapters: { chapterId: { name, topics: [[topicId, name], ...] } } }
+ * (a chapter's topics: the pack's own list, else the bank's topics marked as
+ * in this pack, else all of them). packs/registry.js is the exam picker's list
+ * of every pack (EXAM_CATALOG): id, name, one-line description, status and
+ * whether practice is ready (pack.js embeds a content manifest), in ORDER.
  */
 const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
 const PACKS = path.join(ROOT, "packs");
+const CONTENT = path.join(ROOT, "content");
+const REGISTRY = path.join(PACKS, "registry.js");
+// The picker's order (the owner's route list, 2026-11-15); other packs follow by id.
+const ORDER = ["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
+const block = (name) => new RegExp("([ \\t]*)(\\/\\/ BEGIN " + name.replace(/\./g, "\\.") + "[^\\n]*\\n)[\\s\\S]*?(\\n[ \\t]*\\/\\/ END " + name.replace(/\./g, "\\.") + ")");
 const BLOCKS = [
-  { file: "pack.json", name: "PACK", idField: "id", re: /([ \t]*)(\/\/ BEGIN pack\.json[^\n]*\n)[\s\S]*?(\n[ \t]*\/\/ END pack\.json)/ },
-  { file: "manifest.json", name: "MANIFEST", idField: "pack", optional: true, re: /([ \t]*)(\/\/ BEGIN manifest\.json[^\n]*\n)[\s\S]*?(\n[ \t]*\/\/ END manifest\.json)/ },
+  { file: "pack.json", name: "PACK", idField: "id", re: block("pack.json") },
+  { file: "manifest.json", name: "MANIFEST", idField: "pack", optional: true, re: block("manifest.json") },
 ];
+const NAMES_RE = block("names");
 
-// pack.js with its blocks filled from pack.json and manifest.json (the text it should have).
+const TEMPLATE = (id, name) => `/*
+ * The ${name} exam pack (platform E1.8): registers packs/${id}/pack.json with
+ * core/exam-packs.js. Written by tools/build-packs.js from its template; the
+ * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
+ * hand): pack.json, and NAMES, the chapter and topic names of the content
+ * banks the syllabus uses (content/<bank>/syllabus.json). Hooks for anything
+ * pack.json can't say go in HOOKS. The page loads this file only when this
+ * exam's workspace opens (core/exam-router.js).
+ */
+(function (root) {
+  "use strict";
+
+  // BEGIN pack.json (tools/build-packs.js)
+  const PACK = null;
+  // END pack.json
+
+  // BEGIN names (tools/build-packs.js)
+  const NAMES = null;
+  // END names
+
+  const HOOKS = { names: NAMES };
+
+  root.EXAM_PACKS.register(PACK, HOOKS);
+})(typeof self !== "undefined" ? self : globalThis);
+`;
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const enText = (v) => (v && typeof v === "object" ? v.en : v) || "";
+
+// The banks a pack's syllabus draws on: the plan's shape names one per entry;
+// the model shape lists them (syllabus.banks / bankFiles, or each subject's bank).
+function banksOf(pack) {
+  const syl = pack.syllabus;
+  const out = new Set();
+  if (Array.isArray(syl)) for (const e of syl) { if (e.bank) out.add(e.bank); }
+  else if (syl) {
+    for (const b of syl.banks || []) out.add(b);
+    for (const b of Object.keys(syl.bankFiles || {})) out.add(b);
+    for (const s of syl.subjects || []) if (s.bank) out.add(s.bank);
+  }
+  return [...out];
+}
+
+// The chapters a pack names, with its own topic lists where it has them.
+function chaptersOf(pack) {
+  const syl = pack.syllabus, out = new Map();
+  if (Array.isArray(syl)) {
+    for (const e of syl) for (const c of e.chapters || []) out.set(c.id, (c.topics || []).map(t => t.id));
+  } else if (syl) {
+    for (const sec of syl.sections || []) for (const d of sec.domains || []) for (const t of d.topics || []) out.set(t.id, Array.isArray(t.topics) ? t.topics.map(x => x.id || x) : null);
+  }
+  return out;
+}
+
+// { chapters: { id: { name, topics: [[id, name], ...] } } } from the banks' syllabi.
+function namesFor(id, pack) {
+  const bankChapters = new Map();
+  for (const bank of banksOf(pack)) {
+    const file = path.join(CONTENT, bank, "syllabus.json");
+    if (!fs.existsSync(file)) continue;
+    for (const c of readJson(file).chapters || []) bankChapters.set(c.id, c);
+  }
+  const chapters = {};
+  for (const [cid, own] of chaptersOf(pack)) {
+    const c = bankChapters.get(cid);
+    if (!c) continue;
+    const all = (c.topics || []).map(t => ({ id: t.id, name: enText(t.name), in: t.in }));
+    const byId = new Map(all.map(t => [t.id, t]));
+    let list;
+    if (own && own.length) list = own.map(tid => byId.get(tid) || { id: tid, name: "" });
+    else {
+      const mine = all.filter(t => Array.isArray(t.in) && t.in.includes(id));
+      list = mine.length || all.some(t => Array.isArray(t.in)) ? mine : all;
+    }
+    chapters[cid] = { name: enText(c.name), topics: list.filter(t => t.name).map(t => [t.id, t.name]) };
+  }
+  return { chapters };
+}
+
+// NAMES as JSON with one chapter per line (diff-friendly, and small).
+function namesJson(names) {
+  const ids = Object.keys(names.chapters);
+  if (!ids.length) return "{ \"chapters\": {} }";
+  return "{\n  \"chapters\": {\n" + ids.map(k => "    " + JSON.stringify(k) + ": " + JSON.stringify(names.chapters[k])).join(",\n") + "\n  }\n}";
+}
+
+function fill(src, re, ind0, decl) {
+  return src.replace(re, (_, ind, begin, end) => ind + begin + ind + decl.split("\n").join("\n" + ind) + ";" + end);
+}
+
+// pack.js with its blocks filled from pack.json, manifest.json and the banks'
+// names (the text it should have). A missing pack.js starts from TEMPLATE.
 function built(id) {
   const dir = path.join(PACKS, id);
-  let src = fs.readFileSync(path.join(dir, "pack.js"), "utf8");
+  const jsFile = path.join(dir, "pack.js");
+  const packJson = readJson(path.join(dir, "pack.json"));
+  let src = fs.existsSync(jsFile) ? fs.readFileSync(jsFile, "utf8") : TEMPLATE(id, enText(packJson.names) || id);
   for (const b of BLOCKS) {
     const file = path.join(dir, b.file);
     if (b.optional && !fs.existsSync(file)) continue;
@@ -36,10 +149,58 @@ function built(id) {
     const data = JSON.parse(json);
     if (data[b.idField] !== id) throw new Error(`packs/${id}/${b.file}: ${b.idField} is ${JSON.stringify(data[b.idField])}, not ${JSON.stringify(id)}`);
     if (!b.re.test(src)) throw new Error(`packs/${id}/pack.js: no "// BEGIN ${b.file}" ... "// END ${b.file}" block`);
-    src = src.replace(b.re, (_, ind, begin, end) =>
-      ind + begin + ind + "const " + b.name + " = " + json.trim().split("\n").join("\n" + ind) + ";" + end);
+    src = fill(src, b.re, "", "const " + b.name + " = " + json.trim());
   }
+  if (NAMES_RE.test(src)) src = fill(src, NAMES_RE, "", "const NAMES = " + namesJson(namesFor(id, packJson)));
   return src;
+}
+
+// Every pack with a pack.json, in picker order.
+function packIds() {
+  const ids = fs.readdirSync(PACKS).filter(d => fs.existsSync(path.join(PACKS, d, "pack.json")));
+  const rank = (id) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+  return ids.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function hasRunnableContent(id) {
+  const js = path.join(PACKS, id, "pack.js");
+  return fs.existsSync(path.join(PACKS, id, "manifest.json")) && fs.existsSync(js) && BLOCKS[1].re.test(fs.readFileSync(js, "utf8"));
+}
+
+// The picker's list (packs/registry.js).
+function catalog() {
+  return packIds().map(id => {
+    const p = readJson(path.join(PACKS, id, "pack.json"));
+    return {
+      id,
+      name: enText(p.names) || id,
+      description: enText(p.description),
+      status: p.status || "hidden",
+      // Practice runs only from built, reviewed content that the page loads:
+      // a content manifest embedded in pack.js (its manifest block).
+      practice: hasRunnableContent(id) ? "ready" : "soon",
+      // Its content hash: a changed pack is fetched again, not taken from the HTTP cache.
+      script: "packs/" + id + "/pack.js?v=" + require("crypto").createHash("sha256").update(built(id)).digest("hex").slice(0, 8),
+    };
+  });
+}
+
+function registrySource() {
+  return `/*
+ * The exam picker's list of every exam pack (platform E1.8), written by
+ * \`node tools/build-packs.js\` from packs/<id>/pack.json: never edit by hand.
+ * practice "ready": the pack has reviewed, runnable content (pack.js embeds
+ * its content manifest); "soon": its workspace shows the pattern and syllabus.
+ * core/exam-router.js reads it; a pack's own pack.js is loaded only when its
+ * workspace opens.
+ */
+(function (root) {
+  "use strict";
+  root.EXAM_CATALOG = [
+${catalog().map(e => "    " + JSON.stringify(e)).join(",\n")}
+  ];
+})(typeof self !== "undefined" ? self : globalThis);
+`;
 }
 
 // Brings packs/<id>/pack.js up to date (or, with check, only compares).
@@ -47,25 +208,49 @@ function built(id) {
 function update(id, check) {
   const file = path.join(PACKS, id, "pack.js");
   const want = built(id);
-  if (fs.readFileSync(file, "utf8") === want) return "up to date";
+  if (fs.existsSync(file) && fs.readFileSync(file, "utf8") === want) return "up to date";
   if (check) return "out of date";
   fs.writeFileSync(file, want);
   return "written";
 }
 
-module.exports = { built, update };
+function updateRegistry(check) {
+  const want = registrySource();
+  if (fs.existsSync(REGISTRY) && fs.readFileSync(REGISTRY, "utf8") === want) return "up to date";
+  if (check) return "out of date";
+  fs.writeFileSync(REGISTRY, want);
+  return "written";
+}
+
+// Loads a built pack.js the way the page does and runs EXAM_PACKS.check on it.
+function validate(id) {
+  const vm = require("vm");
+  const ctx = { console };
+  ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-packs.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "loader.js"), "utf8"), ctx);
+  vm.runInContext(built(id), ctx, { filename: "packs/" + id + "/pack.js" });
+  const p = ctx.EXAM_PACKS.get(id);
+  if (!p) throw new Error("packs/" + id + "/pack.js registered no pack " + id);
+  ctx.EXAM_PACKS.views(id);
+  ctx.EXAM_PACKS.syllabus(id);
+  return p;
+}
+
+module.exports = { built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, ORDER };
 
 if (require.main === module) {
-  // Only packs that already have a runtime pack.js; new packs get one when the
-  // app starts loading them.
-  const ids = fs.readdirSync(PACKS).filter(d =>
-    fs.existsSync(path.join(PACKS, d, "pack.json")) && fs.existsSync(path.join(PACKS, d, "pack.js")));
   const check = process.argv.includes("--check");
-  let stale = 0;
-  for (const id of ids) {
+  let stale = 0, bad = 0;
+  for (const id of packIds()) {
+    try { validate(id); } catch (e) { bad++; console.log(`packs/${id}: INVALID ${e.message}`); continue; }
     const state = update(id, check);
     if (state === "out of date") { stale++; console.log(`packs/${id}/pack.js: OUT OF DATE (run node tools/build-packs.js)`); }
     else console.log(`packs/${id}/pack.js: ${state}`);
   }
-  process.exit(stale ? 1 : 0);
+  const reg = updateRegistry(check);
+  if (reg === "out of date") { stale++; console.log("packs/registry.js: OUT OF DATE (run node tools/build-packs.js)"); }
+  else console.log("packs/registry.js: " + reg);
+  process.exit(stale || bad ? 1 : 0);
 }

@@ -1,0 +1,360 @@
+/*
+ * Exam workspaces (platform E1.8): the exam picker, the switcher in Settings,
+ * and the workspace of an exam whose practice isn't ready yet. Which exam a
+ * visit opens is core/exam-router.js's; script.js runs the SAT workspace as it
+ * always has and asks this file at start-up (WORKSPACE.start).
+ *
+ * Loaded before script.js, but only called once script.js has run, so it uses
+ * script.js's globals (showScreen, startSatWorkspace, renderProgressChart,
+ * closeSettings, plural) at call time.
+ *
+ *   picker       #examPicker: every pack in packs/registry.js, its name (with
+ *                its marks, brand.js markTest), one-line description and a
+ *                "coming soon" badge when its practice isn't ready. Picking one
+ *                stores it as the active exam and opens it.
+ *   workspace    #examHome, for an exam without runnable practice: a
+ *                "Practice for <exam> is coming soon" note, the pack's own
+ *                progress chart (the dashboard's #progressChart, moved here
+ *                while it shows and drawn from the pack, platform E1.6; empty
+ *                until there is practice, a labelled sample in demo mode), the
+ *                exam pattern and the syllabus from pack.json.
+ *   switcher     #settingsExam (FEATURES.examSwitcher): changes the workspace
+ *                without signing out; every exam's progress stays saved.
+ * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
+ * then hides the SAT-only goal fields and the tour links (styles.css). It is
+ * absent in the SAT workspace, so SAT's pages are exactly as before.
+ */
+(function (root) {
+  "use strict";
+
+  const R = () => root.EXAM_ROUTER;
+  const P = () => root.EXAM_PACKS;
+  const $ = (id) => document.getElementById(id);
+  let current = null;     // the workspace on show: an exam id, or null (picker)
+  let chartHome = null;   // where #progressChart lives on the SAT dashboard
+  let chartSaved = null;  // its SAT title, note and empty text while it is moved
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  const T = (v) => (P() ? P().text(v) : (v && typeof v === "object" ? v.en : v) || "");
+  const F = (v) => (P() ? P().factValue(v) : v);
+  // An exam's display name, with its marks on first use (brand.js).
+  function markedName(name) {
+    const B = root.SATPREP_BRAND;
+    return B && B.markTest ? B.markTest(name) : name;
+  }
+  // Exam names on screen: a pack's names.en, else its catalogue name.
+  function examName(id) {
+    const p = P() && P().get(id);
+    if (p) return T(p.json.names);
+    const e = R().entry(id);
+    return e ? e.name : id;
+  }
+  function plainName(id) { return examName(id).replace(/[®™]/g, ""); }
+  const isReady = (id) => { const e = R().entry(id); return !!e && e.practice === "ready"; };
+
+  function setWorkspaceAttr(id) {
+    if (id === "sat") delete document.body.dataset.workspace;
+    else document.body.dataset.workspace = id || "picker";
+  }
+
+  // ── Start-up ──
+
+  // Called by script.js once it has run. Returns "sat" when script.js should
+  // open the SAT workspace itself, else null (this file has shown the picker or
+  // another exam's workspace).
+  function start(opts) {
+    const o = opts || {};
+    R().replaceCanonical();
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: o.satUser });
+    root.EXAM_ROUTE = r;
+    syncSwitcher();
+    if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
+    if (r.exam) { openExam(r.exam); return null; }
+    showPicker();
+    return null;
+  }
+
+  // ── Picker ──
+
+  function showPicker() {
+    current = null;
+    restoreChart();
+    setWorkspaceAttr(null);
+    renderPicker();
+    root.showScreen("examPicker");
+    const h = $("pickerTitle");
+    if (h) h.focus({ preventScroll: true });
+  }
+
+  function renderPicker() {
+    const list = $("examList");
+    if (!list) return;
+    $("pickerSub").textContent = R().features().examSwitcher
+      ? "Pick one to open its workspace. You can switch exams later in Settings."
+      : "Pick one to open its workspace.";
+    list.innerHTML = R().catalog().map(e => {
+      const soon = e.practice !== "ready";
+      return `<li><button type="button" class="exam-option${soon ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
+        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` +
+        (soon ? `<span class="exam-badge">Coming soon</span>` : `<span class="exam-badge exam-badge-ready">Practice ready</span>`) +
+        `<span class="exam-option-desc">${esc(e.description)}</span>` +
+        (soon ? `<span class="exam-option-note">Practice questions are still being written and reviewed. The exam pattern and syllabus are here now.</span>` : "") +
+        `</button></li>`;
+    }).join("");
+  }
+
+  // Picks an exam: stored as the active exam, then its workspace opens. A page
+  // on an exam path moves to the new exam's path; one at the root stays there.
+  function choose(id) {
+    if (!R().entry(id)) return;
+    R().setActiveExam(localStorage, id);
+    const p = R().parse(location.pathname);
+    if (!p.root) {
+      try { history.pushState(null, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
+    }
+    if (id === "sat") openSat();
+    else openExam(id);
+  }
+
+  function openSat() {
+    current = "sat";
+    restoreChart();
+    setWorkspaceAttr("sat");
+    syncSwitcher();
+    root.startSatWorkspace();
+  }
+
+  // ── A workspace without runnable practice ──
+
+  function openExam(id) {
+    current = id;
+    setWorkspaceAttr(id);
+    syncSwitcher();
+    $("ehBadge").textContent = "🎯 " + markedName(examName(id));
+    $("ehTitle").textContent = markedName(examName(id));
+    $("ehDesc").textContent = (R().entry(id) || {}).description || "";
+    $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon";
+    $("ehSoonText").textContent = "We're still writing and reviewing the practice questions. Until they're ready, the exam pattern and syllabus below can help you plan.";
+    $("ehPatternBody").innerHTML = "";
+    $("ehSyllabusBody").innerHTML = "";
+    $("ehSyllabusNote").textContent = "";
+    $("ehNotice").textContent = "";
+    root.showScreen("examHome");
+    R().loadPack(id).then(pack => {
+      if (current !== id) return;
+      renderExam(pack);
+    }).catch(err => {
+      if (current !== id) return;
+      console.warn("Exam pack didn't load: " + (err && err.stack || err));
+      $("ehPatternBody").innerHTML = `<p class="eh-text">This exam's details couldn't load. Check your connection, then <button type="button" class="link-btn" data-eh-retry>try again</button>.</p>`;
+    });
+  }
+
+  function renderExam(pack) {
+    const J = pack.json;
+    $("ehTitle").textContent = markedName(T(J.names));
+    $("ehBadge").textContent = "🎯 " + markedName(T(J.names));
+    if (J.description) $("ehDesc").textContent = T(J.description);
+    moveChart(pack);
+    $("ehPatternBody").innerHTML = patternHtml(J);
+    const syl = P().syllabus(pack.id);
+    $("ehSyllabusBody").innerHTML = syllabusHtml(syl);
+    const anyEstimated = syl.some(s => s.subjects.some(d => d.chapters.some(c => c.weight !== null && c.estimated)));
+    $("ehSyllabusNote").textContent = anyEstimated
+      ? "Percentages are our estimates of each chapter's share of its paper; the exam's conducting body doesn't publish them."
+      : "";
+    const notice = J.trademark && T(J.trademark.notice);
+    $("ehNotice").textContent = notice || "";
+  }
+
+  // The dashboard chart, moved into the workspace and drawn from the pack.
+  function moveChart(pack) {
+    const chart = $("progressChart");
+    if (!chart || typeof root.renderProgressChart !== "function") return;
+    if (!chartHome) chartHome = { parent: chart.parentNode, next: chart.nextSibling };
+    if (!chartSaved) {
+      chartSaved = { title: $("chartTitle").textContent, note: chart.querySelector(".chart-note").textContent, empty: $("chartEmpty").innerHTML };
+    }
+    $("ehChartSlot").appendChild(chart);
+    const name = plainName(pack.id);
+    const series = (pack.json.dashboard && pack.json.dashboard.series) || [];
+    $("chartTitle").textContent = "Daily progress · " + name + " estimate";
+    chart.querySelector(".chart-note").textContent = "Best score per " + (series.length > 1 ? "paper or subject" : "paper") + " per day";
+    $("chartEmpty").textContent = "Your " + name + " scores will show here once its practice opens.";
+    root.renderProgressChart(pack);
+  }
+
+  function restoreChart() {
+    const chart = $("progressChart");
+    if (!chart || !chartHome || chart.parentNode === chartHome.parent) return;
+    chartHome.parent.insertBefore(chart, chartHome.next);
+    if (chartSaved) {
+      $("chartTitle").textContent = chartSaved.title;
+      chart.querySelector(".chart-note").textContent = chartSaved.note;
+      $("chartEmpty").innerHTML = chartSaved.empty;
+    }
+  }
+
+  // ── Pattern and syllabus, from pack.json ──
+
+  const QTYPE_TEXT = {
+    "mcq-single": "multiple choice, one answer", "mcq-multi": "multiple choice, one or more answers", "numeric": "numerical answer",
+    "assertion-reason": "assertion and reason", "statement-count": "statements", "match-list": "match the lists",
+    "matrix-match": "matrix match", "multi-blank": "text completion", "select-two": "sentence equivalence",
+    "quant-comparison": "quantitative comparison", "select-sentence": "select a sentence", "set": "passage or data sets",
+    "written": "written essay",
+  };
+  const num = (x) => {
+    const r = Math.round(x * 100) / 100;
+    return (r < 0 ? "−" : r > 0 ? "+" : "") + String(Math.abs(r));
+  };
+  function markingText(m) {
+    if (!m || typeof m !== "object") return "";
+    if (typeof m.rubric === "string") return "scored by readers on a rubric";
+    const parts = [];
+    if (typeof m.full === "number") {
+      parts.push(num(m.full) + " all correct");
+      if (Array.isArray(m.partial) && m.partial.length) parts.push("partial marks");
+    } else if (typeof m.correct === "number") parts.push(num(m.correct) + " correct");
+    const wrong = typeof m.wrong === "number" ? m.wrong : typeof m.otherwise === "number" ? m.otherwise : typeof m.anyWrong === "number" ? m.anyWrong : null;
+    if (wrong !== null) parts.push(wrong === 0 ? "no negative marking" : num(wrong) + " wrong");
+    return parts.join(", ");
+  }
+  function minutesText(n) {
+    if (!(n > 0)) return "";
+    const h = Math.floor(n / 60), m = n % 60;
+    return (h ? h + (h === 1 ? " hour" : " hours") : "") + (h && m ? " " : "") + (m ? m + " minutes" : "");
+  }
+  const MODE = { cbt: "Computer-based test", omr: "Pen and paper (OMR answer sheet)" };
+  const CALC = { none: "No calculator", basic: "On-screen basic calculator", desmos: "On-screen graphing calculator" };
+
+  function sourceRef(J, refs) {
+    const ids = Array.isArray(refs) ? refs : refs ? [refs] : [];
+    const lists = [J.sources, J.facts && J.facts.sources].filter(x => x && typeof x === "object" && !Array.isArray(x));
+    for (const id of ids) for (const l of lists) if (l[id]) return l[id];
+    return null;
+  }
+
+  function sectionRows(J, sections) {
+    const schemes = J.marking || {};
+    return sections.map(s => {
+      const count = F(s.count);
+      const qt = (s.qtype || []).map(q => QTYPE_TEXT[q] || q).join("; ");
+      const mk = markingText(schemes[s.marking]);
+      return `<tr><th scope="row">${esc(T(s.name) || s.id)}</th><td>${esc(count)}</td><td>${esc(qt)}</td><td>${esc(mk)}</td></tr>`;
+    }).join("");
+  }
+  const tableHead = `<thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th></tr></thead>`;
+
+  function patternHtml(J) {
+    const paper = J.paper || {};
+    const v = (J.variants || []).find(x => x.default) || {};
+    const facts = [];
+    const add = (label, value) => { if (value !== undefined && value !== null && value !== "") facts.push(`<div class="eh-fact"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`); };
+    if (J.exam && J.exam.conductingBody) add("Conducted by", J.exam.conductingBody);
+    add("Pattern", T(v.name));
+    add("Mode", MODE[F(paper.mode)] || "");
+    const papers = Array.isArray(v.papers) ? v.papers : null;
+    if (papers) add("Duration", papers.length + " papers, " + minutesText(papers[0].minutes || paper.minutesPerPaper) + " each");
+    else add("Duration", minutesText(F(paper.totalMinutes)));
+    const totalQ = papers ? v.totalQuestions : paper.totalQuestions;
+    const totalM = papers ? v.totalMarks : paper.totalMarks;
+    if (totalQ) add("Questions", totalQ);
+    if (totalM) add("Total marks", totalM);
+    const tools = paper.tools || {};
+    if (tools.calculator) add("Calculator", CALC[F(tools.calculator)] || "");
+    let html = `<dl class="eh-facts">${facts.join("")}</dl>`;
+    const wrap = (inner, caption) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc(caption)}</caption>${tableHead}<tbody>${inner}</tbody></table></div>`;
+    if (papers) {
+      for (const p of papers) html += wrap(sectionRows(J, p.sections || []), "Paper " + String(p.id).replace(/^p/, "") + (p.minutes ? " · " + minutesText(p.minutes) : ""));
+    } else if (Array.isArray(F(paper.sections))) {
+      html += wrap(sectionRows(J, F(paper.sections)), "Sections");
+    }
+    const src = sourceRef(J, paper.source) || sourceRef(J, (J.facts || {}).sources);
+    const checked = paper.verifiedOn || (J.facts || {}).verifiedOn;
+    if (src || checked) {
+      const title = src ? esc(src.title || src.url) : "";
+      const link = src && /^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title;
+      html += `<p class="eh-source">${src ? "Source: " + link + (src.body ? " (" + esc(src.body) + ")" : "") + "." : ""}${checked ? " Checked " + esc(checked) + "." : ""} Always confirm with the official notice before the exam.</p>`;
+    }
+    return html;
+  }
+
+  function syllabusHtml(syl) {
+    return syl.map(sec => {
+      const subjects = sec.subjects.map(d => {
+        const chapters = d.chapters.map(c => {
+          const w = c.weight !== null ? `<span class="eh-weight">${c.estimated ? "about " : ""}${Math.round(c.weight * 100)}%</span>` : "";
+          if (!c.topics.length) return `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span>${w}</li>`;
+          return `<li class="eh-chapter"><details><summary><span class="eh-chapter-name">${esc(c.name)}</span>${w}</summary>` +
+            `<ul class="eh-topics">${c.topics.map(t => `<li>${esc(t.name)}</li>`).join("")}</ul></details></li>`;
+        }).join("");
+        const head = sec.subjects.length > 1 || d.name !== sec.name ? `<h4 class="eh-subject">${esc(d.name)}</h4>` : "";
+        return head + `<ul class="eh-chapters">${chapters}</ul>`;
+      }).join("");
+      return `<section class="eh-syl-section"><h3 class="eh-syl-title">${esc(sec.name)}</h3>${subjects}</section>`;
+    }).join("");
+  }
+
+  // ── Switcher (Settings) ──
+
+  function syncSwitcher() {
+    const box = $("settingsExam");
+    if (!box) return;
+    const on = R().features().examSwitcher;
+    box.hidden = !on;
+    if (!on) return;
+    const sel = $("examSwitch");
+    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${e.practice === "ready" ? "" : " (coming soon)"}</option>`).join("");
+    sel.value = current || "";
+    syncSwitchButton();
+  }
+  function syncSwitchButton() {
+    const sel = $("examSwitch");
+    const same = sel.value === current;
+    $("examSwitchGo").disabled = same || !sel.value;
+    $("examSwitchNote").textContent = same
+      ? "Your progress in every exam stays saved when you switch."
+      : (isReady(sel.value) ? "" : "Practice for this exam is coming soon; its pattern and syllabus are ready. ") + "Your progress in every exam stays saved.";
+  }
+
+  // ── Wiring ──
+
+  document.addEventListener("click", (e) => {
+    const opt = e.target.closest && e.target.closest(".exam-option[data-exam]");
+    if (opt) { choose(opt.dataset.exam); return; }
+    if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
+    if (e.target.id === "ehPick") { showPicker(); return; }
+    if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
+    if (e.target.id === "examSwitchGo") {
+      const id = $("examSwitch").value;
+      if (!id || id === current) return;
+      if (typeof root.closeSettings === "function") root.closeSettings();
+      choose(id);
+    }
+  });
+  document.addEventListener("change", (e) => { if (e.target.id === "examSwitch") syncSwitchButton(); });
+  // Settings opened: the switcher shows the workspace on show.
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#settingsBtn")) syncSwitcher(); }, true);
+
+  // Back/forward between exam paths reopens the workspace the path names.
+  root.addEventListener("popstate", () => {
+    const p = R().parse(location.pathname);
+    if (!p.exam || p.exam === current) return;
+    if (p.exam === "sat") openSat(); else openExam(p.exam);
+  });
+
+  // Progress from another device while the picker shows: an active exam
+  // chosen there, or SAT progress, opens that workspace.
+  root.addEventListener("satprep:progress-updated", () => {
+    const pick = $("examPicker");
+    if (!pick || pick.hidden || current) return;
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: typeof root.isSatUser === "function" && root.isSatUser() });
+    if (r.exam === "sat") openSat();
+    else if (r.exam) openExam(r.exam);
+  });
+
+  root.WORKSPACE = { start, showPicker, choose, openExam, openSat, current: () => current, syncSwitcher };
+})(typeof self !== "undefined" ? self : globalThis);

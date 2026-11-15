@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Exam paths (/sat/, /gre/, ...: core/exam-router.js) serve this page, so every
+       relative URL below and in the scripts resolves from the site root. -->
+  <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=4"></script>
+  <script src="supabase/functions/_shared/brand.js?v=5"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -25,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -200,6 +203,54 @@
   </template>
 
   <main class="app" id="appMain" hidden>
+    <!-- EXAM PICKER (platform E1.8): the root for someone who hasn't picked an exam
+         yet (core/workspace.js renders the list from packs/registry.js) -->
+    <section id="examPicker" class="screen" hidden>
+      <header class="app-header picker-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+      </header>
+      <div class="picker">
+        <h1 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h1>
+        <p class="picker-sub" id="pickerSub">Pick one to open its workspace. You can change it later.</p>
+        <ul id="examList" class="exam-list" aria-labelledby="pickerTitle"></ul>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    </section>
+
+    <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
+         the pack's progress chart, its pattern and syllabus, and a coming-soon note -->
+    <section id="examHome" class="screen" hidden>
+      <header class="app-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+        <div id="ehBadge" class="hero-badge"></div>
+        <button type="button" id="ehSettingsBtn" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+      </header>
+      <div class="eh">
+        <div class="eh-head">
+          <h1 id="ehTitle" class="eh-title" tabindex="-1"></h1>
+          <p id="ehDesc" class="eh-desc"></p>
+        </div>
+        <section id="ehSoon" class="eh-card eh-soon" aria-labelledby="ehSoonTitle">
+          <h2 id="ehSoonTitle" class="eh-card-title"></h2>
+          <p id="ehSoonText" class="eh-text"></p>
+          <button type="button" id="ehPick" class="btn btn-secondary">Choose another exam</button>
+        </section>
+        <div id="ehChartSlot" class="eh-chart"></div>
+        <section id="ehPattern" class="eh-card" aria-labelledby="ehPatternTitle">
+          <h2 id="ehPatternTitle" class="eh-card-title">Exam pattern</h2>
+          <div id="ehPatternBody"></div>
+        </section>
+        <section id="ehSyllabus" class="eh-card" aria-labelledby="ehSyllabusTitle">
+          <h2 id="ehSyllabusTitle" class="eh-card-title">Syllabus</h2>
+          <p class="eh-note" id="ehSyllabusNote"></p>
+          <div id="ehSyllabusBody"></div>
+        </section>
+        <p id="ehNotice" class="eh-notice"></p>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    </section>
+
     <!-- ONBOARDING (first run only) -->
     <section id="onboarding" class="screen" hidden>
       <div class="onboard-card">
@@ -806,6 +857,18 @@
       </fieldset>
     </form>
 
+    <!-- Exam switcher (platform E1.8; core/workspace.js, behind FEATURES.examSwitcher):
+         changes the workspace, keeps the account and every exam's progress -->
+    <section id="settingsExam" class="settings-exam" aria-labelledby="examSwitchTitle" hidden>
+      <h3 id="examSwitchTitle" class="field-label">Exam</h3>
+      <label class="field">
+        <span class="field-sub">Your workspace</span>
+        <select id="examSwitch" class="field-input"></select>
+      </label>
+      <p id="examSwitchNote" class="field-note" role="status"></p>
+      <button type="button" id="examSwitchGo" class="btn btn-secondary">Switch exam</button>
+    </section>
+
     <!-- Help (core/tour.js; hidden when the tour is off, see TOUR.enabled) -->
     <section id="settingsHelp" class="settings-help" aria-labelledby="helpTitle" hidden>
       <h3 id="helpTitle" class="field-label">Help</h3>
@@ -1056,15 +1119,18 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=1"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/exam-packs.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/exam-packs.js?v=2"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
-  <script type="text/plain" data-app-src="packs/sat/pack.js?v=3"></script>
-  <script type="text/plain" data-app-src="script.js?v=24"></script>
-  <script src="config.js?v=3"></script>
+  <script type="text/plain" data-app-src="packs/sat/pack.js?v=4"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=1"></script>
+  <script type="text/plain" data-app-src="script.js?v=25"></script>
+  <script src="config.js?v=4"></script>
   <script src="consent.js?v=4"></script>
-  <script src="core/storage-keys.js?v=1"></script>
-  <script src="backend.js?v=11"></script>
+  <script src="core/storage-keys.js?v=2"></script>
+  <script src="backend.js?v=12"></script>
   <script src="sync.js?v=5"></script>
-  <script src="account.js?v=6"></script>
+  <script src="account.js?v=7"></script>
 </body>
 </html>

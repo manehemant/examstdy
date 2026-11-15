@@ -5,6 +5,7 @@
   "names": {
     "en": "GRE® General Test"
   },
+  "description": { "en": "Verbal Reasoning and Quantitative Reasoning practice for the GRE® General Test." },
   "trademark": {
     "mark": "GRE®",
     "owner": "ETS",

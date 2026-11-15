@@ -28,4 +28,11 @@ self.SATPREP_CONFIG = {
   // showing the app only; never with real students. Keep false here; it is
   // switched on only in the demo deploy commit on master.
   DEMO_MODE: false,
+  // Features still behind a flag (core/exam-router.js features()). Each is
+  // true or false, or null for its default.
+  //   examSwitcher  the Exam section in Settings that changes the exam
+  //                 workspace (platform E1.8); default: on only in demo mode
+  FEATURES: {
+    examSwitcher: null,
+  },
 };

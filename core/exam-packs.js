@@ -9,18 +9,36 @@
  * so a pack is there synchronously, from the shell cache when offline, before
  * script.js runs. Load order: core/exam-packs.js, packs/<id>/pack.js, script.js.
  *
- *   EXAM_PACKS.register(packJson, hooks)   checks the syllabus, then adds the pack
- *   EXAM_PACKS.get(id)                     { id, json, hooks } or null
- *   EXAM_PACKS.active()                    the pack in use (ACTIVE: "sat" until
- *                                          the pack switcher exists)
+ *   EXAM_PACKS.register(packJson, hooks)   checks the pack, then adds it
+ *   EXAM_PACKS.get(id)                     { id, json, hooks, model } or null
+ *   EXAM_PACKS.active()                    the pack script.js runs (ACTIVE: "sat";
+ *                                          the exam workspace a student picked is
+ *                                          core/exam-router.js's, platform E1.8)
  *   EXAM_PACKS.views(id)                   new objects in the shapes script.js has
  *                                          always used (see views() below)
+ *   EXAM_PACKS.syllabus(id)                the syllabus to show: papers, subjects,
+ *                                          chapters (weight) and their topics
+ *   EXAM_PACKS.check(packJson, hooks)      throws on a pack the views can't use
+ *   EXAM_PACKS.text(v)                     a name written as "x" or { en: "x" }
+ *   EXAM_PACKS.factValue(v)                a fact written as { value, source,
+ *                                          verifiedOn } (or plainly) -> its value
  *
  * Syllabus model: subjects own the topic order (and match the data files:
  * reading, writing, math); sections are what a test scores (rw, math), each
  * made of subjects and split into content domains, which hold the topics
  * (name, icon, tip, fallback difficulty). Every topic is in exactly one
  * subject and one domain.
+ *
+ * pack.json may write the syllabus in either of two shapes (E1.8):
+ *   { subjects, sections }   the model itself (SAT; JEE Main, JEE Advanced and
+ *                            NEET, with chapters in the topic position)
+ *   [{ subject, bank, paper, name, chapters: [{ id, weight, topics: [{ id }] }] }]
+ *                            the plan's shape (GRE, UPSC, MPSC): each paper is a
+ *                            section, each subject one domain of it, and its
+ *                            chapters are the model's topics
+ * Chapter and topic names the plan's shape leaves out come from the content
+ * banks' syllabus.json files, which tools/build-packs.js copies into pack.js
+ * (hooks.names: { chapters: { id: { name, topics: [[id, name], ...] } } }).
  */
 (function (root) {
   "use strict";
@@ -28,22 +46,75 @@
   const ACTIVE = "sat";
   const packs = {};
 
+  // Question types a pack's paper may name (platform plan, section 1, plus
+  // select-sentence for GRE select-in-passage). core/qtypes.js renders them;
+  // a type it doesn't have yet only means that practice isn't runnable yet.
+  const QTYPE_NAMES = ["mcq-single", "mcq-multi", "numeric", "assertion-reason", "statement-count", "match-list",
+    "matrix-match", "multi-blank", "select-two", "quant-comparison", "select-sentence", "set", "written"];
+  const COLORS = ["s1", "s2", "s3", "s4"];
+
+  const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+  const isPosInt = (v) => Number.isInteger(v) && v > 0;
+  // Names a pack writes as plain strings or as { en: ... }.
+  function text(v) { return isObj(v) ? (typeof v.en === "string" ? v.en : "") : (typeof v === "string" ? v : ""); }
+  // A fact written as { value, source, verifiedOn } (the exam-pattern lane's
+  // form for facts with their own source), or plainly.
+  function factValue(v) { return isObj(v) && "value" in v && ("source" in v || "verifiedOn" in v) ? v.value : v; }
+  // "gs.history" -> "History": a last resort for a chapter with no name anywhere.
+  function idName(id) {
+    const s = String(id).split(".").pop().replace(/-/g, " ");
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  // The syllabus as the model above (a new object; topic objects are copies,
+  // with subject and name filled in for the plan's shape).
+  function model(json, hooks) {
+    const syl = json.syllabus;
+    if (!Array.isArray(syl)) return { subjects: syl.subjects, sections: syl.sections, planShape: false };
+    const names = (hooks && hooks.names && hooks.names.chapters) || {};
+    const paperSections = Array.isArray(factValue((json.paper || {}).sections)) ? factValue(json.paper.sections) : [];
+    const subjects = [], sections = [], byPaper = {};
+    for (const e of syl) {
+      if (!isObj(e) || !Array.isArray(e.chapters)) throw new Error("exam pack " + json.id + ": each syllabus entry needs chapters");
+      const paper = e.paper || e.subject;
+      subjects.push({ id: e.subject, name: text(e.name), bank: e.bank, paper, topics: e.chapters.map(c => c.id) });
+      let sec = byPaper[paper];
+      if (!sec) {
+        const ps = paperSections.find(s => s && s.id === paper);
+        const own = syl.find(x => x.subject === paper);
+        sec = byPaper[paper] = { id: paper, name: (ps && text(ps.name)) || (own && text(own.name)) || paper, subjects: [], domains: [] };
+        sections.push(sec);
+      }
+      sec.subjects.push(e.subject);
+      sec.domains.push({
+        id: e.subject, name: text(e.name),
+        topics: e.chapters.map(c => ({ ...c, subject: e.subject, name: text(c.name) || (names[c.id] && names[c.id].name) || idName(c.id) })),
+      });
+    }
+    return { subjects, sections, planShape: true };
+  }
+
   // The topics of a pack in subject order, as [{ ...topic, subject }].
-  function topicList(json) {
+  function topicList(m) {
     const byId = {};
-    for (const sec of json.syllabus.sections) for (const d of sec.domains) for (const t of d.topics) byId[t.id] = t;
+    for (const sec of m.sections) for (const d of sec.domains) for (const t of d.topics) byId[t.id] = t;
     const out = [];
-    for (const s of json.syllabus.subjects) for (const id of s.topics) out.push(byId[id]);
+    for (const s of m.subjects) for (const id of s.topics) out.push(byId[id]);
     return out;
   }
 
-  // Throws on a syllabus the views can't be built from (a pack is data a person
+  // Throws on a pack the views can't be built from (a pack is data a person
   // edits; a mistake should stop the tests, not show a half-empty page).
-  function check(json) {
+  function check(json, hooks) {
     const fail = (msg) => { throw new Error("exam pack " + (json && json.id) + ": " + msg); };
     if (!json || typeof json.id !== "string" || !json.syllabus) fail("needs an id and a syllabus");
+    if (json.names !== undefined && !text(json.names)) fail("names needs an en name");
+    const m = model(json, hooks);
+    if (!Array.isArray(m.subjects) || !Array.isArray(m.sections)) fail("syllabus needs subjects and sections");
     const subjects = {}, seen = {};
-    for (const s of json.syllabus.subjects) {
+    for (const s of m.subjects) {
+      if (!s || typeof s.id !== "string" || !Array.isArray(s.topics)) fail("each subject needs an id and topics");
       if (subjects[s.id]) fail("subject " + s.id + " listed twice");
       subjects[s.id] = s;
       for (const t of s.topics) {
@@ -51,23 +122,214 @@
         seen[t] = s.id;
       }
     }
-    const placed = {};
-    for (const sec of json.syllabus.sections) {
+    const placed = {}, sectionIds = {};
+    for (const sec of m.sections) {
+      if (!sec || typeof sec.id !== "string" || sectionIds[sec.id]) fail("section ids must be unique strings");
+      sectionIds[sec.id] = true;
       for (const s of sec.subjects) if (!subjects[s]) fail("section " + sec.id + " names unknown subject " + s);
       for (const d of sec.domains) for (const t of d.topics) {
         if (!seen[t.id]) fail("topic " + t.id + " is in no subject");
         if (placed[t.id]) fail("topic " + t.id + " in two domains");
         if (t.subject !== seen[t.id] || !sec.subjects.includes(t.subject)) fail("topic " + t.id + " has the wrong subject");
+        if (t.weight !== undefined && !(isNum(t.weight) && t.weight >= 0 && t.weight <= 1)) fail("topic " + t.id + ": weight must be 0 to 1");
         placed[t.id] = true;
       }
     }
     for (const t of Object.keys(seen)) if (!placed[t]) fail("topic " + t + " is in no domain");
-    if (!json.variants || !json.variants.some(v => v.default)) fail("needs a default variant");
+    checkVariants(json, fail);
+    checkPaper(json, subjects, fail);
+    checkMarking(json, fail);
+    checkSources(json, fail);
+    checkPractice(json, fail);
+    checkDashboard(json, m, fail);
+  }
+
+  function checkVariants(json, fail) {
+    if (!Array.isArray(json.variants) || !json.variants.some(v => v && v.default)) fail("needs a default variant");
+    const ids = {};
+    for (const v of json.variants) {
+      if (!isObj(v) || typeof v.id !== "string" || ids[v.id]) fail("variant ids must be unique strings");
+      ids[v.id] = true;
+      for (const k of ["sectionScale", "totalScale"]) {
+        const sc = v[k];
+        if (sc !== undefined && sc !== null && !(isObj(sc) && isNum(sc.min) && isNum(sc.max) && sc.min < sc.max)) fail("variant " + v.id + ": " + k + " needs min < max (or null)");
+      }
+      if (v.papers !== undefined) {
+        if (!Array.isArray(v.papers) || !v.papers.length) fail("variant " + v.id + ": papers must be a non-empty list");
+        const pids = {};
+        for (const p of v.papers) {
+          if (!isObj(p) || typeof p.id !== "string" || pids[p.id]) fail("variant " + v.id + ": paper ids must be unique strings");
+          pids[p.id] = true;
+          if (!Array.isArray(p.sections) || !p.sections.length) fail("variant " + v.id + " paper " + p.id + " needs sections");
+        }
+      }
+    }
+  }
+
+  // Paper sections: in paper.sections, or (multi-paper exams) in each
+  // variant's papers when paper.sectionsFrom is "variants[].papers".
+  function paperSectionLists(json) {
+    const P = json.paper;
+    if (!isObj(P)) return [];
+    const lists = [];
+    const top = factValue(P.sections);
+    if (Array.isArray(top)) lists.push({ where: "paper", sections: top });
+    for (const v of json.variants || []) for (const p of (v && v.papers) || []) lists.push({ where: "variant " + v.id + " paper " + p.id, sections: p.sections });
+    return lists;
+  }
+
+  function checkPaper(json, subjects, fail) {
+    const P = json.paper;
+    if (P === undefined) return;
+    if (!isObj(P)) fail("paper must be an object");
+    const top = factValue(P.sections);
+    if (P.sectionsFrom !== undefined) {
+      if (P.sectionsFrom !== "variants[].papers") fail("paper.sectionsFrom must be \"variants[].papers\"");
+      if (!json.variants.filter(v => v.default).every(v => Array.isArray(v.papers))) fail("paper.sectionsFrom needs papers on the default variant");
+    } else if (!Array.isArray(top) || !top.length) fail("paper needs sections (or sectionsFrom)");
+    const minutes = factValue(P.totalMinutes);
+    if (minutes !== undefined && !isPosInt(minutes)) fail("paper.totalMinutes must be a positive whole number");
+    const schemes = isObj(json.marking) ? json.marking : {};
+    for (const { where, sections } of paperSectionLists(json)) {
+      const ids = {};
+      for (const s of sections) {
+        const at = where + " section " + (s && s.id);
+        if (!isObj(s) || typeof s.id !== "string" || ids[s.id]) fail(where + ": section ids must be unique strings");
+        ids[s.id] = true;
+        if (!isPosInt(factValue(s.count))) fail(at + ": count must be a positive whole number");
+        if (typeof s.subject !== "string") fail(at + " needs a subject");
+        const qt = s.qtype;
+        if (!Array.isArray(qt) || !qt.length || qt.some(x => !QTYPE_NAMES.includes(x))) fail(at + ": qtype must list known question types (" + JSON.stringify(qt) + ")");
+        // Written tasks (GRE's essay) may sit outside the practice syllabus.
+        if (!subjects[s.subject] && !qt.every(x => x === "written")) fail(at + " names unknown subject " + s.subject);
+        if (s.marking !== undefined && !isObj(schemes[s.marking])) fail(at + ": marking " + s.marking + " isn't in marking");
+        if (s.options !== undefined && !(isPosInt(s.options) && s.options >= 2)) fail(at + ": options must be 2 or more");
+        if (s.minutes !== undefined && !isPosInt(s.minutes)) fail(at + ": minutes must be a positive whole number");
+        if (s.attemptRule !== undefined) {
+          const a = s.attemptRule;
+          if (!isObj(a) || !["compulsory", "optional"].every(k => a[k] === undefined || (Number.isInteger(a[k]) && a[k] >= 0))) fail(at + ": attemptRule needs whole-number compulsory / optional");
+        }
+        if (s.numeric !== undefined) {
+          const n = s.numeric;
+          if (!isObj(n) || ["integer", "nonNegative"].some(k => n[k] !== undefined && typeof n[k] !== "boolean") ||
+            (n.decimals !== undefined && !(Number.isInteger(n.decimals) && n.decimals >= 0)) ||
+            ["rounding", "entry"].some(k => n[k] !== undefined && typeof n[k] !== "string")) fail(at + ": numeric needs {integer, nonNegative, decimals, rounding, entry}");
+        }
+        if (s.matchList !== undefined && !(isObj(s.matchList) && isPosInt(s.matchList.listI) && isPosInt(s.matchList.listII))) fail(at + ": matchList needs whole-number listI and listII");
+        if (s.set !== undefined) {
+          const st = s.set;
+          if (!isObj(st) || !isPosInt(st.stems) || !isPosInt(st.perStem) || (st.childQtype !== undefined && !QTYPE_NAMES.includes(st.childQtype))) fail(at + ": set needs stems, perStem and a known childQtype");
+        }
+      }
+    }
+  }
+
+  // Marking schemes: fixed marks per outcome, or (multi-correct) full marks
+  // with partial rules, either the plan's [[chosen, marks], ...] pairs or the
+  // objects JEE Advanced needs: { chosen, minCorrect, marks }.
+  function checkMarking(json, fail) {
+    if (json.marking === undefined) return;
+    if (!isObj(json.marking)) fail("marking must be an object");
+    for (const [id, s] of Object.entries(json.marking)) {
+      if (!isObj(s)) fail("marking " + id + " must be an object");
+      for (const k of ["correct", "wrong", "blank", "full", "otherwise", "anyWrong"]) {
+        if (s[k] !== undefined && !isNum(s[k])) fail("marking " + id + ": " + k + " must be a number");
+      }
+      const p = s.partial;
+      if (p === undefined || p === null) continue;
+      if (!Array.isArray(p)) fail("marking " + id + ": partial must be a list (or null)");
+      for (const r of p) {
+        const pair = Array.isArray(r) && r.length === 2 && r.every(isNum);
+        const obj = isObj(r) && isPosInt(r.chosen) && isNum(r.marks) && (r.minCorrect === undefined || isPosInt(r.minCorrect));
+        if (!pair && !obj) fail("marking " + id + ": each partial rule is [chosen, marks] or { chosen, minCorrect, marks }");
+      }
+    }
+  }
+
+  // Every fact's source names an entry of the pack's sources (top-level
+  // sources, or facts.sources), when the pack keeps such a list.
+  function checkSources(json, fail) {
+    if (json.exam !== undefined && !isObj(json.exam)) fail("exam must be an object");
+    const lists = [json.sources, json.facts && json.facts.sources].filter(isObj);
+    if (json.sources !== undefined && !isObj(json.sources)) fail("sources must be an object");
+    if (!lists.length) return;
+    const known = new Set();
+    for (const l of lists) for (const [k, v] of Object.entries(l)) {
+      if (!isObj(v) || (typeof v.title !== "string" && typeof v.url !== "string")) fail("source " + k + " needs a title or url");
+      known.add(k);
+    }
+    const walk = (o) => {
+      if (Array.isArray(o)) { o.forEach(walk); return; }
+      if (!isObj(o)) return;
+      for (const [k, v] of Object.entries(o)) {
+        if (k === "source" || (k === "sources" && Array.isArray(v))) {
+          for (const r of Array.isArray(v) ? v : [v]) {
+            if (typeof r === "string" && /^[a-z0-9][a-z0-9.-]*$/.test(r) && !known.has(r)) fail("source " + r + " is not in sources");
+          }
+        }
+        walk(v);
+      }
+    };
+    walk(json);
+  }
+
+  function checkPractice(json, fail) {
+    const P = json.practice;
+    if (!isObj(P)) fail("needs practice settings");
+    if (!Array.isArray(P.setLengths) || !P.setLengths.length || !P.setLengths.every(isPosInt) || !P.setLengths.includes(P.defaultLength)) fail("practice needs setLengths (whole numbers) including defaultLength");
+    if (!Array.isArray(P.difficulties) || !P.difficulties.every(d => typeof d === "string")) fail("practice needs difficulties");
+    if (P.qtypeShare !== undefined && !(isObj(P.qtypeShare) && Object.values(P.qtypeShare).every(v => isNum(v) && v >= 0 && v <= 1))) fail("practice.qtypeShare values must be 0 to 1");
+    if (P.mixed !== undefined && !(isObj(P.mixed) && typeof P.mixed.id === "string")) fail("practice.mixed needs an id");
+    const L = json.levels;
+    if (L !== undefined && !(isObj(L) && Array.isArray(L.ladder) && L.ladder.includes(L.default))) fail("levels needs a ladder including its default");
+  }
+
+  // The dashboard block (E1.6): series, chart scale, dashed thresholds, the
+  // estimate card and the date locale.
+  function checkDashboard(json, m, fail) {
+    const D = json.dashboard;
+    if (D === undefined) return;
+    if (!isObj(D)) fail("dashboard must be an object");
+    const keys = [];
+    if (D.series !== undefined) {
+      if (!Array.isArray(D.series) || !D.series.length) fail("dashboard.series must be a non-empty list");
+      for (const x of D.series) {
+        if (!isObj(x) || typeof x.key !== "string" || keys.includes(x.key)) fail("dashboard series keys must be unique strings");
+        keys.push(x.key);
+        if (!COLORS.includes(x.color)) fail("dashboard series " + x.key + ": color must be one of " + COLORS.join(", "));
+        if (x.label !== undefined && !text(x.label)) fail("dashboard series " + x.key + ": label must be a name");
+        if (x.classKey !== undefined && !/^[a-z0-9-]+$/.test(x.classKey)) fail("dashboard series " + x.key + ": classKey must be a CSS name");
+        if (x.weight !== undefined && !(isNum(x.weight) && x.weight >= 0 && x.weight <= 1)) fail("dashboard series " + x.key + ": weight must be 0 to 1");
+        if (x.oldKeys !== undefined && !(Array.isArray(x.oldKeys) && x.oldKeys.every(k => typeof k === "string"))) fail("dashboard series " + x.key + ": oldKeys must be strings");
+      }
+    } else for (const sec of m.sections) keys.push(sec.id);
+    const cs = D.chartScale;
+    if (cs !== undefined && cs !== "variant" && !(isObj(cs) && isNum(cs.min) && isNum(cs.max) && cs.min < cs.max &&
+      (cs.round === undefined || (isNum(cs.round) && cs.round > 0)) && (cs.unit === undefined || typeof cs.unit === "string"))) fail("dashboard.chartScale must be \"variant\" or { min < max, unit, round, name }");
+    if (cs === "variant" || cs === undefined) {
+      if (!json.variants.every(v => isObj(v.sectionScale))) fail("dashboard.chartScale \"variant\" needs a sectionScale on every variant");
+    }
+    if (D.thresholds !== undefined) {
+      if (!Array.isArray(D.thresholds)) fail("dashboard.thresholds must be a list");
+      for (const t of D.thresholds) {
+        if (!isObj(t) || !isNum(t.value)) fail("each dashboard threshold needs a value");
+        if (t.series !== undefined && !keys.includes(t.series)) fail("dashboard threshold names unknown series " + t.series);
+      }
+    }
+    const ec = D.estimateCard;
+    if (ec !== undefined) {
+      if (!isObj(ec)) fail("dashboard.estimateCard must be an object");
+      if (ec.total !== undefined && ec.total !== "sum" && ec.total !== "none" && !keys.includes(ec.total)) fail("estimateCard.total must be \"sum\", \"none\" or a series key");
+      if (ec.showBand !== undefined && typeof ec.showBand !== "boolean") fail("estimateCard.showBand must be true or false");
+      if (ec.band !== undefined && !(Array.isArray(ec.band) && ec.band.every((r, i) => Array.isArray(r) && r.length === 2 && r.every(isNum) && (i === 0 || r[0] >= ec.band[i - 1][0])))) fail("estimateCard.band must be ascending [marks, percentile] pairs");
+      if (ec.passChip !== undefined && !keys.includes(ec.passChip)) fail("estimateCard.passChip must be a series key");
+    }
+    if (D.locale !== undefined && typeof D.locale !== "string") fail("dashboard.locale must be a string");
   }
 
   function register(json, hooks) {
-    check(json);
-    packs[json.id] = { id: json.id, json, hooks: hooks || {} };
+    check(json, hooks);
+    packs[json.id] = { id: json.id, json, hooks: hooks || {}, model: model(json, hooks) };
     return packs[json.id];
   }
 
@@ -77,12 +339,23 @@
   // A topic → value map in the pack's key order for that field (hooks.topicKeyOrder,
   // for legacy key orders), else in subject order.
   function topicMap(pack, field) {
-    const topics = topicList(pack.json);
+    const topics = topicList(pack.model);
     const byId = Object.fromEntries(topics.map(t => [t.id, t]));
     const order = (pack.hooks.topicKeyOrder && pack.hooks.topicKeyOrder[field]) || topics.map(t => t.id);
     const out = {};
-    for (const id of order) out[id] = byId[id][field];
+    for (const id of order) out[id] = field === "name" ? text(byId[id].name) : byId[id][field];
     return out;
+  }
+
+  // A variant's section scale: its own, else the dashboard's chart scale, else
+  // the pack's first scoring scale (packs like GRE and UPSC score papers, not
+  // the variant), else 0–100.
+  function variantScale(J, v) {
+    if (isObj(v.sectionScale)) return v.sectionScale;
+    const cs = (J.dashboard || {}).chartScale;
+    if (isObj(cs)) return cs;
+    const sc = J.scoring && Array.isArray(J.scoring.scales) && J.scoring.scales[0];
+    return isObj(sc) && isNum(sc.min) && isNum(sc.max) ? sc : { min: 0, max: 100 };
   }
 
   // Fresh objects (callers may extend them) in script.js's long-standing shapes:
@@ -97,15 +370,16 @@
   function views(id) {
     const pack = get(id);
     if (!pack) throw new Error("no exam pack " + id);
-    const J = pack.json, syl = J.syllabus;
-    const subjectName = Object.fromEntries(syl.subjects.map(s => [s.id, s.name]));
+    const J = pack.json, syl = pack.model;
+    const subjectName = Object.fromEntries(syl.subjects.map(s => [s.id, text(s.name)]));
 
     const sectionLabels = {};
     for (const sec of syl.sections) {
-      sectionLabels[sec.id] = sec.name;
+      sectionLabels[sec.id] = text(sec.name);
       for (const s of sec.subjects) if (!(s in sectionLabels)) sectionLabels[s] = subjectName[s];
     }
-    sectionLabels[J.practice.mixed.id] = J.practice.mixed.name;
+    const mixed = J.practice.mixed || { id: "mixed", name: "Mixed" };
+    sectionLabels[mixed.id] = text(mixed.name);
 
     const sectionTopics = {}, topicSection = {};
     for (const s of syl.subjects) {
@@ -118,14 +392,18 @@
 
     const domains = {}, topicDomain = {};
     for (const sec of syl.sections) {
-      domains[sec.id] = sec.domains.map(d => ({ key: d.id, name: d.name, topics: d.topics.map(t => t.id) }));
+      domains[sec.id] = sec.domains.map(d => ({ key: d.id, name: text(d.name), topics: d.topics.map(t => t.id) }));
       for (const d of domains[sec.id]) for (const t of d.topics) topicDomain[t] = d;
     }
 
     const tests = {};
-    for (const v of J.variants) tests[v.id] = { name: v.name, min: v.sectionScale.min, max: v.sectionScale.max };
+    for (const v of J.variants) {
+      const sc = variantScale(J, v);
+      tests[v.id] = { name: text(v.name), min: sc.min, max: sc.max };
+    }
     const gradeTest = {};
-    for (const [g, v] of Object.entries(J.onboarding.grade.test)) gradeTest[g] = v;
+    const grade = (J.onboarding || {}).grade;
+    for (const [g, v] of Object.entries((grade && grade.test) || {})) gradeTest[g] = v;
 
     return {
       sectionLabels,
@@ -141,7 +419,7 @@
         questionsPerSet: J.practice.defaultLength,
         setLengths: J.practice.setLengths.slice(),
         difficulties: J.practice.difficulties.slice(),
-        sprShare: J.practice.qtypeShare.numeric,
+        sprShare: (J.practice.qtypeShare || {}).numeric || 0,
       },
       tests,
       defaultTest: J.variants.find(v => v.default).id,
@@ -149,7 +427,41 @@
     };
   }
 
-  const EXAM_PACKS = { ACTIVE, register, get, active, views };
+  // The syllabus to show a student (the exam workspace, E1.8), as new objects:
+  //   [{ id, name, subjects: [{ id, name, chapters: [{ id, name, weight,
+  //      estimated, topics: [{ id, name }] }] }] }]
+  // one entry per section (SAT: rw, math; GRE: verbal, quant; UPSC: gs1,
+  // csat). weight is the chapter's share of its paper when the pack gives one
+  // (estimated: the conducting body publishes none). A chapter's topics are
+  // the pack's own list (plan shape) or the bank's topics marked as in this
+  // pack (hooks.names); none when neither is known.
+  function syllabus(id) {
+    const pack = get(id);
+    if (!pack) throw new Error("no exam pack " + id);
+    const names = (pack.hooks.names && pack.hooks.names.chapters) || {};
+    return pack.model.sections.map(sec => ({
+      id: sec.id,
+      name: text(sec.name),
+      subjects: sec.domains.map(d => ({
+        id: d.id,
+        name: text(d.name),
+        chapters: d.topics.map(t => {
+          const n = names[t.id] || {};
+          const nameOf = Object.fromEntries((n.topics || []).map(([tid, tname]) => [tid, tname]));
+          const own = Array.isArray(t.topics) ? t.topics.map(x => ({ id: x.id, name: text(x.name) || nameOf[x.id] || idName(x.id) })) : null;
+          return {
+            id: t.id,
+            name: text(t.name) || n.name || idName(t.id),
+            weight: isNum(t.weight) ? t.weight : null,
+            estimated: t.estimated === true,
+            topics: own || (n.topics || []).map(([tid, tname]) => ({ id: tid, name: tname })),
+          };
+        }),
+      })),
+    }));
+  }
+
+  const EXAM_PACKS = { ACTIVE, QTYPE_NAMES, register, get, active, views, syllabus, check, text, factValue };
   root.EXAM_PACKS = EXAM_PACKS;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_PACKS;
 })(typeof self !== "undefined" ? self : globalThis);
