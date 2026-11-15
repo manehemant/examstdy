@@ -369,7 +369,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
         ? { approvedOnly: /only the tutors or teachers you approve/, consentWithoutSharing: /agree to the account without allowing any sharing/, sharingOffLater: /turn it off again later/ }
         : { onlyParent: /Only you: we email you/, noSharing: /can't share their progress with anyone else/ }),
       accessLink: /confirm\.html\?a=parent/, confirmationEmail: /in the confirmation email we send you after you confirm and in every daily report/,
-      review: /review, download or delete/, withdraw: /withdraw your consent at any time/, contact: /\[privacy contact email\]/,
+      review: /review, download or delete/, withdraw: /withdraw your consent at any time/, contact: /admin@examstdy\.com/,
       noConsentNoCollection: /won't collect, use or share anything more/,
       method: method === "card" ? /USD 0\.50 .*refund.*never see or store card details/ : /email you again to say consent was given and how to withdraw/,
     };
@@ -651,7 +651,18 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(lines.length === 4 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === 2 && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
-  check(Object.values(BR.operator).every(v => BR.isPlaceholder(v)) && BR.operator.privacyEmail === "[privacy contact email]", "B4: the operator's name, address, phone and privacy email are placeholders in one place (brand.js)");
+  check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "admin@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
+    "B4: the operator's name and privacy email are set in one place (brand.js); address and phone are empty (left out of the pages) or placeholders");
+  {
+    // "Last updated" must be true: a change to privacy.html's text (ignoring
+    // cache-busting versions and whitespace) fails here until brand.js
+    // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
+    const PRIVACY_PIN = { date: "2026-11-15", sha256: "d1057ec1c53cc08d1d8967035752083d81b8890b3cecdff310a94ce4f98aa0b0" };
+    const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
+    const sha = require("crypto").createHash("sha256").update(text).digest("hex");
+    check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),
+      "Privacy notice: 'Last updated' (brand.js PRIVACY_UPDATED) matches the pinned text; if privacy.html changed, set PRIVACY_UPDATED to today and update PRIVACY_PIN", { sha, pinned: PRIVACY_PIN, privacyUpdated: BR.privacyUpdated });
+  }
   const allMails = {
     request: tpl.consentRequestEmail({ studentEmail: "kid@example.com", confirmUrl: "https://app/c", privacyUrl: "https://app/privacy.html", consentAge: 13, countryName: "United States", method: "card" }),
     confirmCard: tpl.consentFollowUpEmail({ studentEmail: "kid@example.com", confirmedAt: "2026-10-06T10:00:00Z", revokeUrl: "https://app/confirm.html?a=revoke&t=r", privacyUrl: "https://app/privacy.html", method: "card", shareAllowed: true }),
