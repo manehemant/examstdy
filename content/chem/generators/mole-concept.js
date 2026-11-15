@@ -649,7 +649,23 @@ function molarityOnce(rand, variant) {
 // Fix round 7: when no admissible distractor set exists for the drawn data
 // (pair, spacing and whole-number screens), draw new data from the same
 // stream; the first attempt is unchanged, so earlier items regenerate as before.
+// molarity:mcq is DISABLED for batch 1 (fix round 8, 2026-11-15;
+// reports/content/2026-11-15-chem-fix7-change-audit.md). After seven fix
+// rounds the sorted-numeric option sets kept leaking the key (doubles and
+// chains, near-twins, x2/x10 pair ends, and finally precision: the key was the
+// "largest round option" in 86-88% of draws). No batch-1 item uses it: its two
+// items became molarity:num items. The code is kept for batch 2.
+// TODO (batch 2) before re-enabling:
+//   - a cue-precision rule: options must not differ in "roundness" (number of
+//     significant non-zero digits) in a way that singles out the key;
+//   - CHAIN_FACTORS to include 4 and 5 (x4 and x5 pairs were found);
+//   - a largest-gap rule (no "strike the low or high outlier" option);
+//   - sweep and fit on out-of-sample seeds (e.g. fit on 1-3000, check on
+//     10001-11000): the per-solute cat3 weights in MOL_PAIR_WEIGHTS are overfitted;
+//   - consider a different question form (mass or volume asked) for covalent solutes.
+// Set CHEM_ENABLE_MOLARITY_MCQ=1 to generate it for that work.
 function molarity(seed, variant) {
+  if (variant !== "num" && !process.env.CHEM_ENABLE_MOLARITY_MCQ) throw new Error("molarity:mcq is disabled for batch 1 (see TODO above molarity())");
   const rand = seedRandom(seed);
   for (let attempt = 0; ; attempt++) {
     try { return molarityOnce(rand, variant); } catch (e) {
