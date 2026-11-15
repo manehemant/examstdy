@@ -163,6 +163,7 @@ function chooseRanked(rand, key, pool, weights, opt = {}) {
     kept.push(c);
   }
   const below = kept.filter(c => c.value < key.value), above = kept.filter(c => c.value > key.value);
+  if (opt.noChain) return chooseNoChain(rand, key, below, above, weights);
   const ranks = [0, 1, 2, 3].filter(r => below.length >= r && above.length >= 3 - r);
   if (!ranks.length) throw new Error("not enough distinct distractors on both sides of the key");
   // weights (optional, one per rank 0-3) offset a pool that can fill some
@@ -172,6 +173,40 @@ function chooseRanked(rand, key, pool, weights, opt = {}) {
   let u = rand() * w.reduce((a, b) => a + b, 0), r = ranks[ranks.length - 1];
   for (let i = 0; i < ranks.length; i++) { if (u < w[i]) { r = ranks[i]; break; } u -= w[i]; }
   return [key, ...below.slice(0, r), ...above.slice(0, 3 - r)];
+}
+
+// Fix round 6 (chain cue): the key must not be linked to two or more options by
+// a simple factor (x2, x3, x10 or their inverses), or "pick the base of the
+// chain" finds it with no chemistry. Draws the rank with the weights among the
+// ranks that have at least one chain-free set, then a random chain-free set.
+const CHAIN_FACTORS = [2, 3, 10];
+function linked(a, b) {
+  const r = Math.max(a, b) / Math.min(a, b);
+  return CHAIN_FACTORS.some(f => Math.abs(r - f) < 0.01 * f);
+}
+function combos(arr, k) {
+  if (k === 0) return [[]];
+  const out = [];
+  arr.forEach((x, i) => { for (const rest of combos(arr.slice(i + 1), k - 1)) out.push([x, ...rest]); });
+  return out;
+}
+function chooseNoChain(rand, key, below, above, weights) {
+  const byRank = [0, 1, 2, 3].map(r => {
+    if (below.length < r || above.length < 3 - r) return [];
+    const sets = [];
+    for (const b of combos(below, r)) for (const a of combos(above, 3 - r)) {
+      const set = [...b, ...a];
+      if (set.filter(c => linked(c.value, key.value)).length < 2) sets.push(set);
+    }
+    return sets;
+  });
+  const ranks = [0, 1, 2, 3].filter(r => byRank[r].length);
+  if (!ranks.length) throw new Error("no chain-free distractor set");
+  const w = ranks.map(k => (weights ? weights[k] : 1));
+  let u = rand() * w.reduce((a, b) => a + b, 0), r = ranks[ranks.length - 1];
+  for (let i = 0; i < ranks.length; i++) { if (u < w[i]) { r = ranks[i]; break; } u -= w[i]; }
+  const pickSet = byRank[r][Math.floor(rand() * byRank[r].length)];
+  return [key, ...pickSet];
 }
 
 const NCERT1 = (sec, title) => ({ kind: "ncert", ref: `NCERT Class 11 Chemistry Part I, Unit 1 (Some Basic Concepts of Chemistry), sec. ${sec} ${title}`, url: "https://ncert.nic.in/textbook/pdf/kech101.pdf" });
@@ -464,14 +499,14 @@ function limitingReagent(seed, variant) {
 const SOLUTES = [
   // slip: a wrong molar mass a student plausibly uses (MCQ distractor, always
   // smaller than the true molar mass, so it gives a molarity above the key).
-  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{OH-}$" } },
-  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{K+}$ and $\\ce{OH-}$" } },
-  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{Cl-}$" }, slip: { M: 23, why: "This takes the molar mass of $\\ce{NaCl}$ as 23, leaving out the chlorine (it is $23 + 35.5 = 58.5\\ \\text{g mol}^{-1}$)." } },
+  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{OH-}$" }, slip: { M: 23, why: "This takes the molar mass of $\\ce{NaOH}$ as 23, the atomic mass of sodium alone, leaving out the hydroxide (it is 40)." } },
+  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{K+}$ and $\\ce{OH-}$" }, slip: { M: 39, why: "This takes the molar mass of $\\ce{KOH}$ as 39, the atomic mass of potassium alone, leaving out the hydroxide (it is 56)." } },
+  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{Cl-}$" }, slip: { M: 23, why: "This takes the molar mass of $\\ce{NaCl}$ as 23, leaving out the chlorine (it is $23 + 35.5 = 58.5\\ \\text{g mol}^{-1}$)." }, slip2: { M: 94, why: "This writes chlorine as $\\ce{Cl2}$ in the formula unit, giving $23 + 71 = 94\\ \\text{g mol}^{-1}$ instead of 58.5." } },
   { tex: "\\ce{C6H12O6}", name: "glucose", comp: { C: 6, H: 12, O: 6 }, slip: { M: 30, why: "This uses the empirical formula mass of $\\ce{CH2O}$ (30) instead of the molar mass of glucose (180)." }, slip2: { M: 168, why: "This takes the molar mass of glucose as $72 + 96 = 168\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
   { tex: "\\ce{CO(NH2)2}", name: "urea", comp: { C: 1, O: 1, N: 2, H: 4 }, slip: { M: 44, why: "This reads the formula as $\\ce{CONH2}$ (44), ignoring the subscript 2 outside the bracket (urea is 60)." }, slip2: { M: 56, why: "This takes the molar mass of urea as $12 + 16 + 28 = 56\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
 ];
 const MAX_M = 10, MIN_M = 0.001, MOL_CAP = 25;
-const MOL_RANK_WEIGHTS = { covalent: [1.6,1,1,1], ionic: [9,1,1,1.3] };
+const MOL_RANK_WEIGHTS = { "sodium hydroxide": [12, 1, 1, 1.5], "potassium hydroxide": [12, 1, 1, 1.5], "sodium chloride": [1, 1, 1, 1], "glucose": [12, 1, 1, 1], "urea": [5, 1, 1, 1.1] }; // per solute, tuned by the seed sweep 1-1000 (fix round 6)
 function molarity(seed, variant) {
   const rand = seedRandom(seed);
   let s, M, V;
@@ -524,11 +559,10 @@ function molarity(seed, variant) {
     pool.push({ text: Mt(wrong), value: wrong, why: sl.why });
   }
   pool.push({ text: Mt(mass / V), value: mass / V, why: `This divides the mass in grams by the volume in millilitres (${fmt(mass)}/${V}), a concentration in g/mL, not mol/L.` });
-  if (!s.ions || s.ions.n !== atomCount(s.comp)) pool.push({ text: Mt(key * atomCount(s.comp)), value: key * atomCount(s.comp), why: `This counts the moles of atoms (${atomCount(s.comp)} in each $${s.tex}$) instead of the moles of formula units.` });
   if (s.ions) pool.push({ text: Mt(key * s.ions.n), value: key * s.ions.n, why: `This counts the moles of ions (${s.ions.text}) instead of the moles of $${s.tex}$ formula units.` });
   // Slips above 10 M or below 0.001 M are implausible and easy to strike out, and
   // options closer than 5% to each other read as near-duplicates: both dropped.
-  const entries = chooseRanked(rand, { text: Mt(key), value: key, why: "" }, pool, s.ions ? MOL_RANK_WEIGHTS.ionic : MOL_RANK_WEIGHTS.covalent, { lo: Math.max(MIN_M, key / MOL_CAP), hi: Math.min(MAX_M, key * MOL_CAP), minGap: 0.05 });
+  const entries = chooseRanked(rand, { text: Mt(key), value: key, why: "" }, pool, MOL_RANK_WEIGHTS[s.name], { lo: Math.max(MIN_M, key / MOL_CAP), hi: Math.min(MAX_M, key * MOL_CAP), minGap: 0.05, noChain: true });
   const a = arrange(rand, entries, true);
   return {
     qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
