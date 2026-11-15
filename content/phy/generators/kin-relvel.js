@@ -7,14 +7,15 @@
  *                              shortest-path time, speeds subtracted, path length).
  *   river-shortest (numeric)   crossing straight across: the time, or how much longer
  *                              than the quickest crossing (integer keys).
- *   rain (mcq-single)          vertical rain and a person riding east or west: the
- *                              umbrella tilt, or the rain's speed relative to the
- *                              person from one component and the apparent slant.
+ *   rain                       vertical rain and a person riding east or west: the
+ *                              umbrella tilt (mcq-single), or the rain's speed relative
+ *                              to the person (numeric: from both speeds, or from one
+ *                              and the apparent slant).
  *   trains (numeric)           two trains passing on parallel tracks; km/h -> m/s
  *                              conversion checked by units (integer keys).
  *
  * The mcq-single questions use targetRank/straddle (lib.js), so the key's sorted
- * position is uniform for each question.
+ * position is uniform (river-drift; the rain angle options keep a fixed order).
  */
 "use strict";
 const { pick, Retry, q, nice, num, u, mcq, targetRank, keep, straddle } = require("./lib.js");
@@ -34,8 +35,12 @@ const DRIFT_BOATS = [
 ];
 const DRIFT_WIDTHS = [40, 48, 50, 60, 70, 72, 80, 90, 96, 100, 120, 140, 144, 150, 160, 180, 200, 210, 240, 250, 280, 300, 320, 350, 360, 400, 420, 450, 480, 500, 560, 600, 630, 700, 720, 800];
 
+// A key that is the largest option needs three slips below it, and the only
+// common one besides "speeds added" is "no drift" (0 m), so that rank is drawn a
+// little less often.
+const DRIFT_RANKS = [0.3, 0.3, 0.24, 0.16];
 function riverDrift(r, ctx) {
-  const rank = targetRank(r, ctx);
+  const rank = targetRank(r, ctx, 3, DRIFT_RANKS);
   const [VB, VR] = pick(r, DRIFT_BOATS);
   const D = pick(r, DRIFT_WIDTHS);
   const vb = q(VB, "mps"), vr = q(VR, "mps"), d = q(D, "m");
@@ -47,7 +52,7 @@ function riverDrift(r, ctx) {
   const vres = vb.pow2().add(vr.pow2()).sqrt();
   // Misconception slips on both sides of the key; straddle keeps the exact ones.
   const slips = [
-    { v: 0, why: "Heading straight across is not moving straight across: the current carries the boat downstream for the whole crossing." },
+    { v: 0, weak: true, why: "Heading straight across is not moving straight across: the current carries the boat downstream for the whole crossing." },
     { v: vr.mul(d.div(vb.add(vr))).as("m"), why: "This takes the crossing speed as $v_b + v_r$, adding the two speeds as if they were along one line; only the boat's own speed carries it across." },
     { v: vr.mul(d.div(vres)).as("m"), why: "This takes the crossing time as width $\\div$ resultant speed; only the across-river component, the boat's own speed, carries it across." },
     { v: vb.mul(d.div(vr)).as("m"), why: "This inverts the speed ratio: the drift is (river speed) $\\times$ (crossing time), and the crossing time is width $\\div$ boat speed." },
@@ -55,13 +60,14 @@ function riverDrift(r, ctx) {
     { v: vr.mul(d.div(vb.sub(vr))).as("m"), why: "This takes the crossing speed as $v_b - v_r$, as if the current slowed the boat; the current is at right angles to the heading and does not change the crossing time." },
     { v: vres.mul(d.div(vb)).as("m"), why: "This is the length of the boat's path over the ground, not how far downstream it lands." },
   ];
-  const cands = straddle(r, { v: drift, key: true }, slips, rank);
+  // No option more than 3.5 times the key (an inverted ratio of 2 makes it 4x).
+  const cands = straddle(r, { v: drift, key: true }, slips, rank, 3, { max: 3.5 * drift });
   for (const c of cands) c.text = u(c.v, "m");
   return {
     topic: "phy.kinematics.relative-velocity", qtype: "mcq-single", variant: "drift",
     stem: `A river ${u(D, "m")} wide flows at ${u(VR, "mps")}. A boat that moves at ${u(VB, "mps")} relative to the water crosses it in the least possible time. How far downstream of the point directly opposite its start does it reach the other bank?`,
     explanation: `The quickest crossing points the boat straight across, so the across-river speed is the full ${u(VB, "mps")} and $t = ${D}/${num(VB)} = ${num(tv)}\\ \\text{s}$. During this time the current carries it downstream by $x = v_r t = ${num(VR)} \\times ${num(tv)} = ${num(drift)}\\ \\text{m}$.`,
-    hint: "The across-river and along-river motions are independent; find the crossing time first.",
+    hint: "Treat the motion across the river and the motion along it separately.",
     ...mcq(cands),
   };
 }
@@ -82,7 +88,7 @@ function riverShortest(r) {
     topic: "phy.kinematics.relative-velocity", qtype: "numeric",
     stem: `${head} How long, in seconds, does the crossing take?`,
     explanation: common,
-    hint: "Only the component of the boat's velocity across the river carries it to the other bank.",
+    hint: "Think about which part of the boat's velocity takes it across the river.",
     key: { answers: [num(val)], integer: true, unit: "s" },
   };
   return {
@@ -94,11 +100,7 @@ function riverShortest(r) {
   };
 }
 
-// The speed question gives the larger component of the rain's velocity relative
-// to the rider (the rain's own speed with a 37-degree slant, or the rider's speed
-// with a 53-degree slant) and the slant; trig slips then fall on both sides of
-// the key. (The Pythagoras form "rain at a, rider at b" has the key above every
-// natural slip but "add the speeds", so its key was never in the bottom two.)
+// Slants for the speed question (3-4-5 angles).
 const SLANT = {
   37: { s: 0.6, c: 0.8, t: 0.75, tTxt: "0.75" },
   53: { s: 0.8, c: 0.6, t: 4 / 3, tTxt: "\\tfrac{4}{3}" },
@@ -126,42 +128,49 @@ function rain(r, ctx) {
       topic: "phy.kinematics.relative-velocity", qtype: "mcq-single", variant: "angle",
       stem: `${head} How should the rider hold an umbrella to keep off the rain best? Take $\\tan 37^\\circ = \\tfrac{3}{4}$ and $\\tan 53^\\circ = \\tfrac{4}{3}$.`,
       explanation: `Relative to the rider, the rain has a downward component ${u(VR, "mps")} and a ${back}ward component ${u(VP, "mps")} (the rider's velocity reversed). It falls at angle $\\theta$ to the vertical with $\\tan\\theta = ${VP}/${VR}$, so $\\theta = ${key}^\\circ$, coming from the ${dir}. The umbrella should face into it: tilted $${key}^\\circ$ from the vertical, top towards the ${dir}.`,
-      hint: "Find the rain's velocity relative to the rider: subtract the rider's velocity from the rain's.",
+      hint: "Consider the rain's velocity as the rider sees it.",
       ...mcq(cands, "keep"),
     };
   }
-  const rank = targetRank(r, ctx);
+  // The speed asked is the hypotenuse of the two parts of the relative velocity,
+  // so in a multiple-choice form every option at or below the larger given speed
+  // can be ruled out without solving, and no common slip lies between that speed
+  // and the key: the key could only ever be the smallest sensible option. So this
+  // question is numeric (integer key): either both speeds are given, or one of
+  // them and the slant at which the rain appears to fall.
+  const form = pick(r, ["both", "slant"]);
+  const verb = `${who[0]} ${who[1]} due ${dir} along a level road`;
+  const ask2 = "At what speed, in $\\text{m s}^{-1}$, does the rain strike the rider, as measured by the rider?";
+  const hint = "Consider the rain's velocity as the rider sees it.";
+  if (form === "both") {
+    const [VR, VP] = pick(r, [[3, 4], [4, 3], [6, 8], [8, 6], [5, 12], [9, 12], [8, 15]]);
+    const rel = q(VR, "mps").pow2().add(q(VP, "mps").pow2()).sqrt().as("mps");
+    if (!nice(rel, 0)) throw new Error("rain triple table wrong");
+    return {
+      topic: "phy.kinematics.relative-velocity", qtype: "numeric", variant: "speed",
+      stem: `Rain falls vertically at ${u(VR, "mps")} in still air. ${verb} at ${u(VP, "mps")}. ${ask2}`,
+      explanation: `$\\vec v_{\\text{rain, rider}} = \\vec v_{\\text{rain}} - \\vec v_{\\text{rider}}$: ${u(VR, "mps")} downward and ${u(VP, "mps")} towards the ${back} (the rider's velocity reversed). These are perpendicular, so the speed is $\\sqrt{${num(VR)}^2 + ${num(VP)}^2} = ${num(rel)}\\ \\text{m s}^{-1}$.`,
+      hint, key: { answers: [num(rel)], integer: true, unit: "m s^-1" },
+    };
+  }
   const rainGiven = r() < 0.5;
-  const deg = rainGiven ? 37 : 53, T = SLANT[deg];
-  const L = rainGiven ? pick(r, [3, 4.5, 6, 7.5, 9]) : pick(r, [3, 4.5, 6, 7.5, 9, 12]);
+  const deg = pick(r, [37, 53]), T = SLANT[deg];
+  const L = rainGiven ? pick(r, [3, 4, 6, 8, 9]) : pick(r, [3, 4, 6, 8, 9, 12]);
   const Lq = q(L, "mps");
-  const rel = Lq.div(rainGiven ? T.c : T.s).as("mps");            // the given component is v cos(slant) or v sin(slant)
-  const other = Lq.mul(rainGiven ? T.t : 1 / T.t).as("mps");     // the component not given
-  if (!nice(rel, 2) || !nice(other, 2)) throw new Retry("not exact to 2 dp");
-  const given = `Take $\\sin ${deg}^\\circ = ${num(T.s)}$, $\\cos ${deg}^\\circ = ${num(T.c)}$ and $\\tan ${deg}^\\circ = ${T.tTxt}$.`;
+  const fn = rainGiven ? "\\cos" : "\\sin";
+  const rel = Lq.div(rainGiven ? T.c : T.s).as("mps");            // the given part is v cos(slant) or v sin(slant)
+  const other = Lq.mul(rainGiven ? T.t : 1 / T.t).as("mps");     // the part not given
+  if (!nice(rel, 0) || !nice(other, 2)) throw new Retry("not a whole number");
+  const given = `Take $\\sin ${deg}^\\circ = ${num(T.s)}$ and $\\cos ${deg}^\\circ = ${num(T.c)}$.`;
   const ang = `$${deg}^\\circ$`;
   const stem = rainGiven
-    ? `Rain falls vertically at ${u(L, "mps")} in still air. To ${who[0].replace(/^A /, "a ")} who ${who[1]} due ${dir} along a level road, the rain appears to fall at ${ang} to the vertical. ${given} At what speed does the rain strike the rider, as measured by the rider?`
-    : `${who[0]} ${who[1]} due ${dir} along a level road at ${u(L, "mps")}. Rain is falling vertically in still air, and to the rider it appears to fall at ${ang} to the vertical. ${given} At what speed does the rain strike the rider, as measured by the rider?`;
-  const part = rainGiven ? "vertical component, the rain's own speed," : `horizontal component, the rider's speed reversed,`;
-  const fn = rainGiven ? "\\cos" : "\\sin", wrongFn = rainGiven ? "\\sin" : "\\cos";
-  const slips = [
-    { v: L, why: rainGiven ? "This is the rain's speed relative to the ground; the rider's motion adds a horizontal component." : "This is the rider's own speed, only the horizontal component of the rain's relative velocity." },
-    { v: other, why: rainGiven ? `This is the rider's speed, $${num(L)}\\tan ${deg}^\\circ$: only the horizontal component of the relative velocity.` : `This is the rain's speed relative to the ground, $${num(L)}/\\tan ${deg}^\\circ$: only the vertical component of the relative velocity.` },
-    { v: Lq.mul(rainGiven ? T.c : T.s).as("mps"), why: `This multiplies by $${fn} ${deg}^\\circ$ instead of dividing: the ${part} is $v${fn} ${deg}^\\circ$.` },
-    { v: Lq.mul(rainGiven ? T.s : T.c).as("mps"), why: `This multiplies by $${wrongFn} ${deg}^\\circ$; the ${part} is $v${fn} ${deg}^\\circ$, so divide by $${fn} ${deg}^\\circ$.` },
-    { v: Lq.div(rainGiven ? T.s : T.c).as("mps"), why: `This mixes up sine and cosine: the ${part} is $v${fn} ${deg}^\\circ$, not $v${wrongFn} ${deg}^\\circ$.` },
-    { v: L + other, why: "This adds the vertical and horizontal components as if they were along one line; perpendicular components combine by Pythagoras." },
-    { v: rainGiven ? Lq.div(T.t).as("mps") : Lq.mul(T.t).as("mps"), why: `This ${rainGiven ? "divides by" : "multiplies by"} $\\tan ${deg}^\\circ$, which relates the two components to each other, not a component to the resultant.` },
-  ];
-  const cands = straddle(r, { v: rel, key: true }, slips, rank);
-  for (const c of cands) c.text = u(c.v, "mps");
+    ? `Rain falls vertically at ${u(L, "mps")} in still air. To ${who[0].replace(/^A /, "a ")} who ${who[1]} due ${dir} along a level road, the rain appears to fall at ${ang} to the vertical. ${given} ${ask2}`
+    : `${verb} at ${u(L, "mps")}. Rain is falling vertically in still air, and to the rider it appears to fall at ${ang} to the vertical. ${given} ${ask2}`;
   const what = rainGiven ? `the rain's own speed, ${u(L, "mps")}, downward` : `the rider's speed reversed, ${u(L, "mps")} towards the ${back}`;
   return {
-    topic: "phy.kinematics.relative-velocity", qtype: "mcq-single", variant: "speed", stem,
+    topic: "phy.kinematics.relative-velocity", qtype: "numeric", variant: "speed", stem,
     explanation: `$\\vec v_{\\text{rain, rider}} = \\vec v_{\\text{rain}} - \\vec v_{\\text{rider}}$ has a vertical part (the rain's own velocity) and a horizontal part (the rider's velocity reversed). Here the known part is ${what}. The relative velocity makes ${ang} with the vertical, so this part is $v${fn} ${deg}^\\circ$: $v = ${num(L)}/${num(rainGiven ? T.c : T.s)} = ${num(rel)}\\ \\text{m s}^{-1}$. (Check: the other part is $${num(other)}\\ \\text{m s}^{-1}$, and $\\sqrt{${num(L)}^2 + ${num(other)}^2} = ${num(rel)}$.)`,
-    hint: "Draw the rain's velocity relative to the rider and resolve it into its vertical and horizontal parts.",
-    ...mcq(cands),
+    hint, key: { answers: [num(rel)], integer: true, unit: "m s^-1" },
   };
 }
 
@@ -184,7 +193,7 @@ function trains(r) {
   return {
     topic: "phy.kinematics.relative-velocity", qtype: "numeric", stem,
     explanation: `In the frame of one train the other moves at the relative speed ${same ? "$|v_1 - v_2|$" : "$v_1 + v_2$"}. With $1\\ \\text{km h}^{-1} = \\tfrac{5}{18}\\ \\text{m s}^{-1}$: $v_1 = ${num(v1.as("mps"))}\\ \\text{m s}^{-1}$, $v_2 = ${num(v2.as("mps"))}\\ \\text{m s}^{-1}$, relative speed $${num(vr)}\\ \\text{m s}^{-1}$. The relative distance to cover is the sum of the lengths, $${L1} + ${L2} = ${L1 + L2}\\ \\text{m}$, so $t = ${L1 + L2}/${num(vr)} = ${num(t)}\\ \\text{s}$.`,
-    hint: "Work in the frame of one train: the other covers both lengths at the relative speed.",
+    hint: "Consider the motion as seen from one of the trains.",
     key: { answers: [num(t)], integer: true, unit: "s" },
   };
 }

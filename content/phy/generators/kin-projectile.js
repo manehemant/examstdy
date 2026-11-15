@@ -7,7 +7,8 @@
  *                        lost or extra factor 2, the wrong component, the time to
  *                        the top, the 45-degree maximum range, ...); targetRank
  *                        sets how many sit below the key, so its sorted position
- *                        is uniform for each of the three questions.
+ *                        is uniform for range and time and weighted low for
+ *                        height (its common slips all overestimate H).
  *   cliff (numeric)      horizontal throw from a cliff; asks where it lands or its
  *                        speed on landing (integer keys, JEE Main Section B rule).
  */
@@ -21,11 +22,14 @@ const ANGLES = [
 ];
 const THINGS = ["A ball", "A stone", "A small steel sphere", "A pebble"];
 
+// The common height slips (full speed, sin for sin^2, the horizontal component,
+// a lost 2) all overestimate H, so the height key sits low more often.
+const HEIGHT_RANKS = [0.35, 0.35, 0.2, 0.1];
 function flight(r, ctx) {
-  const rank = targetRank(r, ctx);
+  const ask = keep(ctx, "ask", () => pick(r, ["range", "height", "time"]));
+  const rank = targetRank(r, ctx, 3, ask === "height" ? HEIGHT_RANKS : null);
   const U = pick(r, [10, 15, 20, 25, 30, 40, 50]);
   const A = pick(r, ANGLES);
-  const ask = keep(ctx, "ask", () => pick(r, ["range", "height", "time"]));
   if (A.deg === 30 && ask !== "height") throw new Retry("irrational options");
   const uq = q(U, "mps"), s = A.s, c = A.c;
   const ang = `$${A.deg}^\\circ$`;
@@ -46,7 +50,7 @@ function flight(r, ctx) {
     ];
     stem = `${stemHead} What is its horizontal range?`;
     explanation = `$R = \\dfrac{u^2\\sin 2\\theta}{g} = \\dfrac{2u^2\\sin\\theta\\cos\\theta}{g} = \\dfrac{2 \\times ${U}^2 \\times ${num(s)} \\times ${num(c)}}{10} = ${num(R)}\\ \\text{m}$.`;
-    hint = "Multiply the horizontal velocity component by the full time of flight.";
+    hint = "Think about which part of the motion decides how long the projectile is in the air, and which decides how far it travels.";
   } else if (ask === "height") {
     unit = "m";
     const H = uq.mul(s).pow2().div(G.mul(2)).as("m");
@@ -57,14 +61,13 @@ function flight(r, ctx) {
       { v: uq.mul(c).pow2().div(G.mul(2)).as("m"), why: "This uses the horizontal component $u\\cos\\theta$, which does not change during the flight." },
       { v: uq.pow2().div(G.mul(2)).as("m"), why: "This uses the full speed, as if the projectile were thrown straight up." },
       { v: uq.pow2().mul(s * c).div(G.mul(2)).as("m"), why: "This is a quarter of the range; the greatest height is $H = \\tfrac{1}{4}R\\tan\\theta$, not $\\tfrac{1}{4}R$." },
-      { v: uq.mul(s).pow2().div(G.mul(4)).as("m"), why: "This divides by $4g$ instead of $2g$: with $v = 0$ at the top, $0 = u_y^2 - 2gH$ gives $H = u_y^2/2g$." },
-      { v: uq.mul(s).pow2().mul(3).div(G.mul(8)).as("m"), why: "This uses half the time to the top, $u\\sin\\theta/2g$, in $H = u_yt - \\tfrac{1}{2}gt^2$; the projectile keeps rising until $t = u\\sin\\theta/g$." },
-      { v: uq.mul(s / 2).pow2().div(G.mul(2)).as("m"), why: "This puts half the vertical launch speed (its average during the rise) into $H = u_y^2/2g$, which needs the launch value itself." },
+      { v: uq.mul(s).pow2().div(G.mul(4)).as("m"), weak: true, why: "This divides by $4g$ instead of $2g$: with $v = 0$ at the top, $0 = u_y^2 - 2gH$ gives $H = u_y^2/2g$." },
+      { v: uq.mul(s).pow2().mul(3).div(G.mul(8)).as("m"), weak: true, why: "This uses half the time to the top, $u\\sin\\theta/2g$, in $H = u_yt - \\tfrac{1}{2}gt^2$; the projectile keeps rising until $t = u\\sin\\theta/g$." },
     ];
     stem = `${stemHead} What is the greatest height it reaches above the ground?`;
     const sTxt = A.deg === 30 ? "\\tfrac{1}{2}" : num(s);
     explanation = `At the top the vertical velocity is zero, so $H = \\dfrac{(u\\sin\\theta)^2}{2g} = \\dfrac{(${U} \\times ${sTxt})^2}{2 \\times 10} = ${num(H)}\\ \\text{m}$.`;
-    hint = "At the highest point only the vertical component of the velocity has become zero.";
+    hint = "Think about what is true of the velocity at the highest point.";
   } else {
     unit = "s";
     const T = uq.mul(2 * s).div(G).as("s");
@@ -113,7 +116,7 @@ function cliff(r) {
       topic: "phy.kinematics.projectile", qtype: "numeric",
       stem: `${head} How far from the base, in metres, does it land?`,
       explanation: `The fall time comes from the vertical motion alone: $h = \\tfrac{1}{2}gt^2$ gives $t = \\sqrt{2h/g} = \\sqrt{2 \\times ${F.h}/10} = ${F.t}\\ \\text{s}$. The horizontal velocity stays ${u(U, "mps")}, so $x = ut = ${U} \\times ${F.t} = ${num(x)}\\ \\text{m}$.`,
-      hint: "Find the time to fall from the vertical motion, then use the constant horizontal speed.",
+      hint: "The horizontal and vertical motions can be treated separately.",
       key: { answers: [num(x)], integer: true, unit: "m" },
     };
   }
@@ -124,7 +127,7 @@ function cliff(r) {
     topic: "phy.kinematics.projectile", qtype: "numeric",
     stem: `${head} With what speed, in $\\text{m s}^{-1}$, does it hit the ground?`,
     explanation: `The fall takes $t = \\sqrt{2h/g} = ${F.t}\\ \\text{s}$, so the vertical velocity on landing is $v_y = gt = ${num(vy.as("mps"))}\\ \\text{m s}^{-1}$. The horizontal velocity is still ${u(U, "mps")}. Speed $= \\sqrt{${U}^2 + ${num(vy.as("mps"))}^2} = ${num(v)}\\ \\text{m s}^{-1}$.`,
-    hint: "Combine the unchanged horizontal velocity with the vertical velocity gained in the fall.",
+    hint: "Think about what happens to each component of the velocity during the fall.",
     key: { answers: [num(v)], integer: true, unit: "m s^-1" },
   };
 }

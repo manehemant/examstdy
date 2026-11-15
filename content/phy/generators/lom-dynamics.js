@@ -15,17 +15,23 @@
  *   banked (numeric)           banked curve with no friction needed: the speed for a
  *                              radius or the radius for a speed.
  *
- * The mcq-single questions use targetRank/straddle (lib.js), so the key's sorted
- * position is uniform for each question.
+ * The mcq-single questions use targetRank/straddle (lib.js): the key's sorted
+ * position is uniform for atwood tension, and weighted towards the ranks the
+ * natural slips allow for atwood acceleration and lift (every rank still drawn).
  */
 "use strict";
 const { pick, Retry, q, G, nice, num, u, mcq, targetRank, keep, straddle } = require("./lib.js");
 
+// The natural acceleration slips (net force over one mass, a weight left out, the
+// relative acceleration) all overestimate a; the only natural one below it is the
+// centre-of-mass acceleration. So the acceleration key sits low more often, and
+// the weak slips (halved, g left out, T/m1) only fill the rarer high ranks.
+const ATWOOD_ACCEL_RANKS = [0.4, 0.35, 0.15, 0.1];
 function atwood(r, ctx) {
-  const rank = targetRank(r, ctx);
+  const ask = keep(ctx, "ask", () => pick(r, ["accel", "tension"]));
+  const rank = targetRank(r, ctx, 3, ask === "accel" ? ATWOOD_ACCEL_RANKS : null);
   const M1 = pick(r, [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16]), M2 = pick(r, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   if (M2 >= M1 || M1 > 2 * M2) throw new Retry();   // keeps every distractor below g
-  const ask = keep(ctx, "ask", () => pick(r, ["accel", "tension"]));
   const m1 = q(M1, "kg"), m2 = q(M2, "kg"), sum = m1.add(m2);
   const a = m1.sub(m2).mul(G).div(sum);
   const T = m1.mul(m2).mul(2).mul(G).div(sum);
@@ -39,14 +45,15 @@ function atwood(r, ctx) {
       { v: m1.sub(m2).mul(G).div(m1).as("mps2"), why: "This divides the net force by the heavier mass only; both blocks are accelerated by it." },
       { v: m1.mul(G).div(sum).as("mps2"), why: "This leaves out the lighter block's weight, which opposes the motion." },
       { v: m1.sub(m2).mul(G).div(m2).as("mps2"), why: "This divides the net force by the lighter mass only." },
-      { v: a.div(2).as("mps2"), why: "This halves the correct value, as if each block felt only half the net force." },
+      { v: a.mul(2).as("mps2"), why: "This is the acceleration of one block relative to the other; each block's own acceleration is half of it." },
       { v: a.mul(m1.sub(m2).div(sum)).as("mps2"), why: "This is the acceleration of the centre of mass of the two blocks, $\\tfrac{m_1 - m_2}{m_1 + m_2}a$; each block moves with $a$ itself." },
-      { v: a.div(G).mul(q(1, "mps2")).as("mps2"), why: "This leaves out $g$: the net driving force is $(m_1 - m_2)g$, not $m_1 - m_2$." },
-      { v: T.div(m1).as("mps2"), why: "This divides the tension by the heavier mass but leaves out that block's weight: $m_1g - T = m_1a$." },
+      { v: a.div(2).as("mps2"), weak: true, why: "This halves the correct value, as if each block felt only half the net force." },
+      { v: a.div(G).mul(q(1, "mps2")).as("mps2"), weak: true, why: "This leaves out $g$: the net driving force is $(m_1 - m_2)g$, not $m_1 - m_2$." },
+      { v: T.div(m1).as("mps2"), weak: true, why: "This divides the tension by the heavier mass but leaves out that block's weight: $m_1g - T = m_1a$." },
     ];
     stem = `${head} What is the magnitude of the acceleration of each block?`;
     explanation = sol;
-    hint = "Treat the two blocks and the string as one system driven by the difference of the weights.";
+    hint = "Write Newton's second law for each block.";
   } else {
     unit = "N";
     key = { v: T.as("N"), key: true };
@@ -62,7 +69,7 @@ function atwood(r, ctx) {
     ];
     stem = `${head} What is the tension in the string?`;
     explanation = `${sol} Then $T = m_2(g + a) = \\dfrac{2m_1m_2g}{m_1 + m_2} = ${num(T.as("N"))}\\ \\text{N}$.`;
-    hint = "Find the acceleration first, then apply Newton's second law to one block.";
+    hint = "Write Newton's second law for each block.";
   }
   if (!nice(key.v, 2)) throw new Retry();
   const cands = straddle(r, key, slips, rank);
@@ -88,14 +95,14 @@ function table(r) {
     topic: "phy.laws-of-motion.friction", qtype: "numeric",
     stem: `${head} What is the acceleration of the blocks, in $\\text{m s}^{-2}$?`,
     explanation: sol,
-    hint: "Check first that the hanging weight can overcome the friction, then treat both blocks as one system.",
+    hint: "Draw the forces on each block, including friction on the table.",
     key: { answers: [num(av)], integer: true, unit: "m s^-2" },
   };
   return {
     topic: "phy.laws-of-motion.friction", qtype: "numeric",
     stem: `${head} What is the tension in the string, in newtons?`,
     explanation: `${sol} For the hanging block, $mg - T = ma$, so $T = m(g - a) = ${MH} \\times (10 - ${num(av)}) = ${num(Tv)}\\ \\text{N}$.`,
-    hint: "Find the common acceleration, then write Newton's second law for the hanging block alone.",
+    hint: "Draw the forces on each block, including friction on the table.",
     key: { answers: [num(Tv)], integer: true, unit: "N" },
   };
 }
@@ -119,7 +126,7 @@ function inclineDown(r) {
   const head = `A small block is released from rest on a rough plane inclined at $${A.deg}^\\circ$ to the horizontal and slides down it. The coefficient of kinetic friction between the block and the plane is $${num(MU)}$.`;
   const tail = `Take $g = 10\\ \\text{m s}^{-2}$, ${A.given}.`;
   const accel = `Along the plane, $ma = mg\\sin\\theta - \\mu mg\\cos\\theta$, so $a = 10(${num(A.s)} - ${num(MU)} \\times ${num(A.c)}) = ${num(av)}\\ \\text{m s}^{-2}$ (the mass cancels).`;
-  const out = { topic: "phy.laws-of-motion.friction", qtype: "numeric", variant: ask, hint: "Resolve the weight along and perpendicular to the plane; friction depends on the perpendicular part." };
+  const out = { topic: "phy.laws-of-motion.friction", qtype: "numeric", variant: ask, hint: "Draw the forces on the block as it slides." };
   if (ask === "speed") {
     const L = pick(r, range(1, 50));
     const v = aq.mul(q(L, "m")).mul(2).sqrt().as("mps");
@@ -158,7 +165,7 @@ function inclineUp(r) {
   const head = `A small block is given a speed of ${u(U, "mps")} up a rough plane inclined at $${A.deg}^\\circ$ to the horizontal. The coefficient of kinetic friction between the block and the plane is $${num(MU)}$.`;
   const tail = `Take $g = 10\\ \\text{m s}^{-2}$, ${A.given}.`;
   const decel = `Going up, both gravity's component and friction act down the plane: $a = g(\\sin\\theta + \\mu\\cos\\theta) = 10(${num(A.s)} + ${num(MU)} \\times ${num(A.c)}) = ${num(dv)}\\ \\text{m s}^{-2}$ (deceleration).`;
-  const out = { topic: "phy.laws-of-motion.friction", qtype: "numeric", variant: ask, hint: "While the block moves up, friction acts down the plane, adding to the pull of gravity." };
+  const out = { topic: "phy.laws-of-motion.friction", qtype: "numeric", variant: ask, hint: "Draw the forces on the block while it moves up the plane." };
   if (ask === "distance") {
     const d = q(U, "mps").pow2().div(dec.mul(2)).as("m");
     if (!nice(d, 0) || d > 60) throw new Retry();
@@ -181,10 +188,14 @@ const LIFT = [
   { text: "moving downward and speeding up", sign: -1 },
   { text: "moving downward and slowing down", sign: 1 },
 ];
-// The person's mass or weight is given; with the weight, using it as the mass is
-// a slip above the key, so the key's sorted position can be anything.
+// The person's mass or weight is given; with the weight, putting it in place of
+// the mass in ma gives slips above the key. No option is more than 2.2 times the
+// key or above 1500 N (the weight-as-mass slip W(g +- a), ten times too big, is
+// not used). A key
+// that is the smallest option needs those capped slips, so it is drawn less often.
+const LIFT_RANKS = [0.1, 0.3, 0.3, 0.3];
 function lift(r, ctx) {
-  const rank = targetRank(r, ctx);
+  const rank = targetRank(r, ctx, 3, LIFT_RANKS);
   const M = pick(r, [40, 45, 50, 55, 60, 65, 70, 75, 80]);
   const A = pick(r, [1, 1.5, 2, 2.5, 3, 4]);
   const mot = pick(r, LIFT);
@@ -199,15 +210,10 @@ function lift(r, ctx) {
     { v: m.mul(a).as("N"), why: "This is only the net force $ma$; the scale reads the normal force, which must also balance the weight." },
   ];
   if (byWeight) {
-    slips.push(
-      { v: W * (10 + (up ? A : -A)), why: `This uses the weight, ${u(W, "N")}, as if it were the mass; the mass is $W/g = ${M}\\ \\text{kg}$.` },
-      { v: W * A, why: `This is $ma$ with the weight, ${u(W, "N")}, in place of the mass $${M}\\ \\text{kg}$.` },
-    );
+    slips.push({ v: W * A, why: `This is $ma$ with the weight, ${u(W, "N")}, in place of the mass $${M}\\ \\text{kg}$.` });
     if (up) slips.push({ v: W + W * A, why: `This adds $ma$ to the weight but uses the weight, ${u(W, "N")}, in place of the mass in $ma$.` });
-  } else {
-    slips.push({ v: key / 10, why: "This divides the normal force by $g$, giving the reading of a scale marked in kilograms; this scale is calibrated in newtons." });
   }
-  const cands = straddle(r, { v: key, key: true }, slips, rank);
+  const cands = straddle(r, { v: key, key: true }, slips, rank, 3, { max: Math.min(2.2 * key, 1500) });
   for (const c of cands) c.text = u(c.v, "N");
   const who = byWeight ? `A person whose weight is ${u(W, "N")}` : `A person of mass ${u(M, "kg")}`;
   const mass = byWeight ? `The mass is $m = W/g = ${num(W)}/10 = ${M}\\ \\text{kg}$. ` : "";
@@ -239,7 +245,7 @@ function banked(r) {
   const bank = B.deg ? `banked at $${B.deg}^\\circ$ to the horizontal` : `banked at an angle $\\theta$ to the horizontal, where $\\tan\\theta = ${B.tTxt}$`;
   const take = B.deg ? `Take $g = 10\\ \\text{m s}^{-2}$ and ${B.given}.` : "Take $g = 10\\ \\text{m s}^{-2}$.";
   const derive = "Without friction only the normal force and the weight act. Vertically, $N\\cos\\theta = mg$; horizontally, $N\\sin\\theta = mv^2/r$. Dividing, $\\tan\\theta = \\dfrac{v^2}{rg}$";
-  const out = { topic: "phy.laws-of-motion.circular-dynamics", qtype: "numeric", variant: ask, hint: "The horizontal component of the normal force must supply the whole centripetal force." };
+  const out = { topic: "phy.laws-of-motion.circular-dynamics", qtype: "numeric", variant: ask, hint: "Draw the forces on the car; think about which of them can point towards the centre of the curve." };
   if (ask === "speed") return { ...out,
     stem: `A curve on a road has a radius of ${u(R, "m")} and is ${bank}. At what speed, in $\\text{m s}^{-1}$, can a car take the curve without needing any friction? ${take}`,
     explanation: `${derive}, so $v = \\sqrt{rg\\tan\\theta} = \\sqrt{${num(R)} \\times 10 \\times ${B.tTxt}} = ${num(v)}\\ \\text{m s}^{-1}$.`,
