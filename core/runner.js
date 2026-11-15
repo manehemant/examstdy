@@ -391,6 +391,7 @@
     const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
     $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes;
     $("pfSubmit").hidden = true;
+    $("pfHintBtn").hidden = true;
     $("pfNext").hidden = false;
     $("pfNext").textContent = run.index + 1 >= run.questions.length ? "See results →" : "Next →";
   }

@@ -419,7 +419,7 @@ async function browserChecks() {
     await page.reload({ waitUntil: "load" });
     await page.waitForFunction(() => { const p = document.getElementById("examPicker"); const h = document.getElementById("examHome"); return (p && !p.hidden) || (h && !h.hidden); }, { timeout: 30000 });
     if (await page.evaluate(() => !document.getElementById("examPicker").hidden)) await page.click('.exam-option[data-exam="neet"]');
-    const id = await page.evaluate(() => RUNNER.pack() ? RUNNER.pack().id : null);
+    const id = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem("xp.pf.enrol") || "{}").activeExam || null; } catch (_) { return null; } });
     await home(page, id || "neet");
     await page.click("[data-pf-auto]");
     await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
