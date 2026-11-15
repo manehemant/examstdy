@@ -1091,3 +1091,31 @@ chem:0001gy8h1k, chem:11ckajs5pz, chem:2pdx9gcy6u, chem:5c33c8pa37, chem:5z1qma0
 ### Human spot check (2% of 49 passed, seed 20261115): 1 item
 
 chem:hqmshwo9rx
+
+## 2026-11-15 platform bank chem, fix round 6 change audit (9789b04 against 8e66a16)
+
+Source: reports/content/2026-11-15-chem-fix6-change-audit.md (14 changed items; scorecards in reports/content/2026-11-15-chem-fix6-change-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 3 major. All 9 option changes were solved blind and agree with their keys. No reviewed item changed.
+
+### Flagged (major): 3 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04 | C1 residual (doubles): the ions slip makes 2.00 / 4.00 M a lone x2 pair. Template-wide, "take the smaller of the lone x2 pair" is right in 135 of 144 molarity draws (94%). | Reject option sets where the key is the same end of a lone x2/x3/x10 pair (or add a key/2 slip); regenerate; rev + 1, resetProgress; fresh blind solve. |
+| chem:6zljzc68uu | H1 residual: the hint "...made exact" echoes the key's "exactly". | Hint with no key wording; rev + 1, no reset. |
+| chem:t1ivvz3kq6 | H1 (missed in the final audit): the hint "cost little energy or release a lot" maps onto the key's three conditions. | Neutral hint; rev + 1, no reset. |
+
+### Ready to promote to reviewed (11)
+
+chem:0hy7gtnero, chem:3kvljmdvpm, chem:72hku9aa2f, chem:bhzjid6vxy, chem:nubvj07w5d, chem:pjginrea2a, chem:tgcx0r9km0, chem:tu9ynec9jv, chem:urhfipeey3, chem:y3skn2xyga, chem:ys4haoupqw
+
+### Minor (batch 2)
+
+- The "metal alone" NaOH/KOH slips.
+- The x10 "take the larger" rule for glucose and urea (31 of 31 when it applies; no batch item affected).
+- The two "=" options in 0hy7gtnero.
+- The median-after-total rule in bhzjid6vxy.
+- The IF5 row that is the same in every option of nubvj07w5d.
+
+### Human spot check (2% of 11 passed, seed 20261115): 1 item
+
+chem:pjginrea2a
