@@ -195,8 +195,20 @@
       box = box.parentElement;
     }
     if (!box || box === document.body) box = document.scrollingElement || document.documentElement;
+    // A target at the very end of its box (e.g. the last link in Settings)
+    // can't scroll above the sheet: pad the box's end for as long as the tour
+    // is open, so it can (unpadBox restores it).
+    const room2 = box.scrollHeight - box.clientHeight - box.scrollTop;
+    if (delta > room2 + 1) {
+      unpadBox();
+      const el = box === document.scrollingElement ? document.body : box;
+      padded = { el, value: el.style.paddingBottom };
+      el.style.paddingBottom = (parseFloat(getComputedStyle(el).paddingBottom) || 0) + Math.ceil(delta - room2) + "px";
+    }
     box.scrollBy({ top: delta, behavior: reduced() ? "auto" : "smooth" });
   }
+  let padded = null;
+  function unpadBox() { if (padded) { padded.el.style.paddingBottom = padded.value; padded = null; } }
 
   function layout() {
     frame = 0;
@@ -295,6 +307,9 @@
     root.addEventListener("resize", relayout);
     document.addEventListener("scroll", relayout, true);
     render();
+    // showModal() focuses the dialog's first button (Skip tour); start on Next,
+    // so Enter moves the tour on instead of closing it.
+    dlg.querySelector(".tour-next").focus({ preventScroll: true });
     return true;
   }
 
@@ -305,6 +320,7 @@
     if (frame) cancelAnimationFrame(frame), frame = 0;
     root.removeEventListener("resize", relayout);
     document.removeEventListener("scroll", relayout, true);
+    unpadBox();
     if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
     const acted = reason === "done" && step && step.action;
     if (!acted && reason !== "replaced") {

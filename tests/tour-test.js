@@ -29,6 +29,7 @@ const tourState = (page) => page.evaluate(() => {
     next: d.querySelector(".tour-next").textContent,
     backShown: !d.querySelector(".tour-back").hidden, skipShown: !d.querySelector(".tour-skip").hidden,
     focusInside: d.contains(document.activeElement),
+    focusNext: document.activeElement === d.querySelector(".tour-next"),
     side: card.dataset.side, card: r(card), spot: spot.hidden ? null : r(spot),
     vw: document.documentElement.clientWidth, vh: innerHeight,
     scrollW: document.documentElement.scrollWidth,
@@ -63,6 +64,7 @@ scenarios.once = async () => {
   check(s.role === "dialog" && s.live === "polite", "role=dialog and an aria-live step line", s);
   check(s.count === "Step 1 of 5", "step counter reads Step 1 of 5", s.count);
   check(s.focusInside, "focus moves into the step");
+  check(s.focusNext, "the tour opens with focus on Next, so Enter moves it on");
   check(s.backShown && s.skipShown, "Back and Skip tour are shown");
   check(spotsOn(s, await rectOf(page, "#todayCard")), "step 1 highlights #todayCard", s.spot);
   check(/Start here/.test(s.text), "step 1 text", s.text);
@@ -248,6 +250,19 @@ scenarios.showme = async () => {
     await page.keyboard.press("Escape");
     await sleep(200);
     check(await page.evaluate(() => document.activeElement && document.activeElement.id) === "acctExport", w + "px: focus goes to the shown control");
+    // The last link in Settings (Privacy notice) must still show above the sheet.
+    await page.click("#helpFind");
+    await sleep(200);
+    await page.type("dialog.tour-find [data-find-q]", "privacy");
+    await page.click("dialog.tour-find [data-find='find.privacy']");
+    await settle();
+    s = await tourState(page);
+    {
+      const pr = await rectOf(page, "#accountSettings a[href^='privacy.html']");
+      check(spotsOn(s, pr) && (s.side !== "sheet" || pr.b <= s.card.t), w + "px: Show me Privacy notice keeps the link above the sheet", { link: pr, card: s.card, side: s.side });
+    }
+    await page.keyboard.press("Escape");
+    await sleep(200);
     // Nothing found
     await page.click("#helpFind");
     await sleep(200);
