@@ -1,17 +1,17 @@
 /*
  * Generators for math-in.quadratic-equations (template v1).
  *
- *   quad-sum-squares   mcq-single  alpha^2 + beta^2 for ax^2 + bx + c = 0
+ *   quad-sum-squares   mcq-single  alpha^2 + beta^2 for ax^2 + bx + c = 0 (template v2)
  *   quad-cube-sum      numeric     alpha^3 + beta^3 for x^2 - sx + p = 0
  *   quad-equal-roots-k numeric     sum of squares of the k giving equal roots
- *   quad-shift-roots   mcq-single  equation whose roots are alpha + h, beta + h
+ *   quad-shift-roots   mcq-single  equation whose roots are alpha + h, beta + h (template v2)
  *
  * Each make(seed) draws parameters from the seeded RNG until the constraints
  * hold (distinct options, real roots where the stem needs them), then returns
  * the item parts plus `check` for verify.py.
  */
 "use strict";
-const { makeRng, frac, fval, feq, ftex, fstr, poly, par, allDistinct } = require("./lib");
+const { makeRng, frac, fval, feq, ftex, fstr, poly, par, allDistinct, drawTargets, pickDistractors, strictness } = require("./lib");
 
 // Numeric options: [{ f, why, key }] -> sorted ascending; returns options, why, correct.
 function numericOptions(list) {
@@ -28,24 +28,31 @@ const FAMILIES = {
   "quad-sum-squares": {
     topic: "math-in.quadratic-equations.roots-coefficients",
     qtype: "mcq-single",
+    template: "v2",
+    // v2 (rev 2 of its items): three distractors from eight named slips, chosen so the
+    // key's sorted rank is drawn uniformly and no value relation (double, AP, sum)
+    // marks it (v1 keyed the smallest or the third value every time).
     make(seed) {
       const R = makeRng(seed);
-      for (;;) {
+      const targets = drawTargets(R); // the key's ranks by value and by distance from the mean
+      for (let tries = 0; ; tries++) {
         const a = R.pick([2, 3, 4]), b = R.intNot(-9, 9, [0]), c = R.intNot(-9, 9, [0]);
         if (b * b - 4 * a * c <= 0) continue; // real, distinct roots
         if (Math.abs(b) % a === 0 && Math.abs(c) % a === 0) continue; // keep it a genuine fraction step
         const key = frac(b * b - 2 * a * c, a * a);
-        const d1 = frac(b * b + 2 * a * c, a * a);
-        const d2 = frac(b * b - a * c, a * a);
-        const d3 = frac(b * b - 2 * c, a);
-        if (!allDistinct([key, d1, d2, d3], fstr)) continue;
         const s = frac(-b, a), p = frac(c, a);
-        const o = numericOptions([
-          { f: key, key: true },
-          { f: d1, why: "This adds $2\\alpha\\beta$ instead of subtracting it: $(\\alpha+\\beta)^2 = \\alpha^2 + \\beta^2 + 2\\alpha\\beta$." },
-          { f: d2, why: "This subtracts $\\alpha\\beta$ once; the identity needs $2\\alpha\\beta$." },
-          { f: d3, why: `This takes $(\\alpha+\\beta)^2$ as $\\tfrac{b^2}{a} = \\tfrac{${b * b}}{${a}}$ instead of $\\tfrac{b^2}{a^2}$.` },
-        ]);
+        const picked = pickDistractors(R, key, [
+          { f: frac(b * b + 2 * a * c, a * a), why: "This adds $2\\alpha\\beta$ instead of subtracting it: $(\\alpha+\\beta)^2 = \\alpha^2 + \\beta^2 + 2\\alpha\\beta$." },
+          { f: frac(b * b - a * c, a * a), why: "This subtracts $\\alpha\\beta$ once; the identity needs $2\\alpha\\beta$." },
+          { f: frac(b * b - 2 * c, a), why: `This takes $(\\alpha+\\beta)^2$ as $\\tfrac{b^2}{a} = \\tfrac{${b * b}}{${a}}$ instead of $\\tfrac{b^2}{a^2} = \\tfrac{${b * b}}{${a * a}}$.` },
+          { f: frac(b * b - 2 * c, a * a), why: `This takes $\\alpha\\beta = ${c}$; the product of the roots is $\\tfrac{c}{a} = ${ftex(p, "\\tfrac")}$.` },
+          { f: frac(b * b, a * a), why: "This is $(\\alpha+\\beta)^2$ alone; it still contains $2\\alpha\\beta$, which has to be subtracted." },
+          { f: frac(b * b - 4 * a * c, a * a), why: "This subtracts $4\\alpha\\beta$, which gives $(\\alpha-\\beta)^2$, not $\\alpha^2 + \\beta^2$." },
+          { f: frac(-b - 2 * c, a), why: `This uses $\\alpha + \\beta = ${ftex(s, "\\tfrac")}$ without squaring it; the identity is $\\alpha^2 + \\beta^2 = (\\alpha+\\beta)^2 - 2\\alpha\\beta$.` },
+          { f: frac(c * c + 2 * a * b, a * a), why: "This swaps the two formulas, taking $\\alpha + \\beta = \\tfrac{c}{a}$ and $\\alpha\\beta = -\\tfrac{b}{a}$; in fact $\\alpha + \\beta = -\\tfrac{b}{a}$ and $\\alpha\\beta = \\tfrac{c}{a}$." },
+        ], targets, strictness(tries), { sameDen: true });
+        if (!picked) continue;
+        const o = numericOptions(picked);
         return {
           stem: `If $\\alpha$ and $\\beta$ are the roots of $${poly([a, b, c])} = 0$, what is the value of $\\alpha^2 + \\beta^2$?`,
           options: o.options, why: o.why, correct: o.correct,
@@ -105,26 +112,33 @@ const FAMILIES = {
   "quad-shift-roots": {
     topic: "math-in.quadratic-equations.roots-coefficients",
     qtype: "mcq-single",
+    template: "v2",
+    // v2 (rev 2 of its items): the options are the four combinations of two x-coefficients
+    // (the right new sum, and the sum shifted the wrong way) and two constant terms (the
+    // right new product, and the product for the wrong shift). Each option shares one
+    // coefficient with exactly one other, so no shared coefficient singles out the key
+    // (v1: the key and the dropped-h^2 distractor shared the x-coefficient, and the key
+    // had the larger constant term every time).
     make(seed) {
       const R = makeRng(seed);
       for (;;) {
         const p = R.intNot(-7, 7, [0]), q = R.intNot(-9, 9, [0]), h = R.pick([1, 2, 3, -1, -2, -3]);
         const eq = (b, c) => `$${poly([1, b, c])} = 0$`;
-        const key = [p - 2 * h, h * h - p * h + q];
-        const d1 = [p + 2 * h, h * h + p * h + q];   // substituted x + h instead of x - h
-        const d2 = [p - 2 * h, q - p * h];           // dropped h^2 from the product
-        const d3 = [-(p + 2 * h), q + p * h + h * h]; // took alpha + beta = p (sign slip)
+        const B = p - 2 * h, C = h * h - p * h + q;   // new sum -p + 2h, new product q - ph + h^2
+        const Bw = p + 2 * h, Cw = h * h + p * h + q; // the same for roots alpha - h, beta - h
+        const key = [B, C], d1 = [Bw, Cw], d2 = [B, Cw], d3 = [Bw, C];
         const all = [key, d1, d2, d3];
         if (!allDistinct(all)) continue;
         if (all.some(([b, c]) => b === 0 || c === 0)) continue; // keep the four options parallel in form
         const hs = h > 0 ? `x + ${h}` : `x - ${-h}`;
         const sh = h > 0 ? `+ ${h}` : `- ${-h}`;   // the shift as written after alpha
         const un = h > 0 ? `- ${h}` : `+ ${-h}`;   // the opposite shift
+        const hc = Math.abs(h) === 1 ? "" : Math.abs(h);   // |h| as a coefficient
         const opts = R.shuffle([
           { t: eq(...key), c: key, why: "", key: true },
           { t: eq(...d1), c: d1, why: `This substitutes $${hs}$ for $x$, which gives an equation with roots $\\alpha ${un}$ and $\\beta ${un}$.` },
-          { t: eq(...d2), c: d2, why: `The product $(\\alpha ${sh})(\\beta ${sh})$ also contains the constant term $${h * h}$; this option leaves it out.` },
-          { t: eq(...d3), c: d3, why: `This takes $\\alpha + \\beta = ${p}$; the sum of the roots of $x^2 + bx + c = 0$ is $-b$.` },
+          { t: eq(...d2), c: d2, why: `The $x$-coefficient is right, but the constant term is $(\\alpha ${un})(\\beta ${un}) = ${Cw}$, the product for the opposite shift. With $\\alpha + \\beta = ${-p}$, $(\\alpha ${sh})(\\beta ${sh}) = \\alpha\\beta ${h > 0 ? "+" : "-"} ${hc}(\\alpha+\\beta) + ${h * h} = ${C}$.` },
+          { t: eq(...d3), c: d3, why: `The constant term is right, but the $x$-coefficient comes from $(\\alpha ${un}) + (\\beta ${un}) = ${-p - 2 * h}$, the sum for the opposite shift. The new roots add up to $(\\alpha+\\beta) ${h > 0 ? "+" : "-"} ${Math.abs(2 * h)} = ${-p + 2 * h}$.` },
         ]);
         const shift = h > 0 ? `+ ${h}` : `- ${-h}`;
         const back = h > 0 ? `x - ${h}` : `x + ${-h}`;

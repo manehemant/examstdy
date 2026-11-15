@@ -590,6 +590,53 @@ module.exports = { sample };
       const real = ["chem", "csat", "bio", "phy", "math-in", "gre-q"].filter(b => fs.existsSync(path.join(ROOT, "content", b, "generators")));
       check(real.every(b => typeof G.samplerFor(path.join(ROOT, "content", b), b) === "function"), "generator-sweep: every repo generator bank has a sampler", real);
     }
+    // cue-structure (--sweep): equation options where a shared coefficient singles out the key
+    // (math-in quad-shift-roots v1, reports/content/2026-11-13-math-in-batch1-audit.md)
+    {
+      const C = require(path.join(ROOT, "tools", "structure-cue.js"));
+      const t = C.optionTerms("$x^2 - 5x + 6 = 0$");
+      check(t && t.get("x^2") === 1 && t.get("x") === -5 && t.get("1") === 6 && t.get("=1") === 0 && C.optionTerms("$y^2 + \\dfrac{3}{2}y - 1 = 0$").get("y") === 1.5 &&
+        C.optionTerms("$x < 3$ or $x > 5$") === null && C.optionTerms("plain words") === null,
+        "structure-cue optionTerms: signed coefficients per monomial, fractions, both sides of =; prose and compound options are not read", t && [...t]);
+      // v1 shape: the key and one distractor share the x-coefficient; the key has the larger constant.
+      const pair = ["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x + 1 = 0$", "$x^2 + 7x - 2 = 0$"];
+      const rs = C.structureRules(pair);
+      check(rs.some(r => r.pick === 0 && /largest constant term among the options that share the coefficient of x/.test(r.rule)),
+        "structure-cue structureRules: the largest constant among the two options sharing the x-coefficient", rs);
+      // The 2 x 2 grid (two x-coefficients x two constants): every option shares one part with exactly one other.
+      check(C.structureRules(["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"]).length === 0, "structure-cue structureRules: no rule picks an option out of a 2 x 2 grid");
+      const F = C.structureFaults;
+      check(F({ n: 300, rules: { a: { applies: 300, hits: 300 }, b: { applies: 300, hits: 150 } } }).map(f => f.rule).join() === "a" &&
+        F({ n: 300, rules: { c: { applies: 100, hits: 95 } } }).length === 1 && F({ n: 300, rules: { d: { applies: 40, hits: 40 } } }).length === 0 && F({ n: 30, rules: { e: { applies: 30, hits: 30 } } }).length === 0,
+        "structure-cue structureFaults: a rule right in 60%+ of draws, or 90%+ of the quarter-plus it applies to; rare rules and small samples pass");
+      const root = tmpRoot("sc");
+      const gen = (id, tpl, seed, opts, k) => item(id, "mcq-single", { stem: "Which equation, case " + id + "?", options: opts, explanation: "Shift the roots." }, { correct: [k] },
+        { origin: "generated", generator: { name: "tst-sc", seed, template: tpl } });
+      const items = [gen("sc00000001", "pair", 1, pair, 0), gen("sc00000002", "grid", 1, ["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"], 2)];
+      writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
+      fs.mkdirSync(path.join(root, "content", "tst", "generators"));
+      // "pair" draws the v1 shape with the options in a seeded order; "grid" the 2 x 2 grid, the key in a seeded corner.
+      fs.writeFileSync(path.join(root, "content", "tst", "generators", "g.js"), `"use strict";
+const eq = (b, c) => "$x^2 " + (b < 0 ? "- " + -b : "+ " + b) + "x " + (c < 0 ? "- " + -c : "+ " + c) + " = 0$";
+function sample(name, template, seed) {
+  if (name !== "tst-sc") return null;
+  const b = 1 + (seed % 5), c = 2 + (seed % 3), h = 1 + (seed % 2), s = seed % 4;
+  const opts = template === "pair" ? [[b, c + h * h], [b + 4, c], [b, c], [-b - 4, c + 1]] : [[b, c], [b + 2 * h, c], [b, c + 3], [b + 2 * h, c + 3]];
+  const order = [0, 1, 2, 3].map(i => (i + s) % 4);
+  const key = template === "pair" ? 0 : s;
+  return { options: order.map(i => eq(...opts[i])), correct: order.indexOf(key) };
+}
+module.exports = { sample };
+`);
+      const plain = V.validateBank("tst", { root });
+      check(warns(plain, "cue-structure").length === 0, "cue-structure: only with --sweep", warns(plain, "cue-structure"));
+      const sw = V.validateBank("tst", { root, sweep: 200 });
+      const w = warns(sw, "cue-structure");
+      check(w.length === 1 && /tst-sc\/pair/.test(w[0].msg) && /largest constant term among the options that share the coefficient of x in 200 of 200/.test(w[0].msg) && sw.cues.structure["tst-sc/grid"].n === 200,
+        "cue-structure --sweep: the v1 shape warns (shared x-coefficient, larger constant), the 2 x 2 grid passes", w.map(i => i.msg));
+      check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-structure" && i.level === "error"), "--strict --sweep: cue-structure is an error");
+      fs.rmSync(root, { recursive: true, force: true });
+    }
     // Toughness bands come from each pack's pack.json (syllabus bands)
     {
       const root = tmpRoot("tb");
