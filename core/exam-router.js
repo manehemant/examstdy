@@ -35,6 +35,7 @@
  *   EXAM_ROUTER.resolve(opts)       { exam, source } (opts: pathname, storage, satUser)
  *   EXAM_ROUTER.activeExam(storage) / setActiveExam(storage, id)
  *   EXAM_ROUTER.loadPack(id)        Promise of the registered pack (loads its pack.js once)
+ *   EXAM_ROUTER.loadMath()          Promise of MATH_RENDER with KaTeX loaded (non-SAT workspaces only)
  *   EXAM_ROUTER.features()          { examSwitcher }: FEATURES, see below
  *   EXAM_ROUTER.replaceCanonical()  an alias path in the address bar -> the canonical one
  */
@@ -107,6 +108,28 @@
     return loads[id];
   }
 
+  // Maths and chemistry notation for platform packs (core/math-render.js, then
+  // KaTeX and mhchem from vendor/, with their integrity hashes): loaded only
+  // when a non-SAT workspace opens, so SAT's page loads exactly as before.
+  // core/qtypes.js renders platform text through MATH_RENDER once it is here.
+  const MATH_SRC = "core/math-render.js?v=1";
+  let mathLoad = null;
+  function loadMath() {
+    if (root.MATH_RENDER && root.katex) return Promise.resolve(root.MATH_RENDER);
+    if (!mathLoad) {
+      mathLoad = new Promise((resolve, reject) => {
+        if (root.MATH_RENDER) { resolve(); return; }
+        const s = document.createElement("script");
+        s.src = MATH_SRC;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("Couldn't load " + MATH_SRC));
+        document.body.appendChild(s);
+      }).then(() => root.MATH_RENDER.load()).then(() => root.MATH_RENDER)
+        .catch(err => { mathLoad = null; throw err; });
+    }
+    return mathLoad;
+  }
+
   // Feature flags: config.js FEATURES, which a test may override through
   // SATPREP_TEST_HOOK.features. examSwitcher (the exam section in Settings):
   // true or false as set, else on only in a demo deployment.
@@ -128,7 +151,7 @@
     try { root.history.replaceState(root.history.state, "", want + root.location.search + root.location.hash); } catch (_) {}
   }
 
-  const EXAM_ROUTER = { ALIASES, LANGS, catalog, entry, parse, pathFor, resolve, activeExam, setActiveExam, loadPack, features, replaceCanonical };
+  const EXAM_ROUTER = { ALIASES, LANGS, MATH_SRC, catalog, entry, parse, pathFor, resolve, activeExam, setActiveExam, loadPack, loadMath, features, replaceCanonical };
   root.EXAM_ROUTER = EXAM_ROUTER;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_ROUTER;
 })(typeof self !== "undefined" ? self : globalThis);

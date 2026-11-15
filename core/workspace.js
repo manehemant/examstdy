@@ -142,6 +142,8 @@
     $("ehSyllabusNote").textContent = "";
     $("ehNotice").textContent = "";
     root.showScreen("examHome");
+    // KaTeX for this exam's maths and chemistry (practice items, E2.2); SAT never loads it.
+    R().loadMath().catch(err => console.warn("Maths rendering didn't load: " + (err && err.message || err)));
     R().loadPack(id).then(pack => {
       if (current !== id) return;
       renderExam(pack);

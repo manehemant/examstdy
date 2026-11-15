@@ -217,6 +217,27 @@ async function browserChecks() {
     await ctx.close();
   }
 
+  // 1b. KaTeX: a non-SAT workspace loads core/math-render.js, KaTeX and mhchem
+  // (from vendor/, under the CSP); SAT's page never asks for them.
+  {
+    const { ctx, page, log } = await fresh();
+    await page.goto(BASE + "/sat/", { waitUntil: "networkidle0" });
+    await waitScreen(page, "onboarding");
+    const satMath = log.requests.filter(u => /math-render|katex/.test(u));
+    check(satMath.length === 0, "KaTeX: SAT's page loads no maths files", satMath);
+    await page.goto(BASE + "/jee-main/", { waitUntil: "networkidle0" });
+    await page.waitForFunction(() => self.MATH_RENDER && self.katex, { timeout: 15000 }).catch(() => {});
+    const m = await page.evaluate(() => ({
+      ok: !!(self.MATH_RENDER && self.katex),
+      html: self.MATH_RENDER ? MATH_RENDER.toHtml("Find $x^2$ for $\\ce{H2O}$") : "",
+      csp: [...document.querySelectorAll('script[src*="katex"], link[href*="katex"]')].map(e => e.getAttribute("integrity") ? "sri" : "none"),
+    }));
+    check(m.ok && /class="katex"/.test(m.html) && !/math-src/.test(m.html) && m.csp.length === 3 && m.csp.every(x => x === "sri"),
+      "KaTeX: a non-SAT workspace loads math-render, KaTeX and mhchem with integrity; maths and \\ce render", { ok: m.ok, csp: m.csp, html: m.html.slice(0, 120) });
+    check(log.errors.length === 0 && log.failed.length === 0 && !log.console.some(c => /Content Security Policy/i.test(c)), "KaTeX: no errors, failed requests or CSP reports", { e: log.errors, f: log.failed });
+    await ctx.close();
+  }
+
   // 2. The picker (a new visitor at the root).
   {
     const { ctx, page, log } = await fresh();

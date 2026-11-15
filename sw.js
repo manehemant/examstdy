@@ -15,7 +15,8 @@
  *   platform E1.8). Navigations to an exam path get the cached index.html, as
  *   the root does, so the page and its scripts always come from one version.
  * - A pack's pack.js other than SAT's (packs/<id>/pack.js) is cached the first
- *   time its exam's workspace opens, not precached for everyone.
+ *   time its exam's workspace opens, not precached for everyone. KaTeX (the
+ *   maths for those packs) is precached; its fonts are cached when first used.
  * - Phase 4c: supabase-js (a pinned copy in vendor/, see backend.js) is cached
  *   the first time it loads, so a signed-in student can start the app offline.
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
@@ -56,6 +57,10 @@ const SHELL_FILES = [
   "irt.js",
   "figures.js",
   "core/qtypes.js",
+  "core/math-render.js",
+  "vendor/katex-0.19.1/katex.min.css",
+  "vendor/katex-0.19.1/katex.min.js",
+  "vendor/katex-0.19.1/contrib/mhchem.min.js",
   "core/tour.js",
   "packs/registry.js",
   "core/exam-router.js",
@@ -74,6 +79,7 @@ const SHELL_FILES = [
 const scopeUrl = new URL("./", self.location.href);
 const dataUrl = new URL("data/", scopeUrl).href;
 const packsUrl = new URL("packs/", scopeUrl).href;
+const katexFontsUrl = new URL("vendor/katex-0.19.1/fonts/", scopeUrl).href;
 // The exam paths render.yaml rewrites to index.html (core/exam-router.js:
 // pack ids, their aliases, and the language prefixes reserved for later).
 // tests/exam-routing-test.js checks this list against packs/registry.js.
@@ -192,5 +198,7 @@ async function shellCacheFirst(req) {
   const res = await fetch(req);
   // A pack opened for the first time stays available offline (same version as the shell).
   if (res.ok && req.url.startsWith(packsUrl) && /\/pack\.js(\?|$)/.test(req.url)) await cache.put(req.url.split("?")[0], res.clone());
+  // KaTeX's fonts: cached as the maths first needs each one.
+  else if (res.ok && req.url.startsWith(katexFontsUrl)) await cache.put(req.url.split("?")[0], res.clone());
   return res;
 }
