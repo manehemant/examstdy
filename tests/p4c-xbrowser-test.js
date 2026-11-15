@@ -60,7 +60,7 @@ async function run(name) {
   await page.selectOption('[data-panel="signup"] [name=grade]', "10").catch(() => {});
   await page.click('[data-panel="signup"] .auth-submit');
   check(await waitPanel(page, "check-email"), `${t} sign-up -> check your email`, await panelOf(page));
-  const verify = await mail(page, email, "Confirm your SAT Prep email");
+  const verify = await mail(page, email, "Confirm your ExamStdy email");
   check(!!verify, `${t} verification email in the mock inbox`);
   await page.goto(verify, { waitUntil: "networkidle" });
   check(await waitPanel(page, "app"), `${t} confirmed -> app`, await panelOf(page));
@@ -110,7 +110,7 @@ async function run(name) {
   check(!(await page.isVisible('[data-panel="signup"] [name=parentEmail]')), `${t} under-age: no parent field on the sign-up form (neutral age screen)`);
   await page.click('[data-panel="signup"] .auth-submit');
   await waitPanel(page, "check-email");
-  await page.goto(await mail(page, kid, "Confirm your SAT Prep email"), { waitUntil: "networkidle" });
+  await page.goto(await mail(page, kid, "Confirm your ExamStdy email"), { waitUntil: "networkidle" });
   check(await waitPanel(page, "consent"), `${t} under-age: asked for a parent once the account exists`, await panelOf(page));
   await page.fill('[data-panel="consent"] [name=parentEmail]', "parent-" + name + "@example.com");
   await page.click('[data-panel="consent"] .auth-submit');
