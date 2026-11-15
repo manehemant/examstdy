@@ -11,7 +11,7 @@
  *   `node build-bank.js` rewrites DATA_VERSION automatically. A changed sw.js is
  *   what makes browsers pick up a new deploy; the page then offers a reload.
  * - All paths are relative to this file, which sits at the site root (the page
- *   has <base href="/">: every exam path, /sat/, /gre/, ..., serves index.html,
+ *   has <base href="/">: every exam path, /neet/, /jee-main/, ..., serves index.html,
  *   platform E1.8). Navigations to an exam path get the cached index.html, as
  *   the root does, so the page and its scripts always come from one version.
  * - A pack's pack.js other than SAT's (packs/<id>/pack.js) is cached the first
@@ -22,7 +22,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "30";
+const SHELL_VERSION = "31";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -83,7 +83,7 @@ const katexFontsUrl = new URL("vendor/katex-0.19.1/fonts/", scopeUrl).href;
 // The exam paths render.yaml rewrites to index.html (core/exam-router.js:
 // pack ids, their aliases, and the language prefixes reserved for later).
 // tests/exam-routing-test.js checks this list against packs/registry.js.
-const EXAM_PATH = /^\/(?:(?:hi|mr)\/)?(?:sat|jee-main|jee-adv|neet|upsc-pre|mpsc-pre|gre|jee|upsc|mpsc)(?:\/|$)/;
+const EXAM_PATH = /^\/(?:(?:hi|mr)\/)?(?:jee-main|jee-adv|neet|upsc-pre|mpsc-pre|jee|upsc|mpsc)(?:\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -167,7 +167,7 @@ async function navigationResponse(req) {
   const cache = await caches.open(SHELL_CACHE);
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
-  // (Only addresses that don't name a file: /sat/confirm.html goes to the network,
+  // (Only addresses that don't name a file: /neet/confirm.html goes to the network,
   // which in production answers with index.html anyway.)
   const where = new URL(req.url).pathname;
   if (EXAM_PATH.test(where) && !/\.[a-z0-9]+$/i.test(where)) {

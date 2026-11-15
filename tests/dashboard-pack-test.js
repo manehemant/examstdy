@@ -519,7 +519,12 @@ async function browserChecks() {
       return out;
     };
     if (await oldP.page.evaluate(() => String(renderProgressChart).includes("Sample data"))) {
-      const [da, db] = await Promise.all([oldP.page.evaluate(demo), newP.page.evaluate(demo)]);
+      const [da, db0] = await Promise.all([oldP.page.evaluate(demo), newP.page.evaluate(demo)]);
+      // E1.8 (compliance F6): the sample's description and table caption now say
+      // "Sample data, not your scores"; the chart itself is unchanged.
+      check(db0.svg.includes("<desc id=\"chartDesc\">Sample data, not your scores. ") && db0.table.includes("<caption>Sample data, not your scores: daily progress"),
+        "demo mode: the sample chart's screen-reader text says it is sample data, not your scores");
+      const db = { svg: db0.svg.replace("Sample data, not your scores. ", ""), table: db0.table.replace("Sample data, not your scores: daily progress", "Daily progress") };
       check(da.svg === db.svg && da.table === db.table && /Sample data: finish a set to see yours/.test(db.svg), `demo mode: the sample-data chart is identical to ${REF}`, da.svg === db.svg ? undefined : { old: da.svg.slice(0, 300), now: db.svg.slice(0, 300) });
     } else info(REF + " has no demo sample chart; demo comparison skipped");
 

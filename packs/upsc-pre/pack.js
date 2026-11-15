@@ -14,18 +14,22 @@
   const PACK = {
     "id": "upsc-pre",
     "version": "2026.11",
-    "status": "hidden",
+    "status": "soon",
     "names": {
       "en": "UPSC Civil Services (Preliminary) Examination",
       "hi": "सिविल सेवा (प्रारंभिक) परीक्षा"
     },
-    "description": { "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination." },
+    "description": {
+      "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination."
+    },
+    "exam": {
+      "conductingBody": "Union Public Service Commission (UPSC)"
+    },
     "trademark": {
       "mark": null,
       "notice": {
         "en": "This product is not affiliated with, endorsed by or connected to the Union Public Service Commission (UPSC)."
-      },
-      "rules": "No UPSC emblem, logo or the word 'official'; past papers only as metadata until counsel signs off (ops/platform-plan.md section 8 item 3)."
+      }
     },
     "languages": {
       "ui": [
@@ -616,7 +620,7 @@
     "variants": [
       {
         "id": "2027",
-        "name": "CS(P) 2027",
+        "name": "2026 pattern (the 2027 notice is due 13 January 2027)",
         "default": true,
         "dates": {
           "value": {
@@ -647,6 +651,9 @@
     ],
     "paper": {
       "mode": "omr",
+      "marksTile": {
+        "en": "200 counted + 200 qualifying"
+      },
       "source": "upsc-qp1-2026",
       "verifiedOn": "2026-11-13",
       "totalMinutes": {
@@ -694,7 +701,7 @@
         {
           "id": "csat",
           "subject": "csat",
-          "name": "General Studies Paper II (CSAT)",
+          "name": "General Studies Paper II (CSAT, qualifying)",
           "count": 80,
           "minutes": 120,
           "maxMarks": 200,

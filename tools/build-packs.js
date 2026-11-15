@@ -45,6 +45,19 @@ const BLOCKS = [
 ];
 const NAMES_RE = block("names");
 
+// Fields of pack.json that are notes for us, not facts for the page:
+// published pack.js leaves them out (compliance F12, E1.8). trademark.rules
+// holds legal-process notes, trademark.source internal file paths.
+const INTERNAL = [["trademark", "rules"], ["trademark", "source"]];
+// pack.json as published: as written when it has none of INTERNAL, else
+// without them (re-serialised, two-space indent).
+function published(text) {
+  const data = JSON.parse(text);
+  let cut = false;
+  for (const [a, b] of INTERNAL) if (data[a] && typeof data[a] === "object" && b in data[a]) { delete data[a][b]; cut = true; }
+  return cut ? JSON.stringify(data, null, 2) : text.trim();
+}
+
 const TEMPLATE = (id, name) => `/*
  * The ${name} exam pack (platform E1.8): registers packs/${id}/pack.json with
  * core/exam-packs.js. Written by tools/build-packs.js from its template; the
@@ -149,7 +162,7 @@ function built(id) {
     const data = JSON.parse(json);
     if (data[b.idField] !== id) throw new Error(`packs/${id}/${b.file}: ${b.idField} is ${JSON.stringify(data[b.idField])}, not ${JSON.stringify(id)}`);
     if (!b.re.test(src)) throw new Error(`packs/${id}/pack.js: no "// BEGIN ${b.file}" ... "// END ${b.file}" block`);
-    src = fill(src, b.re, "", "const " + b.name + " = " + json.trim());
+    src = fill(src, b.re, "", "const " + b.name + " = " + (b.file === "pack.json" ? published(json) : json.trim()));
   }
   if (NAMES_RE.test(src)) src = fill(src, NAMES_RE, "", "const NAMES = " + namesJson(namesFor(id, packJson)));
   return src;
@@ -238,7 +251,7 @@ function validate(id) {
   return p;
 }
 
-module.exports = { built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, ORDER };
+module.exports = { built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, ORDER };
 
 if (require.main === module) {
   const check = process.argv.includes("--check");

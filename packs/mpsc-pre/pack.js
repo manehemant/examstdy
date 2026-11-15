@@ -14,9 +14,12 @@
   const PACK = {
     "id": "mpsc-pre",
     "version": "2026.11",
-    "status": "hidden",
+    "status": "soon",
     "names": {
-      "en": "MPSC State Services Preliminary Examination",
+      "en": "MPSC Gazetted Civil Services Combined Preliminary Examination",
+      "long": {
+        "en": "Maharashtra Civil Services Gazetted Group-A and Group-B Combined Preliminary Examination"
+      },
       "mr": "राज्य सेवा पूर्व परीक्षा"
     },
     "examContext": {
@@ -25,14 +28,18 @@
       "verifiedOn": "2026-11-13",
       "note": "Scheme §2.1-2.9: three stages (combined prelims, service-wise Main, interview). The 2026 cycle (advt 132/2025) covered State Services (79 posts) and Maharashtra Veterinary Service; prelims held Sunday 31 May 2026."
     },
-    "description": { "en": "General Studies and CSAT practice for the MPSC State Services Preliminary Examination." },
+    "description": {
+      "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)."
+    },
+    "exam": {
+      "conductingBody": "Maharashtra Public Service Commission (MPSC)"
+    },
     "trademark": {
       "mark": null,
       "notice": {
         "en": "This product is not affiliated with, endorsed by or connected to the Maharashtra Public Service Commission (MPSC).",
         "mr": "हे उत्पादन महाराष्ट्र लोकसेवा आयोगाशी (MPSC) संलग्न नाही किंवा आयोगाने त्यास मान्यता दिलेली नाही."
-      },
-      "rules": "No MPSC logo or Government of Maharashtra emblem; never 'official'."
+      }
     },
     "languages": {
       "ui": [
@@ -880,6 +887,12 @@
       }
     ],
     "paper": {
+      "source": [
+        "mpsc-scheme-2025-12"
+      ],
+      "marksTile": {
+        "en": "200 counted + 200 qualifying"
+      },
       "mode": {
         "value": "omr",
         "source": "mpsc-qp-2026-p2",

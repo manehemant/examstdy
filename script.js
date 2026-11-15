@@ -2579,8 +2579,11 @@ function renderProgressChart(pack) {
   // A demo deployment (no real server yet) shows a week of made-up scores,
   // labelled as a sample, until the visitor finishes a set of their own: one
   // made-up line per series of the pack (SAT: rw and math, as before E1.6).
+  // Only for a pack whose practice is ready: a coming-soon exam can't finish a
+  // set, so it keeps its empty text (compliance F6, E1.8).
   let sample = false;
-  if (dates.length === 0 && self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo()) {
+  const practiceReady = !self.EXAM_ROUTER || (EXAM_ROUTER.entry(pack.id) || {}).practice === "ready";
+  if (dates.length === 0 && practiceReady && self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo()) {
     const lines = [[0.38, 0.41, 0.40, 0.46, 0.49, 0.52, 0.55], [0.33, 0.37, 0.42, 0.41, 0.47, 0.50, 0.54]];
     const keys = seriesKeys(pack);
     history = {};
@@ -2723,12 +2726,13 @@ function renderProgressChart(pack) {
     const key = sec.key, r = latest(key);
     return r ? `${sec.label} ${r[key]} on ${dayLabel(r.date)}${r[key + "Old"] ? " (old scoring)" : ""}` : `no ${sec.label} scores yet`;
   });
-  const desc = `Best score estimate per day on the ${test.min}–${test.max} scale, last ${plural(shown.length, "day")} with scores. Latest: ${summary.join("; ")}. The table that follows lists every day.`;
+  // Screen readers hear that a sample is a sample (compliance F6).
+  const desc = (sample ? "Sample data, not your scores. " : "") + `Best score estimate per day on the ${test.min}–${test.max} scale, last ${plural(shown.length, "day")} with scores. Latest: ${summary.join("; ")}. The table that follows lists every day.`;
   svg.innerHTML = `<desc id="chartDesc">${escapeHtml(desc)}</desc>` + markup;
   if (tableEl) {
     const cell = (r, key) => (r[key] === null ? "—" : r[key] + (r[key + "Old"] ? " (old scoring)" : ""));
     const testCol = tests.length || pack.hooks.legacyFullTests;
-    tableEl.innerHTML = `<table><caption>Daily progress, ${escapeHtml(test.name)} score estimates</caption>` +
+    tableEl.innerHTML = `<table><caption>${sample ? "Sample data, not your scores: d" : "D"}aily progress, ${escapeHtml(test.name)} score estimates</caption>` +
       `<thead><tr><th scope="col">Day</th>${sections.map(sec => `<th scope="col">${escapeHtml(sec.label)}</th>`).join("")}${testCol ? `<th scope="col">Full test</th>` : ""}</tr></thead><tbody>` +
       rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th>${sections.map(sec => `<td>${cell(r, sec.key)}</td>`).join("")}${testCol ? `<td>${r.test ? escapeHtml(r.test) : "—"}</td>` : ""}</tr>`).join("") +
       `</tbody></table>`;
@@ -5392,7 +5396,7 @@ let lastUpdateCheck = 0;
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
-  // From the site root: exam paths (/sat/, ...) serve this page too (E1.8).
+  // From the site root: exam paths (/neet/, ...) serve this page too (E1.8).
   navigator.serviceWorker.register("/sw.js").then(reg => {
     // Only offer a reload when replacing an existing version, not on first install.
     const offer = (worker) => { if (worker && navigator.serviceWorker.controller) showUpdateBanner(worker); };
@@ -5551,7 +5555,7 @@ function isSatUser() {
       .some(k => localStorage.getItem(k) !== null);
   } catch (_) { return false; }
 }
-// Which exam opens (core/exam-router.js): the path (/sat/, /gre/, ...), the
+// Which exam opens (core/exam-router.js): the path (/neet/, /jee-main/, ...), the
 // stored active exam, SAT for an existing SAT user, else the picker.
 if (typeof WORKSPACE !== "object" || WORKSPACE.start({ satUser: isSatUser() }) === "sat") startSatWorkspace();
 // Convert saved weak spots from old index-based IDs, if any (fetches only the

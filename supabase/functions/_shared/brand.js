@@ -31,13 +31,15 @@
 
   // The tests' display names (script.js TESTS) with the College Board's
   // marks, as written on first use. Verify each mark against the College
-  // Board's current trademark list before launch. "SAT Suite" is the SAT
-  // pack's name on the exam picker (packs/sat/pack.json names.en, E1.8).
+  // Board's current trademark list before launch. "PSAT and SAT practice" is
+  // the SAT pack's name on the exam picker (packs/sat/pack.json names.en,
+  // E1.8; compliance F10: not "SAT Suite", which echoes the College Board's
+  // own programme name).
   const MARKS = {
     "SAT": "SAT®",
     "PSAT 8/9": "PSAT™ 8/9",
     "PSAT/NMSQT & PSAT 10": "PSAT/NMSQT® & PSAT™ 10",
-    "SAT Suite": "SAT® Suite",
+    "PSAT and SAT practice": "PSAT™ and SAT® practice",
   };
   const markTest = (name) => MARKS[name] || String(name == null ? "" : name);
 

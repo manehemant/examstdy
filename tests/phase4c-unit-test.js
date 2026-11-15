@@ -8,6 +8,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 const { check, info, summary, fileUrl, noWebLocks } = require("./lib");
 noWebLocks(); // simulated devices share this process (see lib.js)
 
@@ -618,12 +619,32 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(BR.trademarkNotice.includes("GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS.") && !/JEE and NEET are conducted by the National Testing Agency/.test(BR.trademarkNotice) && /Joint Admission Board/.test(BR.trademarkNotice),
     "Rename F2: the notice carries ETS's required sentence and names JAB for JEE (Advanced)");
   {
-    // C2: no College Board mark in meta tags (index.html description, the manifest's description).
-    const markRe = /\bP?SAT\b|NMSQT|\bGRE\b|[®™]/;
+    // C2: no exam name or mark in meta tags or the title (index.html, the
+    // manifest's description, brand.js's description). E1.8 (compliance F10):
+    // the Indian exam names too, now that each has its own workspace.
+    const markRe = /\bP?SAT\b|NMSQT|\bGRE\b|\b(JEE|NEET|UPSC|MPSC)\b|[®™]/;
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    const metas = (html.match(/<meta\b[^>]*>/g) || []).filter(m => markRe.test(m));
-    check(metas.length === 0 && !markRe.test(manifest.description || "") && !markRe.test(BR.description),
-      "C2: no College Board mark in index.html's meta tags or the manifest's description", { metas, manifest: manifest.description });
+    const metas = (html.match(/<meta\b[^>]*>|<title>[^<]*<\/title>/g) || []).filter(m => markRe.test(m));
+    check(metas.length === 0 && !markRe.test(manifest.description || "") && !markRe.test(manifest.name || "") && !markRe.test(BR.description),
+      "C2: no exam name or mark (College Board, ETS, JEE, NEET, UPSC, MPSC) in index.html's meta tags or title, or the manifest's name and description", { metas, manifest: manifest.description });
+    // F1 (E1.8): no web address the site answers holds a College Board or ETS
+    // mark: render.yaml's route sources and destinations, its header paths, and
+    // every path the exam router builds.
+    const RS = require("./route-server");
+    const marksInPath = /(^|[^a-z])(p?sat|nmsqt|gre)([^a-z]|$)/i;
+    const routes = RS.renderRoutes();
+    const routeHits = routes.filter(r => marksInPath.test(r.source) || marksInPath.test(r.destination)).map(r => r.source + " -> " + r.destination);
+    const headerHits = require("./csp-server").renderHeaders().filter(h => marksInPath.test(h.path)).map(h => h.path);
+    const rctx = { console, location: { pathname: "/" } }; rctx.self = rctx; vm.createContext(rctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "storage-keys.js"), "utf8"), rctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8"), rctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), rctx);
+    const ER = rctx.EXAM_ROUTER;
+    const pathHits = rctx.EXAM_CATALOG.map(e => e.id).flatMap(id => [ER.pathFor(id), ER.pathFor(id, "hi")]).filter(p => marksInPath.test(p));
+    const swPath = new RegExp(/const EXAM_PATH = \/(.*)\/;/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"))[1]);
+    check(routes.length > 0 && routeHits.length === 0 && headerHits.length === 0 && pathHits.length === 0 && ER.pathFor("sat") === "/" && ER.pathFor("gre") === "/" &&
+      !swPath.test("/sat/") && !swPath.test("/gre/") && ER.parse("/sat/").exam === null && ER.parse("/gre/").exam === null,
+      "F1: no route, redirect, header path, service-worker exam path or router path names sat, gre or nmsqt; SAT and GRE open at the root", { routeHits, headerHits, pathHits });
     check(manifest.description === BR.description && html.includes('<meta name="description" content="' + BR.description + '"'),
       "C2: the manifest's and index.html's description are brand.js's description", { brand: BR.description, manifest: manifest.description });
   }

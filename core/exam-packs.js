@@ -432,7 +432,7 @@
 
   // The syllabus to show a student (the exam workspace, E1.8), as new objects:
   //   [{ id, name, subjects: [{ id, name, chapters: [{ id, name, weight,
-  //      estimated, topics: [{ id, name }] }] }] }]
+  //      estimated, method, topics: [{ id, name }] }] }] }]
   // one entry per section (SAT: rw, math; GRE: verbal, quant; UPSC: gs1,
   // csat). weight is the chapter's share of its paper when the pack gives one
   // (estimated: the conducting body publishes none). A chapter's topics are
@@ -457,6 +457,7 @@
             name: text(t.name) || n.name || idName(t.id),
             weight: isNum(t.weight) ? t.weight : null,
             estimated: t.estimated === true,
+            method: typeof t.method === "string" ? t.method : null,
             topics: own || (n.topics || []).map(([tid, tname]) => ({ id: tid, name: tname })),
           };
         }),

@@ -3842,7 +3842,9 @@ body.has-update-banner .float-dock { display: none !important; }
 }
 .eh-card-title { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.01em; }
 .eh-text { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.5; }
-.eh-note { font-size: 0.75rem; font-weight: 500; color: var(--ink-muted); letter-spacing: 0; }
+.eh-note { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; margin-top: -0.3rem; }
+.eh-note:empty { display: none; }
+.eh-pattern-note { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; }
 .eh-source { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; overflow-wrap: anywhere; }
 .eh-source a { color: var(--accent-ink); }
 .eh-chart { min-width: 0; display: flex; }
@@ -3853,6 +3855,7 @@ body.has-update-banner .float-dock { display: none !important; }
 .eh-tile { min-width: 0; background: var(--tint); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; }
 .eh-tile dt { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
 .eh-tile dd { margin: 0; font-weight: 800; font-size: 0.98rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.eh-tile dd.eh-tile-long { font-size: 0.8rem; font-weight: 700; line-height: 1.3; }
 
 /* Folded detail: the full pattern, a subject's chapters */
 .eh-more > summary, .eh-subj > summary { cursor: pointer; min-height: 44px; list-style: none; }

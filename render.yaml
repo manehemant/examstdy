@@ -22,11 +22,15 @@
 # Platform E1.8: core/tour.js (first-time guidance: the dashboard tour and
 # "Where do I find…?") is a shell file too.
 # Platform E1.8, exam paths (owner, 2026-11-15: one origin, paths not
-# subdomains): /sat/, /jee-main/, /jee-adv/, /neet/, /upsc-pre/, /mpsc-pre/ and
-# /gre/ (the pack ids) all serve index.html (routes below; the page has
-# <base href="/">, so its assets still load from the root), and each gets the
-# app's headers. /sat redirects to /sat/ (and so on), so one header rule per
-# exam covers it; /jee, /upsc and /mpsc redirect to /jee-main/, /upsc-pre/ and
+# subdomains): /jee-main/, /jee-adv/, /neet/, /upsc-pre/ and /mpsc-pre/ (the
+# pack ids) serve index.html (routes below; the page has <base href="/">, so
+# its assets still load from the root), and each gets the app's headers. The
+# SAT and GRE workspaces have no path: they open at the root through the
+# stored active exam, and no route, redirect or header here may name sat, gre
+# or nmsqt (compliance F1: the College Board bars its marks in web site
+# addresses; tests/phase4c-unit-test.js and tests/exam-routing-test.js check).
+# /neet redirects to /neet/ (and so on), so one header rule per exam covers
+# it; /jee, /upsc and /mpsc redirect to /jee-main/, /upsc-pre/ and
 # /mpsc-pre/. Render serves an existing file before applying a rule, so the
 # root files are untouched. core/exam-router.js documents the routes and
 # tests/exam-routing-test.js serves a build of this file with these rules.
@@ -82,12 +86,6 @@ services:
         source: /mpsc/*
         destination: /mpsc-pre/
       - type: redirect
-        source: /sat
-        destination: /sat/
-      - type: rewrite
-        source: /sat/*
-        destination: /index.html
-      - type: redirect
         source: /jee-main
         destination: /jee-main/
       - type: rewrite
@@ -116,12 +114,6 @@ services:
         destination: /mpsc-pre/
       - type: rewrite
         source: /mpsc-pre/*
-        destination: /index.html
-      - type: redirect
-        source: /gre
-        destination: /gre/
-      - type: rewrite
-        source: /gre/*
         destination: /index.html
     headers:
       # The service worker and page must always be revalidated so new deploys are picked up.
@@ -172,12 +164,6 @@ services:
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # Exam paths serve index.html (routes above): the same headers as the app.
-      - path: /sat/*
-        name: Cache-Control
-        value: no-cache
-      - path: /sat/*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /jee-main/*
         name: Cache-Control
         value: no-cache
@@ -206,12 +192,6 @@ services:
         name: Cache-Control
         value: no-cache
       - path: /mpsc-pre/*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-      - path: /gre/*
-        name: Cache-Control
-        value: no-cache
-      - path: /gre/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html

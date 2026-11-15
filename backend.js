@@ -114,7 +114,7 @@
     const c = cfg();
     if (c.SITE_URL) return c.SITE_URL.replace(/\/?$/, "/");
     // The folder the page's URLs resolve from: its <base href> when it has one
-    // (index.html on an exam path such as /sat/ resolves from the site root,
+    // (index.html on an exam path such as /neet/ resolves from the site root,
     // platform E1.8), else the page's own folder.
     if (typeof document !== "undefined" && document.baseURI) {
       try { return new URL(".", document.baseURI).href; } catch (_) {}
