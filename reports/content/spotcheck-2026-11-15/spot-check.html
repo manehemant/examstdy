@@ -1,0 +1,170 @@
+<title>ExamStdy Spot Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]},svg:{fontCache:"global"},startup:{typeset:false}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js"></script>
+<style>
+/* Layout: one reading column of question cards, a sticky progress bar on top; answer hidden until revealed. */
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1b2230; --muted:#5d6678; --line:#dde1e8;
+  --accent:#2f5bd3; --accent-ink:#ffffff; --ok:#167a4a; --ok-bg:#e3f4ea; --bad:#b4372b; --bad-bg:#fbe7e4; --key-bg:#e8eefc;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --card:#1a1f28; --ink:#e7eaf0; --muted:#a2abbb; --line:#2c3340;
+  --accent:#7d9dff; --accent-ink:#0d1220; --ok:#5fd39a; --ok-bg:#16301f; --bad:#ff8a7d; --bad-bg:#3a1e1b; --key-bg:#1f2a44; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --card:#1a1f28; --ink:#e7eaf0; --muted:#a2abbb; --line:#2c3340;
+  --accent:#7d9dff; --accent-ink:#0d1220; --ok:#5fd39a; --ok-bg:#16301f; --bad:#ff8a7d; --bad-bg:#3a1e1b; --key-bg:#1f2a44; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+header.bar .wrap{padding-block:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1.15rem;margin:0;font-weight:600;text-wrap:balance}
+.prog{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem}
+.prog b{color:var(--ink)}
+.meter{flex-basis:100%;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.intro{margin:20px 0 8px;color:var(--muted);max-width:65ch}
+.intro strong{color:var(--ink)}
+.status{font-size:.85rem;color:var(--muted);margin:0 0 16px}
+.status.warn{color:var(--bad)}
+article.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;margin:16px 0;display:grid;gap:12px}
+article.q.ok{border-color:var(--ok)} article.q.bad{border-color:var(--bad)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:.8rem;color:var(--muted)}
+.meta .n{font-family:var(--f-mono);color:var(--ink);font-weight:500}
+.meta .sub{font-weight:600;color:var(--ink);letter-spacing:.02em}
+.meta .id{font-family:var(--f-mono)}
+.stem{margin:0;max-width:65ch;white-space:pre-line}
+.ans > div{white-space:pre-line}
+ol.st,ol.opts{margin:0;padding-left:1.8em;display:grid;gap:4px}
+ol.opts{list-style:upper-alpha}
+ol.opts li{padding:2px 6px;border-radius:6px;margin-left:-6px}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.lists h3,.lab{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 4px;font-weight:600}
+.lists ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ar p{margin:0 0 4px}
+.quant{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.quant div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.ans{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
+.revealed ol.opts li.key{background:var(--key-bg);font-weight:600}
+.revealed ol.opts li.key::after{content:"  ✓ answer";font-weight:500;color:var(--accent);font-size:.8rem}
+.why{font-size:.9rem;color:var(--muted);display:block}
+.keyline{font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:.9rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:40px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.reveal{border-color:var(--accent);color:var(--accent)}
+button.v-ok[aria-pressed="true"]{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}
+button.v-bad[aria-pressed="true"]{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);font-weight:600}
+textarea{font:inherit;font-size:.9rem;width:100%;box-sizing:border-box;min-height:64px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.saved{font-size:.8rem;color:var(--muted)}
+.math-wide{overflow-x:auto}
+mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+@media (prefers-reduced-motion: reduce){.meter i{transition:none}}
+</style>
+<header class="bar"><div class="wrap">
+  <h1>ExamStdy spot check</h1>
+  <span class="prog" id="prog"><b>0</b> of 18 checked</span>
+  <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+</div></header>
+<main class="wrap">
+  <p class="intro">These <strong>18 questions</strong> were drawn at random (about 2%) from the 509 that passed every agent check across seven subjects. For each one, try it, open the answer, and mark it <strong>OK</strong> if the question, answer and explanation are right and clear, or <strong>Problem</strong> with a short note. Your marks save automatically and Claude reads them when you say you're done.</p>
+  <p class="status" id="status">Connecting to save marks…</p>
+  <div id="list"></div>
+</main>
+<script id="items" type="application/json">[{"id":"gre-q:nug5rtm1ww","bank":"gre-q","subject":"GRE Quant","exams":["GRE · medium"],"qtype":"mcq-multi","c":{"stem":"$n$ is an odd integer. Which of the following must be even? Indicate all such expressions.","options":["$n^2 + 1$","$5n + 3$","$n(n + 5)$","$n^3 - n + 1$","$(n + 3)^2$"],"explanation":"With $n$ odd: $n^2$ is odd, so $n^2 + 1$ is even; $5n$ is odd, so $5n + 3$ is odd plus odd, which is even; $n + 5$ is even, so $n(n + 5)$ is even; $n + 3$ is even, so $(n + 3)^2$ is even. But $n^3 - n = (n - 1)n(n + 1)$ is even, so $n^3 - n + 1$ is odd. A check with $n = 1$ gives $2, 8, 6, 1, 16$.","hint":"Decide whether each piece is odd or even when $n$ is odd, or test a value such as $n = 1$.","why":["","","","$n^3 - n = (n - 1)n(n + 1)$ is even, so adding $1$ makes it odd.",""]},"key":{"correct":[0,1,2,4]}},{"id":"gre-q:0g2kdzknlx","bank":"gre-q","subject":"GRE Quant","exams":["GRE · medium"],"qtype":"mcq-single","c":{"stem":"The price of a camera was raised by $15\\%$. Later, the raised price was cut by $50\\%$. The final price is what percent of the price before the raise?","options":["$42.5\\%$","$57.5\\%$","$65\\%$","$72.5\\%$","$127.5\\%$"],"explanation":"Successive percent changes multiply. The final price is $1.15 \\times 0.5 = 0.575$ times the original price, which is $57.5\\%$ of it. The second change acts on the already changed price, so the percents cannot simply be added.","hint":"Write each change as a multiplier and multiply the multipliers.","why":["Gives the size of the net percent change, not the final price as a percent of the original price.","","Adds and subtracts the two percents as if both applied to the original price.","Adds the cross term $15 \\times 50 / 100$ instead of subtracting it.","Cuts by 15 percent and raises by 50 percent: the two changes are applied in the wrong directions."]},"key":{"correct":[1]}},{"id":"gre-q:h6tq35xw10","bank":"gre-q","subject":"GRE Quant","exams":["GRE · medium"],"qtype":"quant-comparison","c":{"stem":"The sum of three consecutive even integers is $10$ more than twice the largest of the three.","quantityA":"The smallest of the three integers","quantityB":"$13$","explanation":"Let the integers be $n$, $n + 2$ and $n + 4$. Then $3n + 6 = 2(n + 4) + 10 = 2n + 18$, so $n = 12$ (the integers are $12, 14, 16$; check: $42 = 32 + 10$). Since $12 < 13$, Quantity B is greater.","hint":"Write the three integers as $n$, $n + 2$, $n + 4$."},"key":{"correct":[1]}},{"id":"csat:kp9tmaq0gl","bank":"csat","subject":"CSAT","exams":["UPSC Prelims · easy","MPSC Prelims · easy"],"qtype":"mcq-single","c":{"stem":"The average age of the 37 students in a class is 15 years. When the teacher's age is included, the average rises by 1 year. What is the teacher's age?","options":["16 years","38 years","51 years","53 years"],"explanation":"The students' ages total $37 \\times 15 = 555$. With the teacher there are 38 people averaging 16 years, a total of $38 \\times 16 = 608$. The teacher is $608 - 555 = 53$ years old (in short, $15 + 38 \\times 1$).","hint":"Compare the total of all ages before and after the teacher is counted.","why":["This is the new average age of the class with the teacher, not the teacher's age.","Finds the extra $38 \\times 1$ years the teacher adds but forgets to add the old average of 15 years.","Uses 36 people, one fewer than the class, instead of 38.",""]},"key":{"correct":[3]}},{"id":"phy:l9j4dw0eva","bank":"phy","subject":"Physics","exams":["JEE Main · medium","NEET · hard"],"qtype":"mcq-single","c":{"stem":"A particle moving in a straight line at $12\\ \\text{m s}^{-1}$ enters a medium where its acceleration is $a = -4v$ ($a$ in $\\text{m s}^{-2}$, $v$ in $\\text{m s}^{-1}$). What total distance does it cover in the medium as its speed falls towards zero?","options":["$1.5\\ \\text{m}$","$3\\ \\text{m}$","$18\\ \\text{m}$","$36\\ \\text{m}$"],"explanation":"Write $a = v\\dfrac{dv}{dx}$: $v\\dfrac{dv}{dx} = -4v$, so $\\dfrac{dv}{dx} = -4$ and $v = 12 - 4x$. The speed reaches zero at $x = 3\\ \\text{m}$. (In time the speed decays as $12e^{-4t}$, so it never quite stops, but the distance is finite.)","hint":"Use $a = v\\,dv/dx$ to relate speed and position directly.","why":["This holds the deceleration at its initial value $48\\ \\text{m s}^{-2}$; it falls as the particle slows, so the particle goes further.","","This drops $v$ and treats the deceleration as a constant $4\\ \\text{m s}^{-2}$.","This drops $v$ and also the factor $\\tfrac{1}{2}$, giving $v_0^2/4$."]},"key":{"correct":[1]}},{"id":"phy:q9978iqf5n","bank":"phy","subject":"Physics","exams":["JEE Main · medium","NEET · medium-hard"],"qtype":"mcq-single","c":{"stem":"A $2\\ \\text{kg}$ block rests on top of a $4\\ \\text{kg}$ block, which lies on a smooth horizontal floor. The coefficient of static friction between the blocks is $0.4$. A horizontal force $F$ is applied to the lower block. What is the largest $F$ for which the two blocks move together? Take $g = 10\\ \\text{m s}^{-2}$.","options":["$8\\ \\text{N}$","$12\\ \\text{N}$","$16\\ \\text{N}$","$24\\ \\text{N}$"],"explanation":"Only friction accelerates the top block, so its largest acceleration is $\\mu g = 4\\ \\text{m s}^{-2}$. Moving together, both blocks have this acceleration: $F = (2 + 4) \\times 4 = 24\\ \\text{N}$.","hint":"Find the largest acceleration friction can give the top block.","why":["This is the limiting friction on the top block; the force must accelerate both blocks.","This would be the answer if $F$ acted on the top block: $\\mu m_1 g(m_1 + m_2)/m_2$.","This uses the lower block's weight; the friction depends on the normal force between the blocks, set by the top block.",""]},"key":{"correct":[3]}},{"id":"chem:vm3b735s53","bank":"chem","subject":"Chemistry","exams":["NEET · easy","JEE Main · easy"],"qtype":"mcq-single","c":{"stem":"What is the bond order of the superoxide ion, $\\ce{O2^-}$?","options":["$1$","$1.5$","$2$","$2.5$"],"explanation":"$\\ce{O2^-}$ has 17 electrons. Its configuration ends $\\ldots \\pi 2p_x^2\\, \\pi 2p_y^2\\, \\pi^* 2p_x^2\\, \\pi^* 2p_y^1$, giving $N_b = 10$, $N_a = 7$. Bond order $= \\tfrac{1}{2}(10 - 7) = 1.5$.","hint":"Add one electron to $\\ce{O2}$, in an antibonding orbital.","why":["This is the bond order of the peroxide ion, $\\ce{O2^{2-}}$.","","This is the bond order of neutral $\\ce{O2}$.","This is the bond order of $\\ce{O2^+}$, where an antibonding electron is removed."]},"key":{"correct":[1]}},{"id":"chem:hqmshwo9rx","bank":"chem","subject":"Chemistry","exams":["NEET · easy","JEE Main · easy"],"qtype":"mcq-single","c":{"stem":"What is the carbon–oxygen bond order in the carbonate ion, $\\ce{CO3^{2-}}$?","options":["$1$","$\\tfrac{4}{3}$","$\\tfrac{3}{2}$","$2$"],"explanation":"$\\ce{CO3^{2-}}$ is a resonance hybrid of three equivalent structures, each with one C=O and two C–O bonds. The four C–O bonding pairs are shared over three bonds, so each bond order is $\\tfrac{4}{3} \\approx 1.33$, and all three bonds have the same length.","hint":"Spread the total number of C–O bonds over the three equivalent positions.","why":["This takes one of the single bonds in a single resonance structure.","","This is the value for a two-structure hybrid such as $\\ce{NO2^-}$ or the carboxylate ion.","This takes the double bond in a single resonance structure."]},"key":{"correct":[1]}},{"id":"chem:pjginrea2a","bank":"chem","subject":"Chemistry","exams":["JEE Main · medium","NEET · medium"],"qtype":"match-list","c":{"stem":"Match each quantity in List I with its value in List II. One entry in List II is not used. (Atomic masses: H = 1, N = 14, O = 16, S = 32, Cu = 63.5.)","listI":["Moles of oxygen atoms in $24.95\\ \\text{g}$ of $\\ce{CuSO4.5H2O}$","Total moles of ions in $500\\ \\text{mL}$ of $0.2\\ \\text{M}$ $\\ce{Al2(SO4)3}$ solution (fully dissociated)","Moles of hydrogen atoms in the $\\ce{NH3}$ formed when $1.4\\ \\text{g}$ of $\\ce{N2}$ reacts completely with excess $\\ce{H2}$ ($\\ce{N2 + 3H2 -> 2NH3}$)","Moles of molecules in $4.8\\ \\text{g}$ of ozone, $\\ce{O3}$"],"listII":["$0.1$","$0.3$","$0.4$","$0.5$","$0.9$"],"options":["A-V, B-IV, C-II, D-I","A-III, B-IV, C-I, D-II","A-V, B-II, C-III, D-I","A-V, B-IV, C-III, D-I"],"explanation":"A: molar mass of $\\ce{CuSO4.5H2O}$ $= 63.5 + 32 + 64 + 5(18) = 249.5\\ \\text{g mol}^{-1}$, so $24.95\\ \\text{g}$ is $0.1\\ \\text{mol}$; each formula unit has $4 + 5 = 9$ O atoms: $0.9\\ \\text{mol}$ (V). B: $0.2 \\times 0.5 = 0.1\\ \\text{mol}$ of $\\ce{Al2(SO4)3}$, each giving $2\\ \\ce{Al^{3+}} + 3\\ \\ce{SO4^{2-}}$, 5 ions: $0.5\\ \\text{mol}$ (IV). C: $1.4/28 = 0.05\\ \\text{mol}$ of $\\ce{N2}$ gives $2 \\times 0.05 = 0.1\\ \\text{mol}$ of $\\ce{NH3}$, with 3 H each: $0.3\\ \\text{mol}$ (II). D: $4.8/48 = 0.1\\ \\text{mol}$ of $\\ce{O3}$ (I). The unused value, $0.4$ (III), is the moles of all atoms in that $\\ce{NH3}$ (or of oxygen in the anhydrous part of the $\\ce{CuSO4.5H2O}$). So A-V, B-IV, C-II, D-I.","hint":"Convert each quantity to moles of the formula unit first (from a mass, a molarity and volume, or a reaction), then count the particular atom, ion or molecule asked for.","why":["","Row B is right, but this leaves out the oxygen in the water of crystallisation (A), counts the $\\ce{NH3}$ molecules formed instead of their hydrogen atoms (C) and oxygen atoms instead of $\\ce{O3}$ molecules (D).","Rows A and D are right, but this counts only the sulphate ions (B) and all four atoms of each $\\ce{NH3}$ molecule formed (C).","Rows A, B and D are right, but this counts all four atoms of each $\\ce{NH3}$ molecule formed instead of only the hydrogen atoms (C)."]},"key":{"correct":[0],"match":[4,3,1,0]}},{"id":"chem:t1ivvz3kq6","bank":"chem","subject":"Chemistry","exams":["NEET · easy","JEE Main · easy"],"qtype":"mcq-single","c":{"stem":"Which set of conditions favours the formation of an ionic bond between a metal and a non-metal?","options":["Low ionisation enthalpy of the metal, highly negative electron gain enthalpy of the non-metal, high lattice enthalpy","High ionisation enthalpy of the metal, highly negative electron gain enthalpy of the non-metal, low lattice enthalpy","Low ionisation enthalpy of the metal, positive electron gain enthalpy of the non-metal, low lattice enthalpy","High ionisation enthalpy of the metal, positive electron gain enthalpy of the non-metal, high lattice enthalpy"],"explanation":"An ionic bond forms easily when little energy is needed to remove an electron from the metal (low ionisation enthalpy), energy is released when the non-metal gains it (negative electron gain enthalpy), and a large amount of energy is released when the ions pack into a crystal (high lattice enthalpy).","hint":"Recall the steps NCERT lists for forming an ionic solid from a metal and a non-metal, and the energy change of each.","why":["","A high ionisation enthalpy makes forming the cation costly, and a low lattice enthalpy releases little energy to stabilise the solid.","A positive electron gain enthalpy means forming the anion absorbs energy, and a low lattice enthalpy releases little energy to stabilise the solid.","A high ionisation enthalpy and a positive electron gain enthalpy both make forming the ions cost energy, which works against ionic bonding."]},"key":{"correct":[0]}},{"id":"math-in:n6o194zc12","bank":"math-in","subject":"JEE Maths","exams":["JEE Main · medium"],"qtype":"numeric","c":{"stem":"The equation $x^2 - 2kx - 6k - 5 = 0$, where $k$ is real, has equal roots. What is the sum of the squares of all the values of $k$ for which this happens?","explanation":"Equal roots need the discriminant to vanish: $4k^2 - 4(-6k - 5) = 0$, that is $k^2 + 6k + 5 = 0$, so $k = -5$ or $k = -1$. The sum of their squares is $(-5)^2 + (-1)^2 = 26$. (Equivalently $(k_1+k_2)^2 - 2k_1k_2 = 36 - 10 = 26$.)","hint":"Set the discriminant to zero and treat the result as a quadratic in $k$."},"key":{"answers":["26"],"integer":true}},{"id":"math-in:lfq53zamhi","bank":"math-in","subject":"JEE Maths","exams":["JEE Main · medium"],"qtype":"mcq-single","c":{"stem":"Let $f(x) = e^{x - 1}$ for $x \\le 1$ and $f(x) = x^2 - x + 1$ for $x > 1$. Which statement about $f$ at $x = 1$ is correct?","options":["$f$ is not continuous at $x = 1$, since its formula changes there.","$f$ is continuous at $x = 1$ but not differentiable there.","$f'(1)$ exists, but $f$ is not twice differentiable at $x = 1$.","$f$ is twice differentiable at $x = 1$."],"explanation":"Both pieces give $1$ at $x = 1$ ($e^0 = 1$ and $1 - 1 + 1 = 1$), so $f$ is continuous there. The one-sided derivatives are $e^{0} = 1$ from the left and $2(1) - 1 = 1$ from the right, so $f'(1) = 1$; in all, $f'(x) = e^{x - 1}$ for $x \\le 1$ and $2x - 1$ for $x > 1$. The one-sided derivatives of $f'$ at $1$ are $e^{0} = 1$ and $2$, so $f''(1)$ does not exist.","hint":"Compare the values, then the first and the second derivatives of the two pieces at $x = 1$.","why":["A change of formula is not a break: both pieces equal $1$ at $x = 1$.","Both one-sided derivatives equal $1$: $e^{0} = 1$ and $2(1) - 1 = 1$.","","The second derivatives of the pieces tend to $e^{0} = 1$ and $2$, so $f''(1)$ does not exist."]},"key":{"correct":[2]}},{"id":"bio:tnib4qb6hj","bank":"bio","subject":"Biology","exams":["NEET · medium"],"qtype":"mcq-single","c":{"stem":"An animal cell is specialised for making and secreting steroid hormones. Which organelle would you expect to be most extensive in this cell?","options":["Rough endoplasmic reticulum","Smooth endoplasmic reticulum","Lysosomes","Mitochondria"],"explanation":"Steroid hormones are lipid-like molecules. The smooth ER is the major site of lipid synthesis, and in animal cells lipid-like steroidal hormones are synthesised in the SER. RER, by contrast, is prominent in cells making and secreting proteins.","hint":"Decide first whether a steroid is a protein or a lipid.","why":["RER is extensive in cells actively involved in protein synthesis and secretion; steroids are lipids, not proteins.","","Lysosomes hold hydrolytic enzymes that digest macromolecules; they do not synthesise hormones.","Mitochondria are the sites of aerobic respiration that supply ATP; they are not named as the site of steroid synthesis."]},"key":{"correct":[1]}},{"id":"bio:dfpxx39cel","bank":"bio","subject":"Biology","exams":["NEET · medium"],"qtype":"assertion-reason","c":{"stem":"Given below are two statements, Assertion (A) and Reason (R). Choose the correct option.","assertion":"The Golgi apparatus remains in close association with the endoplasmic reticulum.","reason":"Materials to be packaged reach the Golgi apparatus in vesicles from the ER, which fuse with its cis face.","options":["Both A and R are true, and R is the correct explanation of A.","Both A and R are true, but R is not the correct explanation of A.","A is true, but R is false.","A is false, but R is true."],"explanation":"Both are true, and NCERT uses R to explain A: vesicles from the ER fuse with the cis face of the Golgi and their contents move towards the maturing (trans) face; this explains why the Golgi stays close to the ER.","hint":"Follow a protein made on the RER to the place it is packaged.","why":["","R does explain A here: the steady flow of vesicles from the ER is why the two stay close.","R is true: ER-derived vesicles fuse with the cis face of the Golgi.","A is true: the Golgi lies in close association with the ER."]},"key":{"correct":[0]}},{"id":"bio:ui0mg4ipue","bank":"bio","subject":"Biology","exams":["NEET · medium"],"qtype":"statement-count","c":{"stem":"How many of the following statements about plastids are correct?","statements":["Amyloplasts store carbohydrates such as starch, as in potato.","Elaioplasts store proteins.","Aleuroplasts store proteins.","Chromoplasts contain fat-soluble carotenoid pigments that give a yellow, orange or red colour.","Of the two chloroplast membranes, the inner one is relatively more permeable."],"options":["Only two","Only three","Only four","All five"],"explanation":"Statements 1, 3 and 4 are correct. Statement 2 is false: elaioplasts store oils and fats; it is aleuroplasts that store proteins. Statement 5 is false: the inner chloroplast membrane is relatively less permeable. So three statements are correct.","hint":"Recall what each kind of leucoplast stores, and how NCERT compares the two chloroplast membranes.","why":["Amyloplasts, aleuroplasts and chromoplasts are all described correctly, so three statements hold.","","Only three hold: elaioplasts store oils and fats, and the inner chloroplast membrane is the less permeable one.","Two statements are false: elaioplasts store oils and fats, and the inner chloroplast membrane is less permeable."]},"key":{"correct":[1],"statementsTrue":[0,2,3]}},{"id":"bio:rfkw0dc9z2","bank":"bio","subject":"Biology","exams":["NEET · medium"],"qtype":"statement-count","c":{"stem":"How many of the following statements about the nucleus are correct?","statements":["The nuclear envelope has two parallel membranes with a perinuclear space of 10 to 50 nm between them.","The outer nuclear membrane usually remains continuous with the endoplasmic reticulum and bears ribosomes.","Nuclear pores allow RNA and protein molecules to move only from the nucleus to the cytoplasm.","Chromatin contains DNA, some basic proteins called histones, some non-histone proteins and also RNA."],"options":["Only one","Only two","Only three","All four"],"explanation":"Statements 1, 2 and 4 are correct. Statement 3 is false: nuclear pores are passages for movement of RNA and protein molecules in both directions between the nucleus and the cytoplasm. Three statements are correct.","hint":"Check the direction of traffic through nuclear pores and the full list of chromatin components.","why":["Statements 1, 2 and 4 are all correct, so the count is three.","Three statements hold; only statement 3, on one-way traffic through the nuclear pores, is false.","","Statement 3 is false: nuclear pores allow movement of RNA and protein molecules in both directions."]},"key":{"correct":[2],"statementsTrue":[0,1,3]}},{"id":"gs:m2fin6ncfc","bank":"gs","subject":"General Studies","exams":["UPSC Prelims · hard","MPSC Prelims · medium-hard"],"qtype":"mcq-single","c":{"stem":"Consider the following statements:\n1. Article 15(1) of the Constitution of India prohibits the State from discriminating against any citizen on the ground of descent.\n2. Article 16(2) names residence as one of the grounds on which no citizen may be made ineligible for employment under the State.\n3. Article 16(3) allows Parliament to prescribe a requirement of residence within a State for certain classes of employment under that State.\nWhich of the statements given above is/are correct?","options":["1 and 2 only","2 and 3 only","1 and 3 only","1, 2 and 3"],"explanation":"Article 15(1) lists only 'religion, race, caste, sex, place of birth or any of them'; descent is not there, so statement 1 is wrong. Article 16(2) lists 'religion, race, caste, sex, descent, place of birth, residence or any of them' for public employment, so statement 2 is right. Article 16(3) lets Parliament, by law, prescribe 'any requirement as to residence within that State or Union territory' for a class of employment under a State or UT, so statement 3 is right.","hint":"Read Articles 15 and 16 clause by clause.","why":["Descent appears only in Article 16(2), not in Article 15(1).","","Statement 1 is wrong (descent is not an Article 15 ground), and statement 2 is right.","Statement 1 is wrong: Article 15(1) has five grounds and descent is not one of them."]},"key":{"correct":[1]}},{"id":"gs:ktzno2jyjo","bank":"gs","subject":"General Studies","exams":["UPSC Prelims · medium","MPSC Prelims · medium"],"qtype":"match-list","c":{"stem":"Match List I (place) with List II (issue in the satyagraha or movement there):","listI":["A. Champaran (1917)","B. Kheda (1918)","C. Ahmedabad (1918)","D. Bardoli (1928)"],"listII":["I. Cotton mill workers and their working conditions","II. Oppressive indigo plantation system","III. Enhancement of land revenue, movement led by Vallabhbhai Patel","IV. Relaxation of revenue collection after crop failure and a plague epidemic"],"options":["A-II, B-IV, C-I, D-III","A-II, B-III, C-I, D-IV","A-I, B-III, C-II, D-IV","A-IV, B-II, C-I, D-III"],"explanation":"NCERT: in 1917 Gandhi went to Champaran to inspire peasants against the oppressive plantation system (indigo planters) (A-II); in 1918 he supported Kheda peasants who, 'Affected by crop failure and a plague epidemic', sought relaxation of revenue collection (B-IV); in 1918 he organised a satyagraha among Ahmedabad cotton mill workers (C-I); in 1928 Vallabhbhai Patel led the Bardoli peasants against enhanced land revenue (D-III).","hint":"Recall NCERT's accounts of Gandhi's satyagrahas of 1917-18 and the Bardoli campaign of 1928.","why":["","This swaps Kheda and Bardoli: the plague-and-crop-failure demand was Kheda's.","This swaps Kheda with Bardoli and Champaran with Ahmedabad: indigo was Champaran's issue, mill workers Ahmedabad's.","Champaran was about indigo planters, not revenue relief."]},"key":{"correct":[0],"match":[1,3,0,2]}}]</script>
+<script>
+(function(){
+const items=JSON.parse(document.getElementById("items").textContent);
+const L="ABCDEFGHIJ";
+const qtName={"mcq-single":"Single answer","mcq-multi":"Choose all that apply","numeric":"Numeric answer","match-list":"Match the lists","statement-count":"How many statements are correct","assertion-reason":"Assertion and reason","quant-comparison":"Quantitative comparison"};
+const QC=["Quantity A is greater.","Quantity B is greater.","The two quantities are equal.","The relationship cannot be determined from the information given."];
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const state={}; let db=null;
+const docId=id=>id.replace(":","__");
+function render(){
+  const list=document.getElementById("list");
+  list.innerHTML=items.map((x,i)=>{
+    const c=x.c, k=x.key||{}, corr=k.correct||[];
+    let body=`<p class="stem">${esc(c.stem)}</p>`;
+    if(c.assertion) body+=`<div class="ar"><p><b>Assertion (A):</b> ${esc(c.assertion)}</p><p><b>Reason (R):</b> ${esc(c.reason)}</p></div>`;
+    if(c.statements) body+=`<ol class="st">${c.statements.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`;
+    if(c.listI) body+=`<div class="lists"><div><h3>List I</h3><ul>${c.listI.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div><div><h3>List II</h3><ul>${c.listII.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div></div>`;
+    if(c.quantityA!=null) body+=`<div class="quant"><div><div class="lab">Quantity A</div>${esc(c.quantityA)}</div><div><div class="lab">Quantity B</div>${esc(c.quantityB)}</div></div>`;
+    const opts=c.options||(x.qtype==="quant-comparison"?QC:null);
+    if(opts) body+=`<ol class="opts">${opts.map((o,j)=>`<li class="${corr.includes(j)?"key":""}">${esc(o)}${c.why&&c.why[j]?`<span class="why ans-only" hidden>${esc(c.why[j])}</span>`:""}</li>`).join("")}</ol>`;
+    let keyline="";
+    if(x.qtype==="numeric") keyline=`Answer: ${esc((k.answers||[]).join(" or "))}${k.integer?" (whole number)":""}`;
+    else keyline=`Answer: ${corr.map(j=>L[j]).join(", ")}`;
+    return `<article class="q" id="q${i}" data-id="${esc(x.id)}">
+      <div class="meta"><span class="n">${String(i+1).padStart(2,"0")}</span><span class="sub">${esc(x.subject)}</span><span>${esc(x.exams.join(" · "))}</span><span>${esc(qtName[x.qtype]||x.qtype)}</span><span class="id">${esc(x.id)}</span></div>
+      ${body}
+      <div class="btns"><button type="button" class="reveal" aria-expanded="false" aria-controls="a${i}">Show answer</button></div>
+      <div class="ans" id="a${i}" hidden>
+        <div class="keyline">${keyline}</div>
+        <div><div class="lab">Explanation</div>${esc(c.explanation)}</div>
+        ${c.hint?`<div><div class="lab">Hint shown to students</div>${esc(c.hint)}</div>`:""}
+      </div>
+      <div class="btns" role="group" aria-label="Your verdict on question ${i+1}">
+        <button type="button" class="v-ok" aria-pressed="false" id="ok${i}">OK</button>
+        <button type="button" class="v-bad" aria-pressed="false" id="bad${i}">Problem</button>
+        <span class="saved" id="sv${i}" aria-live="polite"></span>
+      </div>
+      <label class="lab" for="note${i}">Note (optional, needed for a problem)</label>
+      <textarea id="note${i}" placeholder="What's wrong or unclear?"></textarea>
+    </article>`;
+  }).join("");
+  items.forEach((x,i)=>{
+    const el=document.getElementById("q"+i);
+    el.querySelector(".reveal").addEventListener("click",e=>{
+      const a=document.getElementById("a"+i), open=a.hidden;
+      a.hidden=!open; el.classList.toggle("revealed",open);
+      el.querySelectorAll(".ans-only").forEach(w=>w.hidden=!open);
+      e.currentTarget.setAttribute("aria-expanded",String(open));
+      e.currentTarget.textContent=open?"Hide answer":"Show answer";
+    });
+    document.getElementById("ok"+i).addEventListener("click",()=>setVerdict(i,"ok"));
+    document.getElementById("bad"+i).addEventListener("click",()=>setVerdict(i,"problem"));
+    let t; document.getElementById("note"+i).addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>save(i),700);});
+  });
+  if(window.MathJax&&MathJax.typesetPromise) MathJax.startup.promise.then(()=>MathJax.typesetPromise()).catch(()=>{});
+}
+function paint(i){
+  const s=state[items[i].id]||{}; const el=document.getElementById("q"+i);
+  document.getElementById("ok"+i).setAttribute("aria-pressed",String(s.verdict==="ok"));
+  document.getElementById("bad"+i).setAttribute("aria-pressed",String(s.verdict==="problem"));
+  el.classList.toggle("ok",s.verdict==="ok"); el.classList.toggle("bad",s.verdict==="problem");
+  const n=document.getElementById("note"+i); if(document.activeElement!==n && s.note!=null) n.value=s.note;
+  const done=items.filter(x=>state[x.id]&&state[x.id].verdict).length;
+  document.getElementById("prog").innerHTML=`<b>${done}</b> of ${items.length} checked`;
+  document.getElementById("meter").style.width=(done/items.length*100)+"%";
+}
+function setVerdict(i,v){const id=items[i].id;state[id]=Object.assign({},state[id],{verdict:v});paint(i);save(i);}
+async function save(i){
+  const id=items[i].id; const s=Object.assign({},state[id],{note:document.getElementById("note"+i).value});
+  state[id]=s; const sv=document.getElementById("sv"+i);
+  if(!db){sv.textContent="Not saved: open this page signed in to claude.ai";return;}
+  try{ sv.textContent="Saving…"; await db.doc("verdicts/"+docId(id)).set({item:id,verdict:s.verdict||null,note:s.note||"",at:new Date().toISOString()}); sv.textContent="Saved"; }
+  catch(e){ sv.textContent="Couldn't save ("+(e&&e.code||"error")+"). Try again."; }
+}
+render(); items.forEach((_,i)=>paint(i));
+const st=document.getElementById("status");
+const timer=setTimeout(()=>{if(!db){st.textContent="Marks can't be saved in this view. Open the page signed in to claude.ai.";st.classList.add("warn");}},10000);
+(async()=>{
+  for(let t=0;t<50&&!(window.claude&&window.claude.use);t++) await new Promise(r=>setTimeout(r,200));
+  try{ db=window.claude&&window.claude.use?await window.claude.use("db"):null; }catch(e){ db=null; }
+  clearTimeout(timer);
+  if(!db){st.textContent="Marks can't be saved in this view. Open the page signed in to claude.ai.";st.classList.add("warn");return;}
+  st.textContent="Marks save automatically.";
+  try{
+    db.collection("verdicts").onSnapshot(snap=>{
+      (snap.docs||[]).forEach(d=>{const v=d.data?d.data():d; if(v&&v.item) state[v.item]=Object.assign({},state[v.item],{verdict:v.verdict,note:v.note});});
+      items.forEach((_,i)=>paint(i));
+    },()=>{});
+  }catch(e){}
+})();
+})();
+</script>
