@@ -4094,3 +4094,7 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-review-marks { font-weight: 800; font-variant-numeric: tabular-nums; }
 .pf-review-item .detail-body { padding: 0 0.75rem 0.75rem; overflow-wrap: anywhere; }
 .pf-review-item .detail-options { margin-bottom: 0.6rem; }
+/* Long inline maths (core/qtypes.js mathLineHtml) can't wrap: it scrolls sideways
+   in its own box on a narrow screen, never the page. */
+.qt-math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 0; }
+.option-text:has(.qt-math-wide), .qt-item-text:has(.qt-math-wide) { min-width: 0; max-width: 100%; }

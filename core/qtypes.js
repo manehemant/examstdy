@@ -112,8 +112,23 @@
     if (s === undefined || s === null) return "";
     const MR = root.MATH_RENDER;
     const plain = o._math === "none" || o.math === "none" || !MR;
-    return String(s).split("\n").map(line => (plain ? esc(line) : MR.toHtml(line))
+    return String(s).split("\n").map(line => (plain ? esc(line) : mathLineHtml(MR, line))
       .replace(/\{\{(\d)\}\}/g, (_, n) => blankMarkHtml(Number(n) - 1, o.blanks ? o.blanks.length : 1))).join("<br>");
+  }
+  // One line through KaTeX. Long inline maths (a limit with a big bracket,
+  // say) can't wrap, so it sits in its own box that scrolls sideways on a
+  // narrow screen instead of the page (styles.css .qt-math-wide); short maths
+  // stays inline, on the text's baseline. Display maths scrolls already
+  // (.katex-display).
+  const WIDE_TEX = 30;
+  function mathLineHtml(MR, line) {
+    const seg = MR.segments(line);
+    if (seg.error || !seg.parts.some(p => p.math && !p.display && p.tex.length > WIDE_TEX)) return MR.toHtml(line);
+    return seg.parts.map(p => {
+      if (!p.math) return esc(p.text);
+      const html = MR.toHtml(p.display ? "$$" + p.tex + "$$" : "$" + p.tex + "$");
+      return !p.display && p.tex.length > WIDE_TEX ? `<span class="qt-math-wide">${html}</span>` : html;
+    }).join("");
   }
   function stemHtml(q) {
     const t = of(q);
