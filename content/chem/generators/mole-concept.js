@@ -163,6 +163,7 @@ function chooseRanked(rand, key, pool, weights, opt = {}) {
     kept.push(c);
   }
   const below = kept.filter(c => c.value < key.value), above = kept.filter(c => c.value > key.value);
+  if (opt.noChain) return chooseNoChain(rand, key, below, above, weights, opt.pairW);
   const ranks = [0, 1, 2, 3].filter(r => below.length >= r && above.length >= 3 - r);
   if (!ranks.length) throw new Error("not enough distinct distractors on both sides of the key");
   // weights (optional, one per rank 0-3) offset a pool that can fill some
@@ -172,6 +173,88 @@ function chooseRanked(rand, key, pool, weights, opt = {}) {
   let u = rand() * w.reduce((a, b) => a + b, 0), r = ranks[ranks.length - 1];
   for (let i = 0; i < ranks.length; i++) { if (u < w[i]) { r = ranks[i]; break; } u -= w[i]; }
   return [key, ...below.slice(0, r), ...above.slice(0, 3 - r)];
+}
+
+// Fix round 6 (chain cue): the key must not be linked to two or more options by
+// a simple factor (x2, x3, x10 or their inverses), or "pick the base of the
+// chain" finds it with no chemistry. Draws the rank with the weights among the
+// ranks that have at least one chain-free set, then a random chain-free set.
+const CHAIN_FACTORS = [2, 3, 10];
+function linked(a, b) {
+  const r = Math.max(a, b) / Math.min(a, b);
+  return CHAIN_FACTORS.some(f => Math.abs(r - f) < 0.01 * f);
+}
+function combos(arr, k) {
+  if (k === 0) return [[]];
+  const out = [];
+  arr.forEach((x, i) => { for (const rest of combos(arr.slice(i + 1), k - 1)) out.push([x, ...rest]); });
+  return out;
+}
+// Fix round 7 (pair cues): besides chains, a lone factor pair gives the key
+// away if the key is always the same end of it ("take the smaller of the x2
+// pair", "the larger of the x10 pair"). So: sets with two or more factor pairs
+// are rejected; each remaining set gets a pair category (n: no pair, d: a pair
+// of two distractors, s: the key is the smaller end, l: the key is the larger
+// end) and the draw weights rank and category together (MOL_PAIR_WEIGHTS,
+// fitted by the seed sweep) so that the key is in about half of the pairs, at
+// either end equally often. Sets where the key sits midway between two options
+// (arithmetic or geometric), or is the only whole number, or the only
+// non-whole number, are rejected.
+function pairCat(key, set) {
+  const all = [key, ...set];
+  const pairs = [];
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (linked(all[i].value, all[j].value)) pairs.push([i, j]);
+  if (pairs.length > 1) return null;
+  if (!pairs.length) return "n";
+  const [i, j] = pairs[0];
+  if (i !== 0) return "d";
+  return all[j].value > key.value ? "s" : "l";
+}
+// Which end of the closest pair of options (by ratio) the key is, if any:
+// a near-twin slip just above or below the key would otherwise make "the
+// smaller (larger) of the two closest options" a rule (fix round 7).
+function closestCat(key, set) {
+  const all = [key, ...set].slice().sort((p, q) => p.value - q.value);
+  let best = Infinity, lo = null, hi = null;
+  for (let i = 0; i < 3; i++) { const r = all[i + 1].value / all[i].value; if (r < best) { best = r; lo = all[i]; hi = all[i + 1]; } }
+  return lo === key ? "a" : hi === key ? "b" : "x";
+}
+function evenlySpaced(key, set) {
+  const lo = set.filter(c => c.value < key.value), hi = set.filter(c => c.value > key.value);
+  for (const a of lo) for (const b of hi) {
+    if (Math.abs((a.value + b.value) / 2 - key.value) < 0.02 * key.value) return true;
+    if (Math.abs(Math.sqrt(a.value * b.value) - key.value) < 0.02 * key.value) return true;
+  }
+  return false;
+}
+function wholeOdd(key, set) {
+  const whole = (c) => { const t = c.text.match(/[\d.]+/)[0]; return Math.abs(Number(t) - Math.round(Number(t))) < 1e-9; };
+  const kw = whole(key), n = set.filter(whole).length;
+  return (kw && n === 0) || (!kw && n === 3);
+}
+function chooseNoChain(rand, key, below, above, weights, pairW) {
+  const cands = [];
+  for (let r = 0; r <= 3; r++) {
+    if (below.length < r || above.length < 3 - r) continue;
+    for (const b of combos(below, r)) for (const a of combos(above, 3 - r)) {
+      const set = [...b, ...a];
+      const cat = pairCat(key, set);
+      if (cat === null || evenlySpaced(key, set) || wholeOdd(key, set)) continue;
+      cands.push({ set, r, cat, k: r + cat + closestCat(key, set) });
+    }
+  }
+  const keys = [...new Set(cands.map(c => c.k))].sort();
+  if (!keys.length) throw new Error("no admissible distractor set");
+  const pw = pairW || { n: 1, d: 1, s: 1, l: 1 };
+  // a pair category with weight 0 is never drawn (if nothing else is left, the caller redraws the data)
+  const live = keys.filter(k => pw[k[1]] > 0 && !(pw.cat3 && pw.cat3[k] === 0));
+  if (!live.length) throw new Error("no admissible distractor set");
+  keys.splice(0, keys.length, ...live);
+  const w = keys.map(k => (pw.cat3 && pw.cat3[k] !== undefined) ? pw.cat3[k] : (pw.cat && pw.cat[k.slice(0, 2)] !== undefined) ? pw.cat[k.slice(0, 2)] : (weights ? weights[+k[0]] : 1) * pw[k[1]]);
+  let u = rand() * w.reduce((x, y) => x + y, 0), pick = keys[keys.length - 1];
+  for (let i = 0; i < keys.length; i++) { if (u < w[i]) { pick = keys[i]; break; } u -= w[i]; }
+  const from = cands.filter(c => c.k === pick);
+  return [key, ...from[Math.floor(rand() * from.length)].set];
 }
 
 const NCERT1 = (sec, title) => ({ kind: "ncert", ref: `NCERT Class 11 Chemistry Part I, Unit 1 (Some Basic Concepts of Chemistry), sec. ${sec} ${title}`, url: "https://ncert.nic.in/textbook/pdf/kech101.pdf" });
@@ -464,19 +547,38 @@ function limitingReagent(seed, variant) {
 const SOLUTES = [
   // slip: a wrong molar mass a student plausibly uses (MCQ distractor, always
   // smaller than the true molar mass, so it gives a molarity above the key).
-  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{OH-}$" } },
-  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{K+}$ and $\\ce{OH-}$" } },
-  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{Cl-}$" }, slip: { M: 23, why: "This takes the molar mass of $\\ce{NaCl}$ as 23, leaving out the chlorine (it is $23 + 35.5 = 58.5\\ \\text{g mol}^{-1}$)." } },
+  { tex: "\\ce{NaOH}", name: "sodium hydroxide", comp: { Na: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{OH-}$" }, slip: { M: 23, why: "This takes the molar mass of $\\ce{NaOH}$ as 23, the atomic mass of sodium alone, leaving out the hydroxide (it is 40)." }, slip3: { M: 17, why: "This takes the molar mass of $\\ce{NaOH}$ as 17, that of the hydroxide group alone, leaving out the sodium (it is 40)." } },
+  { tex: "\\ce{KOH}", name: "potassium hydroxide", comp: { K: 1, O: 1, H: 1 }, ions: { n: 2, text: "$\\ce{K+}$ and $\\ce{OH-}$" }, slip: { M: 39, why: "This takes the molar mass of $\\ce{KOH}$ as 39, the atomic mass of potassium alone, leaving out the hydroxide (it is 56)." }, slip3: { M: 17, why: "This takes the molar mass of $\\ce{KOH}$ as 17, that of the hydroxide group alone, leaving out the potassium (it is 56)." } },
+  { tex: "\\ce{NaCl}", name: "sodium chloride", comp: { Na: 1, Cl: 1 }, ions: { n: 2, text: "$\\ce{Na+}$ and $\\ce{Cl-}$" }, slip: { M: 23, why: "This takes the molar mass of $\\ce{NaCl}$ as 23, leaving out the chlorine (it is $23 + 35.5 = 58.5\\ \\text{g mol}^{-1}$)." }, slip2: { M: 94, why: "This writes chlorine as $\\ce{Cl2}$ in the formula unit, giving $23 + 71 = 94\\ \\text{g mol}^{-1}$ instead of 58.5." }, slip3: { M: 35.5, why: "This takes the molar mass of $\\ce{NaCl}$ as 35.5, the atomic mass of chlorine alone, leaving out the sodium (it is 58.5)." } },
   { tex: "\\ce{C6H12O6}", name: "glucose", comp: { C: 6, H: 12, O: 6 }, slip: { M: 30, why: "This uses the empirical formula mass of $\\ce{CH2O}$ (30) instead of the molar mass of glucose (180)." }, slip2: { M: 168, why: "This takes the molar mass of glucose as $72 + 96 = 168\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
   { tex: "\\ce{CO(NH2)2}", name: "urea", comp: { C: 1, O: 1, N: 2, H: 4 }, slip: { M: 44, why: "This reads the formula as $\\ce{CONH2}$ (44), ignoring the subscript 2 outside the bracket (urea is 60)." }, slip2: { M: 56, why: "This takes the molar mass of urea as $12 + 16 + 28 = 56\\ \\text{g mol}^{-1}$, leaving out the hydrogen." } },
 ];
 const MAX_M = 10, MIN_M = 0.001, MOL_CAP = 25;
-const MOL_RANK_WEIGHTS = { covalent: [1.6,1,1,1], ionic: [9,1,1,1.3] };
-function molarity(seed, variant) {
-  const rand = seedRandom(seed);
+// MCQ solutes (fix round 7): ionic only. For glucose and urea every plausible
+// slip above the key is either the near-twin "leaving out H" value (7% above
+// the key, which made "the smaller of the two closest options" right 60-80% of
+// the time) or a x10 "moles only" partner, so no cue-free option set exists
+// with the key at every rank. The numeric variant keeps all five solutes.
+const MOL_MCQ_SOLUTES = SOLUTES.filter(x => x.ions);
+// Pair-category weights per solute (n none, d distractor pair, s key smaller
+// end, l key larger end), fitted by the seed sweep 1-1000 (fix round 7).
+const MOL_PAIR_WEIGHTS = {
+  // Ionic solutes only (the MCQ uses no others). Sets where the key is either
+  // end of a factor pair are not drawn (s, l: 0): the moles-of-ions slip made
+  // the key the smaller end of a x2 pair 94 percent of the time. cat3 holds
+  // weights per (key rank, pair category, closest-pair category: x key not in
+  // the closest pair, a key its smaller end, b key its larger end), fitted by
+  // the seed sweep so that rank and closest-pair position are both near chance.
+  "sodium hydroxide": { n: 1, d: 1, s: 0, l: 0, cat3: { "0nx": 8.607, "0na": 200, "0nb": 200, "0dx": 35.821, "0da": 200, "0db": 200, "1nx": 0.001, "1na": 6.615, "1nb": 16.275, "1dx": 200, "1da": 19.42, "1db": 15.083, "2nx": 2.949, "2na": 0.001, "2nb": 11.006, "2dx": 200, "2da": 0.001, "2db": 1.029, "3nx": 3.86, "3na": 200, "3nb": 200, "3dx": 0.001, "3da": 200, "3db": 200 } },
+  "potassium hydroxide": { n: 1, d: 1, s: 0, l: 0, cat3: { "0nx": 12.27, "0na": 0.856, "0nb": 200, "0dx": 200, "0da": 73.314, "0db": 73.314, "1nx": 7.7, "1na": 0.001, "1nb": 0.212, "1dx": 200, "1da": 73.314, "1db": 73.314, "2nx": 0.031, "2na": 0.006, "2nb": 0.101, "2dx": 200, "2da": 0.219, "2db": 0.004, "3nx": 0.033, "3na": 200, "3nb": 200, "3dx": 0.006, "3da": 73.314, "3db": 0.006 } },
+  "sodium chloride": { n: 1, d: 1, s: 0, l: 0, cat3: { "0nx": 0.154, "0na": 200, "0nb": 200, "0dx": 200, "0da": 3.954, "0db": 3.954, "1nx": 0.09, "1na": 0.072, "1nb": 0.225, "1dx": 200, "1da": 3.954, "1db": 0.045, "2nx": 0.259, "2na": 0.059, "2nb": 0.038, "2dx": 200, "2da": 3.954, "2db": 0.01, "3nx": 0.207, "3na": 200, "3nb": 0.062, "3dx": 0.008, "3da": 3.954, "3db": 0.058 } },
+  "glucose": { n: 1, d: 1, s: 0, l: 0 }, "urea": { n: 1, d: 1, s: 0, l: 0 },
+};
+const MOL_RANK_WEIGHTS = { "sodium hydroxide": [12, 1, 1, 1.5], "potassium hydroxide": [12, 1, 1, 1.5], "sodium chloride": [1, 1, 1, 1], "glucose": [12, 0.65, 1, 1.25], "urea": [6, 0.65, 0.9, 1.5] }; // per solute, tuned by the seed sweep 1-1000 (fix round 6)
+function molarityOnce(rand, variant) {
   let s, M, V;
   for (let tries = 0; ; tries++) {
-    s = pick(rand, SOLUTES);
+    s = pick(rand, variant === "num" ? SOLUTES : MOL_MCQ_SOLUTES);
     M = pick(rand, [0.1, 0.2, 0.25, 0.4, 0.5, 0.8, 1.2, 1.5, 2]);
     V = pick(rand, [100, 200, 250, 400, 500, 750]);
     const m = M * (V / 1000) * molarMass(s.comp);
@@ -519,16 +621,15 @@ function molarity(seed, variant) {
     { text: Mt(timesV), value: timesV, why: "This multiplies the moles by the volume in litres instead of dividing by it." },
     { text: Mt(inverted), value: inverted, why: `This divides the molar mass by the mass (${fmt(Mw.v)}/${fmt(mass)}) instead of the mass by the molar mass.` },
   ];
-  for (const sl of [s.slip, s.slip2]) if (sl) {
+  for (const sl of [s.slip, s.slip2, s.slip3]) if (sl) {
     const wrong = mass / sl.M / vol.v;
     pool.push({ text: Mt(wrong), value: wrong, why: sl.why });
   }
   pool.push({ text: Mt(mass / V), value: mass / V, why: `This divides the mass in grams by the volume in millilitres (${fmt(mass)}/${V}), a concentration in g/mL, not mol/L.` });
-  if (!s.ions || s.ions.n !== atomCount(s.comp)) pool.push({ text: Mt(key * atomCount(s.comp)), value: key * atomCount(s.comp), why: `This counts the moles of atoms (${atomCount(s.comp)} in each $${s.tex}$) instead of the moles of formula units.` });
   if (s.ions) pool.push({ text: Mt(key * s.ions.n), value: key * s.ions.n, why: `This counts the moles of ions (${s.ions.text}) instead of the moles of $${s.tex}$ formula units.` });
   // Slips above 10 M or below 0.001 M are implausible and easy to strike out, and
   // options closer than 5% to each other read as near-duplicates: both dropped.
-  const entries = chooseRanked(rand, { text: Mt(key), value: key, why: "" }, pool, s.ions ? MOL_RANK_WEIGHTS.ionic : MOL_RANK_WEIGHTS.covalent, { lo: Math.max(MIN_M, key / MOL_CAP), hi: Math.min(MAX_M, key * MOL_CAP), minGap: 0.05 });
+  const entries = chooseRanked(rand, { text: Mt(key), value: key, why: "" }, pool, MOL_RANK_WEIGHTS[s.name], { lo: Math.max(MIN_M, key / MOL_CAP), hi: Math.min(MAX_M, key * MOL_CAP), minGap: 0.05, noChain: true, pairW: MOL_PAIR_WEIGHTS[s.name] });
   const a = arrange(rand, entries, true);
   return {
     qtype: "mcq-single", topic: "chem.basic-concepts.stoichiometry",
@@ -543,6 +644,34 @@ function molarity(seed, variant) {
     key: { correct: a.correct },
     sources: source,
   };
+}
+
+// Fix round 7: when no admissible distractor set exists for the drawn data
+// (pair, spacing and whole-number screens), draw new data from the same
+// stream; the first attempt is unchanged, so earlier items regenerate as before.
+// molarity:mcq is DISABLED for batch 1 (fix round 8, 2026-11-15;
+// reports/content/2026-11-15-chem-fix7-change-audit.md). After seven fix
+// rounds the sorted-numeric option sets kept leaking the key (doubles and
+// chains, near-twins, x2/x10 pair ends, and finally precision: the key was the
+// "largest round option" in 86-88% of draws). No batch-1 item uses it: its two
+// items became molarity:num items. The code is kept for batch 2.
+// TODO (batch 2) before re-enabling:
+//   - a cue-precision rule: options must not differ in "roundness" (number of
+//     significant non-zero digits) in a way that singles out the key;
+//   - CHAIN_FACTORS to include 4 and 5 (x4 and x5 pairs were found);
+//   - a largest-gap rule (no "strike the low or high outlier" option);
+//   - sweep and fit on out-of-sample seeds (e.g. fit on 1-3000, check on
+//     10001-11000): the per-solute cat3 weights in MOL_PAIR_WEIGHTS are overfitted;
+//   - consider a different question form (mass or volume asked) for covalent solutes.
+// Set CHEM_ENABLE_MOLARITY_MCQ=1 to generate it for that work.
+function molarity(seed, variant) {
+  if (variant !== "num" && !process.env.CHEM_ENABLE_MOLARITY_MCQ) throw new Error("molarity:mcq is disabled for batch 1 (see TODO above molarity())");
+  const rand = seedRandom(seed);
+  for (let attempt = 0; ; attempt++) {
+    try { return molarityOnce(rand, variant); } catch (e) {
+      if (!/no admissible distractor set/.test(e.message) || attempt > 50) throw e;
+    }
+  }
 }
 
 // ── T4: thermal decomposition of a two-component mixture (JEE Advanced) ──
@@ -775,7 +904,7 @@ function generate(template, seed) {
   return fn(seed, variant);
 }
 
-module.exports = { GENERATOR_NAME, TEMPLATES, generate, seedRandom, Q, expectUnit, AM, LR_CAT_WEIGHTS };
+module.exports = { GENERATOR_NAME, TEMPLATES, generate, seedRandom, Q, expectUnit, AM, LR_CAT_WEIGHTS, MOL_PAIR_WEIGHTS, MOL_RANK_WEIGHTS };
 
 // ── CLI ──────────────────────────────────────────────────────
 if (require.main === module) {
