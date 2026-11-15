@@ -2229,7 +2229,8 @@ function renderMistakeBank() {
   if (dueTotal) document.getElementById("mbReviewDue").addEventListener("click", () => startDueReview());
 
   if (entries.length === 0) {
-    listEl.innerHTML = `<div class="mb-empty">No weak spots yet. Miss a question and it'll show up here for targeted review.</div>`;
+    listEl.innerHTML = `<div class="mb-empty">No weak spots yet. Miss a question and it'll show up here for targeted review.` +
+      `<br><button type="button" class="link-btn empty-action" data-empty-start>Start today's practice</button></div>`;
     if (note) note.textContent = "";
     syncMbMore();
     return;
@@ -4396,7 +4397,9 @@ function isValidTarget(n, test) {
 // Users from before the test choice existed stay on PSAT 8/9. Since Phase 4a
 // the profile may also hold the student's grade (8–12) and gradeAsked (the
 // one-time dashboard question about it was answered or dismissed); profiles
-// without them load as before.
+// without them load as before. Since E1.8, tourSeen is the version of the
+// first-time tour last shown (core/tour.js); it's only written once set, so
+// profiles that never saw a tour stay byte-for-byte as before.
 function loadProfile() {
   const p = parseStoredObject(PROFILE_KEY);
   const test = TESTS[p.test] ? p.test : DEFAULT_TEST;
@@ -4407,6 +4410,7 @@ function loadProfile() {
     onboarded: p.onboarded === true,
     grade: COACH.isGrade(p.grade) ? p.grade : null,
     gradeAsked: p.gradeAsked === true,
+    ...(Number.isInteger(p.tourSeen) && p.tourSeen > 0 ? { tourSeen: p.tourSeen } : {}),
   };
 }
 function saveProfile(p) {
@@ -4637,6 +4641,7 @@ onboardForm.addEventListener("submit", (e) => {
   if (!goal) return;
   saveProfile({ ...loadProfile(), ...goal, grade: readGrade(onboardGrade), gradeAsked: true, onboarded: true });
   showScreen("landing");
+  maybeStartTour();
 });
 
 const onboardGrade = document.getElementById("onboardGrade");
@@ -4654,6 +4659,7 @@ document.getElementById("onboardSkip").addEventListener("click", () => {
   const test = onboardTest.value;
   saveProfile({ ...loadProfile(), test: TESTS[test] ? test : DEFAULT_TEST, grade: readGrade(onboardGrade), gradeAsked: true, onboarded: true });
   showScreen("landing");
+  maybeStartTour();
 });
 
 // ── Progress: daily goal, streak, badges and the study plan ──
@@ -5431,6 +5437,62 @@ window.addEventListener("satprep:progress-updated", (e) => {
   else if (!landing.hidden) renderLanding();
 });
 
+// ── First-time guidance (core/tour.js) ──
+// The dashboard tour runs once: right after the onboarding screen, or on a
+// demo visitor's first dashboard (demo skips onboarding). Someone who already
+// has scores or practice tests counts as having seen the first tour, so only
+// steps added in a later TOUR.VERSION would show to them. Settings has "Take
+// the tour" and "Where do I find…?". Off under ?notour=1 and in automated
+// runs (TOUR.enabled).
+const TOUR_ON = typeof TOUR === "object" && TOUR.enabled();
+
+// Today's plan: its first task not done yet (the Today card's Start button),
+// else its first task, else a mixed set.
+function startTodaysPractice() {
+  const { store } = currentPlan();
+  const task = store.tasks.find(x => !store.done.includes(x.id)) || store.tasks[0];
+  if (task) startPlanTask(task.id); else startSection("mixed");
+}
+
+function tourSeenVersion() {
+  const seen = loadProfile().tourSeen || 0;
+  if (seen) return seen;
+  return Object.keys(loadScores()).length > 0 || loadTestHistory().length > 0 ? 1 : 0;
+}
+
+function maybeStartTour() {
+  if (!TOUR_ON || landing.hidden) return;
+  const seen = tourSeenVersion();
+  if (seen >= TOUR.VERSION) return;
+  // Marked at the start: a reload or a closed tab doesn't bring it back.
+  saveProfile({ ...loadProfile(), tourSeen: TOUR.VERSION });
+  // After the dashboard has drawn (and showScreen's scroll to the top began).
+  requestAnimationFrame(() => { if (!landing.hidden) TOUR.start({ since: seen, fallback: ["#settingsBtn"] }); });
+}
+
+if (TOUR_ON) {
+  TOUR.configure({
+    vars: () => ({ exam: currentTest().name }),
+    goTo: (where) => {
+      if (where === "settings") { if (!settingsDialog.open) openSettings(); return; }
+      if (settingsDialog.open) closeSettings();
+      if (landing.hidden) showScreen("landing");
+    },
+    action: (name) => { if (name === "startPractice") startTodaysPractice(); },
+  });
+  document.getElementById("settingsHelp").hidden = false;
+  document.getElementById("helpTour").addEventListener("click", () => {
+    closeSettings();
+    if (landing.hidden) showScreen("landing");
+    if ((loadProfile().tourSeen || 0) < TOUR.VERSION) saveProfile({ ...loadProfile(), tourSeen: TOUR.VERSION });
+    requestAnimationFrame(() => TOUR.start({ fallback: ["#settingsBtn"] }));
+  });
+  document.getElementById("helpFind").addEventListener("click", () => TOUR.openFind());
+}
+
+// Empty dashboard cards (progress chart, weak spots) offer today's practice.
+landing.addEventListener("click", (e) => { if (e.target.closest("[data-empty-start]")) startTodaysPractice(); });
+
 // ── Start-up ──
 renderChartLegend();
 renderEstimateParts();
@@ -5447,6 +5509,7 @@ registerServiceWorker();
 const DEMO_LANDING = !!(self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo());
 if (!IS_RETURNING_USER && !loadProfile().onboarded && !DEMO_LANDING) showScreen("onboarding");
 else showScreen("landing");
+if (DEMO_LANDING && !landing.hidden) maybeStartTour();
 // Convert saved weak spots from old index-based IDs, if any (fetches only the
 // small legacy ID maps, and only for users who have old data).
 // Nothing saved yet: mark the schema current right away, so a set started in
