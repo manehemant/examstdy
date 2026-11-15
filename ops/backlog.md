@@ -127,3 +127,14 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
   - full tests (form runner, OMR) and percentile bands are still to come; the chart value is expected marks on the series' paper sections at the set's ability estimate (b from the pack level, a = 1), to be recalibrated;
   - sets of reviews ("Review weak spots" in the plan) use the same runner; there is no separate weak-spots card for these packs yet.
 - **math-in batch 2:** xb9rputx80 held in draft (two-way scaled share hub, see 2026-11-15-mathin-fix5-solve.md); redesign lim-factor. Every slip keeps the key's numerator or its denominator, so shared-part rules keep pointing back to the key. v5 still shows: the key is one of two denominator summands 72% of the time (in 22% of items); numerators all equal in 47% of items; a tied share-hub pair excludes the key about 85% of the time.
+
+## E1.9 First-visit flow: search, try, sign up (owner decision, 2026-11-16)
+Replaces the e18 picker grid as the first screen. Build after e18-exams and e25-practice merge.
+1. **Landing = exam search.** One search box ("Which exam are you preparing for?") with forgiving matching: aliases and common words (IIT→JEE, medical→NEET, IAS or civil services→UPSC, MPSC Rajyaseva), Hindi and Marathi names, and typos. The 6-8 popular exams show as cards under the box. "Can't find your exam? Request it" stores the request (counted for planning; no personal data unless the visitor adds an email with consent). Results open the exam's page (/jee-main/ etc.; SAT and GRE at the root through activeExam, per compliance F1).
+2. **Try before sign-up.** Up to 10 practice questions without an account. Progress stays in the browser (device-only) and moves into the account at sign-up. No tracking (DPDP s.9).
+3. **Sign up: birth year decides the path,** not the exam (consent.js already has country age thresholds; IN 18, US 13).
+   - **18 or over:** the student signs up with their own email.
+   - **Under 18:** the PARENT signs up with their own email, gives consent, then adds one or more child profiles. Each child signs in with a short **child code + PIN** the parent sets; no child email is collected. The parent sees reports, and can reset the PIN or remove the child.
+   - **Legal point:** DPDP "verifiable" parental consent. The lawyer must confirm what is enough (email_plus interim vs a DigiLocker/verified-adult check). This blocks real accounts in India until settled.
+4. **Several exams per student.** "My exams" list with progress kept per exam; "Switch exam" in the header or Settings, and "Add an exam".
+5. **Backend:** demo mode works on the mock backend. Real accounts need the owner's Supabase project (third-party dependency). New SQL tables: parent and child profiles, child credentials (hashed PIN), enrolments (exists). RLS so a parent sees only their children. Compliance and tester gates; privacy notice update (child profiles, PIN, requests); consent-version bump.
