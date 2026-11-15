@@ -25,7 +25,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -332,12 +332,7 @@
             <div class="chart-wrap">
               <svg id="progressSvg" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="chartTitle chartDesc"><desc id="chartDesc">No scores yet.</desc></svg>
             </div>
-            <div class="chart-legend">
-              <span class="legend-item"><span class="legend-dot legend-rw"></span> Reading and Writing</span>
-              <span class="legend-item"><span class="legend-dot legend-math"></span> Math</span>
-              <span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>
-              <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
-            </div>
+            <div class="chart-legend"></div>
             <div id="chartTable" class="sr-only"></div>
             <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
           </section>
@@ -555,18 +550,7 @@
             <span id="psatTitle" class="psat-title">📋 PSAT™ 8/9 score estimate</span>
             <span class="psat-total-wrap"><span id="psatTotal" class="psat-total">0</span><span id="psatTotalRange" class="psat-total-range">/1440</span></span>
           </div>
-          <div class="psat-breakdown">
-            <div class="psat-part">
-              <div class="psat-part-label">Reading and Writing</div>
-              <div class="psat-part-score"><span id="psatEbrw">—</span><span class="psat-part-range" data-section-range>/720</span></div>
-              <div id="psatEbrwRange" class="psat-part-band"></div>
-            </div>
-            <div class="psat-part">
-              <div class="psat-part-label">Math</div>
-              <div class="psat-part-score"><span id="psatMath">—</span><span class="psat-part-range" data-section-range>/720</span></div>
-              <div id="psatMathRange" class="psat-part-band"></div>
-            </div>
-          </div>
+          <div class="psat-breakdown"></div>
           <p id="psatRangeNote" class="psat-range-note"></p>
           <p id="psatNote" class="psat-note"></p>
           <details class="score-how">
@@ -1056,16 +1040,16 @@
   <!-- The app itself: account.js loads these, in this order, once someone is signed in
        (and their saved progress is on this device), so script.js starts with it. -->
   <script type="text/plain" data-app-src="spr.js?v=5"></script>
-  <script type="text/plain" data-app-src="coach.js?v=10"></script>
-  <script type="text/plain" data-app-src="core/scoring.js?v=1"></script>
+  <script type="text/plain" data-app-src="coach.js?v=11"></script>
+  <script type="text/plain" data-app-src="core/scoring.js?v=2"></script>
   <script type="text/plain" data-app-src="packs/sat/scoring.js?v=1"></script>
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=1"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=1"></script>
-  <script type="text/plain" data-app-src="core/loader.js?v=1"></script>
-  <script type="text/plain" data-app-src="packs/sat/pack.js?v=2"></script>
-  <script type="text/plain" data-app-src="script.js?v=22"></script>
+  <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
+  <script type="text/plain" data-app-src="packs/sat/pack.js?v=3"></script>
+  <script type="text/plain" data-app-src="script.js?v=23"></script>
   <script src="config.js?v=3"></script>
   <script src="consent.js?v=4"></script>
   <script src="core/storage-keys.js?v=1"></script>

@@ -899,9 +899,18 @@
     keep: 12,        // sets kept per section
   };
 
-  function isGrade(g) { return GRADES.includes(g); }
+  // prior (optional, from the exam pack: onboarding levelPrior, platform E1.6):
+  // { options: [stage values], levels: { stage: level id } }. Without one, the
+  // SAT grades above (the SAT pack's prior is the same table).
+  // Anything else in that place (an array index from .map(gradeLevel)) is no prior.
+  function isPrior(p) { return !!p && typeof p === "object" && Array.isArray(p.options) && !!p.levels && typeof p.levels === "object"; }
+  function isGrade(g, prior) { return isPrior(prior) ? prior.options.includes(g) : GRADES.includes(g); }
   function levelIndex(id) { return LEVELS.findIndex(l => l.id === id && l.ready); }
-  function gradeLevel(grade) { return isGrade(grade) ? GRADE_LEVEL[grade] : DEFAULT_LEVEL; }
+  function gradeLevel(grade, prior) {
+    if (!isGrade(grade, prior)) return DEFAULT_LEVEL;
+    const id = isPrior(prior) ? prior.levels[grade] : GRADE_LEVEL[grade];
+    return levelIndex(id) >= 0 ? id : DEFAULT_LEVEL;
+  }
 
   // A stored section record, cleaned: { tier (null: the grade's level), sets: [{ d, n, c, th }], moved, dir }.
   function cleanLevelRec(rec, today) {
@@ -936,25 +945,26 @@
 
   // The level of one section now. trend: "rising" / "falling" (recent sets
   // point that way), "top" (strong, at the highest level there is), "steady",
-  // or "new" (no recent sets yet). from: "grade", "default" (no grade) or "progress".
-  function levelState(rec, grade, today) {
+  // or "new" (no recent sets yet). from: "grade" (the grade's or stage's level),
+  // "default" (no grade) or "progress". prior: see gradeLevel.
+  function levelState(rec, grade, today, prior) {
     const r = cleanLevelRec(rec, today);
-    const id = r.tier || gradeLevel(grade);
+    const id = r.tier || gradeLevel(grade, prior);
     const index = levelIndex(id);
     const lv = LEVELS[index];
     const sig = levelSignal(lv, r.sets, true);
     const hasUp = index + 1 < LEVELS.length && LEVELS[index + 1].ready;
     const trend = !r.sets.length ? "new" : sig === "up" ? (hasUp ? "rising" : "top") : sig === "down" && index > 0 ? "falling" : "steady";
     return { id, label: lv.label, index, mix: lv.mix, plan: lv.plan, trend, sets: r.sets.length,
-      from: r.tier ? "progress" : isGrade(grade) ? "grade" : "default", moved: r.moved, dir: r.dir };
+      from: r.tier ? "progress" : isGrade(grade, prior) ? "grade" : "default", moved: r.moved, dir: r.dir };
   }
 
   // Adds a finished practice set ({ n, c, th }) to a section record and moves
   // the level one step when the last `window` sets since the last move agree.
   // Returns { rec, moved: "up" | "down" | null, from, to } (rec is a new object).
-  function recordLevelSet(rec, grade, set, today) {
+  function recordLevelSet(rec, grade, set, today, prior) {
     const r = cleanLevelRec(rec, today);
-    const from = r.tier || gradeLevel(grade);
+    const from = r.tier || gradeLevel(grade, prior);
     if (!set || !(set.n >= LEVEL_RULES.minAnswers)) return { rec: r, moved: null, from, to: from };
     r.sets = r.sets.concat([{ d: today, n: set.n, c: set.c, th: Math.round(set.th * 1000) / 1000 }]).slice(-LEVEL_RULES.keep);
     const index = levelIndex(from);
@@ -1027,11 +1037,15 @@
     }
     if (reviewTask) tasks.push(reviewTask);
     let budget = planQuestions(s.goal) - (reviewTask ? due : 0);
-    const order = s.gapSection === "math" ? ["math", "rw"] : s.gapSection === "rw" ? ["rw", "math"]
-      : (hash(s.today) % 2 ? ["math", "rw"] : ["rw", "math"]);
+    // Sets alternate over the pack's score series (the keys of s.skill, in pack
+    // order; SAT's rw and math when there are none): the gap series first, else
+    // a rotation that changes from day to day.
+    const series = s.skill && Object.keys(s.skill).length ? Object.keys(s.skill) : ["rw", "math"];
+    const order = series.includes(s.gapSection) ? [s.gapSection].concat(series.filter(k => k !== s.gapSection))
+      : series.map((_, i) => series[(i + hash(s.today) % series.length) % series.length]);
     const lengths = budget <= 0 ? [] : budget <= 7 ? [5] : budget <= 14 ? [10] : budget <= 24 ? [10, 10] : [20, 10];
     lengths.slice(0, 3 - tasks.length).forEach((len, i) => {
-      const section = order[i % 2];
+      const section = order[i % order.length];
       const pick = rankTopics(s, section)[0];
       if (pick) tasks.push(setTask(s, section, pick, len, i === 0));
     });
@@ -1043,6 +1057,31 @@
     if (left !== null && left <= 7) note = "Your test is in " + left + " days: sets stay at your usual size, with no full test in the last 2 days.";
     else if (testDay) note = "Next full practice test: " + (dayDiff(s.today, testDay) === 1 ? "tomorrow" : formatDay(testDay)) + ".";
     return { kind: "study", tasks, note };
+  }
+
+  // The score series furthest below its share of the target, for the plan's
+  // first set (platform E1.6; SAT: rw and math, each half the target).
+  //   level   { series: estimated score or null, ... }
+  //   target  the target total, or null (then the lowest series goes first)
+  //   series  [{ key, name, weight }]: weight is the series' share of the target
+  //   step    the scale's rounding step for the target share in the reason (10)
+  // Only when every series has an estimate; a tie at the top gives no gap.
+  // Returns { gapSection, gapWhy } (null and "" when there is none).
+  function seriesGap(level, target, series, step) {
+    const none = { gapSection: null, gapWhy: "" };
+    if (!series.length || series.some(x => level[x.key] === null || level[x.key] === undefined)) return none;
+    const share = (x) => (target !== null && target !== undefined ? target * x.weight : null);
+    const gap = (x) => (share(x) !== null ? share(x) - level[x.key] : -level[x.key]);
+    const top = Math.max(...series.map(gap));
+    const worst = series.filter(x => gap(x) === top);
+    if (worst.length !== 1) return none;
+    const x = worst[0], r = step || 10;
+    return {
+      gapSection: x.key,
+      gapWhy: share(x) !== null
+        ? x.name + " is furthest below your target (about " + level[x.key] + " of " + Math.round(share(x) / r) * r + ")."
+        : x.name + " is your lower section right now (about " + level[x.key] + ").",
+    };
   }
 
   // Seven days from the week's Monday: what's planned and what was done.
@@ -1073,7 +1112,7 @@
     SRS_INTERVALS, srsStep, srsMiss, srsCorrect, isDue, srsFromLegacy,
     MAX_FREEZES, studyDaysOn, isRestDay, streakInfo, goalProgress,
     BADGES, MASTERY_WINDOW, masteredTopics, earnedBadges,
-    testInterval, nextFullTestDay, buildPlan, weekView, rankTopics, planQuestions,
+    testInterval, nextFullTestDay, buildPlan, weekView, rankTopics, planQuestions, seriesGap,
     LEVELS, GRADES, GRADE_LEVEL, DEFAULT_LEVEL, LEVEL_RULES, isGrade, levelIndex, gradeLevel,
     cleanLevelRec, levelState, recordLevelSet, planDifficulty,
   };

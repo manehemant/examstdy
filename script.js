@@ -1381,7 +1381,8 @@ function handleSubmit() {
     secBucket.answered++;
     if (isCorrect) secBucket.correct++;
   }
-  sessionStats.responses[q._section === "math" ? "math" : "rw"].push({ ...IRT.itemParams(q), u: isCorrect ? 1 : 0 });
+  const group = scoreGroupOf(activePack(), q._topic, q._section); // SAT: math, else rw
+  if (group !== null && group !== undefined) (sessionStats.responses[group] = sessionStats.responses[group] || []).push({ ...IRT.itemParams(q), u: isCorrect ? 1 : 0 });
   if (topic) {
     if (!sessionStats.byTopic[topic]) sessionStats.byTopic[topic] = { answered: 0, correct: 0 };
     sessionStats.byTopic[topic].answered++;
@@ -1758,6 +1759,154 @@ function currentTest() {
 }
 function sectionScore(fraction, t) {
   return Math.round(t.min + Math.min(1, Math.max(0, fraction)) * (t.max - t.min));
+}
+
+// ── The dashboard's exam pack (platform E1.6) ──
+// The progress chart, the estimate card, score history, skill levels and the
+// plan read their series, colours, scale and storage keys from an exam pack
+// (pack.dashboard in packs/<id>/pack.json), the active one unless a pack is
+// passed. For SAT every value is what these functions used before: series rw
+// (Reading and Writing, colour slot s1 = --chart-rw) and math (Math, s2 =
+// --chart-math), each half the target, on the chosen test's section scale,
+// stored under the sat-prep-* keys. Only the SAT pack is active until the
+// pack switcher (E1.8); tests/dashboard-pack-test.js renders a synthetic one.
+function activePack() { return EXAM_PACKS.active(); }
+// A pack passed in, or the active one (these functions are also called with no
+// argument, or with an event, from older call sites).
+function packOr(pack) { return pack && pack.json && typeof pack.id === "string" ? pack : activePack(); }
+
+// The pack's key of a kind (profile, scores, level, plan, ...): SAT keeps its
+// legacy sat-prep-* names, new packs use xp.<pack>.<kind> (core/storage-keys.js).
+function packStoreKey(pack, kind) {
+  const K = self.STORAGE_KEYS;
+  return K ? K.packKey(pack.id, kind) : pack.json.keys.prefix + kind;
+}
+
+// Names a pack writes as plain strings or as { en: ... }.
+function packText(v) { return v && typeof v === "object" ? v.en : v; }
+
+// The score series, in pack order: [{ key, label, color, cls, oldKeys, weight,
+// inTotal }]. label: the series' own, else its syllabus section's name. cls:
+// the CSS suffix of its marks and legend dot (chart-<cls>, legend-<cls>; SAT
+// keeps rw and math, others use the colour slot: chart-s3). oldKeys: day
+// fields holding the pre-IRT fraction-correct values (SAT's rw line includes
+// the pre-2B reading and writing sets). inTotal: whether the estimate card's
+// total counts it (dashboard.estimateCard.total: "sum" every series, a series
+// key only that one, e.g. UPSC's gs1 without the qualifying CSAT, "none" no
+// total). weight: share of the target, equal over the series in the total
+// (over all of them when there is none) unless the series gives one.
+function dashSeries(pack) {
+  const J = pack.json, D = J.dashboard || {};
+  const secName = {};
+  for (const sec of J.syllabus.sections) secName[sec.id] = packText(sec.name);
+  const list = D.series || J.syllabus.sections.map((sec, i) => ({ key: sec.id, color: "s" + (i % 4 + 1) }));
+  const total = (D.estimateCard || {}).total;
+  const inTotal = (x) => total === undefined || total === "sum" ? true : total === "none" ? false : x.key === total;
+  const counted = list.filter(inTotal).length;
+  return list.map(x => ({
+    key: x.key,
+    label: packText(x.label) || secName[x.key] || x.key,
+    color: x.color,
+    cls: x.classKey || x.color,
+    oldKeys: Array.isArray(x.oldKeys) ? x.oldKeys : [x.key],
+    weight: typeof x.weight === "number" ? x.weight : counted ? (inTotal(x) ? 1 / counted : 0) : 1 / list.length,
+    inTotal: inTotal(x),
+  }));
+}
+function seriesKeys(pack) { return dashSeries(pack).map(x => x.key); }
+function seriesNames(pack) {
+  const out = {};
+  for (const x of dashSeries(pack)) out[x.key] = x.label;
+  return out;
+}
+// Topics of each series (its syllabus section's subjects' topics, in subject order).
+function seriesTopics(pack) {
+  const syl = pack.json.syllabus;
+  const bySubject = Object.fromEntries(syl.subjects.map(x => [x.id, x.topics]));
+  const out = {};
+  for (const key of seriesKeys(pack)) {
+    const sec = syl.sections.find(x => x.id === key);
+    out[key] = sec ? [].concat(...sec.subjects.map(x => bySubject[x] || [])) : [];
+  }
+  return out;
+}
+function packTopicNames(pack) {
+  if (pack === activePack()) return TOPIC_NAMES;
+  const out = {};
+  for (const sec of pack.json.syllabus.sections) for (const d of sec.domains) for (const t of d.topics) out[t.id] = packText(t.name);
+  return out;
+}
+
+// The series an answer counts towards, or null: the pack's scoreGroupOf hook
+// (SAT: math, everything else rw), else the syllabus section holding its
+// subject or topic.
+function scoreGroupOf(pack, topic, subject) {
+  if (pack.hooks.scoreGroupOf) return pack.hooks.scoreGroupOf(topic, subject);
+  const keys = seriesKeys(pack);
+  for (const sec of pack.json.syllabus.sections) {
+    if (!keys.includes(sec.id)) continue;
+    if (sec.subjects.includes(subject) || sec.domains.some(d => d.topics.some(t => t.id === topic))) return sec.id;
+  }
+  return null;
+}
+
+// The scale a series score is shown on, as { name, min, max, round }: the
+// pack's dashboard.chartScale when it gives min and max (marks, with its own
+// rounding step, default 1), else the active variant's section scale (SAT: the
+// test chosen in the profile, exactly currentTest(), rounded to 10).
+function dashScale(pack) {
+  const cs = (pack.json.dashboard || {}).chartScale;
+  if (cs && typeof cs === "object" && Number.isFinite(cs.min) && Number.isFinite(cs.max)) {
+    return { name: packText(cs.name) || packText(pack.json.names), min: cs.min, max: cs.max, unit: cs.unit || "", round: Number.isFinite(cs.round) ? cs.round : 1 };
+  }
+  if (pack === activePack()) return currentTest();
+  const v = pack.json.variants.find(x => x.default);
+  return { name: packText(v.name) || packText(pack.json.names), min: v.sectionScale.min, max: v.sectionScale.max };
+}
+function scaleStep(scale) { return Number.isFinite(scale.round) ? scale.round : 10; }
+// Whether the scale is the variant's default (SAT: PSAT 8/9, whose notes don't repeat the name).
+function isDefaultScale(pack, scale) {
+  return pack === activePack() ? scale === TESTS[DEFAULT_TEST] : false;
+}
+
+// Full practice tests (the 4-module runner) are SAT's until the pack-driven
+// runner (E2.2): its history and the test in progress count only for a pack
+// whose hooks say so.
+function packTests(pack) { return pack.hooks.legacyFullTests ? loadTestHistory() : []; }
+
+// The pack's profile: SAT's own (loadProfile), else xp.<pack>.profile read
+// leniently: { testDate, targetScore, stage }.
+function packProfile(pack) {
+  const key = packStoreKey(pack, "profile");
+  if (key === PROFILE_KEY) return loadProfile();
+  const p = parseStoredObject(key);
+  return {
+    testDate: parseLocalDate(p.testDate) ? p.testDate : null,
+    targetScore: Number.isFinite(p.targetScore) && p.targetScore >= 0 ? p.targetScore : null,
+    stage: p.stage === undefined ? null : p.stage,
+  };
+}
+// The level prior from onboarding ({ options, levels } for coach.js, and the
+// profile field it reads: SAT's grade, the plan's stage), or null.
+function levelPrior(pack) {
+  const ob = pack.json.onboarding || {};
+  const src = ob.stage && ob.stage.levelPrior ? { field: "stage", def: ob.stage } : ob.grade && ob.grade.levelPrior ? { field: "grade", def: ob.grade } : null;
+  if (!src) return null;
+  return { field: src.field, options: src.def.options || Object.keys(src.def.levelPrior), levels: src.def.levelPrior };
+}
+function packStage(pack) {
+  const prior = levelPrior(pack);
+  return prior ? packProfile(pack)[prior.field] : null;
+}
+
+// Dates on the chart, in the pack's locale (dashboard.locale; en-US: "Nov 13"
+// in titles and the table, "11/13" under the axis).
+function dashDates(pack) {
+  const locale = (pack.json.dashboard || {}).locale || "en-US";
+  const long = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+  const short = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit" });
+  const at = (date) => new Date(date + "T12:00:00");
+  return { day: (date) => long.format(at(date)), axis: (date) => short.format(at(date)) };
 }
 
 // ── Score history (localStorage) for daily progress ──
@@ -2269,28 +2418,37 @@ function startDueReview(planTaskId) {
 
 const roundFraction = (f) => Math.round(f * 10000) / 10000;
 
-// Keeps only well-formed days: arrays of fractions in 0–1 per section.
-function loadScores() {
-  const raw = parseStoredObject(SCORES_KEY);
+// Keeps only well-formed days: arrays of fractions in 0–1 per section. A pack
+// other than SAT keeps its own history (xp.<pack>.scores) in the same shape:
+// its subjects' and series' old fraction lists, and irt: { series: [f…] }.
+function loadScores(pack) {
+  pack = packOr(pack);
+  const raw = parseStoredObject(packStoreKey(pack, "scores"));
+  const subjects = pack.json.syllabus.subjects.map(x => x.id); // SAT: reading, writing, math (= SECTIONS)
+  const series = dashSeries(pack);
   const out = {};
   const keep = (arr) => arr.filter(f => typeof f === "number" && f >= 0 && f <= 1);
   for (const [day, rec] of Object.entries(raw)) {
     if (!rec || typeof rec !== "object" || Array.isArray(rec)) continue;
     const clean = {};
-    for (const s of SECTIONS) {
+    for (const s of subjects) {
       clean[s] = Array.isArray(rec[s]) ? keep(rec[s]) : [];
     }
-    if (Array.isArray(rec.rw)) clean.rw = keep(rec.rw);
+    // Older fields of a series (SAT: rw, from Phase 2B until 2C).
+    for (const x of series) for (const k of x.oldKeys) if (!(k in clean) && Array.isArray(rec[k])) clean[k] = keep(rec[k]);
     // Since Phase 2C, sets scored with IRT are kept apart from the older
     // fraction-correct values: { irt: { rw: [f…], math: [f…] } }.
-    if (rec.irt && typeof rec.irt === "object") clean.irt = { rw: Array.isArray(rec.irt.rw) ? keep(rec.irt.rw) : [], math: Array.isArray(rec.irt.math) ? keep(rec.irt.math) : [] };
+    if (rec.irt && typeof rec.irt === "object") {
+      clean.irt = {};
+      for (const x of series) clean.irt[x.key] = Array.isArray(rec.irt[x.key]) ? keep(rec.irt[x.key]) : [];
+    }
     out[day] = clean;
   }
   return out;
 }
 
-function saveScores(h) {
-  try { localStorage.setItem(SCORES_KEY, JSON.stringify(h)); return true; } catch (_) { return false; }
+function saveScores(h, pack) {
+  try { localStorage.setItem(packStoreKey(packOr(pack), "scores"), JSON.stringify(h)); return true; } catch (_) { return false; }
 }
 
 // One-time conversion of the old PSAT 8/9 scaled history (120–720) to fractions.
@@ -2323,52 +2481,88 @@ function migrateHistory() {
 // scale (0–1, IRT.practiceEstimate), stored under day.irt so it is never mixed
 // up with the older fraction-correct values (day.rw / reading / writing / math),
 // which stay as they were and are drawn as "old scoring" (see the chart).
-// This set's answers as IRT responses per test section: { rw: [...], math: [...] }.
-function setResponses() {
+// This set's answers as IRT responses per test section: { rw: [...], math: [...] }
+// (per score series of the pack: scoreGroupOf).
+function setResponses(pack) {
+  pack = packOr(pack);
   const bySection = {};
   for (const a of answerHistory) {
-    const key = a.section === "math" ? "math" : "rw";
+    const key = scoreGroupOf(pack, a.topic, a.section);
+    if (key === null || key === undefined) continue;
     const q = questionById(a.id) || { _id: a.id, _topic: a.topic, _section: a.section, _difficulty: a.difficulty, _spr: a.spr };
     (bySection[key] = bySection[key] || []).push({ ...IRT.itemParams(q), u: a.isCorrect ? 1 : 0 });
   }
   return bySection;
 }
 
-function recordDailyScores() {
-  const bySection = setResponses();
-  const scores = loadScores();
-  const today = localDateString();
-  if (!scores[today]) scores[today] = { reading: [], writing: [], math: [] };
-  for (const key of ["rw", "math"]) {
-    const list = bySection[key];
-    if (!list || list.length === 0) continue;
-    if (!scores[today].irt) scores[today].irt = { rw: [], math: [] };
-    scores[today].irt[key].push(roundFraction(IRT.practiceEstimate(list).f));
-  }
-  saveScores(scores);
+// A new day in the score history: the subjects' old lists, empty (SAT:
+// { reading: [], writing: [], math: [] }, as since Phase 2).
+function emptyScoreDay(pack) {
+  const day = {};
+  for (const x of pack.json.syllabus.subjects) day[x.id] = [];
+  return day;
 }
 
-// Series colours come from the theme (--chart-rw / --chart-math in styles.css),
-// through the classes chart-rw and chart-math.
+function recordDailyScores(pack) {
+  pack = packOr(pack);
+  const bySection = setResponses(pack);
+  const scores = loadScores(pack);
+  const today = localDateString();
+  if (!scores[today]) scores[today] = emptyScoreDay(pack);
+  const keys = seriesKeys(pack);
+  for (const key of keys) {
+    const list = bySection[key];
+    if (!list || list.length === 0) continue;
+    if (!scores[today].irt) scores[today].irt = Object.fromEntries(keys.map(k => [k, []]));
+    scores[today].irt[key].push(roundFraction(IRT.practiceEstimate(list).f));
+  }
+  saveScores(scores, pack);
+}
 
-function renderProgressChart() {
+// Series colours come from the theme: colour slots --chart-s1..s4 in styles.css
+// (s1 = --chart-rw, s2 = --chart-math), through the classes chart-<cls> on the
+// marks and legend-<cls> on the legend dots (SAT: chart-rw, chart-math).
+
+// The legend under the chart, from the pack: a dot per series, the full-test
+// diamond when the pack has full tests, and the "old scoring" key (hidden
+// until a chart shows such a point). For SAT the markup index.html used to have
+// (index.html leaves .chart-legend empty). Rebuilt only when the pack changes.
+let chartLegendPack = null;
+function renderChartLegend(pack) {
+  pack = packOr(pack);
+  const el = document.querySelector("#progressChart .chart-legend");
+  if (!el || chartLegendPack === pack.id) return;
+  const items = dashSeries(pack).map(x => `<span class="legend-item"><span class="legend-dot legend-${escapeHtmlAttr(x.cls)}"></span> ${escapeHtml(x.label)}</span>`);
+  if (pack.hooks.legacyFullTests) items.push(`<span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>`);
+  items.push(`<span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>`);
+  el.innerHTML = "\n              " + items.join("\n              ") + "\n            ";
+  chartLegendPack = pack.id;
+}
+
+function renderProgressChart(pack) {
+  pack = packOr(pack);
   const svg = document.getElementById("progressSvg");
   const chartBlock = document.getElementById("progressChart");
   const emptyMsg = document.getElementById("chartEmpty");
   if (!svg || !chartBlock) return;
+  renderChartLegend(pack);
 
-  let history = loadScores();
-  let tests = loadTestHistory();
+  let history = loadScores(pack);
+  let tests = packTests(pack);
   let dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
   // A demo deployment (no real server yet) shows a week of made-up scores,
-  // labelled as a sample, until the visitor finishes a set of their own.
+  // labelled as a sample, until the visitor finishes a set of their own: one
+  // made-up line per series of the pack (SAT: rw and math, as before E1.6).
   let sample = false;
   if (dates.length === 0 && self.SATPREP_BACKEND && SATPREP_BACKEND.isDemo && SATPREP_BACKEND.isDemo()) {
-    const rw = [0.38, 0.41, 0.40, 0.46, 0.49, 0.52, 0.55], ma = [0.33, 0.37, 0.42, 0.41, 0.47, 0.50, 0.54];
+    const lines = [[0.38, 0.41, 0.40, 0.46, 0.49, 0.52, 0.55], [0.33, 0.37, 0.42, 0.41, 0.47, 0.50, 0.54]];
+    const keys = seriesKeys(pack);
     history = {};
     for (let i = 0; i < 7; i++) {
       const d = new Date(); d.setDate(d.getDate() - (7 - i));
-      history[d.toISOString().slice(0, 10)] = { irt: { rw: [rw[i]], math: [ma[i]] } };
+      const irt = {};
+      keys.forEach((k, j) => { irt[k] = [lines[j % lines.length][i]]; });
+      history[d.toISOString().slice(0, 10)] = { irt };
     }
     tests = [];
     dates = Object.keys(history).sort();
@@ -2392,7 +2586,7 @@ function renderProgressChart() {
   const W = 500, H = 200, padL = 42, padR = 12, padT = 12, padB = 28;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
-  const test = currentTest();
+  const test = dashScale(pack);
   const yMin = test.min, yMax = test.max;
   const yFor = (v) => padT + (H - padT - padB) * (1 - (v - yMin) / (yMax - yMin));
   const xStep = shown.length > 1 ? (W - padL - padR) / (shown.length - 1) : 0;
@@ -2406,6 +2600,16 @@ function renderProgressChart() {
     const y = yFor(s);
     markup += `<line class="chart-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke-width="1" />`;
     markup += `<text class="chart-axis" x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" font-family="system-ui, sans-serif">${s}</text>`;
+  }
+
+  // Optional dashed lines at fixed scores (dashboard.thresholds: [{ value,
+  // label }], e.g. a cut-off), labelled at the right end. SAT has none.
+  for (const th of (pack.json.dashboard || {}).thresholds || []) {
+    if (!th || !Number.isFinite(th.value) || th.value < yMin || th.value > yMax) continue;
+    const y = yFor(th.value).toFixed(1);
+    const label = packText(th.label) || String(th.value);
+    markup += `<line class="chart-threshold" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke-width="1" stroke-dasharray="4 3"><title>${escapeHtml(label)}: ${th.value}</title></line>`;
+    markup += `<text class="chart-axis chart-threshold-label" x="${W - padR}" y="${(Number(y) - 3).toFixed(1)}" text-anchor="end" font-size="8" font-family="system-ui, sans-serif">${escapeHtml(label)}</text>`;
   }
 
   // Two kinds of practice point (Phase 2C). Sets since the update are IRT
@@ -2426,12 +2630,17 @@ function renderProgressChart() {
     return list.length ? sectionScore(Math.max(...list), test) : null;
   };
 
-  const sections = [
-    { key: "rw", keys: ["rw", "reading", "writing"] },
-    { key: "math", keys: ["math"] },
-  ];
-  const dayLabel = (date) => new Date(date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const rows = shown.map(date => ({ date, rw: null, math: null, rwOld: false, mathOld: false, test: null }));
+  const sections = dashSeries(pack);
+  const label = (key) => sections.find(x => x.key === key).label;
+  const fmt = dashDates(pack);
+  const dayLabel = fmt.day;
+  const rows = shown.map(date => {
+    const row = { date };
+    for (const sec of sections) row[sec.key] = null;
+    for (const sec of sections) row[sec.key + "Old"] = false;
+    row.test = null;
+    return row;
+  });
 
   let anyOld = false;
   for (const sec of sections) {
@@ -2439,20 +2648,20 @@ function renderProgressChart() {
     shown.forEach((date, i) => {
       const now = bestIrt(sec.key, date);
       if (now !== null) { points.push([xFor(i), yFor(now), now, date]); rows[i][sec.key] = now; return; }
-      const before = bestOf(sec.keys, date);
+      const before = bestOf(sec.oldKeys, date);
       if (before !== null) { old.push([xFor(i), yFor(before), before]); rows[i][sec.key] = before; rows[i][sec.key + "Old"] = true; }
     });
-    const name = SECTION_LABELS[sec.key];
+    const name = sec.label;
     if (points.length > 1) {
       const path = points.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-      markup += `<path class="chart-line chart-${sec.key}" d="${path}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
+      markup += `<path class="chart-line chart-${sec.cls}" d="${path}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />`;
     }
     for (const p of points) {
-      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="chart-dot chart-${sec.key}" stroke-width="1.5"><title>${escapeHtml(name)}, ${escapeHtml(dayLabel(p[3]))}: ${p[2]}</title></circle>`;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="chart-dot chart-${sec.cls}" stroke-width="1.5"><title>${escapeHtml(name)}, ${escapeHtml(dayLabel(p[3]))}: ${p[2]}</title></circle>`;
     }
     for (const p of old) {
       anyOld = true;
-      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill-opacity="0" class="chart-dot-old chart-${sec.key}" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
+      markup += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill-opacity="0" class="chart-dot-old chart-${sec.cls}" stroke-width="1.8"><title>Old scoring (share right): ${p[2]}</title></circle>`;
     }
   }
 
@@ -2461,14 +2670,15 @@ function renderProgressChart() {
   shown.forEach((date, i) => {
     const day = tests.filter(t => t.date === date);
     if (!day.length) return;
-    for (const key of ["rw", "math"]) {
+    for (const sec of sections) {
+      const key = sec.key;
       const best = day.reduce((b, t) => (b === null || testSectionScaled(t, key, test) > testSectionScaled(b, key, test) ? t : b), null);
       const score = testSectionScaled(best, key, test);
       const isOld = !isIrtScored(best);
       if (isOld) anyOld = true;
       const x = xFor(i), y = yFor(score), r = 5.5;
-      markup += `<path class="chart-test chart-${key}${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(SECTION_LABELS[key])}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
-      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + SECTION_LABELS[key] + " " + score + (isOld ? " (old scoring)" : "");
+      markup += `<path class="chart-test chart-${sec.cls}${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(label(key))}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
+      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + label(key) + " " + score + (isOld ? " (old scoring)" : "");
     }
   });
   const legendOld = document.getElementById("legendOld");
@@ -2478,64 +2688,146 @@ function renderProgressChart() {
 
   // X labels
   shown.forEach((date, i) => {
-    const label = date.slice(5).replace("-", "/");
-    markup += `<text class="chart-axis" x="${xFor(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" font-family="system-ui, sans-serif">${label}</text>`;
+    markup += `<text class="chart-axis" x="${xFor(i).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" font-family="system-ui, sans-serif">${escapeHtml(fmt.axis(date))}</text>`;
   });
 
   // Text alternative: a summary (the chart's description) and the numbers as a table for screen readers.
   const latest = (key) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] !== null) return rows[i]; return null; };
-  const summary = ["rw", "math"].map(key => {
-    const r = latest(key);
-    return r ? `${SECTION_LABELS[key]} ${r[key]} on ${dayLabel(r.date)}${r[key + "Old"] ? " (old scoring)" : ""}` : `no ${SECTION_LABELS[key]} scores yet`;
+  const summary = sections.map(sec => {
+    const key = sec.key, r = latest(key);
+    return r ? `${sec.label} ${r[key]} on ${dayLabel(r.date)}${r[key + "Old"] ? " (old scoring)" : ""}` : `no ${sec.label} scores yet`;
   });
   const desc = `Best score estimate per day on the ${test.min}–${test.max} scale, last ${plural(shown.length, "day")} with scores. Latest: ${summary.join("; ")}. The table that follows lists every day.`;
   svg.innerHTML = `<desc id="chartDesc">${escapeHtml(desc)}</desc>` + markup;
   if (tableEl) {
     const cell = (r, key) => (r[key] === null ? "—" : r[key] + (r[key + "Old"] ? " (old scoring)" : ""));
+    const testCol = tests.length || pack.hooks.legacyFullTests;
     tableEl.innerHTML = `<table><caption>Daily progress, ${escapeHtml(test.name)} score estimates</caption>` +
-      `<thead><tr><th scope="col">Day</th><th scope="col">${escapeHtml(SECTION_LABELS.rw)}</th><th scope="col">${escapeHtml(SECTION_LABELS.math)}</th><th scope="col">Full test</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th><td>${cell(r, "rw")}</td><td>${cell(r, "math")}</td><td>${r.test ? escapeHtml(r.test) : "—"}</td></tr>`).join("") +
+      `<thead><tr><th scope="col">Day</th>${sections.map(sec => `<th scope="col">${escapeHtml(sec.label)}</th>`).join("")}${testCol ? `<th scope="col">Full test</th>` : ""}</tr></thead><tbody>` +
+      rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th>${sections.map(sec => `<td>${cell(r, sec.key)}</td>`).join("")}${testCol ? `<td>${r.test ? escapeHtml(r.test) : "—"}</td>` : ""}</tr>`).join("") +
       `</tbody></table>`;
   }
 }
 
 // Score estimate of the session's answers (irt.js), per test section, with a
 // ±1 standard-error range: wide after a short set, narrower as answers add up.
-function renderPsatScores() {
+// The card follows the pack (dashboard.estimateCard, the plan's shape):
+//   total     "sum" (SAT) the series' scores and their total; a series key: that
+//             series is the total (the others are shown but not added); "none":
+//             each series on its own, no total
+//   showBand  with band: [[marks, percentile], ...] (ascending), a percentile
+//             band for the likely range, labelled an estimate (until E2.3's
+//             yearly tables)
+//   passChip  a series key: a chip saying whether its estimate reaches the
+//             qualifying mark, the dashboard threshold for that series
+// "marks estimate" on a marks scale (chartScale.unit "marks"), else "score
+// estimate". SAT keeps its element IDs (psatEbrw, psatMath, their ranges) and text.
+const ESTIMATE_PART_IDS = { rw: "psatEbrw", math: "psatMath" };
+function estimatePartId(key) { return ESTIMATE_PART_IDS[key] || "psatPart-" + key; }
+
+// The card's per-series boxes, from the pack (SAT: the markup index.html had;
+// index.html leaves .psat-breakdown empty). Rebuilt only when the pack changes.
+let estimatePartsPack = null;
+function renderEstimateParts(pack) {
+  pack = packOr(pack);
+  const box = document.querySelector("#psatBlock .psat-breakdown");
+  if (!box || estimatePartsPack === pack.id) return;
+  const cs = (pack.json.dashboard || {}).chartScale;
+  const max = cs && Number.isFinite(cs.max) ? cs.max : pack.json.variants.find(v => v.default).sectionScale.max;
+  box.innerHTML = dashSeries(pack).map(x => {
+    const id = estimatePartId(x.key);
+    return `
+            <div class="psat-part">
+              <div class="psat-part-label">${escapeHtml(x.label)}</div>
+              <div class="psat-part-score"><span id="${escapeHtmlAttr(id)}">—</span><span class="psat-part-range" data-section-range>/${max}</span></div>
+              <div id="${escapeHtmlAttr(id)}Range" class="psat-part-band"></div>
+            </div>`;
+  }).join("") + "\n          ";
+  estimatePartsPack = pack.id;
+}
+
+// Percentile at a marks value, by straight lines between the table's points.
+function bandPercentile(table, marks) {
+  if (!Array.isArray(table) || !table.length) return null;
+  if (marks <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    const [m0, p0] = table[i - 1], [m1, p1] = table[i];
+    if (marks <= m1) return m1 === m0 ? p1 : p0 + (p1 - p0) * (marks - m0) / (m1 - m0);
+  }
+  return table[table.length - 1][1];
+}
+
+function renderEstimateCard(pack, responses) {
+  pack = packOr(pack);
+  const resp = responses || sessionStats.responses;
   const block = document.getElementById("psatBlock");
   if (!block) return;
-  const resp = sessionStats.responses;
-  if (resp.rw.length === 0 && resp.math.length === 0) { block.hidden = true; return; }
+  const series = dashSeries(pack);
+  const list = (key) => resp[key] || [];
+  if (series.every(x => list(x.key).length === 0)) { block.hidden = true; return; }
   block.hidden = false;
+  renderEstimateParts(pack);
 
-  const test = currentTest();
-  const rwEst = resp.rw.length ? IRT.practiceEstimate(resp.rw, test) : null;
-  const mathEst = resp.math.length ? IRT.practiceEstimate(resp.math, test) : null;
+  const D = pack.json.dashboard || {};
+  const card = D.estimateCard || {};
+  const test = dashScale(pack);
+  const est = {};
+  for (const x of series) est[x.key] = list(x.key).length ? IRT.practiceEstimate(list(x.key), test) : null;
+  const practised = series.filter(x => est[x.key]);
   // Only one section practiced so far: that section's score on its own scale,
-  // not a "total" out of the whole test.
-  const single = !rwEst || !mathEst;
-  const one = rwEst || mathEst;
-  const total = single ? one.score : rwEst.score + mathEst.score;
-  const low = single ? one.low : rwEst.low + mathEst.low;
-  const high = single ? one.high : rwEst.high + mathEst.high;
-  const name = single ? (rwEst ? "Reading and Writing" : "Math") + " " : "";
-  document.getElementById("psatTitle").textContent = "📋 " + markedName(test) + " " + name + "score estimate";
-  document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * 2);
-  block.querySelector(".psat-breakdown").hidden = single;
+  // not a "total" out of the whole test. With more than two series, those
+  // practised so far are added up. No total at all: the first practised one
+  // heads the card, the boxes show them all.
+  const done = series.filter(x => x.inTotal && est[x.key]);
+  const noTotal = card.total === "none";
+  const single = done.length <= 1;
+  const head = done.length ? done[0] : practised[0];
+  const sum = (f) => done.reduce((a, x) => a + est[x.key][f], 0);
+  const total = single ? est[head.key].score : sum("score");
+  const low = single ? est[head.key].low : sum("low");
+  const high = single ? est[head.key].high : sum("high");
+  const name = single ? head.label + " " : "";
+  const what = test.unit === "marks" ? "marks estimate" : "score estimate";
+  document.getElementById("psatTitle").textContent = "📋 " + markedName(test) + " " + name + what;
+  document.getElementById("psatTotalRange").textContent = "/" + (single ? test.max : test.max * done.length);
+  block.querySelector(".psat-breakdown").hidden = single && !(noTotal && practised.length > 1);
   block.querySelectorAll("[data-section-range]").forEach(el => { el.textContent = "/" + test.max; });
-  const answered = resp.rw.length + resp.math.length;
-  const cappedHigh = [rwEst, mathEst].some(e => e && e.capped === "high");
+  const answered = series.reduce((a, x) => a + list(x.key).length, 0);
+  const cappedHigh = series.some(x => est[x.key] && est[x.key].capped === "high");
+  let band = "";
+  if (card.showBand && Array.isArray(card.band)) {
+    const lo = bandPercentile(card.band, low), hi = bandPercentile(card.band, high);
+    if (lo !== null && hi !== null) band = " About the " + Math.round(lo) + "–" + Math.round(hi) + " percentile band (estimate).";
+  }
   document.getElementById("psatRangeNote").textContent = "Likely range " + low + "–" + high +
     (answered < 30 ? ". " + plural(answered, "answer") + " can only narrow it down so far; more practice, or a full test, gives a tighter range." : ".") +
-    (cappedHigh ? " The estimate stays close to the hardest questions you got right: try harder questions to show a higher level." : "");
+    (cappedHigh ? " The estimate stays close to the hardest questions you got right: try harder questions to show a higher level." : "") + band;
   document.getElementById("psatNote").textContent = "An estimate from this session's answers, weighted by question difficulty. Not an official " +
-    (test === TESTS.psat89 ? "" : test.name + " ") + "score.";
+    (isDefaultScale(pack, test) ? "" : test.name + " ") + "score.";
   document.getElementById("psatTotal").textContent = total;
-  document.getElementById("psatEbrw").textContent = rwEst ? rwEst.score : "—";
-  document.getElementById("psatMath").textContent = mathEst ? mathEst.score : "—";
-  document.getElementById("psatEbrwRange").textContent = rwEst ? rwEst.low + "–" + rwEst.high : "";
-  document.getElementById("psatMathRange").textContent = mathEst ? mathEst.low + "–" + mathEst.high : "";
+  for (const x of series) {
+    const e = est[x.key], id = estimatePartId(x.key);
+    const scoreEl = document.getElementById(id), rangeEl = document.getElementById(id + "Range");
+    if (scoreEl) scoreEl.textContent = e ? e.score : "—";
+    if (rangeEl) rangeEl.textContent = e ? e.low + "–" + e.high : "";
+  }
+
+  // Qualifying chip (a paper that only has to be passed, e.g. UPSC's CSAT).
+  let chip = document.getElementById("psatChip");
+  const mark = card.passChip ? (D.thresholds || []).find(t => t && t.series === card.passChip && Number.isFinite(t.value)) : null;
+  const qe = mark ? est[card.passChip] : null;
+  if (!qe) { if (chip) chip.remove(); return; }
+  if (!chip) {
+    chip = document.createElement("p");
+    chip.id = "psatChip";
+    document.getElementById("psatRangeNote").before(chip);
+  }
+  const pass = qe.score >= mark.value;
+  chip.className = "psat-chip " + (pass ? "psat-chip-ok" : "psat-chip-low");
+  chip.textContent = (packText(mark.label) || "Qualifying mark " + mark.value) + ": " + (pass ? "likely to qualify" : "below the qualifying mark") + " (about " + qe.score + ")";
 }
+// The old name (results screen): the active pack's card for this session.
+function renderPsatScores() { renderEstimateCard(activePack()); }
 
 function renderSessionProgress() {
   const total = sessionStats.totalAnswered;
@@ -4588,14 +4880,21 @@ function nextToast() {
 // so a grade entered or changed later moves a level that results haven't
 // moved yet. Written only when a practice set finishes.
 
+// Per exam pack (E1.6): one record per score series of the pack, under its
+// level key (SAT: sat-prep-level, rw and math), starting from the pack's level
+// prior (onboarding levelPrior: SAT's grade 8 easy ... 11–12 hard).
 const LEVEL_KEY = "sat-prep-level";
-const LEVEL_SECTIONS = ["rw", "math"];
+const LEVEL_SECTIONS = seriesKeys(activePack()); // ["rw", "math"]
 
-function skillLevels() {
-  const raw = parseStoredObject(LEVEL_KEY);
-  const grade = loadProfile().grade;
+function skillLevels(pack) {
+  pack = packOr(pack);
+  const raw = parseStoredObject(packStoreKey(pack, "level"));
+  const grade = packStage(pack);
+  const prior = levelPrior(pack);
   const today = localDateString();
-  return { rw: COACH.levelState(raw.rw, grade, today), math: COACH.levelState(raw.math, grade, today) };
+  const out = {};
+  for (const key of seriesKeys(pack)) out[key] = COACH.levelState(raw[key], grade, today, prior);
+  return out;
 }
 
 // Practice sets (from the cards, Options or the plan) move the level; reviews of
@@ -4604,43 +4903,51 @@ function countsForLevel(section) {
   return !!section && section !== "due" && section !== "test" && !String(section).startsWith("bank:");
 }
 
-function recordLevelSets() {
+function recordLevelSets(pack) {
+  pack = packOr(pack);
   if (!countsForLevel(currentSection)) return;
-  const bySection = setResponses();
-  const raw = parseStoredObject(LEVEL_KEY);
-  const grade = loadProfile().grade;
+  const bySection = setResponses(pack);
+  const levelKey = packStoreKey(pack, "level");
+  const raw = parseStoredObject(levelKey);
+  const grade = packStage(pack);
+  const prior = levelPrior(pack);
+  const names = seriesNames(pack);
   const today = localDateString();
   let changed = false;
-  for (const key of LEVEL_SECTIONS) {
+  for (const key of seriesKeys(pack)) {
     const list = bySection[key];
     if (!list || list.length < COACH.LEVEL_RULES.minAnswers) continue;
-    const res = COACH.recordLevelSet(raw[key], grade, { n: list.length, c: list.filter(r => r.u).length, th: IRT.practiceEstimate(list).theta }, today);
+    const res = COACH.recordLevelSet(raw[key], grade, { n: list.length, c: list.filter(r => r.u).length, th: IRT.practiceEstimate(list).theta }, today, prior);
     raw[key] = res.rec;
     changed = true;
     if (res.moved) {
       const to = COACH.LEVELS[COACH.levelIndex(res.to)].label;
-      if (res.moved === "up") celebrate("📈", PLAN_SECTION_NAMES[key] + " level up: " + to, "Your recent sets were strong, so Auto sets now include more harder questions.");
-      else celebrate("🧭", PLAN_SECTION_NAMES[key] + " level: " + to, "Auto sets ease off a little for now, so you can build back up.");
+      if (res.moved === "up") celebrate("📈", names[key] + " level up: " + to, "Your recent sets were strong, so Auto sets now include more harder questions.");
+      else celebrate("🧭", names[key] + " level: " + to, "Auto sets ease off a little for now, so you can build back up.");
     }
   }
-  if (changed) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(raw)); } catch (_) {} }
+  if (changed) { try { localStorage.setItem(levelKey, JSON.stringify(raw)); } catch (_) {} }
 }
 
 const LEVEL_TREND_TEXT = { rising: "rising", falling: "easing", steady: "steady", top: "top level for now", new: "starting point" };
 
 // The dashboard's level line: "Math level: Medium → rising".
-function renderSkillLevel() {
+function renderSkillLevel(pack) {
+  pack = packOr(pack);
   const el = document.getElementById("skillLevel");
   if (!el) return;
-  const lv = skillLevels();
+  const lv = skillLevels(pack);
+  const names = seriesNames(pack);
+  const prior = levelPrior(pack);
+  const fromWhat = prior && prior.field === "stage" ? "starting point from your stage" : "starting point from your grade";
   const arrow = { rising: "↗", falling: "↘" };
   const item = (key) => {
     const l = lv[key];
-    const why = l.trend === "new" ? (l.from === "grade" ? "starting point from your grade" : "starting point") : LEVEL_TREND_TEXT[l.trend];
-    return `<span class="skill-item skill-${l.trend}"><span class="skill-name">${PLAN_SECTION_NAMES[key]} level:</span> <b>${escapeHtml(l.label)}</b> ` +
+    const why = l.trend === "new" ? (l.from === "grade" ? fromWhat : "starting point") : LEVEL_TREND_TEXT[l.trend];
+    return `<span class="skill-item skill-${l.trend}"><span class="skill-name">${escapeHtml(names[key])} level:</span> <b>${escapeHtml(l.label)}</b> ` +
       `<span class="skill-trend">${arrow[l.trend] ? '<span aria-hidden="true">' + arrow[l.trend] + "</span> " : "· "}${escapeHtml(why)}</span></span>`;
   };
-  el.innerHTML = item("rw") + item("math");
+  el.innerHTML = seriesKeys(pack).map(item).join("");
   el.title = "Auto sets and the study plan follow these levels. A level moves after about " + COACH.LEVEL_RULES.window +
     " questions of consistently strong (or weak) practice; reviews and full tests don't move it.";
 }
@@ -4672,68 +4979,73 @@ function savePlanStore(p) {
 
 // Estimated section scores on the chosen test's scale: the last 10 practice
 // sets of the past 2 weeks, averaged with the latest full test of the past 30
-// days when there is one.
-function levelEstimate() {
-  const t = currentTest();
+// days when there is one. Per series of the pack ({ rw, math, total } for SAT),
+// rounded to the scale's step (10 on SAT's scales); total when every series in
+// the total has one.
+function levelEstimate(pack) {
+  pack = packOr(pack);
+  const t = dashScale(pack);
   const today = localDateString();
-  const scores = loadScores();
+  const scores = loadScores(pack);
+  const series = dashSeries(pack);
   const days = Object.keys(scores).filter(d => COACH.isDay(d) && COACH.dayDiff(d, today) <= 14).sort();
-  const fr = { rw: [], math: [] };
+  const fr = {};
   // Practice sets scored with IRT (day.irt) when there are any in the window;
   // otherwise the older fraction-correct values.
-  const irt = { rw: [], math: [] };
+  const irt = {};
+  for (const x of series) { fr[x.key] = []; irt[x.key] = []; }
   for (const d of days) {
-    for (const k of ["rw", "reading", "writing"]) fr.rw.push(...(scores[d][k] || []));
-    fr.math.push(...(scores[d].math || []));
-    if (scores[d].irt) { irt.rw.push(...scores[d].irt.rw); irt.math.push(...scores[d].irt.math); }
+    for (const x of series) {
+      for (const k of x.oldKeys) fr[x.key].push(...(scores[d][k] || []));
+      if (scores[d].irt) irt[x.key].push(...scores[d].irt[x.key]);
+    }
   }
-  for (const k of ["rw", "math"]) if (irt[k].length) fr[k] = irt[k];
-  const tests = loadTestHistory().filter(e => COACH.isDay(e.date) && COACH.dayDiff(e.date, today) <= 30);
+  for (const x of series) if (irt[x.key].length) fr[x.key] = irt[x.key];
+  const tests = packTests(pack).filter(e => COACH.isDay(e.date) && COACH.dayDiff(e.date, today) <= 30);
   const lastTest = tests.length ? tests[tests.length - 1] : null;
-  const out = { rw: null, math: null, total: null };
-  for (const k of ["rw", "math"]) {
+  const step = scaleStep(t);
+  const out = {};
+  for (const x of series) {
+    const k = x.key;
     const last = fr[k].slice(-10);
     const fromSets = last.length ? sectionScore(last.reduce((a, b) => a + b, 0) / last.length, t) : null;
     const fromTest = lastTest ? testSectionScaled(lastTest, k, t) : null;
     const v = fromSets !== null && fromTest !== null ? (fromSets + fromTest) / 2 : fromSets !== null ? fromSets : fromTest;
-    out[k] = v === null ? null : Math.round(v / 10) * 10;
+    out[k] = v === null ? null : Math.round(v / step) * step;
   }
-  if (out.rw !== null && out.math !== null) out.total = out.rw + out.math;
+  const counted = series.filter(x => x.inTotal);
+  out.total = counted.length && counted.every(x => out[x.key] !== null) ? counted.reduce((a, x) => a + out[x.key], 0) : null;
   return out;
 }
 
-const PLAN_SECTION_NAMES = { rw: "Reading and Writing", math: "Math" };
+// Series names for the plan (SAT: { rw: "Reading and Writing", math: "Math" }).
+const PLAN_SECTION_NAMES = seriesNames(activePack());
 
-// Everything coach.js needs to plan today.
-function planState() {
+// Everything coach.js needs to plan today. The gap series is the one furthest
+// below its share of the target (target × series weight; SAT: half each), or
+// the lowest when there is no target (COACH.seriesGap).
+function planState(pack) {
+  pack = packOr(pack);
   const today = localDateString();
-  const p = loadProfile();
+  const p = packProfile(pack);
   const goal = loadGoal();
   const stats = loadStats();
   let daysLeft = p.testDate ? COACH.dayDiff(today, p.testDate) : null;
   if (daysLeft !== null && daysLeft < 0) daysLeft = null; // a test date in the past: plan as if none
-  const dates = loadTestHistory().map(e => e.date).filter(COACH.isDay).sort();
+  const dates = packTests(pack).map(e => e.date).filter(COACH.isDay).sort();
   const topics = {};
   for (const [t, v] of Object.entries(stats.topics)) topics[t] = { n: v.r.length, c: v.r.split("").filter(x => x === "1").length };
-  const level = levelEstimate();
-  // The section furthest below its share of the target (or the lower one) goes first.
-  let gapSection = null, gapWhy = "";
-  if (level.rw !== null && level.math !== null) {
-    const half = p.targetScore !== null ? p.targetScore / 2 : null;
-    const gap = (k) => (half !== null ? half - level[k] : -level[k]);
-    gapSection = gap("math") > gap("rw") ? "math" : gap("rw") > gap("math") ? "rw" : null;
-    if (gapSection) {
-      gapWhy = half !== null
-        ? PLAN_SECTION_NAMES[gapSection] + " is furthest below your target (about " + level[gapSection] + " of " + Math.round(half / 10) * 10 + ")."
-        : PLAN_SECTION_NAMES[gapSection] + " is your lower section right now (about " + level[gapSection] + ").";
-    }
-  }
+  const level = levelEstimate(pack);
+  const names = pack === activePack() ? PLAN_SECTION_NAMES : seriesNames(pack);
+  const all = dashSeries(pack), counted = all.filter(x => x.inTotal); // no total ("none"): every series
+  const series = (counted.length ? counted : all).map(x => ({ key: x.key, name: names[x.key], weight: x.weight }));
+  const { gapSection, gapWhy } = COACH.seriesGap(level, p.targetScore, series, scaleStep(dashScale(pack)));
   return {
     today, testDate: daysLeft === null ? null : p.testDate, daysLeft, targetScore: p.targetScore,
     schedule: goal.schedule, goal, due: dueItems().length, lastTestDate: dates.length ? dates[dates.length - 1] : null,
-    testInProgress: !!fullTest, setsTotal: stats.sets, topics,
-    sectionTopics: { rw: SECTION_TOPICS.rw, math: SECTION_TOPICS.math }, sectionNames: PLAN_SECTION_NAMES, topicNames: TOPIC_NAMES,
-    gapSection, gapWhy, level, skill: skillLevels(),
+    testInProgress: !!(pack.hooks.legacyFullTests && fullTest), setsTotal: stats.sets, topics,
+    sectionTopics: seriesTopics(pack), sectionNames: names, topicNames: packTopicNames(pack),
+    gapSection, gapWhy, level, skill: skillLevels(pack),
   };
 }
 
@@ -4744,7 +5056,8 @@ function planState() {
 function planSig(st) {
   const sig = [loadProfile().test, st.goal.type, st.goal.amount, COACH.studyDaysOn(st.schedule, st.today).join(""), st.testDate || "", st.targetScore || ""];
   const lv = st.skill;
-  if (lv && (lv.rw.id !== COACH.DEFAULT_LEVEL || lv.math.id !== COACH.DEFAULT_LEVEL)) sig.push("lv:" + lv.rw.id + "," + lv.math.id);
+  const keys = lv ? Object.keys(lv) : [];
+  if (keys.some(k => lv[k].id !== COACH.DEFAULT_LEVEL)) sig.push("lv:" + keys.map(k => lv[k].id).join(","));
   return sig.join("|");
 }
 
@@ -4801,6 +5114,23 @@ function startPlanTask(id) {
   }
 }
 
+// The plan card's level line: "Estimated level 1010/1440 · target 1200 · 30
+// days to go", over the pack's series (the total is out of every series' maximum).
+function planLevelHtml(state, pack) {
+  pack = packOr(pack);
+  const lv = state.level;
+  const t = dashScale(pack);
+  const series = dashSeries(pack);
+  const counted = series.filter(x => x.inTotal);
+  const first = series.find(x => lv[x.key] !== null);
+  const parts = [];
+  if (lv.total !== null) parts.push("Estimated level <b>" + lv.total + "</b>/" + t.max * counted.length);
+  else if (first) parts.push("Estimated " + escapeHtml(first.label) + " <b>" + lv[first.key] + "</b>/" + t.max);
+  if (state.targetScore !== null) parts.push("target <b>" + state.targetScore + "</b>");
+  if (state.daysLeft !== null) parts.push(state.daysLeft === 0 ? "test day" : "<b>" + state.daysLeft + "</b> day" + (state.daysLeft === 1 ? "" : "s") + " to go");
+  return parts.length ? parts.join(" · ") : "Finish a set or a full test and your estimated level shows here.";
+}
+
 // ── Landing: today's card ──
 
 const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -4835,15 +5165,8 @@ function renderToday() {
 
   // Plan
   const { store, state } = currentPlan();
-  const lv = state.level;
-  const t = currentTest();
-  const parts = [];
-  if (lv.total !== null) parts.push("Estimated level <b>" + lv.total + "</b>/" + t.max * 2);
-  else if (lv.rw !== null || lv.math !== null) parts.push("Estimated " + (lv.rw !== null ? "Reading and Writing <b>" + lv.rw + "</b>" : "Math <b>" + lv.math + "</b>") + "/" + t.max);
-  if (state.targetScore !== null) parts.push("target <b>" + state.targetScore + "</b>");
-  if (state.daysLeft !== null) parts.push(state.daysLeft === 0 ? "test day" : "<b>" + state.daysLeft + "</b> day" + (state.daysLeft === 1 ? "" : "s") + " to go");
   const levelEl = document.getElementById("planLevel");
-  levelEl.innerHTML = parts.length ? parts.join(" · ") : "Finish a set or a full test and your estimated level shows here.";
+  levelEl.innerHTML = planLevelHtml(state);
 
   const tasksEl = document.getElementById("planTasks");
   tasksEl.innerHTML = store.tasks.map(task => {
@@ -5109,6 +5432,8 @@ window.addEventListener("satprep:progress-updated", (e) => {
 });
 
 // ── Start-up ──
+renderChartLegend();
+renderEstimateParts();
 restoreMistakesFromCopy();
 migrateHistory();
 migrateProgress();

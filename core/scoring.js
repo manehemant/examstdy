@@ -68,12 +68,15 @@
     return (autoAdjust === undefined ? AUTO_ADJUST : autoAdjust) / n;
   }
 
-  // The question type the engine scores by: "numeric" for typed answers
-  // (SAT's student-produced responses), else the question's own qtype,
-  // defaulting to single-answer multiple choice.
+  // The question type the engine scores by: the question's own qtype when it
+  // names one; else, when the qtype registry is loaded (core/qtypes.js), the
+  // type QTYPES.of gives it (typed answers, SAT's student-produced responses,
+  // are "numeric"); else "numeric" for typed answers and single-answer
+  // multiple choice for the rest. Read at call time: QTYPES loads after this.
   function qtypeOf(q) {
-    if (q && q._spr) return "numeric";
-    return (q && q.qtype) || "mcq-single";
+    if (q && q.qtype) return q.qtype;
+    if (root.QTYPES && root.QTYPES.of) return root.QTYPES.of(q).name;
+    return q && q._spr ? "numeric" : "mcq-single";
   }
 
   // Calibrated parameters carried by a question (platform plan, item model:
