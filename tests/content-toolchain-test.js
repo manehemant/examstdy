@@ -610,8 +610,8 @@ module.exports = { sample };
         F({ n: 300, rules: { c: { applies: 100, hits: 95 } } }).length === 1 && F({ n: 300, rules: { d: { applies: 40, hits: 40 } } }).length === 0 && F({ n: 30, rules: { e: { applies: 30, hits: 30 } } }).length === 0,
         "structure-cue structureFaults: a rule right in 60%+ of draws, or 90%+ of the quarter-plus it applies to; rare rules and small samples pass");
       const root = tmpRoot("sc");
-      const gen = (id, tpl, seed, opts, k) => item(id, "mcq-single", { stem: "Which equation, case " + id + "?", options: opts, explanation: "Shift the roots." }, { correct: [k] },
-        { origin: "generated", generator: { name: "tst-sc", seed, template: tpl } });
+      const gen = (id, tpl, seed, opts, k, review = { status: "draft", log: [] }) => item(id, "mcq-single", { stem: "Which equation, case " + id + "?", options: opts, explanation: "Shift the roots." }, { correct: [k] },
+        { origin: "generated", generator: { name: "tst-sc", seed, template: tpl }, review });
       const items = [gen("sc00000001", "pair", 1, pair, 0), gen("sc00000002", "grid", 1, ["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"], 2)];
       writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
       fs.mkdirSync(path.join(root, "content", "tst", "generators"));
@@ -635,6 +635,12 @@ module.exports = { sample };
       check(w.length === 1 && /tst-sc\/pair/.test(w[0].msg) && /largest constant term among the options that share the coefficient of x in 200 of 200/.test(w[0].msg) && sw.cues.structure["tst-sc/grid"].n === 200,
         "cue-structure --sweep: the v1 shape warns (shared x-coefficient, larger constant), the 2 x 2 grid passes", w.map(i => i.msg));
       check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-structure" && i.level === "error"), "--strict --sweep: cue-structure is an error");
+      // A template whose items have all passed review is frozen: the fault is still reported, as a warning even under --strict.
+      const frozenItems = [gen("sc00000001", "pair", 1, pair, 0, { status: "approved", log: clone(APPROVED) }), gen("sc00000002", "grid", 1, ["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"], 2)];
+      fs.writeFileSync(path.join(root, "content", "tst", "alpha.jsonl"), frozenItems.map(i => JSON.stringify(i)).join("\n") + "\n");
+      const fz = V.validateBank("tst", { root, sweep: 200, strict: true }).issues.filter(i => i.code === "cue-structure");
+      check(fz.length === 1 && fz[0].level === "warning" && /template frozen: all 1 of its items are approved/.test(fz[0].msg) && fz[0].frozen === undefined,
+        "cue-structure: a template whose items are all reviewed or approved is frozen (reported, not an error under --strict)", fz);
       fs.rmSync(root, { recursive: true, force: true });
     }
     // cue-structure for numeric options (reports/content/2026-11-15-mathin-fix2-solve.md): stem-readable
@@ -658,6 +664,17 @@ module.exports = { sample };
       check(JSON.stringify(C.stemNumbers(ls)) === "[-6,-1,9,1]" && hub && hub.picks.includes(2), "structure-cue numericRules: the difference hub includes agnuwcyy6o's key (-7/2)", hub);
       const res = C.numericRules(fr(["$\\dfrac{31}{9}$", "$\\dfrac{40}{9}$", "$\\dfrac{43}{9}$", "$\\dfrac{67}{9}$"]), { nums: [], readable: new Set() });
       check(res.some(r => /remainder mod 2/.test(r.rule) && JSON.stringify(r.picks) === "[1]"), "structure-cue numericRules: the one even numerator over a shared denominator (quad-sum-squares v2)", res);
+      // fix 3 solve (reports/content/2026-11-15-mathin-fix3-solve.md): the hub rescaled by m, parity across
+      // different denominators, and the x2 / x3 chain
+      const s4 = "What is the value of $\\displaystyle\\lim_{x \\to \\infty} \\left(\\sqrt{4x^2 - 12x + 7} - \\sqrt{4x^2 + 7x + 9}\\right)$?";
+      const i4 = C.stemInfo(s4), o4 = fr(["$-\\dfrac{31}{4}$", "$-\\dfrac{21}{4}$", "$-\\dfrac{19}{4}$", "$-\\dfrac{5}{4}$"]);
+      const h4 = C.numericRules(o4, i4).find(r => /differs from the most/.test(r.rule)), h3 = C.numericRules(o4, i4, { v3: true }).find(r => /differs from the most/.test(r.rule));
+      check(i4.divisors.join() === "1,2,3,4,5,6" && h4 && h4.picks.includes(2) && !(h3 && h3.picks.includes(2)),
+        "structure-cue numericRules: agnuwcyy6o's key (fix 3) joins the hub only with steps over m and 2m (m = 2 from 4x^2)", { divisors: i4.divisors, h4, h3 });
+      const lf3 = C.numericRules(fr(["$-\\dfrac{8}{5}$", "$-\\dfrac{3}{10}$", "$\\dfrac{1}{2}$", "$\\dfrac{5}{6}$"]), { nums: [], readable: new Set(), divisors: [1] });
+      check(lf3.some(r => /remainder mod 2$/.test(r.rule) && JSON.stringify(r.picks) === "[0]"), "structure-cue numericRules: parity is checked whatever the denominators (xb9rputx80, fix 3: -8/5)", lf3);
+      const ch = C.numericRules(fr(["$\\dfrac{1}{6}$", "$\\dfrac{2}{9}$", "$\\dfrac{1}{3}$", "$1$"]), { nums: [], readable: new Set(), divisors: [1] }).find(r => /linked to the most/.test(r.rule));
+      check(ch && JSON.stringify(ch.picks) === "[2]", "structure-cue numericRules: the x2 / x3 / x3/2 chain hub (sau94ba2sh rev 3: 1/3)", ch);
       const F = C.structureFaults;
       check(F({ n: 500, k: 4, rules: { hubby: { applies: 440, hits: 270 } } }).some(f => f.rule === "hubby" && f.why === "picks the key") &&
         F({ n: 500, k: 4, rules: { odd: { applies: 300, hits: 2 } } }).some(f => f.rule === "odd" && f.why === "rules out an option") &&
@@ -665,7 +682,7 @@ module.exports = { sample };
         "structure-cue structureFaults: a rule 15 points over a guess when it applies to half the draws, or almost never right (it rules an option out); fair and rare rules pass");
       const root = tmpRoot("sn");
       const gen = (id, tpl, seed) => item(id, "mcq-single", { stem: "What is the limit, case " + id + "?", options: ["$\\dfrac{1}{7}$", "$\\dfrac{2}{7}$", "$\\dfrac{3}{7}$", "$\\dfrac{4}{7}$"], explanation: "Factorise." }, { correct: [0] },
-        { origin: "generated", generator: { name: "tst-sn", seed, template: tpl } });
+        { origin: "generated", generator: { name: "tst-sn", seed, template: tpl }, review: { status: "draft", log: [] } });
       const items = [gen("sn00000001", "grid", 1), gen("sn00000002", "fair", 1)];
       writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
       fs.mkdirSync(path.join(root, "content", "tst", "generators"));
