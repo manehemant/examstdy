@@ -695,7 +695,7 @@
             "id": "csat.comprehension",
             "weight": 0.2486,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.comprehension.main-idea"
@@ -718,7 +718,7 @@
             "id": "csat.interpersonal",
             "weight": 0.06,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.interpersonal.communication"
@@ -732,7 +732,7 @@
             "id": "csat.reasoning",
             "weight": 0.1286,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.reasoning.statements-conclusions"
@@ -758,7 +758,7 @@
             "id": "csat.decision-making",
             "weight": 0.0171,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.decision-making.administrative-situations"
@@ -772,7 +772,7 @@
             "id": "csat.mental-ability",
             "weight": 0.0857,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.mental-ability.series-patterns"
@@ -795,7 +795,7 @@
             "id": "csat.numeracy",
             "weight": 0.2657,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.numeracy.number-system"
@@ -827,7 +827,7 @@
             "id": "csat.data-interpretation",
             "weight": 0.0514,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.data-interpretation.tables-charts"
@@ -841,7 +841,7 @@
             "id": "csat.language",
             "weight": 0.1429,
             "estimated": true,
-            "method": "mpsc-csat-syllabus-share",
+            "method": "mpsc-csat-upsc2026-scaled",
             "topics": [
               {
                 "id": "csat.language.marathi-comprehension"

@@ -90,7 +90,7 @@ None of these change the **Prelims**. Variant `current` is the default. Variant 
 
 ## Weights (all estimated: MPSC publishes none)
 - **Paper I**, method `mpsc-gs1-syllabus-share`: each official item counts 1/7. Items that name Maharashtra are split by analyst judgement: history 3/4 `gs` + 1/4 `mh-gs` ("some weightage"); geography 2/3 + 1/3 (three regions named); polity 0.6 + 0.4 ("India and Maharashtra", plus urban governance); current events 1/3 `ca.maharashtra` + 2/3 spread over four other `ca` chapters. Result: gs.history 0.107, gs.geography 0.095, gs.polity 0.086, gs.economy, gs.environment and gs.science 0.143 each, mh-gs.history 0.036, mh-gs.geography 0.048, mh-gs.polity 0.057, ca.maharashtra 0.048, other ca 0.024 each.
-- **Paper II**, method `mpsc-csat-syllabus-share`: the UPSC 2026 count for items 1–6 scaled to 6/7, plus 1/7 (0.143) for `csat.language`. MPSC's Paper II booklets have not been tagged yet. The 2026 booklets are now available on mpsc.gov.in (prev_que_papers/9) for this count.
+- **Paper II**, method `mpsc-csat-upsc2026-scaled`: the UPSC 2026 count for items 1–6 scaled to 6/7, plus 1/7 (0.143) for `csat.language`. MPSC's Paper II booklets have not been tagged yet. The 2026 booklets are now available on mpsc.gov.in (prev_que_papers/9) for this count.
 
 ## Schema notes / proposals
 1. `examContext` (the combined examination) and `facts.officialSourceGap` (now `false`). Source entries in pack.json carry the extra keys `listTitle`, `retrieved`, `sha256` and `access`. This is because mpsc.gov.in serves PDFs only through script-generated blob URLs, so `url` is the listing page. Proposal: allow these optional keys on `facts.sources.*` in the plan schema.

@@ -343,6 +343,9 @@
   //   "even"      an even split, our assumption (the rest of GRE)
   //   "paper"     the chapter's share of one past paper's questions, our count
   //               (UPSC CSAT: method ...-qp2026-count)
+  //   "borrowed"  another exam's paper shares, scaled to this syllabus (MPSC
+  //               Paper II: UPSC's 2026 CSAT counts plus 1/7 for comprehension,
+  //               method mpsc-csat-upsc2026-scaled; compliance re-check R1)
   //   "syllabus"  the chapter's share of the official syllabus topics, our count
   //               (every other pack)
   function weightKind(c) {
@@ -350,6 +353,7 @@
     if (!c.estimated) return "official";
     const m = c.method || "";
     if (/even/.test(m) || /ets-half/.test(m)) return "even";
+    if (/upsc2026-scaled/.test(m)) return "borrowed";
     const y = /qp(\d{4})/.exec(m);
     if (y) return "paper:" + y[1];
     return "syllabus";
@@ -368,6 +372,7 @@
     const out = [];
     if (kinds.has("syllabus")) out.push("% = the chapter's share of the official syllabus topics (our count), not how many questions it gets in the paper.");
     for (const k of kinds) if (k.startsWith("paper:")) out.push("CSAT % = the chapter's share of the questions in the " + k.slice(6) + " paper (our count); later papers differ.");
+    if (kinds.has("borrowed")) out.push("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet.");
     if (kinds.has("even")) out.push("“Even split” is our assumption; the conducting body publishes no split.");
     if (kinds.has("official")) out.push("“Official” shares are as the conducting body describes them.");
     return out.join(" ");
@@ -378,13 +383,15 @@
   function syllabusHtml(syl) {
     return syl.map(sec => {
       const chapters = [].concat(...sec.subjects.map(d => d.chapters));
-      const ranked = chapters.filter(c => { const k = weightKind(c); return k === "syllabus" || (k && k.startsWith("paper:")); });
-      const paperKind = ranked.length && weightKind(ranked[0]).startsWith("paper:") ? weightKind(ranked[0]).slice(6) : null;
+      const ranked = chapters.filter(c => { const k = weightKind(c); return k === "syllabus" || k === "borrowed" || (k && k.startsWith("paper:")); });
+      const firstKind = ranked.length ? weightKind(ranked[0]) : null;
+      const paperKind = firstKind && firstKind.startsWith("paper:") ? firstKind.slice(6) : null;
       // With no counted shares (GRE: even splits), the row just names its chapters.
       const top = ranked.length
         ? ranked.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).map(c => esc(c.name) + " " + weightText(c)).join(", ")
         : chapters.slice(0, 4).map(c => esc(c.name)).join(", ");
-      const label = !ranked.length ? "Chapters: " : paperKind ? "Most questions in the " + paperKind + " paper: " : "Largest share of the syllabus: ";
+      const label = !ranked.length ? "Chapters: " : paperKind ? "Most questions in the " + paperKind + " paper: "
+        : firstKind === "borrowed" ? "Largest shares (UPSC 2026, scaled): " : "Largest share of the syllabus: ";
       const groups = sec.subjects.map(d => {
         const head = sec.subjects.length > 1 ? `<h4 class="eh-subject">${esc(d.name)}</h4>` : "";
         return head + `<ul class="eh-chapters">${d.chapters.map(c => `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span><span class="eh-weight">${esc(weightText(c))}</span></li>`).join("")}</ul>`;
