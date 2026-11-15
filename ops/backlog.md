@@ -16,6 +16,26 @@ Gate for the phase: every suite in `reports/testing/2026-11-13-baseline.md` stil
 - E1.7 **Storage keys, sync allowlist, SQL.** Pattern allowlist in `sync.js`, `backend.js`, SQL; `packs`, `enrolments`, `entitlements` tables with RLS; mock parity. Gate: tester + compliance (SQL, RLS).
 - E1.8 also: generalise `EXAM_PACKS.views()` / `check()` in `core/exam-packs.js` beyond SAT's shape (it needs `onboarding.grade.test`; the new packs use the plan's shape with chapters, variants with papers, object-form partial marking, `numeric`/`matchList`/`set` section settings, `exam` and `sources` blocks — see the proposed extensions in each `packs/<id>/facts.md`), and add a `select-sentence` qtype for GRE select-in-passage.
 - E1.8 notes from E1.7 (3fea874): before writing enrolments (exam, variant, stage, exam date, target) or locale, add them to the privacy notice table and decide on a consent-notice bump; add enrolments to `exportMyData` (entitlements via an Edge Function); compliance to decide whether keys for hidden packs should sync (currently accepted, capped at 200 keys).
+- E1.8 **Exam URLs (owner-approved 2026-11-15): paths, not subdomains.**
+  - One origin: examstdy.com/sat, /jee, /neet, /upsc, /mpsc, /olympiad.
+  - render.yaml rewrites `/<exam>/*` → index.html.
+  - Make asset paths root-absolute (or use `<base href="/">`), including sw.js precache and `register("/sw.js")`.
+  - Boot picks the exam from the path, then from the profile's `activeExam`, then shows the picker.
+  - Add an `activeExam` storage key that syncs.
+  - Each exam path gets its own landing page; the root is "pick your exam".
+  - Languages come later as /hi/…, /mr/….
+  - Subdomains are kept only for institute white-labels or an app/marketing split.
+  - Full reasoning: owner plan "humming-swinging-badger".
+- E1.8 **First-time guidance (owner-requested 2026-11-15).**
+  - `core/tour.js`: coach marks with at most 5 steps, starting after the first exam pick. Steps: Today's plan, progress chart, mocks, exam switcher/menu, then end on "Start today's practice". Skip and Esc always work.
+  - Phones: bottom sheet.
+  - Account menu: "Take the tour" plus a searchable "Where do I find…?" panel with Show-me highlights.
+  - Explanatory empty states on every card.
+  - One-time feature hints, at most one per screen.
+  - Store `tourSeen: <version>` in the profile (synced).
+  - Strings in i18n; exam wording from the pack.
+  - No analytics. Off under `?notour=1` and in golden/browser tests.
+  - Gate: tester (a11y, 390/1280, every pack's targets exist) + compliance.
 - E1.8 **i18n + brand + pack switcher.** `core/i18n.js`, English string extraction, umbrella brand in `brand.js` (placeholder name until the owner decides), pack switcher behind a flag. Gate: tester + compliance.
 
 ## Active in parallel (owner, 2026-11-13: "build the entire platform, not just SAT")
