@@ -25,7 +25,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -339,7 +339,7 @@
               <span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>
             </div>
             <div id="chartTable" class="sr-only"></div>
-            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress.</p>
+            <p id="chartEmpty" class="chart-empty">Finish a set to start tracking daily progress. <button type="button" class="link-btn empty-action" data-empty-start>Start today's practice</button></p>
           </section>
 
           <section id="todayCard" class="today-card" aria-labelledby="todayTitle">
@@ -822,6 +822,15 @@
       </fieldset>
     </form>
 
+    <!-- Help (core/tour.js; hidden when the tour is off, see TOUR.enabled) -->
+    <section id="settingsHelp" class="settings-help" aria-labelledby="helpTitle" hidden>
+      <h3 id="helpTitle" class="field-label">Help</h3>
+      <div class="settings-help-links">
+        <button type="button" id="helpTour" class="link-btn">Take the tour</button>
+        <button type="button" id="helpFind" class="link-btn" aria-haspopup="dialog">Where do I find…?</button>
+      </div>
+    </section>
+
     <!-- Account (account.js): sync, parent/tutor reports, data export, sign out, delete -->
     <section id="accountSettings" class="settings-account" aria-labelledby="accountTitle">
       <h3 id="accountTitle" class="field-label">Account</h3>
@@ -1062,10 +1071,11 @@
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/tour.js?v=1"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=1"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=1"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=2"></script>
-  <script type="text/plain" data-app-src="script.js?v=22"></script>
+  <script type="text/plain" data-app-src="script.js?v=23"></script>
   <script src="config.js?v=3"></script>
   <script src="consent.js?v=4"></script>
   <script src="core/storage-keys.js?v=1"></script>
