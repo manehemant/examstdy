@@ -10,13 +10,15 @@
  * exactly as SAT did before E1.8. NO_PATH lists them; no route, redirect or
  * header in render.yaml names them, and tests/exam-routing-test.js and
  * tests/phase4c-unit-test.js check that no address holds sat, gre or nmsqt.
- * Short aliases redirect to the canonical path (render.yaml on the server,
- * replaceCanonical() below in the page):
+ * Short aliases lead to the canonical path (a static meta-refresh page on the
+ * server, redirects/<alias>/index.html; replaceCanonical() below in the page):
  *   /jee -> /jee-main/   /upsc -> /upsc-pre/   /mpsc -> /mpsc-pre/
- * The canonical form ends in "/" (render.yaml redirects /neet to /neet/, so
- * one header rule per exam covers it). Languages come later as a prefix,
- * /hi/neet/ and /mr/mpsc-pre/ (and /hi/ for the root): parse() already reads
- * it (LANGS). render.yaml rewrites every exam path to /index.html, and
+ * The canonical form ends in "/": each exam path is a real directory whose
+ * index.html the build copies from the root's (render.yaml), so the host
+ * serves /neet/ and redirects /neet to it; no server rewrite or redirect rule
+ * is involved (they didn't apply on Render, 2026-11-16). Languages come later
+ * as a prefix, /hi/neet/ and /mr/mpsc-pre/ (and /hi/ for the root): parse()
+ * already reads it (LANGS), but each needs its built directory too.
  * index.html has <base href="/">, so every relative URL on the page still
  * resolves from the site root.
  *
