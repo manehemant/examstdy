@@ -1016,3 +1016,26 @@ Each hint states or implies the truth value of the deciding statement, row or op
 ### Human spot check of passed items (2%)
 
 1 of 33 passed items, seed 20261115 (mulberry32 shuffle of the sorted passed ids): gs:m2fin6ncfc.
+
+## 2026-11-15 platform bank bio, batch 1 final audit (after fix rounds 1-3)
+
+Source: reports/content/2026-11-15-bio-batch1-final-audit.md (census of all 60 items at f2facbd; scorecards in reports/content/2026-11-15-bio-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 2 major, all 60 keys confirmed by two blind solves. The other 58 items may move to reviewed.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 2 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| bio:2gihoqsoan | M1 (residual T2): statements 1 and 4 are in 3 of 4 options and both true; frequency vote ties the key (8) with "1, 3 and 4 only" (8) vs 7, 7, removing two options with no biology. | Flat option design (one universal true statement, the other four each in exactly two options); new whys; rev + 1 with resetProgress; fresh solve. |
+| bio:p7mosptuex | M1 (residual T2): statements 3 and 4 are in 3 of 4 options and both true; vote ties the key (8) with "3, 4 and 5 only" (8) vs 7, 7. | As above, e.g. "1, 3 and 4 only" / "2, 3 and 5 only" / "1, 3 and 5 only" / "2, 3 and 4 only". |
+
+Generator (no batch item affected): respiratory-volumes expiratory-capacity puts three stem values as distractors in 134 of 500 seeds (key = only sum). Fix before drawing more EC items.
+
+### Minor (not blocking)
+
+kb2qd2pcsq (vital-capacity generator hint is a strong nudge), fqb9eizcee / uvrrivn4d0 / ybp329p5fz (hints point only at the false statements), spxeouorl4 (absolute distractors, key longest), k20uxn1orh (mild tone cue), g7yj978hel (key is the only bare name), h28bucw404 (two stem-value distractors). All 60: asOf/validUntil null (suggest validUntil 2027-06-30 for the NCERT re-check).
+
+### Human spot check (2% of 58 passed, seed 20261115): 2 items
+
+bio:ui0mg4ipue, bio:rfkw0dc9z2
