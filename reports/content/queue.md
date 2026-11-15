@@ -1039,3 +1039,21 @@ kb2qd2pcsq (vital-capacity generator hint is a strong nudge), fqb9eizcee / uvrri
 ### Human spot check (2% of 58 passed, seed 20261115): 2 items
 
 bio:ui0mg4ipue, bio:rfkw0dc9z2
+
+## 2026-11-15 platform bank gs, fix round 3 change audit (a2058ff against 30b7872)
+
+Source: reports/content/2026-11-15-gs-fix3-change-audit.md (34 changed items; scorecards in reports/content/2026-11-15-gs-fix3-change-audit.scorecards.jsonl). Verdict PASS: 0 critical, 0 major. All keys and option lists are unchanged. All 30 new hints pass the "hint plus options" test, including the borderline gs:6swt0uorkj and gs:270ilo8gl3. The gs:82ryefcpu1 explanation is now consistent, and the relabels of gs:3vauciwafb and gs:6x8eskjy1p match the audit ratings. Validator (--strict --sweep): 0 errors, 0 warnings.
+
+### Ready to promote to reviewed (21 draft items)
+
+gs:038lzlqhd0, gs:mhriaek11d, gs:3vauciwafb, gs:6swt0uorkj, gs:jkiqi2ixk6, gs:h5hc4m0pye, gs:fxqgkff8eo, gs:zigb4ggs4c, gs:5azhfbo95e, gs:h6ohj28jfn, gs:zz6fpk894x, gs:h4mubes4e2, gs:9b10smolxd, gs:7364ve7nx1, gs:ysaajc3aqf, gs:9qvv7dq7y9, gs:j01ye7689j, gs:4h31kuju5a, gs:0z9odvdo39, gs:b0sf3n64l9, gs:ftar9ssxzw
+
+The 13 reviewed items with edits stay reviewed.
+
+### Still open (minor, toolchain)
+
+Count options in "how many pairs" match-lists still ship shuffled: gs:iiim9effg4, gs:6x8eskjy1p, gs:82ryefcpu1.
+
+### Human spot check (2% of 34 changed, seed 20261115)
+
+gs:ktzno2jyjo
