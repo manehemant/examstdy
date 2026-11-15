@@ -194,16 +194,25 @@ function nodeChecks() {
   const hdrs = require("./csp-server").renderHeaders();
   const appCsp = (hdrs.find(h => h.path === "/index.html" && h.name === "Content-Security-Policy") || {}).value;
   const missing = [];
+  // Production fix (2026-11-16): Render's static-site routes didn't apply as
+  // written, so render.yaml has none. Each exam path is a real copy of
+  // index.html made by the build, and each alias a static meta-refresh page.
+  const yaml = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+  const buildCmd = /buildCommand: >-([\s\S]*?)staticPublishPath/.exec(yaml)[1];
+  if (routes.length) missing.push("render.yaml still has routes: " + routes.map(r => r.source).join(" "));
+  const dirLoop = /for d in ([a-z0-9 -]+); do mkdir -p "public\/\$d" && cp public\/index\.html "public\/\$d\/index\.html"; done/.exec(buildCmd);
+  if (!dirLoop || JSON.stringify(dirLoop[1].trim().split(/\s+/).sort()) !== JSON.stringify(PATH_PACKS.slice().sort())) missing.push("build: a copy of index.html at public/<id>/index.html for every exam path");
+  if (!/cp -R redirects\/\. public\//.test(buildCmd)) missing.push("build: copies redirects/ into public/");
   for (const id of PATH_PACKS) {
-    if (!routes.some(r => r.type === "redirect" && r.source === "/" + id && r.destination === "/" + id + "/")) missing.push("redirect /" + id);
-    if (!routes.some(r => r.type === "rewrite" && r.source === "/" + id + "/*" && r.destination === "/index.html")) missing.push("rewrite /" + id + "/*");
     if (!hdrs.some(h => h.path === "/" + id + "/*" && h.name === "Cache-Control" && h.value === "no-cache")) missing.push("no-cache /" + id + "/*");
     if (!hdrs.some(h => h.path === "/" + id + "/*" && h.name === "Content-Security-Policy" && h.value === appCsp)) missing.push("CSP /" + id + "/*");
   }
   for (const [a, id] of Object.entries(ALIASES)) {
-    if (!routes.some(r => r.type === "redirect" && r.source === "/" + a && r.destination === "/" + id + "/")) missing.push("alias /" + a);
+    const f = path.join(ROOT, "redirects", a, "index.html");
+    const page = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+    if (!page.includes(`<meta http-equiv="refresh" content="0; url=/${id}/" />`) || !page.includes(`<link rel="canonical" href="/${id}/" />`) || /<script/i.test(page)) missing.push("alias page /" + a);
   }
-  check(missing.length === 0, "render.yaml: every exam path redirects to its / form, rewrites to index.html and has the app's no-cache and CSP headers; aliases redirect", missing);
+  check(missing.length === 0, "render.yaml: no routes; every exam path is a built copy of index.html with the app's no-cache and CSP headers; each alias is a static meta-refresh page (no inline script) with a canonical link", missing);
   const marked = routes.filter(r => MARK_IN_PATH.test(r.source) || MARK_IN_PATH.test(r.destination)).map(r => r.source).concat(hdrs.filter(h => MARK_IN_PATH.test(h.path)).map(h => h.path));
   check(marked.length === 0, "F1: no route, redirect or header path in render.yaml names sat, gre or nmsqt", marked);
   check(["/data/*", "/packs/*"].every(p => hdrs.some(h => h.path === p && h.name === "X-Robots-Tag" && h.value === "noindex")),
@@ -262,13 +271,14 @@ async function browserChecks() {
   for (const p of ["/", "/index.html"].concat(PATH_PACKS.map(id => "/" + id + "/"), ["/neet", "/jee", "/upsc/", "/mpsc"])) {
     const { ctx, page, log } = await fresh();
     srv.requests.length = 0;
+    const want = ALIASES[p.replace(/\//g, "")] ? "/" + ALIASES[p.replace(/\//g, "")] + "/" : p === "/neet" ? "/neet/" : p;
     await page.goto(BASE + p, { waitUntil: "networkidle0" });
-    await page.waitForFunction(() => document.body.dataset.screen && document.body.dataset.screen !== "auth", { timeout: 30000 });
+    // An alias is a static page whose meta refresh moves on to the exam's path.
+    await page.waitForFunction((w) => location.pathname === w && document.body && document.body.dataset.screen && document.body.dataset.screen !== "auth", { timeout: 30000 }, want);
     await L.sleep(400);
-    const under = srv.requests.filter(r => prefixes.some(x => r.path.startsWith(x)) && r.status === 200 && r.file !== "index.html");
+    const under = srv.requests.filter(r => prefixes.some(x => r.path.startsWith(x)) && r.status === 200 && !/(^|\/)index\.html$/.test(r.file || ""));
     const bad = srv.requests.filter(r => r.status === 404);
     const final = new URL(page.url()).pathname;
-    const want = ALIASES[p.replace(/\//g, "")] ? "/" + ALIASES[p.replace(/\//g, "")] + "/" : p === "/neet" ? "/neet/" : p;
     check(bad.length === 0 && log.failed.length === 0 && log.errors.length === 0 && under.length === 0 && final === want,
       `${p}: loads with no 404, no failed request, no page error; every asset from the root${p !== want ? " (redirected to " + want + ")" : ""}`,
       { bad, failed: log.failed, errors: log.errors, under: under.map(r => r.path), final });

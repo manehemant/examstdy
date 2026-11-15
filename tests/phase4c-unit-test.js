@@ -642,7 +642,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const ER = rctx.EXAM_ROUTER;
     const pathHits = rctx.EXAM_CATALOG.map(e => e.id).flatMap(id => [ER.pathFor(id), ER.pathFor(id, "hi")]).filter(p => marksInPath.test(p));
     const swPath = new RegExp(/const EXAM_PATH = \/(.*)\/;/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"))[1]);
-    check(routes.length > 0 && routeHits.length === 0 && headerHits.length === 0 && pathHits.length === 0 && ER.pathFor("sat") === "/" && ER.pathFor("gre") === "/" &&
+    check(routeHits.length === 0 && headerHits.length === 0 && pathHits.length === 0 && ER.pathFor("sat") === "/" && ER.pathFor("gre") === "/" &&
       !swPath.test("/sat/") && !swPath.test("/gre/") && ER.parse("/sat/").exam === null && ER.parse("/gre/").exam === null,
       "F1: no route, redirect, header path, service-worker exam path or router path names sat, gre or nmsqt; SAT and GRE open at the root", { routeHits, headerHits, pathHits });
     check(manifest.description === BR.description && html.includes('<meta name="description" content="' + BR.description + '"'),
