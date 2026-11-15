@@ -3767,3 +3767,5 @@ body.has-update-banner .float-dock { display: none !important; }
 
 /* Empty dashboard cards: what will show there, and one thing to do now */
 .empty-action { font-style: normal; font-size: 0.85rem; }
+/* Desktop: the inline action keeps the empty card to one compact line; phones keep the 44px touch target. */
+@media (min-width: 1024px) { .empty-action { padding-top: 0; padding-bottom: 0; min-height: 0; line-height: inherit; vertical-align: baseline; } }

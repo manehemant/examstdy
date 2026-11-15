@@ -13,8 +13,8 @@
    "bytes": 92293
   },
   "360-settings": {
-   "sha256": "9fee749b599bf9bf1d9149c2aca8fdd9f462157c10d4413b874c975a2d1ba7bd",
-   "bytes": 42939
+   "sha256": "9e147cbd5a9a2b2fdd426e1ec36bc26545d984ce7b310ff95c8872b87f79681d",
+   "bytes": 43091
   },
   "360-test-module": {
    "sha256": "52a8bda5c28b4db93862d3b8d36e69fef864f84937a52dbbe1bd45f0a3aceccc",
@@ -25,8 +25,8 @@
    "bytes": 226289
   },
   "360-dashboard": {
-   "sha256": "ac01f918d494d39bbc1eed941ac134b2864e4e67b5ec8ae91eb048bc248c00d4",
-   "bytes": 428394
+   "sha256": "7e34ba73bfcc06b02ed4aa51d75a40ef2ffb03b4c3ba05e280e8ebf3d60e1367",
+   "bytes": 444781
   },
   "390-onboarding": {
    "sha256": "ce18f1f3787bfbf71543d4585e0dc663b9134b09bc2f785a76c84872c140dc53",
@@ -41,8 +41,8 @@
    "bytes": 90595
   },
   "390-settings": {
-   "sha256": "79e1784bd601f8a95ab8afeaf1450b24769c1b528e396604f2c447a545ee9e07",
-   "bytes": 49189
+   "sha256": "f1ca8071b29bacdf25309c312aed86b94ebf6d8255a608713789cf624a3dcbe9",
+   "bytes": 50827
   },
   "390-test-module": {
    "sha256": "00d4221b489e05077c83ddc25caca8b434de444f8b877604a7871a1d21272346",
@@ -53,8 +53,8 @@
    "bytes": 223310
   },
   "390-dashboard": {
-   "sha256": "1916b17e0795bbb220bfc013f16ea84216f992d25a3cdf77498414235d26eb78",
-   "bytes": 426316
+   "sha256": "0cec9f9c76686b7bba56485bfdd3f74d5af74c177d4ca374c507a691b723098a",
+   "bytes": 442407
   },
   "1280-onboarding": {
    "sha256": "f38d52c53af6bb03f64eb03ccd6933691229b1006356a09b4d9ab78d2d776879",
@@ -69,8 +69,8 @@
    "bytes": 89748
   },
   "1280-settings": {
-   "sha256": "b92918f280cfb49675f3c669b2ad336020717f0b79d439286d1a2e1e0b29c596",
-   "bytes": 142058
+   "sha256": "f94d2e9c83a67696232b67028de8d4e9851aef977c75b5f1d878142d214f9fae",
+   "bytes": 129669
   },
   "1280-test-module": {
    "sha256": "f91fa5b073ce49e4d47c7bcd949e8038f00b476b4a5f2f70ae8df644aed83239",
@@ -81,8 +81,8 @@
    "bytes": 227912
   },
   "1280-dashboard": {
-   "sha256": "ef33033ff9ec0f82298b31ab857df803d3c9b8f5a53231b08f99c67236339e08",
-   "bytes": 273258
+   "sha256": "4a457583616b1b618b5264a61ddacfd736176e69fd497da27fe79dbb86282461",
+   "bytes": 288605
   },
   "1920-onboarding": {
    "sha256": "f054adef1637e8d7129d5a17fb04191f229cdeab19989bebf1e00ec2fa99beec",
@@ -97,8 +97,8 @@
    "bytes": 96051
   },
   "1920-settings": {
-   "sha256": "c2f33f08fe7230811389f9f5247d52128a27cea6da778f89e4d7257d9f5073ce",
-   "bytes": 244129
+   "sha256": "645d1b1c6abd2c7d53901146e4e6953e415c8e64de2e833cd47752858890f79c",
+   "bytes": 223030
   },
   "1920-test-module": {
    "sha256": "f3a77921c603129d1782c25b2bfe3088138e6e0008ad6f2bcaf9d5290850f06b",
@@ -109,8 +109,8 @@
    "bytes": 238997
   },
   "1920-dashboard": {
-   "sha256": "bfd2405ba1b31c3b3963570b607be596d6b2cdcb384ccd85d8f212a8e0c6b52f",
-   "bytes": 276102
+   "sha256": "a9d543a6edb90ccf0c8c56dcfcb53fd1303281b093f96eba7fb1a186be34ed18",
+   "bytes": 294230
   }
  },
  "env": {
