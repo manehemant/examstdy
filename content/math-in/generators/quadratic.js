@@ -53,7 +53,7 @@ const FAMILIES = {
           { f: frac(b * b - 4 * a * c, a * a), why: "This subtracts $4\\alpha\\beta$, which gives $(\\alpha-\\beta)^2$, not $\\alpha^2 + \\beta^2$." },
           { f: frac(-b - 2 * c, a), why: `This uses $\\alpha + \\beta = ${ftex(s, "\\tfrac")}$ without squaring it; the identity is $\\alpha^2 + \\beta^2 = (\\alpha+\\beta)^2 - 2\\alpha\\beta$.` },
           { f: frac(c * c + 2 * a * b, a * a), why: "This swaps the two formulas, taking $\\alpha + \\beta = \\tfrac{c}{a}$ and $\\alpha\\beta = -\\tfrac{b}{a}$; in fact $\\alpha + \\beta = -\\tfrac{b}{a}$ and $\\alpha\\beta = \\tfrac{c}{a}$." },
-        ], targets, strictness(tries, 4), { stem, denShape: true });
+        ], targets, strictness(tries, 4), { stem, denShape: true, rules: "v3" });
         if (!picked) continue;
         const o = numericOptions(picked);
         return {

@@ -33,11 +33,14 @@
  *                         full 2 x 2 grid and exactly one corner is readable: pick
  *                         the corner diagonal to it (lim-factor v2: 414 of 414)
  *   hub                   the option(s) differing from the most others by a stem
- *                         number or half of one (lim-sqrt-diff v2: 62%)
- *   residue(m)            all denominators equal and exactly one numerator has
- *                         another remainder mod m (2 or 4): pick it
- *                         (quad-sum-squares v2: almost never the key)
+ *                         number divided by 1 to 6, or by m or 2m for an m^2 on the
+ *                         page (lim-sqrt-diff v2: 62% with halves; v3: 61% with /m)
+ *   residue(m)            exactly one numerator has another remainder mod m (2 to
+ *                         5), whatever the denominators: pick it (quad-sum-squares v2,
+ *                         lim-factor v3: almost never the key)
  *   double                the one option whose double is also an option
+ *   chain                 the option(s) linked to the most others by x2, x3 or x3/2
+ *                         (sau94ba2sh: 1/6, 1/3, 1)
  * A rule may pick several options (a tie); it is then right 1/t of the time
  * when the key is among the t.
  *
@@ -220,11 +223,17 @@ function stemInfo(stem) {
     if (i === j) return;
     for (const [slot, v] of A) if (B.has(slot)) add(v, B.get(slot));
   }));
-  return { nums, readable };
+  // what a step between options may be divided by: 1 to 6, and m and 2m for every
+  // perfect square m^2 on the page (sqrt(4x^2 + ...) is about 2x)
+  const divisors = new Set([1, 2, 3, 4, 5, 6]);
+  for (const a of nums) { const r = Math.round(Math.sqrt(Math.abs(a))); if (r > 1 && r * r === Math.abs(a)) { divisors.add(r); divisors.add(2 * r); } }
+  return { nums, readable, divisors: [...divisors].sort((x, y) => x - y) };
 }
 
 // Rules for one draw of numeric options, given stemInfo(stem): [{ rule, picks }] (see the header).
-function numericRules(fracs, info) {
+// opts.v3: the rules as of fix 3 (hub steps: stem numbers and halves; residues mod 2 and 4
+// only when all denominators agree), for generator templates frozen at v3.
+function numericRules(fracs, info, opts = {}) {
   const k = fracs.length, val = (f) => f.n / f.d, near = (x, y) => Math.abs(x - y) < 1e-9;
   const all = fracs.map((_, i) => i);
   const out = [];
@@ -241,19 +250,29 @@ function numericRules(fracs, info) {
       out.push({ rule: "the corner diagonal to the stem-readable corner of the numerator-by-denominator grid", picks: all.filter(i => Math.abs(fracs[i].n) !== Math.abs(c.n) && fracs[i].d !== c.d) });
     }
   }
-  // difference hub over stem numbers and their halves
-  const steps = [...new Set(nums.flatMap(a => [Math.abs(a), Math.abs(a) / 2]))];
+  // difference hub: steps are stem numbers divided by 1 or 2 (v3), or by any of
+  // info.divisors (1 to 6, m, 2m: the fix 3 solve found the hub rescaled by m)
+  const divs = opts.v3 ? [1, 2] : (info.divisors || [1, 2]);
+  const steps = [...new Set(nums.flatMap(a => divs.map(k => Math.abs(a) / k)))];
   const counts = all.map(i => all.filter(j => j !== i && steps.some(st => near(Math.abs(val(fracs[i]) - val(fracs[j])), st))).length);
   const top = Math.max(...counts);
-  if (top > 0) out.push({ rule: "the option that differs from the most others by a stem number or half of one", picks: all.filter(i => counts[i] === top) });
-  // numerator residues when all denominators agree
-  if (new Set(fracs.map(f => f.d)).size === 1) for (const m of [2, 4]) {
+  if (top > 0) out.push({ rule: opts.v3 ? "the option that differs from the most others by a stem number or half of one" : "the option that differs from the most others by a stem number divided by 1 to 6, m or 2m", picks: all.filter(i => counts[i] === top) });
+  // numerator residues: the one numerator with another remainder (v3: mod 2 and 4 when
+  // all denominators agree; now mod 2 to 5 whatever the denominators)
+  if (!opts.v3 || new Set(fracs.map(f => f.d)).size === 1) for (const m of opts.v3 ? [2, 4] : [2, 3, 4, 5]) {
     const r = fracs.map(f => ((f.n % m) + m) % m);
     const odd = all.filter(i => r.filter(x => x === r[i]).length === 1);
     if (odd.length === 1 && new Set(r).size === 2) out.push({ rule: `the one numerator with another remainder mod ${m}`, picks: odd });
   }
   const dbl = all.filter(i => fracs.some((g, j) => j !== i && near(val(g), 2 * val(fracs[i]))));
   if (dbl.length === 1) out.push({ rule: "the one option whose double is also an option", picks: dbl });
+  if (!opts.v3) {
+    // chain hub: the option linked to the most others by x2, x3 or x3/2 (either way)
+    const link = (x, y) => [2, 3, 1.5].some(m => near(x, m * y) || near(y, m * x));
+    const lc = all.map(i => all.filter(j => j !== i && link(val(fracs[i]), val(fracs[j]))).length);
+    const lt = Math.max(...lc);
+    if (lt > 0) out.push({ rule: "the option linked to the most others by doubling, tripling or x3/2", picks: all.filter(i => lc[i] === lt) });
+  }
   return out;
 }
 

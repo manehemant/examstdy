@@ -151,9 +151,12 @@ function drawTargets(R) {
 // opts.sameSign go to cleanOptions. opts.stem: the item's stem; with it
 // (structure-cue.js stemInfo), no option may be readable from the stem (a stem
 // number, its half, the ratio of a like term's coefficients), no numerator may be the odd one out by
-// its remainder mod 2 or 4, and the hub target applies (opts.hub "never": the hub
-// rule must not fire at all, for families where the key can't be the hub a quarter
-// of the time). opts.readable "never": no option, key included, may be readable
+// its remainder (mod 2 and 4 with equal denominators under opts.rules "v3", the rules
+// of fix 3, kept for frozen templates; else mod 2 to 5 whatever the denominators, and
+// no chain of x2, x3 or x3/2 links), and the hub target applies (opts.hub "never": the
+// hub rule must not fire at all, for families where the key can't be the hub a
+// quarter of the time; "even": it may fire only as a tie of all four options).
+// opts.noCentre: the centre rank follows from the shape (no target). opts.readable "never": no option, key included, may be readable
 // from the stem (families whose slips used to be). Returns [{ f, why, key? }]
 // (key first) or null when nothing fits these parameters (the caller draws new ones).
 // With the targets drawn once per item, before the parameters, "the smallest", "the
@@ -194,19 +197,28 @@ function pickDistractors(R, key, pool, targets, level = 0, opts = {}) {
     }
     if (!cleanOptions(four, opts.sameDen, opts.sameSign)) continue;
     if (opts.stem) {
-      const si = stemInfo(), rules = SC.numericRules(four, si);
-      if (rules.some((x) => /remainder/.test(x.rule))) continue;
-      if (level >= 1) {
-        const hub = rules.find((x) => /differs from the most/.test(x.rule));
+      const si = stemInfo(), rules = SC.numericRules(four, si, { v3: opts.rules === "v3" });
+      if (rules.some((x) => /remainder mod [24]$/.test(x.rule))) continue; // parity and mod 4 (mod 3 and 5 are checked, not avoided)
+      if (opts.rules !== "v3" && rules.some((x) => /linked to the most/.test(x.rule))) continue;
+      const hub = rules.find((x) => /differs from the most/.test(x.rule));
+      if (opts.hub === "even") {
+        // the hub rule may only fire as a four-way tie (it then picks the key a quarter of the time)
+        if (hub && hub.picks.length !== four.length) continue;
+      } else if (level >= 1) {
         const got = !hub ? "off" : hub.picks.length === 1 && hub.picks[0] === 0 ? "key" : hub.picks.includes(0) ? "tie" : "other";
         if (got !== (opts.hub === "never" ? "off" : targets[3])) continue;
       }
     }
-    fits.push({ set, score: keyRanks(key, set.map((d) => d.f))[1] === targets[1] ? 1 : 0 });
+    // scored, not required below level 3: the centre rank, and with opts.numRank the key's
+    // rank by the size of its numerator (families whose denominators all differ, where
+    // "the smallest numerator" would otherwise point at it)
+    const centreOk = opts.noCentre || keyRanks(key, set.map((d) => d.f))[1] === targets[1];
+    const numOk = opts.numRank === undefined || set.filter((d) => Math.abs(d.f.n) < Math.abs(key.n)).length === opts.numRank;
+    fits.push({ set, score: (centreOk ? 1 : 0) + (numOk ? 1 : 0) });
   }
   if (!fits.length) return null;
   const top = Math.max(...fits.map((x) => x.score));
-  if (level >= 3 && top < 1) return null;
+  if (level >= 3 && top < 2) return null;
   return [{ f: key, key: true }, ...R.pick(fits.filter((x) => x.score === top)).set];
 }
 // The level for pickDistractors after `tries` parameter draws (scale: more draws per level, for families whose targets are rarer).
