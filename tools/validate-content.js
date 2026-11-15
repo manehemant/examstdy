@@ -275,9 +275,16 @@ function validateBank(bank, opts = {}) {
     try { sw = require("./generator-sweep.js").sweep(rows, bankDir, bank, { seeds }); }
     catch (e) { add({}, { level: "warning", code: "sweep", path: "", msg: "generator sweep failed: " + e.message }); }
     report.cues.sweep = sw;
-    for (const [fam, x] of Object.entries(sw)) for (const [k, counts] of Object.entries(x.counts || {})) {
-      const faults = sweepFaults(counts);
-      if (faults.length) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${counts.reduce((a, b) => a + b, 0)} draws with ${k} sorted options): ${faults.join("; ")} (${posText(counts)}); make the distractors straddle the key so every rank is about equally likely` });
+    for (const [fam, x] of Object.entries(sw)) {
+      for (const [k, counts] of Object.entries(x.counts || {})) {
+        const faults = sweepFaults(counts);
+        if (faults.length) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${counts.reduce((a, b) => a + b, 0)} draws with ${k} sorted options): ${faults.join("; ")} (${posText(counts)}); make the distractors straddle the key so every rank is about equally likely` });
+      }
+      // Each question the template asks, on its own: a student sees which one is asked.
+      for (const [v, y] of Object.entries(x.variants || {})) for (const [k, counts] of Object.entries(y.counts || {})) {
+        const faults = sweepFaults(counts);
+        if (faults.length) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}, question "${v}", seeds 1-${seeds} (${counts.reduce((a, b) => a + b, 0)} draws with ${k} sorted options): ${faults.join("; ")} (${posText(counts)}); make the distractors straddle the key for this question so every rank is about equally likely` });
+      }
     }
   }
   for (const [n1, sigs] of Object.entries(report.cues.matches)) {
