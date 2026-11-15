@@ -1,8 +1,9 @@
-# Compliance review: e18-exams release (928fb3a)
+# Compliance review: e18-exams release (928fb3a, re-checked at 2475a7a)
 
 - **Date:** 2026-11-15
 - **Reviewer:** satprep-compliance-reviewer. This report finds risks. It is not legal advice and does not say anything is legally safe.
-- **Status: PARTIAL: paused** (coordinator pause, 2026-11-15). Every check in the brief was finished before the pause, so the findings below are complete for that scope. Not done: (a) re-reading the ETS trademark page, which failed to load (header overflow), so the ETS points rely on the earlier reading the same day; (b) checking each pattern number in `packs/*/facts.md` against the official PDFs (I checked the headline totals only); (c) a browser run of the new pages (text was rendered in Node instead).
+- **Final verdict (re-check at 2475a7a, 2026-11-16): PASS WITH CONDITIONS.** See "Re-check at 2475a7a" at the end of this report.
+- **Original status: PARTIAL: paused** (coordinator pause, 2026-11-15). Every check in the brief was finished before the pause, so the findings below are complete for that scope. Not done: (a) re-reading the ETS trademark page, which failed to load (header overflow), so the ETS points rely on the earlier reading the same day; (b) checking each pattern number in `packs/*/facts.md` against the official PDFs (I checked the headline totals only); (c) a browser run of the new pages (text was rendered in Node instead).
 - **Verdict:** **BLOCK as committed.** Three findings block, and each has a small text or data fix:
   - **F1:** `/sat/` (and `/gre/`) as website addresses.
   - **F2:** the "Most weight" syllabus shares, which aren't exam weightage.
@@ -162,3 +163,83 @@ No ad, analytics, pixel, beacon, font-CDN, iframe or `importScripts` code was fo
 4. **India coaching-ad guidelines:** do the CCPA's 2024 coaching-sector guidelines apply to these pattern and syllabus pages (they are informational, but sit on a commercial site)? If they do, do they require specific disclosures beyond "Confirm with the official notice"?
 5. **DPDP verifiable consent (F8.3):** which verification method will satisfy the DPDP Rules for parents of Indian under-18s (for example DigiLocker or a virtual token)? It must exist before accounts open in India.
 6. **Future use of the exam choice:** will the owner commit, in the privacy notice, never to use `activeExam` for marketing to students (F8.2)?
+
+---
+
+## Re-check at 2475a7a (2026-11-16)
+
+- **Scope:** `git diff 928fb3a 2475a7a` (origin/e18-exams), read from a `git archive` copy in the scratchpad. No code was edited and no git operations were run in any checkout.
+  - I rendered the pattern and syllabus text of all six workspaces again in Node from `core/workspace.js` and each `pack.js`.
+  - `node tests/phase4c-unit-test.js`: **263 passed, 0 failed**. `node tests/exam-routing-test.js node`: **46 passed, 0 failed**. I did not run the browser half.
+- **Content:** this range approves 522 items in `content/*` (`6cb33be`), but nothing new ships. Every new pack is still `practice: "soon"`, `data/v4/` holds only SAT files, and `pack.js` holds no items. Content provenance (rule 4) has to be reviewed in the release that first ships these items.
+
+### Status of each finding
+
+| # | Finding | Status | Evidence |
+|---|---|---|---|
+| F1 | SAT and GRE in web addresses | **Fixed** | `render.yaml`: the `/sat`, `/sat/*`, `/gre` and `/gre/*` routes and headers are gone. `sw.js:86` `EXAM_PATH` has no `sat` or `gre`. `core/exam-router.js` uses `NO_PATH = ["sat","gre"]`, and `pathFor()` returns `/` for them. Unit-test F1 and routing-test F1 checks pass. |
+| F2 | "Most weight" percentages | **Fixed, with one residue (R1)** | The label is "Largest share of the syllabus". The note matches word for word. The UPSC CSAT row says "Most questions in the 2026 paper" with "later papers differ". GRE shows chapter names only, plus an "even split" note. MPSC Paper II is mislabelled: see R1. |
+| F3 | Pattern years and the JEE (Advanced) source | **Fixed** | Rendered: "JEE Advanced 2026 pattern · … Source: JEE (Advanced) 2026 Paper 1 (English), instructions per section", plus "The pattern changes every year and is announced only in the instructions of the papers themselves; these are the 2026 papers." UPSC: "2026 pattern (the 2027 notice is due 13 January 2027)". JEE Main: "2027 pattern". NEET: "2026 pattern". |
+| F4 | Names, qualifying papers, marks | **Fixed** | MPSC is "MPSC Gazetted Civil Services Combined Preliminary Examination". UPSC and MPSC: "Marks: 200 counted + 200 qualifying", and the UPSC row says "(CSAT, qualifying)". MPSC shows −0.625. GRE shows "Scaled 130–170 per measure" and "scaled score … no negative marking". NEET: "2027: computer-based test announced (not yet in an official notice)." |
+| F5 | Sources and conducting bodies | **Fixed** | All six workspaces show an `https://` source link (`rel="noopener noreferrer"`), "by <body>" and "checked 2026-11-13". MPSC's link goes to the mpsc.gov.in listing page, because the site serves its PDFs through blob URLs. That is acceptable. |
+| F6 | Demo sample chart | **Fixed** | `script.js:2585`: the sample is drawn only when `practice === "ready"`. `desc` and the table caption start with "Sample data, not your scores". |
+| F7 | Bare "SAT" in the privacy notice; the date | **Fixed** | `privacy.html:63` says "the SAT® Suite". "Last updated" comes from `brand.js` `PRIVACY_UPDATED` ("2026-11-15"), and a unit test pins it to the notice text. |
+| F8 | `activeExam`, the consent version, DPDP | **Unchanged and acceptable for this deploy** | No consent bump is needed (see F8). F8.2 (no marketing use) waits on the owner and is a condition before accounts open. F8.3 (DPDP verifiable consent) is still a launch blocker for accounts in India. |
+| F9 | Hidden packs shown as "Coming soon" | **Fixed** | All six are `status: "soon"`. `catalog()` lists only `live`, `beta` and `soon`. A hidden pack has no picker entry, switcher entry or path, and a stored choice of it is ignored (routing-test F9 passes). Open question 3, the owner's plan for each exam, is still open. |
+| F10 | Trademark notes | **Fixed** | `packs/gre` notice: "GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS." The picker heading is "PSAT™ and SAT® practice" (`brand.js` `MARKS`). The C2 test now covers JEE, NEET, UPSC, MPSC, the `<title>` and the manifest name. |
+| F11 | Test gaps | **Fixed** | Tests now cover paths (F1), meta tags and the title (C2), sources (F5) and hidden packs (F9). |
+| F12 | Internal notes in `pack.js` | **Fixed** | `tools/build-packs.js` strips `trademark.rules` and `trademark.source`. `grep` finds no "rules", ".claude" or "counsel" in any `packs/*/pack.js`. Secondary press URLs are still in the published `facts.sources`. That is harmless. |
+| F13 | DEMO_MODE | **Unchanged (expected)** | `config.js:30` is `DEMO_MODE: false` on the branch by design. The merge into master must keep the demo commit's `true` (condition C3). |
+
+### New and residual findings
+
+**R1. MPSC Paper II percentages are labelled as syllabus shares, but they are UPSC paper counts. Condition (before promotion)**
+- **Rule:** as F2 (FTC truth in advertising; Consumer Protection Act 2019).
+- **Where:** `packs/mpsc-pre/pack.json`, Paper II chapters with method `mpsc-csat-syllabus-share`. `packs/mpsc-pre/facts.md:93` says this is "the UPSC 2026 count for items 1–6 scaled to 6/7, plus 1/7 (0.143) for `csat.language`". `core/workspace.js` `weightKind()` classifies the method as "syllabus", because the name has no `qp<year>`.
+- **Rendered:** "Paper II (CSAT, qualifying) · Largest share of the syllabus: Basic Numeracy 27%, Comprehension 25%, Marathi and English Language Comprehension (MPSC only) 14%", under the note "% = the chapter's share of the official syllabus topics (our count)…".
+- **Risk:** the note misstates what these numbers are. They are borrowed from another commission's paper, which is the kind of mislabel F2 was about. The impact is smaller (one qualifying paper of one pack), so this is a condition, not a block.
+- **Fix (either):**
+  - (a) Clear `weight` for the MPSC Paper II chapters, so the row lists "Chapters: …" as GRE does, until MPSC's own 2023-2026 booklets are counted (`facts.md` open question 1).
+  - (b) Rename the method to `mpsc-csat-upsc-qp2026-scaled`. Then teach `weightNotes()` a kind for it, with the note: "Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet." Use the row label "Estimated from UPSC's 2026 paper: ".
+  - Add a routing-test check that no chapter whose `method` mentions UPSC data is shown under the "syllabus" note in a non-UPSC pack.
+
+**R2. The operator is named only by the trade name "ExamStdy". Condition (before promotion; required before accounts)**
+- **Rule:** UK/EU GDPR Art. 13(1)(a) (the controller's identity and contact details). DPDP Act s.5 and the DPDP Rules (contact details of a person who can answer questions). COPPA §312.4(d)(1) (operator name, address, phone and email) (https://www.federalregister.gov/documents/2025/04/22/2025-05904/childrens-online-privacy-protection-rule).
+- **Where:** `supabase/functions/_shared/brand.js` `OPERATOR` (`name: "ExamStdy"`, `address: ""`, `phone: ""`, `privacyEmail: "admin@examstdy.com"`). `privacy.html:46` now reads "This service is run by ExamStdy. You can reach us at admin@examstdy.com."
+- **Assessment:** the owner-supplied email is an improvement on the placeholder and is enough for an unpromoted demo with no accounts. A trade name isn't a legal identity, though, and COPPA's notice needs an address and a phone number.
+- **Fix:**
+  - Before the site is linked from social profiles: confirm that admin@examstdy.com is a monitored mailbox, and add the demo paragraph from rename-review F4.2 if it isn't already in "The short version".
+  - Before any account launches: set `OPERATOR.name` to the legal person or company ("ExamStdy is run by <legal name>"), and add a postal address and a phone number.
+
+### Answers to the developer's open questions
+
+1. **Do asset paths such as `/packs/sat/pack.js`, `/packs/sat/scoring.js` and `/packs/gre/pack.js` fall under F1?** My reading is no, and it is not a block.
+   - The College Board text ("Internet domain names, web site addresses, or meta tags") is about addresses that identify the site or its pages to the public: what a visitor types, sees in the address bar, shares, or finds in search results.
+   - Script and data URLs are fetched by the page. They are never shown, linked or advertised. `/packs/sat/` has been live since E1.2 without being a page.
+   - Optional hardening:
+     - (a) Add a `render.yaml` header `X-Robots-Tag: noindex` for `/packs/*` and `/data/*`, so these files can't show up as search results.
+     - (b) Never link to them from pages, posts or ads.
+   - If counsel wants no exposure at all, the directories can be renamed to neutral ids, separately from the pack ids. Added as open question 7.
+2. **F8.2 waiting on the owner:** acceptable for this deploy. Demo mode stores the exam choice only in the browser and sends nothing to us, so no marketing use is possible. The owner's commitment (and the privacy-notice sentence) is a condition before accounts open, not before this deploy.
+
+### Final verdict: PASS WITH CONDITIONS
+
+The three blocks (F1, F2, F3) are fixed, and so are F4 to F7 and F9 to F12. Nothing blocks deploying 2475a7a to examstdy.com in demo mode.
+
+Conditions:
+- **C1 (before promotion or social links):** fix R1 (the MPSC Paper II label).
+- **C2 (before promotion):** confirm the admin@examstdy.com mailbox is monitored (R2, first half).
+- **C3 (at merge):** the master deploy keeps `DEMO_MODE: true` (F13). Check that `config.js` on master after the merge still has the demo commit's value.
+- **C4 (before accounts):** these were already launch blockers:
+  - the operator's legal name, address and phone (R2);
+  - the owner's commitment on the exam choice, plus the privacy-notice sentence (F8.2);
+  - a consent-notice version bump when non-SAT practice opens (F8.1);
+  - DPDP verifiable parental consent for Indian under-18s (F8.3).
+- **C5 (the release that ships non-SAT practice):** a content-provenance review of the approved items, and a re-review of the "coming soon" and description copy as each pack goes live.
+
+### Open questions (added)
+
+7. **Asset paths:** does counsel agree that script and data URLs such as `/packs/sat/…` and `/packs/gre/…` aren't "web site addresses" under the College Board guidelines and ETS's rules? Or should those directories also get neutral names?
+8. **Operator identity:** under what legal name (individual or company) will ExamStdy be run, and what postal address and phone number go in the notice before accounts open? COPPA §312.4(d) asks for all of them.
+
+Open questions 1 to 6 above are still open. Question 1 is now relevant only to asset paths (question 7), because page addresses no longer hold the marks.
