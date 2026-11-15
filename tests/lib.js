@@ -263,7 +263,7 @@ async function skipOnboarding(page) {
   await page.waitForFunction(() => ["examPicker", "onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
   if (await page.evaluate(() => { const p = document.getElementById("examPicker"); return !!p && !p.hidden; })) {
     await page.click('.exam-option[data-exam="sat"]');
-    await page.waitForFunction(() => !document.getElementById("onboarding").hidden || !document.getElementById("landing").hidden, { timeout: 30000 });
+    await page.waitForFunction(() => ["onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
   }
   return page.click("#onboardSkip");
 }
