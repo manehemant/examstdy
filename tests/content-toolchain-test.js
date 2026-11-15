@@ -606,7 +606,7 @@ module.exports = { sample };
       // The 2 x 2 grid (two x-coefficients x two constants): every option shares one part with exactly one other.
       check(C.structureRules(["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"]).length === 0, "structure-cue structureRules: no rule picks an option out of a 2 x 2 grid");
       const F = C.structureFaults;
-      check(F({ n: 300, rules: { a: { applies: 300, hits: 300 }, b: { applies: 300, hits: 150 } } }).map(f => f.rule).join() === "a" &&
+      check(F({ n: 300, rules: { a: { applies: 300, hits: 300 }, b: { applies: 300, hits: 80 } } }).map(f => f.rule).join() === "a" &&
         F({ n: 300, rules: { c: { applies: 100, hits: 95 } } }).length === 1 && F({ n: 300, rules: { d: { applies: 40, hits: 40 } } }).length === 0 && F({ n: 30, rules: { e: { applies: 30, hits: 30 } } }).length === 0,
         "structure-cue structureFaults: a rule right in 60%+ of draws, or 90%+ of the quarter-plus it applies to; rare rules and small samples pass");
       const root = tmpRoot("sc");
@@ -635,6 +635,60 @@ module.exports = { sample };
       check(w.length === 1 && /tst-sc\/pair/.test(w[0].msg) && /largest constant term among the options that share the coefficient of x in 200 of 200/.test(w[0].msg) && sw.cues.structure["tst-sc/grid"].n === 200,
         "cue-structure --sweep: the v1 shape warns (shared x-coefficient, larger constant), the 2 x 2 grid passes", w.map(i => i.msg));
       check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-structure" && i.level === "error"), "--strict --sweep: cue-structure is an error");
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+    // cue-structure for numeric options (reports/content/2026-11-15-mathin-fix2-solve.md): stem-readable
+    // values, the grid-diagonal rule, the difference hub, numerator residues
+    {
+      const C = require(path.join(ROOT, "tools", "structure-cue.js"));
+      const fr = (list) => list.map(C.optionFraction);
+      // math-in:xb9rputx80 as shipped in fix 2
+      const lf = "What is the value of $\\displaystyle\\lim_{x \\to 5} \\frac{x^2 - 13x + 40}{x^2 - 14x + 45}$?";
+      const info = C.stemInfo(lf);
+      check(JSON.stringify(C.stemNumbers(lf)) === "[5,-13,40,-14,45]" && info.readable.has("13/14") && info.readable.has("8/9") && info.readable.has("-13/2") && !info.readable.has("3/4"),
+        "structure-cue stemInfo: signed stem numbers (no exponents), their halves and the ratio of like terms (x-coefficients 13/14, constants 8/9) are readable", [...info.readable]);
+      check(JSON.stringify(C.optionFraction("$-\\dfrac{13}{4}$")) === '{"n":-13,"d":4}' && C.optionFraction("$5$").d === 1 && C.optionFraction("$e^{2}$") === null, "structure-cue optionFraction: TeX fractions and integers; anything else is null");
+      const rl = C.numericRules(fr(["$-\\dfrac{13}{4}$", "$-\\dfrac{3}{14}$", "$\\dfrac{3}{4}$", "$\\dfrac{13}{14}$"]), info);
+      const grid = rl.find(r => /diagonal/.test(r.rule)), read = rl.find(r => /readable/.test(r.rule));
+      check(grid && JSON.stringify(grid.picks) === "[2]" && read && JSON.stringify(read.picks) === "[3]",
+        "structure-cue numericRules: xb9rputx80 (fix 2) is a grid whose x-coefficient-ratio corner 13/14 points to the key 3/4 on the diagonal", rl);
+      // math-in:agnuwcyy6o as shipped in fix 2: the key differs from most options by a stem coefficient or half of one
+      const ls = "What is the value of $\\displaystyle\\lim_{x \\to \\infty} \\left(\\sqrt{x^2 - 6x - 1} - \\sqrt{x^2 + x + 9}\\right)$?";
+      const hub = C.numericRules(fr(["$-\\dfrac{17}{2}$", "$-\\dfrac{13}{2}$", "$-\\dfrac{7}{2}$", "$-\\dfrac{5}{2}$"]), C.stemInfo(ls)).find(r => /differs from the most/.test(r.rule));
+      check(JSON.stringify(C.stemNumbers(ls)) === "[-6,-1,9,1]" && hub && hub.picks.includes(2), "structure-cue numericRules: the difference hub includes agnuwcyy6o's key (-7/2)", hub);
+      const res = C.numericRules(fr(["$\\dfrac{31}{9}$", "$\\dfrac{40}{9}$", "$\\dfrac{43}{9}$", "$\\dfrac{67}{9}$"]), { nums: [], readable: new Set() });
+      check(res.some(r => /remainder mod 2/.test(r.rule) && JSON.stringify(r.picks) === "[1]"), "structure-cue numericRules: the one even numerator over a shared denominator (quad-sum-squares v2)", res);
+      const F = C.structureFaults;
+      check(F({ n: 500, k: 4, rules: { hubby: { applies: 440, hits: 270 } } }).some(f => f.rule === "hubby" && f.why === "picks the key") &&
+        F({ n: 500, k: 4, rules: { odd: { applies: 300, hits: 2 } } }).some(f => f.rule === "odd" && f.why === "rules out an option") &&
+        F({ n: 500, k: 4, rules: { fair: { applies: 400, hits: 104 }, rare: { applies: 60, hits: 0 } } }).length === 0,
+        "structure-cue structureFaults: a rule 15 points over a guess when it applies to half the draws, or almost never right (it rules an option out); fair and rare rules pass");
+      const root = tmpRoot("sn");
+      const gen = (id, tpl, seed) => item(id, "mcq-single", { stem: "What is the limit, case " + id + "?", options: ["$\\dfrac{1}{7}$", "$\\dfrac{2}{7}$", "$\\dfrac{3}{7}$", "$\\dfrac{4}{7}$"], explanation: "Factorise." }, { correct: [0] },
+        { origin: "generated", generator: { name: "tst-sn", seed, template: tpl } });
+      const items = [gen("sn00000001", "grid", 1), gen("sn00000002", "fair", 1)];
+      writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
+      fs.mkdirSync(path.join(root, "content", "tst", "generators"));
+      // "grid": N/(N+1) is the stem's x-coefficient ratio and the key 1/7 sits diagonal to it;
+      // "fair": no readable value, no grid, the key in a seeded position.
+      fs.writeFileSync(path.join(root, "content", "tst", "generators", "g.js"), `"use strict";
+function sample(name, template, seed) {
+  if (name !== "tst-sn") return null;
+  const N = 10 + (seed % 4);
+  if (template === "grid") {
+    const stem = "What is $\\\\lim_{x \\\\to 2} \\\\frac{x^2 - " + N + "x + 5}{x^2 - " + (N + 1) + "x + 3}$?";
+    const opts = ["$\\\\dfrac{1}{7}$", "$\\\\dfrac{" + N + "}{7}$", "$\\\\dfrac{1}{" + (N + 1) + "}$", "$\\\\dfrac{" + N + "}{" + (N + 1) + "}$"];
+    return { options: opts, correct: 0, stem };
+  }
+  const stem = "What is $\\\\lim_{x \\\\to 2} \\\\frac{x^2 - 3x + 2}{x^2 - 5x + 6}$?";
+  return { options: ["$\\\\dfrac{11}{17}$", "$\\\\dfrac{13}{17}$", "$\\\\dfrac{16}{17}$", "$\\\\dfrac{27}{17}$"], correct: seed % 4, stem };
+}
+module.exports = { sample };
+`);
+      const sw = V.validateBank("tst", { root, sweep: 200 });
+      const w = warns(sw, "cue-structure");
+      check(w.length === 1 && /tst-sn\/grid/.test(w[0].msg) && /diagonal/.test(w[0].msg) && sw.cues.structure["tst-sn/fair"].n === 200,
+        "cue-structure --sweep (numeric): the grid-diagonal template warns, a fair template passes", w.map(i => i.msg));
       fs.rmSync(root, { recursive: true, force: true });
     }
     // Toughness bands come from each pack's pack.json (syllabus bands)

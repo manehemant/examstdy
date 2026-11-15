@@ -19,22 +19,50 @@
  *   odd(s)                 all options but one share slot s's value; pick the
  *                          one that differs
  *   extreme(t, max|min)    the one option with the largest (smallest) slot t
- * Over many draws a rule that picks the key far more often than a guess is a
- * fault: in 60% or more of all valid draws, or in 90% or more of the draws it
- * applies to when it applies to a quarter of them or more.
+ *
+ * Numeric options (sorted by the build, so cue-rank sees their rank) have cues
+ * of their own, found by the math-in fix 2 blind solve
+ * (reports/content/2026-11-15-mathin-fix2-solve.md). Each option is read as a
+ * fraction, and the stem's numbers (stemNumbers: signed coefficients and the
+ * like, not exponents) are what a student can read without the maths:
+ *   readable              an option that is a stem number, minus one, half one,
+ *                         or the ratio of a like term's coefficients in two of the
+ *                         stem's polynomials, e.g. the x-coefficients of a
+ *                         fraction's numerator and denominator (pick it)
+ *   grid                  the options' sizes of numerator and denominator form a
+ *                         full 2 x 2 grid and exactly one corner is readable: pick
+ *                         the corner diagonal to it (lim-factor v2: 414 of 414)
+ *   hub                   the option(s) differing from the most others by a stem
+ *                         number or half of one (lim-sqrt-diff v2: 62%)
+ *   residue(m)            all denominators equal and exactly one numerator has
+ *                         another remainder mod m (2 or 4): pick it
+ *                         (quad-sum-squares v2: almost never the key)
+ *   double                the one option whose double is also an option
+ * A rule may pick several options (a tie); it is then right 1/t of the time
+ * when the key is among the t.
+ *
+ * Over many draws a rule is a fault when it picks the key in 60% or more of all
+ * valid draws; or, among the draws it applies to, in 90% or more (applying to a
+ * quarter of the draws or more), or 15 points above a guess (applying to half
+ * or more), or almost never, at a fifth of a guess or less (applying to a
+ * quarter or more: then it rules an option out). A guess is 1/k.
  *
  *   optionTerms(text)                     Map slot -> coefficient, or null (not a sum of terms)
- *   structureRules(options)               [{ rule, pick }] for one draw
+ *   structureRules(options)               [{ rule, pick }] for one draw (text options)
+ *   optionFraction(text)                  { n, d } for "$-\dfrac{3}{4}$", "$5$"; else null
+ *   stemNumbers(stem)                     the signed numbers in a stem's maths (no exponents, no zeros)
+ *   stemInfo(stem)                        { nums, readable: Set of "n/d" } a student can read off the stem
+ *   numericRules(fracs, info)             [{ rule, picks }] for one draw (numeric options; info = stemInfo(stem))
  *   structureSweep(rows, bankDir, bank, { seeds })
- *                                         { "<name>/<template>": { n, skipped, rules: { rule: { applies, hits } } } }
- *                                         over the generated templates with text options
- *   structureFaults(stat)                 [{ rule, applies, hits, n }] for one template
+ *                                         { "<name>/<template>": { n, skipped, k, rules: { rule: { applies, hits } } } }
+ *                                         over the generated templates with choices
+ *   structureFaults(stat)                 [{ rule, applies, hits, n, why }] for one template
  *   STRUCT                                the thresholds
  */
 "use strict";
 const S = require("./content-schema.js");
 
-const STRUCT = { minSamples: 50, share: 0.6, precision: 0.9, minApplies: 0.25 };
+const STRUCT = { minSamples: 50, share: 0.6, precision: 0.9, minApplies: 0.25, lift: 0.15, liftApplies: 0.5, never: 0.2 };
 
 // "\dfrac{3}{4}" -> 0.75, "12" -> 12, "2.5" -> 2.5 at the start of a term: [value, rest] or [1, term].
 function leadingNumber(term) {
@@ -87,7 +115,7 @@ function slotName(slot) {
 // Rules for one draw: [{ rule, pick }] (a rule that picks no single option is left out).
 function structureRules(options) {
   const feats = options.map(optionTerms);
-  if (feats.some(f => !f)) return null;
+  if (feats.some(f => !f || f.size < 2)) return null;   // single terms (e^{2}, 1) have no parts to share
   const k = options.length;
   const slots = [...new Set(feats.flatMap(f => [...f.keys()]))].sort();
   const val = (i, s) => feats[i].get(s) || 0;
@@ -119,8 +147,119 @@ function structureRules(options) {
   return out;
 }
 
-// For every generator template with text (not numeric) options among the bank's
-// items, how often each rule applies and picks the key over seeds 1..seeds.
+// ---- numeric options ----
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; }
+function fracOf(n, d) { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return { n: n / g, d: d / g }; }
+const fkey = (f) => f.n + "/" + f.d;
+
+// "$-\dfrac{3}{4}$" -> { n: -3, d: 4 }, "$5$" -> { n: 5, d: 1 }; anything else -> null.
+function optionFraction(text) {
+  const t = String(text || "").trim().replace(/^\$|\$$/g, "").replace(/\s+/g, "");
+  let m = /^(-?)\\[dt]?frac\{(\d+)\}\{(\d+)\}$/.exec(t);
+  if (m) return fracOf((m[1] ? -1 : 1) * Number(m[2]), Number(m[3]));
+  m = /^(-?\d+)$/.exec(t);
+  if (m) return fracOf(Number(m[1]), 1);
+  return null;
+}
+
+// The signed numbers a student sees in a stem's maths: "x^2 - 13x + 40" -> -13, 40;
+// a bare "+ x" or "- x" term counts as 1 or -1. Exponents, subscripts and zeros are left out.
+function stemNumbers(stem) {
+  const out = [];
+  for (const m of String(stem || "").matchAll(/\$([^$]*)\$/g)) {
+    const t = m[1];
+    for (const x of t.matchAll(/(\^|_)?(\{)?([+-]?)\s*(\d+(?:\.\d+)?)(?![\d.])/g)) {
+      if (x[1]) continue;                       // x^2, a_1
+      const prev = t.slice(0, x.index).replace(/\s+$/, "");
+      let v = Number(x[4]);
+      if (!Number.isInteger(v) || v === 0) continue;
+      const sign = x[3] === "-" || (!x[3] && /-$/.test(prev)) ? -1 : 1;
+      out.push(sign * v);
+    }
+    for (const x of t.matchAll(/([+-])\s*([a-z])(?![\w^{])/g)) out.push(x[1] === "-" ? -1 : 1);
+  }
+  return out;
+}
+
+// The polynomials a stem shows: the bodies of \frac{..}{..} and \sqrt{..} (braces balanced),
+// each read with optionTerms as { slot -> coefficient }.
+function stemPolys(stem) {
+  const out = [];
+  for (const m of String(stem || "").matchAll(/\$([^$]*)\$/g)) {
+    const t = m[1];
+    for (const cmd of t.matchAll(/\\(?:[dt]?frac|sqrt)\{/g)) {
+      let i = cmd.index + cmd[0].length, depth = 1;
+      const bodies = [];
+      for (let part = 0; part < (/sqrt/.test(cmd[0]) ? 1 : 2); part++) {
+        if (part === 1) { if (t[i] !== "{") break; i++; depth = 1; }
+        const start = i;
+        while (i < t.length && depth) { if (t[i] === "{") depth++; else if (t[i] === "}") depth--; i++; }
+        bodies.push(t.slice(start, i - 1));
+      }
+      for (const b of bodies) { const terms = optionTerms("$" + b + "$"); if (terms && terms.size >= 2) out.push(terms); }
+    }
+  }
+  return out;
+}
+
+// What a student can read off a stem without the maths: { nums, readable }. nums are
+// its numbers (stemNumbers); readable (a Set of "n/d") holds each number, minus it,
+// half of either, and the ratio (and minus it) of the coefficients of a like term in
+// two of its polynomials (a fraction's numerator and denominator, two roots), such
+// as the ratio of the x-coefficients.
+function stemInfo(stem) {
+  const nums = stemNumbers(stem), readable = new Set();
+  const add = (n, d) => {
+    if (!n || !d) return;
+    if (!Number.isInteger(n) || !Number.isInteger(d)) return;
+    readable.add(fkey(fracOf(n, d))); readable.add(fkey(fracOf(-n, d)));
+  };
+  for (const a of nums) { add(a, 1); add(a, 2); }
+  const polys = stemPolys(stem);
+  polys.forEach((A, i) => polys.forEach((B, j) => {
+    if (i === j) return;
+    for (const [slot, v] of A) if (B.has(slot)) add(v, B.get(slot));
+  }));
+  return { nums, readable };
+}
+
+// Rules for one draw of numeric options, given stemInfo(stem): [{ rule, picks }] (see the header).
+function numericRules(fracs, info) {
+  const k = fracs.length, val = (f) => f.n / f.d, near = (x, y) => Math.abs(x - y) < 1e-9;
+  const all = fracs.map((_, i) => i);
+  const out = [];
+  const nums = info.nums, read = info.readable;
+  const isRead = (f) => read.has(fkey(f));
+  const readable = all.filter(i => isRead(fracs[i]));
+  if (readable.length && readable.length < k) out.push({ rule: "the option readable from the stem (a stem number, its half, or the ratio of a like term's coefficients)", picks: readable });
+  // 2 x 2 grid of numerator size by denominator
+  const ns = [...new Set(fracs.map(f => Math.abs(f.n)))], ds = [...new Set(fracs.map(f => f.d))];
+  if (k === 4 && ns.length === 2 && ds.length === 2 && new Set(fracs.map(f => Math.abs(f.n) + "/" + f.d)).size === 4) {
+    const corners = all.filter(i => isRead(fracs[i]) || isRead({ n: -fracs[i].n, d: fracs[i].d }));
+    if (corners.length === 1) {
+      const c = fracs[corners[0]];
+      out.push({ rule: "the corner diagonal to the stem-readable corner of the numerator-by-denominator grid", picks: all.filter(i => Math.abs(fracs[i].n) !== Math.abs(c.n) && fracs[i].d !== c.d) });
+    }
+  }
+  // difference hub over stem numbers and their halves
+  const steps = [...new Set(nums.flatMap(a => [Math.abs(a), Math.abs(a) / 2]))];
+  const counts = all.map(i => all.filter(j => j !== i && steps.some(st => near(Math.abs(val(fracs[i]) - val(fracs[j])), st))).length);
+  const top = Math.max(...counts);
+  if (top > 0) out.push({ rule: "the option that differs from the most others by a stem number or half of one", picks: all.filter(i => counts[i] === top) });
+  // numerator residues when all denominators agree
+  if (new Set(fracs.map(f => f.d)).size === 1) for (const m of [2, 4]) {
+    const r = fracs.map(f => ((f.n % m) + m) % m);
+    const odd = all.filter(i => r.filter(x => x === r[i]).length === 1);
+    if (odd.length === 1 && new Set(r).size === 2) out.push({ rule: `the one numerator with another remainder mod ${m}`, picks: odd });
+  }
+  const dbl = all.filter(i => fracs.some((g, j) => j !== i && near(val(g), 2 * val(fracs[i]))));
+  if (dbl.length === 1) out.push({ rule: "the one option whose double is also an option", picks: dbl });
+  return out;
+}
+
+// For every generator template with choices among the bank's items, how often each
+// rule applies and picks the key over seeds 1..seeds (text options: structureRules;
+// numeric ones: numericRules with the stem's numbers).
 function structureSweep(rows, bankDir, bank, opts = {}) {
   const sample = require("./generator-sweep.js").samplerFor(bankDir, bank);
   const out = {};
@@ -131,24 +270,26 @@ function structureSweep(rows, bankDir, bank, opts = {}) {
     const it = r.item;
     if (!it || it.origin !== "generated" || !it.generator || !S.choiceKind(it.qtype) || !it.content || !it.content.en || !Array.isArray(it.content.en.options)) continue;
     if (it.review && (it.review.status === "retired" || it.review.status === "rejected")) continue;
-    if (S.numericChoices(it.content.en.options)) continue;   // sorted numbers: cue-rank's job
     const fam = it.generator.name + "/" + (it.generator.template || "*");
     if (!seen.has(fam)) seen.set(fam, it.generator);
   }
   for (const [fam, g] of seen) {
-    const res = { n: 0, skipped: 0, rules: {} };
+    const res = { n: 0, skipped: 0, k: 0, rules: {} };
     for (let seed = 1; seed <= seeds; seed++) {
       let s;
       try { s = sample(g.name, g.template, seed); } catch (_) { s = null; }
       const key = s && (Array.isArray(s.correct) ? s.correct[0] : s.correct);
       if (!s || !Array.isArray(s.options) || !Number.isInteger(key) || (s.template !== undefined && g.template !== undefined && s.template !== g.template)) { res.skipped++; continue; }
-      const rules = structureRules(s.options);
+      const fracs = s.options.map(optionFraction);
+      const rules = fracs.every(Boolean) ? (s.stem ? numericRules(fracs, stemInfo(s.stem)) : null) : structureRules(s.options);
       if (!rules) { res.skipped++; continue; }
       res.n++;
-      for (const { rule, pick } of rules) {
-        const x = res.rules[rule] = res.rules[rule] || { applies: 0, hits: 0 };
+      res.k = s.options.length;
+      for (const r of rules) {
+        const picks = r.picks || [r.pick];
+        const x = res.rules[r.rule] = res.rules[r.rule] || { applies: 0, hits: 0 };
         x.applies++;
-        if (pick === key) x.hits++;
+        if (picks.includes(key)) x.hits += 1 / picks.length;
       }
     }
     out[fam] = res;
@@ -159,11 +300,17 @@ function structureSweep(rows, bankDir, bank, opts = {}) {
 // The rules that give one template's key away (see the header), strongest first.
 function structureFaults(stat) {
   if (!stat || stat.n < STRUCT.minSamples) return [];
-  const n = stat.n;
-  return Object.entries(stat.rules)
-    .filter(([, x]) => x.hits / n >= STRUCT.share || (x.applies >= STRUCT.minApplies * n && x.hits / x.applies >= STRUCT.precision))
-    .map(([rule, x]) => ({ rule, applies: x.applies, hits: x.hits, n }))
-    .sort((a, b) => b.hits - a.hits);
+  const n = stat.n, guess = 1 / (stat.k || 4), out = [];
+  for (const [rule, x] of Object.entries(stat.rules)) {
+    const prec = x.applies ? x.hits / x.applies : 0;
+    let why = null;
+    if (x.hits / n >= STRUCT.share) why = "picks the key";
+    else if (x.applies >= STRUCT.minApplies * n && prec >= STRUCT.precision) why = "picks the key";
+    else if (x.applies >= STRUCT.liftApplies * n && prec >= guess + STRUCT.lift) why = "picks the key";
+    else if (x.applies >= STRUCT.minApplies * n && prec <= STRUCT.never * guess) why = "rules out an option";
+    if (why) out.push({ rule, applies: x.applies, hits: Math.round(x.hits * 10) / 10, n, why });
+  }
+  return out.sort((a, b) => Math.abs(b.hits / b.applies - guess) - Math.abs(a.hits / a.applies - guess));
 }
 
-module.exports = { optionTerms, structureRules, structureSweep, structureFaults, STRUCT };
+module.exports = { optionTerms, structureRules, optionFraction, stemNumbers, stemInfo, numericRules, structureSweep, structureFaults, STRUCT };
