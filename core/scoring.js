@@ -23,7 +23,13 @@
  *                                           on a grid, reading settings at call time
  *   SCORING.route(θ, section, adaptivity)   Module 2 route from a pack's paper.adaptivity
  *   SCORING.expectedMarks(θ, items, scheme) raw-marks scoring: expected marks via the
- *                                           test characteristic curve (no pack uses it yet)
+ *                                           test characteristic curve (core/runner.js: a
+ *                                           series' chart value on its paper sections)
+ *   SCORING.marks(result, scheme)           one answer's marks under a pack.json marking
+ *                                           scheme (+4/−1, numeric, partial marks; E2.3)
+ *   SCORING.maxMarks(scheme)                the most one question can earn
+ * itemParams uses each question type's own guessFloor (core/qtypes.js) when
+ * QTYPES is loaded: the same value for SAT's choice and typed questions.
  *
  * Classic script, no build step: sets the SCORING global (and module.exports
  * under Node). Load it before any packs/<id>/scoring.js.

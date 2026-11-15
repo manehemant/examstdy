@@ -121,8 +121,9 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
   - mcq-multi keys never at A;
   - the NaCl "leaving out the chlorine" slip;
   - the 7c2gynbvel label.
-- **E2.2 follow-ups (merged b153b8a):**
-  - Add the `select-sentence` qtype to content/SCHEMA.md and tools/content-schema.js. Proposed shape: the passage's sentences as `options` in passage order, `fixedOrder: true`, `key.correct [i]`.
-  - E2.3 wires each type's `guessFloor` into `SCORING.itemParams`, and discounts hinted answers (the response carries `hinted: true`; script.js still pushes `u: 1` for a hinted correct answer).
-  - E2.3 applies pack marking (+4/−1, partial marks) from the checkers' `{correct, partial}` results.
+- **E2.2 follow-ups (merged b153b8a):** done on branch `e25-practice` (2026-11-15): `select-sentence` in SCHEMA.md and content-schema.js (fixedOrder true required, `sentence` warning); `guessFloor` in `SCORING.itemParams`; hinted answers count as not mastered for platform packs (SAT unchanged); pack marking via `SCORING.marks`.
+- **E2.5 practice engine (`e25-practice`, awaiting tester + compliance):** core/runner.js runs the six non-SAT packs from their approved content (content-dist/, manifests embedded in pack.js; `node tools/build-content.js` refreshes manifests, pack.js and registry.js). `--include-reviewed` is a dev/test build into content-test/ (never published). Tests: tests/platform-practice-test.js. Open:
+  - compliance: whether the new packs' xp keys (scores, level, plan, practice; bank seen, mistakes) should sync (they are device-only: not in STORAGE_KEYS.SCOPES or the SQL seed);
+  - full tests (form runner, OMR) and percentile bands are still to come; the chart value is expected marks on the series' paper sections at the set's ability estimate (b from the pack level, a = 1), to be recalibrated;
+  - sets of reviews ("Review weak spots" in the plan) use the same runner; there is no separate weak-spots card for these packs yet.
 - **math-in batch 2:** xb9rputx80 held in draft (two-way scaled share hub, see 2026-11-15-mathin-fix5-solve.md); redesign lim-factor. Every slip keeps the key's numerator or its denominator, so shared-part rules keep pointing back to the key. v5 still shows: the key is one of two denominator summands 72% of the time (in 22% of items); numerators all equal in 47% of items; a tied share-hub pair excludes the key about 85% of the time.

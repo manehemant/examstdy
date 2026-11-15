@@ -37,8 +37,13 @@
  * allowlist), so no new key or SQL is needed; the rest of the enrolment object
  * (variant, stage, exam date, target per exam) is for later and is kept as it
  * is when activeExam changes. It is written only when the student picks an
- * exam (the picker, or the switcher in Settings), never on a visit. The
- * pack-scoped xp keys of the new packs are still unwritten.
+ * exam (the picker, or the switcher in Settings), never on a visit.
+ *
+ * Platform practice (core/runner.js, E2.5) writes the new packs' keys of the
+ * existing kinds only: xp.<pack>.(scores|level|plan|practice) and
+ * xp.<bank>.(seen|mistakes). Their packs and banks aren't in SCOPES, so they
+ * stay on the device (describe(k).sync is false) until compliance decides to
+ * add them here, to the SQL seed and to the mock; the data export includes them.
  */
 (function (root) {
   "use strict";

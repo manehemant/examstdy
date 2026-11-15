@@ -1,6 +1,6 @@
 /*
  * Exam workspaces (platform E1.8): the exam picker, the switcher in Settings,
- * and the workspace of an exam whose practice isn't ready yet. Which exam a
+ * and the non-SAT exam workspaces. Which exam a
  * visit opens is core/exam-router.js's; script.js runs the SAT workspace as it
  * always has and asks this file at start-up (WORKSPACE.start).
  *
@@ -12,12 +12,15 @@
  *                its marks, brand.js markTest), one-line description and a
  *                "coming soon" badge when its practice isn't ready. Picking one
  *                stores it as the active exam and opens it.
- *   workspace    #examHome, for an exam without runnable practice: a
- *                "Practice for <exam> is coming soon" note, the pack's own
- *                progress chart (the dashboard's #progressChart, moved here
- *                while it shows and drawn from the pack, platform E1.6; empty
- *                until there is practice, a labelled sample in demo mode), the
- *                exam pattern and the syllabus from pack.json.
+ *   workspace    #examHome, for every non-SAT exam: the pack's own progress
+ *                chart (the dashboard's #progressChart, moved here while it
+ *                shows and drawn from the pack, platform E1.6; a labelled
+ *                sample in demo mode until there is practice), the exam
+ *                pattern and the syllabus from pack.json. An exam whose pack
+ *                has approved questions (a content manifest in its pack.js)
+ *                also gets its practice, #ehPractice (core/runner.js: today's
+ *                plan, levels, sets; E2.5); one without shows a "Practice for
+ *                <exam> is coming soon" note instead.
  *   switcher     #settingsExam (FEATURES.examSwitcher): changes the workspace
  *                without signing out; every exam's progress stays saved.
  * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
