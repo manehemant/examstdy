@@ -8,6 +8,7 @@ Branch: origin/e18-exams at 928fb3a. It is not merged to phase-4c and not deploy
 - **Tester:** paused. The partial report is at reports/testing/2026-11-15-e18-exams-release.md if it was written.
 
 ## Do next, in this order
+0. **Check for possible data loss first** (tester bug 2, reports/testing/2026-11-15-e18-exams-release.md). Loading / with a full SAT profile removed sat-prep-history, emptied sat-prep-mistakes and padded score days. It may be caused by the tester's made-up data shapes. Confirm with a real captured profile on 928fb3a versus phase-4c, and block the release if the branch causes it. Also fix tester bug 1: openExam() leaves focus on body. Resume the remaining checks with tests/e18-exams-release-probe.js.
 1. **F1:** no public URL path containing sat, gre or nmsqt (College Board and ETS bar marks in web addresses). The SAT and GRE workspaces open at the root through activeExam. Add no /sat or /gre redirects. Add a test that no route contains those strings.
 2. **F2:** change the syllabus "Most weight" label to "Largest share of the syllabus", with the note "% = the chapter's share of the official syllabus topics (our count), not how many questions it gets in the paper". Drop or label GRE's even splits.
 3. **F3:** JEE Advanced's pattern needs its year (put the ja26-p1/p2 sources first and show the variant name, with a "changes every year" note). Label UPSC's default variant "2026 pattern".
