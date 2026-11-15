@@ -3863,3 +3863,7 @@ body.has-update-banner .float-dock { display: none !important; }
 .review-list .qt-review-parts li { counter-increment: none; position: static; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
 .review-list .qt-review-parts li::before { content: none; }
 @media (min-width: 768px) { .review-list .qt-review-parts li { padding: 0; } }
+/* Long inline maths (core/qtypes.js mathLineHtml) can't wrap: it scrolls sideways
+   in its own box on a narrow screen, never the page. */
+.qt-math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 0; }
+.option-text:has(.qt-math-wide), .qt-item-text:has(.qt-math-wide) { min-width: 0; max-width: 100%; }
