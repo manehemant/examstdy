@@ -666,6 +666,10 @@ scenarios.staleSW = async () => {
   // Phase 4c fix round 3: the product name file is a shell file too.
   fs.mkdirSync(path.join(dir, "supabase", "functions", "_shared"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, "supabase", "functions", "_shared", "brand.js"), path.join(dir, "supabase", "functions", "_shared", "brand.js"));
+  // Every other file sw.js precaches (core/tour.js, platform E1.8's router,
+  // workspace, registry, math-render and KaTeX): a missing one fails the install.
+  const shell = /const SHELL_FILES = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"))[1].match(/"([^"]+)"/g).map(x => x.slice(1, -1)).filter(f => f !== "./");
+  for (const f of shell) { if (fs.existsSync(path.join(dir, f))) continue; fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(dir, f)); }
   const PORT = 5643;
   const server = L.serveStatic(dir, PORT);
   try {
