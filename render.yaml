@@ -23,17 +23,19 @@
 # "Where do I find…?") is a shell file too.
 # Platform E1.8, exam paths (owner, 2026-11-15: one origin, paths not
 # subdomains): /jee-main/, /jee-adv/, /neet/, /upsc-pre/ and /mpsc-pre/ (the
-# pack ids) serve index.html (routes below; the page has <base href="/">, so
-# its assets still load from the root), and each gets the app's headers. The
-# SAT and GRE workspaces have no path: they open at the root through the
-# stored active exam, and no route, redirect or header here may name sat, gre
-# or nmsqt (compliance F1: the College Board bars its marks in web site
-# addresses; tests/phase4c-unit-test.js and tests/exam-routing-test.js check).
-# /neet redirects to /neet/ (and so on), so one header rule per exam covers
-# it; /jee, /upsc and /mpsc redirect to /jee-main/, /upsc-pre/ and
-# /mpsc-pre/. Render serves an existing file before applying a rule, so the
-# root files are untouched. core/exam-router.js documents the routes and
-# tests/exam-routing-test.js serves a build of this file with these rules.
+# pack ids). Each is a real file, a copy of index.html the build puts at
+# public/<id>/index.html (the page has <base href="/">, so its assets load from
+# the root), and each gets the app's headers. Render serves /<id>/ from that
+# directory index and redirects /<id> to /<id>/ itself. No routes: Render's
+# static-site redirect and rewrite rules didn't behave as written in
+# production (2026-11-16: /jee-main/ looped on its own redirect, the aliases
+# weren't applied), so nothing depends on them; deep paths under an exam
+# (/neet/x) are 404. The aliases /jee, /upsc and /mpsc are static pages
+# (redirects/<alias>/index.html, a meta refresh to /jee-main/, /upsc-pre/,
+# /mpsc-pre/). The SAT and GRE workspaces have no path: they open at the root
+# through the stored active exam, and nothing here may name sat, gre or nmsqt
+# (compliance F1; tests/phase4c-unit-test.js and tests/exam-routing-test.js
+# check). tests/route-server.js serves a build of this file the way Render does.
 # core/exam-router.js, core/workspace.js and packs/registry.js (the exam
 # picker's list) are shell files; every packs/<id>/pack.js is published, and
 # the service worker caches a pack's file the first time its workspace opens.
@@ -62,59 +64,11 @@ services:
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
       mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js public/supabase/functions/_shared/ &&
+      for d in jee-main jee-adv neet upsc-pre mpsc-pre; do mkdir -p "public/$d" && cp public/index.html "public/$d/index.html"; done &&
+      cp -R redirects/. public/ &&
       V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
-    # Exam paths (platform E1.8, see the top of this file and core/exam-router.js).
-    routes:
-      - type: redirect
-        source: /jee
-        destination: /jee-main/
-      - type: redirect
-        source: /jee/*
-        destination: /jee-main/
-      - type: redirect
-        source: /upsc
-        destination: /upsc-pre/
-      - type: redirect
-        source: /upsc/*
-        destination: /upsc-pre/
-      - type: redirect
-        source: /mpsc
-        destination: /mpsc-pre/
-      - type: redirect
-        source: /mpsc/*
-        destination: /mpsc-pre/
-      - type: redirect
-        source: /jee-main
-        destination: /jee-main/
-      - type: rewrite
-        source: /jee-main/*
-        destination: /index.html
-      - type: redirect
-        source: /jee-adv
-        destination: /jee-adv/
-      - type: rewrite
-        source: /jee-adv/*
-        destination: /index.html
-      - type: redirect
-        source: /neet
-        destination: /neet/
-      - type: rewrite
-        source: /neet/*
-        destination: /index.html
-      - type: redirect
-        source: /upsc-pre
-        destination: /upsc-pre/
-      - type: rewrite
-        source: /upsc-pre/*
-        destination: /index.html
-      - type: redirect
-        source: /mpsc-pre
-        destination: /mpsc-pre/
-      - type: rewrite
-        source: /mpsc-pre/*
-        destination: /index.html
     headers:
       # The service worker and page must always be revalidated so new deploys are picked up.
       - path: /sw.js

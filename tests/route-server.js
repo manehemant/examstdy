@@ -2,20 +2,24 @@
 /*
  * A production-like server for the exam paths (platform E1.8): builds the tree
  * the way Render does (a copy of the repo, then render.yaml's buildCommand, so
- * only the published files exist) and serves that public/ folder with
- * render.yaml's headers and its routes (redirects and rewrites), the way
- * Render applies them: a file that exists is served as is; otherwise the first
- * matching route applies ("/x/*" matches /x/ and everything under it); else 404.
- * python3 -m http.server does neither, so /sat/ would be a 404 there.
+ * only the published files exist) and serves that public/ folder the way
+ * Render's static hosting does, with render.yaml's headers:
+ *   - a file that exists is served as is;
+ *   - a directory with an index.html: /dir/ serves it, /dir answers 301 to /dir/;
+ *   - anything else is 404. No redirect or rewrite rules are applied: in
+ *     production (2026-11-16) Render's static-site routes didn't behave as
+ *     written (/jee-main/ looped on its own redirect, the aliases weren't
+ *     applied), so render.yaml has none and the exam paths and aliases are
+ *     real files (see its header). Serving rules here that Render ignores
+ *     would hide exactly that kind of mismatch.
  *
  *   node tests/route-server.js [port] [--compat] [--dir <public dir>]
  *     port      default 5560
- *     --compat  also serve a published file under an exam prefix
- *               (/sat/confirm.html -> /confirm.html). Production doesn't (it
- *               serves index.html there; the page never asks for such a URL,
- *               its <base href="/"> makes every asset root-relative), but the
- *               older suites build URLs as BASE_URL + "confirm.html", so they
- *               need it when BASE_URL is http://127.0.0.1:<port>/sat/.
+ *     --compat  also serve a published file under an exam directory
+ *               (/neet/confirm.html -> /confirm.html). Production doesn't; the
+ *               page never asks for such a URL (its <base href="/"> makes every
+ *               asset root-relative), but older suites may build URLs from a
+ *               BASE_URL under an exam path.
  *     --dir     serve an existing build instead of building
  *
  *   const RS = require("./route-server"); const { server, dir, requests } =
@@ -55,35 +59,38 @@ function start(opts = {}) {
   const dir = opts.dir || build();
   const headers = renderHeaders();
   const routes = renderRoutes();
-  const examPrefixes = routes.filter(r => r.type === "rewrite" && r.source.endsWith("/*")).map(r => r.source.slice(0, -1));
   const requests = [];
-  const fileFor = (p) => {
+  // What a path names: { file } to serve, { slash: true } for a directory asked
+  // for without its trailing slash, or null.
+  const lookup = (p) => {
     let f = path.join(dir, decodeURIComponent(p));
     if (!f.startsWith(dir)) return null;
     try {
-      if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
-      return fs.statSync(f).isFile() ? f : null;
+      if (fs.statSync(f).isDirectory()) {
+        if (!fs.statSync(path.join(f, "index.html")).isFile()) return null;
+        return p.endsWith("/") ? { file: path.join(f, "index.html") } : { slash: true };
+      }
+      return fs.statSync(f).isFile() ? { file: f } : null;
     } catch (_) { return null; }
   };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     const p = url.pathname;
-    let file = fileFor(p);
-    let status = 200;
-    if (!file && opts.compat) {
-      const pre = examPrefixes.find(x => p.startsWith(x) && p.length > x.length);
-      if (pre) file = fileFor("/" + p.slice(pre.length));
+    let hit = lookup(p);
+    const status = 200;
+    if (hit && hit.slash) {
+      requests.push({ path: p, status: 301, location: p + "/" });
+      res.writeHead(301, { Location: p + "/" + url.search });
+      res.end();
+      return;
     }
-    if (!file) {
-      const r = routes.find(x => matches(x.source, p));
-      if (r && r.type === "redirect") {
-        requests.push({ path: p, status: 301, location: r.destination });
-        res.writeHead(301, { Location: r.destination + url.search });
-        res.end();
-        return;
-      }
-      if (r) file = fileFor(r.destination);
+    if (!hit && opts.compat) {
+      const seg = p.split("/").filter(Boolean);
+      const top = seg.length > 1 ? lookup("/" + seg[0] + "/") : null;
+      if (top && top.file) hit = lookup("/" + seg.slice(1).join("/"));
+      if (hit && hit.slash) hit = null;
     }
+    let file = hit && hit.file;
     if (!file) {
       requests.push({ path: p, status: 404 });
       res.writeHead(404, { "Content-Type": "text/plain" });

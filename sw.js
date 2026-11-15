@@ -22,7 +22,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "33";
+const SHELL_VERSION = "34";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -80,8 +80,10 @@ const scopeUrl = new URL("./", self.location.href);
 const dataUrl = new URL("data/", scopeUrl).href;
 const packsUrl = new URL("packs/", scopeUrl).href;
 const katexFontsUrl = new URL("vendor/katex-0.19.1/fonts/", scopeUrl).href;
-// The exam paths render.yaml rewrites to index.html (core/exam-router.js:
-// pack ids, their aliases, and the language prefixes reserved for later).
+// The exam paths (core/exam-router.js: pack ids, their aliases, and the
+// language prefixes reserved for later). On the server each exam path is a
+// copy of index.html and each alias a meta-refresh page (render.yaml); here
+// they all get the cached index.html, which canonicalises an alias itself.
 // tests/exam-routing-test.js checks this list against packs/registry.js.
 const EXAM_PATH = /^\/(?:(?:hi|mr)\/)?(?:jee-main|jee-adv|neet|upsc-pre|mpsc-pre|jee|upsc|mpsc)(?:\/|$)/;
 
