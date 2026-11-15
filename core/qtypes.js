@@ -37,9 +37,38 @@
  *                                  its part of the answer review
  *   guessFloor(q, rule, adjust)    IRT guessing floor c, as SCORING.guessFloor
  *                                  (core/scoring.js) gives it for this type
+ * and optionally:
+ *   choose(st, i)                  a click or key on choice i when picking isn't "one
+ *                                  choice, crossed-out ones restored" (multi-select,
+ *                                  one choice per blank); script.js selectOption calls it
+ *   input(inputEl, st)             typed answers: the box changed
+ *   result(q, resp)                the structured verdict scoring builds on (E2.3):
+ *                                  { correct, partial, chosen, hinted }; partial is null
+ *                                  or { right, wrong, missed, of } (multi-select, blanks)
+ *   stemHtml(q)                    the question text, when the type lays it out itself
+ *
+ * Platform types (E2.2, content/SCHEMA.md "Question types"; items from
+ * core/loader.js data format 4, which carry _bank): mcq-multi, select-two,
+ * multi-blank, quant-comparison, assertion-reason, statement-count, match-list,
+ * set (the shared stimulus of child items), select-sentence (GRE select-in-
+ * passage), and numeric's platform policy (integer, decimals, range, tolerance,
+ * unit, fraction boxes). Their text is KaTeX + mhchem (core/math-render.js) when
+ * the page has loaded MATH_RENDER, else escaped. Choices show in the order
+ * they come (the build already put them in shipped order; statement-count and
+ * "how many pairs" answer lists stay as written). No marking scheme is applied
+ * here: result() says what was chosen and how much of it was right, and a
+ * response carries hinted (the hint was shown first) so scoring can discount it.
+ *
+ *   QTYPES.textHtml(qOrRecord, s)  a text of the item as HTML (SAT: the page's mathHtml)
+ *   QTYPES.stemHtml(q)             the question text as HTML
+ *   QTYPES.result(q, resp)         result() of q's type (or one built from score())
+ *   QTYPES.recordExtra(q)          fields a platform item's answer record adds (qtype,
+ *                                  bank, structured parts, inline why); null for SAT
+ *   QTYPES.platform(qOrRecord)     whether it is a platform item (or its record)
  *
  * Classic script, no build step: sets the QTYPES global (and module.exports
- * under Node). Load it after spr.js and core/scoring.js and before script.js.
+ * under Node). Load it after spr.js and core/scoring.js and before script.js
+ * (and after core/math-render.js where the page renders platform items).
  */
 (function (root) {
   "use strict";
@@ -56,13 +85,44 @@
     return impl;
   }
   function get(name) { return Object.prototype.hasOwnProperty.call(types, name) ? types[name] : null; }
+  // A platform item's typed answer follows the platform policy (numericGeneral
+  // below), not the SAT's student-produced-response rules.
   function of(q) {
     const own = q && q.qtype ? get(q.qtype) : null;
+    if (own && own === types.numeric && platform(q)) return types.numeric.general;
     return own || types[q && q._spr ? "numeric" : "mcq-single"];
   }
   function ofRecord(a) {
     const own = a && a.qtype ? get(a.qtype) : null;
+    if (own && own === types.numeric && platform(a)) return types.numeric.general;
     return own || types[a && a.spr ? "numeric" : "mcq-single"];
+  }
+
+  // A platform item (data format 4) or its answer record; SAT questions have neither field.
+  function platform(o) { return !!(o && (o._bank || o.bank)); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+  // A text of an item as HTML. SAT: the page's mathHtml, as always. Platform:
+  // maths and chemistry through KaTeX (core/math-render.js; its source until
+  // KaTeX has loaded), plain text escaped, line breaks kept, and a blank marker
+  // ({{1}} in multi-blank stems) shown as a blank.
+  function textHtml(o, s) {
+    if (!platform(o)) return UI.mathHtml(s);
+    if (s === undefined || s === null) return "";
+    const MR = root.MATH_RENDER;
+    const plain = o._math === "none" || o.math === "none" || !MR;
+    return String(s).split("\n").map(line => (plain ? esc(line) : MR.toHtml(line))
+      .replace(/\{\{(\d)\}\}/g, (_, n) => blankMarkHtml(Number(n) - 1, o.blanks ? o.blanks.length : 1))).join("<br>");
+  }
+  function stemHtml(q) {
+    const t = of(q);
+    return t.stemHtml ? t.stemHtml(q) : textHtml(q, q.question);
+  }
+  function result(q, resp) {
+    const t = of(q);
+    if (t.result) return t.result(q, resp);
+    return { correct: !!t.score(q, resp), partial: null, chosen: resp.picked !== null && resp.picked !== undefined ? resp.picked : resp.response, hinted: !!resp.hinted };
   }
 
   function letter(i) { return String.fromCharCode(65 + i); }
@@ -113,6 +173,43 @@
       (guide ? `<p class="why-guide">${UI.escapeHtml(guide)}</p>` : "") + `</div>`;
   }
 
+  // The choice buttons, each with its cross-out button, appended to el.
+  function choiceRows(el, q, options) {
+    const doc = el.ownerDocument;
+    options.forEach((opt, i) => {
+      const L = letter(i);
+      const row = doc.createElement("div");
+      row.className = "option-row";
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "option";
+      btn.setAttribute("data-idx", i);
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = `<span class="option-letter" title="Press ${L}${i < 9 ? " or " + (i + 1) : ""}">${L}</span><span class="option-text">${textHtml(q, opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
+      btn.addEventListener("click", () => UI.select(i));
+      const strike = doc.createElement("button");
+      strike.type = "button";
+      strike.className = "strike-btn";
+      strike.setAttribute("data-idx", i);
+      strike.addEventListener("click", () => UI.strike(i));
+      row.append(btn, strike);
+      el.appendChild(row);
+    });
+  }
+
+  // Platform items carry their notes inline (content.en.why: one per choice,
+  // "" where there is nothing to say), not coach codes. picked: an index or a list.
+  function whyNotesHtml(q, options, why, picked, title) {
+    if (!Array.isArray(why) || !Array.isArray(options)) return "";
+    const chosen = Array.isArray(picked) ? picked : [picked];
+    const list = options.map((opt, i) => ({ i, text: why[i] || "", picked: chosen.includes(i) })).filter(n => n.text)
+      .sort((a, b) => (b.picked ? 1 : 0) - (a.picked ? 1 : 0) || a.i - b.i);
+    if (!list.length) return "";
+    return `<div class="feedback-why"><div class="why-title">${title}</div><ul class="why-list">` +
+      list.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${letter(n.i)}</b> <span>${textHtml(q, n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("") +
+      `</ul></div>`;
+  }
+
   register("mcq-single", {
     typed: false,
     strikeable: true,
@@ -122,26 +219,7 @@
     render(el, q) {
       el.setAttribute("aria-label", "Answer choices");
       el.innerHTML = "";
-      const doc = el.ownerDocument;
-      q.options.forEach((opt, i) => {
-        const L = letter(i);
-        const row = doc.createElement("div");
-        row.className = "option-row";
-        const btn = doc.createElement("button");
-        btn.type = "button";
-        btn.className = "option";
-        btn.setAttribute("data-idx", i);
-        btn.setAttribute("aria-pressed", "false");
-        btn.innerHTML = `<span class="option-letter" title="Press ${L}${i < 9 ? " or " + (i + 1) : ""}">${L}</span><span class="option-text">${UI.mathHtml(opt)}</span><span class="sr-only struck-note"> (crossed out)</span>`;
-        btn.addEventListener("click", () => UI.select(i));
-        const strike = doc.createElement("button");
-        strike.type = "button";
-        strike.className = "strike-btn";
-        strike.setAttribute("data-idx", i);
-        strike.addEventListener("click", () => UI.strike(i));
-        row.append(btn, strike);
-        el.appendChild(row);
-      });
+      choiceRows(el, q, q.options);
     },
     sync(el, q, st, view) {
       el.querySelectorAll(".option-row").forEach((row, i) => {
@@ -165,7 +243,9 @@
     // A crossed-out choice can't be submitted.
     response(st, selected) {
       if (selected === null || st.struck[selected]) return null;
-      return { picked: selected, response: null };
+      const resp = { picked: selected, response: null };
+      if (st.hinted) resp.hinted = true;
+      return resp;
     },
     score(q, resp) { return resp.picked === q.correct; },
     scoreSaved(q, a) { return a === q.correct; },
@@ -186,6 +266,7 @@
     },
     // A text with a blank is shown completed with the right choice.
     feedback(q, picked, topic) {
+      if (platform(q)) return { lead: "", notes: whyNotesHtml(q, q.options, q.why, picked, "Why the other choices are wrong") };
       const lead = q.passage && q.passage.includes(UI.BLANK)
         ? `<div class="feedback-filled"><span class="filled-label">Completed text</span> ${UI.filledTextHtml(q.passage, q.options[q.correct])}</div>` : "";
       return { lead, notes: notesHtml(q.options, q._why, picked, topic) };
@@ -200,12 +281,13 @@
         if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
         else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
         const L = letter(i);
-        const note = a.why && a.why[i] ? UI.rationaleText(a.why[i], opt) : "";
-        return `<div class="${cls}"><span class="detail-letter">${L}</span><span>${UI.mathHtml(opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
-          `${note ? '<span class="detail-why">' + UI.mathHtml(note) + '</span>' : ''}</span></div>`;
+        const note = platform(a) ? (a.whyText && a.whyText[i]) || "" : a.why && a.why[i] ? UI.rationaleText(a.why[i], opt) : "";
+        return `<div class="${cls}"><span class="detail-letter">${L}</span><span>${textHtml(a, opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
+          `${note ? '<span class="detail-why">' + textHtml(a, note) + '</span>' : ''}</span></div>`;
       }).join("");
     },
     reviewFilledHtml(a) {
+      if (platform(a)) return "";
       return a.passage.includes(UI.BLANK) ? `<div class="detail-filled"><b>Completed text.</b> ${UI.filledTextHtml(a.passage, a.options[a.correct])}</div>` : "";
     },
     guessFloor(q, rule, adjust) { return floor("mcq-single", this.choices(q), rule, adjust); },
@@ -329,7 +411,769 @@
     guessFloor(q, rule, adjust) { return floor("numeric", 0, rule, adjust); },
   });
 
-  const QTYPES = { register, get, of, ofRecord, letter, optionKeys, ui, METHODS };
+  // ══ Platform question types (E2.2) ══
+  // Items from the platform banks (content/SCHEMA.md "Question types"); script.js
+  // runs them the way it runs mcq-single: choose, submit, feedback with the
+  // explanation, answer review. Labels follow content/SCHEMA.md "Statement
+  // labels": choices A, B, C…; statements 1, 2, 3…; List I A, B, C… and List II
+  // I, II, III… (or 1, 2, 3… when the options name them so); "how many pairs"
+  // rows 1, 2, 3…; blanks (i), (ii), (iii).
+  const MCQ = types["mcq-single"];
+  const QC_OPTIONS = ["Quantity A is greater", "Quantity B is greater", "The two quantities are equal", "The relationship cannot be determined from the information given"];
+  const PART_FIELDS = ["assertion", "reason", "statements", "listI", "listII", "quantityA", "quantityB", "blanks", "stimulus"];
+
+  function roman(n) {
+    let out = "";
+    for (const [v, r] of [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]) {
+      while (n >= v) { out += r; n -= v; }
+    }
+    return out;
+  }
+  // "A", "A and C", "A, C and D"
+  function listWords(items) {
+    return items.length <= 1 ? items.join("") : items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
+  }
+  function keyTitle(i) { return "Press " + letter(i) + (i < 9 ? " or " + (i + 1) : ""); }
+  // Guessing floor of a type whose blind-guess chance isn't 1/k: a pack's number
+  // wins, else the same autoAdjust share of the real chance (core/scoring.js).
+  function floorChance(chance, rule, adjust) {
+    if (typeof rule === "number") return rule;
+    return (adjust === undefined ? 0.88 : adjust) * chance;
+  }
+
+  // The last line of a statement or pairs stem asks the question ("How many of
+  // the above…"), so it shows after the list; the lines before introduce it.
+  function splitAsk(o) {
+    const s = String(o.question || "");
+    const at = s.lastIndexOf("\n");
+    return at < 0 ? { lead: s, ask: "" } : { lead: s.slice(0, at).trim(), ask: s.slice(at + 1).trim() };
+  }
+  function askHtml(o) {
+    const ask = splitAsk(o).ask;
+    return ask ? `<p class="qt-ask">${textHtml(o, ask)}</p>` : "";
+  }
+
+  // A choice button for the types that pick more than one (or one per blank):
+  // the same .option look and keys as mcq-single, no cross-out, and a tag that
+  // says in words how it was marked once answered.
+  function toggleButton(doc, o, i, text, box) {
+    const btn = doc.createElement("button");
+    btn.type = "button";
+    btn.className = "option qt-toggle";
+    btn.setAttribute("data-idx", i);
+    btn.setAttribute("aria-pressed", "false");
+    btn.innerHTML = `<span class="option-letter${box ? " qt-box" : ""}" title="${keyTitle(i)}">${letter(i)}</span><span class="option-text">${textHtml(o, text)}<span class="qt-mark"></span></span>`;
+    btn.addEventListener("click", () => UI.select(i));
+    return btn;
+  }
+  function markToggle(btn, keyed, chosen) {
+    btn.disabled = true;
+    btn.classList.remove("selected");
+    btn.setAttribute("aria-pressed", "false");
+    btn.classList.toggle("correct", keyed);
+    btn.classList.toggle("wrong", chosen && !keyed);
+    btn.classList.toggle("qt-chosen", chosen);
+    btn.classList.toggle("qt-missed", keyed && !chosen);
+    const mark = btn.querySelector(".qt-mark");
+    if (mark) mark.textContent = chosen ? (keyed ? " · your choice, correct" : " · your choice, wrong") : keyed ? " · correct, not chosen" : "";
+  }
+  function detailOption(a, i, text, keyed, chosen) {
+    let cls = "detail-option";
+    const tags = [];
+    if (keyed) { cls += " correct"; tags.push("correct answer"); }
+    if (chosen) { if (!keyed) cls += " wrong"; tags.push("your answer"); }
+    const note = (a.whyText && a.whyText[i]) || "";
+    return `<div class="${cls}"><span class="detail-letter">${letter(i)}</span><span>${textHtml(a, text)}${tags.length ? '<span class="detail-tag"> · ' + tags.join(" · ") + "</span>" : ""}` +
+      `${note ? '<span class="detail-why">' + textHtml(a, note) + "</span>" : ""}</span></div>`;
+  }
+
+  // ── Single answer with a structured stem ──
+  // assertion-reason, statement-count, match-list, quant-comparison: mcq-single's
+  // choices (keys, cross-out, scoring), under the parts the type lays out. The
+  // choices stay in the order they come: statement-count and assertion-reason
+  // lists are shipped as written, and quant-comparison's four never move.
+  function singleLike(name, spec) {
+    const opts = spec.options || ((q) => q.options || []);
+    const impl = register(name, {
+      typed: false,
+      strikeable: true,
+      recordOptions: opts,
+      choices(q) { return opts(q).length; },
+      newStruck(q) { return opts(q).map(() => false); },
+      render(el, q) {
+        el.setAttribute("aria-label", spec.label);
+        el.innerHTML = spec.partsHtml(q, false) + `<div class="qt-choices" role="group" aria-label="Answer choices"></div>`;
+        choiceRows(el.querySelector(".qt-choices"), q, opts(q));
+      },
+      sync: MCQ.sync,
+      complete: MCQ.complete,
+      response: MCQ.response,
+      result(q, resp) { return { correct: resp.picked === q.correct, partial: null, chosen: resp.picked, hinted: !!resp.hinted }; },
+      score(q, resp) { return resp.picked === q.correct; },
+      scoreSaved: MCQ.scoreSaved,
+      save: MCQ.save,
+      restore: MCQ.restore,
+      fromSaved: MCQ.fromSaved,
+      key: MCQ.key,
+      markAnswered: MCQ.markAnswered,
+      feedback(q, picked) {
+        return { lead: spec.lead ? spec.lead(q) : "", notes: whyNotesHtml(q, opts(q), q.why, picked, "Why the other choices are wrong") };
+      },
+      yourAnswer(a) { return (a.options || [])[a.picked]; },
+      rightAnswer(a) { return (a.options || [])[a.correct]; },
+      reviewOptionsHtml(a) { return `<div class="qt-review-parts">${spec.partsHtml(a, true)}</div>` + MCQ.reviewOptionsHtml(a); },
+      reviewFilledHtml() { return ""; },
+      guessFloor(q, rule, adjust) { return floor(name, opts(q).length, rule, adjust); },
+    });
+    if (spec.stemHtml) impl.stemHtml = spec.stemHtml;
+    return impl;
+  }
+
+  // assertion-reason: Assertion (A) and Reason (R), then the standard answers.
+  function arHtml(o) {
+    return `<dl class="qt-ar">` +
+      `<div class="qt-ar-row"><dt>Assertion (A)</dt><dd>${textHtml(o, o.assertion)}</dd></div>` +
+      `<div class="qt-ar-row"><dt>Reason (R)</dt><dd>${textHtml(o, o.reason)}</dd></div></dl>`;
+  }
+  singleLike("assertion-reason", { label: "Assertion, reason and answer choices", partsHtml: arHtml });
+
+  // statement-count: statements numbered 1, 2, 3… (explanations say "statement 2").
+  // In the review, the statements that hold (key.statementsTrue) are tagged.
+  function statementsHtml(o, review) {
+    const holds = review && Array.isArray(o.statementsTrue) ? o.statementsTrue : null;
+    return `<ol class="qt-statements" aria-label="Statements">` + (o.statements || []).map((s, i) =>
+      `<li class="qt-statement${holds && holds.includes(i) ? " holds" : ""}"><span class="qt-num" aria-hidden="true">${i + 1}.</span>` +
+      `<span class="qt-item-text"><span class="sr-only">Statement ${i + 1}: </span>${textHtml(o, s)}${holds && holds.includes(i) ? ' <span class="qt-tag">(holds)</span>' : ""}</span></li>`).join("") +
+      `</ol>` + (review ? "" : askHtml(o));
+  }
+  singleLike("statement-count", {
+    label: "Statements and answer choices",
+    partsHtml: statementsHtml,
+    stemHtml: (q) => textHtml(q, splitAsk(q).lead),
+    lead: (q) => Array.isArray(q.statementsTrue)
+      ? `<div class="feedback-answer">${q.statementsTrue.length ? "Statements that hold: <b>" + listWords(q.statementsTrue.map(i => String(i + 1))) + "</b>" : "None of the statements holds."}</div>` : "",
+  });
+
+  // match-list: List I lettered A, B, C…, List II numbered I, II, III… (or 1, 2,
+  // 3… when the options are written "A-5, B-6"), side by side from 768px and
+  // one under the other on phones. "How many pairs" items (each List I entry
+  // paired with the List II entry in its row) show numbered rows: pair 1, 2, 3…
+  function matchStyle(o) {
+    const options = o.options || [];
+    const coded = options.length > 0 && options.every(s => /^\s*[A-Z]\s*[-–]\s*([IVXL]+|\d+)\b/.test(String(s)));
+    if (!coded && /\bpairs?\b/i.test(String(o.question || "")) && (o.listI || []).length === (o.listII || []).length) return "pairs";
+    return coded && options.every(s => /^\s*[A-Z]\s*[-–]\s*\d/.test(String(s))) ? "digits" : "roman";
+  }
+  function matchHtml(o, review) {
+    const style = matchStyle(o);
+    const I = o.listI || [], II = o.listII || [];
+    let html;
+    if (style === "pairs") {
+      html = `<table class="qt-pairs"><caption class="sr-only">Pairs</caption><thead><tr><th scope="col" class="qt-num"><span class="sr-only">Pair</span></th>` +
+        `<th scope="col">List I</th><th scope="col">List II</th></tr></thead><tbody>` +
+        I.map((s, i) => `<tr><th scope="row" class="qt-num">${i + 1}</th><td>${textHtml(o, s)}</td><td>${textHtml(o, II[i])}</td></tr>`).join("") + `</tbody></table>`;
+    } else {
+      const list = (title, items, label) => `<div class="qt-list" role="group" aria-label="${title}"><div class="qt-list-title" aria-hidden="true">${title}</div><ul>` +
+        items.map((s, i) => `<li><span class="qt-num" aria-hidden="true">${label(i)}</span><span class="qt-item-text"><span class="sr-only">${label(i)}: </span>${textHtml(o, s)}</span></li>`).join("") + `</ul></div>`;
+      html = `<div class="qt-lists">` + list("List I", I, letter) + list("List II", II, style === "digits" ? (i) => String(i + 1) : (i) => roman(i + 1)) + `</div>`;
+    }
+    return html + (review ? "" : askHtml(o));
+  }
+  singleLike("match-list", {
+    label: "Lists and answer choices",
+    partsHtml: matchHtml,
+    stemHtml: (q) => textHtml(q, splitAsk(q).lead),
+  });
+
+  // quant-comparison: Quantity A beside Quantity B (any centred information is
+  // the stem), and the four fixed answers in their fixed order.
+  function qcHtml(o) {
+    return `<div class="qt-qc" role="group" aria-label="Quantities">` +
+      `<div class="qt-qc-col"><div class="qt-qc-title">Quantity A</div><div class="qt-qc-val">${textHtml(o, o.quantityA)}</div></div>` +
+      `<div class="qt-qc-col"><div class="qt-qc-title">Quantity B</div><div class="qt-qc-val">${textHtml(o, o.quantityB)}</div></div></div>`;
+  }
+  singleLike("quant-comparison", { label: "Quantities and answer choices", partsHtml: qcHtml, options: () => QC_OPTIONS });
+
+  // ── Several answers: mcq-multi (one or more), select-two (exactly two) ──
+  // Each choice toggles; Submit is ready with at least one (exactly two). The
+  // result gives partial information (right, wrong, missed) for a marking
+  // scheme to use later (E2.3); here an answer is right only when it is exact.
+  function picksOf(st) { return Array.isArray(st.picks) ? st.picks : (st.picks = []); }
+  function multiResult(key, chosen, hinted) {
+    const k = Array.isArray(key) ? key : [];
+    const c = Array.isArray(chosen) ? chosen : [];
+    const right = c.filter(i => k.includes(i)).length;
+    const wrong = c.length - right, missed = k.length - right;
+    return { correct: c.length > 0 && wrong === 0 && missed === 0, partial: { right, wrong, missed, of: k.length }, chosen: c.slice(), hinted: !!hinted };
+  }
+  // Answers in words: the choices themselves when they are all short (GRE
+  // words), else their letters.
+  function choicesText(a, list) {
+    const opts = a.options || [];
+    const idx = (Array.isArray(list) ? list : []).filter(i => i >= 0 && i < opts.length);
+    const short = opts.every(o => String(o).length <= 40);
+    return listWords(idx.map(i => short ? opts[i] : letter(i)));
+  }
+  function partialText(p) {
+    if (!p) return "";
+    const bits = [p.right + " of " + p.of + " right answer" + (p.of === 1 ? "" : "s") + " chosen"];
+    if (p.wrong) bits.push(p.wrong + " wrong choice" + (p.wrong === 1 ? "" : "s"));
+    return bits.join(", ");
+  }
+  function multiLike(name, spec) {
+    const ready = (n) => (spec.exact ? n === spec.exact : n >= 1);
+    return register(name, {
+      typed: false,
+      strikeable: false,
+      recordOptions: (q) => q.options,
+      choices(q) { return q.options.length; },
+      newStruck() { return []; },
+      render(el, q) {
+        el.setAttribute("aria-label", spec.label);
+        el.innerHTML = `<p class="qt-instruction">${spec.instruction}</p><div class="qt-choices qt-multi" role="group" aria-label="${spec.label}"></div><p class="qt-count" aria-live="polite"></p>`;
+        const box = el.querySelector(".qt-multi");
+        q.options.forEach((opt, i) => box.appendChild(toggleButton(el.ownerDocument, q, i, opt, true)));
+      },
+      choose(st, i) {
+        const p = picksOf(st);
+        const at = p.indexOf(i);
+        if (at >= 0) p.splice(at, 1);
+        else { p.push(i); p.sort((x, y) => x - y); }
+        st.selected = i;
+      },
+      sync(el, q, st, view) {
+        const p = picksOf(st);
+        if (!view.answered) {
+          el.querySelectorAll(".qt-multi .option").forEach((btn, i) => {
+            btn.classList.toggle("selected", p.includes(i));
+            btn.setAttribute("aria-pressed", p.includes(i) ? "true" : "false");
+          });
+          const count = el.querySelector(".qt-count");
+          if (count) count.textContent = spec.countText(p.length);
+        }
+        return ready(p.length);
+      },
+      complete(st) { return ready(picksOf(st).length); },
+      response(st) {
+        const p = picksOf(st);
+        if (!ready(p.length)) return null;
+        const resp = { picked: p.slice(), response: null };
+        if (st.hinted) resp.hinted = true;
+        return resp;
+      },
+      result(q, resp) { return multiResult(q.correct, resp.picked, resp.hinted); },
+      score(q, resp) { return multiResult(q.correct, resp.picked).correct; },
+      scoreSaved(q, a) { return multiResult(q.correct, a).correct; },
+      save(st) { const p = picksOf(st); return p.length ? p.slice() : null; },
+      restore(st, a) { st.picks = Array.isArray(a) ? a.filter(Number.isInteger) : []; },
+      fromSaved(a) { return { picked: Array.isArray(a) && a.length ? a.slice() : null, response: null }; },
+      key(q) { return q.correct.slice(); },
+      markAnswered(el, q, answer) {
+        const chosen = Array.isArray(answer.picked) ? answer.picked : [];
+        el.querySelectorAll(".qt-multi .option").forEach((b, i) => markToggle(b, q.correct.includes(i), chosen.includes(i)));
+        const count = el.querySelector(".qt-count");
+        if (count) count.textContent = partialText(multiResult(q.correct, chosen).partial);
+      },
+      feedback(q, picked) {
+        const p = multiResult(q.correct, picked).partial;
+        return {
+          lead: `<div class="feedback-answer">${q.correct.length > 1 ? "Correct answers" : "Correct answer"}: <b>${listWords(q.correct.map(letter))}</b>. <span class="qt-partial">${partialText(p)}.</span></div>`,
+          notes: whyNotesHtml(q, q.options, q.why, picked, "Notes on the choices"),
+        };
+      },
+      yourAnswer(a) { return choicesText(a, a.picked); },
+      rightAnswer(a) { return choicesText(a, a.correct); },
+      reviewOptionsHtml(a, omitted) {
+        const key = a.correct || [], chosen = Array.isArray(a.picked) ? a.picked : [];
+        return (omitted ? "" : `<div class="qt-review-summary">${partialText(multiResult(key, chosen).partial)}</div>`) +
+          (a.options || []).map((opt, i) => detailOption(a, i, opt, key.includes(i), chosen.includes(i))).join("");
+      },
+      reviewFilledHtml() { return ""; },
+      guessFloor(q, rule, adjust) { return floorChance(spec.chance(q.options.length), rule, adjust); },
+    });
+  }
+  multiLike("mcq-multi", {
+    label: "Answer choices: select all that apply",
+    instruction: "Select all the answers that apply.",
+    countText: (n) => n ? n + " selected" : "",
+    chance: (k) => 1 / (Math.pow(2, k) - 1),
+  });
+  multiLike("select-two", {
+    exact: 2,
+    label: "Answer choices: select exactly two",
+    instruction: "Select exactly two answers.",
+    countText: (n) => n === 2 ? "2 of 2 selected" : n > 2 ? n + " selected: select exactly two" : n + " of 2 selected",
+    chance: (k) => 2 / (k * (k - 1)),
+  });
+
+  // ── multi-blank: one choice per blank (GRE text completion) ──
+  // The stem marks blanks {{1}}, {{2}}…; each blank has its own column of
+  // choices. Letters run on across the columns (A-C, D-F, G-I, as on the GRE),
+  // so the letter and number keys reach every choice. Right only when every
+  // blank is right; the result counts the right blanks.
+  function blankLabel(b, n) { return n > 1 ? "(" + roman(b + 1).toLowerCase() + ")" : ""; }
+  function blankMarkHtml(b, n) {
+    const L = blankLabel(b, n);
+    return `<span class="qt-blank-mark" data-blank="${b}">${L ? `<span class="qt-blank-label">${L}</span>` : ""}<span class="qt-blank-line" aria-hidden="true"></span><span class="sr-only"> blank${L ? " " + L : ""}</span></span>`;
+  }
+  function blankStarts(o) {
+    const starts = [];
+    let n = 0;
+    for (const b of o.blanks || []) { starts.push(n); n += b.length; }
+    return { starts, total: n };
+  }
+  function blanksOf(st, q) {
+    if (!Array.isArray(st.blanks) || (q && st.blanks.length !== q.blanks.length)) st.blanks = q ? q.blanks.map(() => null) : [];
+    return st.blanks;
+  }
+  function blanksDone(list) { return Array.isArray(list) && list.length > 0 && list.every(Number.isInteger); }
+  // The stem's text with every blank filled (picks: a choice index per blank),
+  // the fills marked; only the paragraphs that have blanks (not "Choose the best
+  // entry for each blank").
+  function filledBlanksHtml(o, picks) {
+    const paras = String(o.question || "").split(/\n\s*\n/).filter(p => /\{\{\d\}\}/.test(p));
+    return paras.map(p => p.split(/(\{\{\d\}\})/).map(part => {
+      const m = /^\{\{(\d)\}\}$/.exec(part);
+      if (!m) return textHtml(o, part);
+      const b = Number(m[1]) - 1;
+      const choice = o.blanks && o.blanks[b] ? o.blanks[b][picks[b]] : undefined;
+      return choice === undefined ? blankMarkHtml(b, o.blanks ? o.blanks.length : 1) : `<mark>${textHtml(o, choice)}</mark>`;
+    }).join("")).join(" ");
+  }
+  function blanksResult(q, picks, hinted) {
+    const key = q.correct || [];
+    const p = Array.isArray(picks) ? picks : [];
+    const right = key.filter((k, b) => p[b] === k).length;
+    return { correct: blanksDone(p) && right === key.length, partial: { right, wrong: key.length - right, missed: 0, of: key.length }, chosen: p.slice(), hinted: !!hinted };
+  }
+  function blanksText(a, picks) {
+    const n = (a.blanks || []).length;
+    const p = Array.isArray(picks) ? picks : [];
+    return (a.blanks || []).map((choices, b) => (n > 1 ? blankLabel(b, n) + " " : "") + (choices[p[b]] !== undefined ? choices[p[b]] : "—")).join("; ");
+  }
+  register("multi-blank", {
+    typed: false,
+    strikeable: false,
+    choices(q) { return blankStarts(q).total; },
+    newStruck() { return []; },
+    stemHtml(q) { return textHtml(q, q.question); },
+    render(el, q) {
+      const n = q.blanks.length;
+      el.setAttribute("aria-label", n > 1 ? "Answer choices for each blank" : "Answer choices for the blank");
+      el.innerHTML = "";
+      const doc = el.ownerDocument;
+      const { starts } = blankStarts(q);
+      const cols = doc.createElement("div");
+      cols.className = "qt-blank-cols" + (n > 1 ? " qt-blank-cols-" + n : "");
+      q.blanks.forEach((choices, b) => {
+        const fs = doc.createElement("fieldset");
+        fs.className = "qt-blank-group";
+        fs.innerHTML = `<legend class="qt-blank-legend">${n > 1 ? "Blank " + blankLabel(b, n) : "Blank"}</legend><div class="qt-choices"></div>`;
+        const box = fs.querySelector(".qt-choices");
+        choices.forEach((c, j) => {
+          const btn = toggleButton(doc, q, starts[b] + j, c, false);
+          btn.setAttribute("data-blank", b);
+          box.appendChild(btn);
+        });
+        cols.appendChild(fs);
+      });
+      el.appendChild(cols);
+    },
+    // One choice per blank: a click or key picks it for its blank (picking it again keeps it).
+    choose(st, i, q) {
+      if (!q) return;
+      const { starts } = blankStarts(q);
+      let b = starts.length - 1;
+      while (b > 0 && i < starts[b]) b--;
+      blanksOf(st, q)[b] = i - starts[b];
+      st.selected = i;
+    },
+    sync(el, q, st, view) {
+      const picks = blanksOf(st, q);
+      if (!view.answered) {
+        const { starts } = blankStarts(q);
+        el.querySelectorAll(".qt-blank-group .option").forEach((btn) => {
+          const i = Number(btn.getAttribute("data-idx")), b = Number(btn.getAttribute("data-blank"));
+          const on = picks[b] === i - starts[b];
+          btn.classList.toggle("selected", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      }
+      return blanksDone(picks);
+    },
+    complete(st) { return blanksDone(st.blanks); },
+    response(st) {
+      if (!blanksDone(st.blanks)) return null;
+      const resp = { picked: st.blanks.slice(), response: null };
+      if (st.hinted) resp.hinted = true;
+      return resp;
+    },
+    result(q, resp) { return blanksResult(q, resp.picked, resp.hinted); },
+    score(q, resp) { return blanksResult(q, resp.picked).correct; },
+    scoreSaved(q, a) { return blanksResult(q, a).correct; },
+    save(st) { return Array.isArray(st.blanks) && st.blanks.some(Number.isInteger) ? st.blanks.slice() : null; },
+    restore(st, a) { if (Array.isArray(a)) st.blanks = a.map(x => (Number.isInteger(x) ? x : null)); },
+    fromSaved(a) { return { picked: Array.isArray(a) && blanksDone(a) ? a.slice() : null, response: null }; },
+    key(q) { return q.correct.slice(); },
+    markAnswered(el, q, answer) {
+      const { starts } = blankStarts(q);
+      const picks = Array.isArray(answer.picked) ? answer.picked : [];
+      el.querySelectorAll(".qt-blank-group .option").forEach((btn) => {
+        const i = Number(btn.getAttribute("data-idx")), b = Number(btn.getAttribute("data-blank"));
+        markToggle(btn, q.correct[b] === i - starts[b], picks[b] === i - starts[b]);
+      });
+    },
+    feedback(q, picked) {
+      const r = blanksResult(q, picked);
+      const n = q.blanks.length;
+      return {
+        lead: `<div class="feedback-filled"><span class="filled-label">Completed text</span> ${filledBlanksHtml(q, q.correct)}</div>` +
+          (n > 1 ? `<div class="feedback-answer qt-partial">${r.partial.right} of ${n} blanks right.</div>` : ""),
+        notes: "",
+      };
+    },
+    yourAnswer(a) { return blanksText(a, a.picked); },
+    rightAnswer(a) { return blanksText(a, a.correct); },
+    reviewOptionsHtml(a, omitted) {
+      const n = (a.blanks || []).length;
+      const { starts } = blankStarts(a);
+      const picks = Array.isArray(a.picked) ? a.picked : [];
+      return `<div class="detail-filled"><b>Completed text.</b> ${filledBlanksHtml(a, a.correct)}</div>` +
+        (a.blanks || []).map((choices, b) => `<div class="qt-review-blank"><div class="qt-review-blank-title">${n > 1 ? "Blank " + blankLabel(b, n) : "Blank"}</div>` +
+          choices.map((c, j) => detailOption({ ...a, whyText: null }, starts[b] + j, c, a.correct[b] === j, !omitted && picks[b] === j)).join("") + `</div>`).join("");
+    },
+    reviewFilledHtml() { return ""; },
+    guessFloor(q, rule, adjust) { return floorChance((q.blanks || []).reduce((p, b) => p / (b.length || 1), 1), rule, adjust); },
+  });
+
+  // ── select-sentence: pick the sentence of a passage (GRE select-in-passage) ──
+  // Data (no bank uses it yet; content/SCHEMA.md and tools/content-schema.js
+  // need the qtype before one can): the passage's sentences, in passage order,
+  // as the item's options (fixedOrder true, so the build never moves them), one
+  // key, key.correct [i]. The sentences show as running text, each one a choice
+  // (lettered, so the keys reach every sentence); on phones one per line, so
+  // each is a full-size target.
+  register("select-sentence", {
+    typed: false,
+    strikeable: false,
+    recordOptions: (q) => q.options,
+    choices(q) { return (q.options || []).length; },
+    newStruck() { return []; },
+    render(el, q) {
+      el.setAttribute("aria-label", "Sentences of the passage");
+      el.innerHTML = `<p class="qt-instruction">Select the sentence: click it, or press its letter.</p><div class="qt-sentences" role="group" aria-label="Sentences of the passage"></div>`;
+      const box = el.querySelector(".qt-sentences");
+      const doc = el.ownerDocument;
+      (q.options || []).forEach((s, i) => {
+        const btn = doc.createElement("button");
+        btn.type = "button";
+        btn.className = "option qt-sentence";
+        btn.setAttribute("data-idx", i);
+        btn.setAttribute("aria-pressed", "false");
+        btn.innerHTML = `<span class="option-letter qt-sent-letter" title="${keyTitle(i)}">${letter(i)}</span><span class="option-text">${textHtml(q, s)}<span class="qt-mark"></span></span>`;
+        btn.addEventListener("click", () => UI.select(i));
+        box.appendChild(btn);
+        box.appendChild(doc.createTextNode(" "));
+      });
+    },
+    sync(el, q, st, view) {
+      el.querySelectorAll(".qt-sentence").forEach((btn, i) => {
+        const on = !view.answered && i === view.selected;
+        btn.classList.toggle("selected", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      return view.selected !== null;
+    },
+    complete: MCQ.complete,
+    response: MCQ.response,
+    result(q, resp) { return { correct: resp.picked === q.correct, partial: null, chosen: resp.picked, hinted: !!resp.hinted }; },
+    score(q, resp) { return resp.picked === q.correct; },
+    scoreSaved: MCQ.scoreSaved,
+    save: MCQ.save,
+    restore(st, a) { st.selected = Number.isInteger(a) ? a : null; },
+    fromSaved: MCQ.fromSaved,
+    key: MCQ.key,
+    markAnswered(el, q, answer) {
+      el.querySelectorAll(".qt-sentence").forEach((b, i) => markToggle(b, i === q.correct, i === answer.picked));
+    },
+    feedback(q, picked) {
+      return { lead: `<div class="feedback-answer">The sentence: <b>${letter(q.correct)}</b></div>`, notes: whyNotesHtml(q, q.options, q.why, picked, "Why the other sentences don't fit") };
+    },
+    yourAnswer(a) { return (a.options || [])[a.picked]; },
+    rightAnswer(a) { return (a.options || [])[a.correct]; },
+    reviewOptionsHtml(a) { return MCQ.reviewOptionsHtml(a); },
+    reviewFilledHtml() { return ""; },
+    guessFloor(q, rule, adjust) { return floor("select-sentence", (q.options || []).length, rule, adjust); },
+  });
+
+  // ── set: a shared stimulus (passage, table, data) with child items ──
+  // The set itself is never answered: the build ships its children, each with
+  // the stimulus as q.passage and the set's id as q._set. render() draws the
+  // stimulus (paragraphs, maths) wherever a page shows it; the other methods
+  // say "nothing to answer". stimulusHtml(o) is the same for a question or its
+  // answer record.
+  function stimulusHtml(o) {
+    const text = o.stimulus !== undefined ? o.stimulus : o.passage;
+    if (!text) return "";
+    return String(text).split(/\n\s*\n/).map(p => `<p class="qt-para">${textHtml(o, p.trim())}</p>`).join("");
+  }
+  register("set", {
+    typed: false,
+    strikeable: false,
+    stimulusHtml,
+    choices() { return 0; },
+    newStruck() { return []; },
+    render(el, q) {
+      el.setAttribute("aria-label", "Shared passage");
+      el.innerHTML = `<div class="qt-stimulus">${stimulusHtml(q)}</div>`;
+    },
+    sync() { return false; },
+    complete() { return false; },
+    response() { return null; },
+    result() { return { correct: false, partial: null, chosen: null, hinted: false }; },
+    score() { return false; },
+    scoreSaved() { return false; },
+    save() { return null; },
+    restore() {},
+    fromSaved() { return { picked: null, response: null }; },
+    key() { return null; },
+    markAnswered() {},
+    feedback() { return { lead: "", notes: "" }; },
+    yourAnswer() { return ""; },
+    rightAnswer() { return ""; },
+    reviewOptionsHtml() { return ""; },
+    reviewFilledHtml(a) { return a && (a.stimulus || a.passage) ? `<div class="qt-stimulus">${stimulusHtml(a)}</div>` : ""; },
+    guessFloor() { return 0; },
+  });
+
+  // ── numeric, platform policy ──
+  // Platform numeric items (JEE numerical value, GRE numeric entry) aren't held
+  // to the SAT's 5-character grid: any whole number, decimal or fraction (12
+  // characters at most), with the item's rules (content/SCHEMA.md numeric key):
+  // integer (whole numbers only), decimals (an answer that rounds to the key at
+  // that many places is right), range [lo, hi], tolerance (absolute), unit
+  // (shown beside the box), entry "fraction" (the GRE's numerator and
+  // denominator boxes; equivalent fractions are right). QTYPES.of gives this
+  // policy (numeric.general) to platform items; QTYPES.get("numeric") stays SAT's.
+  const NUM_MAX = 12;
+  const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  // Same reading as tools/content-schema.js parseNumber, so the validator and the page agree.
+  function numParse(text) {
+    const s = String(text === undefined || text === null ? "" : text).trim();
+    let m = /^(-?)(\d+(?:\.\d*)?|\.\d+)$/.exec(s);
+    if (m) return { kind: "decimal", value: Number(m[1] + m[2]), sign: m[1] ? -1 : 1, text: s };
+    m = /^(-?)(\d+)\/(\d+)$/.exec(s);
+    if (m && Number(m[3]) !== 0) return { kind: "fraction", sign: m[1] ? -1 : 1, num: Number(m[2]), den: Number(m[3]), value: (m[1] ? -1 : 1) * Number(m[2]) / Number(m[3]), text: s };
+    return null;
+  }
+  function numPolicy(o) {
+    const n = (o && o.numeric) || {};
+    return { integer: !!n.integer, decimals: Number.isInteger(n.decimals) ? n.decimals : null, range: Array.isArray(n.range) ? n.range : null,
+      unit: typeof n.unit === "string" ? n.unit : "", fraction: n.entry === "fraction" };
+  }
+  function unitText(u) { return String(u || "").replace(/\^\(?(-?\d+)\)?/g, (_, e) => [...e].map(c => SUP[c]).join("")); }
+  function withUnit(text, unit) { return !unit || !text ? text : unit === "%" ? text + "%" : text + " " + unitText(unit); }
+  function numDisplay(t) { return String(t).replace(/^-/, "−"); }
+  function decimalsIn(text) { const m = /\.(\d*)$/.exec(String(text).trim()); return m ? m[1].length : 0; }
+  function numCheck(o, text) {
+    const p = numParse(text);
+    if (!p) return false;
+    const v = p.value, pol = numPolicy(o);
+    if (pol.integer && !Number.isInteger(v)) return false;
+    if (pol.range && v >= pol.range[0] - 1e-12 && v <= pol.range[1] + 1e-12) return true;
+    for (const a of o.answers || []) {
+      const ap = numParse(String(a));
+      if (!ap) continue;
+      const av = ap.value;
+      if (typeof o.tolerance === "number") { if (Math.abs(v - av) <= o.tolerance + 1e-12) return true; continue; }
+      if (pol.decimals !== null) {
+        // Rounds (half up) to the key at that many places: [key - h, key + h).
+        const h = 0.5 * Math.pow(10, -pol.decimals);
+        if (v >= av - h - 1e-9 && v < av + h - 1e-9) return true;
+        continue;
+      }
+      if (Math.abs(v - av) <= 1e-9 * Math.max(1, Math.abs(av))) return true;
+    }
+    return false;
+  }
+  function numAnswerText(o) {
+    const pol = numPolicy(o);
+    let s = (o.answers || []).map(numDisplay).join(" or ");
+    if (!s && pol.range) s = "any value from " + numDisplay(pol.range[0]) + " to " + numDisplay(pol.range[1]);
+    return withUnit(s, pol.unit);
+  }
+  function numAcceptNote(o) {
+    const pol = numPolicy(o);
+    if (pol.range && (o.answers || []).length) return "anything from " + numDisplay(pol.range[0]) + " to " + numDisplay(pol.range[1]) + " is accepted";
+    if (typeof o.tolerance === "number" && o.tolerance > 0) return "answers within ±" + o.tolerance + " are accepted";
+    if (pol.decimals !== null && pol.decimals > 0) return "an answer that rounds to it at " + pol.decimals + " decimal place" + (pol.decimals > 1 ? "s" : "") + " is accepted";
+    if (pol.fraction) return "equivalent fractions are accepted";
+    return "";
+  }
+  function numProblem(text, pol) {
+    const t = String(text);
+    if (pol.fraction) {
+      const [n, d] = t.split("/");
+      if (!n || n === "-") return "Enter the numerator.";
+      if (!d) return "Enter the denominator.";
+      if (Number(d) === 0) return "The denominator can't be 0.";
+    }
+    if (t === "-") return "Enter a number after the minus sign.";
+    if (/\/$/.test(t)) return "Enter a number after the fraction bar.";
+    if (/\/0+$/.test(t)) return "The denominator can't be 0.";
+    return pol.integer ? "Enter a whole number." : "Enter a number such as 12, 3.5 or 7/2.";
+  }
+  function numValueHtml(p) {
+    const sign = p.sign < 0 && p.value !== 0 ? "−" : "";
+    if (p.kind === "fraction") return `${sign}<span class="frac"><span>${p.num}</span><span class="sr-only"> over </span><span>${p.den}</span></span>`;
+    return esc(sign + p.text.replace(/^-/, ""));
+  }
+  function numPreviewHtml(text, pol, dropped) {
+    const t = String(text || "");
+    const empty = t === "" || t === "/";
+    const p = numParse(t);
+    let html = `<span class="spr-preview-label">Answer preview:</span> `;
+    if (empty) html += `<span class="spr-preview-empty">nothing entered yet</span>`;
+    else if (p) html += `<span class="spr-preview-value">${numValueHtml(p)}${pol.unit ? (pol.unit === "%" ? "%" : " " + esc(unitText(pol.unit))) : ""}</span>`;
+    else html += `<span class="spr-preview-bad">${esc(numProblem(t, pol))}</span>`;
+    if (p && pol.decimals !== null && decimalsIn(t) > pol.decimals) html += `<span class="spr-note">Round your answer to ${pol.decimals} decimal place${pol.decimals === 1 ? "" : "s"}.</span>`;
+    if (dropped) html += `<span class="spr-note">${pol.integer || pol.fraction ? "Only digits and a minus sign" : "Only digits, a decimal point, a fraction bar (/) and a minus sign"} can be entered.</span>`;
+    return html;
+  }
+  function numFill(el, text, pol) {
+    const num = el.querySelector("#sprInput"), den = el.querySelector("#sprDen");
+    const t = String(text || "");
+    if (pol.fraction && den) {
+      const at = t.indexOf("/");
+      num.value = at < 0 ? t : t.slice(0, at);
+      den.value = at < 0 ? "" : t.slice(at + 1);
+    } else if (num) num.value = t;
+  }
+  function numComplete(text, pol) {
+    return numParse(text) !== null && (!(pol && pol.fraction) || String(text).includes("/"));
+  }
+
+  const NUMERIC = types.numeric;
+  const numericGeneral = Object.assign(Object.create(NUMERIC), {
+    name: "numeric",
+    general: true,
+    numParse, numCheck, numPolicy, numAnswerText, unitText,
+    render(el, q, st) {
+      const pol = numPolicy(q);
+      st._num = pol;
+      el.setAttribute("aria-label", "Your answer");
+      const unit = pol.unit ? `<span class="qt-unit">${esc(unitText(pol.unit))}</span>` : "";
+      const rule = pol.fraction ? "Enter the numerator and the denominator. The fraction doesn't need to be reduced."
+        : pol.integer ? "Enter a whole number."
+          : "Enter a whole number, a decimal or a fraction such as 7/2." + (pol.decimals !== null && pol.decimals > 0 ? " Give it to " + pol.decimals + " decimal place" + (pol.decimals > 1 ? "s" : "") + "." : "");
+      const attrs = `type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="${UI.testMode && UI.testMode() ? "next" : "done"}"`;
+      el.innerHTML = pol.fraction
+        ? `<div class="spr qt-num"><fieldset class="qt-frac-entry"><legend class="spr-label">Your answer (a fraction)</legend>` +
+          `<div class="qt-num-row"><span class="qt-frac-boxes"><label class="sr-only" for="sprInput">Numerator</label><input id="sprInput" class="spr-input qt-frac-input" ${attrs} aria-describedby="qtNumRule sprPreview" />` +
+          `<span class="qt-frac-bar" aria-hidden="true"></span><label class="sr-only" for="sprDen">Denominator</label><input id="sprDen" class="spr-input qt-frac-input" ${attrs} aria-describedby="qtNumRule sprPreview" /></span>${unit}</div></fieldset>` +
+          `<p id="qtNumRule" class="qt-num-rule">${rule}</p><div id="sprPreview" class="spr-preview" aria-live="polite"></div></div>`
+        : `<div class="spr qt-num"><label class="spr-label" for="sprInput">Your answer</label>` +
+          `<div class="qt-num-row"><input id="sprInput" class="spr-input" ${attrs} aria-describedby="qtNumRule sprPreview" />${unit}</div>` +
+          `<p id="qtNumRule" class="qt-num-rule">${rule}</p><div id="sprPreview" class="spr-preview" aria-live="polite"></div></div>`;
+      const text = st.answer ? st.answer.response : st.response;
+      numFill(el, text, pol);
+      const num = el.querySelector("#sprInput"), den = el.querySelector("#sprDen");
+      num.addEventListener("input", () => UI.input(num));
+      if (den) {
+        den.addEventListener("input", () => UI.input(den));
+        // Enter in the denominator box submits, as it does in the answer box.
+        den.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && UI.enter) { e.preventDefault(); if (!e.repeat) UI.enter(); }
+        });
+      }
+      el.querySelector("#sprPreview").innerHTML = numPreviewHtml(text, pol, false);
+    },
+    // Typing: the box keeps only what can be entered (a minus sign first, one
+    // decimal point, one fraction bar; whole numbers: digits and a minus sign).
+    input(input, st) {
+      const pol = st._num || numPolicy(null);
+      const box = input.closest(".qt-num") || input.ownerDocument;
+      const isDen = input.id === "sprDen";
+      const allow = isDen ? /[0-9]/ : (pol.integer || pol.fraction) ? /[0-9-]/ : /[0-9.\/-]/;
+      let out = "", dropped = false, dot = false, slash = false;
+      for (const ch of input.value.replace(/[−–]/g, "-")) {
+        if (!allow.test(ch) || (ch === "-" && out.length > 0) || (ch === "." && (dot || slash)) || (ch === "/" && (slash || /^-?$/.test(out)))) { dropped = true; continue; }
+        if (ch === ".") dot = true;
+        if (ch === "/") slash = true;
+        out += ch;
+      }
+      if (out.length > NUM_MAX) { out = out.slice(0, NUM_MAX); dropped = true; }
+      if (out !== input.value) {
+        input.value = out;
+        input.setSelectionRange(out.length, out.length);
+      }
+      const num = box.querySelector("#sprInput"), den = box.querySelector("#sprDen");
+      st.response = pol.fraction ? (num ? num.value : "") + "/" + (den ? den.value : "") : out;
+      if (pol.fraction && st.response === "/") st.response = "";
+      const prev = box.querySelector("#sprPreview");
+      if (prev) prev.innerHTML = numPreviewHtml(st.response, pol, dropped);
+    },
+    sync(el, q, st, view) {
+      el.querySelectorAll("#sprInput, #sprDen").forEach(i => { i.disabled = view.answered; });
+      return numComplete(st.response, numPolicy(q));
+    },
+    complete(st) { return numComplete(st.response, st._num); },
+    response(st) {
+      if (!numComplete(st.response, st._num)) return null;
+      const resp = { picked: null, response: String(st.response).trim() };
+      if (st.hinted) resp.hinted = true;
+      return resp;
+    },
+    result(q, resp) { return { correct: numCheck(q, resp.response), partial: null, chosen: resp.response, hinted: !!resp.hinted }; },
+    score(q, resp) { return numCheck(q, resp.response); },
+    scoreSaved(q, a) { return numCheck(q, String(a)); },
+    save(st) { return st.response || null; },
+    restore(st, a) { st.response = typeof a === "string" ? a : ""; },
+    fromSaved(a) { return { picked: null, response: typeof a === "string" ? a : null }; },
+    key() { return null; },
+    markAnswered(el, q, answer) {
+      numFill(el, answer.response, numPolicy(q));
+      el.querySelectorAll("#sprInput, #sprDen").forEach(i => { i.disabled = true; });
+      const box = el.querySelector(".spr");
+      if (box) { box.classList.toggle("correct", answer.isCorrect); box.classList.toggle("wrong", !answer.isCorrect); }
+    },
+    feedback(q) {
+      const note = numAcceptNote(q);
+      return {
+        lead: `<div class="feedback-answer">${(q.answers || []).length > 1 ? "Correct answers" : "Correct answer"}: <b>${esc(numAnswerText(q))}</b>${note ? ` <span class="qt-accept">(${esc(note)})</span>` : ""}</div>`,
+        notes: "",
+      };
+    },
+    yourAnswer(a) { return withUnit(numDisplay(a.response), numPolicy(a).unit); },
+    rightAnswer(a) { return numAnswerText(a); },
+    reviewOptionsHtml(a, omitted, yourAns, rightAns) {
+      return `<div class="detail-option correct"><span class="detail-letter">✓</span><span>${esc(rightAns)}<span class="detail-tag"> · correct answer</span></span></div>` +
+        (omitted ? "" : `<div class="detail-option${a.isCorrect ? "" : " wrong"}"><span class="detail-letter">✎</span><span>${esc(yourAns)}<span class="detail-tag"> · your answer</span></span></div>`);
+    },
+    reviewFilledHtml() { return ""; },
+    guessFloor(q, rule, adjust) { return floor("numeric", 0, rule, adjust); },
+  });
+  NUMERIC.general = numericGeneral;
+
+  // The fields a platform item's answer record adds to script.js historyRecord(),
+  // so the review can draw it later: its type and bank, the structured parts,
+  // the inline notes, and the keys the review shows.
+  function recordExtra(q) {
+    if (!platform(q)) return null;
+    const t = of(q);
+    const x = { qtype: t.name, bank: q._bank, whyText: Array.isArray(q.why) ? q.why : null };
+    if (q._math === "none") x.math = "none";
+    if (q._set) x.set = q._set;
+    for (const f of PART_FIELDS) if (q[f] !== undefined) x[f] = q[f];
+    if (t.recordOptions) x.options = t.recordOptions(q);
+    if (q.numeric) x.numeric = q.numeric;
+    if (typeof q.tolerance === "number") x.tolerance = q.tolerance;
+    if (Array.isArray(q.statementsTrue)) x.statementsTrue = q.statementsTrue;
+    if (Array.isArray(q.match)) x.match = q.match;
+    return x;
+  }
+
+  const QTYPES = { register, get, of, ofRecord, letter, optionKeys, ui, METHODS, platform, textHtml, stemHtml, result, recordExtra, roman, QC_OPTIONS };
   root.QTYPES = QTYPES;
   if (typeof module !== "undefined" && module.exports) module.exports = QTYPES;
 })(typeof self !== "undefined" ? self : globalThis);

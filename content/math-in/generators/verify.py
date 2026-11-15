@@ -62,8 +62,8 @@ def gen_check(d):
         sol = solve([r_**2 + a * r_ + b - (m * r_ + n), 2 * r_ + a - m], [a, b])
         return ("num", sol[a] + sol[b])
     if fam == "lim-sqrt-diff":
-        p, q, c, dd = P["p"], P["q"], P["c"], P["d"]
-        truth = limit(sqrt(x**2 + p * x + c) - sqrt(x**2 + q * x + dd), x, oo)
+        p, q, c, dd, m = P["p"], P["q"], P["c"], P["d"], P.get("m", 1)   # template v3: leading m^2
+        truth = limit(sqrt(m**2 * x**2 + p * x + c) - sqrt(m**2 * x**2 + q * x + dd), x, oo)
         return ("mcq", truth, [R(v) for v in d["optionValues"]])
     raise KeyError(fam)
 
@@ -288,7 +288,7 @@ def _(): return ("mcq", limit((x**3 - 27) / (x**2 - x - 6), x, 3), [0, R(9, 5), 
 def _(): return ("mcq", limit(log(1 + 5 * x) / (exp(2 * x) - 1), x, 0), [R(2, 5), R(5, 2), 5, 10])
 
 @check("math-in:sau94ba2sh")
-def _(): return ("mcq", limit((sqrt(9 + 2 * x) - 3) / x, x, 0), [R(1, 6), R(1, 3), R(2, 3), 3])
+def _(): return ("mcq", limit((sqrt(9 + 2 * x) - 3) / x, x, 0), [R(1, 6), R(1, 3), 2, sp.Symbol("DNE")])   # rev 4 options; the last is "The limit does not exist"
 
 @check("math-in:5h53ngktsg")
 def _(): return ("mcq", limit((1 + cos(3 * x)) / (x - pi)**2, x, pi), [R(3, 2), R(9, 4), R(9, 2), 9])

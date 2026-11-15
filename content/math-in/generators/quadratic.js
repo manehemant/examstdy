@@ -28,7 +28,9 @@ const FAMILIES = {
   "quad-sum-squares": {
     topic: "math-in.quadratic-equations.roots-coefficients",
     qtype: "mcq-single",
-    template: "v2",
+    template: "v3",
+    // v3 (rev 3): no numerator the odd one out by its remainder mod 2 or 4, nothing
+    // readable from the stem, and the difference-hub rule at chance.
     // v2 (rev 2 of its items): three distractors from eight named slips, chosen so the
     // key's sorted rank is drawn uniformly and no value relation (double, AP, sum)
     // marks it (v1 keyed the smallest or the third value every time).
@@ -36,11 +38,13 @@ const FAMILIES = {
       const R = makeRng(seed);
       const targets = drawTargets(R); // the key's ranks by value and by distance from the mean
       for (let tries = 0; ; tries++) {
-        const a = R.pick([2, 3, 4]), b = R.intNot(-9, 9, [0]), c = R.intNot(-9, 9, [0]);
+        if (strictness(tries, 4) < 2) return null; // never build at the loose levels (seeds in spec.json are unaffected)
+        const a = R.pick([2, 3, 4, 5]), b = R.intNot(-12, 12, [0]), c = R.intNot(-12, 12, [0]); // wide enough for variety under the v3 rules
         if (b * b - 4 * a * c <= 0) continue; // real, distinct roots
         if (Math.abs(b) % a === 0 && Math.abs(c) % a === 0) continue; // keep it a genuine fraction step
         const key = frac(b * b - 2 * a * c, a * a);
         const s = frac(-b, a), p = frac(c, a);
+        const stem = `If $\\alpha$ and $\\beta$ are the roots of $${poly([a, b, c])} = 0$, what is the value of $\\alpha^2 + \\beta^2$?`;
         const picked = pickDistractors(R, key, [
           { f: frac(b * b + 2 * a * c, a * a), why: "This adds $2\\alpha\\beta$ instead of subtracting it: $(\\alpha+\\beta)^2 = \\alpha^2 + \\beta^2 + 2\\alpha\\beta$." },
           { f: frac(b * b - a * c, a * a), why: "This subtracts $\\alpha\\beta$ once; the identity needs $2\\alpha\\beta$." },
@@ -50,11 +54,11 @@ const FAMILIES = {
           { f: frac(b * b - 4 * a * c, a * a), why: "This subtracts $4\\alpha\\beta$, which gives $(\\alpha-\\beta)^2$, not $\\alpha^2 + \\beta^2$." },
           { f: frac(-b - 2 * c, a), why: `This uses $\\alpha + \\beta = ${ftex(s, "\\tfrac")}$ without squaring it; the identity is $\\alpha^2 + \\beta^2 = (\\alpha+\\beta)^2 - 2\\alpha\\beta$.` },
           { f: frac(c * c + 2 * a * b, a * a), why: "This swaps the two formulas, taking $\\alpha + \\beta = \\tfrac{c}{a}$ and $\\alpha\\beta = -\\tfrac{b}{a}$; in fact $\\alpha + \\beta = -\\tfrac{b}{a}$ and $\\alpha\\beta = \\tfrac{c}{a}$." },
-        ], targets, strictness(tries), { sameDen: true });
+        ], targets, strictness(tries, 4), { stem, denShape: true, rules: "v3" });
         if (!picked) continue;
         const o = numericOptions(picked);
         return {
-          stem: `If $\\alpha$ and $\\beta$ are the roots of $${poly([a, b, c])} = 0$, what is the value of $\\alpha^2 + \\beta^2$?`,
+          stem,
           options: o.options, why: o.why, correct: o.correct,
           explanation: `From the coefficients, $\\alpha + \\beta = -\\tfrac{b}{a} = ${ftex(s, "\\tfrac")}$ and $\\alpha\\beta = \\tfrac{c}{a} = ${ftex(p, "\\tfrac")}$. Then $\\alpha^2 + \\beta^2 = (\\alpha+\\beta)^2 - 2\\alpha\\beta = \\tfrac{${b * b}}{${a * a}} - 2\\left(${ftex(p, "\\tfrac")}\\right) = ${ftex(key, "\\tfrac")}$.`,
           hint: "Write $\\alpha^2 + \\beta^2$ in terms of $\\alpha + \\beta$ and $\\alpha\\beta$.",
@@ -112,7 +116,9 @@ const FAMILIES = {
   "quad-shift-roots": {
     topic: "math-in.quadratic-equations.roots-coefficients",
     qtype: "mcq-single",
-    template: "v2",
+    template: "v3",
+    // v3 (rev 3): |p| = |h| is skipped; there the key is the stem with the sign of x
+    // flipped (the fix 2 blind solve: a mirror option, the key half the time).
     // v2 (rev 2 of its items): the options are the four combinations of two x-coefficients
     // (the right new sum, and the sum shifted the wrong way) and two constant terms (the
     // right new product, and the product for the wrong shift). Each option shares one
@@ -123,6 +129,7 @@ const FAMILIES = {
       const R = makeRng(seed);
       for (;;) {
         const p = R.intNot(-7, 7, [0]), q = R.intNot(-9, 9, [0]), h = R.pick([1, 2, 3, -1, -2, -3]);
+        if (Math.abs(p) === Math.abs(h)) continue; // an option would mirror the stem
         const eq = (b, c) => `$${poly([1, b, c])} = 0$`;
         const B = p - 2 * h, C = h * h - p * h + q;   // new sum -p + 2h, new product q - ph + h^2
         const Bw = p + 2 * h, Cw = h * h + p * h + q; // the same for roots alpha - h, beta - h
@@ -155,3 +162,14 @@ const FAMILIES = {
 };
 
 module.exports = { chapter: "quadratic-equations", FAMILIES };
+
+// Each make(seed) can take a few thousand parameter draws; the validator's two sweeps
+// (cue-rank and cue-structure) ask for the same seeds, so results are kept per process.
+for (const f of Object.values(module.exports.FAMILIES)) {
+  const make = f.make, cache = new Map();
+  f.make = (seed, template) => {
+    const k = seed + "/" + (template || f.template || "");
+    if (!cache.has(k)) cache.set(k, template === undefined ? make(seed) : make(seed, template));
+    return cache.get(k);
+  };
+}

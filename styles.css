@@ -3769,3 +3769,97 @@ body.has-update-banner .float-dock { display: none !important; }
 .empty-action { font-style: normal; font-size: 0.85rem; }
 /* Desktop: the inline action keeps the empty card to one compact line; phones keep the 44px touch target. */
 @media (min-width: 1024px) { .empty-action { padding-top: 0; padding-bottom: 0; min-height: 0; line-height: inherit; vertical-align: baseline; } }
+
+/* ── Platform question types (core/qtypes.js, E2.2) ──
+   Structured stems (statements, lists, pairs, assertion and reason,
+   quantities), multi-select and per-blank choices, sentence selection, the
+   platform numeric box, and their answer review. Colours from the theme
+   tokens, so dark mode follows; choices keep .option's 44px targets. */
+.qt-instruction { margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
+.qt-choices { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.qt-choices .option-text { min-width: 0; overflow-wrap: anywhere; }
+.qt-count { min-height: 1.25rem; margin-top: 0.35rem; font-size: 0.82rem; color: var(--ink-muted); }
+.option-letter.qt-box { border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
+.option.selected .option-letter.qt-box, .option.correct .option-letter.qt-box, .option.wrong .option-letter.qt-box { box-shadow: none; }
+.qt-mark { font-size: 0.8rem; font-weight: 700; }
+.option.qt-missed { border-style: dashed; }
+
+.qt-num { flex: 0 0 auto; min-width: 1.6rem; font-weight: 700; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.qt-item-text { min-width: 0; overflow-wrap: anywhere; }
+.qt-statements, .qt-list ul { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; margin: 0; padding: 0; }
+.qt-statements { margin-bottom: 0.9rem; }
+.qt-statement, .qt-list li { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.93rem; line-height: 1.5; color: var(--ink); }
+.qt-tag { font-size: 0.8rem; font-weight: 700; color: var(--ok-text); }
+.qt-ask { margin: 0 0 0.9rem; font-weight: 600; line-height: 1.5; color: var(--ink); }
+.qt-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.9rem; }
+.qt-list, .qt-ar-row, .qt-qc-col { min-width: 0; padding: 0.65rem 0.85rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+.qt-list-title, .qt-qc-title, .qt-blank-legend, .qt-review-blank-title {
+  font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted);
+}
+.qt-list-title { margin-bottom: 0.4rem; }
+.qt-pairs { width: 100%; margin-bottom: 0.9rem; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; line-height: 1.45; color: var(--ink); }
+.qt-pairs th, .qt-pairs td { padding: 0.45rem 0.55rem; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.qt-pairs thead th { background: var(--surface-2); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+.qt-pairs th.qt-num { width: 2.4rem; min-width: 0; text-align: center; }
+.qt-ar { display: flex; flex-direction: column; gap: 0.5rem; margin: 0 0 0.9rem; }
+.qt-ar dt { margin-bottom: 0.2rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: var(--accent-ink); }
+.qt-ar dd { margin: 0; font-size: 0.93rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.qt-qc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; margin-bottom: 0.9rem; }
+.qt-qc-col { text-align: center; }
+.qt-qc-title { margin-bottom: 0.3rem; }
+.qt-qc-val { font-size: 1rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+
+.qt-blank-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.qt-blank-group { min-width: 0; margin: 0; padding: 0.5rem 0.7rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; }
+.qt-blank-legend { padding: 0 0.3rem; color: var(--ink-soft); }
+.qt-blank-mark { display: inline-flex; align-items: baseline; gap: 0.2rem; white-space: nowrap; }
+.qt-blank-label { font-size: 0.85em; font-weight: 700; color: var(--accent-ink); }
+.qt-blank-line { display: inline-block; width: 4em; height: 1em; border-bottom: 2px solid var(--ink-muted); }
+
+.qt-sentences { font-size: 0.95rem; line-height: 1.7; color: var(--ink); }
+.options .qt-sentences .option.qt-sentence {
+  display: inline; width: auto; min-height: 0; padding: 0.1rem 0.25rem; border: 1px solid transparent; border-radius: 6px;
+  background: none; font-size: inherit; line-height: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.qt-sentences .option.qt-sentence .option-text { display: inline; }
+.qt-sentences .option.qt-sentence .option-letter { width: 18px; height: 18px; min-width: 18px; margin-right: 0.3rem; font-size: 0.65rem; vertical-align: 0.1em; }
+.options .qt-sentences .option.qt-sentence:hover:not(:disabled) { background: var(--tint); border-color: var(--tint-border); }
+.options .qt-sentences .option.qt-sentence.selected { background: var(--tint-strong); border-color: var(--purple); box-shadow: none; }
+.options .qt-sentences .option.qt-sentence.correct { background: var(--ok-bg); border-color: var(--green); }
+.options .qt-sentences .option.qt-sentence.wrong { background: var(--bad-bg); border-color: var(--red); }
+
+.qt-num-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.qt-unit { font-size: 1rem; font-weight: 700; color: var(--ink-soft); }
+.qt-num-rule { margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+.qt-frac-entry { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.qt-frac-boxes { display: inline-flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.qt-frac-bar { display: block; width: 100%; border-top: 2px solid var(--ink); }
+.qt-frac-input { width: 7rem; text-align: center; }
+.qt-accept, .qt-partial { font-size: 0.85rem; color: var(--ink-soft); }
+
+.qt-stimulus .qt-para + .qt-para, .passage .qt-para + .qt-para, .detail-passage .qt-para + .qt-para { margin-top: 0.75rem; }
+.qt-review-parts { margin-bottom: 0.5rem; }
+.qt-review-parts .qt-statement, .qt-review-parts .qt-list li, .qt-review-parts .qt-ar dd, .qt-review-parts .qt-pairs { font-size: 0.82rem; }
+.qt-review-parts .qt-statements, .qt-review-parts .qt-lists, .qt-review-parts .qt-pairs, .qt-review-parts .qt-ar, .qt-review-parts .qt-qc { margin-bottom: 0.3rem; }
+.qt-review-summary { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
+.qt-review-blank { display: flex; flex-direction: column; gap: 0.3rem; }
+/* Display maths wider than a phone scrolls inside its own box. */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+@media (min-width: 768px) {
+  .qt-lists { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .qt-blank-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qt-blank-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 400px) { .qt-qc { grid-template-columns: minmax(0, 1fr); } }
+/* Phones: one sentence per line, each a full-size target. */
+@media (max-width: 767.98px) {
+  .options .qt-sentences { display: flex; flex-direction: column; gap: 0.45rem; line-height: 1.45; }
+  .options .qt-sentences .option.qt-sentence { display: flex; min-height: 44px; padding: 0.6rem 0.75rem; background: var(--surface); border-color: var(--border); }
+}
+@media (min-width: 768px) { #quiz .options .qt-sentences .option.qt-sentence { font-size: inherit; padding: 0.1rem 0.25rem; } }
+/* Statements and list entries inside an answer review item aren't review items:
+   no badge, box or count of their own (the review numbers its items with li). */
+.review-list .qt-review-parts li { counter-increment: none; position: static; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.review-list .qt-review-parts li::before { content: none; }
+@media (min-width: 768px) { .review-list .qt-review-parts li { padding: 0; } }

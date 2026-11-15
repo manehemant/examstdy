@@ -1057,3 +1057,96 @@ Count options in "how many pairs" match-lists still ship shuffled: gs:iiim9effg4
 ### Human spot check (2% of 34 changed, seed 20261115)
 
 gs:ktzno2jyjo
+
+## 2026-11-15 platform bank chem, batch 1 final audit (after fix rounds 2-5, 8acd9e1)
+
+Source: reports/content/2026-11-15-chem-batch1-final-audit.md (census of all 63 items; scorecards in reports/content/2026-11-15-chem-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 14 major. All 63 keys were confirmed by two solves, and the 9 round-5 items were solved blind.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 14 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04, chem:y3skn2xyga | C1 doubles/chains (template molarity:mcq): the ions (2x) and atoms (3x) slips make the key the base of a chain (2.00 / 4.00 / 6.00 M). In NaOH/KOH draws the hub rule applies to 55% and picks the key in 92%. | Drop the moles-of-atoms slip or never pair it with the ions slip; add a `cue-chain` sweep rule; regenerate (rev + 1, resetProgress). |
+| chem:72hku9aa2f, chem:pjginrea2a, chem:ys4haoupqw, chem:bhzjid6vxy, chem:0hy7gtnero | C2 near-twin (new rule): one distractor is one part from the key and the closest pair is unique, so a no-knowledge guess is 50%. | Add a second distance-1 pair among the distractors (match-lists keep the round-5 hard-row property; example design in the report); rev + 1, resetProgress, fresh blind solve. |
+| chem:t1ivvz3kq6 | C3 consensus: each distractor changes one of three conditions, so the per-condition majority is the key. | Balanced 2-2 design (e.g. LNH, HNL, LPL, HPH); rev + 1, resetProgress. |
+| chem:nubvj07w5d | C4: the easy IF5 row (D-II) decides alone, and so does every pair of rows. | Only the ICl4- row decides, built C2-safe; rev + 1, resetProgress. |
+| chem:6zljzc68uu, chem:tu9ynec9jv, chem:urhfipeey3, chem:tgcx0r9km0, chem:3kvljmdvpm, chem:0hy7gtnero | H1: the hint gives the answer (hint plus options leaves only the key). | Neutral method hint; rev + 1, no reset. |
+
+### Minor (not blocking; these items may be promoted)
+
+- jl80dfybvf: "CH4; 12.0 g" echoes the stem mass. A non-key reactant-mass echo occurs in 201 of 500 draws and is never the key.
+- Generator: the NaCl "leaving out the chlorine" slip (22 of 27 NaCl draws; no batch item); the limiting-reagent core misconception is absent in 24% of draws.
+- Hints: m4kklhc8rp, k89ahd0bc5, 2pdx9gcy6u, 7d1jyu5cm5, ak5pfwe4t2, vm3b735s53.
+- u2nvf7dfwb: the why should say "C or O atoms".
+- j20v27h9n6: 7.23e24 g is absurd.
+- 7c2gynbvel: label medium-hard against pack level medium.
+- Multi-answer keys are never at A (0 of 8).
+
+### Ready to promote to reviewed (49 draft items)
+
+chem:0001gy8h1k, chem:11ckajs5pz, chem:2pdx9gcy6u, chem:5c33c8pa37, chem:5z1qma0lpt, chem:6bvqs56e0f, chem:76zn60r1bv, chem:7c2gynbvel, chem:7d1jyu5cm5, chem:7yex82hib2, chem:9bpn410noj, chem:9f4wfya9i2, chem:9q98cc1xx3, chem:ak5pfwe4t2, chem:bocr1jjc83, chem:cc3il0izj3, chem:ciwm2m5ivp, chem:ckj7ef0b4a, chem:ct37xp1yds, chem:d4wqwh0fo0, chem:enp83ep64k, chem:flehjfvptc, chem:fn932o0qhf, chem:g2dhab1ja9, chem:h6einfvt1q, chem:hqmshwo9rx, chem:j20v27h9n6, chem:jaebppkzjr, chem:jl80dfybvf, chem:k89ahd0bc5, chem:kav5r2m6e5, chem:m4kklhc8rp, chem:opuy8azm6v, chem:ou8xj6t8ar, chem:p6ira4q4zg, chem:pglwdo8mjk, chem:q1s0e1gbb3, chem:qmgz84zlps, chem:swps1plrna, chem:u2nvf7dfwb, chem:utl3p63srx, chem:uxr8hm3ssh, chem:vkn0637y2g, chem:vm3b735s53, chem:vyj64j4uno, chem:w8b3eb45x5, chem:y36smf6w5i, chem:y95bclgup0, chem:zrsc2677mb
+
+### Human spot check (2% of 49 passed, seed 20261115): 1 item
+
+chem:hqmshwo9rx
+
+## 2026-11-15 platform bank chem, fix round 6 change audit (9789b04 against 8e66a16)
+
+Source: reports/content/2026-11-15-chem-fix6-change-audit.md (14 changed items; scorecards in reports/content/2026-11-15-chem-fix6-change-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 3 major. All 9 option changes were solved blind and agree with their keys. No reviewed item changed.
+
+### Flagged (major): 3 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04 | C1 residual (doubles): the ions slip makes 2.00 / 4.00 M a lone x2 pair. Template-wide, "take the smaller of the lone x2 pair" is right in 135 of 144 molarity draws (94%). | Reject option sets where the key is the same end of a lone x2/x3/x10 pair (or add a key/2 slip); regenerate; rev + 1, resetProgress; fresh blind solve. |
+| chem:6zljzc68uu | H1 residual: the hint "...made exact" echoes the key's "exactly". | Hint with no key wording; rev + 1, no reset. |
+| chem:t1ivvz3kq6 | H1 (missed in the final audit): the hint "cost little energy or release a lot" maps onto the key's three conditions. | Neutral hint; rev + 1, no reset. |
+
+### Ready to promote to reviewed (11)
+
+chem:0hy7gtnero, chem:3kvljmdvpm, chem:72hku9aa2f, chem:bhzjid6vxy, chem:nubvj07w5d, chem:pjginrea2a, chem:tgcx0r9km0, chem:tu9ynec9jv, chem:urhfipeey3, chem:y3skn2xyga, chem:ys4haoupqw
+
+### Minor (batch 2)
+
+- The "metal alone" NaOH/KOH slips.
+- The x10 "take the larger" rule for glucose and urea (31 of 31 when it applies; no batch item affected).
+- The two "=" options in 0hy7gtnero.
+- The median-after-total rule in bhzjid6vxy.
+- The IF5 row that is the same in every option of nubvj07w5d.
+
+### Human spot check (2% of 11 passed, seed 20261115): 1 item
+
+chem:pjginrea2a
+
+## 2026-11-15 platform bank chem, fix round 7 change audit (7fb446d against a3548f5)
+
+Source: reports/content/2026-11-15-chem-fix7-change-audit.md (4 changed items; scorecards in reports/content/2026-11-15-chem-fix7-change-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 2 major. Both regenerated items were solved blind and agree with their keys. No other reviewed item changed.
+
+### Flagged (major): 2 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| chem:x3qf9htw04, chem:y3skn2xyga | P1 precision cue (round-7 regression): the key is always a "round" molarity and the new "metal/hydroxide/chlorine alone" slips are 3-digit values. "Take the largest round option" is right in 86-88% of draws, in and out of sample (it was 40-56% before round 7). Both items: round options {0.0480, 1.20} and {0.0160, 0.400}. | Three-digit keys, or round distractors on both sides of the key; add a `cue-precision` sweep rule; add factors 4 and 5 to `CHAIN_FACTORS`; regenerate with different solutes or volumes (the two are near-siblings); rev + 1, resetProgress; blind solve. |
+
+### Ready to promote to reviewed (2)
+
+chem:6zljzc68uu, chem:t1ivvz3kq6
+
+### Notes
+
+- The smallest-key rank of 13-19% is acceptable on its own, but "the upper end of the largest gap" is right 43-45% of the time for NaOH and KOH; fix it with P1.
+- y3skn2xyga's revision note says "Owner-approved via the coordinator", but its log says the coordinator approved it, not the owner; correct the note.
+
+### Human spot check (2% of 2 passed, seed 20261115): 1 item
+
+chem:t1ivvz3kq6
+
+## 2026-11-15 platform bank chem, round 8 check (3721bd7 against 4af3f0f)
+
+Source: reports/content/2026-11-15-chem-fix8-check.md. Both items PASS: x3qf9htw04 and y3skn2xyga are now jee-main numeric molarity items (keys 21 g and 24 g). Both were solved blind and agree with their keys. Neither duplicates qmgz84zlps or q1s0e1gbb3. No other record changed.
+
+### Ready to promote to reviewed (2)
+
+chem:x3qf9htw04, chem:y3skn2xyga
