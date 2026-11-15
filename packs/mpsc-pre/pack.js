@@ -14,7 +14,7 @@
   const PACK = {
     "id": "mpsc-pre",
     "version": "2026.11",
-    "status": "soon",
+    "status": "beta",
     "names": {
       "en": "MPSC Gazetted Civil Services Combined Preliminary Examination",
       "long": {
@@ -1045,6 +1045,9 @@
       }
     },
     "practice": {
+      "coverageNote": {
+        "en": "Practice so far uses questions shared with UPSC Prelims: Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet."
+      },
       "setLengths": [
         5,
         10,

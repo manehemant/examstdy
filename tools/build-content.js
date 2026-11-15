@@ -149,12 +149,16 @@ function questionRow(it, intern, setIndex) {
 // upsc-pre and mpsc-pre gs, csat (+ ca, mh-gs); gre gre-v, gre-q). An item
 // naming a pack whose syllabus doesn't use its bank isn't put in that pack.
 // null: no pack.json, or one without a syllabus (no restriction).
+// A pack.json with "contentHold" (E2.5 compliance F1: GRE until its
+// originality search is recorded) gets no banks: nothing of its ships, so its
+// pack.js has no manifest and its workspace says "coming soon". Delete the
+// field (or set it to false) and rebuild to ship it again.
 function allowedBanks(root, id, cache) {
   if (cache.has(id)) return cache.get(id);
   const file = path.join(root, "packs", id, "pack.json");
   const json = fs.existsSync(file) ? V.readJson(file) : null;
   const list = json && json.syllabus ? require("./build-packs.js").banksOf(json) : null;
-  const out = list && list.length ? new Set(list) : null;
+  const out = json && json.contentHold ? new Set() : list && list.length ? new Set(list) : null;
   cache.set(id, out);
   return out;
 }
@@ -198,10 +202,16 @@ function compile(root, opts) {
     });
     const idPrefix = bank + ":";
     const idIndex = { format: 4, kind: "ids", bank, chunks: {}, renames: {}, retired: [] };
+    let shipped = 0;
     for (const chapter of chapters) {
       // Items in shipped order: options (every language), why, blank choices
       // and keys permuted per item (content-schema.js shuffleItem).
       const list = shipping.filter(r => r.chapter === chapter).map(r => S.shuffleItem(r.item));
+      // The packs this chapter's chunk goes to; a chapter no pack takes (its
+      // packs are held back, contentHold) isn't written at all.
+      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache); return !b || b.has(bank); });
+      if (!packsHere.length) continue;
+      shipped++;
       const short = chapter.startsWith(bank + ".") ? chapter.slice(bank.length + 1) : chapter;
       // English chunk
       const { strings, intern } = interner();
@@ -254,7 +264,6 @@ function compile(root, opts) {
       if (Object.keys(langMeta).length) meta.langs = langMeta;
       idIndex.chunks[chapter] = list.map(it => it.id.slice(idPrefix.length));
       // Packs
-      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache); return !b || b.has(bank); });
       for (const p of packsHere) {
         (packChunks[p] = packChunks[p] || []).push(meta);
         (packBanks[p] = packBanks[p] || new Set()).add(bank);
@@ -268,7 +277,7 @@ function compile(root, opts) {
         }
       }
     }
-    if (!chapters.length) continue;
+    if (!shipped) continue;
     for (const r of items) {
       for (const old of r.item.renamedFrom || []) idIndex.renames[old] = r.item.id;
       if (r.item.review.status === "retired") idIndex.retired.push(r.item.id);

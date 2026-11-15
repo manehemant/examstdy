@@ -48,13 +48,18 @@ const NAMES_RE = block("names");
 // Fields of pack.json that are notes for us, not facts for the page:
 // published pack.js leaves them out (compliance F12, E1.8). trademark.rules
 // holds legal-process notes, trademark.source internal file paths.
-const INTERNAL = [["trademark", "rules"], ["trademark", "source"]];
+// contentHold (E2.5 compliance F1) holds the pack's questions back from the
+// build (tools/build-content.js); its reason is a note for us.
+const INTERNAL = [["trademark", "rules"], ["trademark", "source"], ["contentHold"]];
 // pack.json as published: as written when it has none of INTERNAL, else
 // without them (re-serialised, two-space indent).
 function published(text) {
   const data = JSON.parse(text);
   let cut = false;
-  for (const [a, b] of INTERNAL) if (data[a] && typeof data[a] === "object" && b in data[a]) { delete data[a][b]; cut = true; }
+  for (const [a, b] of INTERNAL) {
+    if (b === undefined) { if (a in data) { delete data[a]; cut = true; } }
+    else if (data[a] && typeof data[a] === "object" && b in data[a]) { delete data[a][b]; cut = true; }
+  }
   return cut ? JSON.stringify(data, null, 2) : text.trim();
 }
 
@@ -200,6 +205,22 @@ function hasRunnableContent(id, opts) {
   return manifestJson(id, opts) !== null && fs.existsSync(js) && BLOCKS[1].re.test(fs.readFileSync(js, "utf8"));
 }
 
+// { chapters, of }: the syllabus chapters that have questions for this pack in
+// its content manifest (manifest counts are per topic; a chunk is a chapter),
+// out of all the chapters its syllabus names.
+function coverageOf(id, pack, opts) {
+  const all = chaptersOf(pack);
+  const m = JSON.parse(manifestJson(id, opts));
+  const counts = m.counts || {};
+  let n = 0;
+  for (const c of m.chunks || []) {
+    if (!all.has(c.id)) continue;
+    const has = (c.topics || []).some(t => Object.values(counts[t] || {}).some(q => Object.values(q).some(k => k > 0)));
+    if (has) n++;
+  }
+  return { chapters: n, of: all.size };
+}
+
 // The picker's list (packs/registry.js).
 function catalog(opts) {
   return packIds().map(id => {
@@ -212,6 +233,9 @@ function catalog(opts) {
       // Practice runs only from built, reviewed content that the page loads:
       // a content manifest embedded in pack.js (its manifest block).
       practice: hasRunnableContent(id, opts) ? "ready" : "soon",
+      // Chapters with questions for this pack / chapters in its syllabus (the
+      // picker's "Practice so far covers n of K chapters", compliance F4).
+      ...(hasRunnableContent(id, opts) && id !== "sat" ? { coverage: coverageOf(id, p, opts) } : {}),
       // Its content hash: a changed pack is fetched again, not taken from the HTTP cache.
       script: "packs/" + id + "/pack.js?v=" + require("crypto").createHash("sha256").update(built(id, opts)).digest("hex").slice(0, 8),
     };

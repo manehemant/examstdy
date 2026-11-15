@@ -14,7 +14,7 @@
   const PACK = {
     "id": "upsc-pre",
     "version": "2026.11",
-    "status": "soon",
+    "status": "beta",
     "names": {
       "en": "UPSC Civil Services (Preliminary) Examination",
       "hi": "सिविल सेवा (प्रारंभिक) परीक्षा"
@@ -823,6 +823,9 @@
       }
     },
     "practice": {
+      "coverageNote": {
+        "en": "Practice so far covers Indian history and polity for General Studies Paper I, and CSAT for Paper II. Geography, economy, environment, science and current affairs aren't covered yet."
+      },
       "setLengths": [
         5,
         10,

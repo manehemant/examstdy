@@ -14,7 +14,7 @@
   const PACK = {
     "id": "neet",
     "version": "2026.1",
-    "status": "soon",
+    "status": "beta",
     "names": {
       "en": "NEET-UG",
       "long": {

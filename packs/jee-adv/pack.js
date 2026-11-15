@@ -14,7 +14,7 @@
   const PACK = {
     "id": "jee-adv",
     "version": "2026.1",
-    "status": "soon",
+    "status": "beta",
     "names": {
       "en": "JEE Advanced",
       "long": {

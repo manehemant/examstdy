@@ -100,6 +100,10 @@ services:
       - path: /packs/*
         name: X-Robots-Tag
         value: noindex
+      # The platform question chunks (E2.5, compliance F10, 2026-11-16).
+      - path: /content-dist/*
+        name: X-Robots-Tag
+        value: noindex
       - path: /config.js
         name: Cache-Control
         value: no-cache
