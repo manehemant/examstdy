@@ -4,10 +4,10 @@
  * bumped without touching the repo) and starts/stops its own python servers so
  * "offline" means the server is really gone.
  *   node tests/pwa-test.js [root|subpath|update]
- * "subpath" (platform E1.8): the app at an exam path, /sat/, served the way
- * render.yaml routes it (tests/route-server.js); it used to be the app in a
- * sub-folder, which <base href="/"> no longer supports (the site is at the
- * root). A fresh visit to the root shows the exam picker; the flows pick SAT.
+ * "subpath" (platform E1.8): the app served the way render.yaml routes it
+ * (tests/route-server.js), at the root (SAT has no path, compliance F1); it
+ * used to be the app in a sub-folder, which <base href="/"> no longer
+ * supports. A fresh visit to the root may show the exam picker; the flows pick SAT.
  */
 const fs = require("fs");
 const os = require("os");
@@ -136,7 +136,9 @@ async function offlineFlow(base, label, appRoot = base) {
 
 const scen = {};
 scen.root = async () => { await startServer(5603, SITE); await offlineFlow("http://127.0.0.1:5603/", "root"); await stopServer(5603); };
-scen.subpath = async () => { await startServer(5604, "routes"); await offlineFlow("http://127.0.0.1:5604/sat/", "subpath", "http://127.0.0.1:5604/"); await stopServer(5604); };
+// E1.8 (compliance F1): SAT has no path, so this runs the app at the root of a
+// server that applies render.yaml's routes and headers (tests/route-server.js).
+scen.subpath = async () => { await startServer(5604, "routes"); await offlineFlow("http://127.0.0.1:5604/", "subpath"); await stopServer(5604); };
 
 scen.update = async () => {
   await startServer(5603, SITE);

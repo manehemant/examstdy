@@ -81,6 +81,9 @@
   }
 
   // ── Picker ──
+  // Self-contained so E1.9's exam search (ops/backlog.md) can replace it: the
+  // rest of this file only calls showPicker() to show it and choose(id) when an
+  // exam is picked; #examPicker / #examList in index.html are its only markup.
 
   function showPicker() {
     current = null;
