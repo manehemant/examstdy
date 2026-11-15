@@ -36,6 +36,14 @@
 # The packs' pack.json and facts.md stay source only. core/math-render.js and
 # KaTeX (vendor/katex-0.19.1/, copied with vendor/) are shell files: a non-SAT
 # workspace loads them; SAT's page never does.
+# Platform E2.5: core/runner.js (practice for the non-SAT packs) is a shell
+# file. Their questions are content-dist/ (approved items only, written by
+# `node tools/build-content.js` with content-addressed names and committed);
+# each pack's content manifest is embedded in its packs/<id>/pack.js (copied
+# above), so packs/<id>/manifest.json stays source only. content-dist/ is
+# copied whole. content-preview/ (--include-drafts) and content-test/
+# (--include-reviewed, development and tests only) are never copied:
+# tests/platform-practice-test.js checks this file and a build of it.
 # Question data (data/*.json) is generated locally with `node build-bank.js` and
 # committed. Only the data release sw.js names (DATA_DIR) and data/legacy/ are
 # published: a leftover older release directory must never be served, or a page
@@ -53,12 +61,13 @@ services:
       rm -rf public && mkdir public &&
       cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js confirm.html privacy.html public/ &&
       cp -R icons vendor public/ &&
-      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/workspace.js core/math-render.js core/loader.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
+      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/workspace.js core/runner.js core/math-render.js core/loader.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
       for f in packs/*/pack.js; do mkdir -p "public/${f%/pack.js}" && cp "$f" "public/$f"; done &&
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
+      if [ -d content-dist ]; then cp -R content-dist public/; fi &&
       mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js public/supabase/functions/_shared/ &&
-      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
+      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/runner.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
     # Exam paths (platform E1.8, see the top of this file and core/exam-router.js).

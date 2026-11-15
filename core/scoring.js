@@ -109,7 +109,12 @@
     if (P.a) a = P.a(q, qtype);
     else a = (P.aByTopic && P.aByTopic[q && q._topic]) || (P.aByQtype && P.aByQtype[qtype]) || P.aDefault || 1;
     const k = q && Array.isArray(q.options) ? q.options.length : 4;
-    const c = guessFloor(qtype, k, P.cByQtype ? P.cByQtype[qtype] : undefined, P.cAutoAdjust);
+    const rule = P.cByQtype ? P.cByQtype[qtype] : undefined;
+    // The question type's own guessing floor (core/qtypes.js guessFloor, E2.3):
+    // select-two, multi-blank and mcq-multi aren't 1/k. For SAT's mcq-single
+    // and numeric it is exactly guessFloor(qtype, k, rule) below.
+    const T = root.QTYPES && root.QTYPES.of ? root.QTYPES.of(q) : null;
+    const c = T && T.name === qtype && typeof T.guessFloor === "function" ? T.guessFloor(q, rule, P.cAutoAdjust) : guessFloor(qtype, k, rule, P.cAutoAdjust);
     return { a, b, c };
   }
 
@@ -244,8 +249,51 @@
     return hi;
   }
 
+  // ── Marks for one answer under a pack's marking scheme (E2.3) ──
+  // result: core/qtypes.js result() { correct, partial, chosen } (partial
+  // { right, wrong, missed, of } for multi-select and blanks), or null when the
+  // question was left blank. scheme: pack.json marking entry:
+  //   { correct, wrong, blank }                 fixed marks (+4/−1; numeric
+  //                                             with no negative: wrong 0, or
+  //                                             otherwise 0)
+  //   { full, partial, otherwise | anyWrong, blank }   multi-correct (JEE
+  //                                             Advanced): full for the exact
+  //                                             set; partial rules apply only
+  //                                             when every chosen option is
+  //                                             right: [chosen, marks] pairs or
+  //                                             { chosen, minCorrect, marks }
+  //                                             (minCorrect: the question has
+  //                                             at least that many right options)
+  // Returns { marks, kind: "correct" | "partial" | "wrong" | "blank" }.
+  function marks(result, scheme) {
+    const s = scheme || {};
+    const num = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
+    const chosen = result && result.chosen;
+    const blank = !result || chosen === null || chosen === undefined || chosen === "" || (Array.isArray(chosen) && chosen.length === 0);
+    if (blank) return { marks: num(s.blank, 0), kind: "blank" };
+    const wrongMarks = num(s.wrong, num(s.otherwise, num(s.anyWrong, 0)));
+    if (typeof s.full === "number") {
+      if (result.correct) return { marks: s.full, kind: "correct" };
+      const p = result.partial;
+      if (p && Array.isArray(s.partial) && p.wrong === 0 && p.right > 0) {
+        for (const r of s.partial) {
+          const rule = Array.isArray(r) ? { chosen: r[0], marks: r[1] } : r;
+          if (rule.chosen === p.right && (rule.minCorrect === undefined || p.of >= rule.minCorrect)) return { marks: rule.marks, kind: "partial" };
+        }
+      }
+      return { marks: wrongMarks, kind: "wrong" };
+    }
+    return result.correct ? { marks: num(s.correct, 1), kind: "correct" } : { marks: wrongMarks, kind: "wrong" };
+  }
+  // The most one question can earn under a scheme.
+  function maxMarks(scheme) {
+    const s = scheme || {};
+    return typeof s.full === "number" ? s.full : typeof s.correct === "number" ? s.correct : 1;
+  }
+
   const SCORING = {
     register, pack,
+    marks, maxMarks,
     hash01, words, clamp, round2, round3, round4,
     prob, guessFloor, qtypeOf, calibrated, itemParams,
     makeGrid, eapOn, toScale, model,

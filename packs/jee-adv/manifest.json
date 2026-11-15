@@ -1,0 +1,261 @@
+{
+  "format": 1,
+  "pack": "jee-adv",
+  "dataFormat": 4,
+  "release": 1,
+  "dir": "content-dist/",
+  "version": "d6dab5085b50",
+  "generator": "tools/build-content.js",
+  "banks": {
+    "chem": {
+      "idPrefix": "chem:",
+      "ids": {
+        "file": "chem/ids.80f19f480a91.json",
+        "bytes": 945,
+        "sha256": "80f19f480a911fa34dc8b887f8d2ecd6a74d07295919ec2b08135e8c62845176"
+      }
+    },
+    "math-in": {
+      "idPrefix": "math-in:",
+      "ids": {
+        "file": "math-in/ids.720c166e9a01.json",
+        "bytes": 1136,
+        "sha256": "720c166e9a011d0f44e84f0d147598a28b992ca2ac0305f409bf76819cd6054d"
+      }
+    },
+    "phy": {
+      "idPrefix": "phy:",
+      "ids": {
+        "file": "phy/ids.59c5eea5b978.json",
+        "bytes": 1067,
+        "sha256": "59c5eea5b978927941d9c6394ffe5baf839cc73390fddccd68614e2e657a81d0"
+      }
+    }
+  },
+  "chunks": [
+    {
+      "id": "chem.basic-concepts",
+      "bank": "chem",
+      "idPrefix": "chem:",
+      "file": "chem/basic-concepts.c8d1168cbeb7.en.json",
+      "topics": [
+        "chem.basic-concepts.atomic-theory",
+        "chem.basic-concepts.mole-concept",
+        "chem.basic-concepts.formulae",
+        "chem.basic-concepts.stoichiometry"
+      ],
+      "count": 32,
+      "bytes": 34553,
+      "sha256": "c8d1168cbeb7e410293b9633077174c7b2bb72de314a28bd0ad347b99f43162b"
+    },
+    {
+      "id": "chem.chemical-bonding",
+      "bank": "chem",
+      "idPrefix": "chem:",
+      "file": "chem/chemical-bonding.bf454465d3b3.en.json",
+      "topics": [
+        "chem.chemical-bonding.ionic-bonding",
+        "chem.chemical-bonding.polarity",
+        "chem.chemical-bonding.vsepr",
+        "chem.chemical-bonding.vbt-hybridisation",
+        "chem.chemical-bonding.mot",
+        "chem.chemical-bonding.hydrogen-metallic-bonding"
+      ],
+      "count": 31,
+      "bytes": 32835,
+      "sha256": "bf454465d3b3eb1af92833af15f6292da5606d2a5d33ea1b7a933f715ba30d84"
+    },
+    {
+      "id": "math-in.quadratic-equations",
+      "bank": "math-in",
+      "idPrefix": "math-in:",
+      "file": "math-in/quadratic-equations.33dbf47ada35.en.json",
+      "topics": [
+        "math-in.quadratic-equations.roots",
+        "math-in.quadratic-equations.roots-coefficients",
+        "math-in.quadratic-equations.symmetric-functions"
+      ],
+      "count": 38,
+      "bytes": 34528,
+      "sha256": "33dbf47ada35b858ca9fa9fa09ca7d2bf6a102dbd60bc37eac60d2b279687ebf"
+    },
+    {
+      "id": "math-in.limits-continuity",
+      "bank": "math-in",
+      "idPrefix": "math-in:",
+      "file": "math-in/limits-continuity.5a2ed8fed766.en.json",
+      "topics": [
+        "math-in.limits-continuity.limits",
+        "math-in.limits-continuity.continuity-differentiability",
+        "math-in.limits-continuity.lhospital-ivp"
+      ],
+      "count": 37,
+      "bytes": 36710,
+      "sha256": "5a2ed8fed7664700473a654190b0ca0d434b341f64904f84b99325ea85c32deb"
+    },
+    {
+      "id": "phy.kinematics",
+      "bank": "phy",
+      "idPrefix": "phy:",
+      "file": "phy/kinematics.2c7424fd4890.en.json",
+      "topics": [
+        "phy.kinematics.motion-1d",
+        "phy.kinematics.vectors",
+        "phy.kinematics.relative-velocity",
+        "phy.kinematics.projectile",
+        "phy.kinematics.circular-motion"
+      ],
+      "count": 39,
+      "bytes": 42633,
+      "sha256": "2c7424fd48905260dd1bfc418e2767a26e146e69daecb076a2ed6a466843273d"
+    },
+    {
+      "id": "phy.laws-of-motion",
+      "bank": "phy",
+      "idPrefix": "phy:",
+      "file": "phy/laws-of-motion.932865c019f5.en.json",
+      "topics": [
+        "phy.laws-of-motion.newton-laws",
+        "phy.laws-of-motion.momentum-conservation",
+        "phy.laws-of-motion.friction",
+        "phy.laws-of-motion.circular-dynamics",
+        "phy.laws-of-motion.non-inertial-frames"
+      ],
+      "count": 31,
+      "bytes": 37544,
+      "sha256": "932865c019f5b8c44560e27fece52571c86cea3af91d83186a250a66d118b300"
+    }
+  ],
+  "counts": {
+    "chem.basic-concepts.formulae": {
+      "medium": {
+        "numeric": 1
+      }
+    },
+    "chem.basic-concepts.mole-concept": {
+      "medium": {
+        "mcq-multi": 1
+      }
+    },
+    "chem.basic-concepts.stoichiometry": {
+      "medium": {
+        "numeric": 1
+      },
+      "medium-hard": {
+        "numeric": 1
+      }
+    },
+    "chem.chemical-bonding.mot": {
+      "medium": {
+        "mcq-multi": 1
+      },
+      "medium-hard": {
+        "numeric": 1
+      }
+    },
+    "chem.chemical-bonding.vbt-hybridisation": {
+      "medium": {
+        "match-list": 1
+      }
+    },
+    "chem.chemical-bonding.vsepr": {
+      "medium": {
+        "mcq-multi": 1,
+        "numeric": 1
+      }
+    },
+    "math-in.limits-continuity.continuity-differentiability": {
+      "hard": {
+        "mcq-multi": 1
+      },
+      "medium-hard": {
+        "mcq-single": 1,
+        "numeric": 2
+      }
+    },
+    "math-in.limits-continuity.lhospital-ivp": {
+      "medium-hard": {
+        "mcq-multi": 1,
+        "numeric": 1
+      }
+    },
+    "math-in.limits-continuity.limits": {
+      "hard": {
+        "numeric": 1
+      },
+      "medium-hard": {
+        "match-list": 1,
+        "mcq-single": 1
+      }
+    },
+    "math-in.quadratic-equations.roots": {
+      "hard": {
+        "match-list": 1
+      },
+      "medium": {
+        "mcq-multi": 1
+      },
+      "medium-hard": {
+        "numeric": 1
+      }
+    },
+    "math-in.quadratic-equations.roots-coefficients": {
+      "medium-hard": {
+        "numeric": 1
+      }
+    },
+    "math-in.quadratic-equations.symmetric-functions": {
+      "hard": {
+        "mcq-multi": 1
+      },
+      "medium-hard": {
+        "numeric": 1
+      }
+    },
+    "phy.kinematics.motion-1d": {
+      "medium": {
+        "numeric": 1
+      }
+    },
+    "phy.kinematics.projectile": {
+      "medium": {
+        "mcq-multi": 1
+      }
+    },
+    "phy.kinematics.relative-velocity": {
+      "medium": {
+        "numeric": 1
+      },
+      "medium-hard": {
+        "mcq-multi": 1,
+        "numeric": 1
+      }
+    },
+    "phy.laws-of-motion.circular-dynamics": {
+      "medium-hard": {
+        "numeric": 1
+      }
+    },
+    "phy.laws-of-motion.friction": {
+      "medium": {
+        "mcq-multi": 1
+      },
+      "medium-hard": {
+        "mcq-multi": 1,
+        "numeric": 1
+      }
+    },
+    "phy.laws-of-motion.newton-laws": {
+      "medium-hard": {
+        "match-list": 1,
+        "numeric": 1
+      }
+    },
+    "phy.laws-of-motion.non-inertial-frames": {
+      "medium-hard": {
+        "mcq-multi": 1
+      }
+    }
+  },
+  "total": 36
+}

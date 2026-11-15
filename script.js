@@ -607,6 +607,8 @@ function showScreen(name) {
   onboarding.hidden = name !== "onboarding";
   if (examPicker) examPicker.hidden = name !== "examPicker";
   if (examHome) examHome.hidden = name !== "examHome";
+  // Platform practice screens (core/runner.js, E2.5): pfQuiz, pfResults.
+  document.querySelectorAll("main .screen[data-pf-screen]").forEach(s => { s.hidden = s.id !== name; });
   testIntro.hidden = name !== "testIntro";
   testBreak.hidden = name !== "testBreak";
   moduleReview.hidden = name !== "moduleReview";

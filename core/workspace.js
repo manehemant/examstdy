@@ -135,6 +135,7 @@
     syncSwitcher();
     $("ehTitle").textContent = markedName(examName(id));
     $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
+    $("ehSoon").hidden = isReady(id);
     $("ehPatternBody").innerHTML = "";
     $("ehSyllabusBody").innerHTML = "";
     $("ehSyllabusNote").textContent = "";
@@ -163,6 +164,16 @@
     $("ehSyllabusNote").textContent = anyEstimated ? "· chapter shares are our estimates" : "";
     const notice = J.trademark && T(J.trademark.notice);
     $("ehNotice").textContent = notice || "";
+    // Practice (core/runner.js) when the pack has approved questions: its
+    // content manifest is in pack.js (tools/build-packs.js). Otherwise the
+    // coming-soon note stays.
+    const ready = !!(root.RUNNER && root.RUNNER.hasContent(pack.id));
+    $("ehSoon").hidden = ready;
+    $("ehPractice").hidden = !ready;
+    if (ready) {
+      $("chartEmpty").textContent = "Finish a set to start tracking your " + plainName(pack.id) + " estimate here.";
+      root.RUNNER.renderHome(pack);
+    } else $("ehPractice").innerHTML = "";
   }
 
   // The dashboard chart, moved into the workspace and drawn from the pack.
@@ -348,7 +359,7 @@
     const opt = e.target.closest && e.target.closest(".exam-option[data-exam]");
     if (opt) { choose(opt.dataset.exam); return; }
     if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
-    if (e.target.id === "ehPick") { showPicker(); return; }
+    if (e.target.id === "ehPick" || (e.target.closest && e.target.closest("[data-eh-pick]"))) { showPicker(); return; }
     if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
     if (e.target.id === "examSwitchGo") {
       const id = $("examSwitch").value;

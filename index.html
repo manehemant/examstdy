@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -231,6 +231,8 @@
           <h1 id="ehTitle" class="eh-title" tabindex="-1"></h1>
           <p id="ehSoon" class="eh-soon"><span id="ehSoonTitle"></span> <button type="button" id="ehPick" class="link-btn">Choose another exam</button></p>
         </div>
+        <!-- Practice for an exam whose pack has approved questions (core/runner.js): today's plan, levels, sets -->
+        <div id="ehPractice" class="pf-home" hidden></div>
         <div id="ehChartSlot" class="eh-chart"></div>
         <section id="ehPattern" class="eh-card" aria-labelledby="ehPatternTitle">
           <h2 id="ehPatternTitle" class="eh-card-title">Exam pattern</h2>
@@ -241,6 +243,61 @@
           <div id="ehSyllabusBody"></div>
         </section>
         <p id="ehNotice" class="eh-notice"></p>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    </section>
+
+    <!-- PLATFORM PRACTICE SET (core/runner.js): a question at a time, any question type -->
+    <section id="pfQuiz" class="screen pf-quiz" data-pf-screen hidden>
+      <div class="pf-quiz-head">
+        <button id="pfBack" class="back-btn" type="button" title="Back (Esc)">← <span id="pfQuizExam"></span></button>
+        <h1 id="pfQuizTitle" class="pf-quiz-title"></h1>
+        <span id="pfTimer" class="set-timer" title="Time spent on this set">⏱️ 0:00</span>
+      </div>
+      <div class="pf-progress-row"><span id="pfProgressText" class="pf-progress-text" aria-live="polite"></span><span id="pfQMeta" class="pf-qmeta"></span></div>
+      <div class="progress"><div id="pfProgressFill" class="progress-fill"></div></div>
+      <div id="pfQuizBody" class="pf-quiz-body">
+        <div id="pfStimulus" class="passage pf-passage" role="region" aria-label="Shared passage" hidden></div>
+        <article id="pfQCard" class="question-card pf-qcard" tabindex="-1" aria-labelledby="pfQText">
+          <div class="q-tools pf-tools" role="toolbar" aria-label="Question tools">
+            <button id="pfStrike" class="tool-btn" type="button" aria-pressed="false" title="Cross out answer choices you've ruled out (Shift+letter)"><span class="abc-strike" aria-hidden="true">ABC</span> <span>Cross out</span></button>
+            <button id="pfHintBtn" class="tool-btn" type="button" aria-controls="pfHintBox" aria-expanded="false" title="Show a hint (H)" hidden>💡 <span>Hint</span></button>
+          </div>
+          <div id="pfQText" class="question-text"></div>
+          <div id="pfHintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
+          <div id="pfOptions" class="options pf-options" role="group" aria-label="Answer choices"></div>
+          <div class="quiz-actions pf-actions">
+            <button id="pfSubmit" class="btn btn-primary" type="button" title="Submit answer (Enter)" disabled>Submit answer</button>
+            <button id="pfNext" class="btn btn-secondary" type="button" title="Next question (Enter)" hidden>Next →</button>
+          </div>
+          <div id="pfFeedback" class="feedback" role="status" aria-live="polite" hidden>
+            <div id="pfFeedbackIcon" class="feedback-icon" aria-hidden="true"></div>
+            <div class="feedback-body">
+              <div id="pfFeedbackTitle" class="feedback-title"></div>
+              <div id="pfFeedbackExpl" class="feedback-expl"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="kbd-hint pf-kbd"><kbd>A</kbd>, <kbd>B</kbd>, … or <kbd>1</kbd>, <kbd>2</kbd>, … choose · <kbd>Shift</kbd>+letter cross out · <kbd>H</kbd> hint · <kbd>Enter</kbd> submit / next · <kbd>Esc</kbd> back · typed answers: just type, <kbd>Enter</kbd> submits</p>
+    </section>
+
+    <!-- PLATFORM SET RESULTS (core/runner.js): marks, accuracy by subject and chapter, time, review -->
+    <section id="pfResults" class="screen pf-results" data-pf-screen hidden>
+      <div class="pf-results-card">
+        <h1 id="pfResultsTitle" class="eh-title" tabindex="-1"></h1>
+        <dl id="pfResTiles" class="eh-tiles"></dl>
+        <p id="pfResNote" class="pf-res-note"></p>
+        <p id="pfResEstimate" class="pf-res-note" hidden></p>
+        <div id="pfResBreak" class="pf-res-break"></div>
+        <div class="result-actions">
+          <button id="pfAgain" class="btn btn-primary" type="button">New set like this</button>
+          <button id="pfHome" class="btn btn-secondary" type="button" title="Back (Esc)">Back to the exam</button>
+        </div>
+        <section class="pf-review-wrap" aria-labelledby="pfReviewTitle">
+          <h2 id="pfReviewTitle" class="eh-card-title">Review your answers</h2>
+          <ol id="pfReview" class="pf-review"></ol>
+        </section>
       </div>
       <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
     </section>
@@ -1107,19 +1164,20 @@
        (and their saved progress is on this device), so script.js starts with it. -->
   <script type="text/plain" data-app-src="spr.js?v=5"></script>
   <script type="text/plain" data-app-src="coach.js?v=11"></script>
-  <script type="text/plain" data-app-src="core/scoring.js?v=2"></script>
+  <script type="text/plain" data-app-src="core/scoring.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/sat/scoring.js?v=1"></script>
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=2"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=1"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=2"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=4"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=1"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=2"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=4"></script>
-  <script type="text/plain" data-app-src="script.js?v=26"></script>
+  <script type="text/plain" data-app-src="script.js?v=27"></script>
   <script src="config.js?v=4"></script>
   <script src="consent.js?v=4"></script>
   <script src="core/storage-keys.js?v=2"></script>

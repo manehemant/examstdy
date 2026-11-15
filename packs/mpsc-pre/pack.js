@@ -2,7 +2,7 @@
  * The MPSC State Services Preliminary Examination exam pack (platform E1.8): registers packs/mpsc-pre/pack.json with
  * core/exam-packs.js. Written by tools/build-packs.js from its template; the
  * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
- * hand): pack.json, and NAMES, the chapter and topic names of the content
+ * hand): pack.json, the content manifest (MANIFEST), and NAMES, the chapter and topic names of the content
  * banks the syllabus uses (content/<bank>/syllabus.json). Hooks for anything
  * pack.json can't say go in HOOKS. The page loads this file only when this
  * exam's workspace opens (core/exam-router.js).
@@ -1125,7 +1125,450 @@
   };
   // END names
 
+  // BEGIN manifest.json (tools/build-content.js, tools/build-packs.js)
+  const MANIFEST = {
+    "format": 1,
+    "pack": "mpsc-pre",
+    "dataFormat": 4,
+    "release": 1,
+    "dir": "content-dist/",
+    "version": "ef39eea38c05",
+    "generator": "tools/build-content.js",
+    "banks": {
+      "csat": {
+        "idPrefix": "csat:",
+        "ids": {
+          "file": "csat/ids.16a1df44154b.json",
+          "bytes": 1034,
+          "sha256": "16a1df44154b4b41f96fa3e0881d33680b329a6a81491871dd01e9d7b99afe3b"
+        }
+      },
+      "gs": {
+        "idPrefix": "gs:",
+        "ids": {
+          "file": "gs/ids.75179e41a716.json",
+          "bytes": 805,
+          "sha256": "75179e41a716849f489e8abc086727dd33c67db99a811e6e5561731fd8a80115"
+        }
+      }
+    },
+    "chunks": [
+      {
+        "id": "csat.comprehension",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/comprehension.97f87360b4d2.en.json",
+        "topics": [
+          "csat.comprehension.main-idea",
+          "csat.comprehension.inference",
+          "csat.comprehension.assumption",
+          "csat.comprehension.author-view",
+          "csat.comprehension.word-meaning"
+        ],
+        "count": 7,
+        "bytes": 11603,
+        "sha256": "97f87360b4d26c8c94f8f65e32d6c259bbc1059879fd15d8243c3ba9d4bf209d"
+      },
+      {
+        "id": "csat.reasoning",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/reasoning.961dacd113b8.en.json",
+        "topics": [
+          "csat.reasoning.statements-conclusions",
+          "csat.reasoning.syllogism",
+          "csat.reasoning.arrangements",
+          "csat.reasoning.blood-relations",
+          "csat.reasoning.directions",
+          "csat.reasoning.truth-statements"
+        ],
+        "count": 13,
+        "bytes": 13394,
+        "sha256": "961dacd113b8460d74b648850131ed8fa8d86ffddf212bd22ba45adea91b6cab"
+      },
+      {
+        "id": "csat.mental-ability",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/mental-ability.6af1540c8103.en.json",
+        "topics": [
+          "csat.mental-ability.series-patterns",
+          "csat.mental-ability.coding-decoding",
+          "csat.mental-ability.cubes-dice-figures",
+          "csat.mental-ability.clocks-calendars",
+          "csat.mental-ability.puzzles"
+        ],
+        "count": 6,
+        "bytes": 4560,
+        "sha256": "6af1540c8103e96405d515aa8c74a804de2182064b8a595161f22fdc5a411751"
+      },
+      {
+        "id": "csat.numeracy",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/numeracy.ee42629ebbb4.en.json",
+        "topics": [
+          "csat.numeracy.number-system",
+          "csat.numeracy.percent-ratio",
+          "csat.numeracy.averages-mixtures",
+          "csat.numeracy.profit-interest",
+          "csat.numeracy.time-work-speed",
+          "csat.numeracy.counting-probability",
+          "csat.numeracy.algebra-basics",
+          "csat.numeracy.mensuration"
+        ],
+        "count": 26,
+        "bytes": 23125,
+        "sha256": "ee42629ebbb4463dbd1d746ff7d50683d4a4963d93d955d1f21da7f528ec9b25"
+      },
+      {
+        "id": "csat.data-interpretation",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/data-interpretation.58bc672cc34d.en.json",
+        "topics": [
+          "csat.data-interpretation.tables-charts",
+          "csat.data-interpretation.data-sufficiency"
+        ],
+        "count": 13,
+        "bytes": 12117,
+        "sha256": "58bc672cc34daec823530e7c437730acc9f0075eec297dee84ce387aef8870b2"
+      },
+      {
+        "id": "gs.history",
+        "bank": "gs",
+        "idPrefix": "gs:",
+        "file": "gs/history.aeb318ee1061.en.json",
+        "topics": [
+          "gs.history.prehistory-harappan",
+          "gs.history.vedic",
+          "gs.history.mahajanapadas-mauryas",
+          "gs.history.post-maurya-gupta",
+          "gs.history.early-medieval",
+          "gs.history.delhi-sultanate",
+          "gs.history.mughals",
+          "gs.history.bhakti-sufi",
+          "gs.history.art-culture",
+          "gs.history.european-advent",
+          "gs.history.british-administration-economy",
+          "gs.history.revolt-1857",
+          "gs.history.socio-religious-reform",
+          "gs.history.early-nationalism",
+          "gs.history.gandhian-era",
+          "gs.history.revolutionary-left",
+          "gs.history.constitutional-developments",
+          "gs.history.independence-partition"
+        ],
+        "count": 23,
+        "bytes": 36013,
+        "sha256": "aeb318ee106118f63adaab9ff94776f05ec5bd48f41fd5db8a1e4a48e51b6b27"
+      },
+      {
+        "id": "gs.polity",
+        "bank": "gs",
+        "idPrefix": "gs:",
+        "file": "gs/polity.238b1be4f9c1.en.json",
+        "topics": [
+          "gs.polity.constitution-making",
+          "gs.polity.fundamental-rights",
+          "gs.polity.dpsp-duties",
+          "gs.polity.amendment-basic-structure",
+          "gs.polity.union-executive",
+          "gs.polity.parliament",
+          "gs.polity.judiciary",
+          "gs.polity.state-government",
+          "gs.polity.federalism",
+          "gs.polity.panchayati-raj",
+          "gs.polity.urban-local-bodies",
+          "gs.polity.constitutional-bodies",
+          "gs.polity.statutory-bodies",
+          "gs.polity.elections",
+          "gs.polity.public-policy",
+          "gs.polity.rights-issues"
+        ],
+        "count": 31,
+        "bytes": 50245,
+        "sha256": "238b1be4f9c1d0178d70eb78bf842849f5de76c9f2b2c10f37121dd6bb024660"
+      }
+    ],
+    "counts": {
+      "csat.comprehension.assumption": {
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "csat.comprehension.author-view": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.comprehension.inference": {
+        "medium": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "csat.comprehension.main-idea": {
+        "easy": {
+          "mcq-single": 1
+        }
+      },
+      "csat.comprehension.word-meaning": {
+        "easy": {
+          "mcq-single": 1
+        }
+      },
+      "csat.data-interpretation.data-sufficiency": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 3
+        }
+      },
+      "csat.data-interpretation.tables-charts": {
+        "easy": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 4
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "csat.mental-ability.clocks-calendars": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.mental-ability.coding-decoding": {
+        "easy": {
+          "mcq-single": 1
+        }
+      },
+      "csat.mental-ability.puzzles": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.mental-ability.series-patterns": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "csat.numeracy.algebra-basics": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.numeracy.averages-mixtures": {
+        "easy": {
+          "mcq-single": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "csat.numeracy.counting-probability": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "csat.numeracy.mensuration": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.numeracy.number-system": {
+        "easy": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.numeracy.percent-ratio": {
+        "easy": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.numeracy.profit-interest": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "csat.numeracy.time-work-speed": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "csat.reasoning.arrangements": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "csat.reasoning.blood-relations": {
+        "easy": {
+          "mcq-single": 2
+        }
+      },
+      "csat.reasoning.directions": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "csat.reasoning.statements-conclusions": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "csat.reasoning.syllogism": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "csat.reasoning.truth-statements": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "gs.history.constitutional-developments": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "gs.history.early-nationalism": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 2,
+          "statement-count": 1
+        }
+      },
+      "gs.history.gandhian-era": {
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 3,
+          "statement-count": 2
+        }
+      },
+      "gs.history.independence-partition": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "gs.history.revolt-1857": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "statement-count": 1
+        }
+      },
+      "gs.history.revolutionary-left": {
+        "medium": {
+          "statement-count": 1
+        }
+      },
+      "gs.history.socio-religious-reform": {
+        "easy": {
+          "match-list": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 1
+        }
+      },
+      "gs.polity.amendment-basic-structure": {
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.polity.constitution-making": {
+        "easy": {
+          "match-list": 1,
+          "mcq-single": 1
+        },
+        "medium": {
+          "statement-count": 1
+        }
+      },
+      "gs.polity.dpsp-duties": {
+        "easy": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 1
+        }
+      },
+      "gs.polity.fundamental-rights": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 4,
+          "statement-count": 4
+        },
+        "medium-hard": {
+          "mcq-single": 6,
+          "statement-count": 1
+        }
+      }
+    },
+    "total": 119
+  };
+  // END manifest.json
+
   const HOOKS = { names: NAMES };
 
   root.EXAM_PACKS.register(PACK, HOOKS);
+  // The content manifest of the pack's approved questions (null until a bank
+  // ships): core/loader.js then finds and loads its chunks.
+  if (MANIFEST) root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);

@@ -149,7 +149,7 @@ function questionRow(it, intern, setIndex) {
 // upsc-pre and mpsc-pre gs, csat (+ ca, mh-gs); gre gre-v, gre-q). An item
 // naming a pack whose syllabus doesn't use its bank isn't put in that pack.
 // null: no pack.json, or one without a syllabus (no restriction).
-function packBanks(root, id, cache) {
+function allowedBanks(root, id, cache) {
   if (cache.has(id)) return cache.get(id);
   const file = path.join(root, "packs", id, "pack.json");
   const json = fs.existsSync(file) ? V.readJson(file) : null;
@@ -254,7 +254,7 @@ function compile(root, opts) {
       if (Object.keys(langMeta).length) meta.langs = langMeta;
       idIndex.chunks[chapter] = list.map(it => it.id.slice(idPrefix.length));
       // Packs
-      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = packBanks(root, p, bankCache); return !b || b.has(bank); });
+      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache); return !b || b.has(bank); });
       for (const p of packsHere) {
         (packChunks[p] = packChunks[p] || []).push(meta);
         (packBanks[p] = packBanks[p] || new Set()).add(bank);

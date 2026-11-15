@@ -17,12 +17,16 @@
  * - A pack's pack.js other than SAT's (packs/<id>/pack.js) is cached the first
  *   time its exam's workspace opens, not precached for everyone. KaTeX (the
  *   maths for those packs) is precached; its fonts are cached when first used.
+ * - Platform packs' questions (content-dist/, written by tools/build-content.js)
+ *   are cached the first time a practice set needs them (CONTENT_CACHE). Their
+ *   file names carry a hash of their bytes, so a cached file never goes stale:
+ *   a new build has new names (old ones stay in the cache; the chunks are small).
  * - Phase 4c: supabase-js (a pinned copy in vendor/, see backend.js) is cached
  *   the first time it loads, so a signed-in student can start the app offline.
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "30";
+const SHELL_VERSION = "31";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -35,6 +39,7 @@ const SUPABASE_JS_URL = new URL("vendor/supabase-js-2.117.2.js", self.location.h
 const CACHE_PREFIX = "satprep-";
 const SHELL_CACHE = CACHE_PREFIX + "shell-" + SHELL_VERSION;
 const DATA_CACHE = CACHE_PREFIX + "data-" + DATA_VERSION;
+const CONTENT_CACHE = CACHE_PREFIX + "content";
 const LIB_CACHE = CACHE_PREFIX + "lib-" + /-(\d+\.\d+\.\d+)\.js$/.exec(SUPABASE_JS_URL)[1];
 
 const SHELL_FILES = [
@@ -65,6 +70,7 @@ const SHELL_FILES = [
   "packs/registry.js",
   "core/exam-router.js",
   "core/workspace.js",
+  "core/runner.js",
   "core/exam-packs.js",
   "core/loader.js",
   "packs/sat/pack.js",
@@ -80,6 +86,7 @@ const scopeUrl = new URL("./", self.location.href);
 const dataUrl = new URL("data/", scopeUrl).href;
 const packsUrl = new URL("packs/", scopeUrl).href;
 const katexFontsUrl = new URL("vendor/katex-0.19.1/fonts/", scopeUrl).href;
+const contentUrl = new URL("content-dist/", scopeUrl).href;
 // The exam paths render.yaml rewrites to index.html (core/exam-router.js:
 // pack ids, their aliases, and the language prefixes reserved for later).
 // tests/exam-routing-test.js checks this list against packs/registry.js.
@@ -120,7 +127,7 @@ async function refreshPreviouslyCachedData() {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([SHELL_CACHE, DATA_CACHE, LIB_CACHE]);
+    const keep = new Set([SHELL_CACHE, DATA_CACHE, LIB_CACHE, CONTENT_CACHE]);
     const names = await caches.keys();
     await Promise.all(names.filter(n => n.startsWith(CACHE_PREFIX) && !keep.has(n)).map(n => caches.delete(n)));
     await self.clients.claim();
@@ -144,12 +151,24 @@ self.addEventListener("fetch", (event) => {
 
   if (req.url.startsWith(dataUrl)) {
     event.respondWith(dataCacheFirst(req));
+  } else if (req.url.startsWith(contentUrl)) {
+    event.respondWith(contentCacheFirst(req));
   } else if (req.mode === "navigate") {
     event.respondWith(navigationResponse(req));
   } else {
     event.respondWith(shellCacheFirst(req));
   }
 });
+
+// Content-addressed chunks: the cached copy is always right for its name.
+async function contentCacheFirst(req) {
+  const cache = await caches.open(CONTENT_CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) await cache.put(req.url.split("?")[0], res.clone());
+  return res;
+}
 
 async function dataCacheFirst(req) {
   const cache = await caches.open(DATA_CACHE);

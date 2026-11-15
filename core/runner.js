@@ -1,0 +1,814 @@
+/*
+ * Practice for the platform's exam packs (platform E2.5, with E2.3's scoring
+ * basics): JEE Main, JEE Advanced, NEET, UPSC and MPSC Prelims, GRE. SAT keeps
+ * its own runner in script.js, untouched; this is a parallel runner that
+ * reuses what is already pack-driven:
+ *   - questions: core/loader.js (the pack's content manifest, embedded in its
+ *     pack.js by tools/build-packs.js once a bank has approved items) and
+ *     core/qtypes.js (every type renders, reads, checks and reviews itself);
+ *   - the look: script.js's classes (.option, .feedback, .detail-option, ...);
+ *   - the dashboard: script.js's pack functions (renderProgressChart(pack),
+ *     loadScores/saveScores(pack), skillLevels(pack), levelEstimate(pack),
+ *     dashSeries(pack), levelPrior(pack), packProfile(pack)), COACH's levels
+ *     and plan, and the platform-wide streak and goal (recordAnswers).
+ *
+ * Where it shows (core/workspace.js): an exam whose pack has a content
+ * manifest opens #examHome as before (chart, pattern, syllabus) with
+ * #ehPractice filled in here: today's plan (from the pack's series), the
+ * skill levels, and a practice tile per score series (subject or paper) with
+ * an Auto set (difficulty from the student's level), or a set by chapter and
+ * difficulty. A set runs on #pfQuiz and ends on #pfResults (script.js
+ * showScreen hides both with every other screen: data-pf-screen).
+ *
+ * Scoring (E2.3): each answer gets the marks of the pack's marking scheme for
+ * its section (pack.json paper sections, by subject and question type):
+ * +4/−1, numeric without negative marking, JEE Advanced partial marks for
+ * mcq-multi; GRE's practice is unscored (no marks, its raw score is the
+ * number right). An answer given after the hint keeps its marks on the
+ * results screen (labelled "with hint") but counts as not mastered: wrong for
+ * the estimate and the level, and it goes to the weak spots (script.js still
+ * counts a hinted SAT answer as right; SAT is unchanged). The chart value of
+ * each series: the set's ability estimate (core/scoring.js practiceEstimate,
+ * item parameters from the pack's levels and each qtype's guessing floor) as
+ * expected marks on that series' paper sections (SCORING.expectedMarks) on the
+ * pack's chart scale; GRE (irt-scaled): the position on the 130–170 scale.
+ *
+ * Stored (all existing kinds of core/storage-keys.js; no new key, no new
+ * field of a synced key): xp.<pack>.scores (the chart), .level, .plan,
+ * .practice (set options and per-chapter record), xp.<bank>.seen and
+ * xp.<bank>.mistakes, plus the platform-wide daily totals, stats and study
+ * time SAT already keeps. The xp keys of these packs stay on this device: the
+ * sync allowlist (STORAGE_KEYS.SCOPES) knows only SAT until compliance adds
+ * them; the data export already includes them.
+ *
+ *   RUNNER.hasContent(id)     the pack has a content manifest (practice ready)
+ *   RUNNER.renderHome(pack)   fills #ehPractice
+ *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task }
+ *   RUNNER.state()            the set on show (tests)
+ */
+(function (root) {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const P = () => root.EXAM_PACKS;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const T = (v) => (P() ? P().text(v) : v);
+  const F = (v) => (P() ? P().factValue(v) : v);
+  const today = () => root.localDateString();
+  const SEEN_CAP = 3000;
+  const REVIEW_STEPS = [1, 3, 7, 14, 30];   // days, as SAT's weak spots
+  const LEVEL_B = { easy: -1, medium: 0, "medium-hard": 0.6, hard: 1.2 };
+  const BUCKET = { easy: "easy", medium: "medium", "medium-hard": "hard", hard: "hard" };
+  const DIFF_NAMES = { auto: "Auto (your level)", mixed: "Mixed", easy: "Easy", medium: "Medium", hard: "Hard" };
+
+  let pack = null;      // the pack on show
+  let run = null;       // the set in progress: { spec, questions, states, index, started, ... }
+  let last = null;      // the last finished set, for the results screen
+  const ctxCache = {};
+
+  function hasContent(id) {
+    try { return !!(root.LOADER && root.LOADER.forPack(id)); } catch (_) { return false; }
+  }
+
+  // ── Storage (try/catch, like script.js) ──
+  function keyOf(kind, scope) {
+    const K = root.STORAGE_KEYS;
+    return kind === "seen" || kind === "mistakes" ? K.bankKey(scope, kind) : K.packKey(scope, kind);
+  }
+  function readJson(key, dflt) {
+    try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v === null ? dflt : v; } catch (_) { return dflt; }
+  }
+  function writeJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (_) { return false; } }
+  function readObj(key) { const v = readJson(key, {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+
+  // ── The pack, as this runner needs it ──
+  // { id, json, store, series: [{ key, label, subjects, chapters }], chapter: { id: { name, subject, series, bank, count } },
+  //   model (SCORING.model), priors, sections (paper sections of the default variant) }
+  function ctx(p) {
+    if (ctxCache[p.id]) return ctxCache[p.id];
+    const J = p.json, store = root.LOADER.forPack(p.id), M = store.manifest;
+    const syl = P().syllabus(p.id);
+    const chapterName = {};
+    for (const sec of syl) for (const sub of sec.subjects) for (const c of sub.chapters) chapterName[c.id] = c.name;
+    const subjectOfChapter = {}, subjectName = {};
+    for (const s of p.model.subjects) { subjectName[s.id] = T(s.name) || s.id; for (const t of s.topics) subjectOfChapter[t] = s.id; }
+    const sectionOfSubject = {};
+    for (const sec of p.model.sections) for (const s of sec.subjects) sectionOfSubject[s] = sec.id;
+    const series = root.dashSeries(p);
+    const seriesOf = (subject) => { const k = sectionOfSubject[subject]; return series.some(x => x.key === k) ? k : series.some(x => x.key === subject) ? subject : null; };
+    // Questions per chapter for this pack (manifest counts are per topic).
+    const counts = M.counts || {};
+    const chapter = {};
+    for (const c of M.chunks) {
+      const subject = subjectOfChapter[c.id];
+      if (!subject) continue;
+      let n = 0;
+      for (const t of c.topics) for (const lv of Object.values(counts[t] || {})) for (const k of Object.values(lv)) n += k;
+      if (!n) continue;
+      chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n };
+    }
+    const order = [];
+    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t]) order.push(t);
+    const out = {
+      id: p.id, json: J, store, chapter, order, subjectName,
+      series: series.map(x => ({ key: x.key, label: x.label, chapters: order.filter(c => chapter[c].series === x.key) })),
+      banks: [...new Set(Object.values(chapter).map(c => c.bank))],
+      sections: paperSections(J),
+      unscored: (J.scoring || {}).model === "irt-scaled",
+    };
+    const irt = J.irt || {};
+    out.model = root.SCORING.model({ grid: { min: -4, max: 4, step: 0.05 }, thetaSpan: irt.thetaSpan || 2.2, practiceReach: irt.practiceReach || 1.0 });
+    out.priors = { bByDifficulty: LEVEL_B, bJitter: 0.25, aDefault: 1, cByQtype: irt.cByQtype || {}, qtypeOf: (q) => root.QTYPES.of(q).name };
+    return (ctxCache[p.id] = out);
+  }
+
+  // The default variant's paper sections (every paper's, for JEE Advanced).
+  function paperSections(J) {
+    const v = (J.variants || []).find(x => x.default) || {};
+    if (Array.isArray(v.papers)) return [].concat(...v.papers.map(x => x.sections || []));
+    const s = F((J.paper || {}).sections);
+    return Array.isArray(s) ? s : [];
+  }
+
+  // ── Questions ──
+  const levelOf = (C, q) => (q._levels && q._levels[C.id]) || q._difficulty || "medium";
+  const chapterOf = (q) => q._section;   // format 4: the chunk id is the chapter
+  function itemParams(C, q) { return root.SCORING.itemParams(Object.assign({}, q, { _difficulty: levelOf(C, q) }), C.priors); }
+
+  // The marking scheme of q: the paper section for its subject (or its paper)
+  // and question type; a set's questions use the section of sets; single-answer
+  // types with a structured stem count as mcq-single; else the subject's first section.
+  const SINGLE_LIKE = ["assertion-reason", "statement-count", "match-list", "quant-comparison", "select-sentence"];
+  function sectionFor(C, q) {
+    const ch = C.chapter[chapterOf(q)];
+    if (!ch) return null;
+    const secId = (pack.model.sections.find(s => s.subjects.includes(ch.subject)) || {}).id;
+    const mine = C.sections.filter(s => s.subject === ch.subject || s.subject === secId);
+    const has = (s, t) => Array.isArray(s.qtype) && s.qtype.includes(t);
+    return (q._set && mine.find(s => has(s, "set") && !has(s, "mcq-single"))) || mine.find(s => has(s, q.qtype)) ||
+      (SINGLE_LIKE.includes(q.qtype) && mine.find(s => has(s, "mcq-single"))) || mine[0] || null;
+  }
+  function schemeFor(C, q) {
+    const s = sectionFor(C, q);
+    return (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+  }
+
+  // ── Picking a set ──
+  function loadChapters(C, chapters) {
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)]));
+  }
+  function seenSet(C) {
+    const s = new Set();
+    for (const b of C.banks) for (const id of readJson(keyOf("seen", b), [])) if (typeof id === "string") s.add(id);
+    return s;
+  }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // n questions from pool: unseen first; a set's questions stay together, in order.
+  function pick(C, pool, n, difficulty, series) {
+    const seen = seenSet(C);
+    const groups = new Map();
+    for (const q of pool) {
+      const k = q._set || q._id;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(q);
+    }
+    const units = shuffle([...groups.values()]).sort((a, b) => (a.some(q => seen.has(q._id)) ? 1 : 0) - (b.some(q => seen.has(q._id)) ? 1 : 0));
+    const bucketOf = (u) => BUCKET[levelOf(C, u[0])] || "medium";
+    let want = null;
+    if (difficulty === "auto") {
+      const lv = root.skillLevels(pack)[series] || root.skillLevels(pack)[Object.keys(root.skillLevels(pack))[0]];
+      const mix = (lv && lv.mix) || { easy: 0.25, medium: 0.5, hard: 0.25 };
+      want = {};
+      let left = n;
+      for (const k of ["medium", "easy", "hard"]) { want[k] = Math.round(n * (mix[k] || 0)); }
+      const sum = want.easy + want.medium + want.hard;
+      want.medium += left - sum;
+    } else if (difficulty && difficulty !== "mixed") {
+      const only = units.filter(u => bucketOf(u) === difficulty);
+      if (only.length) return take(only, n);
+    }
+    if (!want) return take(units, n);
+    const out = [], used = new Set();
+    for (const k of ["easy", "medium", "hard"]) {
+      let need = want[k];
+      for (const u of units) {
+        if (need <= 0 || used.has(u) || bucketOf(u) !== k || out.length + u.length > n + 1) continue;
+        out.push(...u); used.add(u); need -= u.length;
+      }
+    }
+    for (const u of units) { if (out.length >= n) break; if (!used.has(u)) { out.push(...u); used.add(u); } }
+    return out.slice(0, n);
+  }
+  function take(units, n) {
+    const out = [];
+    for (const u of units) {
+      if (out.length >= n) break;
+      if (out.length && out.length + u.length > n + 1) continue;   // a set may run one over
+      out.push(...u);
+    }
+    return out;
+  }
+
+  // ── Starting a set ──
+  function start(spec) {
+    const C = ctx(pack);
+    const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: practiceStore().length || 10 }, spec);
+    const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
+    const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
+    const load = s.ids
+      ? C.store.locate(s.ids).then(where => loadChapters(C, [...new Set(where.filter(Boolean))]).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean)))
+      : loadChapters(C, chapters).then(pool => pick(C, pool, s.length, s.difficulty, s.series));
+    return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
+      if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
+      run = {
+        spec: s, pack: pack.id, questions, index: 0, started: Date.now(), strike: false,
+        states: questions.map(q => newState(q)),
+      };
+      showQuiz();
+    }).catch(err => {
+      console.warn("Practice set didn't load: " + (err && err.stack || err));
+      backHome("Those questions couldn't load. Check your connection and try again.");
+    });
+  }
+  function newState(q) {
+    const t = root.QTYPES.of(q);
+    return { struck: t.newStruck(q), selected: null, response: "", hinted: false, answer: null, shownAt: 0, secs: 0 };
+  }
+
+  // ── The quiz screen ──
+  function showQuiz() {
+    installUi();
+    // SAT's answer area may still hold a typed-answer box with the same ids.
+    const satOptions = $("options");
+    if (satOptions && $("quiz") && $("quiz").hidden) satOptions.innerHTML = "";
+    root.showScreen("pfQuiz");
+    root.beginStudying && root.beginStudying();
+    $("pfQuizTitle").textContent = run.spec.label || "Practice set";
+    $("pfQuizExam").textContent = "Back";
+    $("pfBack").setAttribute("aria-label", "Back to " + examName() + " (Esc)");
+    tick();
+    if (run.timer) clearInterval(run.timer);
+    run.timer = setInterval(tick, 1000);
+    renderQuestion();
+  }
+  function tick() {
+    if (!run) return;
+    const s = Math.floor((Date.now() - run.started) / 1000);
+    $("pfTimer").textContent = "⏱️ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  function current() { return run && run.questions[run.index]; }
+  function renderQuestion() {
+    const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
+    st.shownAt = Date.now();
+    $("pfProgressText").textContent = "Question " + (run.index + 1) + " of " + run.questions.length;
+    $("pfProgressFill").style.width = Math.round(100 * run.states.filter(s => s.answer).length / run.questions.length) + "%";
+    const ch = ctx(pack).chapter[chapterOf(q)];
+    $("pfQMeta").textContent = (ch ? ch.name : "") + (q._set ? " · question set" : "");
+    const stim = $("pfStimulus");
+    if (q.passage) { stim.innerHTML = root.QTYPES.get("set").stimulusHtml(q); stim.hidden = false; }
+    else { stim.innerHTML = ""; stim.hidden = true; }
+    $("pfQuizBody").classList.toggle("has-stimulus", !!q.passage);
+    $("pfQText").innerHTML = root.QTYPES.stemHtml(q);
+    const box = $("pfOptions");
+    box.className = "options pf-options" + (run.strike ? " strike-mode" : "");
+    t.render(box, q, st);
+    $("pfStrike").hidden = !t.strikeable;
+    $("pfStrike").setAttribute("aria-pressed", run.strike ? "true" : "false");
+    const hint = q.hint || "";
+    $("pfHintBtn").hidden = !hint;
+    $("pfHintBox").hidden = !st.hinted;
+    $("pfHintBox").innerHTML = st.hinted ? "<b>Hint.</b> " + root.QTYPES.textHtml(q, hint) : "";
+    $("pfHintBtn").setAttribute("aria-expanded", st.hinted ? "true" : "false");
+    $("pfFeedback").hidden = true;
+    if (st.answer) showAnswered(q, st);
+    else { $("pfSubmit").hidden = false; $("pfNext").hidden = true; }
+    sync();
+    const card = $("pfQCard");
+    if (card) card.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }
+  function sync() {
+    const q = current(), st = run.states[run.index];
+    const ok = root.QTYPES.of(q).sync($("pfOptions"), q, st, { answered: !!st.answer, selected: st.answer ? null : st.selected });
+    $("pfSubmit").disabled = !ok || !!st.answer;
+  }
+
+  // QTYPES' answer-area handlers (script.js sets SAT's): while #pfQuiz shows,
+  // they come here; otherwise they go to SAT's exactly as before.
+  let uiInstalled = false;
+  function installUi() {
+    if (uiInstalled) return;
+    const UI = root.QTYPES.ui({});
+    const sat = { select: UI.select, strike: UI.strike, input: UI.input, enter: UI.enter };
+    const mine = () => { const s = $("pfQuiz"); return !!(s && !s.hidden && run); };
+    root.QTYPES.ui({
+      select: (i) => (mine() ? select(i) : sat.select && sat.select(i)),
+      strike: (i) => (mine() ? strike(i) : sat.strike && sat.strike(i)),
+      input: (el) => (mine() ? input(el) : sat.input && sat.input(el)),
+      enter: () => (mine() ? enter() : sat.enter && sat.enter()),
+    });
+    uiInstalled = true;
+  }
+  function select(i) {
+    const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
+    if (st.answer) return;
+    if (t.choose) t.choose(st, i, q);
+    else {
+      if (st.struck[i]) st.struck[i] = false;
+      st.selected = i;
+    }
+    sync();
+  }
+  function strike(i) {
+    const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
+    if (st.answer || !t.strikeable) return;
+    st.struck[i] = !st.struck[i];
+    if (st.struck[i] && st.selected === i) st.selected = null;
+    sync();
+  }
+  function input(el) {
+    const q = current(), st = run.states[run.index];
+    if (st.answer) return;
+    root.QTYPES.of(q).input(el, st);
+    sync();
+  }
+  function enter() {
+    if (!$("pfSubmit").hidden) submit();
+    else if (!$("pfNext").hidden) next();
+  }
+  function showHint() {
+    const q = current(), st = run.states[run.index];
+    if (!q.hint || st.answer) return;
+    st.hinted = true;
+    $("pfHintBox").innerHTML = "<b>Hint.</b> " + root.QTYPES.textHtml(q, q.hint);
+    $("pfHintBox").hidden = false;
+    $("pfHintBtn").setAttribute("aria-expanded", "true");
+  }
+
+  function submit() {
+    const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
+    if (st.answer) return;
+    const resp = t.response(st, st.selected);
+    if (!resp) return;
+    if (st.hinted) resp.hinted = true;
+    const C = ctx(pack);
+    const res = root.QTYPES.result(q, resp);
+    const m = root.SCORING.marks(res, schemeFor(C, q));
+    st.secs = Math.round((Date.now() - st.shownAt) / 1000);
+    st.answer = { picked: resp.picked, response: resp.response, isCorrect: res.correct, partial: res.partial, hinted: !!resp.hinted,
+      marks: m.marks, kind: m.kind, max: root.SCORING.maxMarks(schemeFor(C, q)) };
+    showAnswered(q, st);
+    $("pfProgressFill").style.width = Math.round(100 * run.states.filter(s => s.answer).length / run.questions.length) + "%";
+    sync();
+  }
+
+  function marksText(n) {
+    const r = Math.round(n * 100) / 100;
+    return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r);
+  }
+  function showAnswered(q, st) {
+    const C = ctx(pack), t = root.QTYPES.of(q), a = st.answer;
+    t.markAnswered($("pfOptions"), q, a);
+    const fb = $("pfFeedback");
+    fb.hidden = false;
+    fb.classList.remove("correct", "wrong");
+    fb.classList.add(a.isCorrect ? "correct" : "wrong");
+    $("pfFeedbackIcon").textContent = a.isCorrect ? "✓" : a.kind === "partial" ? "½" : "✕";
+    const title = a.isCorrect ? "Correct!" : a.kind === "partial" ? "Partly right." : "Not quite.";
+    const marks = C.unscored ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
+    $("pfFeedbackTitle").innerHTML = esc(title) + marks + (a.hinted ? `<span class="pf-tag">With hint: counts as not yet mastered</span>` : "");
+    const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
+    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes;
+    $("pfSubmit").hidden = true;
+    $("pfNext").hidden = false;
+    $("pfNext").textContent = run.index + 1 >= run.questions.length ? "See results →" : "Next →";
+  }
+
+  function next() {
+    if (!run) return;
+    if (run.index + 1 >= run.questions.length) { finish(); return; }
+    run.index++;
+    renderQuestion();
+    $("pfSubmit").focus({ preventScroll: true });
+  }
+
+  function leave() {
+    if (!run) return backHome();
+    const answered = run.states.filter(s => s.answer).length;
+    if (answered && !window.confirm(answered >= run.questions.length ? "Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
+    stopRun();
+    backHome();
+  }
+  function stopRun() {
+    if (run && run.timer) clearInterval(run.timer);
+    root.endStudying && root.endStudying();
+    run = null;
+  }
+  function backHome(note) {
+    root.WORKSPACE.openExam(pack.id);
+    if (note) setTimeout(() => { const n = $("pfHomeNote"); if (n) { n.textContent = note; n.hidden = false; } }, 0);
+  }
+  function examName() { return T(pack.json.names).replace(/[®™]/g, ""); }
+
+  // ── Results and recording ──
+  function finish() {
+    const C = ctx(pack), r = run;
+    clearInterval(r.timer);
+    const secs = Math.round((Date.now() - r.started) / 1000);
+    const items = r.questions.map((q, i) => ({ q, st: r.states[i], ch: C.chapter[chapterOf(q)] }));
+    const estimates = record(C, items, r.spec);
+    last = { spec: r.spec, items, secs, estimates };
+    stopRun();
+    renderResults(C, last);
+    root.showScreen("pfResults");
+    const h = $("pfResultsTitle");
+    if (h) h.focus({ preventScroll: true });
+  }
+
+  const mastered = (a) => !!(a && a.isCorrect && !a.hinted);
+
+  function record(C, items, spec) {
+    const day = today();
+    const answered = items.filter(x => x.st.answer);
+    // Platform-wide: today's goal, streak, totals (script.js; non-SAT topics
+    // don't enter SAT's topic record). A hinted answer isn't counted right.
+    root.recordAnswers(answered.map(x => ({ topic: chapterOf(x.q), isCorrect: mastered(x.st.answer), hinted: x.st.answer.hinted })));
+    // Seen and weak spots, per bank.
+    const byBank = {};
+    for (const x of answered) (byBank[x.q._bank] = byBank[x.q._bank] || []).push(x);
+    for (const [bank, list] of Object.entries(byBank)) {
+      const seenKey = keyOf("seen", bank);
+      const seen = readJson(seenKey, []).filter(id => typeof id === "string");
+      const ids = new Set(list.map(x => x.q._id));
+      writeJson(seenKey, seen.filter(id => !ids.has(id)).concat([...ids]).slice(-SEEN_CAP));
+      const mk = keyOf("mistakes", bank);
+      const m = readObj(mk);
+      for (const x of list) {
+        const id = x.q._id, e = m[id];
+        if (!mastered(x.st.answer)) m[id] = { t: chapterOf(x.q), s: 0, d: addDays(day, REVIEW_STEPS[0]) };
+        else if (e) {
+          const s = (Number.isInteger(e.s) ? e.s : 0) + 1;
+          if (s >= REVIEW_STEPS.length) delete m[id];
+          else m[id] = { t: e.t, s, d: addDays(day, REVIEW_STEPS[s]) };
+        }
+      }
+      writeJson(mk, m);
+    }
+    // Per-chapter record (plan) and set options.
+    const pr = practiceStore();
+    pr.chapters = pr.chapters && typeof pr.chapters === "object" ? pr.chapters : {};
+    for (const x of answered) {
+      const c = pr.chapters[chapterOf(x.q)] || { n: 0, c: 0, r: "" };
+      c.n++; if (mastered(x.st.answer)) c.c++;
+      c.r = (String(c.r || "") + (mastered(x.st.answer) ? "1" : "0")).slice(-20);
+      pr.chapters[chapterOf(x.q)] = c;
+    }
+    if (!spec.review) pr.length = spec.length;
+    writeJson(keyOf("practice", C.id), pr);
+    // Chart and levels, per series.
+    const bySeries = {};
+    for (const x of answered) {
+      if (!x.ch || !x.ch.series) continue;
+      (bySeries[x.ch.series] = bySeries[x.ch.series] || []).push(Object.assign(itemParams(C, x.q), { u: mastered(x.st.answer) ? 1 : 0 }));
+    }
+    const scores = root.loadScores(pack);
+    if (!scores[day]) scores[day] = root.emptyScoreDay(pack);
+    const keys = C.series.map(s => s.key);
+    const levelKey = keyOf("level", C.id);
+    const levels = readObj(levelKey);
+    const prior = root.levelPrior(pack), stage = root.packStage(pack);
+    let levelsChanged = false;
+    const est = {};
+    for (const key of keys) {
+      const list = bySeries[key];
+      if (!list || !list.length) continue;
+      const pe = C.model.practiceEstimate(list);
+      const f = seriesFraction(C, key, pe.theta);
+      if (!scores[day].irt) scores[day].irt = Object.fromEntries(keys.map(k => [k, []]));
+      scores[day].irt[key].push(Math.round(f * 10000) / 10000);
+      est[key] = f;
+      if (!spec.review && list.length >= root.COACH.LEVEL_RULES.minAnswers) {
+        const res = root.COACH.recordLevelSet(levels[key], stage, { n: list.length, c: list.filter(x => x.u).length, th: pe.theta }, day, prior);
+        levels[key] = res.rec;
+        levelsChanged = true;
+        if (res.moved && root.celebrate) {
+          const name = (C.series.find(s => s.key === key) || {}).label || key;
+          const to = root.COACH.LEVELS[root.COACH.levelIndex(res.to)].label;
+          root.celebrate(res.moved === "up" ? "📈" : "🧭", name + " level: " + to, res.moved === "up" ? "Your recent sets were strong, so Auto sets now include more harder questions." : "Auto sets ease off a little for now, so you can build back up.");
+        }
+      }
+    }
+    root.saveScores(scores, pack);
+    if (levelsChanged) writeJson(levelKey, levels);
+    if (spec.task) markTaskDone(C, spec.task);
+    root.recordSetFinished && root.recordSetFinished();
+    return est;
+  }
+
+  // A series' chart value (0–1 of the pack's chart scale) at ability θ.
+  function seriesFraction(C, key, theta) {
+    if (C.unscored) return C.model.scaleFraction(theta);
+    const subjects = (pack.model.sections.find(s => s.id === key) || { subjects: [key] }).subjects;
+    const secs = C.sections.filter(s => (subjects.includes(s.subject) || s.subject === key) && !(s.qtype || []).every(x => x === "written"));
+    const items = [];
+    let max = 0;
+    for (const s of secs) {
+      const sch = (C.json.marking || {})[s.marking] || { correct: 1 };
+      const full = root.SCORING.maxMarks(sch);
+      const wrong = typeof sch.wrong === "number" ? sch.wrong : typeof sch.otherwise === "number" ? sch.otherwise : typeof sch.anyWrong === "number" ? sch.anyWrong : 0;
+      const qt = (s.qtype || ["mcq-single"]).find(x => x !== "set") || "numeric";
+      const c = root.SCORING.guessFloor(qt === "set" ? "numeric" : qt, s.options || 4, (C.priors.cByQtype || {})[qt]);
+      const n = F(s.count) || 0;
+      for (let i = 0; i < n; i++) items.push({ a: 1, b: 0, c, marking: { correct: full, wrong, blank: 0 } });
+      max += n * full;
+    }
+    if (!items.length || !(max > 0)) return C.model.scaleFraction(theta);
+    const em = root.SCORING.expectedMarks(theta, items).marks;
+    const cs = (C.json.dashboard || {}).chartScale || {};
+    const f = cs.unit === "percent" || !(Number.isFinite(cs.min) && Number.isFinite(cs.max)) ? em / max : (em - cs.min) / (cs.max - cs.min);
+    return Math.max(0, Math.min(1, f));
+  }
+
+  function renderResults(C, R) {
+    const answered = R.items.filter(x => x.st.answer);
+    const right = answered.filter(x => x.st.answer.isCorrect).length;
+    const total = R.items.length;
+    const marks = answered.reduce((a, x) => a + x.st.answer.marks, 0);
+    const max = R.items.reduce((a, x) => a + root.SCORING.maxMarks(schemeFor(C, x.q)), 0);
+    const hinted = answered.filter(x => x.st.answer.hinted).length;
+    const partial = answered.filter(x => x.st.answer.kind === "partial").length;
+    $("pfResultsTitle").textContent = (R.spec.label || "Practice set") + " · results";
+    const tiles = [];
+    const tile = (label, value, id) => tiles.push(`<div class="eh-tile"${id ? ` id="${id}"` : ""}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`);
+    if (C.unscored) tile("Raw score", right + " of " + total, "pfResMarks");
+    else tile("Marks", marksText(marks) + " of " + Math.round(max * 100) / 100, "pfResMarks");
+    tile("Accuracy", (total ? Math.round(100 * right / total) : 0) + "%", "pfResAcc");
+    tile("Time", Math.floor(R.secs / 60) + ":" + String(R.secs % 60).padStart(2, "0"), "pfResTime");
+    tile("Right", right + (partial ? " (+" + partial + " partly)" : ""));
+    if (hinted) tile("With hint", hinted);
+    $("pfResTiles").innerHTML = tiles.join("");
+    const notes = [];
+    if (C.unscored) notes.push("GRE practice is unscored here: your raw score is the number right, with nothing taken off for a wrong answer. The chart shows a scaled estimate.");
+    else notes.push("Marks follow the exam's marking scheme for each question's section" + (C.sections.some(s => (C.json.marking || {})[s.marking] && (((C.json.marking || {})[s.marking].wrong || 0) < 0 || ((C.json.marking || {})[s.marking].otherwise || 0) < 0)) ? ", including negative marks for wrong answers" : "") + ".");
+    if (hinted) notes.push("Answers given after a hint keep their marks here but count as not yet mastered: they come back in your weak spots and don't raise your level.");
+    $("pfResNote").textContent = notes.join(" ");
+    // What the chart got from this set, per series, on its scale.
+    const cs = (C.json.dashboard || {}).chartScale || { min: 0, max: 100 };
+    const unit = cs.unit === "percent" ? "%" : cs.unit === "marks" ? " marks" : "";
+    const est = Object.entries(R.estimates || {}).map(([k, f]) => {
+      const name = (C.series.find(s => s.key === k) || {}).label || k;
+      return name + " about " + Math.round(cs.min + f * (cs.max - cs.min)) + unit;
+    });
+    $("pfResEstimate").textContent = est.length ? "Added to your progress chart: " + est.join(", ") + (C.unscored ? " (an estimate on the " + cs.min + "–" + cs.max + " scale)." : " (an estimate for the whole paper section, from this set's questions).") : "";
+    $("pfResEstimate").hidden = !est.length;
+    // Accuracy by subject and by chapter.
+    const groups = (keyFn, nameFn) => {
+      const g = new Map();
+      for (const x of R.items) {
+        const k = keyFn(x);
+        if (!g.has(k)) g.set(k, { name: nameFn(x), n: 0, right: 0, marks: 0 });
+        const e = g.get(k);
+        e.n++;
+        if (x.st.answer && x.st.answer.isCorrect) e.right++;
+        if (x.st.answer) e.marks += x.st.answer.marks;
+      }
+      return [...g.values()];
+    };
+    const row = (e) => `<tr><th scope="row">${esc(e.name)}</th><td>${e.right} / ${e.n}</td><td>${Math.round(100 * e.right / e.n)}%</td>${C.unscored ? "" : `<td>${marksText(e.marks)}</td>`}</tr>`;
+    const head = (first) => `<thead><tr><th scope="col">${first}</th><th scope="col">Right</th><th scope="col">Accuracy</th>${C.unscored ? "" : '<th scope="col">Marks</th>'}</tr></thead>`;
+    const bySubject = groups(x => x.ch ? x.ch.series : "", x => (x.ch && (C.series.find(s => s.key === x.ch.series) || {}).label) || "Other");
+    const byChapter = groups(x => chapterOf(x.q), x => (x.ch && x.ch.name) || chapterOf(x.q));
+    $("pfResBreak").innerHTML =
+      `<div class="eh-table-wrap"><table class="eh-table pf-table" id="pfResSubjects"><caption>By subject</caption>${head("Subject")}<tbody>${bySubject.map(row).join("")}</tbody></table></div>` +
+      `<div class="eh-table-wrap"><table class="eh-table pf-table" id="pfResChapters"><caption>By chapter</caption>${head("Chapter")}<tbody>${byChapter.map(row).join("")}</tbody></table></div>`;
+    // Review list.
+    $("pfReview").innerHTML = R.items.map((x, i) => reviewItem(C, x, i)).join("");
+  }
+
+  function reviewItem(C, x, i) {
+    const q = x.q, a = x.st.answer, t = root.QTYPES.of(q);
+    const status = !a ? "Not answered" : a.isCorrect ? "Correct" : a.kind === "partial" ? "Partly right" : "Wrong";
+    const cls = !a ? "skipped" : a.isCorrect ? "correct" : a.kind === "partial" ? "partial" : "wrong";
+    const rec = Object.assign({}, q, root.QTYPES.recordExtra(q) || {}, a ? { picked: a.picked, response: a.response, isCorrect: a.isCorrect } : { picked: null, response: null, isCorrect: false });
+    const yours = a ? t.yourAnswer(rec) : "";
+    const rightAns = t.rightAnswer(rec);
+    return `<li class="pf-review-item pf-${cls}"><details><summary><span class="pf-review-num">${i + 1}</span>` +
+      `<span class="pf-review-status">${esc(status)}${a && a.hinted ? " · with hint" : ""}</span>` +
+      `<span class="pf-review-chapter">${esc(x.ch ? x.ch.name : "")}</span>` +
+      (C.unscored || !a ? "" : `<span class="pf-review-marks">${marksText(a.marks)}</span>`) + `</summary>` +
+      `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
+      `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
+      `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div></div></details></li>`;
+  }
+
+  // ── Plan, levels and the practice tiles (#ehPractice) ──
+  function practiceStore() { return readObj(keyOf("practice", pack.id)); }
+  function addDays(day, n) {
+    const d = new Date(day + "T12:00:00");
+    d.setDate(d.getDate() + n);
+    return root.localDateString(d);
+  }
+  function dueIds(C) {
+    const out = [];
+    const t = today();
+    for (const b of C.banks) {
+      const m = readObj(keyOf("mistakes", b));
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t) out.push(id);
+    }
+    return out;
+  }
+
+  function planState(C) {
+    const p = root.packProfile(pack);
+    const t = today();
+    let daysLeft = p.testDate ? root.COACH.dayDiff(t, p.testDate) : null;
+    if (daysLeft !== null && daysLeft < 0) daysLeft = null;
+    const chapters = practiceStore().chapters || {};
+    const topics = {};
+    for (const [id, v] of Object.entries(chapters)) if (v && Number.isInteger(v.n)) topics[id] = { n: v.n, c: v.c || 0 };
+    const level = root.levelEstimate(pack);
+    const names = {};
+    for (const s of C.series) names[s.key] = s.label;
+    const all = root.dashSeries(pack), counted = all.filter(x => x.inTotal);
+    const series = (counted.length ? counted : all).map(x => ({ key: x.key, name: names[x.key], weight: x.weight }));
+    const gap = root.COACH.seriesGap(level, p.targetScore, series, 1);
+    const topicNames = {};
+    for (const c of Object.values(C.chapter)) topicNames[c.id] = c.name;
+    // No full practice tests for these packs yet: lastTestDate today keeps one out of the plan.
+    return { today: t, testDate: daysLeft === null ? null : p.testDate, daysLeft, targetScore: p.targetScore, schedule: root.loadGoal().schedule,
+      goal: root.loadGoal(), due: dueIds(C).length, lastTestDate: t, testInProgress: false, setsTotal: 0, topics,
+      sectionTopics: Object.fromEntries(C.series.map(s => [s.key, s.chapters])), sectionNames: names, topicNames,
+      gapSection: gap.gapSection, gapWhy: gap.gapWhy, level, skill: root.skillLevels(pack) };
+  }
+  function currentPlan(C) {
+    const st = planState(C);
+    const key = keyOf("plan", C.id);
+    let store = readObj(key);
+    const sig = JSON.stringify([st.goal.type, st.goal.amount, st.testDate || "", st.targetScore || "", Object.values(st.skill).map(l => l.id)]);
+    if (store.day !== st.today || store.sig !== sig || !Array.isArray(store.tasks)) {
+      const kept = store.day === st.today && Array.isArray(store.tasks) ? store.tasks.filter(x => (store.done || []).includes(x.id)) : [];
+      const plan = root.COACH.buildPlan(st);
+      store = { day: st.today, sig, kind: plan.kind, note: /full (practice )?test/i.test(plan.note || "") ? "" : plan.note, tasks: kept.concat(plan.tasks.filter(x => x.kind !== "test" && !kept.some(k => k.id === x.id))), done: store.day === st.today ? (store.done || []) : [] };
+      writeJson(key, store);
+    }
+    return { store, state: st };
+  }
+  function markTaskDone(C, id) {
+    const key = keyOf("plan", C.id);
+    const s = readObj(key);
+    if (s.day !== today() || !Array.isArray(s.tasks) || !s.tasks.some(t => t.id === id)) return;
+    s.done = Array.isArray(s.done) ? s.done : [];
+    if (!s.done.includes(id)) s.done.push(id);
+    writeJson(key, s);
+  }
+  function startTask(id) {
+    const C = ctx(pack);
+    const { store } = currentPlan(C);
+    const t = store.tasks.find(x => x.id === id);
+    if (!t) return;
+    if (t.kind === "review") {
+      const ids = dueIds(C).slice(0, t.count || 10);
+      if (!ids.length) return;
+      start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
+      return;
+    }
+    const diff = { easy: "easy", medium: "medium", hard: "hard" }[t.difficulty] || "mixed";
+    const chapters = (t.topics || []).filter(c => C.chapter[c]);
+    start({ series: t.section === "mixed" ? null : t.section, chapters, difficulty: diff, length: t.length || 10, task: t.id,
+      label: "Plan · " + (chapters.length ? chapters.map(c => C.chapter[c].name).join(", ") : "Mixed") + " · " + (DIFF_NAMES[diff] || diff) });
+  }
+
+  function renderHome(p) {
+    pack = p;
+    const box = $("ehPractice");
+    if (!box) return;
+    const C = ctx(p);
+    const { store, state } = currentPlan(C);
+    const lv = state.skill;
+    const pr = practiceStore();
+    const length = [5, 10, 20].includes(pr.length) ? pr.length : ((p.json.practice || {}).defaultLength || 10);
+    const lens = ((p.json.practice || {}).setLengths || [5, 10, 20]);
+    const diffs = ((p.json.practice || {}).difficulties || ["auto", "mixed", "easy", "medium", "hard"]);
+    const level = root.levelEstimate(p);
+    const scale = (p.json.dashboard || {}).chartScale || {};
+    const unit = scale.unit === "percent" ? "%" : scale.unit === "marks" ? " marks" : "";
+    const est = C.series.filter(s => level[s.key] !== null && level[s.key] !== undefined).map(s => esc(s.label) + " <b>" + level[s.key] + "</b>" + unit);
+    const tasks = store.tasks.map(t => {
+      const done = (store.done || []).includes(t.id);
+      return `<li class="pf-task${done ? " is-done" : ""}"><div class="pf-task-text"><span class="pf-task-label">${done ? "✓ " : ""}${esc(t.label)}</span>${t.why ? `<span class="pf-task-why">${esc(t.why)}</span>` : ""}</div>` +
+        (done ? `<span class="pf-task-done">Done</span>` : `<button type="button" class="btn btn-primary pf-task-go" data-pf-task="${esc(t.id)}">Start</button>`) + `</li>`;
+    }).join("");
+    const lvl = C.series.map(s => {
+      const l = lv[s.key];
+      return l ? `<span class="skill-item"><span class="skill-name">${esc(s.label)} level:</span> <b>${esc(l.label)}</b></span>` : "";
+    }).join("");
+    const tiles = C.series.map(s => {
+      const n = s.chapters.reduce((a, c) => a + C.chapter[c].count, 0);
+      if (!n) return `<div class="pf-series" data-series="${esc(s.key)}"><div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">No approved questions yet</span></div></div>`;
+      const id = "pf-" + s.key;
+      return `<div class="pf-series" data-series="${esc(s.key)}">` +
+        `<div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">${n} question${n === 1 ? "" : "s"} · ${s.chapters.length} chapter${s.chapters.length === 1 ? "" : "s"}</span></div>` +
+        `<button type="button" class="btn btn-primary pf-auto" data-pf-auto="${esc(s.key)}">Auto set <span class="pf-auto-note">at your level</span></button>` +
+        `<div class="pf-choose">` +
+        `<label class="pf-field" for="${id}-ch"><span>Chapter</span><select id="${id}-ch" data-pf-chapter="${esc(s.key)}"><option value="">All chapters</option>` +
+        s.chapters.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)} (${C.chapter[c].count})</option>`).join("") + `</select></label>` +
+        `<label class="pf-field" for="${id}-df"><span>Difficulty</span><select id="${id}-df" data-pf-diff="${esc(s.key)}">` +
+        diffs.filter(d => d !== "auto").map(d => `<option value="${esc(d)}">${esc(DIFF_NAMES[d] || d)}</option>`).join("") + `</select></label>` +
+        `<button type="button" class="btn btn-secondary pf-start" data-pf-start="${esc(s.key)}">Start set</button></div></div>`;
+    }).join("");
+    box.innerHTML =
+      `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
+      `<section class="eh-card pf-today" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
+      `<p class="plan-level" id="pfPlanLevel">${est.length ? "Estimated " + est.join(" · ") : "Finish a set and your estimated level shows here."}</p>` +
+      (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
+      `<section class="eh-card pf-practice" aria-labelledby="pfPracticeTitle"><h2 id="pfPracticeTitle" class="eh-card-title">Practice</h2>` +
+      `<p class="skill-level" id="pfSkill">${lvl}</p>` +
+      `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
+      `<div class="pf-series-list">${tiles}</div>` +
+      `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>`;
+    box.hidden = false;
+  }
+
+  function lengthChoice() { const s = $("pfLength"); return s ? Number(s.value) || 10 : 10; }
+
+  // ── Wiring ──
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
+    if (!el || !pack) return;
+    const C = ctx(pack);
+    if (el.dataset.pfAuto) {
+      const s = C.series.find(x => x.key === el.dataset.pfAuto);
+      start({ series: s.key, difficulty: "auto", length: lengthChoice(), label: s.label + " · Auto" });
+    } else if (el.dataset.pfStart) {
+      const key = el.dataset.pfStart, s = C.series.find(x => x.key === key);
+      const ch = document.querySelector(`[data-pf-chapter="${key}"]`).value;
+      const diff = document.querySelector(`[data-pf-diff="${key}"]`).value;
+      start({ series: key, chapters: ch ? [ch] : [], difficulty: diff, length: lengthChoice(),
+        label: (ch ? C.chapter[ch].name : s.label) + " · " + (DIFF_NAMES[diff] || diff) });
+    } else if (el.dataset.pfTask) startTask(el.dataset.pfTask);
+    else if (el.id === "pfBack") leave();
+    else if (el.id === "pfSubmit") submit();
+    else if (el.id === "pfNext") next();
+    else if (el.id === "pfHintBtn") showHint();
+    else if (el.id === "pfStrike" && run) { run.strike = !run.strike; $("pfOptions").classList.toggle("strike-mode", run.strike); el.setAttribute("aria-pressed", run.strike ? "true" : "false"); }
+    else if (el.id === "pfAgain" && last) start(Object.assign({}, last.spec, { task: null }));
+    else if (el.id === "pfHome") backHome();
+  });
+
+  // Keys, as in SAT: letters or digits choose, Shift+letter crosses out, H
+  // hint, Enter submit / next, Esc back; typed answers: just type, Enter submits.
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const quiz = $("pfQuiz"), results = $("pfResults");
+    if (document.querySelector("dialog[open]")) return;
+    if (results && !results.hidden && e.key === "Escape") { e.preventDefault(); backHome(); return; }
+    if (!quiz || quiz.hidden || !run) return;
+    const t = e.target;
+    const inBox = !!(t && (t.id === "sprInput" || t.id === "sprDen") && quiz.contains(t));
+    if (e.key === "Escape") { e.preventDefault(); leave(); return; }
+    if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA") && !inBox) return;
+    if (inBox) { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) enter(); } return; }
+    const q = current(), type = root.QTYPES.of(q), st = run.states[run.index];
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (type.typed && /^[0-9.\/-]$/.test(e.key)) {
+      const box = $("pfOptions").querySelector("#sprInput");
+      if (box && !box.disabled) box.focus({ preventScroll: true });
+      return;
+    }
+    if (key === "h") { e.preventDefault(); if (!e.repeat) showHint(); return; }
+    const keys = type.typed ? {} : root.QTYPES.optionKeys(type.choices(q));
+    if (keys[key] !== undefined && !st.answer) {
+      e.preventDefault();
+      if (e.shiftKey && /^[a-z]$/.test(key)) strike(keys[key]);
+      else select(keys[key]);
+      return;
+    }
+    if (e.key === "Enter") {
+      if (t && t.closest && t.closest("button, a, summary") && !t.classList.contains("option") && t.id !== "pfSubmit" && t.id !== "pfNext") return;
+      e.preventDefault();
+      if (!e.repeat) enter();
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "pfLength" && pack) {
+      const pr = practiceStore();
+      pr.length = Number(e.target.value) || 10;
+      writeJson(keyOf("practice", pack.id), pr);
+    }
+  });
+
+  root.RUNNER = {
+    hasContent, renderHome, start,
+    state: () => run,
+    last: () => last,
+    // For tests: a question's marking scheme and the chart value at θ.
+    schemeFor: (q) => schemeFor(ctx(pack), q),
+    seriesFraction: (key, theta) => seriesFraction(ctx(pack), key, theta),
+    pack: () => pack,
+  };
+})(typeof self !== "undefined" ? self : globalThis);

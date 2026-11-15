@@ -2,7 +2,7 @@
  * The GRE® General Test exam pack (platform E1.8): registers packs/gre/pack.json with
  * core/exam-packs.js. Written by tools/build-packs.js from its template; the
  * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
- * hand): pack.json, and NAMES, the chapter and topic names of the content
+ * hand): pack.json, the content manifest (MANIFEST), and NAMES, the chapter and topic names of the content
  * banks the syllabus uses (content/<bank>/syllabus.json). Hooks for anything
  * pack.json can't say go in HOOKS. The page loads this file only when this
  * exam's workspace opens (core/exam-router.js).
@@ -776,7 +776,439 @@
   };
   // END names
 
+  // BEGIN manifest.json (tools/build-content.js, tools/build-packs.js)
+  const MANIFEST = {
+    "format": 1,
+    "pack": "gre",
+    "dataFormat": 4,
+    "release": 1,
+    "dir": "content-dist/",
+    "version": "b53002f83b40",
+    "generator": "tools/build-content.js",
+    "banks": {
+      "gre-q": {
+        "idPrefix": "gre-q:",
+        "ids": {
+          "file": "gre-q/ids.ead2cd884095.json",
+          "bytes": 1063,
+          "sha256": "ead2cd8840950709e7d7e75e2bbeacf71fa2a28fb2ab11b3b8605bde705e372f"
+        }
+      },
+      "gre-v": {
+        "idPrefix": "gre-v:",
+        "ids": {
+          "file": "gre-v/ids.7d024b3313f8.json",
+          "bytes": 818,
+          "sha256": "7d024b3313f813e23558d23b6f8f5fc40a4b35e9646ec78d26dbc48fe1b1a6ca"
+        }
+      }
+    },
+    "chunks": [
+      {
+        "id": "gre-q.arithmetic",
+        "bank": "gre-q",
+        "idPrefix": "gre-q:",
+        "file": "gre-q/arithmetic.680b8b03dd47.en.json",
+        "topics": [
+          "gre-q.arithmetic.integers",
+          "gre-q.arithmetic.operations",
+          "gre-q.arithmetic.estimation",
+          "gre-q.arithmetic.percent",
+          "gre-q.arithmetic.ratio-rate",
+          "gre-q.arithmetic.absolute-value",
+          "gre-q.arithmetic.decimals",
+          "gre-q.arithmetic.sequences"
+        ],
+        "count": 37,
+        "bytes": 28079,
+        "sha256": "680b8b03dd479f32a2f7c0db547fe59261b55c50983ba156104617e9206665b2"
+      },
+      {
+        "id": "gre-q.algebra",
+        "bank": "gre-q",
+        "idPrefix": "gre-q:",
+        "file": "gre-q/algebra.3597c3bb8d21.en.json",
+        "topics": [
+          "gre-q.algebra.exponents",
+          "gre-q.algebra.expressions",
+          "gre-q.algebra.functions",
+          "gre-q.algebra.linear-quadratic",
+          "gre-q.algebra.simultaneous",
+          "gre-q.algebra.word-problems",
+          "gre-q.algebra.coordinate-geometry"
+        ],
+        "count": 30,
+        "bytes": 18445,
+        "sha256": "3597c3bb8d217342b8a19dee28320d3e10f3bf21d5ef1cb74b69914228e27a70"
+      },
+      {
+        "id": "gre-q.data-analysis",
+        "bank": "gre-q",
+        "idPrefix": "gre-q:",
+        "file": "gre-q/data-analysis.f65c3b947ce1.en.json",
+        "topics": [
+          "gre-q.data-analysis.descriptive-stats",
+          "gre-q.data-analysis.data-displays",
+          "gre-q.data-analysis.probability",
+          "gre-q.data-analysis.distributions",
+          "gre-q.data-analysis.counting"
+        ],
+        "count": 4,
+        "bytes": 3756,
+        "sha256": "f65c3b947ce1678555dc0af6847a75156e3a34e99de2e4891fad3566784c7ad9"
+      },
+      {
+        "id": "gre-v.rc",
+        "bank": "gre-v",
+        "idPrefix": "gre-v:",
+        "file": "gre-v/rc.feb2b133985e.en.json",
+        "topics": [
+          "gre-v.rc.main-idea",
+          "gre-v.rc.detail",
+          "gre-v.rc.inference",
+          "gre-v.rc.word-meaning",
+          "gre-v.rc.structure",
+          "gre-v.rc.author-perspective",
+          "gre-v.rc.argument-evaluation",
+          "gre-v.rc.alternative-explanations",
+          "gre-v.rc.application"
+        ],
+        "count": 14,
+        "bytes": 20910,
+        "sha256": "feb2b133985edac694f7c5d0f2ba14b4297b51e0e5662abd78e3116d9dc2b867"
+      },
+      {
+        "id": "gre-v.tc",
+        "bank": "gre-v",
+        "idPrefix": "gre-v:",
+        "file": "gre-v/tc.628c4993bc62.en.json",
+        "topics": [
+          "gre-v.tc.one-blank",
+          "gre-v.tc.two-blank",
+          "gre-v.tc.three-blank",
+          "gre-v.tc.multi-sentence"
+        ],
+        "count": 22,
+        "bytes": 23568,
+        "sha256": "628c4993bc62ccf9773a89267070a7d5a0acb6f35b8be6672a6bae086e9e20cc"
+      },
+      {
+        "id": "gre-v.se",
+        "bank": "gre-v",
+        "idPrefix": "gre-v:",
+        "file": "gre-v/se.e80e4d384e4a.en.json",
+        "topics": [
+          "gre-v.se.sentence-logic",
+          "gre-v.se.equivalent-meaning"
+        ],
+        "count": 18,
+        "bytes": 20590,
+        "sha256": "e80e4d384e4ac6da415b3bd02f354f6a451cbf836122809e93ff84e174a3ab28"
+      }
+    ],
+    "counts": {
+      "gre-q.algebra.coordinate-geometry": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "numeric": 1,
+          "quant-comparison": 1
+        },
+        "medium-hard": {
+          "mcq-multi": 1
+        }
+      },
+      "gre-q.algebra.exponents": {
+        "hard": {
+          "numeric": 1
+        },
+        "medium": {
+          "quant-comparison": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gre-q.algebra.expressions": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "numeric": 1,
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.algebra.functions": {
+        "hard": {
+          "quant-comparison": 1
+        },
+        "medium": {
+          "mcq-multi": 1,
+          "numeric": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gre-q.algebra.linear-quadratic": {
+        "easy": {
+          "quant-comparison": 1
+        },
+        "medium": {
+          "quant-comparison": 2
+        },
+        "medium-hard": {
+          "mcq-multi": 1,
+          "mcq-single": 1,
+          "quant-comparison": 2
+        }
+      },
+      "gre-q.algebra.simultaneous": {
+        "easy": {
+          "numeric": 1
+        },
+        "medium": {
+          "mcq-single": 1,
+          "numeric": 2,
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.algebra.word-problems": {
+        "medium": {
+          "mcq-single": 1,
+          "quant-comparison": 1
+        },
+        "medium-hard": {
+          "numeric": 1
+        }
+      },
+      "gre-q.arithmetic.absolute-value": {
+        "hard": {
+          "quant-comparison": 1
+        },
+        "medium": {
+          "mcq-single": 1,
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.arithmetic.decimals": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "numeric": 1
+        },
+        "medium-hard": {
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.arithmetic.estimation": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.arithmetic.integers": {
+        "easy": {
+          "quant-comparison": 1
+        },
+        "medium": {
+          "mcq-multi": 1,
+          "numeric": 2,
+          "quant-comparison": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "numeric": 1,
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.arithmetic.operations": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.arithmetic.percent": {
+        "easy": {
+          "numeric": 1
+        },
+        "hard": {
+          "mcq-multi": 1
+        },
+        "medium": {
+          "mcq-single": 3,
+          "numeric": 1,
+          "quant-comparison": 1
+        },
+        "medium-hard": {
+          "numeric": 1,
+          "quant-comparison": 1
+        }
+      },
+      "gre-q.arithmetic.ratio-rate": {
+        "easy": {
+          "numeric": 1
+        },
+        "medium": {
+          "numeric": 1,
+          "quant-comparison": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "numeric": 3
+        }
+      },
+      "gre-q.arithmetic.sequences": {
+        "medium": {
+          "mcq-multi": 1,
+          "numeric": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gre-q.data-analysis.data-displays": {
+        "easy": {
+          "numeric": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-multi": 1,
+          "quant-comparison": 1
+        }
+      },
+      "gre-v.rc.alternative-explanations": {
+        "medium-hard": {
+          "mcq-multi": 1
+        }
+      },
+      "gre-v.rc.application": {
+        "hard": {
+          "mcq-multi": 1
+        }
+      },
+      "gre-v.rc.argument-evaluation": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gre-v.rc.author-perspective": {
+        "medium": {
+          "mcq-multi": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gre-v.rc.detail": {
+        "easy": {
+          "mcq-single": 1
+        }
+      },
+      "gre-v.rc.inference": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "gre-v.rc.main-idea": {
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "gre-v.rc.structure": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "gre-v.rc.word-meaning": {
+        "easy": {
+          "mcq-single": 2
+        }
+      },
+      "gre-v.se.equivalent-meaning": {
+        "easy": {
+          "select-two": 2
+        },
+        "hard": {
+          "select-two": 1
+        },
+        "medium": {
+          "select-two": 5
+        },
+        "medium-hard": {
+          "select-two": 2
+        }
+      },
+      "gre-v.se.sentence-logic": {
+        "easy": {
+          "select-two": 4
+        },
+        "medium": {
+          "select-two": 3
+        },
+        "medium-hard": {
+          "select-two": 1
+        }
+      },
+      "gre-v.tc.one-blank": {
+        "easy": {
+          "multi-blank": 2
+        },
+        "hard": {
+          "multi-blank": 1
+        },
+        "medium": {
+          "multi-blank": 4
+        },
+        "medium-hard": {
+          "multi-blank": 2
+        }
+      },
+      "gre-v.tc.three-blank": {
+        "easy": {
+          "multi-blank": 1
+        },
+        "hard": {
+          "multi-blank": 3
+        },
+        "medium": {
+          "multi-blank": 1
+        }
+      },
+      "gre-v.tc.two-blank": {
+        "easy": {
+          "multi-blank": 2
+        },
+        "hard": {
+          "multi-blank": 1
+        },
+        "medium": {
+          "multi-blank": 2
+        },
+        "medium-hard": {
+          "multi-blank": 3
+        }
+      }
+    },
+    "total": 125
+  };
+  // END manifest.json
+
   const HOOKS = { names: NAMES };
 
   root.EXAM_PACKS.register(PACK, HOOKS);
+  // The content manifest of the pack's approved questions (null until a bank
+  // ships): core/loader.js then finds and loads its chunks.
+  if (MANIFEST) root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);

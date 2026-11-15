@@ -3999,3 +3999,95 @@ body[data-workspace] #settingsHelp { display: none; }
 .review-list .qt-review-parts li { counter-increment: none; position: static; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
 .review-list .qt-review-parts li::before { content: none; }
 @media (min-width: 768px) { .review-list .qt-review-parts li { padding: 0; } }
+
+/* ── Platform practice (core/runner.js, E2.5) ──
+   The practice part of a ready exam's workspace (#ehPractice: today's plan,
+   levels, a tile per subject), the set screen (#pfQuiz) and its results
+   (#pfResults). Theme tokens only, so dark mode follows; every control keeps
+   a 44px target; phones (360px) stack, desktop puts a set's shared passage
+   beside its question. */
+.pf-home { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.pf-home[hidden] { display: none; }
+.pf-switch { margin: -0.4rem 0 0; }
+.pf-switch .link-btn { min-height: 44px; padding: 0 0.2rem; font-size: 0.88rem; }
+.pf-home-note { font-size: 0.85rem; color: var(--ink-soft); }
+.pf-home-note[hidden] { display: none; }
+.pf-tasks { list-style: none; margin: 0.25rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.pf-task { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--card); min-width: 0; }
+.pf-task.is-done { opacity: 0.75; }
+.pf-task-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.pf-task-label { font-weight: 700; font-size: 0.9rem; overflow-wrap: anywhere; }
+.pf-task-why { font-size: 0.78rem; color: var(--ink-soft); line-height: 1.4; overflow-wrap: anywhere; }
+.pf-task-done { font-size: 0.8rem; font-weight: 700; color: var(--ok-ink); flex-shrink: 0; }
+.pf-task-go { flex-shrink: 0; min-height: 44px; }
+.pf-practice .skill-level { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.85rem; }
+.pf-field { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; font-weight: 700; color: var(--ink-muted); min-width: 0; }
+.pf-field select { min-height: 44px; max-width: 100%; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 500; }
+.pf-length { flex-direction: row; align-items: center; gap: 0.5rem; }
+.pf-series-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.pf-series { border: 1px solid var(--border-soft); border-radius: 12px; padding: 0.75rem; background: var(--card); display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.pf-series-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.pf-series-name { font-size: 1rem; font-weight: 800; margin: 0; }
+.pf-series-count { font-size: 0.78rem; color: var(--ink-muted); }
+.pf-auto { min-height: 44px; }
+.pf-auto-note { font-weight: 500; opacity: 0.85; font-size: 0.82em; }
+.pf-choose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; align-items: end; }
+.pf-start { min-height: 44px; }
+@media (min-width: 600px) {
+  .pf-choose { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+}
+@media (min-width: 1024px) {
+  .pf-series-list { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .eh .pf-home { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--sp-4); }
+  .eh .pf-home[hidden] { display: none; }
+  .pf-home .pf-switch, .pf-home .pf-home-note { grid-column: 1 / -1; }
+  .eh:has(> .pf-home:not([hidden])) #ehPattern { grid-row: 3; }
+  .eh:has(> .pf-home:not([hidden])) .eh-chart { grid-row: 3; }
+}
+
+.pf-quiz { max-width: 72rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.6rem; }
+.pf-quiz-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.pf-quiz-head .back-btn { min-height: 44px; }
+.pf-quiz-title { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: 1rem; font-weight: 800; overflow-wrap: anywhere; }
+.pf-progress-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; font-size: 0.82rem; color: var(--ink-soft); }
+.pf-qmeta { color: var(--ink-muted); overflow-wrap: anywhere; }
+.pf-quiz-body { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.pf-passage { white-space: normal; margin: 0; overflow-wrap: anywhere; }
+.pf-passage .qt-para { margin: 0 0 0.6rem; }
+.pf-passage .qt-para:last-child { margin-bottom: 0; }
+.pf-qcard { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pf-qcard:focus { outline: none; }
+.pf-qcard .katex-display { overflow-x: auto; overflow-y: hidden; }
+.pf-tools { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.pf-tools .tool-btn { min-height: 44px; }
+.pf-tools .tool-btn[hidden] { display: none; }
+.pf-actions { margin-top: 1rem; }
+.pf-actions .btn[hidden] { display: none; }
+.pf-qcard .feedback { margin-top: 1rem; }
+.pf-marks { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pf-tag { display: inline-block; margin-left: 0.5rem; font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); }
+.pf-kbd { font-size: 0.75rem; }
+@media (max-width: 767.98px) { .pf-kbd { display: none; } }
+@media (min-width: 1024px) {
+  .pf-quiz-body.has-stimulus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--sp-4); }
+  .pf-quiz-body.has-stimulus .pf-passage { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+}
+
+.pf-results-card { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.9rem; }
+.pf-res-note { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.5; }
+.pf-res-note[hidden] { display: none; }
+.pf-res-break { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 768px) { .pf-res-break { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+.pf-table td { font-variant-numeric: tabular-nums; }
+.pf-review { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.pf-review-item { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 10px; background: var(--card); min-width: 0; }
+.pf-review-item.pf-correct { border-left-color: var(--ok-solid); }
+.pf-review-item.pf-wrong { border-left-color: var(--bad-solid); }
+.pf-review-item.pf-partial { border-left-color: var(--accent-solid); }
+.pf-review-item > details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-height: 44px; padding: 0.4rem 0.75rem; cursor: pointer; font-size: 0.88rem; }
+.pf-review-num { font-weight: 800; min-width: 1.5rem; }
+.pf-review-status { font-weight: 700; }
+.pf-review-chapter { flex: 1 1 8rem; color: var(--ink-muted); min-width: 0; overflow-wrap: anywhere; }
+.pf-review-marks { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pf-review-item .detail-body { padding: 0 0.75rem 0.75rem; overflow-wrap: anywhere; }
+.pf-review-item .detail-options { margin-bottom: 0.6rem; }
