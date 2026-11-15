@@ -1142,3 +1142,11 @@ chem:6zljzc68uu, chem:t1ivvz3kq6
 ### Human spot check (2% of 2 passed, seed 20261115): 1 item
 
 chem:t1ivvz3kq6
+
+## 2026-11-15 platform bank chem, round 8 check (3721bd7 against 4af3f0f)
+
+Source: reports/content/2026-11-15-chem-fix8-check.md. Both items PASS: x3qf9htw04 and y3skn2xyga are now jee-main numeric molarity items (keys 21 g and 24 g). Both were solved blind and agree with their keys. Neither duplicates qmgz84zlps or q1s0e1gbb3. No other record changed.
+
+### Ready to promote to reviewed (2)
+
+chem:x3qf9htw04, chem:y3skn2xyga
