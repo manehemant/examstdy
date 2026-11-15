@@ -29,9 +29,9 @@ const panelOf = (page) => page.evaluate(() => {
   return p ? p.dataset.panel : null;
 });
 const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
-  if (n === "app") return document.getElementById("authScreen").hidden && !document.getElementById("appMain").hidden && typeof showScreen === "function";
+  if (n === "app") return (document.getElementById("authScreen") || {}).hidden && !(document.getElementById("appMain") || { hidden: true }).hidden && typeof showScreen === "function";
   const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
-  return !document.getElementById("authScreen").hidden && p && !p.hidden;
+  return !(document.getElementById("authScreen") || {}).hidden && p && !p.hidden;
 }, { timeout }, name).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
   for (const [name, v] of Object.entries(values)) {

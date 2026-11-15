@@ -251,7 +251,8 @@ async function screen(page) {
   return page.evaluate(() => ["onboarding", "landing", "loading", "quiz", "results"].filter(id => !document.getElementById(id).hidden));
 }
 async function waitScreen(page, name, timeout = 30000) {
-  await page.waitForFunction((n) => !document.getElementById(n).hidden, { timeout }, name);
+  // Null-safe: the page may be between documents (a reload) while this polls.
+  await page.waitForFunction((n) => { const e = document.getElementById(n); return !!e && !e.hidden; }, { timeout }, name);
 }
 async function shot(page, name, full = true) {
   const file = path.join(SHOTS, name + ".png");
