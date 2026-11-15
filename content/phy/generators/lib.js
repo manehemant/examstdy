@@ -18,7 +18,8 @@
  *   keep(ctx, name, fn)  a value drawn once per item, like targetRank (the question asked)
  *   straddle(r, key, slips, rank, n, opts)  the key plus `rank` slips below it and
  *                        3 - rank above it, drawn from the slips that are exact to
- *                        2 dp, not negative, distinct and inside opts.min/opts.max;
+ *                        2 dp, not negative, distinct and inside opts.min/opts.max,
+ *                        with at most opts.maxOut slips marked `out`;
  *                        `weak` slips only fill a short side; throws Retry when a
  *                        side is still short, or the options are evenly spaced with the key at an end
  *   Retry                throw it from a template to make the driver redraw
@@ -145,7 +146,14 @@ function straddle(r, key, slips, rank, n = 3, opts = {}) {
     const strong = pickFrom(list.filter(s => !s.weak), k);
     return strong.concat(pickFrom(list.filter(s => s.weak), k - strong.length));
   };
-  const out = [key, ...draw(below, rank), ...draw(above, n - rank)];
+  // opts.maxOut: at most that many slips marked `out` (outside a bound the student
+  // can apply without solving); redrawn a few times before giving up.
+  let out;
+  for (let i = 0; ; i++) {
+    out = [key, ...draw(below, rank), ...draw(above, n - rank)];
+    if (opts.maxOut === undefined || out.filter(c => c.out).length <= opts.maxOut) break;
+    if (i >= 30) throw new Retry("too many options outside the bound");
+  }
   // Evenly spaced options with the key at one end (H/4, H/2, 3H/4, H) read as
   // fractions of the key, which points to it.
   const v = out.map(c => c.v).sort((a, b) => a - b), gaps = v.slice(1).map((x, i) => x - v[i]);

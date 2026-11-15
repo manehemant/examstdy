@@ -23,8 +23,9 @@ const ANGLES = [
 const THINGS = ["A ball", "A stone", "A small steel sphere", "A pebble"];
 
 // The common height slips (full speed, sin for sin^2, the horizontal component,
-// a lost 2) all overestimate H, so the height key sits low more often.
-const HEIGHT_RANKS = [0.35, 0.35, 0.2, 0.1];
+// a lost 2) all overestimate H, so the height key sits low a little more often
+// (every rank weight is kept between 0.15 and 0.35).
+const HEIGHT_RANKS = [0.3, 0.3, 0.25, 0.15];
 function flight(r, ctx) {
   const ask = keep(ctx, "ask", () => pick(r, ["range", "height", "time"]));
   const rank = targetRank(r, ctx, 3, ask === "height" ? HEIGHT_RANKS : null);

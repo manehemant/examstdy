@@ -24,17 +24,19 @@ const { pick, Retry, q, G, nice, num, u, mcq, targetRank, keep, straddle } = req
 
 // The natural acceleration slips (net force over one mass, a weight left out, the
 // relative acceleration) all overestimate a; the only natural one below it is the
-// centre-of-mass acceleration. So the acceleration key sits low more often, and
-// the weak slips (halved, g left out, T/m1) only fill the rarer high ranks.
-const ATWOOD_ACCEL_RANKS = [0.4, 0.35, 0.15, 0.1];
+// centre-of-mass acceleration. So the acceleration key sits low a little more
+// often (weights kept between 0.15 and 0.35), and the weak slips (halved, the
+// lighter block's net force over a mass, T/m1, ...) only fill a short side.
+const ATWOOD_ACCEL_RANKS = [0.35, 0.3, 0.2, 0.15];
 function atwood(r, ctx) {
   const ask = keep(ctx, "ask", () => pick(r, ["accel", "tension"]));
   const rank = targetRank(r, ctx, 3, ask === "accel" ? ATWOOD_ACCEL_RANKS : null);
-  const M1 = pick(r, [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16]), M2 = pick(r, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  const M1 = pick(r, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20]), M2 = pick(r, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14]);
   if (M2 >= M1 || M1 > 2 * M2) throw new Retry();   // keeps every distractor below g
   const m1 = q(M1, "kg"), m2 = q(M2, "kg"), sum = m1.add(m2);
   const a = m1.sub(m2).mul(G).div(sum);
   const T = m1.mul(m2).mul(2).mul(G).div(sum);
+  if (!nice(a.as("mps2"), 2)) throw new Retry("a is shown in the explanation");
   const head = `Two blocks of masses ${u(M1, "kg")} and ${u(M2, "kg")} hang at the two ends of a light inextensible string that passes over a light frictionless pulley fixed to the ceiling. The blocks are released from rest. Take $g = 10\\ \\text{m s}^{-2}$.`;
   const sol = `For the heavier block, $m_1g - T = m_1a$; for the lighter one, $T - m_2g = m_2a$. Adding, $a = \\dfrac{(m_1 - m_2)g}{m_1 + m_2} = \\dfrac{(${M1} - ${M2}) \\times 10}{${M1 + M2}} = ${num(a.as("mps2"))}\\ \\text{m s}^{-2}$.`;
   let key, slips, stem, explanation, unit, hint;
@@ -48,7 +50,9 @@ function atwood(r, ctx) {
       { v: a.mul(2).as("mps2"), why: "This is the acceleration of one block relative to the other; each block's own acceleration is half of it." },
       { v: a.mul(m1.sub(m2).div(sum)).as("mps2"), why: "This is the acceleration of the centre of mass of the two blocks, $\\tfrac{m_1 - m_2}{m_1 + m_2}a$; each block moves with $a$ itself." },
       { v: a.div(2).as("mps2"), weak: true, why: "This halves the correct value, as if each block felt only half the net force." },
-      { v: a.div(G).mul(q(1, "mps2")).as("mps2"), weak: true, why: "This leaves out $g$: the net driving force is $(m_1 - m_2)g$, not $m_1 - m_2$." },
+      { v: a.mul(m2).div(m1).as("mps2"), weak: true, why: "This divides the lighter block's net force, $T - m_2g = m_2a$, by the heavier mass." },
+      { v: a.mul(m2).div(sum).as("mps2"), weak: true, why: "This divides the lighter block's net force, $T - m_2g = m_2a$, by the total mass." },
+      { v: m1.sub(m2).mul(G).div(m1.mul(2)).as("mps2"), weak: true, why: "This divides the net force by the heavier mass and then halves it for two blocks; the net force accelerates the total mass $m_1 + m_2$." },
       { v: T.div(m1).as("mps2"), weak: true, why: "This divides the tension by the heavier mass but leaves out that block's weight: $m_1g - T = m_1a$." },
     ];
     stem = `${head} What is the magnitude of the acceleration of each block?`;
@@ -57,22 +61,29 @@ function atwood(r, ctx) {
   } else {
     unit = "N";
     key = { v: T.as("N"), key: true };
+    // The tension lies strictly between the two weights, so a student can rule out
+    // anything outside (m2 g, m1 g) without solving: at most one option (`out`) may lie
+    // there, and the others are slips with a wrong acceleration in T = m2(g + a).
+    const aWrong = (x) => m2.mul(G.add(x)).as("N");
     slips = [
-      { v: m2.mul(G).as("N"), why: "This is the lighter block's weight; the tension must exceed it to accelerate that block upward." },
-      { v: m1.mul(G).as("N"), why: "This is the heavier block's weight; the tension must be less than it, since that block accelerates downward." },
       { v: sum.mul(G).div(2).as("N"), why: "This averages the two weights; the tension is $2m_1m_2g/(m_1 + m_2)$, which is less than the average." },
-      { v: m1.mul(m2).mul(G).div(sum).as("N"), why: "This drops the factor 2 in $T = 2m_1m_2g/(m_1 + m_2)$." },
-      { v: m1.sub(m2).mul(G).as("N"), why: "This is the net driving force $(m_1 - m_2)g$, not the tension." },
-      { v: m2.mul(G.sub(a)).as("N"), why: "This is $m_2(g - a)$, as if the lighter block accelerated downward; it accelerates upward, so $T = m_2(g + a)$." },
-      { v: m1.mul(G.add(a)).as("N"), why: "This is $m_1(g + a)$, as if the heavier block accelerated upward; it accelerates downward, so $T = m_1(g - a)$." },
-      { v: T.mul(2).as("N"), why: "This is $2T$, the force the string exerts on the pulley, not the tension in the string." },
+      { v: aWrong(m1.sub(m2).mul(G).div(m1)), why: "This uses $a = (m_1 - m_2)g/m_1$, the net force divided by the heavier mass only, in $T = m_2(g + a)$; both blocks are accelerated by the net force." },
+      { v: aWrong(a.mul(2)), why: "This uses $2a$, the acceleration of one block relative to the other, in $T = m_2(g + a)$; each block accelerates at $a$." },
+      { v: aWrong(a.mul(m1.sub(m2).div(sum))), why: "This uses the acceleration of the centre of mass, $\\tfrac{m_1 - m_2}{m_1 + m_2}a$, in $T = m_2(g + a)$; the lighter block accelerates at $a$ itself." },
+      { v: m2.mul(G).as("N"), out: true, why: "This is the lighter block's weight; the tension must exceed it to accelerate that block upward." },
+      { v: m1.mul(G).as("N"), out: true, why: "This is the heavier block's weight; the tension must be less than it, since that block accelerates downward." },
+      { v: aWrong(a.div(2)), weak: true, why: "This uses half the acceleration in $T = m_2(g + a)$." },
+      { v: m1.mul(G.sub(a.div(2))).as("N"), weak: true, why: "This uses half the acceleration in $T = m_1(g - a)$." },
+      { v: m1.mul(m2).mul(G).div(sum).as("N"), weak: true, out: true, why: "This drops the factor 2 in $T = 2m_1m_2g/(m_1 + m_2)$." },
+      { v: m2.mul(G.sub(a)).as("N"), weak: true, out: true, why: "This is $m_2(g - a)$, as if the lighter block accelerated downward; it accelerates upward, so $T = m_2(g + a)$." },
+      { v: m1.mul(G.add(a)).as("N"), weak: true, out: true, why: "This is $m_1(g + a)$, as if the heavier block accelerated upward; it accelerates downward, so $T = m_1(g - a)$." },
     ];
     stem = `${head} What is the tension in the string?`;
     explanation = `${sol} Then $T = m_2(g + a) = \\dfrac{2m_1m_2g}{m_1 + m_2} = ${num(T.as("N"))}\\ \\text{N}$.`;
     hint = "Write Newton's second law for each block.";
   }
   if (!nice(key.v, 2)) throw new Retry();
-  const cands = straddle(r, key, slips, rank);
+  const cands = straddle(r, key, slips, rank, 3, ask === "tension" ? { maxOut: 1 } : {});
   for (const c of cands) c.text = u(c.v, unit);
   return { topic: "phy.laws-of-motion.newton-laws", qtype: "mcq-single", variant: ask, stem, explanation, hint, ...mcq(cands) };
 }
@@ -191,9 +202,9 @@ const LIFT = [
 // The person's mass or weight is given; with the weight, putting it in place of
 // the mass in ma gives slips above the key. No option is more than 2.2 times the
 // key or above 1500 N (the weight-as-mass slip W(g +- a), ten times too big, is
-// not used). A key
-// that is the smallest option needs those capped slips, so it is drawn less often.
-const LIFT_RANKS = [0.1, 0.3, 0.3, 0.3];
+// not used). A key that is the smallest option needs those capped slips or the
+// half-acceleration filler, so it is drawn less often (weights 0.15-0.35).
+const LIFT_RANKS = [0.15, 0.3, 0.3, 0.25];
 function lift(r, ctx) {
   const rank = targetRank(r, ctx, 3, LIFT_RANKS);
   const M = pick(r, [40, 45, 50, 55, 60, 65, 70, 75, 80]);
@@ -208,6 +219,7 @@ function lift(r, ctx) {
     { v: up ? minus : plus, why: up ? "This takes the acceleration as downward. Speeding up while moving up, or slowing down while moving down, both mean the acceleration is upward." : "This takes the acceleration as upward. Slowing down while moving up, or speeding up while moving down, both mean the acceleration is downward." },
     { v: W, why: "This is the reading when the lift moves at constant velocity; here it accelerates." },
     { v: m.mul(a).as("N"), why: "This is only the net force $ma$; the scale reads the normal force, which must also balance the weight." },
+    { v: m.mul(up ? G.add(a.div(2)) : G.sub(a.div(2))).as("N"), weak: true, why: "This uses half the acceleration; at that instant the lift accelerates at the full rate given." },
   ];
   if (byWeight) {
     slips.push({ v: W * A, why: `This is $ma$ with the weight, ${u(W, "N")}, in place of the mass $${M}\\ \\text{kg}$.` });
@@ -221,7 +233,7 @@ function lift(r, ctx) {
     topic: "phy.laws-of-motion.newton-laws", qtype: "mcq-single", variant: "reading",
     stem: `${who} stands on a weighing scale, calibrated in newtons, on the floor of a lift. At a certain instant the lift is ${mot.text} at a rate of ${u(A, "mps2")}. What does the scale read at that instant? Take $g = 10\\ \\text{m s}^{-2}$.`,
     explanation: `The acceleration is ${up ? "upward" : "downward"} (${mot.text}). The scale reads the normal force $N$. ${mass}Taking up as positive, $N - mg = m(${up ? "+" : "-"}a)$, so $N = m(g ${up ? "+" : "-"} a) = ${M} \\times ${num(up ? 10 + A : 10 - A)} = ${num(key)}\\ \\text{N}$.`,
-    hint: "Work out the direction of the acceleration from how the velocity is changing, not from the direction of motion.",
+    hint: "Draw the forces on the person.",
     ...mcq(cands),
   };
 }
