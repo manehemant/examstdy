@@ -3,7 +3,8 @@
 // Each template picks spirometer volumes near the NCERT averages (TV near the approx. 500 mL;
 // IRV, ERV and RV inside NCERT's ranges), computes the asked capacity from the NCERT definitions,
 // and builds three distractors from real slips (adding the wrong volumes, leaving one out, using a
-// capacity in place of a volume, counting a shared volume twice), some below and some above the key.
+// capacity in place of a volume, counting a shared volume twice), some below and some above the key,
+// with at most one distractor equal to a value printed in the stem.
 //
 //   node content/bio/generators/respiratory-volumes.js <template> <seed>   -> prints the item parts as JSON
 //   node content/bio/generators/respiratory-volumes.js --check              -> regenerates every generated item
@@ -47,21 +48,22 @@ function volumes(r) {
 // the build from reading the options as numbers and sorting them.
 const mL = n => "$" + n + "\\ \\text{mL}$";
 
-// Each template lists more slips than it needs, some giving a smaller value than the key and
-// some a larger one. generate() picks three per seed, varying how many fall below the key, so
-// once the options are sorted the key is not always the smallest or the largest.
+// Each template lists at least three slips that give a smaller value than the key and at least
+// three that give a larger one. generate() picks three per seed, first choosing uniformly how many
+// fall below the key (0-3), so once the options are sorted the key's rank is spread over all four.
 const TEMPLATES = {
   "vital-capacity": {
     asked: "vital capacity",
     correct: v => v.TV + v.IRV + v.ERV,
     expl: v => `Vital capacity is the most air a person can breathe out after a forced inspiration: $\\text{VC} = \\text{ERV} + \\text{TV} + \\text{IRV} = ${v.ERV} + ${v.TV} + ${v.IRV} = ${v.TV + v.IRV + v.ERV}\\ \\text{mL}$. The residual volume stays in the lungs and is not part of it.`,
-    hint: "Vital capacity is everything you can move in one breath after the deepest possible breath out; air that never leaves the lungs is not part of it.",
+    hint: "Start from the deepest possible breath in and count only what can then be breathed out.",
     wrong: [
       [v => v.TV + v.IRV + v.ERV + v.RV, "This adds the residual volume as well, which gives the total lung capacity."],
       [v => (v.TV + v.IRV) + (v.TV + v.ERV), "This adds the inspiratory capacity (TV + IRV) and the expiratory capacity (TV + ERV), which counts the tidal volume twice."],
       [v => v.IRV + v.ERV, "This leaves out the tidal volume, which lies between the two reserve volumes."],
       [v => v.TV + v.IRV, "This is the inspiratory capacity (TV + IRV); it leaves out the expiratory reserve volume."],
       [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV); it leaves out the inspiratory reserve volume."],
+      [v => v.IRV + v.ERV + v.RV, "This puts the residual volume in place of the tidal volume; the residual volume can never be breathed out, while the tidal volume is part of every breath."],
     ],
   },
   "inspiratory-capacity": {
@@ -74,57 +76,95 @@ const TEMPLATES = {
       [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV)."],
       [v => v.TV + v.IRV + v.ERV, "This is the vital capacity; the expiratory reserve volume is breathed out, not in, after a normal expiration."],
       [v => v.IRV + v.ERV, "This adds the two reserve volumes; inspiratory capacity is the tidal volume plus the inspiratory reserve volume, and the expiratory reserve volume is breathed out, not in."],
+      [v => v.ERV + v.RV, "This is the functional residual capacity (ERV + RV), the air left in the lungs after a normal expiration, not the air that can then be breathed in."],
+      [v => v.TV + v.IRV + v.ERV + v.RV, "This is the total lung capacity; at the end of a normal expiration the expiratory reserve and residual volumes are already in the lungs and are not breathed in."],
     ],
   },
+  // The stem gives VC, IRV, TV and RV (not ERV), so EC = VC - IRV must be worked out, and the
+  // below-key slips are not all values printed in the stem.
   "expiratory-capacity": {
     asked: "expiratory capacity",
+    stem: v => `A spirometer record for a healthy adult gives the following values: vital capacity ${mL(v.TV + v.IRV + v.ERV)}, inspiratory reserve volume ${mL(v.IRV)}, tidal volume ${mL(v.TV)} and residual volume ${mL(v.RV)}. What is this person's expiratory capacity?`,
+    printed: v => [v.TV + v.IRV + v.ERV, v.IRV, v.TV, v.RV],
     correct: v => v.TV + v.ERV,
-    expl: v => `Expiratory capacity is the total air a person can breathe out after a normal inspiration: $\\text{EC} = \\text{TV} + \\text{ERV} = ${v.TV} + ${v.ERV} = ${v.TV + v.ERV}\\ \\text{mL}$.`,
+    expl: v => `Expiratory capacity is the total air a person can breathe out after a normal inspiration: $\\text{EC} = \\text{TV} + \\text{ERV}$. Vital capacity is $\\text{ERV} + \\text{TV} + \\text{IRV}$, so $\\text{EC} = \\text{VC} - \\text{IRV} = ${v.TV + v.IRV + v.ERV} - ${v.IRV} = ${v.TV + v.ERV}\\ \\text{mL}$.`,
     hint: "Start from the end of a normal inspiration and count only what can be breathed out.",
     wrong: [
-      [v => v.ERV, "This is the expiratory reserve volume alone; the tidal volume taken in by the normal inspiration is breathed out too."],
+      [v => v.ERV, "This is VC - IRV - TV, the expiratory reserve volume alone; the tidal volume taken in by the normal inspiration is breathed out too."],
+      [v => v.TV + v.ERV - v.RV, "This also takes away the residual volume, but the vital capacity does not include the residual volume."],
       [v => v.TV, "This is only the tidal volume, the air breathed out in a normal expiration; a forcible expiration also removes the expiratory reserve volume."],
-      [v => v.ERV + v.RV, "This is the functional residual capacity (ERV + RV); the residual volume cannot be breathed out."],
+      [v => v.RV, "This is the residual volume, the air that stays in the lungs and cannot be breathed out at all."],
       [v => v.TV + v.ERV + v.RV, "This adds the residual volume, which stays in the lungs even after a forcible expiration."],
-      [v => v.TV + v.IRV, "This is the inspiratory capacity (TV + IRV)."],
+      [v => v.TV + v.IRV, "This is the inspiratory capacity (TV + IRV), the air that can be breathed in after a normal expiration."],
+      [v => 2 * v.TV + v.ERV, "This adds the tidal volume to VC - IRV, which already contains it, so the tidal volume is counted twice."],
+      [v => v.IRV, "This is the inspiratory reserve volume, which is breathed in, not out."],
+      [v => v.TV + v.IRV + v.ERV, "This is the whole vital capacity; it includes the inspiratory reserve volume, which cannot be breathed out after only a normal inspiration."],
     ],
   },
   "functional-residual-capacity": {
     asked: "functional residual capacity",
     correct: v => v.ERV + v.RV,
     expl: v => `Functional residual capacity is the air left in the lungs after a normal expiration: $\\text{FRC} = \\text{ERV} + \\text{RV} = ${v.ERV} + ${v.RV} = ${v.ERV + v.RV}\\ \\text{mL}$.`,
-    hint: "After a normal expiration, some air could still be forced out and some can never be forced out; add both.",
+    hint: "Picture the lungs at the end of a quiet breath out: which of the given volumes are still inside them?",
     wrong: [
       [v => v.RV, "This is the residual volume alone, the air left after a forcible expiration, not after a normal one."],
       [v => v.TV + v.ERV, "This is the expiratory capacity (TV + ERV)."],
       [v => v.TV + v.ERV + v.RV, "This adds the tidal volume, which has already been breathed out at the end of a normal expiration."],
       [v => v.IRV + v.ERV + v.RV, "This takes only the tidal volume away from the total lung capacity; at the end of a normal expiration the inspiratory reserve volume is not in the lungs either."],
+      [v => v.ERV, "This is the expiratory reserve volume alone; the residual volume also stays in the lungs after a normal expiration."],
+      [v => v.TV + v.RV, "This adds the tidal volume to the residual volume; the tidal volume has already been breathed out at the end of a normal expiration, while the expiratory reserve volume is still in the lungs."],
+      [v => v.TV + v.IRV + v.ERV, "This is the vital capacity, the most air that can be moved in one breath, not the air left in the lungs after a normal expiration."],
     ],
   },
   "total-lung-capacity": {
     asked: "total lung capacity",
     correct: v => v.TV + v.IRV + v.ERV + v.RV,
     expl: v => `Total lung capacity is the air in the lungs at the end of a forced inspiration: $\\text{TLC} = \\text{RV} + \\text{ERV} + \\text{TV} + \\text{IRV} = ${v.RV} + ${v.ERV} + ${v.TV} + ${v.IRV} = ${v.TV + v.IRV + v.ERV + v.RV}\\ \\text{mL}$ (vital capacity + residual volume).`,
-    hint: "At the end of the deepest possible breath in, every one of the four volumes is in the lungs.",
+    hint: "Picture the lungs at the end of the deepest possible breath in: which of the given volumes are inside them then?",
     wrong: [
       [v => v.TV + v.IRV + v.ERV, "This is the vital capacity; it leaves out the residual volume, which is still in the lungs."],
       [v => v.IRV + v.ERV + v.RV, "This leaves out the tidal volume."],
       [v => v.TV + v.ERV + v.RV, "This leaves out the inspiratory reserve volume, which fills the lungs only in a forced inspiration."],
       [v => (v.TV + v.IRV + v.ERV) + (v.ERV + v.RV), "This adds the vital capacity and the functional residual capacity, which counts the expiratory reserve volume twice."],
       [v => (v.TV + v.IRV) + (v.TV + v.ERV) + v.RV, "This adds the inspiratory capacity, the expiratory capacity and the residual volume, which counts the tidal volume twice."],
+      [v => (v.TV + v.IRV) + (v.ERV + v.RV) + v.RV, "This adds the inspiratory capacity, the functional residual capacity and the residual volume; the functional residual capacity already includes the residual volume, so it is counted twice."],
     ],
   },
 };
 
 // Choose three slips: first how many lie below the key (uniform over what the pool allows),
 // then which ones on each side.
-function chooseWrong(r, key, pool) {
+// Slips that happen to give the same value for a seed's volumes (for example ERV = RV = 1100 mL)
+// are kept once, so the options never repeat. Every template has at least three slips on each
+// side of the key, so all four ranks are reachable.
+// At most one distractor may be a value printed in the stem: otherwise a student who only knows
+// that capacities are sums of volumes could pick the one option that is not a printed value.
+// A draw that breaks this is redrawn with the same number below the key (draws that already
+// satisfy it come out exactly as before); if that number cannot satisfy it, another is chosen.
+const MAX_PRINTED = 1;
+function chooseWrong(r, key, slips, printed) {
+  const seen = new Set(), pool = slips.filter(w => !seen.has(w[0]) && seen.add(w[0]));
   const below = pool.filter(w => w[0] < key), above = pool.filter(w => w[0] > key);
   if (below.length + above.length !== pool.length) throw new Error("a slip equals the key");
+  const isP = w => printed.includes(w[0]);
+  const npB = below.filter(w => !isP(w)).length, npA = above.filter(w => !isP(w)).length;
+  const pB = below.length - npB, pA = above.length - npA;
+  // k below the key is possible if it can be filled with at most MAX_PRINTED printed values
+  const ok = k => k <= below.length && 3 - k <= above.length &&
+    Math.max(0, k - npB) + Math.max(0, 3 - k - npA) <= MAX_PRINTED &&
+    Math.max(0, k - npB) <= pB && Math.max(0, 3 - k - npA) <= pA;
   const lo = Math.max(0, 3 - above.length), hi = Math.min(3, below.length);
-  const k = lo + Math.floor(r() * (hi - lo + 1));
+  let k = lo + Math.floor(r() * (hi - lo + 1));
+  if (!ok(k)) {
+    const ks = [0, 1, 2, 3].filter(ok);
+    if (!ks.length) throw new Error("no draw with at most " + MAX_PRINTED + " printed value(s)");
+    k = ks[Math.floor(r() * ks.length)];
+  }
   const take = (arr, n) => { const a = arr.slice(), out = []; while (out.length < n) out.push(a.splice(Math.floor(r() * a.length), 1)[0]); return out; };
-  return [...take(below, k), ...take(above, 3 - k)];
+  for (;;) {
+    const out = [...take(below, k), ...take(above, 3 - k)];
+    if (out.filter(isP).length <= MAX_PRINTED) return out;
+  }
 }
 
 function generate(template, seed) {
@@ -132,10 +172,11 @@ function generate(template, seed) {
   const t = TEMPLATES[template];
   if (!t) throw new Error("unknown template " + template);
   const v = volumes(r);
+  const printed = t.printed ? t.printed(v) : [v.TV, v.IRV, v.ERV, v.RV];
   return assemble({
-    stem: `A spirometer gives the following values for a healthy adult: tidal volume ${mL(v.TV)}, inspiratory reserve volume ${mL(v.IRV)}, expiratory reserve volume ${mL(v.ERV)} and residual volume ${mL(v.RV)}. What is this person's ${t.asked}?`,
+    stem: t.stem ? t.stem(v) : `A spirometer gives the following values for a healthy adult: tidal volume ${mL(v.TV)}, inspiratory reserve volume ${mL(v.IRV)}, expiratory reserve volume ${mL(v.ERV)} and residual volume ${mL(v.RV)}. What is this person's ${t.asked}?`,
     correct: t.correct(v),
-    wrong: chooseWrong(r, t.correct(v), t.wrong.map(([g, why]) => [g(v), why])),
+    wrong: chooseWrong(r, t.correct(v), t.wrong.map(([g, why]) => [g(v), why]), printed),
     explanation: t.expl(v),
     hint: t.hint,
     values: v,

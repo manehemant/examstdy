@@ -942,3 +942,118 @@ chem:enp83ep64k and chem:jl80dfybvf: limiting-reagent key is never the largest o
 ### Human spot check of passed items (2%)
 
 2 of 54 passed items, seed 20261113 (mulberry32 shuffle of the sorted passed ids): chem:vm3b735s53, chem:hqmshwo9rx.
+
+## 2026-11-13 platform bank phy, batch 1 (after fix rounds 1 and 2)
+
+Source: reports/content/2026-11-13-phy-batch1-audit.md (census of 72 records, 71 keyed items plus the truck set stimulus; scorecards in reports/content/2026-11-13-phy-batch1-audit.scorecards.jsonl). phy FAIL (0 critical, 5 major, all from generator key-rank template faults).
+
+### Failed (critical): 0 items
+
+### Flagged (major): 5 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| phy:3wd2tlueij | kin-relvel/river-drift: the key is the 2nd-smallest option in 300 of 300 seeds; "0 m" is always the smallest. | Rebuild the pool so the key's rank is uniform (add distractors above and below, or pick the target rank first); regenerate. |
+| phy:e3bh1wqqlb | lom-dynamics/atwood (acceleration variant): the key is the 2nd-smallest option in 133 of 133 draws; only the halved value sits below it. | Add below-key slips (e.g. m2-only, g/2-type) and choose the rank uniformly; regenerate. |
+| phy:prvs26ywan | kin-projectile/flight (height variant): the key is the smallest in 72 of 99 draws and never 3rd or 4th. | Add below-key slips (e.g. H/2, u^2 sin^2/4g) and balance the rank per variant; regenerate. |
+| phy:2hcxgymj7z | kin-projectile/flight (range variant): the key is never in the bottom two (C 72, D 32 of 104). | Add above-key slips (e.g. 2u^2 sin/g, 4u^2 sc/g) and balance the rank per variant; regenerate. |
+| phy:vx7sboby3a | kin-relvel/rain (speed variant): the key is never in the bottom two (C 109, D 37 of 146). | Add above-key slips (e.g. VR+VP+..., sqrt(2)x) and balance; regenerate. |
+
+### Minor
+
+Key-rank skew, not blocking: phy:byx8gblnyc (flight time never smallest), phy:y6bq6vf836 (atwood tension never smallest), phy:ji1190x67m (lift key only 2nd or 4th), phy:xd9f1w3re3 (rain angle key always "east"). Level one step off: phy:e799zsbk7v (jee-main medium-hard -> medium), phy:fc19m0xndn (label medium -> easy at t2), phy:1r6n1303r0 (jee-main hard -> medium-hard). Wording: phy:49odbdm9m4 (why text for the "both true" option). Display: phy:c3vwk73dv8 degree options ship unsorted.
+
+### Human spot check of passed items (2%)
+
+2 of 67 passed records, seed 20261113 (mulberry32 shuffle of the sorted passed ids): phy:l9j4dw0eva, phy:q9978iqf5n.
+
+## 2026-11-13 platform bank math-in, batch 1 (after fix round 1)
+
+Source: reports/content/2026-11-13-math-in-batch1-audit.md (census of all 76 keyed live items; scorecards in reports/content/2026-11-13-math-in-batch1-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 14 major, 5 minor. All keys correct.
+
+### Flagged (major): 14 items
+
+- Generator answer cues (template faults; key found without maths, seeds 1-300 sweep):
+  - lim-factor (key = option whose double is also an option; never the largest): xb9rputx80, s66156gjd5, 18fp56702a
+  - lim-sqrt-diff (same rule; never the largest): agnuwcyy6o, lgz9okmzb0, y2q6sjqebj
+  - quad-sum-squares (key only rank A or C; 300/300 no-math rule): bvvy08kk6g, 03pq6mmmeu, gr3fwkel6p
+  - quad-shift-roots (two options share the x-coefficient; key has the larger constant; 300/300): rdsqc1qjne, 2s2qakgopd, hbuo0kvzbd
+- c26h0tn1be: options A and C are not one-to-one (two rows -> 2), leaving B vs D, which differ in row D only; row C never tested.
+- 1sc7jowbrf: level two steps high (jee-main hard t4 -> medium t2); hint gives the rule away.
+
+### Flagged (minor, level relabel): 5 items
+
+sau94ba2sh (jee-main medium -> easy t1), tgali01ssa (jee-main hard -> medium-hard t3), aw8wy98fy3 (jee-adv hard -> medium-hard t3), 86fgn791la (jee-adv hard t5 -> medium-hard t4), su7t3mjkyh (jee-adv medium-hard -> medium t3).
+
+### Human spot check (2% of 57 passed, seed 20261115): 2 items
+
+math-in:n6o194zc12, math-in:lfq53zamhi
+
+## 2026-11-15 platform bank gs, batch 1 final audit (after fix rounds 1 and 2)
+
+Source: reports/content/2026-11-15-gs-batch1-final-audit.md (census of all 54 items; scorecards in reports/content/2026-11-15-gs-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 21 major, 12 minor-only. All 54 keys were confirmed by two blind solves.
+
+### Flagged (major): 21 items, all for M1 (the hint gives the key away)
+
+Each hint states or implies the truth value of the deciding statement, row or option, and with the shipped option set only the key is left. Fix: rewrite the hint as a neutral source or method pointer. This is hint-only: bump rev and add a revision, no resetProgress.
+
+- history: gs:038lzlqhd0 (S3 false), gs:3vauciwafb (S1), gs:h5hc4m0pye (S3), gs:fxqgkff8eo (S2), gs:zigb4ggs4c (S2), gs:5azhfbo95e (S3), gs:jkiqi2ixk6 (S2), gs:6swt0uorkj (key named), gs:mhriaek11d (B-I only in key)
+- polity: gs:zz6fpk894x (S1 and S3), gs:h4mubes4e2 (S1), gs:9b10smolxd (S1), gs:7364ve7nx1 (S2), gs:ysaajc3aqf (S1), gs:9qvv7dq7y9 (S3), gs:0z9odvdo39 (S2), gs:b0sf3n64l9 (S2), gs:ftar9ssxzw (S1), gs:h6ohj28jfn (key named), gs:4h31kuju5a (key named), gs:j01ye7689j (3 rows given)
+
+### Minor (not blocking; these items may be promoted)
+
+- Point-only hints: gs:prnmyfdqlf, gs:mr8mt13v1c, gs:r398zhewcq, gs:m2fin6ncfc, gs:270ilo8gl3, gs:ktzno2jyjo.
+- gs:82ryefcpu1: the explanation contradicts itself on certiorari, and the hint ("two descriptions ... same writ") is misleading.
+- Count options ship shuffled in "how many pairs" match-lists (toolchain): gs:iiim9effg4, gs:82ryefcpu1, gs:6x8eskjy1p.
+- gs:wi87crnb4s: add asOf/validUntil, because the key depends on an NCERT chart.
+- Level:
+  - gs:3vauciwafb: upsc hard / mpsc medium-hard should be medium / medium, t2.
+  - gs:6x8eskjy1p: upsc hard should be medium-hard; mpsc medium.
+- Wording:
+  - gs:33sf29fpbm: "His book" appears before Phule is named.
+  - gs:rxy57pyg0j: the why texts for "Only two" and "All three" each name one false statement only.
+
+### Human spot check of passed items (2%)
+
+1 of 33 passed items, seed 20261115 (mulberry32 shuffle of the sorted passed ids): gs:m2fin6ncfc.
+
+## 2026-11-15 platform bank bio, batch 1 final audit (after fix rounds 1-3)
+
+Source: reports/content/2026-11-15-bio-batch1-final-audit.md (census of all 60 items at f2facbd; scorecards in reports/content/2026-11-15-bio-batch1-final-audit.scorecards.jsonl). Verdict FAIL: 0 critical, 2 major, all 60 keys confirmed by two blind solves. The other 58 items may move to reviewed.
+
+### Failed (critical): 0 items
+
+### Flagged (major): 2 items
+
+| Item | Reason | Fix |
+| --- | --- | --- |
+| bio:2gihoqsoan | M1 (residual T2): statements 1 and 4 are in 3 of 4 options and both true; frequency vote ties the key (8) with "1, 3 and 4 only" (8) vs 7, 7, removing two options with no biology. | Flat option design (one universal true statement, the other four each in exactly two options); new whys; rev + 1 with resetProgress; fresh solve. |
+| bio:p7mosptuex | M1 (residual T2): statements 3 and 4 are in 3 of 4 options and both true; vote ties the key (8) with "3, 4 and 5 only" (8) vs 7, 7. | As above, e.g. "1, 3 and 4 only" / "2, 3 and 5 only" / "1, 3 and 5 only" / "2, 3 and 4 only". |
+
+Generator (no batch item affected): respiratory-volumes expiratory-capacity puts three stem values as distractors in 134 of 500 seeds (key = only sum). Fix before drawing more EC items.
+
+### Minor (not blocking)
+
+kb2qd2pcsq (vital-capacity generator hint is a strong nudge), fqb9eizcee / uvrrivn4d0 / ybp329p5fz (hints point only at the false statements), spxeouorl4 (absolute distractors, key longest), k20uxn1orh (mild tone cue), g7yj978hel (key is the only bare name), h28bucw404 (two stem-value distractors). All 60: asOf/validUntil null (suggest validUntil 2027-06-30 for the NCERT re-check).
+
+### Human spot check (2% of 58 passed, seed 20261115): 2 items
+
+bio:ui0mg4ipue, bio:rfkw0dc9z2
+
+## 2026-11-15 platform bank gs, fix round 3 change audit (a2058ff against 30b7872)
+
+Source: reports/content/2026-11-15-gs-fix3-change-audit.md (34 changed items; scorecards in reports/content/2026-11-15-gs-fix3-change-audit.scorecards.jsonl). Verdict PASS: 0 critical, 0 major. All keys and option lists are unchanged. All 30 new hints pass the "hint plus options" test, including the borderline gs:6swt0uorkj and gs:270ilo8gl3. The gs:82ryefcpu1 explanation is now consistent, and the relabels of gs:3vauciwafb and gs:6x8eskjy1p match the audit ratings. Validator (--strict --sweep): 0 errors, 0 warnings.
+
+### Ready to promote to reviewed (21 draft items)
+
+gs:038lzlqhd0, gs:mhriaek11d, gs:3vauciwafb, gs:6swt0uorkj, gs:jkiqi2ixk6, gs:h5hc4m0pye, gs:fxqgkff8eo, gs:zigb4ggs4c, gs:5azhfbo95e, gs:h6ohj28jfn, gs:zz6fpk894x, gs:h4mubes4e2, gs:9b10smolxd, gs:7364ve7nx1, gs:ysaajc3aqf, gs:9qvv7dq7y9, gs:j01ye7689j, gs:4h31kuju5a, gs:0z9odvdo39, gs:b0sf3n64l9, gs:ftar9ssxzw
+
+The 13 reviewed items with edits stay reviewed.
+
+### Still open (minor, toolchain)
+
+Count options in "how many pairs" match-lists still ship shuffled: gs:iiim9effg4, gs:6x8eskjy1p, gs:82ryefcpu1.
+
+### Human spot check (2% of 34 changed, seed 20261115)
+
+gs:ktzno2jyjo

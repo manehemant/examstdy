@@ -267,7 +267,8 @@ function permutation(n, seed) {
 // whatever follows the expression is the unit (suf).
 function choiceValue(text) {
   let s = String(text).replace(/\\\$/g, "¤").replace(/\$/g, "").replace(/−/g, "-").replace(/(\d)(?:,|\{,\})(?=\d)/g, "$1")
-    .replace(/\\left|\\right/g, "").replace(/\\[,;:! ]|~/g, " ").replace(/\\[dt]frac/g, "\\frac").trim();
+    .replace(/\\left|\\right/g, "").replace(/\\[,;:! ]|~/g, " ").replace(/\\[dt]frac/g, "\\frac")
+    .replace(/\^\s*\{\s*\\circ\s*\}|\^\s*\\circ(?![A-Za-z])|\\degree(?![A-Za-z])/g, "°").trim();   // degrees: a unit, so 120° reads as 120
   const pm = /^(¤|₹|Rs\.?)\s*/.exec(s);
   const pre = pm ? pm[1] : "";
   s = s.slice(pre.length);

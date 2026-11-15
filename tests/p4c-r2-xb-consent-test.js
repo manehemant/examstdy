@@ -67,7 +67,7 @@ async function run(name) {
   await page.selectOption('[data-panel="signup"] [name=country]', "US");
   await page.click('[data-panel="signup"] .auth-submit');
   await waitPanel(page, "check-email");
-  await page.goto(await mail(page, kid, "Confirm your SAT Prep email"), { waitUntil: "networkidle" });
+  await page.goto(await mail(page, kid, "Confirm your ExamStdy email"), { waitUntil: "networkidle" });
   // Fix round 3 (F2): the parent's email is asked once the account exists.
   check(await waitPanel(page, "consent"), `${t} asked for a parent`, await panelOf(page));
   await page.fill('[data-panel="consent"] [name=parentEmail]', mum);

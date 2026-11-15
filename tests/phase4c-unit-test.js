@@ -615,9 +615,11 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(/not affiliated with, and does not endorse, this product/.test(BR.trademarkNotice) && /SAT®/.test(BR.trademarkNotice) && /PSAT™ 8\/9/.test(BR.trademarkNotice), "B6: the non-affiliation notice names the marks");
   check(BR.trademarkNotice.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product."),
     "C1: the notice carries the College Board's required PSAT/NMSQT® sentence word for word (NMSC disclaims affiliation too)");
+  check(BR.trademarkNotice.includes("GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS.") && !/JEE and NEET are conducted by the National Testing Agency/.test(BR.trademarkNotice) && /Joint Admission Board/.test(BR.trademarkNotice),
+    "Rename F2: the notice carries ETS's required sentence and names JAB for JEE (Advanced)");
   {
     // C2: no College Board mark in meta tags (index.html description, the manifest's description).
-    const markRe = /\bP?SAT\b|NMSQT|[®™]/;
+    const markRe = /\bP?SAT\b|NMSQT|\bGRE\b|[®™]/;
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     const metas = (html.match(/<meta\b[^>]*>/g) || []).filter(m => markRe.test(m));
     check(metas.length === 0 && !markRe.test(manifest.description || "") && !markRe.test(BR.description),

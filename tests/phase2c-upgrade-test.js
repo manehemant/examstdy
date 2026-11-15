@@ -223,7 +223,7 @@ scen.stale = async () => {
   await t1.waitForFunction(() => !document.getElementById("loadingError").hidden || !document.getElementById("quiz").hidden, { timeout: 15000 }).catch(() => {});
   const st = await t1.evaluate(() => ({ screen: ["landing", "loading", "quiz"].filter(i => !document.getElementById(i).hidden).join(), err: document.getElementById("loadingError").textContent, btn: document.getElementById("loadingRetry").textContent }));
   info("stale Phase 3 tab opening Math: " + JSON.stringify(st));
-  check(st.screen === "loading" && /has been updated/.test(st.err) && st.btn === "Reload", "stale Phase 3 tab: format-3 data → 'SAT Prep has been updated… Reload'", st);
+  check(st.screen === "loading" && /has been updated/.test(st.err) && st.btn === "Reload", "stale Phase 3 tab: format-3 data → 'ExamStdy has been updated… Reload'", st);
   await L.shot(t1, "p2c-stale-phase3", false);
   // due review in the stale tab (math weak spot): nothing deleted
   await t1.click("#loadingBack").catch(() => {});

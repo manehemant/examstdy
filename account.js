@@ -937,7 +937,7 @@
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "satprep-my-data-" + S.localDay() + ".json";
+    a.download = String(BRAND.name).toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-my-data-" + S.localDay() + ".json";
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -61,7 +61,7 @@ const seedTab = async (tab, a, session) => { await tab.goto(BASE + "confirm.html
 async function student(page, email, by, country, parentEmail) {
   const r = await call(page, (e, by, c, pe) => B.signUp({ email: e, password: "correct-horse-1", birthYear: by, country: c, grade: 8, parentEmail: pe }), email, by, country, parentEmail || null);
   if (!r.ok) throw new Error("signUp " + JSON.stringify(r));
-  const v = (await outbox(page)).find(m => m.to === email && /Confirm your SAT Prep email/.test(m.subject));
+  const v = (await outbox(page)).find(m => m.to === email && /Confirm your ExamStdy email/.test(m.subject));
   await call(page, (t) => B.handleAuthLink("verify", t), tokenOf(v.links[0].url, "token"));
   const u = (await call(page, () => B.currentUser())).v;
   let consentToken = null;

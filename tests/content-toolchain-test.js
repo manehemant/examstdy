@@ -515,6 +515,12 @@ const treeHash = (dir) => {
       const ml = item("cv00000001", "mcq-single", { stem: "Total volume?", options: ["$3{,}050\\ \\text{mL}$", "$950\\ \\text{mL}$", "$2{,}100\\ \\text{mL}$", "$1{,}200\\ \\text{mL}$"], explanation: "Add." }, { correct: [0] });
       const o = S.optionOrder(ml);
       check(o.mode === "ascending" && o.options.join() === "1,3,2,0", "order: options written with {,} sort ascending instead of shuffling", o);
+      const dg = ["$90^\\circ$", "$180^{\\circ}$", "$120^\\circ$", "$60°$"].map(S.choiceValue);
+      check(dg.every(x => x && x.suf === "°") && dg.map(x => x.v).join() === "90,180,120,60" && S.choiceValue("$x^\\circ$") === null,
+        "choiceValue: degrees ($120^\\circ$, ^{\\circ}, °) read as numbers with the unit °", dg);
+      const deg = item("cv00000002", "mcq-single", { stem: "Angle?", options: ["$90^\\circ$", "$180^\\circ$", "$120^\\circ$", "$60^\\circ$"], explanation: "Cosine rule." }, { correct: [2] });
+      const od = S.optionOrder(deg);
+      check(od.mode === "ascending" && od.options.join() === "3,0,2,1", "order: degree options sort ascending instead of shuffling", od);
     }
     // cue-rank seed sweep (--sweep): the generator's own sample() over many seeds
     {
@@ -548,9 +554,88 @@ module.exports = { sample };
         "cue-rank --sweep: a template whose key is never in the top two ranks warns (the generator's sample() interface, rejected seeds skipped)", w.map(i => i.msg));
       check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-rank" && i.level === "error"), "--strict --sweep: the sweep's cue-rank is an error");
       fs.rmSync(root, { recursive: true, force: true });
+      // Per question: two questions in one template, each confined to two ranks, pool to an even spread.
+      {
+        const root2 = tmpRoot("swq");
+        const qi = [gen("sq00000001", "mix", 1, [5, 6, 7, 8], 0), gen("sq00000002", "mix", 2, [5, 6, 7, 8], 3), gen("sq00000003", "stemq", 1, [5, 6, 7, 8], 1), gen("sq00000004", "stemq", 2, [5, 6, 7, 8], 2), gen("sq00000005", "many", 1, [5, 6, 7, 8], 2)];
+        writeBank(root2, { "alpha.jsonl": qi }, { lock: qi.map(i => i.id) });
+        fs.mkdirSync(path.join(root2, "content", "tst", "generators"));
+        // "mix" names its question in variant; "stemq" only in the stem (numbers differ per seed);
+        // "many" asks a different question every seed (not question types: pooled only).
+        fs.writeFileSync(path.join(root2, "content", "tst", "generators", "g.js"), `"use strict";
+function sample(name, template, seed) {
+  if (name !== "tst-sw") return null;
+  const low = seed % 2 === 0, r = low ? (seed >> 1) % 2 : 2 + (seed >> 1) % 2;
+  const k = 10 + seed, vals = [k - r, k - r + 1, k - r + 2, k - r + 3];
+  const out = { options: vals.map(v => "$" + v + "$"), correct: r };
+  if (template === "mix") out.variant = low ? "range" : "height";
+  else if (template === "stemq") out.stem = "A ball is thrown at $" + seed + "\\\\ \\\\text{m s}^{-1}$ from " + (seed % 5) + " m up. " + (low ? "How far does it go?" : "How high does it go?");
+  else out.stem = "Case " + seed + ". Which is part " + String.fromCharCode(65 + seed % 20) + " of the set?";
+  return out;
+}
+module.exports = { sample };
+`);
+        const G0 = require(path.join(ROOT, "tools", "generator-sweep.js"));
+        const sq = V.validateBank("tst", { root: root2, sweep: 200 });
+        const wq = warns(sq, "cue-rank"), x = sq.cues.sweep;
+        check(Object.keys(x["tst-sw/mix"].variants).join() === "height,range" && x["tst-sw/mix"].variants.range.n === 100 && x["tst-sw/stemq"].variants && Object.keys(x["tst-sw/stemq"].variants).length === 2 && x["tst-sw/many"].variants === null,
+          "generator-sweep: draws counted per question (sample's variant, else the stem's question sentence with numbers blanked); a question per seed is not split", Object.fromEntries(Object.entries(x).map(([f, y]) => [f, y.variants && Object.keys(y.variants)])));
+        const per = (fam, q) => wq.filter(i => i.msg.includes(`generator ${fam}, question "${q}"`) && /never/.test(i.msg));
+        check(wq.every(i => / question "/.test(i.msg)) && per("tst-sw/mix", "range").length === 1 && per("tst-sw/mix", "height").length === 1 && per("tst-sw/stemq", "How far does it go?").length === 1 && per("tst-sw/stemq", "How high does it go?").length === 1 && wq.length === 4,
+          "cue-rank --sweep: each question confined to two ranks warns although the template pooled is even", wq.map(i => i.msg));
+        check(G0.questionOf("A stone at $12\\ \\text{m}$ falls 3.5 m. Take $g = 10$. What is its speed, in $\\text{m s}^{-1}$, after 2 s?") === "What is its speed, in #, after # s?", "questionOf: the last question sentence, maths and numbers blanked");
+        fs.rmSync(root2, { recursive: true, force: true });
+      }
       const G = require(path.join(ROOT, "tools", "generator-sweep.js"));
       const real = ["chem", "csat", "bio", "phy", "math-in", "gre-q"].filter(b => fs.existsSync(path.join(ROOT, "content", b, "generators")));
       check(real.every(b => typeof G.samplerFor(path.join(ROOT, "content", b), b) === "function"), "generator-sweep: every repo generator bank has a sampler", real);
+    }
+    // cue-structure (--sweep): equation options where a shared coefficient singles out the key
+    // (math-in quad-shift-roots v1, reports/content/2026-11-13-math-in-batch1-audit.md)
+    {
+      const C = require(path.join(ROOT, "tools", "structure-cue.js"));
+      const t = C.optionTerms("$x^2 - 5x + 6 = 0$");
+      check(t && t.get("x^2") === 1 && t.get("x") === -5 && t.get("1") === 6 && t.get("=1") === 0 && C.optionTerms("$y^2 + \\dfrac{3}{2}y - 1 = 0$").get("y") === 1.5 &&
+        C.optionTerms("$x < 3$ or $x > 5$") === null && C.optionTerms("plain words") === null,
+        "structure-cue optionTerms: signed coefficients per monomial, fractions, both sides of =; prose and compound options are not read", t && [...t]);
+      // v1 shape: the key and one distractor share the x-coefficient; the key has the larger constant.
+      const pair = ["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x + 1 = 0$", "$x^2 + 7x - 2 = 0$"];
+      const rs = C.structureRules(pair);
+      check(rs.some(r => r.pick === 0 && /largest constant term among the options that share the coefficient of x/.test(r.rule)),
+        "structure-cue structureRules: the largest constant among the two options sharing the x-coefficient", rs);
+      // The 2 x 2 grid (two x-coefficients x two constants): every option shares one part with exactly one other.
+      check(C.structureRules(["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"]).length === 0, "structure-cue structureRules: no rule picks an option out of a 2 x 2 grid");
+      const F = C.structureFaults;
+      check(F({ n: 300, rules: { a: { applies: 300, hits: 300 }, b: { applies: 300, hits: 150 } } }).map(f => f.rule).join() === "a" &&
+        F({ n: 300, rules: { c: { applies: 100, hits: 95 } } }).length === 1 && F({ n: 300, rules: { d: { applies: 40, hits: 40 } } }).length === 0 && F({ n: 30, rules: { e: { applies: 30, hits: 30 } } }).length === 0,
+        "structure-cue structureFaults: a rule right in 60%+ of draws, or 90%+ of the quarter-plus it applies to; rare rules and small samples pass");
+      const root = tmpRoot("sc");
+      const gen = (id, tpl, seed, opts, k) => item(id, "mcq-single", { stem: "Which equation, case " + id + "?", options: opts, explanation: "Shift the roots." }, { correct: [k] },
+        { origin: "generated", generator: { name: "tst-sc", seed, template: tpl } });
+      const items = [gen("sc00000001", "pair", 1, pair, 0), gen("sc00000002", "grid", 1, ["$x^2 - 3x + 4 = 0$", "$x^2 + 5x + 4 = 0$", "$x^2 - 3x - 2 = 0$", "$x^2 + 5x - 2 = 0$"], 2)];
+      writeBank(root, { "alpha.jsonl": items }, { lock: items.map(i => i.id) });
+      fs.mkdirSync(path.join(root, "content", "tst", "generators"));
+      // "pair" draws the v1 shape with the options in a seeded order; "grid" the 2 x 2 grid, the key in a seeded corner.
+      fs.writeFileSync(path.join(root, "content", "tst", "generators", "g.js"), `"use strict";
+const eq = (b, c) => "$x^2 " + (b < 0 ? "- " + -b : "+ " + b) + "x " + (c < 0 ? "- " + -c : "+ " + c) + " = 0$";
+function sample(name, template, seed) {
+  if (name !== "tst-sc") return null;
+  const b = 1 + (seed % 5), c = 2 + (seed % 3), h = 1 + (seed % 2), s = seed % 4;
+  const opts = template === "pair" ? [[b, c + h * h], [b + 4, c], [b, c], [-b - 4, c + 1]] : [[b, c], [b + 2 * h, c], [b, c + 3], [b + 2 * h, c + 3]];
+  const order = [0, 1, 2, 3].map(i => (i + s) % 4);
+  const key = template === "pair" ? 0 : s;
+  return { options: order.map(i => eq(...opts[i])), correct: order.indexOf(key) };
+}
+module.exports = { sample };
+`);
+      const plain = V.validateBank("tst", { root });
+      check(warns(plain, "cue-structure").length === 0, "cue-structure: only with --sweep", warns(plain, "cue-structure"));
+      const sw = V.validateBank("tst", { root, sweep: 200 });
+      const w = warns(sw, "cue-structure");
+      check(w.length === 1 && /tst-sc\/pair/.test(w[0].msg) && /largest constant term among the options that share the coefficient of x in 200 of 200/.test(w[0].msg) && sw.cues.structure["tst-sc/grid"].n === 200,
+        "cue-structure --sweep: the v1 shape warns (shared x-coefficient, larger constant), the 2 x 2 grid passes", w.map(i => i.msg));
+      check(V.validateBank("tst", { root, sweep: 200, strict: true }).issues.some(i => i.code === "cue-structure" && i.level === "error"), "--strict --sweep: cue-structure is an error");
+      fs.rmSync(root, { recursive: true, force: true });
     }
     // Toughness bands come from each pack's pack.json (syllabus bands)
     {

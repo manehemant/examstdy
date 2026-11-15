@@ -16,6 +16,27 @@ Gate for the phase: every suite in `reports/testing/2026-11-13-baseline.md` stil
 - E1.7 **Storage keys, sync allowlist, SQL.** Pattern allowlist in `sync.js`, `backend.js`, SQL; `packs`, `enrolments`, `entitlements` tables with RLS; mock parity. Gate: tester + compliance (SQL, RLS).
 - E1.8 also: generalise `EXAM_PACKS.views()` / `check()` in `core/exam-packs.js` beyond SAT's shape (it needs `onboarding.grade.test`; the new packs use the plan's shape with chapters, variants with papers, object-form partial marking, `numeric`/`matchList`/`set` section settings, `exam` and `sources` blocks — see the proposed extensions in each `packs/<id>/facts.md`), and add a `select-sentence` qtype for GRE select-in-passage.
 - E1.8 notes from E1.7 (3fea874): before writing enrolments (exam, variant, stage, exam date, target) or locale, add them to the privacy notice table and decide on a consent-notice bump; add enrolments to `exportMyData` (entitlements via an Edge Function); compliance to decide whether keys for hidden packs should sync (currently accepted, capped at 200 keys).
+- E1.8 notes from E1.6 (pack-driven dashboard): the chart, legend, estimate card, score history, skill levels, level estimate and plan take a pack (`renderProgressChart(pack)`, `renderEstimateCard(pack)`, `planState(pack)`, ...; default the active pack). Still SAT-only, for the switcher or the runner: the chart's title and note in `index.html` ("Daily progress · PSAT 8/9 score estimate", "◆ full practice test"), Auto-level practice (`pickByLevel`, `difficultySummary`, `syncPracticeLevelNote`), `sessionStats.bySection`/`renderSessionProgress`, the full-test report card, `migrateProgress`, `currentPlan`'s plan store (`sat-prep-plan`). `EXAM_PACKS.check()` should validate the `dashboard` block (series key/color/label/classKey/weight/oldKeys; chartScale "variant" or {min, max, unit, round, name}; thresholds [{value, label, series}]; estimateCard {total "sum" | "none" | series key, showBand, band [[marks, percentile]], passChip series key}; locale). Percentile bands read an inline `estimateCard.band` until E2.3's yearly tables. A new pack's stage comes from `xp.<pack>.profile.stage` (no onboarding UI yet).
+- E1.8 **Exam URLs (owner-approved 2026-11-15): paths, not subdomains.**
+  - One origin: examstdy.com/sat, /jee, /neet, /upsc, /mpsc, /olympiad.
+  - render.yaml rewrites `/<exam>/*` → index.html.
+  - Make asset paths root-absolute (or use `<base href="/">`), including sw.js precache and `register("/sw.js")`.
+  - Boot picks the exam from the path, then from the profile's `activeExam`, then shows the picker.
+  - Add an `activeExam` storage key that syncs.
+  - Each exam path gets its own landing page; the root is "pick your exam".
+  - Languages come later as /hi/…, /mr/….
+  - Subdomains are kept only for institute white-labels or an app/marketing split.
+  - Full reasoning: owner plan "humming-swinging-badger".
+- E1.8 **First-time guidance (owner-requested 2026-11-15).**
+  - `core/tour.js`: coach marks with at most 5 steps, starting after the first exam pick. Steps: Today's plan, progress chart, mocks, exam switcher/menu, then end on "Start today's practice". Skip and Esc always work.
+  - Phones: bottom sheet.
+  - Account menu: "Take the tour" plus a searchable "Where do I find…?" panel with Show-me highlights.
+  - Explanatory empty states on every card.
+  - One-time feature hints, at most one per screen.
+  - Store `tourSeen: <version>` in the profile (synced).
+  - Strings in i18n; exam wording from the pack.
+  - No analytics. Off under `?notour=1` and in golden/browser tests.
+  - Gate: tester (a11y, 390/1280, every pack's targets exist) + compliance.
 - E1.8 **i18n + brand + pack switcher.** `core/i18n.js`, English string extraction, umbrella brand in `brand.js` (placeholder name until the owner decides), pack switcher behind a flag. Gate: tester + compliance.
 
 ## Active in parallel (owner, 2026-11-13: "build the entire platform, not just SAT")
@@ -84,3 +105,11 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
 - 2026-10-26: February push plan draft (part of item 6). Compliance CLEAR WITH NOTES: `reports/compliance/2026-10-26-marketing-february-plan-recheck.md`.
 - 2026-10-26: Every test suite runs on Windows (item 1). Harness fixes in `tests/`, PGlite in the PC's tools folder. Tester PASS: `reports/testing/2026-10-26-windows-suites-recheck.md` (first run: `reports/testing/2026-10-25-windows-suites.md`).
 - 2026-10-25/26: Phase 4c fix rounds 3 and 4, bank integration (release 4, schema 6), bank fix rounds 1 to 3. Reports in `reports/testing/`, `reports/compliance/`, `reports/content/`.
+
+## Content toolchain follow-ups (from 2026-11-15 final audits; after phy-fix3 and mathin-fix2 land)
+- **cue-subset** (`tools/content-schema.js`): also warn when every statement in more than half the options is in the key, or when the key ties for the top statement-frequency score with at most one other option. The bio audit found this in 2gihoqsoan and p7mosptuex.
+- **generator-sweep:** warn when more than one distractor equals a value printed in the stem. The bio audit found this in the respiratory-volumes expiratory-capacity template.
+- **Count-option match-lists** ("how many pairs"): ship the options in fixed natural order (Only one / two / three / All four), not shuffled. The gs audit raised this.
+- **Hint-cue check:** add "does the hint plus the options leave only the key?" to xp-item-solver's checklist and to the content reviewer's audit. Hints that give away answers were found in bio, chem and gs, and `script.js` counts a hinted answer as correct, so these hints inflate mastery data.
+- **Pack REVIEW.md:** add one per pack, and add `gs1` toughness bands to the upsc-pre and mpsc-pre pack.json.
+- **Statement and pair numbering:** the statement-count and match-list renderer (E1.8/E2.2) must number statements and pairs, because explanations refer to "statement 2" and "pair 4".

@@ -47,7 +47,7 @@ scen.heading = async () => {
     h1: [...document.querySelectorAll("#landing h1")].map(h => h.textContent),
     dashTop: Math.round(document.querySelector(".dash").getBoundingClientRect().top),
   }));
-  check(r.title === "SAT Prep" && !/Grade 8/.test(r.desc), "title and description no longer say Grade 8 & 9", r);
+  check(r.title === "ExamStdy" && !/Grade 8/.test(r.desc), "title and description no longer say Grade 8 & 9", r);
   check(!r.heroTitle && !r.grade89, "the hero heading is gone from the page", r);
   check(r.h1.length === 1, "the dashboard keeps one (visually hidden) h1 for screen readers", r.h1);
   // grade prompt (~80px) is above it for this user; dismiss and measure again

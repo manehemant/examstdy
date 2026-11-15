@@ -48,8 +48,8 @@ def gen_check(d):
         ok = [all(eq((ri + hh)**2 + b * (ri + hh) + c, 0) for ri in r) for b, c in d["optionCoeffs"]]
         return ("bools", ok)
     if fam == "lim-factor":
-        a, b = P["a"], P["b"]
-        truth = limit((x**2 - (a + b) * x + a * b) / (x**2 - a**2), x, a)
+        a, b, c = P["a"], P["b"], P["c"]   # template v2: denominator (x - a)(x + c)
+        truth = limit((x**2 - (a + b) * x + a * b) / (x**2 + (c - a) * x - a * c), x, a)
         return ("mcq", truth, [R(v) for v in d["optionValues"]])
     if fam == "lim-trig":
         return ("num", limit((1 - cos(P["p"] * x)) / (x * sin(P["q"] * x)), x, 0))
