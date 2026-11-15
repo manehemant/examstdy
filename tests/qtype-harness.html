@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Question-type harness (platform E2.2, not shipped)</title>
+  <!--
+    Tries every question type (core/qtypes.js) on real reviewed items from the
+    platform banks, the way the app's quiz runs them: choose (mouse or keys),
+    hint, submit, feedback with the explanation, and the answer review.
+    Not part of the app and never deployed (render.yaml copies named files
+    only; tests/ isn't among them).
+
+    Setup: from the repository root,
+      node tools/build-content.js --include-drafts      (chunks for every reviewed item,
+                                                          content-preview/, git-ignored)
+      python3 -m http.server 5500 --bind 127.0.0.1
+    then open http://127.0.0.1:5500/tests/qtype-harness.html
+    (an approved build, packs/<id>/manifest.json, is read too when there is one).
+    Only reviewed and approved items are listed (their status read from
+    content/<bank>/*.jsonl) unless "Include drafts" is ticked.
+
+    URL options: ?type=match-list&item=3&dark=1&strike=1&drafts=1
+    tests/qtypes-e22-test.js drives the page through window.H.
+  -->
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    body { background: var(--bg); color: var(--ink); }
+    .h-app { max-width: 920px; margin: 0 auto; padding: 1rem; }
+    .h-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 1rem; }
+    .h-bar h1 { font-size: 1.15rem; flex-basis: 100%; }
+    .h-bar label { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 0.9rem; }
+    .h-bar select { min-height: 44px; max-width: 100%; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+    .h-bar .item-pick { flex: 1 1 14rem; min-width: 0; }
+    .h-bar .item-pick select { flex: 1 1 auto; min-width: 0; width: 100%; }
+    .h-bar button { min-height: 44px; }
+    .h-status { flex-basis: 100%; font-size: 0.85rem; color: var(--ink-soft); }
+    .h-meta { margin-bottom: 0.75rem; font-size: 0.78rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+    .h-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .h-actions .btn { min-height: 44px; }
+    .h-set { margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .h-review { margin-top: 1.5rem; }
+    .h-review h2 { font-size: 1rem; margin-bottom: 0.5rem; }
+    .h-review .review-list { list-style: none; }
+    .h-review details[open] summary { margin-bottom: 0.5rem; }
+    .h-empty { padding: 1rem; border: 1px dashed var(--border); border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <main class="h-app">
+    <div class="h-bar">
+      <h1>Question types (E2.2 harness)</h1>
+      <label>Type <select id="hType"></select></label>
+      <label class="item-pick">Item <select id="hItem"></select></label>
+      <button id="hPrev" class="btn btn-secondary" type="button">Previous</button>
+      <button id="hNext" class="btn btn-secondary" type="button">Next item</button>
+      <label><input id="hDark" type="checkbox" /> Dark mode</label>
+      <label><input id="hStrike" type="checkbox" /> Cross-out mode</label>
+      <label><input id="hDrafts" type="checkbox" /> Include drafts</label>
+      <p id="hStatus" class="h-status" role="status">Loading…</p>
+    </div>
+
+    <article id="questionCard" class="question-card" tabindex="-1">
+      <div id="hMeta" class="h-meta"></div>
+      <div id="hSet" class="h-set" hidden></div>
+      <div id="passageBox" class="passage" hidden></div>
+      <p id="questionText" class="question-text"></p>
+      <div id="hintBox" class="hint-box" role="note" aria-live="polite" hidden></div>
+      <div id="options" class="options" role="group" aria-label="Answer choices"></div>
+      <div class="h-actions">
+        <button id="hintBtn" class="btn btn-secondary" type="button" aria-controls="hintBox" aria-expanded="false" title="Show a hint (H)">Hint</button>
+        <button id="submitBtn" class="btn btn-primary" type="button" title="Submit answer (Enter)" disabled>Submit answer</button>
+        <button id="retryBtn" class="btn btn-secondary" type="button" hidden>Try again</button>
+      </div>
+      <div id="feedback" class="feedback" hidden>
+        <div id="feedbackIcon" class="feedback-icon" aria-hidden="true"></div>
+        <div class="feedback-body">
+          <div id="feedbackTitle" class="feedback-title"></div>
+          <div id="feedbackExpl" class="feedback-expl"></div>
+        </div>
+      </div>
+    </article>
+
+    <section class="h-review" aria-labelledby="hReviewTitle">
+      <h2 id="hReviewTitle">Answer review</h2>
+      <ol class="review-list"><li id="hReview" class="h-empty">Submit an answer to see its review.</li></ol>
+    </section>
+  </main>
+
+  <script src="../core/math-render.js"></script>
+  <script src="../spr.js"></script>
+  <script src="../core/scoring.js"></script>
+  <script src="../core/qtypes.js"></script>
+  <script src="../core/loader.js"></script>
+  <script>
+  "use strict";
+  (function () {
+    const PACKS = ["gre", "jee-adv", "jee-main", "mpsc-pre", "neet", "upsc-pre"];
+    const ORDER = ["mcq-single", "numeric", "mcq-multi", "select-two", "multi-blank", "quant-comparison", "assertion-reason", "statement-count", "match-list", "set", "select-sentence"];
+    const params = new URLSearchParams(location.search);
+    const $ = (id) => document.getElementById(id);
+    const optionsEl = $("options"), questionText = $("questionText"), passageBox = $("passageBox"), hintBox = $("hintBox"), hintBtn = $("hintBtn");
+    const submitBtn = $("submitBtn"), retryBtn = $("retryBtn"), feedback = $("feedback");
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+    // ── The runner: the same steps as script.js (renderQuestion, selectOption,
+    // toggleStrike, handleSubmit, showAnswered, reviewItemHtml), on one item.
+    let q = null, base = null, st = null, selectedIdx = null, lastRecord = null, lastResult = null, lastResp = null;
+    const qt = () => QTYPES.of(q);
+
+    QTYPES.ui({
+      mathHtml: escapeHtml, escapeHtml, filledTextHtml: escapeHtml, BLANK: "______",
+      rationaleText: () => "", guideFor: () => "", testMode: () => false,
+      select: (i) => selectOption(i), strike: (i) => toggleStrike(i), input: (el) => onInput(el), enter: () => enterAction(),
+    });
+
+    function newState() {
+      return { selected: null, response: "", struck: qt().newStruck(q), flagged: false, answer: null, hinted: false };
+    }
+    function show(item) {
+      base = item;
+      q = { ...item };
+      st = newState();
+      selectedIdx = null;
+      lastRecord = lastResult = lastResp = null;
+      render();
+    }
+    function render() {
+      const t = qt();
+      $("hMeta").textContent = [q._id, q.qtype, q._topic, q._difficulty, q._set ? "set " + q._set : "", q._demo ? "demo item" : ""].filter(Boolean).join(" · ");
+      if (q.passage) {
+        passageBox.innerHTML = QTYPES.get("set").stimulusHtml(q);
+        passageBox.hidden = false;
+      } else { passageBox.hidden = true; passageBox.innerHTML = ""; }
+      questionText.innerHTML = QTYPES.stemHtml(q);
+      renderHint();
+      t.render(optionsEl, q, st);
+      optionsEl.classList.toggle("strike-mode", $("hStrike").checked && t.strikeable);
+      selectedIdx = st.answer ? null : st.selected;
+      feedback.hidden = true;
+      submitBtn.hidden = !!st.answer;
+      retryBtn.hidden = !st.answer;
+      if (st.answer) showAnswered();
+      sync();
+    }
+    function sync() {
+      const ready = qt().sync(optionsEl, q, st, { answered: !!st.answer, selected: selectedIdx });
+      submitBtn.disabled = !!st.answer || !ready;
+      hintBtn.hidden = !!st.answer || !q.hint;
+      hintBtn.disabled = st.hinted;
+      hintBtn.setAttribute("aria-expanded", st.hinted ? "true" : "false");
+    }
+    function selectOption(idx) {
+      const t = qt();
+      if (!st || st.answer || t.typed) return;
+      if (t.choose) { t.choose(st, idx, q); selectedIdx = st.selected; }
+      else {
+        if (st.struck[idx]) st.struck[idx] = false;
+        st.selected = idx;
+        selectedIdx = idx;
+      }
+      sync();
+    }
+    function toggleStrike(idx) {
+      if (!st || st.answer || idx >= st.struck.length) return;
+      st.struck[idx] = !st.struck[idx];
+      if (st.struck[idx] && st.selected === idx) { st.selected = null; selectedIdx = null; }
+      sync();
+    }
+    function onInput(el) {
+      if (!st || st.answer) return;
+      qt().input(el, st);
+      sync();
+    }
+    function renderHint() {
+      const showIt = !!(st && st.hinted && q.hint);
+      hintBox.hidden = !showIt;
+      hintBox.innerHTML = showIt ? `<span class="hint-label">💡 Hint</span> ${QTYPES.textHtml(q, q.hint)}` : "";
+    }
+    function showHint() {
+      if (!st || st.answer || !q.hint) return;
+      st.hinted = true;
+      renderHint();
+      sync();
+    }
+    // The answer record script.js keeps (historyRecord), with what a platform item adds.
+    function record(picked, response, isCorrect) {
+      const t = qt();
+      const rec = { index: 0, id: q._id, question: q.question, passage: q.passage || null, fig: q.fig || null, options: q.options || null,
+        correct: t.key(q), picked, response, answers: q.answers || null, spr: t.name === "numeric", isCorrect, section: q._section,
+        explanation: q.explanation, tip: null, topic: q._topic, difficulty: q._difficulty, why: null };
+      const extra = QTYPES.recordExtra(q);
+      if (extra) Object.assign(rec, extra);
+      rec.hinted = !!st.hinted;
+      return rec;
+    }
+    function handleSubmit() {
+      if (submitBtn.hidden || submitBtn.disabled || !st || st.answer) return;
+      const t = qt();
+      const resp = t.response(st, selectedIdx);
+      if (!resp) return;
+      lastResp = resp;
+      lastResult = QTYPES.result(q, resp);
+      const isCorrect = t.score(q, resp);
+      st.answer = { picked: resp.picked, response: resp.response, isCorrect };
+      lastRecord = record(resp.picked, resp.response, isCorrect);
+      selectedIdx = null;
+      showAnswered();
+      sync();
+      $("hReview").className = "";
+      $("hReview").innerHTML = reviewItemHtml(lastRecord);
+      retryBtn.focus({ preventScroll: true });
+    }
+    function showAnswered() {
+      const t = qt();
+      t.markAnswered(optionsEl, q, st.answer);
+      feedback.hidden = false;
+      feedback.classList.remove("correct", "wrong");
+      feedback.classList.add(st.answer.isCorrect ? "correct" : "wrong");
+      $("feedbackIcon").textContent = st.answer.isCorrect ? "✓" : "✕";
+      $("feedbackTitle").textContent = st.answer.isCorrect ? "Correct!" : "Not quite.";
+      const parts = t.feedback(q, st.answer.picked, q._topic);
+      $("feedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes;
+      submitBtn.hidden = true;
+      retryBtn.hidden = false;
+    }
+    function enterAction() {
+      if (!submitBtn.hidden) handleSubmit();
+    }
+    // script.js reviewItemHtml, for one record.
+    function reviewItemHtml(a) {
+      const t = QTYPES.ofRecord(a);
+      const rt = (s) => QTYPES.textHtml(a, s);
+      const omitted = a.picked === null && (a.response === null || a.response === "");
+      const yourAns = omitted ? "No answer" : t.yourAnswer(a);
+      const rightAns = t.rightAnswer(a);
+      const title = a.question;
+      const qShort = title.length > 120 ? title.slice(0, 117) + "…" : title;
+      const optionsHtml = t.reviewOptionsHtml(a, omitted, yourAns, rightAns);
+      const passageHtml = a.passage ? `<div class="detail-passage">${QTYPES.get("set").stimulusHtml(a)}</div>` + t.reviewFilledHtml(a) : "";
+      const hintHtml = a.hinted ? `<span class="review-hint" title="You used the hint">💡 Hint used</span>` : "";
+      return `
+      <div class="review-q">${rt(qShort)}${hintHtml}</div>
+      <div class="review-a">${a.isCorrect ? `Your answer: <b>${rt(yourAns)}</b> ✓` : `Your answer: <i>${rt(yourAns)}</i> · Correct: <b>${rt(rightAns)}</b>`}</div>
+      <details class="review-inline-details" open>
+        <summary>Show detailed explanation</summary>
+        <div class="detail-body${passageHtml ? " has-stim" : ""}">
+          ${passageHtml ? `<div class="detail-stim">${passageHtml}</div>` : ""}
+          <div class="detail-main">
+            <div class="detail-question">${rt(a.question)}</div>
+            <div class="detail-options">${optionsHtml}</div>
+            <div class="detail-explanation"><b>Explanation.</b> ${rt(a.explanation || "")}</div>
+          </div>
+        </div>
+      </details>`;
+    }
+
+    // Keys as in script.js: letters / digits choose, Shift+letter crosses out,
+    // H hint, Enter submits (Enter on a focused choice chooses it first), and
+    // on a typed answer the digits go to the box.
+    document.addEventListener("keydown", (e) => {
+      if (!q || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const inBox = !!(e.target && e.target.id === "sprInput");
+      if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !inBox) return;
+      if (inBox) { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) enterAction(); } return; }
+      const t = qt();
+      const key = e.key, lower = key.length === 1 ? key.toLowerCase() : key;
+      if (t.typed && /^[0-9.\/-]$/.test(key)) {
+        const input = $("sprInput");
+        if (input && !input.disabled) input.focus({ preventScroll: true });
+        return;
+      }
+      if (lower === "h") { e.preventDefault(); if (!e.repeat) showHint(); return; }
+      const keys = t.typed ? {} : QTYPES.optionKeys(t.choices(q));
+      const idx = keys[lower];
+      if (idx !== undefined) {
+        const btn = optionsEl.querySelectorAll(".option")[idx];
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          if (e.shiftKey && /^[a-z]$/.test(lower)) toggleStrike(idx);
+          else selectOption(idx);
+        }
+        return;
+      }
+      if (key === "Enter") {
+        const el = e.target;
+        const isOption = el.classList && el.classList.contains("option");
+        if (!isOption && el !== submitBtn && el.closest && el.closest("button, a, summary, input")) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        if (isOption && !el.disabled) {
+          const i = parseInt(el.dataset.idx, 10);
+          if (i !== selectedIdx) { selectOption(i); return; }
+        }
+        enterAction();
+      }
+    });
+    submitBtn.addEventListener("click", handleSubmit);
+    hintBtn.addEventListener("click", showHint);
+    retryBtn.addEventListener("click", () => { show(base); $("questionCard").focus({ preventScroll: true }); });
+
+    // ── Items: the built chunks of every pack, then their review status ──
+    const items = {};     // qtype -> [question]
+    let currentType = null, currentItem = 0;
+    async function loadItems(withDrafts) {
+      // The preview build (every status) first; an approved build only when there is no preview.
+      const chunks = new Map();
+      for (const base of ["../content-preview/", "../"]) {
+        if (chunks.size) break;
+        for (const p of PACKS) {
+          let m;
+          try { m = await LOADER.fetchJson(base + "packs/" + p + "/manifest.json"); } catch (_) { continue; }
+          if (!m || m.dataFormat !== 4) continue;
+          const id = "harness-" + base.length + "-" + p;
+          LOADER.register({ ...m, pack: id, dir: "../" + m.dir });
+          for (const c of m.chunks) if (!chunks.has(c.id)) chunks.set(c.id, { store: LOADER.forPack(id), chunk: c });
+        }
+      }
+      const questions = new Map(), status = new Map();
+      for (const [cid, { store, chunk }] of chunks) {
+        const d = await store.loadChunk(cid);
+        for (const x of d.questions) if (!questions.has(x._id)) questions.set(x._id, x);
+        // Review status from the authoring file (content/<bank>/<chapter>.jsonl).
+        const short = cid.startsWith(chunk.bank + ".") ? cid.slice(chunk.bank.length + 1) : cid;
+        try {
+          const res = await fetch("../content/" + chunk.bank + "/" + short + ".jsonl");
+          if (res.ok) for (const line of (await res.text()).split("\n")) {
+            if (!line.trim()) continue;
+            const it = JSON.parse(line);
+            status.set(it.id, it.review && it.review.status);
+          }
+        } catch (_) { /* status unknown: kept only with drafts */ }
+      }
+      for (const k of Object.keys(items)) delete items[k];
+      const sets = new Map();
+      for (const x of questions.values()) {
+        const s = status.get(x._id);
+        x._status = s || "unknown";
+        if (!withDrafts && s !== "reviewed" && s !== "approved") continue;
+        (items[x.qtype] = items[x.qtype] || []).push(x);
+        if (x._set) (sets.get(x._set) || sets.set(x._set, []).get(x._set)).push(x);
+      }
+      // A set is listed by its first child; the page shows every child under the stimulus.
+      items.set = [...sets.entries()].map(([sid, kids]) => ({ ...kids[0], _setKids: kids.map(k => k._id), _setView: true, _setId: sid }));
+      const demo = selectSentenceDemo(questions);
+      items["select-sentence"] = demo ? [demo] : [];
+      for (const list of Object.values(items)) list.sort((a, b) => (a._bank < b._bank ? -1 : a._bank > b._bank ? 1 : 0));
+      return { chunks: chunks.size, questions: questions.size };
+    }
+
+    // select-sentence has no content yet: a demo built from a real reviewed GRE
+    // passage (gre-v:n95dtegjaw). Its sentences are the choices, in order; the key
+    // is found by its text, not by position.
+    function selectSentenceDemo(questions) {
+      const child = [...questions.values()].find(x => x._set === "gre-v:n95dtegjaw");
+      if (!child) return null;
+      const sentences = child.passage.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z])/);
+      const key = sentences.findIndex(s => s.startsWith("Proponents of restoration reply"));
+      if (sentences.length < 4 || key < 0) return null;
+      return {
+        _id: "demo:select-sentence", _bank: "gre-v", _topic: "gre-v.rc", _section: "gre-v.rc", _difficulty: "medium", _demo: true,
+        qtype: "select-sentence", question: "Select the sentence in the passage that answers the second school's position on behalf of the first school.",
+        options: sentences, correct: key,
+        explanation: "The second school says the faded banner records its history and that repainting would erase that record. The sentence beginning \"Proponents of restoration reply\" is the first school's answer to it: visitors come to see the object, not the effects of sunlight.",
+        hint: "Look for the sentence that starts by naming who replies.",
+      };
+    }
+
+    // ── Controls ──
+    function fillTypes() {
+      const sel = $("hType");
+      sel.innerHTML = ORDER.filter(t => QTYPES.get(t)).map(t => `<option value="${t}">${t} (${(items[t] || []).length})</option>`).join("");
+    }
+    function fillItems() {
+      const list = items[currentType] || [];
+      $("hItem").innerHTML = list.map((x, i) => `<option value="${i}">${i + 1}. ${x._bank} · ${x._setView ? x._setId + " (" + x._setKids.length + " items)" : x._id} · ${escapeHtml((x._topic || "").split(".").slice(1).join("."))}</option>`).join("");
+    }
+    function pick(type, index) {
+      currentType = type;
+      const list = items[type] || [];
+      currentItem = Math.max(0, Math.min(list.length - 1, index || 0));
+      $("hType").value = type;
+      fillItems();
+      $("hItem").value = String(currentItem);
+      const it = list[currentItem];
+      $("hReview").className = "h-empty";
+      $("hReview").textContent = "Submit an answer to see its review.";
+      if (!it) {
+        q = null;
+        optionsEl.innerHTML = `<p class="h-empty">No ${type} items.</p>`;
+        questionText.textContent = ""; passageBox.hidden = true; $("hSet").hidden = true; feedback.hidden = true;
+        return;
+      }
+      setBar(it);
+      show(it._setView ? kidOf(it, 0) : it);
+    }
+    function kidOf(setItem, k) {
+      const all = Object.values(items).flat();
+      return all.find(x => x._id === setItem._setKids[k] && !x._setView);
+    }
+    // In the set view, a button per child item (each shows with the shared stimulus).
+    function setBar(it) {
+      const bar = $("hSet");
+      if (!it._setView) { bar.hidden = true; bar.innerHTML = ""; return; }
+      bar.hidden = false;
+      bar.innerHTML = `<span class="h-meta">Set ${escapeHtml(it._setId)}: </span>` + it._setKids.map((id, k) =>
+        `<button type="button" class="btn btn-secondary" data-kid="${k}">Item ${k + 1} (${escapeHtml((kidOf(it, k) || {}).qtype || "?")})</button>`).join("");
+      bar.querySelectorAll("button").forEach(b => b.addEventListener("click", () => show(kidOf(it, Number(b.dataset.kid)))));
+    }
+    function setDark(on) { document.documentElement.setAttribute("data-theme", on ? "dark" : "light"); $("hDark").checked = on; }
+
+    $("hType").addEventListener("change", (e) => pick(e.target.value, 0));
+    $("hItem").addEventListener("change", (e) => pick(currentType, Number(e.target.value)));
+    $("hPrev").addEventListener("click", () => pick(currentType, currentItem - 1));
+    $("hNext").addEventListener("click", () => pick(currentType, currentItem + 1));
+    $("hDark").addEventListener("change", (e) => setDark(e.target.checked));
+    $("hStrike").addEventListener("change", () => { if (q) optionsEl.classList.toggle("strike-mode", $("hStrike").checked && qt().strikeable); });
+    $("hDrafts").addEventListener("change", (e) => boot(e.target.checked));
+
+    async function boot(withDrafts) {
+      $("hStatus").textContent = "Loading…";
+      try {
+        await MATH_RENDER.load("../" + MATH_RENDER.VENDOR.base);
+        const n = await loadItems(withDrafts);
+        fillTypes();
+        const counts = ORDER.map(t => t + " " + (items[t] || []).length).join(", ");
+        $("hStatus").textContent = n.chunks ? `${n.questions} items in ${n.chunks} chunks; listed (${withDrafts ? "all statuses" : "reviewed and approved"}): ${counts}.`
+          : "No built chunks found. Run node tools/build-content.js --include-drafts from the repository root.";
+        const want = params.get("type");
+        pick(want && QTYPES.get(want) ? want : ORDER.find(t => (items[t] || []).length) || "mcq-single", Number(params.get("item") || 0));
+      } catch (err) {
+        $("hStatus").textContent = "Could not load: " + (err && err.message);
+        throw err;
+      }
+    }
+
+    setDark(params.get("dark") === "1");
+    $("hStrike").checked = params.get("strike") === "1";
+    $("hDrafts").checked = params.get("drafts") === "1";
+    const ready = boot($("hDrafts").checked);
+
+    // For tests/qtypes-e22-test.js.
+    window.H = {
+      ready, items, pick, show, setDark,
+      setKid: (k) => show(kidOf(items.set[currentItem], k)),
+      get q() { return q; }, get st() { return st; }, get selectedIdx() { return selectedIdx; },
+      get record() { return lastRecord; }, get result() { return lastResult; }, get resp() { return lastResp; },
+      reviewItemHtml,
+    };
+  })();
+  </script>
+</body>
+</html>
