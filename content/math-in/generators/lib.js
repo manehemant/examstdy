@@ -208,6 +208,19 @@ function pickDistractors(R, key, pool, targets, level = 0, opts = {}) {
         const got = !hub ? "off" : hub.picks.length === 1 && hub.picks[0] === 0 ? "key" : hub.picks.includes(0) ? "tie" : "other";
         if (got !== (opts.hub === "never" ? "off" : targets[3])) continue;
       }
+      if (opts.v5) {
+        // fix 4 solve: no lone numerator beside three shared ones, no lone integer, and no
+        // single option holding the scaled share hub (structure-cue.js): unchecked, a lone
+        // hub was the key 61% of the time, and avoiding it only on the key would leave "rule
+        // the lone hub out". Ties are allowed (see the fix 5 report: a two-way tie leaves the
+        // key out most of the time, as in v4; every slip of this family shares a numerator or
+        // a denominator with the key, which a later template has to change).
+        if (rules.some((x) => /numerator differs from the other three/.test(x.rule) || /only integer option/.test(x.rule))) continue;
+        if (level >= 1) {
+          const sh = rules.find((x) => /shares a numerator or denominator/.test(x.rule));
+          if (sh && sh.picks.length === 1) continue;
+        }
+      }
     }
     // scored, not required below level 3: the centre rank, and with opts.numRank the key's
     // rank by the size of its numerator (families whose denominators all differ, where
