@@ -29,7 +29,9 @@
  *                        away from it: for equation or expression options, a fixed
  *                        group sharing a coefficient or the largest or smallest
  *                        coefficient; for numeric options, a value read off the stem,
- *                        a grid corner, a stem-sized step, a numerator residue
+ *                        a grid corner, a stem-sized step, a numerator residue, an
+ *                        x2/x3 chain (a template whose items are all reviewed or
+ *                        approved is frozen: reported, but not an error under --strict)
  *
  * Per bank:
  *   - every line parses as JSON and passes validateItem (schema, qtype keys,
@@ -155,7 +157,8 @@ function validateBank(bank, opts = {}) {
   const bankDir = path.join(root, "content", bank);
   const report = { bank, files: 0, items: 0, errors: 0, warnings: 0, issues: [], byStatus: {}, newIds: [] };
   const add = (where, iss) => {
-    if (opts.strict && iss.level === "warning" && CUE_CODES.includes(iss.code)) iss = { ...iss, level: "error", msg: iss.msg + " (--strict)" };
+    if (opts.strict && iss.level === "warning" && CUE_CODES.includes(iss.code) && !iss.frozen) iss = { ...iss, level: "error", msg: iss.msg + " (--strict)" };
+    delete iss.frozen;
     report.issues.push({ file: where.file || null, line: where.line || null, id: where.id || null, ...iss });
     if (iss.level === "error") report.errors++; else report.warnings++;
   };
@@ -303,7 +306,14 @@ function validateBank(bank, opts = {}) {
     report.cues.structure = st;
     for (const [fam, x] of Object.entries(st)) {
       const faults = SC.structureFaults(x);
-      if (faults.length) add({}, { level: "warning", code: "cue-structure", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${x.n} draws): ` +
+      // A template whose live items have all passed review is frozen: regenerating it
+      // would discard that review, so its faults are reported but --strict leaves them
+      // warnings (fix them in the template's next version, for new items).
+      const live = rows.filter(r => r.item && r.item.origin === "generated" && r.item.generator && r.item.generator.name + "/" + (r.item.generator.template || "*") === fam &&
+        !(r.item.review && ["retired", "rejected"].includes(r.item.review.status)));
+      const frozen = live.length > 0 && live.every(r => ["reviewed", "approved"].includes(r.item.review && r.item.review.status));
+      if (faults.length) add({}, { level: "warning", code: "cue-structure", path: "", frozen, msg: `generator ${fam}, seeds 1-${seeds} (${x.n} draws)` +
+        (frozen ? ` [template frozen: all ${live.length} of its items are ${[...new Set(live.map(r => r.item.review.status))].join("/")}; not an error under --strict; fix it in the next template version]` : "") + ": " +
         faults.slice(0, 2).map(f => f.why === "rules out an option" ? `"${f.rule}" is the key in only ${f.hits} of the ${f.applies} draws it applies to, so it rules an option out`
           : `the key is ${f.rule} in ${f.hits} of ${f.n} draws (the rule applies in ${f.applies})`).join("; and ") +
         "; build the options so that no rule a student can apply without the maths (a shared coefficient, a largest or smallest part, a value read off the stem, a stem-sized step between options, a numerator residue) points to the key or away from it" });
