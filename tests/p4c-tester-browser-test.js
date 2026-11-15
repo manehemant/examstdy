@@ -401,7 +401,7 @@ scenarios.consent = async () => {
     await p.click('[data-panel="signup"] .auth-submit');
     await waitPanel(p, "check-email");
     const mails = await p.evaluate(() => SATPREP_ACCOUNT.backend.outbox());
-    const verify = mails.find(m => m.to === email && /Confirm your SAT Prep email/.test(m.subject));
+    const verify = mails.find(m => m.to === email && /Confirm your ExamStdy email/.test(m.subject));
     await p.goto(verify.links[0].url, { waitUntil: "networkidle0" });
     if (!k.pending) {
       check(await waitPanel(p, "app"), `[consent] ${k.tag}: straight into the app`);

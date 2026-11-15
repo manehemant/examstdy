@@ -312,7 +312,7 @@ scenarios.lan = async () => {
         keys: Object.keys(localStorage), idb: null };
     });
     const tag = `[lan ${suffix || "plain"}${hook ? " +test hook" : ""}]`;
-    check(st.kind === "unconfigured" && /isn't set up yet/.test(st.title || "") && st.appHidden, `${tag} "SAT Prep isn't set up yet", no app`, st);
+    check(st.kind === "unconfigured" && /isn't set up yet/.test(st.title || "") && st.appHidden, `${tag} "ExamStdy isn't set up yet", no app`, st);
     check(!st.mockBtn && !st.session, `${tag} no mock inbox, no mock session`, st);
     const rep = await L.overflowReport(p);
     check(rep.scrollWidth <= rep.vw + 1, `${tag} 360x640: no horizontal scroll`);

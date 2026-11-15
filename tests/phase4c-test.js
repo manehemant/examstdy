@@ -85,7 +85,7 @@ async function askParent(page, parentEmail) {
   return waitPanel(page, "consent-sent");
 }
 async function confirmEmail(page, email) {
-  const link = await mailLink(page, email, "Confirm your SAT Prep email");
+  const link = await mailLink(page, email, "Confirm your ExamStdy email");
   if (!link) return false;
   await page.goto(link, { waitUntil: "networkidle0" });
   return true;
@@ -426,7 +426,7 @@ scenarios.recovery = async () => {
   await submit(page, "forgot");
   await sleep(300);
   check(await page.$eval('[data-panel="forgot"] [data-saved]', el => !el.hidden), "reset: 'link on its way' (same text whether or not the account exists)");
-  const reset = await mailLink(page, "forgetful@example.com", "Reset your SAT Prep password");
+  const reset = await mailLink(page, "forgetful@example.com", "Reset your ExamStdy password");
   await page.goto(reset, { waitUntil: "networkidle0" });
   check(await waitPanel(page, "reset"), "reset link -> choose a new password");
   await fill(page, "reset", { password: "new-password-9", password2: "different-1" });

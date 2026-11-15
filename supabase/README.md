@@ -45,8 +45,9 @@ emails and the mock all read it from there. To rename: change it (and `mark`, th
 logo letter) there and in `manifest.webmanifest` (`name`, `short_name`: JSON
 can't read brand.js; `tests/phase4c-unit-test.js` fails if they differ), then
 bump the cache versions (`brand.js?v=` in `index.html`, `confirm.html`,
-`privacy.html`, and `SHELL_VERSION` in `sw.js`). The name must not contain
-"SAT" or "PSAT": those are College Board marks. Wherever this README says "the
+`privacy.html`, and `SHELL_VERSION` in `sw.js`). The name is ExamStdy (since
+2026-11-15; site https://examstdy.com). It must not contain an exam's mark
+("SAT", "PSAT", "GRE" and the like). Wherever this README says "the
 product name", use that name, never "SAT Prep".
 
 College Board marks are written with their symbol on first use (`SAT®`,
@@ -121,7 +122,7 @@ password length 8. (Same as `config.toml`.)
 
 1. https://console.cloud.google.com → create or pick a project.
 2. **APIs & Services → OAuth consent screen**: External; app name: the product
-   name (not "SAT Prep"); support email; scopes `openid` and `email` only (the app
+   name, ExamStdy; support email; scopes `openid` and `email` only (the app
    asks for no others: `backend.js` passes no `scopes`, and the name and picture
    aren't wanted); add your privacy notice URL
    (`https://satprep-hd7s.onrender.com/privacy.html`). Publish it.
