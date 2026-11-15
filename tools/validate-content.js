@@ -19,11 +19,15 @@
  *     --quiet            errors and the summary only
  *     --strict           answer-cue warnings (cue-position, cue-balance, cue-count,
  *                        cue-rank, cue-match, cue-longest, cue-letter, cue-consensus,
- *                        cue-subset) are errors
+ *                        cue-subset, cue-structure) are errors
  *     --sweep [n]        also draw each generator template for seeds 1..n (default
  *                        500; tools/generator-sweep.js) and warn (cue-rank) when
  *                        the key's sorted rank is never some rank, sits in two
- *                        adjacent ranks over 90% of the time, or in one rank 75%+
+ *                        adjacent ranks over 90% of the time, or in one rank 75%+;
+ *                        for templates with equation or expression options, also
+ *                        warn (cue-structure, tools/structure-cue.js) when a fixed
+ *                        group of options sharing a coefficient, or the largest or
+ *                        smallest coefficient, reliably singles out the key
  *
  * Per bank:
  *   - every line parses as JSON and passes validateItem (schema, qtype keys,
@@ -59,6 +63,9 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const S = require("./content-schema.js");
+
+// Answer-cue codes that --strict turns into errors: the schema's, plus cue-structure (tools/structure-cue.js, --sweep only).
+const CUE_CODES = S.CUE_CODES.concat(["cue-structure"]);
 
 function readLock(file) {
   if (!fs.existsSync(file)) return [];
@@ -146,7 +153,7 @@ function validateBank(bank, opts = {}) {
   const bankDir = path.join(root, "content", bank);
   const report = { bank, files: 0, items: 0, errors: 0, warnings: 0, issues: [], byStatus: {}, newIds: [] };
   const add = (where, iss) => {
-    if (opts.strict && iss.level === "warning" && S.CUE_CODES.includes(iss.code)) iss = { ...iss, level: "error", msg: iss.msg + " (--strict)" };
+    if (opts.strict && iss.level === "warning" && CUE_CODES.includes(iss.code)) iss = { ...iss, level: "error", msg: iss.msg + " (--strict)" };
     report.issues.push({ file: where.file || null, line: where.line || null, id: where.id || null, ...iss });
     if (iss.level === "error") report.errors++; else report.warnings++;
   };
@@ -285,6 +292,18 @@ function validateBank(bank, opts = {}) {
         const faults = sweepFaults(counts);
         if (faults.length) add({}, { level: "warning", code: "cue-rank", path: "", msg: `generator ${fam}, question "${v}", seeds 1-${seeds} (${counts.reduce((a, b) => a + b, 0)} draws with ${k} sorted options): ${faults.join("; ")} (${posText(counts)}); make the distractors straddle the key for this question so every rank is about equally likely` });
       }
+    }
+    // Templates with equation or expression options: a shared coefficient that singles out the key (tools/structure-cue.js).
+    const SC = require("./structure-cue.js");
+    let st = {};
+    try { st = SC.structureSweep(rows, bankDir, bank, { seeds }); }
+    catch (e) { add({}, { level: "warning", code: "sweep", path: "", msg: "structure sweep failed: " + e.message }); }
+    report.cues.structure = st;
+    for (const [fam, x] of Object.entries(st)) {
+      const faults = SC.structureFaults(x);
+      if (faults.length) add({}, { level: "warning", code: "cue-structure", path: "", msg: `generator ${fam}, seeds 1-${seeds} (${x.n} draws): the key is ` +
+        faults.slice(0, 2).map(f => `${f.rule} in ${f.hits} of ${f.n} draws (the rule applies in ${f.applies})`).join("; and ") +
+        "; vary which options share each coefficient so that no shared part, and no largest or smallest coefficient, points to the key" });
     }
   }
   for (const [n1, sigs] of Object.entries(report.cues.matches)) {
@@ -484,7 +503,7 @@ function format(report, quiet) {
   return out.join("\n");
 }
 
-module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH };
+module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH, CUE_CODES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
