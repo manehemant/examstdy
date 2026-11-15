@@ -26,6 +26,16 @@
  * export, an existing SAT user at /, the coming-soon workspaces of all six new
  * packs, and overflow at 360, 390, 1280 and 1920. Screenshots:
  * tests/screenshots/e18-routes-*.png.
+ *
+ * Release round 2 (compliance F1-F10, tester bug 1, the data-loss check):
+ * SAT and GRE have no path (they open at the root through the stored exam),
+ * hidden packs are never offered, every workspace cites its source and year,
+ * syllabus shares say what they count, coming-soon exams draw no sample
+ * chart, choosing an exam focuses its heading, and a real SAT profile
+ * (tests/fixtures/sat-profile-real.json, captured by playing sets and a full
+ * test on origin/phase-4c) survives a visit to /, to the SAT workspace, to the
+ * picker and to the switcher byte for byte, apart from the deliberate
+ * xp.pf.enrol write when an exam is picked.
  */
 const fs = require("fs");
 const path = require("path");
@@ -40,6 +50,10 @@ const NODE_ONLY = process.argv[2] === "node";
 const NEW_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 const ALL = ["sat"].concat(NEW_PACKS);
 const ALIASES = { jee: "jee-main", upsc: "upsc-pre", mpsc: "mpsc-pre" };
+// Exams with their own path; SAT and GRE open at the root (compliance F1).
+const PATH_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
+const NO_PATH = ["sat", "gre"];
+const MARK_IN_PATH = /(^|[^a-z])(p?sat|nmsqt|gre)([^a-z]|$)/i;
 
 function nodeChecks() {
   const E = require(path.join(ROOT, "core", "exam-packs.js"));
@@ -77,6 +91,11 @@ function nodeChecks() {
   const hasManifest = (id) => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
   check(cat.find(c => c.id === "sat").practice === "ready" && NEW_PACKS.every(id => cat.find(c => c.id === id).practice === (hasManifest(id) ? "ready" : "soon")),
     "registry: SAT practice is ready; a new pack is ready exactly when it has an approved content manifest, else coming soon", cat.map(c => c.id + ":" + c.practice));
+  check(cat.find(c => c.id === "sat").status === "live" && NEW_PACKS.every(id => cat.find(c => c.id === id).status === "soon"),
+    "F9: SAT is live, the six new packs have status soon", cat.map(c => c.id + ":" + c.status));
+  // F12: no internal notes in the published pack.js.
+  const internal = ALL.filter(id => /counsel|\.claude\/|ops\/platform-plan/.test(fs.readFileSync(path.join(ROOT, "packs", id, "pack.js"), "utf8")));
+  check(internal.length === 0 && BP.INTERNAL.length >= 2, "F12: published pack.js files carry no internal notes (trademark.rules, trademark.source)", internal);
   check(cat.every(c => !/\b(SAT|PSAT|GRE)\b/.test(c.description) || /®|™/.test(c.description)), "registry: College Board and ETS names in descriptions carry their marks");
 
   // check() refuses broken packs.
@@ -109,23 +128,41 @@ function nodeChecks() {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), ctx);
   const R = ctx.EXAM_ROUTER;
   const P = (p) => JSON.stringify(R.parse(p));
-  check(ALL.every(id => R.parse("/" + id + "/").exam === id && R.parse("/" + id).exam === id && R.parse("/" + id + "/x/y").exam === id),
+  check(PATH_PACKS.every(id => R.parse("/" + id + "/").exam === id && R.parse("/" + id).exam === id && R.parse("/" + id + "/x/y").exam === id),
     "router: /<pack id>, /<pack id>/ and deeper paths name that exam");
+  check(NO_PATH.every(id => R.parse("/" + id + "/").exam === null && !R.parse("/" + id + "/").root && R.pathFor(id) === "/" && R.pathFor(id, "hi") === "/hi/" && !R.hasPath(id) && R.entry(id)),
+    "F1: SAT and GRE have no path: /sat/ and /gre/ name no exam, and their path is the root");
+  check(R.catalog().every(e => !MARK_IN_PATH.test(R.pathFor(e.id)) && !MARK_IN_PATH.test(R.pathFor(e.id, "mr"))), "F1: no path the router builds holds sat, gre or nmsqt",
+    R.catalog().map(e => R.pathFor(e.id)));
+  // F9: a hidden pack is never offered, routed or restored.
+  {
+    const h = { console, location: { pathname: "/" } }; h.self = h; vm.createContext(h);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "storage-keys.js"), "utf8"), h);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8"), h);
+    h.EXAM_CATALOG.push({ id: "secret-pack", name: "Draft", description: "draft", status: "hidden", practice: "soon", script: "packs/secret-pack/pack.js" });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8"), h);
+    const HR = h.EXAM_ROUTER, hs = new Map();
+    const hst = { getItem: (k) => (hs.has(k) ? hs.get(k) : null), setItem: (k, v) => hs.set(k, String(v)), removeItem: (k) => hs.delete(k) };
+    hst.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "secret-pack" }));
+    check(!HR.catalog().some(e => e.id === "secret-pack") && HR.entry("secret-pack") === null && HR.parse("/secret-pack/").exam === null &&
+      HR.resolve({ pathname: "/", storage: hst }).source === "picker" && HR.catalog().length === 7,
+      "F9: a hidden pack is not on the picker or switcher, has no path, and a stored choice of it is ignored");
+  }
   check(Object.entries(ALIASES).every(([a, id]) => R.parse("/" + a + "/").exam === id && R.parse("/" + a).alias === a), "router: /jee, /upsc and /mpsc are aliases");
   check(R.parse("/").root && R.parse("/index.html").root && R.parse("/hi/").root && !R.parse("/olympiad/").exam && !R.parse("/olympiad/").root,
     "router: /, /index.html and a bare language prefix are the root; an unknown path is neither", [P("/"), P("/olympiad/")]);
-  check(R.parse("/hi/gre/").lang === "hi" && R.parse("/hi/gre/").exam === "gre" && R.pathFor("gre", "hi") === "/hi/gre/" && R.pathFor("sat") === "/sat/",
+  check(R.parse("/hi/neet/").lang === "hi" && R.parse("/hi/neet/").exam === "neet" && R.pathFor("neet", "hi") === "/hi/neet/" && R.pathFor("neet") === "/neet/",
     "router: language prefixes (/hi/..., /mr/...) are parsed for later");
   const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
   const st = mem();
   check(R.resolve({ pathname: "/", storage: st }).source === "picker" && R.resolve({ pathname: "/", storage: st, satUser: true }).exam === "sat" &&
-    R.resolve({ pathname: "/gre/", storage: st, satUser: true }).exam === "gre", "router: path, then stored exam, then SAT for a SAT user, else the picker");
-  check(R.resolve({ pathname: "/", storage: st, hookExam: "sat" }).source === "hook" && R.resolve({ pathname: "/gre/", storage: st, hookExam: "sat" }).exam === "gre" &&
+    R.resolve({ pathname: "/neet/", storage: st, satUser: true }).exam === "neet", "router: path, then stored exam, then SAT for a SAT user, else the picker");
+  check(R.resolve({ pathname: "/", storage: st, hookExam: "sat" }).source === "hook" && R.resolve({ pathname: "/neet/", storage: st, hookExam: "sat" }).exam === "neet" &&
     R.resolve({ pathname: "/", storage: st, hookExam: "nope" }).source === "picker" && st.getItem("xp.pf.enrol") === null,
     "router: the test hook's exam (older suites) applies only at the root with nothing stored, and writes nothing");
   st.setItem("xp.pf.enrol", JSON.stringify({ other: 1 }));
   R.setActiveExam(st, "neet");
-  check(R.resolve({ pathname: "/", storage: st, satUser: true }).exam === "neet" && R.resolve({ pathname: "/sat/", storage: st }).exam === "sat" &&
+  check(R.resolve({ pathname: "/", storage: st, satUser: true }).exam === "neet" && R.resolve({ pathname: "/jee-adv/", storage: st }).exam === "jee-adv" &&
     JSON.parse(st.getItem("xp.pf.enrol")).other === 1, "router: the stored exam beats the SAT-user rule; the path beats both; writing keeps the rest of xp.pf.enrol");
   st.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "no-such-exam" }));
   check(R.resolve({ pathname: "/", storage: st }).source === "picker", "router: an unknown stored exam is ignored");
@@ -157,7 +194,7 @@ function nodeChecks() {
   const hdrs = require("./csp-server").renderHeaders();
   const appCsp = (hdrs.find(h => h.path === "/index.html" && h.name === "Content-Security-Policy") || {}).value;
   const missing = [];
-  for (const id of ALL) {
+  for (const id of PATH_PACKS) {
     if (!routes.some(r => r.type === "redirect" && r.source === "/" + id && r.destination === "/" + id + "/")) missing.push("redirect /" + id);
     if (!routes.some(r => r.type === "rewrite" && r.source === "/" + id + "/*" && r.destination === "/index.html")) missing.push("rewrite /" + id + "/*");
     if (!hdrs.some(h => h.path === "/" + id + "/*" && h.name === "Cache-Control" && h.value === "no-cache")) missing.push("no-cache /" + id + "/*");
@@ -167,17 +204,19 @@ function nodeChecks() {
     if (!routes.some(r => r.type === "redirect" && r.source === "/" + a && r.destination === "/" + id + "/")) missing.push("alias /" + a);
   }
   check(missing.length === 0, "render.yaml: every exam path redirects to its / form, rewrites to index.html and has the app's no-cache and CSP headers; aliases redirect", missing);
+  const marked = routes.filter(r => MARK_IN_PATH.test(r.source) || MARK_IN_PATH.test(r.destination)).map(r => r.source).concat(hdrs.filter(h => MARK_IN_PATH.test(h.path)).map(h => h.path));
+  check(marked.length === 0, "F1: no route, redirect or header path in render.yaml names sat, gre or nmsqt", marked);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const re = new RegExp(/const EXAM_PATH = \/(.*)\/;/.exec(sw)[1]);
-  check(ALL.concat(Object.keys(ALIASES)).every(id => re.test("/" + id + "/") && re.test("/" + id) && re.test("/hi/" + id + "/")) && !re.test("/") && !re.test("/satx/") && !re.test("/script.js"),
-    "sw.js: EXAM_PATH matches every exam path and alias, and nothing else");
+  check(PATH_PACKS.concat(Object.keys(ALIASES)).every(id => re.test("/" + id + "/") && re.test("/" + id) && re.test("/hi/" + id + "/")) && !re.test("/") && !re.test("/sat/") && !re.test("/gre/") && !re.test("/script.js"),
+    "sw.js: EXAM_PATH matches every exam path and alias, and nothing else (not /sat/ or /gre/)");
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const baseAt = html.indexOf('<base href="/" />'), firstUrl = html.search(/<(script|link)\b[^>]*(src|href)=/);
   check(baseAt > 0 && baseAt < firstUrl, "index.html: <base href=\"/\"> comes before every script and link");
   const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map(m => m[0]).filter(m => /\b(SAT|PSAT|NMSQT|GRE|JEE|NEET|UPSC|MPSC)\b|®|™/.test(m));
   check(metas.length === 0, "index.html: no exam name or mark in any meta tag (compliance C2)", metas);
   const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  check(/The exam you chose to practise for/.test(privacy), "privacy.html: the notice's table lists the chosen exam");
+  check(/The exam you chose to practise for \(for example the SAT® Suite or JEE Main\)/.test(privacy), "privacy.html: the notice's table lists the chosen exam (F7: the SAT® Suite, as an adjective with its mark)");
 }
 
 // ── Browser ──
@@ -187,7 +226,7 @@ async function browserChecks() {
   const srv = await RS.start({ port: PORT });
   const BASE = "http://127.0.0.1:" + PORT;
   info("build " + srv.dir + " on " + BASE);
-  const prefixes = ALL.concat(Object.keys(ALIASES)).map(id => "/" + id + "/");
+  const prefixes = PATH_PACKS.concat(Object.keys(ALIASES)).map(id => "/" + id + "/");
   const { browser } = await L.launch({ viewport: { width: 1280, height: 900 } });
   const shotDir = path.join(__dirname, "screenshots");
   const shots = [];
@@ -195,7 +234,13 @@ async function browserChecks() {
 
   // A fresh browser profile per scenario (localStorage and the service worker start empty).
   async function fresh(opts = {}) {
-    const ctx = await (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext());
+    // Chrome now and then refuses a new context right after one closed
+    // ("Session with given id not found"); a moment later it works.
+    const make = () => (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext());
+    let ctx = null;
+    for (let i = 0; ; i++) {
+      try { ctx = await make(); break; } catch (e) { if (i >= 4 || !/Session with given id not found/.test(String(e && e.message))) throw e; await L.sleep(500); }
+    }
     const page = await ctx.newPage();
     await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock", autologin: "9", ...(opts.hook || {}) });
     if (opts.viewport) await page.setViewport(opts.viewport);
@@ -207,7 +252,12 @@ async function browserChecks() {
   const enrol = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem("xp.pf.enrol")); } catch (_) { return "corrupt"; } });
 
   // 1. Every path loads cleanly; assets come from the root.
-  for (const p of ["/", "/index.html"].concat(ALL.map(id => "/" + id + "/"), ["/sat", "/jee", "/upsc/", "/mpsc"])) {
+  // F1: /sat/ and /gre/ (and /sat, /gre) are not routes; the strict server answers 404.
+  for (const p of ["/sat", "/sat/", "/gre", "/gre/", "/sat/x"]) {
+    const res = await fetch(BASE + p, { redirect: "manual" });
+    check(res.status === 404, `F1: ${p} is not an address of the site (404, no redirect)`, res.status);
+  }
+  for (const p of ["/", "/index.html"].concat(PATH_PACKS.map(id => "/" + id + "/"), ["/neet", "/jee", "/upsc/", "/mpsc"])) {
     const { ctx, page, log } = await fresh();
     srv.requests.length = 0;
     await page.goto(BASE + p, { waitUntil: "networkidle0" });
@@ -216,7 +266,7 @@ async function browserChecks() {
     const under = srv.requests.filter(r => prefixes.some(x => r.path.startsWith(x)) && r.status === 200 && r.file !== "index.html");
     const bad = srv.requests.filter(r => r.status === 404);
     const final = new URL(page.url()).pathname;
-    const want = ALIASES[p.replace(/\//g, "")] ? "/" + ALIASES[p.replace(/\//g, "")] + "/" : p === "/sat" ? "/sat/" : p;
+    const want = ALIASES[p.replace(/\//g, "")] ? "/" + ALIASES[p.replace(/\//g, "")] + "/" : p === "/neet" ? "/neet/" : p;
     check(bad.length === 0 && log.failed.length === 0 && log.errors.length === 0 && under.length === 0 && final === want,
       `${p}: loads with no 404, no failed request, no page error; every asset from the root${p !== want ? " (redirected to " + want + ")" : ""}`,
       { bad, failed: log.failed, errors: log.errors, under: under.map(r => r.path), final });
@@ -226,8 +276,8 @@ async function browserChecks() {
   // 1b. KaTeX: a non-SAT workspace loads core/math-render.js, KaTeX and mhchem
   // (from vendor/, under the CSP); SAT's page never asks for them.
   {
-    const { ctx, page, log } = await fresh();
-    await page.goto(BASE + "/sat/", { waitUntil: "networkidle0" });
+    const { ctx, page, log } = await fresh({ hook: { exam: "sat" } });
+    await page.goto(BASE + "/", { waitUntil: "networkidle0" });
     await waitScreen(page, "onboarding");
     const satMath = log.requests.filter(u => /math-render|katex/.test(u));
     check(satMath.length === 0, "KaTeX: SAT's page loads no maths files", satMath);
@@ -258,8 +308,8 @@ async function browserChecks() {
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
     check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
-    check(pk.items[0].name === "SAT® Suite" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Practice ready" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
-      "picker: SAT® Suite is ready; each new exam says Practice ready once it has approved content (else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
+    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Practice ready" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
+      "picker: PSAT™ and SAT® practice is ready (F10 heading); each new exam says Practice ready once it has approved content (else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/ETS/.test(pk.notice) && /National Merit Scholarship Corporation/.test(pk.notice), "picker: the trademark notice is on the page");
@@ -282,6 +332,7 @@ async function browserChecks() {
       chapters: document.querySelectorAll(".eh-chapter").length,
     }));
     check(ws.path === "/" && ws.ws === "gre", "choose at the root: GRE's workspace opens and the address stays /", ws);
+    check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === "ehTitle", "choose: focus is on #ehTitle, not the page body");
     check((await enrol(page)).activeExam === "gre", "choose: activeExam gre is stored in xp.pf.enrol");
     check(ws.soonHidden && ws.practice, "practice ready (E2.5): no coming-soon note; the workspace has its practice", ws);
     check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && /estimate here/.test(ws.empty || "") &&
@@ -317,9 +368,9 @@ async function browserChecks() {
   // 3. An existing SAT user (scores, no activeExam) at the root lands in SAT; nothing is written.
   {
     const { ctx, page } = await fresh();
-    await page.goto(BASE + "/sat/", { waitUntil: "networkidle0" });
-    await waitScreen(page, "onboarding");
-    check((await enrol(page)) === null, "visiting /sat/ writes no active exam");
+    await page.goto(BASE + "/", { waitUntil: "networkidle0" });
+    await waitScreen(page, "examPicker");
+    check((await enrol(page)) === null, "visiting / writes no active exam");
     await page.evaluate(() => {
       localStorage.setItem("sat-prep-scores", JSON.stringify({ "2026-11-14": { irt: { rw: [0.5], math: [0.55] } } }));
       localStorage.setItem("sat-prep-profile", JSON.stringify({ test: "psat89", onboarded: true, grade: 9 }));
@@ -339,8 +390,8 @@ async function browserChecks() {
 
   // 4. The switcher: off by default, on with the flag; on an exam path the address follows.
   {
-    const { ctx, page } = await fresh();
-    await page.goto(BASE + "/sat/", { waitUntil: "networkidle0" });
+    const { ctx, page } = await fresh({ hook: { exam: "sat" } });
+    await page.goto(BASE + "/", { waitUntil: "networkidle0" });
     await waitScreen(page, "onboarding");
     await page.click("#onboardSkip");
     await waitScreen(page, "landing");
@@ -350,7 +401,7 @@ async function browserChecks() {
   }
   {
     const { ctx, page, log } = await fresh({ hook: { features: { examSwitcher: true } } });
-    await page.goto(BASE + "/gre/", { waitUntil: "networkidle0" });
+    await page.goto(BASE + "/neet/", { waitUntil: "networkidle0" });
     await waitScreen(page, "examHome");
     await page.click("#ehSettingsBtn");
     await page.waitForFunction(() => document.getElementById("settingsDialog").open);
@@ -362,7 +413,7 @@ async function browserChecks() {
       disabled: document.getElementById("examSwitchGo").disabled,
       account: !document.getElementById("accountSettings").hidden,
     }));
-    check(s1.shown && s1.value === "gre" && s1.options.length === 7 && s1.options[0] === "SAT® Suite" && s1.options.every(o => !/coming soon/.test(o) || !fs.existsSync(path.join(ROOT, "packs", s1.values[s1.options.indexOf(o)] || "", "manifest.json"))) && s1.disabled,
+    check(s1.shown && s1.value === "neet" && s1.options.length === 7 && s1.options[0] === "PSAT™ and SAT® practice" && s1.options.every((o, i) => /coming soon/.test(o) === (i > 0 && !fs.existsSync(path.join(ROOT, "packs", s1.values[i], "manifest.json")))) && s1.disabled,
       "switcher (flag on): in Settings, lists every exam, the current one selected", s1);
     check(s1.goalHidden && s1.helpHidden && s1.account, "switcher: a non-SAT workspace's Settings hides SAT's goal fields and the tour links, keeps the account", s1);
     await shot(page, "switcher-1280");
@@ -370,7 +421,7 @@ async function browserChecks() {
     await page.click("#examSwitchGo");
     await waitScreen(page, "onboarding");
     const s2 = await page.evaluate(() => ({ path: location.pathname, open: document.getElementById("settingsDialog").open }));
-    check(s2.path === "/sat/" && !s2.open, "switch on an exam path: /gre/ -> /sat/, Settings closed, SAT opens", s2);
+    check(s2.path === "/" && !s2.open, "switch on an exam path to SAT: /neet/ -> / (SAT has no path), Settings closed, SAT opens", s2);
     check((await enrol(page)).activeExam === "sat", "switch: activeExam sat");
     await page.click("#onboardSkip");
     await waitScreen(page, "landing");
@@ -378,14 +429,30 @@ async function browserChecks() {
     const s3 = await page.evaluate(() => ({ shown: !document.getElementById("settingsExam").hidden, value: document.getElementById("examSwitch").value,
       goal: getComputedStyle(document.querySelector("#settingsForm .goal-form")).display !== "none" }));
     check(s3.shown && s3.value === "sat" && s3.goal, "switcher in SAT's Settings: current SAT, goal fields shown", s3);
-    await page.select("#examSwitch", "neet");
+    await page.select("#examSwitch", "gre");
     await page.click("#examSwitchGo");
     await waitScreen(page, "examHome");
     await page.waitForFunction(() => document.getElementById("ehSyllabusBody").children.length > 0);
-    check(await page.evaluate(() => location.pathname === "/neet/" && document.getElementById("progressChart").parentElement.id === "ehChartSlot"), "switch SAT -> NEET: /neet/, its workspace and chart");
-    await page.goBack();
+    check(await page.evaluate(() => location.pathname === "/" && document.body.dataset.workspace === "gre" && document.activeElement.id === "ehTitle"),
+      "switch SAT -> GRE: still /, GRE's workspace, focus on its heading");
+    await page.click("#ehSettingsBtn");
+    await page.select("#examSwitch", "jee-adv");
+    await page.click("#examSwitchGo");
+    await waitScreen(page, "examHome");
+    await page.waitForFunction(() => document.getElementById("ehSyllabusBody").children.length > 0);
+    check(await page.evaluate(() => location.pathname === "/" && document.body.dataset.workspace === "jee-adv"), "switch GRE -> JEE Advanced at the root: the address stays /");
+    await page.goto(BASE + "/neet/", { waitUntil: "networkidle0" });
+    await waitScreen(page, "examHome");
+    await page.click("#ehSettingsBtn");
+    await page.select("#examSwitch", "sat");
+    await page.click("#examSwitchGo");
     await waitScreen(page, "landing");
-    check(await page.evaluate(() => location.pathname === "/sat/" && document.getElementById("progressChart").parentElement.className === "dash-main"), "Back: /sat/ and the SAT dashboard again");
+    await page.goBack();
+    await waitScreen(page, "examHome");
+    check(await page.evaluate(() => location.pathname === "/neet/" && document.body.dataset.workspace === "neet"), "Back from SAT at / to /neet/: NEET's workspace again");
+    await page.goForward();
+    await waitScreen(page, "landing");
+    check(await page.evaluate(() => location.pathname === "/" && !document.body.dataset.workspace && document.getElementById("progressChart").parentElement.className === "dash-main"), "Forward to /: the SAT dashboard (the history entry remembers SAT)");
     check(log.errors.length === 0, "switcher: no page errors", log.errors);
     await ctx.close();
   }
@@ -394,9 +461,58 @@ async function browserChecks() {
   const widths = [360, 390, 1280, 1920];
   for (const id of NEW_PACKS) {
     const { ctx, page, log } = await fresh({ viewport: { width: 1280, height: 900 } });
-    await page.goto(BASE + "/" + id + "/", { waitUntil: "networkidle0" });
+    if (PATH_PACKS.includes(id)) await page.goto(BASE + "/" + id + "/", { waitUntil: "networkidle0" });
+    else {
+      await page.goto(BASE + "/", { waitUntil: "networkidle0" });
+      await page.evaluate((x) => localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: x })), id);
+      await page.reload({ waitUntil: "networkidle0" });
+    }
     await waitScreen(page, "examHome");
     await page.waitForFunction(() => document.getElementById("ehSyllabusBody").children.length > 0, { timeout: 15000 });
+    const c = await page.evaluate(() => ({
+      source: document.querySelector("#ehPatternBody .eh-source") ? document.querySelector("#ehPatternBody .eh-source").textContent : "",
+      links: [...document.querySelectorAll("#ehPatternBody .eh-source a")].map(a => ({ href: a.getAttribute("href"), rel: a.getAttribute("rel"), target: a.getAttribute("target"), text: a.textContent })),
+      tiles: Object.fromEntries([...document.querySelectorAll(".eh-tile")].map(t => [t.querySelector("dt").textContent, t.querySelector("dd").textContent])),
+      note: (document.querySelector(".eh-pattern-note") || {}).textContent || "",
+      marking: [...document.querySelectorAll(".eh-table tbody td:nth-of-type(3)")].map(td => td.textContent),
+      tops: [...document.querySelectorAll(".eh-subj-top")].map(x => x.textContent),
+      weights: [...document.querySelectorAll(".eh-weight")].map(x => x.textContent),
+      sylNote: document.getElementById("ehSyllabusNote").textContent,
+      title: document.getElementById("ehTitle").textContent,
+      all: document.getElementById("examHome").textContent,
+    }));
+    // F5: every workspace cites its source (an https link, noopener, new tab) and the date checked.
+    check(c.links.length >= 1 && c.links.every(l => /^https:\/\//.test(l.href) && l.rel === "noopener noreferrer" && l.target === "_blank") && /checked 20\d\d-\d\d-\d\d/.test(c.source) && /by /.test(c.source),
+      `${id}: F5: the pattern cites an official source (https, noopener noreferrer), its conducting body and the date checked`, c.source);
+    // F2: no "Most weight"; shares say what they count.
+    check(!/Most weight/.test(c.all) && c.tops.length > 0 && c.sylNote.length > 0, `${id}: F2: no "Most weight"; the syllabus says what its shares count`, { tops: c.tops, note: c.sylNote });
+    if (id !== "gre") check(c.tops.some(t => /^Largest share of the syllabus: /.test(t)) && /% = the chapter's share of the official syllabus topics \(our count\), not how many questions it gets in the paper/.test(c.sylNote),
+      `${id}: F2: "Largest share of the syllabus" with the note on what % means`, { tops: c.tops, note: c.sylNote });
+    if (id === "gre") check(c.weights.includes("even split") && c.weights.some(x => /official/.test(x)) && !c.weights.some(x => /^\d+%$/.test(x)) && /Even split/.test(c.sylNote),
+      "gre: F2: GRE's even splits are labelled \"even split\" (our assumption); Reading Comprehension's half is marked official", { weights: c.weights, note: c.sylNote });
+    if (id === "upsc-pre") check(c.tops.some(t => /^Most questions in the 2026 paper: /.test(t)) && /CSAT % = the chapter's share of the questions in the 2026 paper/.test(c.sylNote),
+      "upsc-pre: F2: CSAT's shares are labelled as question counts from the 2026 paper", c.tops);
+    // F3: the pattern's year.
+    if (id === "jee-adv") check(/^JEE Advanced 2026 pattern · /.test(c.source) && /Paper 1/.test(c.links[0].text) && /changes every year/.test(c.note),
+      "jee-adv: F3: the 2026 pattern is named, cited to the 2026 Paper 1 instructions first, and noted to change every year", { source: c.source, link: c.links[0], note: c.note });
+    if (id === "upsc-pre") check(/^2026 pattern/.test(c.source), "upsc-pre: F3: the default pattern shows as the 2026 pattern", c.source);
+    // F4.
+    if (id === "mpsc-pre") check(c.title === "MPSC Gazetted Civil Services Combined Preliminary Examination" && c.tiles.Marks === "200 counted + 200 qualifying" && /−0\.625/.test(c.tiles["Negative marks"]) && /−0\.625 wrong/.test(c.marking.join("|")),
+      "mpsc-pre: F4: the official name, 200 counted + 200 qualifying, and −0.625", { title: c.title, tiles: c.tiles });
+    if (id === "upsc-pre") check(c.tiles.Marks === "200 counted + 200 qualifying" && /CSAT, qualifying/.test(c.all), "upsc-pre: F4: 200 counted + 200 qualifying; CSAT named as qualifying", c.tiles);
+    if (id === "gre") check(c.tiles.Marks === "Scaled 130–170 per measure" && c.marking.some(x => /scaled score \(130–170 per measure\)/.test(x)) && !c.marking.some(x => /\+1 correct/.test(x)),
+      "gre: F4: GRE shows scaled scores 130-170, not +1 per question", { tiles: c.tiles, marking: c.marking });
+    if (id === "neet") check(/2027: computer-based test announced \(not yet in an official notice\)/.test(c.note), "neet: F4: the announced 2027 move to a computer-based test is noted", c.note);
+    // F10: the GRE pack notice carries its mark.
+    if (id === "gre") check(c.all.includes("GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS."), "gre: F10: the pack notice reads \"GRE® is a registered trademark of ETS…\"");
+    // F6: a coming-soon exam draws no sample chart, even in demo mode.
+    const sample = await page.evaluate((pid) => {
+      const B = self.SATPREP_BACKEND, was = B.isDemo;
+      B.isDemo = () => true;
+      try { renderProgressChart(EXAM_PACKS.get(pid)); } finally { B.isDemo = was; }
+      return { svg: document.getElementById("progressSvg").innerHTML, empty: !document.getElementById("chartEmpty").hidden };
+    }, id);
+    check(!/Sample data/.test(sample.svg) && sample.empty, `${id}: F6: no sample chart for an exam without practice, even in demo mode`);
     const w = await page.evaluate(() => ({
       soon: document.getElementById("ehSoonTitle").textContent, rows: document.querySelectorAll(".eh-table tbody tr").length,
       chapters: document.querySelectorAll(".eh-chapter").length, notice: document.getElementById("ehNotice").textContent,
@@ -456,6 +572,67 @@ async function browserChecks() {
     await shot(page, "settings-picker-360");
     check(over.length === 0, "picker and its Settings (switcher on): no horizontal overflow at 360, 390, 1280, 1920; options at least 44px tall", over);
     await ctx.close();
+  }
+
+  // F6 (SAT): the demo sample chart's screen-reader text says it is a sample.
+  {
+    const { ctx, page } = await fresh({ hook: { exam: "sat" } });
+    await page.goto(BASE + "/", { waitUntil: "networkidle0" });
+    await waitScreen(page, "onboarding");
+    const r = await page.evaluate(() => {
+      const B = self.SATPREP_BACKEND, was = B.isDemo;
+      B.isDemo = () => true;
+      try { renderProgressChart(); } finally { B.isDemo = was; }
+      return { desc: document.getElementById("chartDesc").textContent, caption: (document.querySelector("#chartTable caption") || {}).textContent || "", svg: document.getElementById("progressSvg").innerHTML };
+    });
+    check(/Sample data: finish a set/.test(r.svg) && /^Sample data, not your scores\. /.test(r.desc) && /^Sample data, not your scores: daily progress/.test(r.caption),
+      "F6: SAT's demo sample chart says \"Sample data, not your scores\" to screen readers (description and table caption)", r.desc.slice(0, 80));
+    await ctx.close();
+  }
+
+  // Item 0 (release test, possible data loss): a REAL SAT profile, captured by
+  // playing sets and a full practice test on origin/phase-4c, survives a visit
+  // to /, to the SAT workspace through the stored exam, to the picker and to
+  // the switcher byte for byte. The only change allowed is xp.pf.enrol, the
+  // deliberate write when an exam is picked.
+  {
+    const PROFILE = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "sat-profile-real.json"), "utf8"));
+    const dump = (page) => page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(sat-prep-|xp\.)/.test(k)) o[k] = localStorage.getItem(k); } return o; });
+    const diffs = (after) => [...new Set([...Object.keys(PROFILE), ...Object.keys(after)])].filter(k => k !== "xp.pf.enrol" && PROFILE[k] !== after[k]);
+    const flows = {
+      "/ (an existing SAT user)": async (page) => { await page.goto(BASE + "/", { waitUntil: "networkidle0" }); await waitScreen(page, "landing"); },
+      "the SAT workspace through the stored exam": async (page) => {
+        await page.evaluate(() => localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: "sat" })));
+        await page.goto(BASE + "/", { waitUntil: "networkidle0" }); await waitScreen(page, "landing");
+      },
+      "the picker (from a coming-soon workspace) then SAT": async (page) => {
+        await page.goto(BASE + "/jee-main/", { waitUntil: "networkidle0" }); await waitScreen(page, "examHome");
+        await page.click("#ehPick"); await waitScreen(page, "examPicker");
+        await page.click('.exam-option[data-exam="sat"]'); await waitScreen(page, "landing");
+      },
+      "the switcher: SAT -> GRE -> SAT": async (page) => {
+        await page.goto(BASE + "/", { waitUntil: "networkidle0" }); await waitScreen(page, "landing");
+        await page.click("#settingsBtn"); await page.select("#examSwitch", "gre"); await page.click("#examSwitchGo");
+        await waitScreen(page, "examHome");
+        await page.click("#ehSettingsBtn"); await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
+        await waitScreen(page, "landing");
+      },
+    };
+    for (const [name, run] of Object.entries(flows)) {
+      const { ctx, page, log } = await fresh({ hook: { features: { examSwitcher: true } } });
+      await page.goto(BASE + "/manifest.webmanifest");
+      await page.evaluate((p) => { localStorage.clear(); for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v); }, PROFILE);
+      await run(page);
+      await L.sleep(4000); // past the 1.5 s ID-migration check and a sync
+      await page.reload({ waitUntil: "networkidle0" });
+      await L.sleep(2500);
+      const after = await dump(page);
+      const d = diffs(after);
+      const enrolNow = after["xp.pf.enrol"] ? JSON.parse(after["xp.pf.enrol"]).activeExam : null;
+      check(d.length === 0 && (enrolNow === null || enrolNow === "sat"), `real SAT profile: ${name} leaves every key byte for byte (only a deliberate activeExam "sat")`, { changed: d, enrol: after["xp.pf.enrol"] });
+      check(log.errors.length === 0, `real SAT profile: ${name}: no page errors`, log.errors);
+      await ctx.close();
+    }
   }
 
   await browser.close();

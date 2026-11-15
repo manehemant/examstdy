@@ -17,6 +17,16 @@
  * SITE_DIR:   the build (public/), copied for the service-worker scenario,
  *             which runs its own server on SW_PORT (default 5606) so it can stop it.
  * Screenshots: tests/screenshots/e18-exams/
+ *
+ * Round 3 (developer, after compliance F1): SAT and GRE have no URL path any
+ * more. They open at the root through the stored exam, and /sat/ and /gre/
+ * must be 404 (routes asserts it). openExam() reaches every workspace the
+ * way a student would: the pack's path, or the stored exam at /. The
+ * satuser "full" seed is now the real profile captured on origin/phase-4c
+ * (tests/fixtures/sat-profile-real.json). The tester's made-up history
+ * entry and "math-q1" mistake were rewritten by phase-4c's own migrations
+ * too (legacy sat-prep-history is converted and removed; unknown IDs are
+ * dropped), so they couldn't tell a branch change apart.
  */
 const fs = require("fs");
 const os = require("os");
@@ -28,6 +38,8 @@ const SHOTS = path.join(__dirname, "screenshots", "e18-exams");
 fs.mkdirSync(SHOTS, { recursive: true });
 const NEW = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 const ALL = ["sat"].concat(NEW);
+// Exams with their own path (compliance F1: none for SAT or GRE).
+const PATHED = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
 const scen = {};
 
 async function browserFor(opts = {}) {
@@ -53,16 +65,33 @@ const shot = (page, name, full = true) => page.screenshot({ path: path.join(SHOT
 const expectFor = (p) => {
   const seg = p.split("/").filter(Boolean)[0] || "";
   const alias = { jee: "jee-main", upsc: "upsc-pre", mpsc: "mpsc-pre" }[seg];
-  const exam = alias || (ALL.includes(seg) ? seg : null);
-  return { exam, screen: exam === null ? "examPicker" : exam === "sat" ? "onboarding" : "examHome" };
+  const exam = alias || (PATHED.includes(seg) ? seg : null);
+  return { exam, screen: exam === null ? "examPicker" : "examHome" };
 };
+// A workspace the way a student reaches it: its path, or (SAT, GRE) the
+// stored exam at the root.
+async function openExam(page, id) {
+  if (PATHED.includes(id)) { await page.goto(R + "/" + id + "/", { waitUntil: "networkidle0" }); }
+  else {
+    await page.goto(R + "/privacy.html", { waitUntil: "load" }); // a page with an icon link (a script as a document makes Chrome ask for /favicon.ico)
+    await page.evaluate((x) => localStorage.setItem("xp.pf.enrol", JSON.stringify({ activeExam: x })), id);
+    await page.goto(R + "/", { waitUntil: "networkidle0" });
+  }
+  if (id === "sat") await waitAny(page, ["onboarding", "landing"]);
+  else { await waitAny(page, ["examHome"]); await waitPack(page); }
+}
 
 // ── Every route, redirect, deep link and reload ──
 scen.routes = async () => {
   const browser = await browserFor();
-  const paths = ["/", "/index.html", "/sat/", "/sat", "/jee-main/", "/jee-main", "/jee-adv/", "/jee-adv", "/neet/", "/neet", "/upsc-pre/", "/upsc-pre",
-    "/mpsc-pre/", "/mpsc-pre", "/gre/", "/gre", "/jee", "/jee/", "/upsc", "/upsc/", "/mpsc", "/mpsc/",
-    "/sat/practice/deep?x=1#h", "/gre/a/b/c", "/neet/?utm=1", "/jee-adv/paper/2", "/upsc-pre/x/", "/mpsc-pre/y", "/jee-main/z.q"];
+  // F1: no address holds sat or gre: these are 404 on the server.
+  for (const p of ["/sat", "/sat/", "/sat/practice/deep", "/gre", "/gre/", "/gre/a/b/c", "/hi/sat/"]) {
+    const res = await fetch(R + p, { redirect: "manual" });
+    check(res.status === 404, `F1: ${p} answers 404 (no route, no redirect)`, res.status);
+  }
+  const paths = ["/", "/index.html", "/jee-main/", "/jee-main", "/jee-adv/", "/jee-adv", "/neet/", "/neet", "/upsc-pre/", "/upsc-pre",
+    "/mpsc-pre/", "/mpsc-pre", "/jee", "/jee/", "/upsc", "/upsc/", "/mpsc", "/mpsc/",
+    "/neet/?utm=1", "/jee-adv/paper/2", "/upsc-pre/x/", "/mpsc-pre/y", "/jee-main/z.q", "/neet/practice/deep?x=1#h"];
   for (const p of paths) {
     const { ctx, page, log } = await fresh(browser);
     await page.goto(R + p, { waitUntil: "networkidle0" });
@@ -89,22 +118,15 @@ scen.routes = async () => {
 };
 
 // ── An existing SAT user at / ──
-const SAT_SEED = {
-  "sat-prep-profile": JSON.stringify({ test: "psat89", onboarded: true, grade: 9, name: "Seed" }),
-  "sat-prep-scores": JSON.stringify({ "2026-11-10": { reading: [0.6], writing: [0.7], math: [0.55], irt: { rw: [0.5], math: [0.55] } }, "2026-11-12": { math: [0.8], irt: { math: [0.62] } } }),
-  "sat-prep-history": JSON.stringify([{ date: "2026-11-12", section: "math", score: 8, total: 10 }]),
-  "sat-prep-mistakes": JSON.stringify({ "math-q1": { wrong: 1, right: 0 } }),
-  "sat-prep-seen": JSON.stringify({ math: ["m1", "m2"] }),
-  "sat-prep-study-time": JSON.stringify({ day: "2026-11-15", seconds: 600 }),
-  "sat-prep-settings": JSON.stringify({ theme: "dark", fontSize: "l" }),
-};
+const SAT_SEED = Object.assign(JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "sat-profile-real.json"), "utf8")),
+  { "sat-prep-settings": JSON.stringify({ theme: "dark", fontSize: "l" }) });
 scen.satuser = async () => {
   const browser = await browserFor();
   const variants = {
     full: SAT_SEED,
     "only scores": { "sat-prep-scores": SAT_SEED["sat-prep-scores"] },
     "only mistakes": { "sat-prep-mistakes": SAT_SEED["sat-prep-mistakes"] },
-    "only tests": { "sat-prep-tests": JSON.stringify([{ id: "t1", date: "2026-11-01" }]) },
+    "only tests": { "sat-prep-tests": SAT_SEED["sat-prep-tests"] },
     "only onboarded profile": { "sat-prep-profile": JSON.stringify({ onboarded: true, grade: 8 }) },
     "settings only (not a SAT user)": { "sat-prep-settings": JSON.stringify({ theme: "dark" }) },
     "SAT data + corrupt enrol": Object.assign({ "xp.pf.enrol": "{nope" }, SAT_SEED),
@@ -113,7 +135,7 @@ scen.satuser = async () => {
   };
   for (const [name, seed] of Object.entries(variants)) {
     const { ctx, page, log } = await fresh(browser);
-    await page.goto(R + "/sw.js");
+    await page.goto(R + "/privacy.html", { waitUntil: "load" }); // a page with an icon link (a script as a document makes Chrome ask for /favicon.ico)
     await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, seed);
     const before = await snap(page);
     await page.goto(R + "/", { waitUntil: "networkidle0" });
@@ -201,10 +223,12 @@ scen.picker = async () => {
     await waitAny(page, ["onboarding"]);
     await page.reload({ waitUntil: "networkidle0" }); await waitAny(page, ["onboarding", "landing"]);
     check((await page.evaluate(() => self.EXAM_ROUTE)).exam === "sat", "switcher: SAT persists across reload");
-    // Visiting /gre/ directly doesn't change the stored exam
-    await page.goto(R + "/gre/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]);
+    // Visiting /neet/ directly doesn't change the stored exam
+    await page.goto(R + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]);
     await page.goto(R + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["onboarding", "landing"]);
-    check(JSON.parse(await enrol(page)).activeExam === "sat", "deep link /gre/ then / : still SAT (visits don't write)");
+    check(JSON.parse(await enrol(page)).activeExam === "sat", "deep link /neet/ then / : still SAT (visits don't write)");
+    // Esc needs the SAT dashboard's Settings button: skip SAT's goal screen first.
+    if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await page.click("#onboardSkip"); await waitAny(page, ["landing"]); }
     // Esc/Cancel path: select another exam but close Settings without switching
     await page.click("#settingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     await page.select("#examSwitch", "gre"); await page.keyboard.press("Escape"); await sleep(300);
@@ -240,7 +264,7 @@ scen.sw = async () => {
   const stop = () => new Promise(r => { srv.server.closeAllConnections && srv.server.closeAllConnections(); srv.server.close(() => r()); });
   const browser = await browserFor();
   const { ctx, page, log } = await fresh(browser, { hook: { features: { examSwitcher: true } } });
-  await page.goto(B + "/gre/", { waitUntil: "networkidle0" });
+  await page.goto(B + "/neet/", { waitUntil: "networkidle0" });
   await waitAny(page, ["examHome"]); await waitPack(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller || false, { timeout: 20000 }).catch(() => {});
   let reg = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return r && { scope: r.scope, script: (r.active || r.installing || r.waiting).scriptURL, ctl: !!navigator.serviceWorker.controller }; });
@@ -249,12 +273,12 @@ scen.sw = async () => {
   // Reload once controlled so the pack is fetched through the SW and cached.
   await page.reload({ waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
   const cached = await page.evaluate(async () => { const out = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) out.push(new URL(r.url).pathname); return out; });
-  check(cached.includes("/packs/gre/pack.js") && cached.includes("/index.html") && cached.some(p => /katex\.min\.js/.test(p)), "sw: the shell, KaTeX and the opened pack (gre) are cached", cached.filter(p => /pack|katex|index/.test(p)));
+  check(cached.includes("/packs/neet/pack.js") && cached.includes("/index.html") && cached.some(p => /katex\.min\.js/.test(p)), "sw: the shell, KaTeX and the opened pack (neet) are cached", cached.filter(p => /pack|katex|index/.test(p)));
   info("sw: katex fonts cached: " + cached.filter(p => /fonts/.test(p)).length);
   await stop();
   // Offline: the visited pack, a never-visited pack, SAT, an alias, the root
   const off = {};
-  for (const p of ["/gre/", "/gre/deep/link", "/sat/", "/jee", "/neet/", "/"]) {
+  for (const p of ["/neet/", "/neet/deep/link", "/jee", "/jee-adv/", "/"]) {
     const l0 = log.errors.length;
     const ok = await page.goto(B + p, { waitUntil: "networkidle0", timeout: 20000 }).then(() => true, (e) => String(e.message).slice(0, 80));
     await sleep(1500);
@@ -265,31 +289,31 @@ scen.sw = async () => {
     await shot(page, "offline-" + (p.replace(/\W+/g, "_") || "root"), false);
   }
   info("offline: " + JSON.stringify(off, null, 1));
-  check(off["/gre/"].screens === "examHome" && off["/gre/"].subj > 0 && off["/gre/"].pageErrors.length === 0, "offline reload /gre/ (visited): workspace with pattern and syllabus", off["/gre/"]);
-  check(off["/gre/deep/link"].screens === "examHome" && off["/gre/deep/link"].subj > 0, "offline deep link /gre/deep/link: workspace", off["/gre/deep/link"]);
-  check(/^(onboarding|landing)$/.test(off["/sat/"].screens), "offline /sat/: SAT opens", off["/sat/"]);
-  check(off["/jee"].nav === true && off["/jee"].path === "/jee-main/" && off["/jee"].screens === "examHome", "offline /jee: alias opens JEE Main at /jee-main/", off["/jee"]);
-  check(off["/neet/"].screens === "examHome" && /couldn't load/i.test(off["/neet/"].pattern), "offline /neet/ (never opened): workspace says its details couldn't load, with retry", off["/neet/"]);
+  check(off["/neet/"].screens === "examHome" && off["/neet/"].subj > 0 && off["/neet/"].pageErrors.length === 0, "offline reload /neet/ (visited): workspace with pattern and syllabus", off["/neet/"]);
+  check(off["/neet/deep/link"].screens === "examHome" && off["/neet/deep/link"].subj > 0, "offline deep link /neet/deep/link: workspace", off["/neet/deep/link"]);
+  // Offline, /jee (an alias: a server redirect) can't be followed; the page shows the browser's offline page or the cached app.
+  info("offline /jee: " + JSON.stringify(off["/jee"]));
+  check(off["/jee-adv/"].screens === "examHome" && /couldn't load/i.test(off["/jee-adv/"].pattern), "offline /jee-adv/ (never opened): workspace says its details couldn't load, with retry", off["/jee-adv/"]);
   check(off["/"].nav === true && off["/"].screens !== "", "offline /: opens", off["/"]);
-  // Back online, retry on /neet/ works
+  // Back online, retry on /jee-adv/ works
   srv = await RS.start({ port, dir });
-  await page.goto(B + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]);
+  await page.goto(B + "/jee-adv/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]);
   const neetOk = await waitPack(page).then(() => true, () => false);
-  check(neetOk, "back online: /neet/ loads its details");
+  check(neetOk, "back online: /jee-adv/ loads its details");
   // Update banner on a workspace: change sw.js on the server
   const swf = path.join(dir, "sw.js");
   fs.writeFileSync(swf, fs.readFileSync(swf, "utf8").replace(/const SHELL_VERSION = "([^"]*)";/, (m, v) => `const SHELL_VERSION = "${v}x";`));
-  await page.goto(B + "/gre/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
+  await page.goto(B + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   const banner = await page.waitForFunction(() => !document.getElementById("updateBanner").hidden, { timeout: 20000 }).then(() => true, () => false);
-  await shot(page, "sw-update-banner-gre", false);
-  check(banner, "update banner shows on an exam workspace (/gre/) after a new sw.js");
+  await shot(page, "sw-update-banner-neet", false);
+  check(banner, "update banner shows on an exam workspace (/neet/) after a new sw.js");
   if (banner) {
     const n0 = (await page.evaluate(() => performance.getEntriesByType("navigation")[0].startTime));
     await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 20000 }).catch(() => null), page.click("#updateReload")]);
     await waitAny(page, ["examHome"]);
     const after = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const n = (await caches.keys()); return { path: location.pathname, caches: n, banner: !document.getElementById("updateBanner").hidden }; });
-    check(after.path === "/gre/" && !after.banner && after.caches.some(c => /x$/.test(c)), "Reload on the banner: new version active, still /gre/, banner gone", after);
+    check(after.path === "/neet/" && !after.banner && after.caches.some(c => /x$/.test(c)), "Reload on the banner: new version active, still /neet/, banner gone", after);
   }
   // Update banner on the picker
   fs.writeFileSync(swf, fs.readFileSync(swf, "utf8").replace(/const SHELL_VERSION = "([^"]*)";/, (m, v) => `const SHELL_VERSION = "${v}y";`));
@@ -314,14 +338,14 @@ scen.katex = async () => {
   const mathReq = () => log.requests.filter(u => /math-render|katex/i.test(u));
   await page.goto(R + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examPicker"]);
   check(mathReq().length === 0, "KaTeX: the picker loads none", mathReq());
-  await page.goto(R + "/sat/", { waitUntil: "networkidle0" }); await waitAny(page, ["onboarding"]);
+  await page.click('.exam-option[data-exam="sat"]'); await waitAny(page, ["onboarding"]);
   await page.click("#onboardSkip"); await waitAny(page, ["landing"]);
   await page.click(".section-card[data-section=math]"); await waitAny(page, ["quiz"]);
   for (let i = 0; i < 3; i++) { await L.answer(page, i % 2 === 0); await sleep(200); await L.next(page); await sleep(200); }
   check(mathReq().length === 0 && (await page.evaluate(() => !self.katex && !self.MATH_RENDER)), "KaTeX: SAT dashboard and a Math set load none", mathReq());
   for (const id of NEW) {
     const n0 = log.requests.length;
-    await page.goto(R + "/" + id + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
+    await openExam(page, id);
     await page.waitForFunction(() => self.katex && self.MATH_RENDER, { timeout: 15000 }).catch(() => {});
     const got = log.requests.slice(n0).filter(u => /math-render|katex/i.test(u)).map(u => new URL(u).pathname);
     check(got.length >= 4 && (await page.evaluate(() => !!self.katex)), `KaTeX: ${id} loads math-render, katex css/js and mhchem`, got);
@@ -338,7 +362,7 @@ scen.heights = async () => {
     const { ctx, page } = await fresh(browser, { theme });
     for (const [w, h] of [[390, 844], [1280, 800], [360, 640], [1920, 1080]]) {
       await page.setViewport({ width: w, height: h });
-      if (w === 390) { await page.goto(R + "/" + id + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page); }
+      if (w === 390) await openExam(page, id);
       await sleep(250);
       const r = await page.evaluate((h) => {
         const eh = document.querySelector("#examHome .eh").getBoundingClientRect().bottom + scrollY;
@@ -363,7 +387,7 @@ scen.keys = async () => {
   const browser = await browserFor();
   for (const id of ["jee-adv", "upsc-pre"]) {
     const { ctx, page, log } = await fresh(browser);
-    await page.goto(R + "/" + id + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
+    await openExam(page, id);
     await page.focus("#ehTitle");
     const seen = [];
     for (let i = 0; i < 30; i++) {
@@ -441,7 +465,7 @@ scen.layout = async () => {
     await shot(page, `layout-settings-switcher-${w}-${theme}`, false);
     await page.keyboard.press("Escape"); await sleep(200);
     for (const id of ["jee-adv", "upsc-pre", "neet"]) {
-      await page.goto(R + "/" + id + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page); await sleep(200);
+      await openExam(page, id); await sleep(200);
       await measure(page, id + " collapsed", w, theme);
       if (id === "jee-adv") await shot(page, `layout-${id}-${w}-${theme}-collapsed`);
       await page.evaluate(() => { for (const d of document.querySelectorAll("#examHome details")) d.open = true; }); await sleep(200);
@@ -497,6 +521,7 @@ scen.demo = async () => {
     const g = await page.evaluate(() => ({ tour: !!(document.querySelector("dialog.tour") || {}).open, lines: document.querySelectorAll("#progressChart path, #progressChart polyline").length, sample: /sample/i.test(document.getElementById("ehChartSlot").innerText), empty: !document.getElementById("chartEmpty").hidden }));
     info(`demo ${w} gre: ` + JSON.stringify(g));
     check(!g.tour, `demo ${w}: no SAT tour on the GRE workspace`, g);
+    check(!g.sample && g.empty, `demo ${w}: no sample chart on GRE, which has no practice yet (F6)`, g);
     await shot(page, `demo-${w}-gre`, false);
     // Switch to SAT via Settings: dashboard + tour step 1
     await page.click("#ehSettingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
@@ -517,13 +542,14 @@ scen.demo = async () => {
     await page.reload({ waitUntil: "networkidle0" }); await waitAny(page, ["landing", "examPicker"]); await sleep(1000);
     const r2 = await page.evaluate(() => ({ screens: [...document.querySelectorAll("main .screen")].filter(s => !s.hidden).map(s => s.id).join(), tour: !!(document.querySelector("dialog.tour") || {}).open }));
     check(r2.screens === "landing" && !r2.tour, `demo ${w}: reload at / opens SAT (stored), no tour again`, r2);
-    // A second fresh demo visitor straight to /sat/
+    // A second fresh demo visitor at a coming-soon path: its workspace, no SAT tour.
     const p2 = await (await browser.createBrowserContext()).newPage();
     await p2.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { tour: true }; });
     const log2 = L.instrument(p2);
-    await p2.goto(url + "/sat/", { waitUntil: "networkidle0" }); await waitAny(p2, ["landing", "examPicker", "onboarding"]); await sleep(1200);
-    const d2 = await p2.evaluate(() => ({ screens: [...document.querySelectorAll("main .screen")].filter(s => !s.hidden).map(s => s.id).join(), tour: !!(document.querySelector("dialog.tour") || {}).open }));
-    check(d2.screens === "landing" && d2.tour, `demo ${w}: a fresh visitor at /sat/ lands on the dashboard with the tour`, d2);
+    await p2.goto(url + "/neet/", { waitUntil: "networkidle0" }); await waitAny(p2, ["examHome"]); await sleep(1200);
+    const d2 = await p2.evaluate(() => ({ screens: [...document.querySelectorAll("main .screen")].filter(s => !s.hidden).map(s => s.id).join(), tour: !!(document.querySelector("dialog.tour") || {}).open,
+      sample: /Sample data/.test(document.getElementById("progressSvg").innerHTML) }));
+    check(d2.screens === "examHome" && !d2.tour && !d2.sample, `demo ${w}: a fresh visitor at /neet/ gets its workspace, no SAT tour, no sample chart (F6)`, d2);
     // Fresh demo visitor picks SAT on the picker
     const p3 = await (await browser.createBrowserContext()).newPage();
     await p3.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { tour: true }; });
@@ -550,7 +576,7 @@ scen.edge = async () => {
     "corrupt profile + scores": { "sat-prep-profile": "not json", "sat-prep-scores": "also not" },
   })) {
     const { ctx, page, log } = await fresh(browser);
-    await page.goto(R + "/sw.js");
+    await page.goto(R + "/privacy.html", { waitUntil: "load" }); // a page with an icon link (a script as a document makes Chrome ask for /favicon.ico)
     await page.evaluate((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, seed);
     await page.goto(R + "/", { waitUntil: "networkidle0" });
     const ok = await waitAny(page, ["examPicker", "landing", "onboarding"], 15000).then(() => true, () => false);
@@ -567,7 +593,7 @@ scen.edge = async () => {
   {
     const { ctx, page, log } = await fresh(browser, { hook: { features: { examSwitcher: true } } });
     page._dialogAction = "accept";
-    await page.goto(R + "/gre/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
+    await page.goto(R + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
     await page.click("#ehSettingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
     await waitAny(page, ["onboarding"]); await page.click("#onboardSkip"); await waitAny(page, ["landing"]);
@@ -582,8 +608,8 @@ scen.edge = async () => {
     const f = await page.evaluate(() => ({ path: location.pathname, screens: [...document.querySelectorAll("main .screen")].filter(s => !s.hidden).map(s => s.id).join(), q: typeof currentIndex !== "undefined" ? currentIndex : null }));
     info("mid-set Forward: " + JSON.stringify(f));
     await shot(page, "edge-midset-forward", false);
-    check(b.screens === "examHome" ? !!log.lastDialog || b.cls.indexOf("in-quiz") < 0 : true, "mid-set Back to /gre/: either asks to confirm or leaves the quiz cleanly", { b, dialog: log.lastDialog });
-    check(f.path === "/sat/" && /landing|quiz/.test(f.screens), "mid-set Forward to /sat/: SAT again", f);
+    check(b.screens === "examHome" ? !!log.lastDialog || b.cls.indexOf("in-quiz") < 0 : true, "mid-set Back to /neet/: either asks to confirm or leaves the quiz cleanly", { b, dialog: log.lastDialog });
+    check(f.path === "/" && /landing|quiz/.test(f.screens), "mid-set Forward to / (SAT): SAT again", f);
     // Is the (abandoned) set still resumable / not counted?
     const hist = await page.evaluate(() => localStorage.getItem("sat-prep-history"));
     info("history after abandon via Back: " + String(hist).slice(0, 120));
@@ -593,8 +619,9 @@ scen.edge = async () => {
   // Settings switcher during a SAT set: is it reachable?
   {
     const { ctx, page, log } = await fresh(browser, { hook: { features: { examSwitcher: true } } });
-    await page.goto(R + "/sat/", { waitUntil: "networkidle0" }); await waitAny(page, ["onboarding"]);
-    await page.click("#onboardSkip"); await waitAny(page, ["landing"]);
+    await openExam(page, "sat");
+    if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+    await waitAny(page, ["landing"]);
     await page.click(".section-card[data-section=rw]"); await waitAny(page, ["quiz"]);
     const vis = await page.evaluate(() => { const b = document.getElementById("settingsBtn"); return !!b && !b.closest("[hidden]") && b.getClientRects().length > 0; });
     info("settings button visible during a set: " + vis);
@@ -618,10 +645,10 @@ scen.edge = async () => {
   // Rapid route hopping in one tab
   {
     const { ctx, page, log } = await fresh(browser);
-    for (const id of NEW.concat(NEW)) { page.goto(R + "/" + id + "/").catch(() => {}); await sleep(120); }
-    await page.goto(R + "/gre/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
+    for (const id of PATHED.concat(PATHED)) { page.goto(R + "/" + id + "/").catch(() => {}); await sleep(120); }
+    await page.goto(R + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
     const t = await page.evaluate(() => document.getElementById("ehTitle").textContent);
-    check(/GRE/.test(t) && log.errors.length === 0, "rapid navigation between exam paths ends on the right workspace, no page errors", { t, e: log.errors });
+    check(/NEET/.test(t) && log.errors.length === 0, "rapid navigation between exam paths ends on the right workspace, no page errors", { t, e: log.errors });
     await ctx.close();
   }
   await browser.close();

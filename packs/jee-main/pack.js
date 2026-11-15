@@ -14,7 +14,7 @@
   const PACK = {
     "id": "jee-main",
     "version": "2027.1",
-    "status": "hidden",
+    "status": "soon",
     "names": {
       "en": "JEE Main",
       "long": {

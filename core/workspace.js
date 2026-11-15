@@ -73,6 +73,9 @@
     const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
     const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: o.satUser, hookExam: typeof hook.exam === "string" ? hook.exam : null });
     root.EXAM_ROUTE = r;
+    // The history entry remembers its exam, so Back to the root (SAT and GRE
+    // have no path) reopens the exam that was on show there.
+    if (r.exam) { try { history.replaceState(Object.assign({}, history.state, { exam: r.exam }), ""); } catch (_) {} }
     syncSwitcher();
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
     if (r.exam) { openExam(r.exam); return null; }
@@ -81,6 +84,9 @@
   }
 
   // ── Picker ──
+  // Self-contained so E1.9's exam search (ops/backlog.md) can replace it: the
+  // rest of this file only calls showPicker() to show it and choose(id) when an
+  // exam is picked; #examPicker / #examList in index.html are its only markup.
 
   function showPicker() {
     current = null;
@@ -110,13 +116,14 @@
   }
 
   // Picks an exam: stored as the active exam, then its workspace opens. A page
-  // on an exam path moves to the new exam's path; one at the root stays there.
+  // on an exam path moves to the new exam's path (the root for SAT and GRE,
+  // which have none); one at the root stays there.
   function choose(id) {
     if (!R().entry(id)) return;
     R().setActiveExam(localStorage, id);
     const p = R().parse(location.pathname);
     if (!p.root) {
-      try { history.pushState(null, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
+      try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
     }
     if (id === "sat") openSat();
     else openExam(id);
@@ -144,6 +151,9 @@
     $("ehSyllabusNote").textContent = "";
     $("ehNotice").textContent = "";
     root.showScreen("examHome");
+    // Keyboard and screen-reader users land on the workspace's heading, as the
+    // picker's heading does in showPicker() (release test, bug 1).
+    $("ehTitle").focus({ preventScroll: true });
     // KaTeX for this exam's maths and chemistry (practice items, E2.2); SAT never loads it.
     R().loadMath().catch(err => console.warn("Maths rendering didn't load: " + (err && err.message || err)));
     R().loadPack(id).then(pack => {
@@ -163,8 +173,7 @@
     $("ehPatternBody").innerHTML = patternHtml(J);
     const syl = P().syllabus(pack.id);
     $("ehSyllabusBody").innerHTML = syllabusHtml(syl);
-    const anyEstimated = syl.some(s => s.subjects.some(d => d.chapters.some(c => c.weight !== null && c.estimated)));
-    $("ehSyllabusNote").textContent = anyEstimated ? "· chapter shares are our estimates" : "";
+    $("ehSyllabusNote").textContent = weightNotes(syl);
     const notice = J.trademark && T(J.trademark.notice);
     $("ehNotice").textContent = notice || "";
     // Practice (core/runner.js) when the pack has approved questions: its
@@ -216,12 +225,13 @@
     "quant-comparison": "quantitative comparison", "select-sentence": "select a sentence", "set": "passage or data sets",
     "written": "written essay",
   };
-  const num = (x) => {
-    const r = Math.round(x * 100) / 100;
-    return (r < 0 ? "−" : r > 0 ? "+" : "") + String(Math.abs(r));
-  };
+  // A mark as shown: up to 3 decimals, so a quarter of 2.5 reads −0.625 (compliance F4).
+  const round3 = (x) => Math.round(Math.abs(x) * 1000) / 1000;
+  const num = (x) => (x < 0 ? "−" : x > 0 ? "+" : "") + String(round3(x));
   function markingText(m) {
     if (!m || typeof m !== "object") return "";
+    // A scheme's own wording when marks per question would mislead (GRE's scaled scores).
+    if (m.display) return T(m.display);
     if (typeof m.rubric === "string") return "scored by readers on a rubric";
     const parts = [];
     if (typeof m.full === "number") {
@@ -283,7 +293,8 @@
     const all = [].concat(...groups.map(g => g.sections));
     const schemes = J.marking || {};
     const tiles = [];
-    const tile = (label, value) => { if (value !== undefined && value !== null && value !== "") tiles.push(`<div class="eh-tile"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`); };
+    // A long value ("200 counted + 200 qualifying") gets a smaller size so the tile stays short.
+    const tile = (label, value) => { if (value !== undefined && value !== null && value !== "") tiles.push(`<div class="eh-tile"><dt>${esc(label)}</dt><dd${String(value).length > 12 ? ' class="eh-tile-long"' : ""}>${esc(value)}</dd></div>`); };
     const papers = Array.isArray(v.papers) ? v.papers : null;
     if (papers) tile("Duration", papers.length + " × " + shortMinutes(papers[0].minutes || paper.minutesPerPaper));
     else tile("Duration", shortMinutes(F(paper.totalMinutes)));
@@ -291,14 +302,22 @@
     else if (all.length) tile("Sections", all.length);
     const sum = (k) => all.every(x => Number.isFinite(F(x[k]))) ? all.reduce((a, x) => a + F(x[k]), 0) : null;
     tile("Questions", (papers ? v.totalQuestions : paper.totalQuestions) || sum("count"));
-    tile("Marks", (papers ? v.totalMarks : paper.totalMarks) || sum("maxMarks"));
+    // paper.marksTile: the pack's own wording where a plain total would mislead
+    // (UPSC and MPSC: only Paper I counts; GRE: scaled scores).
+    tile("Marks", paper.marksTile ? T(paper.marksTile) : (papers ? v.totalMarks : paper.totalMarks) || sum("maxMarks"));
     const neg = new Set();
     for (const x of all) {
       const m = schemes[x.marking] || {};
-      for (const k of ["wrong", "otherwise", "anyWrong"]) if (typeof m[k] === "number" && m[k] < 0) neg.add(Math.round(m[k] * 100) / 100);
+      for (const k of ["wrong", "otherwise", "anyWrong"]) if (typeof m[k] === "number" && m[k] < 0) neg.add(round3(m[k]));
     }
-    if (all.some(x => schemes[x.marking])) tile("Negative marks", neg.size ? [...neg].sort((a, b) => b - a).map(n => "−" + Math.abs(n)).join(" / ") : "None");
+    if (all.some(x => schemes[x.marking])) tile("Negative marks", neg.size ? [...neg].sort((a, b) => a - b).map(n => "−" + n).join(" / ") : "None");
     let html = `<dl class="eh-tiles">${tiles.slice(0, 5).join("")}</dl>`;
+    // Which year's pattern this is, and what is already announced to change (compliance F3, F4).
+    const notes = [];
+    if (paper.patternNote) notes.push(esc(T(paper.patternNote)));
+    const m27 = J.exam && J.exam.mode2027;
+    if (m27 && MODE[F(m27)]) notes.push("2027: " + esc(MODE[F(m27)].toLowerCase()) + " announced" + (m27.secondary ? " (not yet in an official notice)" : "") + ".");
+    if (notes.length) html += `<p class="eh-pattern-note">${notes.join(" ")}</p>`;
     const src = sourceRef(J, paper.source) || sourceRef(J, (J.facts || {}).sources);
     const checked = paper.verifiedOn || (J.facts || {}).verifiedOn;
     const bits = [];
@@ -309,7 +328,7 @@
       bits.push("Source: " + (/^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title));
     }
     if (checked) bits.push("checked " + esc(checked));
-    if (bits.length) html += `<p class="eh-source">${bits.join(" · ")}. Confirm with the official notice before the exam.</p>`;
+    if (bits.length) html += `<p class="eh-source">${v.name ? esc(T(v.name)) + " · " : ""}${bits.join(" · ")}. Confirm with the official notice before the exam.</p>`;
     if (groups.length) {
       const wrap = (g) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc((g.paper || "Sections") + (g.minutes ? " · " + minutesText(g.minutes) : ""))}</caption>${tableHead}<tbody>${sectionRows(J, g.sections)}</tbody></table></div>`;
       html += `<details class="eh-more"><summary>See the full pattern</summary>${groups.map(wrap).join("")}</details>`;
@@ -317,20 +336,61 @@
     return html;
   }
 
+  // What a chapter's weight is (compliance F2). None of them is the exam's own
+  // weightage except where the conducting body publishes one:
+  //   "official"  stated by the conducting body (GRE: Reading Comprehension is
+  //               about half of Verbal)
+  //   "even"      an even split, our assumption (the rest of GRE)
+  //   "paper"     the chapter's share of one past paper's questions, our count
+  //               (UPSC CSAT: method ...-qp2026-count)
+  //   "syllabus"  the chapter's share of the official syllabus topics, our count
+  //               (every other pack)
+  function weightKind(c) {
+    if (c.weight === null) return null;
+    if (!c.estimated) return "official";
+    const m = c.method || "";
+    if (/even/.test(m) || /ets-half/.test(m)) return "even";
+    const y = /qp(\d{4})/.exec(m);
+    if (y) return "paper:" + y[1];
+    return "syllabus";
+  }
+  function weightText(c) {
+    const k = weightKind(c);
+    if (!k) return "";
+    if (k === "official") return "about " + Math.round(c.weight * 100) + "% (official)";
+    if (k === "even") return "even split";
+    return Math.round(c.weight * 100) + "%";
+  }
+  // The note under "Syllabus": one line per kind of weight the pack shows.
+  function weightNotes(syl) {
+    const kinds = new Set();
+    for (const s of syl) for (const d of s.subjects) for (const c of d.chapters) { const k = weightKind(c); if (k) kinds.add(k); }
+    const out = [];
+    if (kinds.has("syllabus")) out.push("% = the chapter's share of the official syllabus topics (our count), not how many questions it gets in the paper.");
+    for (const k of kinds) if (k.startsWith("paper:")) out.push("CSAT % = the chapter's share of the questions in the " + k.slice(6) + " paper (our count); later papers differ.");
+    if (kinds.has("even")) out.push("“Even split” is our assumption; the conducting body publishes no split.");
+    if (kinds.has("official")) out.push("“Official” shares are as the conducting body describes them.");
+    return out.join(" ");
+  }
+
   // Syllabus: one row per subject (or paper) with its chapter count and its
-  // three most weighted chapters; each opens to its chapters and their shares.
+  // largest chapters by share; each opens to its chapters and their shares.
   function syllabusHtml(syl) {
-    const pct = (c) => (c.weight !== null ? Math.round(c.weight * 100) + "%" : "");
     return syl.map(sec => {
       const chapters = [].concat(...sec.subjects.map(d => d.chapters));
-      const top = chapters.slice().sort((a, b) => (b.weight || 0) - (a.weight || 0)).slice(0, 3)
-        .map(c => esc(c.name) + (c.weight !== null ? " " + pct(c) : "")).join(", ");
+      const ranked = chapters.filter(c => { const k = weightKind(c); return k === "syllabus" || (k && k.startsWith("paper:")); });
+      const paperKind = ranked.length && weightKind(ranked[0]).startsWith("paper:") ? weightKind(ranked[0]).slice(6) : null;
+      // With no counted shares (GRE: even splits), the row just names its chapters.
+      const top = ranked.length
+        ? ranked.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).map(c => esc(c.name) + " " + weightText(c)).join(", ")
+        : chapters.slice(0, 4).map(c => esc(c.name)).join(", ");
+      const label = !ranked.length ? "Chapters: " : paperKind ? "Most questions in the " + paperKind + " paper: " : "Largest share of the syllabus: ";
       const groups = sec.subjects.map(d => {
         const head = sec.subjects.length > 1 ? `<h4 class="eh-subject">${esc(d.name)}</h4>` : "";
-        return head + `<ul class="eh-chapters">${d.chapters.map(c => `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span><span class="eh-weight">${pct(c)}</span></li>`).join("")}</ul>`;
+        return head + `<ul class="eh-chapters">${d.chapters.map(c => `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span><span class="eh-weight">${esc(weightText(c))}</span></li>`).join("")}</ul>`;
       }).join("");
       return `<details class="eh-subj"><summary><span class="eh-subj-name">${esc(sec.name)}</span><span class="eh-subj-count">${chapters.length} chapters</span>` +
-        (top ? `<span class="eh-subj-top">Most weight: ${top}</span>` : "") + `</summary>${groups}</details>`;
+        (top ? `<span class="eh-subj-top">${label}${top}</span>` : "") + `</summary>${groups}</details>`;
     }).join("");
   }
 
@@ -376,10 +436,14 @@
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#settingsBtn")) syncSwitcher(); }, true);
 
   // Back/forward between exam paths reopens the workspace the path names.
-  root.addEventListener("popstate", () => {
+  // Back or Forward: the exam the path names, else the one the history entry
+  // remembers, else (at the root) the stored exam. SAT and GRE live at the root.
+  root.addEventListener("popstate", (e) => {
     const p = R().parse(location.pathname);
-    if (!p.exam || p.exam === current) return;
-    if (p.exam === "sat") openSat(); else openExam(p.exam);
+    let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
+    if (!id && p.root) id = R().activeExam(localStorage);
+    if (!id || id === current) return;
+    if (id === "sat") openSat(); else openExam(id);
   });
 
   // Progress from another device while the picker shows: an active exam

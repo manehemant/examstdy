@@ -1118,7 +1118,7 @@
     loadingTimer = setTimeout(() => showPanel("loading", { focus: false }), 400);
     // The service worker (sw.js) also serves the sign-in screen and supabase-js
     // offline; script.js registers it again later for its update banner.
-    // From the site root: exam paths (/sat/, ...) serve this page too (E1.8).
+    // From the site root: exam paths (/neet/, ...) serve this page too (E1.8).
     if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     mockInbox();
     try {

@@ -14,19 +14,22 @@
   const PACK = {
     "id": "gre",
     "version": "2026.11",
-    "status": "hidden",
+    "status": "soon",
     "names": {
       "en": "GRE® General Test"
     },
-    "description": { "en": "Verbal Reasoning and Quantitative Reasoning practice for the GRE® General Test." },
+    "description": {
+      "en": "Verbal Reasoning and Quantitative Reasoning practice for the GRE® General Test."
+    },
+    "exam": {
+      "conductingBody": "ETS"
+    },
     "trademark": {
       "mark": "GRE®",
       "owner": "ETS",
       "notice": {
-        "en": "GRE is a registered trademark of ETS. This product is not endorsed or approved by ETS."
-      },
-      "rules": "Use 'GRE®' on first prominent use; never reuse ETS questions, POWERPREP material or the ETS logo.",
-      "source": "ops/platform-plan.md section 6; .claude/agents/xp-exam-pattern-analyst.md; ETS trademark line in ets-interpreting ('ETS, the ETS logo, GRE and E-RATER are registered trademarks of ETS')"
+        "en": "GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS."
+      }
     },
     "languages": {
       "ui": [
@@ -343,6 +346,12 @@
     ],
     "paper": {
       "mode": "cbt",
+      "source": [
+        "ets-structure"
+      ],
+      "marksTile": {
+        "en": "Scaled 130–170 per measure"
+      },
       "delivery": {
         "value": [
           "test-center",
@@ -626,6 +635,9 @@
     },
     "marking": {
       "gre-raw": {
+        "display": {
+          "en": "scaled score (130–170 per measure); no negative marking"
+        },
         "correct": 1,
         "wrong": 0,
         "blank": 0,

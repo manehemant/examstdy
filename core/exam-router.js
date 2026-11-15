@@ -1,22 +1,32 @@
 /*
  * Exam routing (platform E1.8): which exam's workspace a visit opens.
  *
- * One origin, one path per exam (owner, 2026-11-15; no subdomains):
- *   /sat/  /jee-main/  /jee-adv/  /neet/  /upsc-pre/  /mpsc-pre/  /gre/
- * The path is the pack id, so a new pack gets its path from its id. Short
- * aliases redirect to the canonical path (render.yaml does it on the server;
- * replaceCanonical() below does it in the page too):
+ * One origin (owner, 2026-11-15; no subdomains). Exams whose name may appear
+ * in a web address get a path, the pack id:
+ *   /jee-main/  /jee-adv/  /neet/  /upsc-pre/  /mpsc-pre/
+ * The SAT and GRE workspaces have no path (compliance F1, 2026-11-15: the
+ * College Board bars its marks in "web site addresses", and ETS's marks are
+ * adjectives only): they open at the root, chosen by the stored active exam,
+ * exactly as SAT did before E1.8. NO_PATH lists them; no route, redirect or
+ * header in render.yaml names them, and tests/exam-routing-test.js and
+ * tests/phase4c-unit-test.js check that no address holds sat, gre or nmsqt.
+ * Short aliases redirect to the canonical path (render.yaml on the server,
+ * replaceCanonical() below in the page):
  *   /jee -> /jee-main/   /upsc -> /upsc-pre/   /mpsc -> /mpsc-pre/
- * The canonical form ends in "/" (render.yaml redirects /sat to /sat/, so one
- * header rule per exam covers it). Languages come later as a prefix, /hi/sat/
- * and /mr/mpsc-pre/: parse() already reads it (LANGS), so adding one is a
- * catalogue, a render.yaml rule and nothing here. render.yaml rewrites every
- * exam path to /index.html, and index.html has <base href="/">, so every
- * relative URL on the page (scripts, styles, data, the service worker) still
+ * The canonical form ends in "/" (render.yaml redirects /neet to /neet/, so
+ * one header rule per exam covers it). Languages come later as a prefix,
+ * /hi/neet/ and /mr/mpsc-pre/ (and /hi/ for the root): parse() already reads
+ * it (LANGS). render.yaml rewrites every exam path to /index.html, and
+ * index.html has <base href="/">, so every relative URL on the page still
  * resolves from the site root.
  *
+ * Which packs are offered (compliance F9): status "live", "beta" or "soon"
+ * (coming soon: pattern and syllabus, no practice yet). A "hidden" pack, the
+ * default for a new pack.json, is on no picker or switcher, has no path, and
+ * a stored active exam naming it is ignored.
+ *
  * Which exam opens (resolve()):
- *   1. the path names one (/gre/...)                         source "path"
+ *   1. the path names one (/neet/...)                         source "path"
  *   2. else the stored active exam (STORAGE_KEYS.readActiveExam: the
  *      activeExam field of xp.pf.enrol, synced with the account) "profile"
  *   3. else someone with SAT progress from before E1.8 (scores, mistakes,
@@ -25,13 +35,15 @@
  * Visiting a path never writes anything; only picking an exam (the picker or
  * the switcher in Settings) sets activeExam. A page at the root stays at the
  * root (a local server without rewrites, python3 -m http.server, keeps
- * working); a page already on an exam path moves to the new exam's path when
- * the student switches.
+ * working); a page on an exam path moves to the new exam's path when the
+ * student switches, or to the root for SAT and GRE.
  *
- *   EXAM_ROUTER.catalog()           EXAM_CATALOG (packs/registry.js), every pack
- *   EXAM_ROUTER.entry(id)           its catalogue entry or null
+ *   EXAM_ROUTER.catalog()           every offered pack (EXAM_CATALOG, packs/registry.js,
+ *                                   without hidden ones)
+ *   EXAM_ROUTER.entry(id)           its catalogue entry, or null (hidden or unknown)
  *   EXAM_ROUTER.parse(pathname)     { lang, exam, alias, rest, root }
- *   EXAM_ROUTER.pathFor(id, lang)   "/gre/" (or "/hi/gre/")
+ *   EXAM_ROUTER.pathFor(id, lang)   "/neet/" (or "/hi/neet/"); "/" for SAT and GRE
+ *   EXAM_ROUTER.hasPath(id)         whether the exam has its own path
  *   EXAM_ROUTER.resolve(opts)       { exam, source } (opts: pathname, storage, satUser, hookExam)
  *   EXAM_ROUTER.activeExam(storage) / setActiveExam(storage, id)
  *   EXAM_ROUTER.loadPack(id)        Promise of the registered pack (loads its pack.js once)
@@ -45,13 +57,17 @@
   const ALIASES = Object.freeze({ jee: "jee-main", upsc: "upsc-pre", mpsc: "mpsc-pre" });
   // Language prefixes reserved for later (Phase 5): /hi/..., /mr/...
   const LANGS = Object.freeze(["hi", "mr"]);
+  // Exams with no path of their own: open at the root (compliance F1).
+  const NO_PATH = Object.freeze(["sat", "gre"]);
+  const OFFERED = Object.freeze(["live", "beta", "soon"]);
 
-  function catalog() { return Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []; }
-  function entry(id) { return catalog().find(e => e && e.id === id) || null; }
+  function catalog() { return (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status)); }
+  function entry(id) { return catalog().find(e => e.id === id) || null; }
+  function hasPath(id) { return !!entry(id) && !NO_PATH.includes(id); }
 
   // /hi/jee/anything -> { lang: "hi", exam: "jee-main", alias: "jee", rest: "anything", root: false }.
-  // root: no exam segment (/, /index.html, /hi/); an unknown first segment is
-  // neither an exam nor the root (exam null, root false).
+  // root: no exam segment (/, /index.html, /hi/); an unknown first segment
+  // (including sat and gre, which have no path) is neither an exam nor the root.
   function parse(pathname) {
     const segs = String(pathname || "/").split("/").filter(Boolean);
     let lang = null;
@@ -59,12 +75,12 @@
     const first = segs[0] || "";
     const out = { lang, exam: null, alias: null, rest: segs.slice(1).join("/"), root: false };
     if (!first || first === "index.html") { out.root = true; out.rest = ""; return out; }
-    if (entry(first)) out.exam = first;
-    else if (Object.prototype.hasOwnProperty.call(ALIASES, first) && entry(ALIASES[first])) { out.exam = ALIASES[first]; out.alias = first; }
+    if (hasPath(first)) out.exam = first;
+    else if (Object.prototype.hasOwnProperty.call(ALIASES, first) && hasPath(ALIASES[first])) { out.exam = ALIASES[first]; out.alias = first; }
     return out;
   }
 
-  function pathFor(id, lang) { return (lang ? "/" + lang : "") + "/" + id + "/"; }
+  function pathFor(id, lang) { return (lang ? "/" + lang : "") + "/" + (hasPath(id) ? id + "/" : ""); }
 
   const keys = () => root.STORAGE_KEYS || null;
   function activeExam(storage) {
@@ -155,7 +171,7 @@
     try { root.history.replaceState(root.history.state, "", want + root.location.search + root.location.hash); } catch (_) {}
   }
 
-  const EXAM_ROUTER = { ALIASES, LANGS, MATH_SRC, catalog, entry, parse, pathFor, resolve, activeExam, setActiveExam, loadPack, loadMath, features, replaceCanonical };
+  const EXAM_ROUTER = { ALIASES, LANGS, NO_PATH, OFFERED, MATH_SRC, catalog, entry, hasPath, parse, pathFor, resolve, activeExam, setActiveExam, loadPack, loadMath, features, replaceCanonical };
   root.EXAM_ROUTER = EXAM_ROUTER;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_ROUTER;
 })(typeof self !== "undefined" ? self : globalThis);
