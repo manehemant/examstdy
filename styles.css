@@ -3767,8 +3767,147 @@ body.has-update-banner .float-dock { display: none !important; }
 
 /* Empty dashboard cards: what will show there, and one thing to do now */
 .empty-action { font-style: normal; font-size: 0.85rem; }
-/* Desktop: the inline action keeps the empty card to one compact line; phones keep the 44px touch target. */
-@media (min-width: 1024px) { .empty-action { padding-top: 0; padding-bottom: 0; min-height: 0; line-height: inherit; vertical-align: baseline; } }
+/* Desktop: the inline action keeps the empty card to one compact line and still
+   a 44px touch target: no vertical padding, centred in its own 44px box, and
+   negative block margins so the line box stays the text's height (phase3's
+   44px check and p4a's compact empty card both hold). */
+@media (min-width: 1024px) { .empty-action { padding-top: 0; padding-bottom: 0; min-height: 44px; display: inline-flex; align-items: center; margin-block: -12px; vertical-align: middle; } }
+
+/* ── Exam picker and exam workspaces (platform E1.8, core/workspace.js) ── */
+
+.app-header [data-open-settings] { grid-area: settings; }
+.app-header.picker-header { grid-template-columns: 1fr auto; grid-template-areas: "brand settings"; }
+.picker, .eh { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.picker { max-width: 46rem; margin: 0 auto; }
+.picker-title, .eh-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.picker-title:focus, .eh-title:focus { outline: none; }
+.picker-sub, .eh-desc { color: var(--ink-muted); font-size: 0.92rem; }
+.picker-sub { margin-top: -0.6rem; }
+.exam-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 768px) { .exam-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.exam-list > li { display: flex; min-width: 0; }
+.exam-option {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name badge" "desc desc" "note note";
+  align-content: start;
+  align-items: start;
+  gap: 0.35rem 0.6rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.exam-option:hover { border-color: var(--accent-ink); box-shadow: var(--shadow-md); }
+.exam-option:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.exam-option-name { grid-area: name; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; }
+.exam-option-desc { grid-area: desc; font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; }
+.exam-option-note { grid-area: note; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.4; }
+.exam-badge {
+  grid-area: badge;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--tint);
+  color: var(--ink-soft);
+}
+.exam-badge-ready { color: var(--accent-ink); }
+
+.eh { max-width: 60rem; margin: 0 auto; gap: 0.9rem; }
+.eh-head { display: flex; flex-direction: column; gap: 0.25rem; }
+.eh-soon { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.45; }
+.eh-soon .link-btn { min-height: 44px; padding: 0 0.2rem; font-size: 0.88rem; }
+.eh-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.9rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.eh-card-title { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.01em; }
+.eh-text { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.5; }
+.eh-note { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; margin-top: -0.3rem; }
+.eh-note:empty { display: none; }
+.eh-pattern-note { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; }
+.eh-source { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.eh-source a { color: var(--accent-ink); }
+.eh-chart { min-width: 0; display: flex; }
+.eh-chart .progress-chart { margin: 0; flex: 1; }
+
+/* Pattern: key facts as tiles */
+.eh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); gap: 0.45rem; margin: 0; }
+.eh-tile { min-width: 0; background: var(--tint); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; }
+.eh-tile dt { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+.eh-tile dd { margin: 0; font-weight: 800; font-size: 0.98rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.eh-tile dd.eh-tile-long { font-size: 0.8rem; font-weight: 700; line-height: 1.3; }
+
+/* Folded detail: the full pattern, a subject's chapters */
+.eh-more > summary, .eh-subj > summary { cursor: pointer; min-height: 44px; list-style: none; }
+.eh-more > summary::-webkit-details-marker, .eh-subj > summary::-webkit-details-marker { display: none; }
+.eh-more > summary { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; color: var(--accent-ink); }
+.eh-more > summary::before, .eh-subj > summary::before { content: "▸"; display: inline-block; transition: transform 0.15s ease; color: var(--ink-muted); }
+.eh-more[open] > summary::before, .eh-subj[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .eh-more > summary::before, .eh-subj > summary::before { transition: none; } }
+.eh-table-wrap { overflow-x: auto; max-width: 100%; margin-top: 0.4rem; }
+.eh-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.eh-table caption { text-align: left; font-weight: 700; font-size: 0.85rem; padding: 0.3rem 0; }
+.eh-table th, .eh-table td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-soft); vertical-align: top; overflow-wrap: anywhere; }
+.eh-table thead th { white-space: nowrap; overflow-wrap: normal; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+@media (max-width: 600px) {
+  /* Phones: each section as a small stacked block instead of a wide table. */
+  .eh-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .eh-table, .eh-table tbody, .eh-table tr, .eh-table th, .eh-table td { display: block; }
+  .eh-table tr { padding: 0.4rem 0; border-bottom: 1px solid var(--border-soft); }
+  .eh-table th, .eh-table td { border: 0; padding: 0.05rem 0; }
+  .eh-table td:nth-of-type(1)::before { content: "Questions: "; color: var(--ink-muted); }
+}
+
+/* Syllabus: one row per subject, chapters inside */
+.eh-subj { border-top: 1px solid var(--border-soft); }
+.eh-subj:first-child { border-top: 0; }
+.eh-subj > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mark name count" ". top top"; align-items: center; gap: 0.1rem 0.5rem; padding: 0.45rem 0; }
+.eh-subj > summary::before { grid-area: mark; }
+.eh-subj-name { grid-area: name; font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
+.eh-subj-count { grid-area: count; font-size: 0.75rem; color: var(--ink-muted); white-space: nowrap; }
+.eh-subj-top { grid-area: top; font-size: 0.78rem; color: var(--ink-soft); line-height: 1.4; overflow-wrap: anywhere; }
+.eh-subject { font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.3px; margin: 0.4rem 0 0.1rem; }
+.eh-chapters { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.25rem; }
+@media (min-width: 768px) { .eh-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.eh-chapter { border-bottom: 1px solid var(--border-soft); padding: 0.3rem 0; font-size: 0.85rem; min-width: 0; display: flex; justify-content: space-between; gap: 0.5rem; }
+.eh-chapter-name { overflow-wrap: anywhere; }
+.eh-weight { flex-shrink: 0; font-size: 0.75rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.eh-notice { font-size: 0.72rem; color: var(--ink-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.eh-notice:empty { display: none; }
+@media (min-width: 1024px) {
+  .eh { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; gap: var(--sp-4); }
+  .eh-head, #ehSyllabus, .eh-notice { grid-column: 1 / -1; }
+  #ehPattern { grid-column: 1; grid-row: 2; }
+  .eh-chart { grid-column: 2; grid-row: 2; align-self: start; }
+}
+
+/* Settings: the exam switcher, and what a non-SAT workspace (or the picker) hides */
+.settings-exam { margin: 0 1.25rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+@media (min-width: 768px) { .settings-exam { margin: 0 1.6rem 1.1rem; } }
+.settings-exam[hidden] { display: none; }
+.settings-exam .btn { align-self: flex-start; }
+body[data-workspace] #settingsForm .goal-form,
+body[data-workspace] #settingsHelp { display: none; }
 
 /* ── Platform question types (core/qtypes.js, E2.2) ──
    Structured stems (statements, lists, pairs, assertion and reason,
@@ -3863,3 +4002,7 @@ body.has-update-banner .float-dock { display: none !important; }
 .review-list .qt-review-parts li { counter-increment: none; position: static; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
 .review-list .qt-review-parts li::before { content: none; }
 @media (min-width: 768px) { .review-list .qt-review-parts li { padding: 0; } }
+/* Long inline maths (core/qtypes.js mathLineHtml) can't wrap: it scrolls sideways
+   in its own box on a narrow screen, never the page. */
+.qt-math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 0; }
+.option-text:has(.qt-math-wide), .qt-item-text:has(.qt-math-wide) { min-width: 0; max-width: 100%; }

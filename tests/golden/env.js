@@ -159,7 +159,7 @@ class Session {
     if (this.envId) await page.removeScriptToEvaluateOnNewDocument(this.envId.identifier);
     this.loads++;
     const cfg = { now: this.now, seed: (this.seed + this.loads * 7919) >>> 0,
-      hook: { backend: "mock", autologin: String(this.grade) } };
+      hook: { backend: "mock", autologin: String(this.grade), exam: "sat" } };
     this.envId = await page.evaluateOnNewDocument(pageEnv, cfg);
     await page.goto(url, { waitUntil: "networkidle0", timeout: 60000 });
   }

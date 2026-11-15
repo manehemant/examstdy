@@ -330,7 +330,7 @@ scenarios.contacts = async () => {
   await ap2.evaluate(async () => { await SATPREP_ACCOUNT.backend.signInWithPassword({ email: "kid-share@example.com", password: "correct-horse-1" }); });
   await ap2.goto(BASE + "?backend=mock", { waitUntil: "load" });
   await ap2.waitForFunction(() => document.getElementById("authScreen").hidden, { timeout: 15000 }).catch(() => {});
-  if (await ap2.evaluate(() => !document.getElementById("onboarding").hidden)) await ap2.click("#onboardSkip");
+  if (await ap2.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(ap2);
   for (const size of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     await ap2.setViewport(size);
     await ap2.click("#settingsBtn").catch(() => {});
@@ -377,7 +377,7 @@ scenarios.withdraw = async () => {
   // the foreground (a click in a background tab never completes in headless Chrome).
   await app.bringToFront();
   await app.waitForFunction(() => document.getElementById("authScreen").hidden && typeof showScreen === "function", { timeout: 15000 }).catch(() => {});
-  if (await app.evaluate(() => !document.getElementById("onboarding").hidden)) await app.click("#onboardSkip");
+  if (await app.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(app);
   await app.evaluate(() => { localStorage.setItem("sat-prep-stats", JSON.stringify({ total: 7, correct: 4 })); });
   await app.evaluate(() => SATPREP_ACCOUNT.engine && SATPREP_ACCOUNT.engine.syncNow());
   await sleep(2000);
@@ -444,7 +444,7 @@ scenarios.signout = async () => {
   // the foreground (a click in a background tab never completes in headless Chrome).
   await app.bringToFront();
   await app.waitForFunction(() => document.getElementById("authScreen").hidden && typeof showScreen === "function", { timeout: 15000 }).catch(() => {});
-  if (await app.evaluate(() => !document.getElementById("onboarding").hidden)) await app.click("#onboardSkip");
+  if (await app.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(app);
   await app.evaluate(() => { localStorage.setItem("sat-prep-stats", JSON.stringify({ total: 3, correct: 2 })); localStorage.setItem("sat-prep-settings", JSON.stringify({ theme: "dark" })); });
   await app.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
   await sleep(1500);

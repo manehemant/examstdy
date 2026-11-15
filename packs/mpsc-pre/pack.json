@@ -1,9 +1,10 @@
 {
   "id": "mpsc-pre",
   "version": "2026.11",
-  "status": "hidden",
+  "status": "soon",
   "names": {
-    "en": "MPSC State Services Preliminary Examination",
+    "en": "MPSC Gazetted Civil Services Combined Preliminary Examination",
+    "long": { "en": "Maharashtra Civil Services Gazetted Group-A and Group-B Combined Preliminary Examination" },
     "mr": "राज्य सेवा पूर्व परीक्षा"
   },
   "examContext": {
@@ -12,6 +13,8 @@
     "verifiedOn": "2026-11-13",
     "note": "Scheme §2.1-2.9: three stages (combined prelims, service-wise Main, interview). The 2026 cycle (advt 132/2025) covered State Services (79 posts) and Maharashtra Veterinary Service; prelims held Sunday 31 May 2026."
   },
+  "description": { "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)." },
+  "exam": { "conductingBody": "Maharashtra Public Service Commission (MPSC)" },
   "trademark": {
     "mark": null,
     "notice": {
@@ -674,7 +677,7 @@
           "id": "csat.comprehension",
           "weight": 0.2486,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.comprehension.main-idea"
@@ -697,7 +700,7 @@
           "id": "csat.interpersonal",
           "weight": 0.06,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.interpersonal.communication"
@@ -711,7 +714,7 @@
           "id": "csat.reasoning",
           "weight": 0.1286,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.reasoning.statements-conclusions"
@@ -737,7 +740,7 @@
           "id": "csat.decision-making",
           "weight": 0.0171,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.decision-making.administrative-situations"
@@ -751,7 +754,7 @@
           "id": "csat.mental-ability",
           "weight": 0.0857,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.mental-ability.series-patterns"
@@ -774,7 +777,7 @@
           "id": "csat.numeracy",
           "weight": 0.2657,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.numeracy.number-system"
@@ -806,7 +809,7 @@
           "id": "csat.data-interpretation",
           "weight": 0.0514,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.data-interpretation.tables-charts"
@@ -820,7 +823,7 @@
           "id": "csat.language",
           "weight": 0.1429,
           "estimated": true,
-          "method": "mpsc-csat-syllabus-share",
+          "method": "mpsc-csat-upsc2026-scaled",
           "topics": [
             {
               "id": "csat.language.marathi-comprehension"
@@ -866,6 +869,8 @@
     }
   ],
   "paper": {
+    "source": ["mpsc-scheme-2025-12"],
+    "marksTile": { "en": "200 counted + 200 qualifying" },
     "mode": {
       "value": "omr",
       "source": "mpsc-qp-2026-p2",

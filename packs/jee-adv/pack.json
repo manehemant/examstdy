@@ -1,13 +1,14 @@
 {
   "id": "jee-adv",
   "version": "2026.1",
-  "status": "hidden",
+  "status": "soon",
   "names": {
     "en": "JEE Advanced",
     "long": {
       "en": "JEE (Advanced) Paper 1 and Paper 2"
     }
   },
+  "description": { "en": "Physics, Chemistry and Mathematics practice for JEE (Advanced) Papers 1 and 2." },
   "trademark": {
     "mark": null,
     "notice": {
@@ -3127,11 +3128,12 @@
       "numericKeypad": "on-screen virtual"
     },
     "source": [
-      "ja26-ib",
       "ja26-p1",
-      "ja26-p2"
+      "ja26-p2",
+      "ja26-ib"
     ],
-    "verifiedOn": "2026-11-13"
+    "verifiedOn": "2026-11-13",
+    "patternNote": { "en": "The pattern changes every year and is announced only in the instructions of the papers themselves; these are the 2026 papers." }
   },
   "marking": {
     "jadv-single-3": {

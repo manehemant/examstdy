@@ -1,0 +1,453 @@
+/*
+ * Exam workspaces (platform E1.8): the exam picker, the switcher in Settings,
+ * and the workspace of an exam whose practice isn't ready yet. Which exam a
+ * visit opens is core/exam-router.js's; script.js runs the SAT workspace as it
+ * always has and asks this file at start-up (WORKSPACE.start).
+ *
+ * Loaded before script.js, but only called once script.js has run, so it uses
+ * script.js's globals (showScreen, startSatWorkspace, renderProgressChart,
+ * closeSettings, plural) at call time.
+ *
+ *   picker       #examPicker: every pack in packs/registry.js, its name (with
+ *                its marks, brand.js markTest), one-line description and a
+ *                "coming soon" badge when its practice isn't ready. Picking one
+ *                stores it as the active exam and opens it.
+ *   workspace    #examHome, for an exam without runnable practice: a
+ *                "Practice for <exam> is coming soon" note, the pack's own
+ *                progress chart (the dashboard's #progressChart, moved here
+ *                while it shows and drawn from the pack, platform E1.6; empty
+ *                until there is practice, a labelled sample in demo mode), the
+ *                exam pattern and the syllabus from pack.json.
+ *   switcher     #settingsExam (FEATURES.examSwitcher): changes the workspace
+ *                without signing out; every exam's progress stays saved.
+ * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
+ * then hides the SAT-only goal fields and the tour links (styles.css). It is
+ * absent in the SAT workspace, so SAT's pages are exactly as before.
+ */
+(function (root) {
+  "use strict";
+
+  const R = () => root.EXAM_ROUTER;
+  const P = () => root.EXAM_PACKS;
+  const $ = (id) => document.getElementById(id);
+  let current = null;     // the workspace on show: an exam id, or null (picker)
+  let chartHome = null;   // where #progressChart lives on the SAT dashboard
+  let chartSaved = null;  // its SAT title, note and empty text while it is moved
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  const T = (v) => (P() ? P().text(v) : (v && typeof v === "object" ? v.en : v) || "");
+  const F = (v) => (P() ? P().factValue(v) : v);
+  // An exam's display name, with its marks on first use (brand.js).
+  function markedName(name) {
+    const B = root.SATPREP_BRAND;
+    return B && B.markTest ? B.markTest(name) : name;
+  }
+  // Exam names on screen: a pack's names.en, else its catalogue name.
+  function examName(id) {
+    const p = P() && P().get(id);
+    if (p) return T(p.json.names);
+    const e = R().entry(id);
+    return e ? e.name : id;
+  }
+  function plainName(id) { return examName(id).replace(/[®™]/g, ""); }
+  const isReady = (id) => { const e = R().entry(id); return !!e && e.practice === "ready"; };
+
+  function setWorkspaceAttr(id) {
+    if (id === "sat") delete document.body.dataset.workspace;
+    else document.body.dataset.workspace = id || "picker";
+  }
+
+  // ── Start-up ──
+
+  // Called by script.js once it has run. Returns "sat" when script.js should
+  // open the SAT workspace itself, else null (this file has shown the picker or
+  // another exam's workspace).
+  function start(opts) {
+    const o = opts || {};
+    R().replaceCanonical();
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: o.satUser, hookExam: typeof hook.exam === "string" ? hook.exam : null });
+    root.EXAM_ROUTE = r;
+    // The history entry remembers its exam, so Back to the root (SAT and GRE
+    // have no path) reopens the exam that was on show there.
+    if (r.exam) { try { history.replaceState(Object.assign({}, history.state, { exam: r.exam }), ""); } catch (_) {} }
+    syncSwitcher();
+    if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
+    if (r.exam) { openExam(r.exam); return null; }
+    showPicker();
+    return null;
+  }
+
+  // ── Picker ──
+  // Self-contained so E1.9's exam search (ops/backlog.md) can replace it: the
+  // rest of this file only calls showPicker() to show it and choose(id) when an
+  // exam is picked; #examPicker / #examList in index.html are its only markup.
+
+  function showPicker() {
+    current = null;
+    restoreChart();
+    setWorkspaceAttr(null);
+    renderPicker();
+    root.showScreen("examPicker");
+    const h = $("pickerTitle");
+    if (h) h.focus({ preventScroll: true });
+  }
+
+  function renderPicker() {
+    const list = $("examList");
+    if (!list) return;
+    $("pickerSub").textContent = R().features().examSwitcher
+      ? "Pick one to open its workspace. You can switch exams later in Settings."
+      : "Pick one to open its workspace.";
+    list.innerHTML = R().catalog().map(e => {
+      const soon = e.practice !== "ready";
+      return `<li><button type="button" class="exam-option${soon ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
+        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` +
+        (soon ? `<span class="exam-badge">Coming soon</span>` : `<span class="exam-badge exam-badge-ready">Practice ready</span>`) +
+        `<span class="exam-option-desc">${esc(e.description)}</span>` +
+        (soon ? `<span class="exam-option-note">Practice questions are still being written and reviewed. The exam pattern and syllabus are here now.</span>` : "") +
+        `</button></li>`;
+    }).join("");
+  }
+
+  // Picks an exam: stored as the active exam, then its workspace opens. A page
+  // on an exam path moves to the new exam's path (the root for SAT and GRE,
+  // which have none); one at the root stays there.
+  function choose(id) {
+    if (!R().entry(id)) return;
+    R().setActiveExam(localStorage, id);
+    const p = R().parse(location.pathname);
+    if (!p.root) {
+      try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
+    }
+    if (id === "sat") openSat();
+    else openExam(id);
+  }
+
+  function openSat() {
+    current = "sat";
+    restoreChart();
+    setWorkspaceAttr("sat");
+    syncSwitcher();
+    root.startSatWorkspace();
+  }
+
+  // ── A workspace without runnable practice ──
+
+  function openExam(id) {
+    current = id;
+    setWorkspaceAttr(id);
+    syncSwitcher();
+    $("ehTitle").textContent = markedName(examName(id));
+    $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
+    $("ehPatternBody").innerHTML = "";
+    $("ehSyllabusBody").innerHTML = "";
+    $("ehSyllabusNote").textContent = "";
+    $("ehNotice").textContent = "";
+    root.showScreen("examHome");
+    // Keyboard and screen-reader users land on the workspace's heading, as the
+    // picker's heading does in showPicker() (release test, bug 1).
+    $("ehTitle").focus({ preventScroll: true });
+    // KaTeX for this exam's maths and chemistry (practice items, E2.2); SAT never loads it.
+    R().loadMath().catch(err => console.warn("Maths rendering didn't load: " + (err && err.message || err)));
+    R().loadPack(id).then(pack => {
+      if (current !== id) return;
+      renderExam(pack);
+    }).catch(err => {
+      if (current !== id) return;
+      console.warn("Exam pack didn't load: " + (err && err.stack || err));
+      $("ehPatternBody").innerHTML = `<p class="eh-text">This exam's details couldn't load. Check your connection, then <button type="button" class="link-btn" data-eh-retry>try again</button>.</p>`;
+    });
+  }
+
+  function renderExam(pack) {
+    const J = pack.json;
+    $("ehTitle").textContent = markedName(T(J.names));
+    moveChart(pack);
+    $("ehPatternBody").innerHTML = patternHtml(J);
+    const syl = P().syllabus(pack.id);
+    $("ehSyllabusBody").innerHTML = syllabusHtml(syl);
+    $("ehSyllabusNote").textContent = weightNotes(syl);
+    const notice = J.trademark && T(J.trademark.notice);
+    $("ehNotice").textContent = notice || "";
+  }
+
+  // The dashboard chart, moved into the workspace and drawn from the pack.
+  function moveChart(pack) {
+    const chart = $("progressChart");
+    if (!chart || typeof root.renderProgressChart !== "function") return;
+    if (!chartHome) chartHome = { parent: chart.parentNode, next: chart.nextSibling };
+    if (!chartSaved) {
+      chartSaved = { title: $("chartTitle").textContent, note: chart.querySelector(".chart-note").textContent, empty: $("chartEmpty").innerHTML };
+    }
+    $("ehChartSlot").appendChild(chart);
+    const name = plainName(pack.id);
+    const series = (pack.json.dashboard && pack.json.dashboard.series) || [];
+    $("chartTitle").textContent = "Daily progress · " + name + " estimate";
+    chart.querySelector(".chart-note").textContent = "Best score per " + (series.length > 1 ? "paper or subject" : "paper") + " per day";
+    $("chartEmpty").textContent = "Your " + name + " scores will show here once its practice opens.";
+    root.renderProgressChart(pack);
+  }
+
+  function restoreChart() {
+    const chart = $("progressChart");
+    if (!chart || !chartHome || chart.parentNode === chartHome.parent) return;
+    chartHome.parent.insertBefore(chart, chartHome.next);
+    if (chartSaved) {
+      $("chartTitle").textContent = chartSaved.title;
+      chart.querySelector(".chart-note").textContent = chartSaved.note;
+      $("chartEmpty").innerHTML = chartSaved.empty;
+    }
+  }
+
+  // ── Pattern and syllabus, from pack.json ──
+
+  const QTYPE_TEXT = {
+    "mcq-single": "multiple choice, one answer", "mcq-multi": "multiple choice, one or more answers", "numeric": "numerical answer",
+    "assertion-reason": "assertion and reason", "statement-count": "statements", "match-list": "match the lists",
+    "matrix-match": "matrix match", "multi-blank": "text completion", "select-two": "sentence equivalence",
+    "quant-comparison": "quantitative comparison", "select-sentence": "select a sentence", "set": "passage or data sets",
+    "written": "written essay",
+  };
+  // A mark as shown: up to 3 decimals, so a quarter of 2.5 reads −0.625 (compliance F4).
+  const round3 = (x) => Math.round(Math.abs(x) * 1000) / 1000;
+  const num = (x) => (x < 0 ? "−" : x > 0 ? "+" : "") + String(round3(x));
+  function markingText(m) {
+    if (!m || typeof m !== "object") return "";
+    // A scheme's own wording when marks per question would mislead (GRE's scaled scores).
+    if (m.display) return T(m.display);
+    if (typeof m.rubric === "string") return "scored by readers on a rubric";
+    const parts = [];
+    if (typeof m.full === "number") {
+      parts.push(num(m.full) + " all correct");
+      if (Array.isArray(m.partial) && m.partial.length) parts.push("partial marks");
+    } else if (typeof m.correct === "number") parts.push(num(m.correct) + " correct");
+    const wrong = typeof m.wrong === "number" ? m.wrong : typeof m.otherwise === "number" ? m.otherwise : typeof m.anyWrong === "number" ? m.anyWrong : null;
+    if (wrong !== null) parts.push(wrong === 0 ? "no negative marking" : num(wrong) + " wrong");
+    return parts.join(", ");
+  }
+  function minutesText(n) {
+    if (!(n > 0)) return "";
+    const h = Math.floor(n / 60), m = n % 60;
+    return (h ? h + (h === 1 ? " hour" : " hours") : "") + (h && m ? " " : "") + (m ? m + " minutes" : "");
+  }
+  // The duration tile's short form: "3 h", "1 h 58 min", "30 min".
+  function shortMinutes(n) {
+    if (!(n > 0)) return "";
+    const h = Math.floor(n / 60), m = n % 60;
+    return (h ? h + " h" : "") + (h && m ? " " : "") + (m ? m + " min" : "");
+  }
+  const MODE = { cbt: "Computer-based test", omr: "Pen and paper (OMR answer sheet)" };
+
+  function sourceRef(J, refs) {
+    const ids = Array.isArray(refs) ? refs : refs ? [refs] : [];
+    const lists = [J.sources, J.facts && J.facts.sources].filter(x => x && typeof x === "object" && !Array.isArray(x));
+    for (const id of ids) for (const l of lists) if (l[id]) return l[id];
+    return null;
+  }
+
+  function sectionRows(J, sections) {
+    const schemes = J.marking || {};
+    return sections.map(s => {
+      const count = F(s.count);
+      const qt = (s.qtype || []).map(q => QTYPE_TEXT[q] || q).join("; ");
+      const mk = markingText(schemes[s.marking]);
+      return `<tr><th scope="row">${esc(T(s.name) || s.id)}</th><td>${esc(count)}</td><td>${esc(qt)}</td><td>${esc(mk)}</td></tr>`;
+    }).join("");
+  }
+  const tableHead = `<thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th></tr></thead>`;
+
+  // The paper's sections: [{ paper: label or null, minutes, sections }].
+  function paperGroups(J) {
+    const paper = J.paper || {};
+    const v = (J.variants || []).find(x => x.default) || {};
+    if (Array.isArray(v.papers)) return v.papers.map(p => ({ paper: "Paper " + String(p.id).replace(/^p/, ""), minutes: p.minutes, sections: p.sections || [] }));
+    const secs = F(paper.sections);
+    return Array.isArray(secs) ? [{ paper: null, minutes: null, sections: secs }] : [];
+  }
+
+  // Pattern: up to five key facts as tiles (duration, papers or sections,
+  // questions, marks, negative marking), one line of mode / body / source, and
+  // the per-section detail folded away ("See the full pattern"): a table per
+  // paper on wider screens, a stacked list on phones (styles.css).
+  function patternHtml(J) {
+    const paper = J.paper || {};
+    const v = (J.variants || []).find(x => x.default) || {};
+    const groups = paperGroups(J);
+    const all = [].concat(...groups.map(g => g.sections));
+    const schemes = J.marking || {};
+    const tiles = [];
+    // A long value ("200 counted + 200 qualifying") gets a smaller size so the tile stays short.
+    const tile = (label, value) => { if (value !== undefined && value !== null && value !== "") tiles.push(`<div class="eh-tile"><dt>${esc(label)}</dt><dd${String(value).length > 12 ? ' class="eh-tile-long"' : ""}>${esc(value)}</dd></div>`); };
+    const papers = Array.isArray(v.papers) ? v.papers : null;
+    if (papers) tile("Duration", papers.length + " × " + shortMinutes(papers[0].minutes || paper.minutesPerPaper));
+    else tile("Duration", shortMinutes(F(paper.totalMinutes)));
+    if (papers) tile("Papers", papers.length);
+    else if (all.length) tile("Sections", all.length);
+    const sum = (k) => all.every(x => Number.isFinite(F(x[k]))) ? all.reduce((a, x) => a + F(x[k]), 0) : null;
+    tile("Questions", (papers ? v.totalQuestions : paper.totalQuestions) || sum("count"));
+    // paper.marksTile: the pack's own wording where a plain total would mislead
+    // (UPSC and MPSC: only Paper I counts; GRE: scaled scores).
+    tile("Marks", paper.marksTile ? T(paper.marksTile) : (papers ? v.totalMarks : paper.totalMarks) || sum("maxMarks"));
+    const neg = new Set();
+    for (const x of all) {
+      const m = schemes[x.marking] || {};
+      for (const k of ["wrong", "otherwise", "anyWrong"]) if (typeof m[k] === "number" && m[k] < 0) neg.add(round3(m[k]));
+    }
+    if (all.some(x => schemes[x.marking])) tile("Negative marks", neg.size ? [...neg].sort((a, b) => a - b).map(n => "−" + n).join(" / ") : "None");
+    let html = `<dl class="eh-tiles">${tiles.slice(0, 5).join("")}</dl>`;
+    // Which year's pattern this is, and what is already announced to change (compliance F3, F4).
+    const notes = [];
+    if (paper.patternNote) notes.push(esc(T(paper.patternNote)));
+    const m27 = J.exam && J.exam.mode2027;
+    if (m27 && MODE[F(m27)]) notes.push("2027: " + esc(MODE[F(m27)].toLowerCase()) + " announced" + (m27.secondary ? " (not yet in an official notice)" : "") + ".");
+    if (notes.length) html += `<p class="eh-pattern-note">${notes.join(" ")}</p>`;
+    const src = sourceRef(J, paper.source) || sourceRef(J, (J.facts || {}).sources);
+    const checked = paper.verifiedOn || (J.facts || {}).verifiedOn;
+    const bits = [];
+    if (MODE[F(paper.mode)]) bits.push(esc(MODE[F(paper.mode)]));
+    if (J.exam && J.exam.conductingBody) bits.push("by " + esc(J.exam.conductingBody));
+    if (src) {
+      const title = esc(src.title || src.url);
+      bits.push("Source: " + (/^https:\/\//.test(src.url || "") ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title));
+    }
+    if (checked) bits.push("checked " + esc(checked));
+    if (bits.length) html += `<p class="eh-source">${v.name ? esc(T(v.name)) + " · " : ""}${bits.join(" · ")}. Confirm with the official notice before the exam.</p>`;
+    if (groups.length) {
+      const wrap = (g) => `<div class="eh-table-wrap"><table class="eh-table"><caption>${esc((g.paper || "Sections") + (g.minutes ? " · " + minutesText(g.minutes) : ""))}</caption>${tableHead}<tbody>${sectionRows(J, g.sections)}</tbody></table></div>`;
+      html += `<details class="eh-more"><summary>See the full pattern</summary>${groups.map(wrap).join("")}</details>`;
+    }
+    return html;
+  }
+
+  // What a chapter's weight is (compliance F2). None of them is the exam's own
+  // weightage except where the conducting body publishes one:
+  //   "official"  stated by the conducting body (GRE: Reading Comprehension is
+  //               about half of Verbal)
+  //   "even"      an even split, our assumption (the rest of GRE)
+  //   "paper"     the chapter's share of one past paper's questions, our count
+  //               (UPSC CSAT: method ...-qp2026-count)
+  //   "borrowed"  another exam's paper shares, scaled to this syllabus (MPSC
+  //               Paper II: UPSC's 2026 CSAT counts plus 1/7 for comprehension,
+  //               method mpsc-csat-upsc2026-scaled; compliance re-check R1)
+  //   "syllabus"  the chapter's share of the official syllabus topics, our count
+  //               (every other pack)
+  function weightKind(c) {
+    if (c.weight === null) return null;
+    if (!c.estimated) return "official";
+    const m = c.method || "";
+    if (/even/.test(m) || /ets-half/.test(m)) return "even";
+    if (/upsc2026-scaled/.test(m)) return "borrowed";
+    const y = /qp(\d{4})/.exec(m);
+    if (y) return "paper:" + y[1];
+    return "syllabus";
+  }
+  function weightText(c) {
+    const k = weightKind(c);
+    if (!k) return "";
+    if (k === "official") return "about " + Math.round(c.weight * 100) + "% (official)";
+    if (k === "even") return "even split";
+    return Math.round(c.weight * 100) + "%";
+  }
+  // The note under "Syllabus": one line per kind of weight the pack shows.
+  function weightNotes(syl) {
+    const kinds = new Set();
+    for (const s of syl) for (const d of s.subjects) for (const c of d.chapters) { const k = weightKind(c); if (k) kinds.add(k); }
+    const out = [];
+    if (kinds.has("syllabus")) out.push("% = the chapter's share of the official syllabus topics (our count), not how many questions it gets in the paper.");
+    for (const k of kinds) if (k.startsWith("paper:")) out.push("CSAT % = the chapter's share of the questions in the " + k.slice(6) + " paper (our count); later papers differ.");
+    if (kinds.has("borrowed")) out.push("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet.");
+    if (kinds.has("even")) out.push("“Even split” is our assumption; the conducting body publishes no split.");
+    if (kinds.has("official")) out.push("“Official” shares are as the conducting body describes them.");
+    return out.join(" ");
+  }
+
+  // Syllabus: one row per subject (or paper) with its chapter count and its
+  // largest chapters by share; each opens to its chapters and their shares.
+  function syllabusHtml(syl) {
+    return syl.map(sec => {
+      const chapters = [].concat(...sec.subjects.map(d => d.chapters));
+      const ranked = chapters.filter(c => { const k = weightKind(c); return k === "syllabus" || k === "borrowed" || (k && k.startsWith("paper:")); });
+      const firstKind = ranked.length ? weightKind(ranked[0]) : null;
+      const paperKind = firstKind && firstKind.startsWith("paper:") ? firstKind.slice(6) : null;
+      // With no counted shares (GRE: even splits), the row just names its chapters.
+      const top = ranked.length
+        ? ranked.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).map(c => esc(c.name) + " " + weightText(c)).join(", ")
+        : chapters.slice(0, 4).map(c => esc(c.name)).join(", ");
+      const label = !ranked.length ? "Chapters: " : paperKind ? "Most questions in the " + paperKind + " paper: "
+        : firstKind === "borrowed" ? "Largest shares (UPSC 2026, scaled): " : "Largest share of the syllabus: ";
+      const groups = sec.subjects.map(d => {
+        const head = sec.subjects.length > 1 ? `<h4 class="eh-subject">${esc(d.name)}</h4>` : "";
+        return head + `<ul class="eh-chapters">${d.chapters.map(c => `<li class="eh-chapter"><span class="eh-chapter-name">${esc(c.name)}</span><span class="eh-weight">${esc(weightText(c))}</span></li>`).join("")}</ul>`;
+      }).join("");
+      return `<details class="eh-subj"><summary><span class="eh-subj-name">${esc(sec.name)}</span><span class="eh-subj-count">${chapters.length} chapters</span>` +
+        (top ? `<span class="eh-subj-top">${label}${top}</span>` : "") + `</summary>${groups}</details>`;
+    }).join("");
+  }
+
+  // ── Switcher (Settings) ──
+
+  function syncSwitcher() {
+    const box = $("settingsExam");
+    if (!box) return;
+    const on = R().features().examSwitcher;
+    box.hidden = !on;
+    if (!on) return;
+    const sel = $("examSwitch");
+    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${e.practice === "ready" ? "" : " (coming soon)"}</option>`).join("");
+    sel.value = current || "";
+    syncSwitchButton();
+  }
+  function syncSwitchButton() {
+    const sel = $("examSwitch");
+    const same = sel.value === current;
+    $("examSwitchGo").disabled = same || !sel.value;
+    $("examSwitchNote").textContent = same
+      ? "Your progress in every exam stays saved when you switch."
+      : (isReady(sel.value) ? "" : "Practice for this exam is coming soon; its pattern and syllabus are ready. ") + "Your progress in every exam stays saved.";
+  }
+
+  // ── Wiring ──
+
+  document.addEventListener("click", (e) => {
+    const opt = e.target.closest && e.target.closest(".exam-option[data-exam]");
+    if (opt) { choose(opt.dataset.exam); return; }
+    if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
+    if (e.target.id === "ehPick") { showPicker(); return; }
+    if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
+    if (e.target.id === "examSwitchGo") {
+      const id = $("examSwitch").value;
+      if (!id || id === current) return;
+      if (typeof root.closeSettings === "function") root.closeSettings();
+      choose(id);
+    }
+  });
+  document.addEventListener("change", (e) => { if (e.target.id === "examSwitch") syncSwitchButton(); });
+  // Settings opened: the switcher shows the workspace on show.
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#settingsBtn")) syncSwitcher(); }, true);
+
+  // Back/forward between exam paths reopens the workspace the path names.
+  // Back or Forward: the exam the path names, else the one the history entry
+  // remembers, else (at the root) the stored exam. SAT and GRE live at the root.
+  root.addEventListener("popstate", (e) => {
+    const p = R().parse(location.pathname);
+    let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
+    if (!id && p.root) id = R().activeExam(localStorage);
+    if (!id || id === current) return;
+    if (id === "sat") openSat(); else openExam(id);
+  });
+
+  // Progress from another device while the picker shows: an active exam
+  // chosen there, or SAT progress, opens that workspace.
+  root.addEventListener("satprep:progress-updated", () => {
+    const pick = $("examPicker");
+    if (!pick || pick.hidden || current) return;
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: typeof root.isSatUser === "function" && root.isSatUser() });
+    if (r.exam === "sat") openSat();
+    else if (r.exam) openExam(r.exam);
+  });
+
+  root.WORKSPACE = { start, showPicker, choose, openExam, openSat, current: () => current, syncSwitcher };
+})(typeof self !== "undefined" ? self : globalThis);

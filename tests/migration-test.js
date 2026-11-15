@@ -112,7 +112,7 @@ function loadHead() {
     info("bank before migration settles: " + bankBefore.join(" | "));
     await sleep(2500);
     const st = await page.evaluate(() => ({ m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), schema: localStorage.getItem("sat-prep-schema"), study: document.getElementById("studyTimerValue").textContent, dots: document.querySelectorAll("#progressSvg circle").length, xlabels: [...document.querySelectorAll("#progressSvg text")].map(t => t.textContent).filter(t => t.includes("/")) }));
-    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
     check(st.schema === "6", "schema set to 6 (data release 4)", st.schema);
     check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/math.json", "data/legacy/reading.json", "data/legacy/renames.json", "data/legacy/retired-v4.json", "data/legacy/writing.json"]), "only legacy maps + renames + retired list fetched for migration", dataReqs);
     const migrated = Object.entries(st.m).flatMap(([t, arr]) => arr.map(x => ({ ...x, topic: t })));
@@ -224,7 +224,7 @@ function loadHead() {
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await sleep(2500);
     const st = await page.evaluate(() => ({ schema: localStorage.getItem("sat-prep-schema"), m: JSON.parse(localStorage.getItem("sat-prep-mistakes")), seen: JSON.parse(localStorage.getItem("sat-prep-seen")).math }));
-    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, ""));
+    const dataReqs = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, ""));
     check(st.schema === "6", "schema 2 -> 6", st.schema);
     check(JSON.stringify(dataReqs.sort()) === JSON.stringify(["data/legacy/renames.json", "data/legacy/retired-v4.json"]), "schema 2 user fetches only renames.json and the retired list", dataReqs);
     const ids = Object.values(st.m).flat().map(x => x.id);

@@ -52,6 +52,7 @@ async function run(name) {
   const t = `[${name}]`;
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   await ctx.route(/desmos\.com/, r => r.abort());
   const errors = [];
   const watch = (p) => { p.on("pageerror", e => errors.push(String(e.message || e))); p.on("dialog", d => d.accept()); };
@@ -122,7 +123,7 @@ async function run(name) {
   // The student's Settings.
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   check(await waitPanel(page, "app"), `${t} student enters the app`);
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   await page.evaluate(() => SATPREP_ACCOUNT.engine && SATPREP_ACCOUNT.engine.syncNow()).catch(() => {});
   await page.reload({ waitUntil: "networkidle" });
   await waitPanel(page, "app");

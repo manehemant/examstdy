@@ -26,7 +26,7 @@ scenarios.fresh = async () => {
   const dataReqs = log.requests.filter(u => u.includes("/data/"));
   check(dataReqs.length === 0, "no data/ requests on landing", dataReqs);
   info("landing transfer bytes (uncompressed local server): " + bytes + " across " + log.requests.length + " requests");
-  info("requests: " + [...new Set(log.requests.map(u => u.replace(BASE, "/")))].join(" "));
+  info("requests: " + [...new Set(log.requests.map(u => u.replace(L.SITE, "/")))].join(" "));
   check(log.errors.length === 0, "no page errors", log.errors);
   check(log.console.length === 0, "no console errors/warnings", log.console);
   check(log.failed.length === 0, "no failed requests", log.failed);
@@ -152,7 +152,7 @@ scenarios.flows = async () => {
     const before = log.requests.length;
     await page.click(`.section-card[data-section=${section}]`);
     await L.waitScreen(page, "quiz");
-    const fetched = log.requests.slice(before).filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
+    const fetched = log.requests.slice(before).filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, "")).sort();
     const files = section === "rw" ? ["data/v4/reading.json", "data/v4/writing.json"] : ["data/v4/math.json"];
     check(JSON.stringify(fetched) === JSON.stringify(files), `${section}: only its JSON fetched`, fetched);
     const secs = await page.evaluate(() => [...new Set(currentQuestions.map(q => q._section))]);

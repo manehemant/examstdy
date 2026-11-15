@@ -31,8 +31,14 @@
  * the mock backend's tables; a new pack is added to all three at once. The SAT
  * pack keeps its legacy keys: packKey("sat", "profile") is "sat-prep-profile".
  *
- * Nothing in the app writes an xp key yet (the pack switcher is E1.8); this
- * file only makes them syncable, wiped at sign-out and guarded like sat-prep-*.
+ * Active exam (E1.8): the exam whose workspace opens at the site's root is the
+ * activeExam field of xp.pf.enrol (ACTIVE_EXAM; readActiveExam/writeActiveExam).
+ * It is an lww platform key that already syncs (and is in the server's
+ * allowlist), so no new key or SQL is needed; the rest of the enrolment object
+ * (variant, stage, exam date, target per exam) is for later and is kept as it
+ * is when activeExam changes. It is written only when the student picks an
+ * exam (the picker, or the switcher in Settings), never on a visit. The
+ * pack-scoped xp keys of the new packs are still unwritten.
  */
 (function (root) {
   "use strict";
@@ -179,11 +185,33 @@
     throw new Error("unknown platform key kind: " + kind);
   }
 
+  // The exam workspace that opens at the root (core/exam-router.js).
+  const ACTIVE_EXAM = Object.freeze({ key: XP_PREFIX + PLATFORM_SCOPE + ".enrol", field: "activeExam" });
+  const readEnrol = (storage) => {
+    try {
+      const v = JSON.parse(storage.getItem(ACTIVE_EXAM.key) || "null");
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch (_) { return {}; }
+  };
+  // The stored active exam: a pack or bank-shaped ID, else null.
+  function readActiveExam(storage) {
+    const v = readEnrol(storage)[ACTIVE_EXAM.field];
+    return typeof v === "string" && SCOPE_RE.test(v) && v !== PLATFORM_SCOPE ? v : null;
+  }
+  // Sets it, keeping the rest of the enrolment object. Returns whether it saved.
+  function writeActiveExam(storage, id) {
+    if (typeof id !== "string" || !SCOPE_RE.test(id) || id === PLATFORM_SCOPE) throw new Error("bad exam id: " + id);
+    const enrol = readEnrol(storage);
+    if (enrol[ACTIVE_EXAM.field] === id) return true;
+    try { storage.setItem(ACTIVE_EXAM.key, JSON.stringify({ ...enrol, [ACTIVE_EXAM.field]: id })); return true; } catch (_) { return false; }
+  }
+
   const STORAGE_KEYS = {
     LEGACY_PREFIX, XP_PREFIX, PLATFORM_SCOPE, SCOPE_PATTERN, MERGE_CLASS, PACK_KINDS, BANK_KINDS, PLATFORM_KINDS,
     LEGACY, LEGACY_STRATEGY, LEGACY_LOCAL_ONLY, LEGACY_KEEP_ON_SIGN_OUT, LEGACY_ID_KEYS, PLATFORM_WIDE,
     SERVER_ONLY, LEGACY_SERVER_KEYS, XP_PACK_PATTERN, XP_BANK_PATTERN, XP_PLATFORM_KEYS, SCOPES,
     isManaged, describe, strategyFor, keyShapeOk, serverKeyOk, packKey, bankKey, platformKey,
+    ACTIVE_EXAM, readActiveExam, writeActiveExam,
   };
   root.STORAGE_KEYS = STORAGE_KEYS;
   if (typeof module !== "undefined" && module.exports) module.exports = STORAGE_KEYS;

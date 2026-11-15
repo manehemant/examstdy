@@ -30,7 +30,8 @@
     "id": "sat",
     "version": "2026.11",
     "status": "live",
-    "names": { "en": "SAT Suite" },
+    "names": { "en": "PSAT and SAT practice" },
+    "description": { "en": "Reading and Writing, and Math practice for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests." },
     "trademark": { "file": "supabase/functions/_shared/brand.js", "marks": "SATPREP_BRAND.MARKS", "notice": "SATPREP_BRAND.trademarkNotice" },
     "languages": {
       "ui": ["en"],

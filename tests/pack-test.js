@@ -142,7 +142,7 @@ function loadPacks(packSrc) {
         const o = {}; for (const k of names) o[k] = eval(k);
         return d(o);`), describe.toString(), NAMES);
       compare("page", want, got);
-      const order = log.requests.map(u => u.replace(BASE, "").replace(/\?.*$/, "")).filter(u => /^(figures|core\/exam-packs|packs\/sat\/pack|script)\.js$/.test(u));
+      const order = log.requests.map(u => u.replace(L.SITE, "").replace(/\?.*$/, "")).filter(u => /^(figures|core\/exam-packs|packs\/sat\/pack|script)\.js$/.test(u));
       check(order.join(" ") === "figures.js core/exam-packs.js packs/sat/pack.js script.js", "page: loads core/exam-packs.js and packs/sat/pack.js before script.js", order);
       check(log.errors.length === 0, "page: no errors", log.errors);
     } finally {

@@ -204,11 +204,11 @@ const settle = (p) => p.then(v => ({ ok: true, v }), e => ({ ok: false, name: e 
       for (const k of NAMES) check(g[k] === JSON.stringify(R[k]), `page: ${k} equals script.js@${REF}`, { want: JSON.stringify(R[k]), got: g[k] });
       const ids = await page.evaluate(() => [sectionOfId("rabc"), sectionOfId("wabc"), sectionOfId("mabc"), sectionOfId("reading-3"), sectionOfId("x"), sectionOfId(null)]);
       check(JSON.stringify(ids) === JSON.stringify(["reading", "writing", "math", "reading", null, null]), "page: sectionOfId", ids);
-      const order = log.requests.map(u => u.replace(BASE, "").replace(/\?.*$/, "")).filter(u => /^(core\/exam-packs|core\/loader|packs\/sat\/pack|script)\.js$/.test(u));
+      const order = log.requests.map(u => u.replace(L.SITE, "").replace(/\?.*$/, "")).filter(u => /^(core\/exam-packs|core\/loader|packs\/sat\/pack|script)\.js$/.test(u));
       check(order.join(" ") === "core/exam-packs.js core/loader.js packs/sat/pack.js script.js", "page: loads core/loader.js between core/exam-packs.js and packs/sat/pack.js", order);
       const before = log.requests.filter(u => /\/data\/v4\//.test(u)).length;
       const r = await page.evaluate(() => loadSections(["math"]).then(() => ({ n: sectionData.math.questions.length, same: sectionData === CONTENT.data, sec: sectionData.math.questions[0]._section })));
-      const fetched = log.requests.filter(u => /\/data\/v4\//.test(u)).map(u => u.replace(BASE, "").replace(/\?.*$/, ""));
+      const fetched = log.requests.filter(u => /\/data\/v4\//.test(u)).map(u => u.replace(L.SITE, "").replace(/\?.*$/, ""));
       check(r.n === 15306 && r.same && r.sec === "math" && before === 0 && fetched.join() === "data/v4/math.json", "page: no data until asked; loadSections(['math']) fetches data/v4/math.json into sectionData", { r, fetched });
       check(log.errors.length === 0, "page: no errors", log.errors);
     } finally {

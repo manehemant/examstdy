@@ -21,6 +21,25 @@
 # answers) is a shell file too.
 # Platform E1.8: core/tour.js (first-time guidance: the dashboard tour and
 # "Where do I find…?") is a shell file too.
+# Platform E1.8, exam paths (owner, 2026-11-15: one origin, paths not
+# subdomains): /jee-main/, /jee-adv/, /neet/, /upsc-pre/ and /mpsc-pre/ (the
+# pack ids) serve index.html (routes below; the page has <base href="/">, so
+# its assets still load from the root), and each gets the app's headers. The
+# SAT and GRE workspaces have no path: they open at the root through the
+# stored active exam, and no route, redirect or header here may name sat, gre
+# or nmsqt (compliance F1: the College Board bars its marks in web site
+# addresses; tests/phase4c-unit-test.js and tests/exam-routing-test.js check).
+# /neet redirects to /neet/ (and so on), so one header rule per exam covers
+# it; /jee, /upsc and /mpsc redirect to /jee-main/, /upsc-pre/ and
+# /mpsc-pre/. Render serves an existing file before applying a rule, so the
+# root files are untouched. core/exam-router.js documents the routes and
+# tests/exam-routing-test.js serves a build of this file with these rules.
+# core/exam-router.js, core/workspace.js and packs/registry.js (the exam
+# picker's list) are shell files; every packs/<id>/pack.js is published, and
+# the service worker caches a pack's file the first time its workspace opens.
+# The packs' pack.json and facts.md stay source only. core/math-render.js and
+# KaTeX (vendor/katex-0.19.1/, copied with vendor/) are shell files: a non-SAT
+# workspace loads them; SAT's page never does.
 # Question data (data/*.json) is generated locally with `node build-bank.js` and
 # committed. Only the data release sw.js names (DATA_DIR) and data/legacy/ are
 # published: a leftover older release directory must never be served, or a page
@@ -38,13 +57,64 @@ services:
       rm -rf public && mkdir public &&
       cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js confirm.html privacy.html public/ &&
       cp -R icons vendor public/ &&
-      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/loader.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ &&
+      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/workspace.js core/math-render.js core/loader.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
+      for f in packs/*/pack.js; do mkdir -p "public/${f%/pack.js}" && cp "$f" "public/$f"; done &&
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
       mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js public/supabase/functions/_shared/ &&
-      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
+      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
+    # Exam paths (platform E1.8, see the top of this file and core/exam-router.js).
+    routes:
+      - type: redirect
+        source: /jee
+        destination: /jee-main/
+      - type: redirect
+        source: /jee/*
+        destination: /jee-main/
+      - type: redirect
+        source: /upsc
+        destination: /upsc-pre/
+      - type: redirect
+        source: /upsc/*
+        destination: /upsc-pre/
+      - type: redirect
+        source: /mpsc
+        destination: /mpsc-pre/
+      - type: redirect
+        source: /mpsc/*
+        destination: /mpsc-pre/
+      - type: redirect
+        source: /jee-main
+        destination: /jee-main/
+      - type: rewrite
+        source: /jee-main/*
+        destination: /index.html
+      - type: redirect
+        source: /jee-adv
+        destination: /jee-adv/
+      - type: rewrite
+        source: /jee-adv/*
+        destination: /index.html
+      - type: redirect
+        source: /neet
+        destination: /neet/
+      - type: rewrite
+        source: /neet/*
+        destination: /index.html
+      - type: redirect
+        source: /upsc-pre
+        destination: /upsc-pre/
+      - type: rewrite
+        source: /upsc-pre/*
+        destination: /index.html
+      - type: redirect
+        source: /mpsc-pre
+        destination: /mpsc-pre/
+      - type: rewrite
+        source: /mpsc-pre/*
+        destination: /index.html
     headers:
       # The service worker and page must always be revalidated so new deploys are picked up.
       - path: /sw.js
@@ -59,6 +129,14 @@ services:
       - path: /data/*
         name: Cache-Control
         value: no-cache
+      # Question data and pack files aren't pages: keep them out of search results
+      # (compliance re-check, E1.8).
+      - path: /data/*
+        name: X-Robots-Tag
+        value: noindex
+      - path: /packs/*
+        name: X-Robots-Tag
+        value: noindex
       - path: /config.js
         name: Cache-Control
         value: no-cache
@@ -91,6 +169,37 @@ services:
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /index.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # Exam paths serve index.html (routes above): the same headers as the app.
+      - path: /jee-main/*
+        name: Cache-Control
+        value: no-cache
+      - path: /jee-main/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /jee-adv/*
+        name: Cache-Control
+        value: no-cache
+      - path: /jee-adv/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /neet/*
+        name: Cache-Control
+        value: no-cache
+      - path: /neet/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /upsc-pre/*
+        name: Cache-Control
+        value: no-cache
+      - path: /upsc-pre/*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /mpsc-pre/*
+        name: Cache-Control
+        value: no-cache
+      - path: /mpsc-pre/*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html

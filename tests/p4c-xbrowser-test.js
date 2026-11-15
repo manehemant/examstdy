@@ -39,6 +39,7 @@ const noScroll = (page) => page.evaluate(() => document.documentElement.scrollWi
 async function run(name) {
   const browser = await pw[name].launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(ctx); // E1.8: SAT at the root
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message || e)));
@@ -64,7 +65,7 @@ async function run(name) {
   check(!!verify, `${t} verification email in the mock inbox`);
   await page.goto(verify, { waitUntil: "networkidle" });
   check(await waitPanel(page, "app"), `${t} confirmed -> app`, await panelOf(page));
-  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await page.click("#onboardSkip");
+  if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(page);
   await page.click(".section-card[data-section=math]");
   await page.waitForFunction(() => !document.getElementById("quiz").hidden);
   for (let i = 0; i < 3; i++) {
@@ -137,6 +138,7 @@ async function run(name) {
   // Phone: sign-up form at 390x844.
   const b2 = await pw[name].launch();
   const c2 = await b2.newContext({ viewport: { width: 390, height: 844 }, isMobile: name !== "firefox", hasTouch: true });
+  await require("./lib").satHook(c2); // E1.8: SAT at the root
   const p2 = await c2.newPage();
   await p2.goto(BASE, { waitUntil: "networkidle" });
   await p2.click('[data-panel="signin"] [data-go="signup"]');
@@ -150,6 +152,7 @@ async function run(name) {
   // Retest 1: cross-tab account change (storage events, focus) in this engine.
   const b3 = await pw[name].launch();
   const c3 = await b3.newContext({ viewport: { width: 1280, height: 800 } });
+  await require("./lib").satHook(c3); // E1.8: SAT at the root
   await c3.route(/desmos\.com/, r => r.abort());
   const errs3 = [];
   const t1 = await c3.newPage();
@@ -159,7 +162,7 @@ async function run(name) {
   await t1.evaluate(async (y) => { const b = SATPREP_ACCOUNT.backend; await b.signInWithGoogle({ email: "xt-a@example.com" }); await b.completeProfile({ birthYear: y, country: "US", grade: 9 }); }, YEAR - 30);
   await t1.goto(BASE, { waitUntil: "networkidle" });
   check(await waitPanel(t1, "app"), `${t} tabs: A in tab 1`);
-  if (await t1.evaluate(() => !document.getElementById("onboarding").hidden)) await t1.click("#onboardSkip");
+  if (await t1.evaluate(() => !document.getElementById("onboarding").hidden)) await require("./lib").skipOnboarding(t1);
   const wroteOk = await t1.evaluate(() => { localStorage.setItem("sat-prep-goal", JSON.stringify({ type: "questions", amount: 12 })); return localStorage.getItem("sat-prep-goal"); });
   check(/12/.test(wroteOk || ""), `${t} tabs: single tab writes go through`, wroteOk);
   const t2 = await c3.newPage();

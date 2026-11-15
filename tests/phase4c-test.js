@@ -29,9 +29,9 @@ const panelOf = (page) => page.evaluate(() => {
   return p ? p.dataset.panel : null;
 });
 const waitPanel = (page, name, timeout = 15000) => page.waitForFunction((n) => {
-  if (n === "app") return document.getElementById("authScreen").hidden && !document.getElementById("appMain").hidden && typeof showScreen === "function";
+  if (n === "app") return (document.getElementById("authScreen") || {}).hidden && !(document.getElementById("appMain") || { hidden: true }).hidden && typeof showScreen === "function";
   const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
-  return !document.getElementById("authScreen").hidden && p && !p.hidden;
+  return !(document.getElementById("authScreen") || {}).hidden && p && !p.hidden;
 }, { timeout }, name).then(() => true).catch(() => false);
 const fill = async (page, panel, values) => {
   for (const [name, v] of Object.entries(values)) {
@@ -313,7 +313,7 @@ scenarios.consent = async () => {
     check(mails.filter(m => m.to !== email).every(m => m.to === parent), `${tag} nobody but the parent is emailed`);
     await page.click('[data-panel="consent-sent"] [data-act="enter"]');
     check(await waitPanel(page, "app"), `${tag} can practise while waiting`);
-    await page.click("#onboardSkip").catch(() => {});
+    await L.skipOnboarding(page).catch(() => {});
     await L.waitScreen(page, "landing");
     check(await page.$eval("#accountBanner", el => !el.hidden && /Waiting for a parent/.test(el.textContent)), `${tag} dashboard banner: waiting for a parent`);
     await L.shot(page, `p4c-${vpName}-pending-dashboard`, false);
@@ -374,7 +374,7 @@ scenarios.consent = async () => {
   await askParent(page, "p2@example.com");
   await page.click('[data-panel="consent-sent"] [data-act="enter"]');
   await waitPanel(page, "app");
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await playSet(page, "math", 2);
   await sleep(300);
   await page.evaluate(() => showScreen("landing"));
@@ -400,7 +400,7 @@ scenarios.consent = async () => {
   await confirmEmail(page, "other@example.com");
   await waitPanel(page, "app");
   check(await page.evaluate(() => loadStats().total === 0), "[consent] another account on the device starts clean");
-  await page.click("#onboardSkip").catch(() => {});
+  await L.skipOnboarding(page).catch(() => {});
   await page.click("#settingsBtn");
   await page.click("#acctSignOut");
   await waitPanel(page, "signin");
@@ -417,7 +417,7 @@ scenarios.recovery = async () => {
   await signUp(page, { email: "forgetful@example.com", birthYear: YEAR - 25, country: "FR" });
   await confirmEmail(page, "forgetful@example.com");
   await waitPanel(page, "app");
-  await page.click("#onboardSkip");
+  await L.skipOnboarding(page);
   await page.click("#settingsBtn");
   await page.click("#acctSignOut");
   await waitPanel(page, "signin");

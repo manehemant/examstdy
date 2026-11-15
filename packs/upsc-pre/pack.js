@@ -1,0 +1,918 @@
+/*
+ * The UPSC Civil Services (Preliminary) Examination exam pack (platform E1.8): registers packs/upsc-pre/pack.json with
+ * core/exam-packs.js. Written by tools/build-packs.js from its template; the
+ * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
+ * hand): pack.json, and NAMES, the chapter and topic names of the content
+ * banks the syllabus uses (content/<bank>/syllabus.json). Hooks for anything
+ * pack.json can't say go in HOOKS. The page loads this file only when this
+ * exam's workspace opens (core/exam-router.js).
+ */
+(function (root) {
+  "use strict";
+
+  // BEGIN pack.json (tools/build-packs.js)
+  const PACK = {
+    "id": "upsc-pre",
+    "version": "2026.11",
+    "status": "soon",
+    "names": {
+      "en": "UPSC Civil Services (Preliminary) Examination",
+      "hi": "सिविल सेवा (प्रारंभिक) परीक्षा"
+    },
+    "description": {
+      "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination."
+    },
+    "exam": {
+      "conductingBody": "Union Public Service Commission (UPSC)"
+    },
+    "trademark": {
+      "mark": null,
+      "notice": {
+        "en": "This product is not affiliated with, endorsed by or connected to the Union Public Service Commission (UPSC)."
+      }
+    },
+    "languages": {
+      "ui": [
+        "en"
+      ],
+      "content": [
+        "en"
+      ],
+      "bilingualToggle": false,
+      "examLanguages": {
+        "value": [
+          "hi",
+          "en"
+        ],
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13",
+        "note": "'The question papers will be set both in Hindi and English.' Plan: Hindi content next."
+      },
+      "planned": {
+        "content": [
+          "hi"
+        ]
+      }
+    },
+    "audience": {
+      "typicalAge": [
+        21,
+        32
+      ],
+      "minorsExpected": false,
+      "countries": [
+        "IN"
+      ]
+    },
+    "facts": {
+      "file": "packs/upsc-pre/facts.md",
+      "verifiedOn": "2026-11-13",
+      "sources": {
+        "upsc-notice-2026": {
+          "url": "https://www.upsc.gov.in/sites/default/files/Notif-CSP-2026-Engl-060226Rev.pdf",
+          "title": "UPSC Examination Notice No. 05/2026-CSE dated 04.02.2026, Civil Services Examination 2026 (F.No. 1/2/2025-E.I(B)), revised file",
+          "date": "2026-02-04 (rev. file 2026-02-06)"
+        },
+        "upsc-qp1-2026": {
+          "url": "https://www.upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-I_25052026.pdf",
+          "title": "CS(P) 2026 General Studies Paper-I question booklet (series A), cover instructions",
+          "date": "2026-05-24 (exam), posted 2026-05-25"
+        },
+        "upsc-qp2-2026": {
+          "url": "https://www.upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-II_25052026.pdf",
+          "title": "CS(P) 2026 General Studies Paper-II question booklet (series A), cover instructions",
+          "date": "2026-05-24 (exam), posted 2026-05-25"
+        },
+        "upsc-exam-page": {
+          "url": "https://www.upsc.gov.in/examinations/Civil%20Services%20%28Preliminary%29%20Examination%2C%202026",
+          "title": "UPSC page: Civil Services (Preliminary) Examination, 2026",
+          "date": "notification 2026-02-04; exam 2026-05-24"
+        },
+        "upsc-calendar-2027": {
+          "url": "https://www.upsc.gov.in/sites/default/files/Calendar-Year-2027-Engl-200526.pdf",
+          "title": "UPSC Programme of Examinations/RTs 2027",
+          "date": "2026-05-20"
+        }
+      }
+    },
+    "onboarding": {
+      "stage": {
+        "options": [
+          "first-attempt",
+          "repeat-attempt",
+          "working"
+        ],
+        "levelPrior": {
+          "first-attempt": "easy",
+          "repeat-attempt": "medium",
+          "working": "easy"
+        }
+      },
+      "examDate": true,
+      "target": {
+        "kind": "marks",
+        "min": 0,
+        "max": 200,
+        "paper": "gs1"
+      }
+    },
+    "syllabus": [
+      {
+        "subject": "gs1",
+        "bank": "gs",
+        "paper": "gs1",
+        "name": {
+          "en": "General Studies Paper I"
+        },
+        "chapters": [
+          {
+            "id": "gs.history",
+            "weight": 0.1429,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "gs.history.prehistory-harappan"
+              },
+              {
+                "id": "gs.history.vedic"
+              },
+              {
+                "id": "gs.history.mahajanapadas-mauryas"
+              },
+              {
+                "id": "gs.history.post-maurya-gupta"
+              },
+              {
+                "id": "gs.history.early-medieval"
+              },
+              {
+                "id": "gs.history.delhi-sultanate"
+              },
+              {
+                "id": "gs.history.mughals"
+              },
+              {
+                "id": "gs.history.bhakti-sufi"
+              },
+              {
+                "id": "gs.history.art-culture"
+              },
+              {
+                "id": "gs.history.european-advent"
+              },
+              {
+                "id": "gs.history.british-administration-economy"
+              },
+              {
+                "id": "gs.history.revolt-1857"
+              },
+              {
+                "id": "gs.history.socio-religious-reform"
+              },
+              {
+                "id": "gs.history.early-nationalism"
+              },
+              {
+                "id": "gs.history.gandhian-era"
+              },
+              {
+                "id": "gs.history.revolutionary-left"
+              },
+              {
+                "id": "gs.history.constitutional-developments"
+              },
+              {
+                "id": "gs.history.independence-partition"
+              }
+            ]
+          },
+          {
+            "id": "gs.geography",
+            "weight": 0.1429,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "gs.geography.earth-geomorphology"
+              },
+              {
+                "id": "gs.geography.climatology"
+              },
+              {
+                "id": "gs.geography.oceanography"
+              },
+              {
+                "id": "gs.geography.world-physical"
+              },
+              {
+                "id": "gs.geography.india-physiography"
+              },
+              {
+                "id": "gs.geography.india-climate"
+              },
+              {
+                "id": "gs.geography.india-soils-vegetation"
+              },
+              {
+                "id": "gs.geography.agriculture"
+              },
+              {
+                "id": "gs.geography.resources-energy"
+              },
+              {
+                "id": "gs.geography.industries-transport"
+              },
+              {
+                "id": "gs.geography.population-settlement"
+              },
+              {
+                "id": "gs.geography.world-economic"
+              }
+            ]
+          },
+          {
+            "id": "gs.polity",
+            "weight": 0.1429,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "gs.polity.constitution-making"
+              },
+              {
+                "id": "gs.polity.fundamental-rights"
+              },
+              {
+                "id": "gs.polity.dpsp-duties"
+              },
+              {
+                "id": "gs.polity.amendment-basic-structure"
+              },
+              {
+                "id": "gs.polity.union-executive"
+              },
+              {
+                "id": "gs.polity.parliament"
+              },
+              {
+                "id": "gs.polity.judiciary"
+              },
+              {
+                "id": "gs.polity.state-government"
+              },
+              {
+                "id": "gs.polity.federalism"
+              },
+              {
+                "id": "gs.polity.panchayati-raj"
+              },
+              {
+                "id": "gs.polity.urban-local-bodies"
+              },
+              {
+                "id": "gs.polity.constitutional-bodies"
+              },
+              {
+                "id": "gs.polity.statutory-bodies"
+              },
+              {
+                "id": "gs.polity.elections"
+              },
+              {
+                "id": "gs.polity.public-policy"
+              },
+              {
+                "id": "gs.polity.rights-issues"
+              }
+            ]
+          },
+          {
+            "id": "gs.economy",
+            "weight": 0.1429,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "gs.economy.growth-development"
+              },
+              {
+                "id": "gs.economy.money-banking"
+              },
+              {
+                "id": "gs.economy.inflation"
+              },
+              {
+                "id": "gs.economy.fiscal-budget"
+              },
+              {
+                "id": "gs.economy.external-sector"
+              },
+              {
+                "id": "gs.economy.agriculture-economy"
+              },
+              {
+                "id": "gs.economy.industry-infrastructure"
+              },
+              {
+                "id": "gs.economy.sustainable-development"
+              },
+              {
+                "id": "gs.economy.poverty-inclusion"
+              },
+              {
+                "id": "gs.economy.demographics"
+              },
+              {
+                "id": "gs.economy.social-sector"
+              }
+            ]
+          },
+          {
+            "id": "gs.environment",
+            "weight": 0.1429,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "gs.environment.ecology-ecosystems"
+              },
+              {
+                "id": "gs.environment.biodiversity"
+              },
+              {
+                "id": "gs.environment.protected-areas"
+              },
+              {
+                "id": "gs.environment.climate-change"
+              },
+              {
+                "id": "gs.environment.conventions-institutions"
+              },
+              {
+                "id": "gs.environment.pollution-waste"
+              }
+            ]
+          },
+          {
+            "id": "gs.science",
+            "weight": 0.1429,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "gs.science.physics"
+              },
+              {
+                "id": "gs.science.chemistry"
+              },
+              {
+                "id": "gs.science.biology-health"
+              },
+              {
+                "id": "gs.science.space-defence"
+              },
+              {
+                "id": "gs.science.it-electronics"
+              },
+              {
+                "id": "gs.science.biotech"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "subject": "ca",
+        "bank": "ca",
+        "paper": "gs1",
+        "name": {
+          "en": "Current events (Paper I)"
+        },
+        "chapters": [
+          {
+            "id": "ca.national",
+            "weight": 0.0357,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "ca.national.polity-governance"
+              },
+              {
+                "id": "ca.national.schemes-reports"
+              },
+              {
+                "id": "ca.national.persons-places-events"
+              }
+            ]
+          },
+          {
+            "id": "ca.international",
+            "weight": 0.0357,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "ca.international.bilateral"
+              },
+              {
+                "id": "ca.international.organisations-summits"
+              },
+              {
+                "id": "ca.international.world-events"
+              }
+            ]
+          },
+          {
+            "id": "ca.economy",
+            "weight": 0.0357,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "ca.economy.budget-survey"
+              },
+              {
+                "id": "ca.economy.banking-markets"
+              },
+              {
+                "id": "ca.economy.trade-indicators"
+              }
+            ]
+          },
+          {
+            "id": "ca.science-environment",
+            "weight": 0.0357,
+            "estimated": true,
+            "method": "upsc-gs1-syllabus-share",
+            "topics": [
+              {
+                "id": "ca.science-environment.space-tech"
+              },
+              {
+                "id": "ca.science-environment.health-biotech"
+              },
+              {
+                "id": "ca.science-environment.environment-climate"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "subject": "csat",
+        "bank": "csat",
+        "paper": "csat",
+        "name": {
+          "en": "General Studies Paper II (CSAT)"
+        },
+        "chapters": [
+          {
+            "id": "csat.comprehension",
+            "weight": 0.29,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.comprehension.main-idea"
+              },
+              {
+                "id": "csat.comprehension.inference"
+              },
+              {
+                "id": "csat.comprehension.assumption"
+              },
+              {
+                "id": "csat.comprehension.author-view"
+              },
+              {
+                "id": "csat.comprehension.word-meaning"
+              }
+            ]
+          },
+          {
+            "id": "csat.interpersonal",
+            "weight": 0.07,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.interpersonal.communication"
+              },
+              {
+                "id": "csat.interpersonal.workplace"
+              }
+            ]
+          },
+          {
+            "id": "csat.reasoning",
+            "weight": 0.15,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.reasoning.statements-conclusions"
+              },
+              {
+                "id": "csat.reasoning.syllogism"
+              },
+              {
+                "id": "csat.reasoning.arrangements"
+              },
+              {
+                "id": "csat.reasoning.blood-relations"
+              },
+              {
+                "id": "csat.reasoning.directions"
+              },
+              {
+                "id": "csat.reasoning.truth-statements"
+              }
+            ]
+          },
+          {
+            "id": "csat.decision-making",
+            "weight": 0.02,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.decision-making.administrative-situations"
+              },
+              {
+                "id": "csat.decision-making.problem-solving"
+              }
+            ]
+          },
+          {
+            "id": "csat.mental-ability",
+            "weight": 0.1,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.mental-ability.series-patterns"
+              },
+              {
+                "id": "csat.mental-ability.coding-decoding"
+              },
+              {
+                "id": "csat.mental-ability.cubes-dice-figures"
+              },
+              {
+                "id": "csat.mental-ability.clocks-calendars"
+              },
+              {
+                "id": "csat.mental-ability.puzzles"
+              }
+            ]
+          },
+          {
+            "id": "csat.numeracy",
+            "weight": 0.31,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.numeracy.number-system"
+              },
+              {
+                "id": "csat.numeracy.percent-ratio"
+              },
+              {
+                "id": "csat.numeracy.averages-mixtures"
+              },
+              {
+                "id": "csat.numeracy.profit-interest"
+              },
+              {
+                "id": "csat.numeracy.time-work-speed"
+              },
+              {
+                "id": "csat.numeracy.counting-probability"
+              },
+              {
+                "id": "csat.numeracy.algebra-basics"
+              },
+              {
+                "id": "csat.numeracy.mensuration"
+              }
+            ]
+          },
+          {
+            "id": "csat.data-interpretation",
+            "weight": 0.06,
+            "estimated": true,
+            "method": "upsc-csat-qp2026-count",
+            "topics": [
+              {
+                "id": "csat.data-interpretation.tables-charts"
+              },
+              {
+                "id": "csat.data-interpretation.data-sufficiency"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "id": "2027",
+        "name": "2026 pattern (the 2027 notice is due 13 January 2027)",
+        "default": true,
+        "dates": {
+          "value": {
+            "notification": "2027-01-13",
+            "applicationsClose": "2027-02-02",
+            "exam": "2027-05-23"
+          },
+          "source": "upsc-calendar-2027",
+          "verifiedOn": "2026-11-13",
+          "note": "Calendar 'as on 20.05.2026'; the 2027 notice itself is not yet published, so the pattern is carried over from the 2026 notice."
+        }
+      },
+      {
+        "id": "2026",
+        "name": "CS(P) 2026 (held 24 May 2026)",
+        "default": false,
+        "dates": {
+          "value": {
+            "notification": "2026-02-04",
+            "applicationsClose": "2026-02-27",
+            "exam": "2026-05-24"
+          },
+          "source": "upsc-exam-page",
+          "verifiedOn": "2026-11-13",
+          "note": "The notice itself gives 24.02.2026 as the last date; the exam page shows 27/02/2026 6 pm."
+        }
+      }
+    ],
+    "paper": {
+      "mode": "omr",
+      "marksTile": {
+        "en": "200 counted + 200 qualifying"
+      },
+      "source": "upsc-qp1-2026",
+      "verifiedOn": "2026-11-13",
+      "totalMinutes": {
+        "value": 240,
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13",
+        "note": "Two papers of two hours each, held on one day; sessions are separate."
+      },
+      "breaks": {
+        "value": [
+          "between Paper I (forenoon) and Paper II (afternoon) sessions"
+        ],
+        "source": "upsc-qp1-2026",
+        "verifiedOn": "2026-11-13",
+        "estimated": true,
+        "note": "Session timings are on the e-admit card, not in the notice."
+      },
+      "sections": [
+        {
+          "id": "gs1",
+          "subject": "gs1",
+          "name": "General Studies Paper I",
+          "count": 100,
+          "minutes": 120,
+          "maxMarks": 200,
+          "options": 4,
+          "qtype": [
+            "mcq-single",
+            "statement-count",
+            "match-list",
+            "assertion-reason"
+          ],
+          "attemptRule": {
+            "compulsory": 0,
+            "optional": 100,
+            "note": "attempt any; blank = 0"
+          },
+          "blueprint": {
+            "byChapterWeight": true
+          },
+          "marking": "upsc-gs1",
+          "source": "upsc-qp1-2026",
+          "verifiedOn": "2026-11-13"
+        },
+        {
+          "id": "csat",
+          "subject": "csat",
+          "name": "General Studies Paper II (CSAT, qualifying)",
+          "count": 80,
+          "minutes": 120,
+          "maxMarks": 200,
+          "options": 4,
+          "qtype": [
+            "mcq-single",
+            "set",
+            "statement-count",
+            "match-list"
+          ],
+          "attemptRule": {
+            "compulsory": 0,
+            "optional": 80
+          },
+          "blueprint": {
+            "byChapterWeight": true
+          },
+          "marking": "upsc-csat",
+          "source": "upsc-qp2-2026",
+          "verifiedOn": "2026-11-13"
+        }
+      ],
+      "mustAppearInBoth": {
+        "value": true,
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13",
+        "note": "Candidate is disqualified if he/she does not appear in both papers."
+      },
+      "adaptivity": {
+        "kind": "none"
+      },
+      "tools": {
+        "calculator": "none",
+        "calculatorSource": {
+          "value": "Calculators not permitted for objective type papers",
+          "source": "upsc-notice-2026",
+          "verifiedOn": "2026-11-13"
+        },
+        "referenceSheet": false,
+        "periodicTable": false
+      },
+      "pwbdCompensatoryMinutesPerHour": {
+        "value": 20,
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13",
+        "note": "For eligible PwBD candidates per the notice; scribe rules apply."
+      }
+    },
+    "marking": {
+      "upsc-gs1": {
+        "correct": 2,
+        "wrong": -0.6667,
+        "blank": 0,
+        "multipleMarked": "wrong",
+        "note": "200 marks / 100 questions, 'All items carry equal marks' => 2 each (derived); penalty 'one-third (0.33) of the marks assigned to that question'.",
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      },
+      "upsc-csat": {
+        "correct": 2.5,
+        "wrong": -0.8333,
+        "blank": 0,
+        "multipleMarked": "wrong",
+        "note": "200 marks / 80 questions, equal marks => 2.5 each (derived); same one-third penalty.",
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      }
+    },
+    "scoring": {
+      "model": "qualifying",
+      "scales": [
+        {
+          "id": "gs1",
+          "min": -66.67,
+          "max": 200,
+          "displayMin": 0
+        },
+        {
+          "id": "csat",
+          "min": -66.67,
+          "max": 200,
+          "displayMin": 0
+        }
+      ],
+      "qualifying": {
+        "csat": {
+          "minPercent": 33,
+          "minMarks": 66,
+          "source": "upsc-notice-2026",
+          "verifiedOn": "2026-11-13"
+        },
+        "gs1": {
+          "cutoff": "determined by the Commission each year (category-wise)",
+          "merit": "Mains list drawn on GS Paper I marks among those with at least 33% in Paper II",
+          "source": "upsc-notice-2026",
+          "verifiedOn": "2026-11-13"
+        },
+        "mainsShortlist": {
+          "value": "about twelve to thirteen times the number of vacancies",
+          "source": "upsc-notice-2026",
+          "verifiedOn": "2026-11-13"
+        },
+        "countsForFinalMerit": {
+          "value": false,
+          "source": "upsc-notice-2026",
+          "verifiedOn": "2026-11-13"
+        }
+      },
+      "bands": {
+        "kind": "cutoff",
+        "table": null,
+        "label": "estimate",
+        "note": "UPSC publishes category cut-offs after the final result; to be captured per year with source."
+      },
+      "marksSheet": {
+        "value": "none supplied for the Preliminary Examination at result time",
+        "source": "upsc-notice-2026",
+        "verifiedOn": "2026-11-13"
+      }
+    },
+    "practice": {
+      "setLengths": [
+        5,
+        10,
+        20
+      ],
+      "defaultLength": 10,
+      "difficulties": [
+        "auto",
+        "mixed",
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "qtypeShare": {}
+    },
+    "levels": {
+      "ladder": [
+        "easy",
+        "medium",
+        "medium-hard",
+        "hard"
+      ],
+      "default": "medium"
+    },
+    "irt": {
+      "cByQtype": {
+        "mcq-single": 0.25
+      },
+      "note": "Four options; negative marking changes the attempt policy, not the IRT floor."
+    },
+    "dashboard": {
+      "series": [
+        {
+          "key": "gs1",
+          "color": "s1"
+        },
+        {
+          "key": "csat",
+          "color": "s2"
+        }
+      ],
+      "chartScale": {
+        "min": 0,
+        "max": 200,
+        "unit": "marks"
+      },
+      "thresholds": [
+        {
+          "series": "csat",
+          "value": 66,
+          "label": "CSAT qualifying (33%)"
+        }
+      ],
+      "estimateCard": {
+        "total": "gs1",
+        "showBand": true,
+        "passChip": "csat"
+      }
+    },
+    "keys": {
+      "prefix": "xp.upsc-pre."
+    }
+  };
+  // END pack.json
+
+  // BEGIN names (tools/build-packs.js)
+  const NAMES = {
+    "chapters": {
+      "gs.history": {"name":"History of India and the Indian National Movement","topics":[["gs.history.prehistory-harappan","Prehistory and the Harappan civilisation"],["gs.history.vedic","Vedic age"],["gs.history.mahajanapadas-mauryas","Mahajanapadas, Buddhism, Jainism and the Mauryas"],["gs.history.post-maurya-gupta","Post-Mauryan kingdoms and the Guptas"],["gs.history.early-medieval","Early medieval kingdoms, north and south"],["gs.history.delhi-sultanate","Delhi Sultanate and regional kingdoms"],["gs.history.mughals","Mughal empire"],["gs.history.bhakti-sufi","Bhakti and Sufi movements"],["gs.history.art-culture","Art, architecture, literature and culture"],["gs.history.european-advent","Advent of Europeans and British expansion"],["gs.history.british-administration-economy","British administration and economic impact"],["gs.history.revolt-1857","Revolt of 1857"],["gs.history.socio-religious-reform","Socio-religious reform movements"],["gs.history.early-nationalism","Rise of nationalism, INC and the moderate/extremist phase"],["gs.history.gandhian-era","Gandhian era and mass movements"],["gs.history.revolutionary-left","Revolutionary, peasant, worker and tribal movements"],["gs.history.constitutional-developments","Constitutional developments 1858-1947"],["gs.history.independence-partition","Independence, partition and integration of states"]]},
+      "gs.geography": {"name":"Indian and World Geography","topics":[["gs.geography.earth-geomorphology","Earth, interior, landforms and geomorphology"],["gs.geography.climatology","Atmosphere, climate and weather"],["gs.geography.oceanography","Oceans and currents"],["gs.geography.world-physical","World physical and regional geography; places and maps"],["gs.geography.india-physiography","India: physiography and drainage"],["gs.geography.india-climate","India: climate and monsoon"],["gs.geography.india-soils-vegetation","India: soils and natural vegetation"],["gs.geography.agriculture","Agriculture and irrigation"],["gs.geography.resources-energy","Minerals and energy resources"],["gs.geography.industries-transport","Industries and transport"],["gs.geography.population-settlement","Population, migration and urbanisation"],["gs.geography.world-economic","World economic geography"]]},
+      "gs.polity": {"name":"Indian Polity and Governance","topics":[["gs.polity.constitution-making","Making of the Constitution, sources and Preamble"],["gs.polity.fundamental-rights","Fundamental Rights"],["gs.polity.dpsp-duties","Directive Principles and Fundamental Duties"],["gs.polity.amendment-basic-structure","Amendment procedure and basic structure"],["gs.polity.union-executive","President, Vice-President, Prime Minister and Council of Ministers"],["gs.polity.parliament","Parliament"],["gs.polity.judiciary","Supreme Court, High Courts and judicial review"],["gs.polity.state-government","Governor, state executive and legislature"],["gs.polity.federalism","Centre-state relations and emergency provisions"],["gs.polity.panchayati-raj","Panchayati Raj (73rd Amendment)"],["gs.polity.urban-local-bodies","Urban local bodies (74th Amendment)"],["gs.polity.constitutional-bodies","Constitutional bodies (ECI, CAG, UPSC, Finance Commission, ...)"],["gs.polity.statutory-bodies","Statutory and regulatory bodies"],["gs.polity.elections","Elections and representation of the people"],["gs.polity.public-policy","Public policy and governance"],["gs.polity.rights-issues","Rights issues"]]},
+      "gs.economy": {"name":"Economic and Social Development","topics":[["gs.economy.growth-development","Growth, development and national income"],["gs.economy.money-banking","Money, banking and monetary policy"],["gs.economy.inflation","Inflation"],["gs.economy.fiscal-budget","Fiscal policy, budget and taxation"],["gs.economy.external-sector","External sector, trade and international economic bodies"],["gs.economy.agriculture-economy","Agricultural economy"],["gs.economy.industry-infrastructure","Industry, services and infrastructure"],["gs.economy.sustainable-development","Sustainable development"],["gs.economy.poverty-inclusion","Poverty, employment and inclusion"],["gs.economy.demographics","Demographics"],["gs.economy.social-sector","Social sector initiatives: health, education, welfare"]]},
+      "gs.environment": {"name":"Environmental Ecology, Biodiversity and Climate Change","topics":[["gs.environment.ecology-ecosystems","Ecology and ecosystems"],["gs.environment.biodiversity","Biodiversity and its conservation"],["gs.environment.protected-areas","Protected areas and species"],["gs.environment.climate-change","Climate change"],["gs.environment.conventions-institutions","Environmental conventions, laws and institutions"],["gs.environment.pollution-waste","Pollution and waste"]]},
+      "gs.science": {"name":"General Science","topics":[["gs.science.physics","Everyday physics"],["gs.science.chemistry","Everyday chemistry"],["gs.science.biology-health","Biology, human body and health"],["gs.science.space-defence","Space and defence technology"],["gs.science.it-electronics","IT, computers and electronics"],["gs.science.biotech","Biotechnology"]]},
+      "ca.national": {"name":"National affairs","topics":[["ca.national.polity-governance","Government, Parliament, judgments and governance in the news"],["ca.national.schemes-reports","Schemes, reports and indices"],["ca.national.persons-places-events","Persons, places, awards and events"]]},
+      "ca.international": {"name":"International relations and events","topics":[["ca.international.bilateral","India's bilateral relations"],["ca.international.organisations-summits","International organisations, groupings and summits"],["ca.international.world-events","World events and places in the news"]]},
+      "ca.economy": {"name":"Economy in the news","topics":[["ca.economy.budget-survey","Budget and Economic Survey"],["ca.economy.banking-markets","RBI, banking and markets"],["ca.economy.trade-indicators","Trade and economic indicators"]]},
+      "ca.science-environment": {"name":"Science, technology and environment in the news","topics":[["ca.science-environment.space-tech","Space, defence and technology"],["ca.science-environment.health-biotech","Health and biotechnology"],["ca.science-environment.environment-climate","Environment and climate events"]]},
+      "csat.comprehension": {"name":"Comprehension","topics":[["csat.comprehension.main-idea","Central idea and crux of a passage"],["csat.comprehension.inference","Inferences and conclusions"],["csat.comprehension.assumption","Assumptions"],["csat.comprehension.author-view","Author's view and intent"],["csat.comprehension.word-meaning","Meaning in context"]]},
+      "csat.interpersonal": {"name":"Interpersonal and Communication Skills","topics":[["csat.interpersonal.communication","Communication: letters, reports, circulars, presentations"],["csat.interpersonal.workplace","Workplace relations and conflict"]]},
+      "csat.reasoning": {"name":"Logical Reasoning and Analytical Ability","topics":[["csat.reasoning.statements-conclusions","Statements, conclusions and assumptions"],["csat.reasoning.syllogism","Syllogisms and logical deduction"],["csat.reasoning.arrangements","Seating, ordering and grouping arrangements"],["csat.reasoning.blood-relations","Blood relations"],["csat.reasoning.directions","Direction sense"],["csat.reasoning.truth-statements","Truth-tellers and consistency of statements"]]},
+      "csat.decision-making": {"name":"Decision Making and Problem Solving","topics":[["csat.decision-making.administrative-situations","Administrative and ethical situations"],["csat.decision-making.problem-solving","Practical problem solving"]]},
+      "csat.mental-ability": {"name":"General Mental Ability","topics":[["csat.mental-ability.series-patterns","Number and letter series, patterns"],["csat.mental-ability.coding-decoding","Coding and decoding"],["csat.mental-ability.cubes-dice-figures","Cubes, dice, figures and spatial reasoning"],["csat.mental-ability.clocks-calendars","Clocks and calendars"],["csat.mental-ability.puzzles","Puzzles"]]},
+      "csat.numeracy": {"name":"Basic Numeracy","topics":[["csat.numeracy.number-system","Number system, divisibility, HCF and LCM, unit digits"],["csat.numeracy.percent-ratio","Percentages, ratio and proportion"],["csat.numeracy.averages-mixtures","Averages, mixtures and alligation"],["csat.numeracy.profit-interest","Profit and loss, simple and compound interest"],["csat.numeracy.time-work-speed","Time and work, speed, time and distance"],["csat.numeracy.counting-probability","Counting, permutations and probability"],["csat.numeracy.algebra-basics","Basic algebra, equations and inequalities"],["csat.numeracy.mensuration","Basic geometry and mensuration"]]},
+      "csat.data-interpretation": {"name":"Data Interpretation and Data Sufficiency","topics":[["csat.data-interpretation.tables-charts","Tables, charts and graphs"],["csat.data-interpretation.data-sufficiency","Data sufficiency"]]}
+    }
+  };
+  // END names
+
+  const HOOKS = { names: NAMES };
+
+  root.EXAM_PACKS.register(PACK, HOOKS);
+})(typeof self !== "undefined" ? self : globalThis);

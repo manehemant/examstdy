@@ -152,6 +152,9 @@ function noWebLocks() {
 }
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5500/";
+// The site root. Usually BASE itself; with BASE at an exam path (/sat/, platform
+// E1.8) the page still loads its assets and data from the root (<base href="/">).
+const SITE = new URL("/", BASE).href;
 const SHOTS = path.join(__dirname, "screenshots");
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -200,6 +203,9 @@ async function launch(opts = {}) {
     const page = await newPage(...args);
     clickCountCompat(page.mouse);
     if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    // Platform E1.8: a root visit with no exam chosen shows the exam picker; the
+    // suites written for SAT open SAT there (opts.exam: null keeps the picker).
+    if (opts.exam !== null) await page.evaluateOnNewDocument((x) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: x }); }, opts.exam || "sat");
     return page;
   };
   return { browser, userDataDir };
@@ -245,12 +251,30 @@ async function screen(page) {
   return page.evaluate(() => ["onboarding", "landing", "loading", "quiz", "results"].filter(id => !document.getElementById(id).hidden));
 }
 async function waitScreen(page, name, timeout = 30000) {
-  await page.waitForFunction((n) => !document.getElementById(n).hidden, { timeout }, name);
+  // Null-safe: the page may be between documents (a reload) while this polls.
+  await page.waitForFunction((n) => { const e = document.getElementById(n); return !!e && !e.hidden; }, { timeout }, name);
 }
 async function shot(page, name, full = true) {
   const file = path.join(SHOTS, name + ".png");
   await page.screenshot({ path: file, fullPage: full });
   return file;
+}
+
+// Playwright contexts: the same default as launch() (SAT at the root, no picker).
+function satHook(ctx) {
+  return ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: "sat" }); });
+}
+
+// Skips SAT's goal screen. Platform E1.8: a new account at the site root (where
+// sign-up and email links land) gets the exam picker first, so SAT is picked
+// there. Works with puppeteer and Playwright pages.
+async function skipOnboarding(page) {
+  await page.waitForFunction(() => ["examPicker", "onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
+  if (await page.evaluate(() => { const p = document.getElementById("examPicker"); return !!p && !p.hidden; })) {
+    await page.click('.exam-option[data-exam="sat"]');
+    await page.waitForFunction(() => ["onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 });
+  }
+  return page.click("#onboardSkip");
 }
 
 // Answers the current question; right=true picks the keyed answer. Typed-answer
@@ -345,6 +369,6 @@ async function noTyped(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, BASE, SHOTS,
+module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks };

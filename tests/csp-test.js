@@ -67,6 +67,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   };
   try {
     // ── The app, signed in (mock) ──
+    // E1.8: SAT has no path of its own (compliance F1); L.launch's test hook
+    // opens SAT at the root, where a new visitor would otherwise get the picker.
     const { page, log } = await open(BASE);
     // First run: the onboarding screen names the tests (with their marks) and has the footnote.
     await L.waitScreen(page, "onboarding");

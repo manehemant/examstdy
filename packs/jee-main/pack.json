@@ -1,13 +1,14 @@
 {
   "id": "jee-main",
   "version": "2027.1",
-  "status": "hidden",
+  "status": "soon",
   "names": {
     "en": "JEE Main",
     "long": {
       "en": "JEE (Main) Paper 1 (B.E./B.Tech.)"
     }
   },
+  "description": { "en": "Physics, Chemistry and Mathematics practice for JEE (Main) Paper 1 (B.E./B.Tech.)." },
   "trademark": {
     "mark": null,
     "notice": {

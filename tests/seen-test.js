@@ -13,7 +13,7 @@ const math = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "v4",
   await page.click("#onboardSkip");
   await page.click(".section-card[data-section=mixed]");
   await L.waitScreen(page, "quiz");
-  const fetched = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(BASE, "")).sort();
+  const fetched = log.requests.filter(u => u.includes("/data/")).map(u => u.replace(L.SITE, "")).sort();
   check(JSON.stringify(fetched) === JSON.stringify(["data/v4/math.json", "data/v4/reading.json", "data/v4/writing.json"]), "fresh Mixed fetches all three sections", fetched);
   await page.click("#backBtn");
   // cap: seed 3500 seen math IDs, spread over the bank (since the 2026-10 rebuild the
