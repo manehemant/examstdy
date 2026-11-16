@@ -207,7 +207,7 @@
     "mistakeBank": "Your weak spots\nNo weak spots yet. Miss a question and it'll show up here for targeted review.\nStart today's practice",
     "status": "TODAY",
     "streak": "🔥 No streak yet",
-    "goalText": "0 of 20 questions today",
+    "goalText": "Today across all your exams: 0 of 20 questions",
     "studyTimer": "0s",
     "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">No scores yet.</desc></svg>",
     "chartTable": "",
@@ -1277,7 +1277,7 @@
     "mistakeBank": "Your weak spots\nSpaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.\n📖\nVocabulary in Context\n5 questions to review\nNext: tomorrow\n→",
     "status": "TODAY",
     "streak": "🔥 No streak yet",
-    "goalText": "10 of 20 questions today",
+    "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "12m 43s",
     "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 536 on Mar 2; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"82.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 536</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
     "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 536 — —",
@@ -1316,7 +1316,7 @@
    "view": {
     "dialogs": [],
     "today": "Today's plan\nEstimated Reading and Writing 540/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
-    "goalText": "10 of 40 questions today",
+    "goalText": "Today across all your exams: 10 of 40 questions",
     "dialog:goalDialog": "(gone)"
    },
    "model": {
@@ -2755,7 +2755,7 @@
     "mistakeBank": "Your weak spots\nSpaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.\n📖\nVocabulary in Context\n5 questions to review\nNext: tomorrow\n→\n🔺\nGeometry Figures\n2 questions to review\nNext: tomorrow\n→\n📏\nGraphs of Lines\n1 question to review\nNext: tomorrow\n→\n📶\nBar Graphs & Histograms\n1 question to review\nNext: tomorrow\n→\n🌙\nGraphs of Parabolas\n1 question to review\nNext: tomorrow\n→\n🔲\nTwo-Way Tables\n1 question to review\nNext: tomorrow\n→\n🎲\nProbability\n1 question to review\nNext: tomorrow\n→\n📈\nQuadratics\n1 question to review\nNext: tomorrow\n→\n1 more topic below · scroll the list",
     "status": "TODAY",
     "streak": "🔥 No streak yet",
-    "goalText": "30 of 40 questions today",
+    "goalText": "Today across all your exams: 30 of 40 questions",
     "studyTimer": "36m 00s",
     "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 536 on Mar 2; Math 651 on Mar 2. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"82.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 536</title></circle><circle cx=\"265.0\" cy=\"51.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 651</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
     "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 536 651 —",
