@@ -1,31 +1,58 @@
 /*
- * Deployment settings for accounts and sync (see supabase/README.md).
+ * Deployment settings for accounts and sync (see supabase/README.md §9).
  *
- * Leave SUPABASE_URL and SUPABASE_ANON_KEY empty to run with the in-browser
- * mock backend: accounts, progress and emails then stay in this browser, which
- * is for development and tests only, so it only works on a local page
- * (localhost, 127.0.0.1, file:); a deployed copy with this file empty shows a
- * "not set up" screen instead. Fill both in to use the real Supabase
- * project. The anon (or "publishable") key is meant to be public; Row Level
- * Security in supabase/migrations is what protects the data. Never put the
- * service_role key here.
+ * Two profiles, picked by the page's host name:
+ *
+ *   DEVELOPMENT  http://localhost:<port> only. The development Supabase project.
+ *                Open the app at http://localhost:5500 to use it (Supabase only
+ *                sends sign-in links back to localhost:5500 / 127.0.0.1:5500 and
+ *                the live site).
+ *   PRODUCTION   every other host: the live site on Render, and 127.0.0.1 /
+ *                file: pages, which the automated test suites use, so they keep
+ *                running on the in-browser mock backend.
+ *
+ * A profile with SUPABASE_URL and SUPABASE_ANON_KEY empty runs the in-browser
+ * mock backend: accounts, progress and emails stay in that browser. On a local
+ * page that's for development and tests; on a deployed copy it shows the "not
+ * set up" screen, or the demo with DEMO_MODE: true. Fill both in to use a real
+ * Supabase project. The anon (or "publishable") key is meant to be public; Row
+ * Level Security in supabase/migrations is what protects the data. Never put
+ * the service_role / secret key here.
+ *
+ * Going live: fill in PRODUCTION with the production project (not the
+ * development one), set DEMO_MODE: false, then run `node tools/csp-connect.js`
+ * so render.yaml's Content-Security-Policy allows that project, and commit
+ * both files. tools/csp-connect.js reads the PRODUCTION profile.
  */
-self.SATPREP_CONFIG = {
-  SUPABASE_URL: "https://kurvwistctzlftosjlpo.supabase.co",
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cnZ3aXN0Y3R6bGZ0b3NqbHBvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4MTExNjUsImV4cCI6MjExMDM4NzE2NX0.eASYnV_2rQbmn798SdgdIHm1F_J5Mehn9AiUzw2_NLI",
-  // Where email links send people back to (sign-in, consent, unsubscribe).
-  // Empty: the address the page was loaded from.
-  SITE_URL: "",
-  // Stripe publishable key (pk_live_... or pk_test_...) for the parent's card
-  // check (US consent, see supabase/README.md "Card check"). Public by design.
-  // The current flow redirects to Stripe Checkout from the server, so no
-  // Stripe script is loaded on our pages and this may stay empty; it is here
-  // for a later embedded checkout. The secret key and the webhook secret are
-  // Supabase secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), never here.
-  STRIPE_PUBLISHABLE_KEY: "",
-  // true: with no Supabase keys, a deployed copy runs the in-browser mock
-  // backend under a "Demo" banner instead of the "not set up" screen. For
-  // showing the app only; never with real students. Keep false here; it is
-  // switched on only in the demo deploy commit on master.
-  DEMO_MODE: true,
-};
+(function () {
+  var PRODUCTION = {
+    SUPABASE_URL: "",
+    SUPABASE_ANON_KEY: "",
+    // Where email links send people back to (sign-in, consent, unsubscribe).
+    // Empty: the address the page was loaded from.
+    SITE_URL: "",
+    // Stripe publishable key (pk_live_... or pk_test_...) for the parent's card
+    // check (US consent, see supabase/README.md "Card check"). Public by design.
+    // The current flow redirects to Stripe Checkout from the server, so no
+    // Stripe script is loaded on our pages and this may stay empty; it is here
+    // for a later embedded checkout. The secret key and the webhook secret are
+    // Supabase secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), never here.
+    STRIPE_PUBLISHABLE_KEY: "",
+    // true: with no Supabase keys, a deployed copy runs the in-browser mock
+    // backend under a "Demo" banner instead of the "not set up" screen. For
+    // showing the app only; never with real students. Set false when the
+    // production project is filled in above.
+    DEMO_MODE: true,
+  };
+
+  var DEVELOPMENT = {
+    SUPABASE_URL: "https://kurvwistctzlftosjlpo.supabase.co",
+    SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cnZ3aXN0Y3R6bGZ0b3NqbHBvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4MTExNjUsImV4cCI6MjExMDM4NzE2NX0.eASYnV_2rQbmn798SdgdIHm1F_J5Mehn9AiUzw2_NLI",
+    SITE_URL: "",
+    STRIPE_PUBLISHABLE_KEY: "",
+    DEMO_MODE: false,
+  };
+
+  var host = (self.location && self.location.hostname) || "";
+  self.SATPREP_CONFIG = host === "localhost" ? DEVELOPMENT : PRODUCTION;
+})();

@@ -1,3 +1,9 @@
 # Third-party files pinned by integrity hashes (backend.js SUPABASE_JS, core/math-render.js VENDOR).
 # Never convert their line endings, or the browser rejects them.
 vendor/** -text
+
+# Pages whose inline scripts render.yaml's CSP allows by sha256, and the
+# generated SQL the tests compare byte for byte: keep LF on every checkout
+# (Windows core.autocrlf would otherwise change the bytes and fail the tests).
+*.html text eol=lf
+supabase/migrations/*.sql text eol=lf
