@@ -349,6 +349,17 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- One row per child report sent to a parent (the daily-report function; the
+-- primary key makes a second run skip it), deleted with the child.
+create table if not exists public.child_report_log (
+  child_id uuid not null references public.child_profiles (id) on delete cascade,
+  report_day date not null,
+  frequency text not null check (frequency in ('daily', 'weekly')),
+  status text not null default 'sending' check (status in ('sending', 'sent', 'failed')),
+  created_at timestamptz not null default now(),
+  primary key (child_id, report_day, frequency)
+);
+
 -- ── Exam requests ────────────────────────────────────────────
 
 -- "Can't find your exam? Request it": a count per exam name as typed (lower
@@ -377,8 +388,9 @@ end $$;
 alter table public.child_profiles enable row level security;
 alter table public.child_signin_misses enable row level security;
 alter table public.exam_requests enable row level security;
-revoke all on public.child_profiles, public.child_signin_misses, public.exam_requests from anon, authenticated;
--- child_signin_misses, exam_requests: no policy and no grant (service role and
+alter table public.child_report_log enable row level security;
+revoke all on public.child_profiles, public.child_signin_misses, public.exam_requests, public.child_report_log from anon, authenticated;
+-- child_signin_misses, exam_requests, child_report_log: no policy and no grant (service role and
 -- the functions above only).
 
 -- Every column but the PIN hash.

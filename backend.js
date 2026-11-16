@@ -40,6 +40,13 @@
  *          requestConsent, exportMyData, deleteMyAccount, confirmLink
  *   packs  loadEnrolments, setEnrolment, setLocale (platform E1.7; nothing in
  *          the app calls them yet, the pack switcher is E1.8)
+ *   family (platform P3; supabase/migrations/20261116000001_family.sql and the
+ *          "family" Edge Function) signUpParent, childSignIn (errors:
+ *          invalid-credentials, locked with err.minutes, rate-limited),
+ *          listChildren, addChild, updateChild, resetChildPin, removeChild,
+ *          childProgress (a parent's read-only view), requestExam (no personal
+ *          data). currentUser() also says role (student | parent | child),
+ *          and a child's displayName and exams; a child has no email.
  */
 (function (root) {
   "use strict";

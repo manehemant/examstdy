@@ -73,7 +73,7 @@ npm i -g supabase            # or: brew install supabase/tap/supabase
 cd /path/to/SATPrep
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push             # runs the four files in supabase/migrations in order
+supabase db push             # runs the five files in supabase/migrations in order
 ```
 
 or by pasting each file, in order, into **SQL Editor → New query → Run**.
@@ -189,10 +189,13 @@ supabase functions deploy account
 supabase functions deploy links --no-verify-jwt
 supabase functions deploy daily-report --no-verify-jwt
 supabase functions deploy stripe-webhook --no-verify-jwt
+supabase functions deploy family --no-verify-jwt
 ```
 
 `links` has no user (parents aren't signed in), `daily-report` checks
-`x-cron-secret` itself and `stripe-webhook` checks Stripe's signature, hence
+`x-cron-secret` itself, `stripe-webhook` checks Stripe's signature and `family`
+runs the child sign-in before anyone is signed in (its "add-child" checks the
+parent's JWT itself), hence
 `--no-verify-jwt` (also set in `config.toml`).
 
 Check the report job without sending anything (dry run for every student, ignoring
@@ -429,6 +432,73 @@ deleted. Nobody but the service role can read it. **Retention: [legal to set]**;
 nothing deletes these rows yet. When the lawyer sets the period, add a line to
 `run_retention()`.
 
+## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
+
+Behind `FEATURES.firstVisit` in `config.js` (null: on only in a demo deployment).
+Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
+`functions/_shared/family-core.js` (also loaded by the page and the mock).
+
+- **Who signs up.** The birth year decides (`consent.js`; India 18). Students old
+  enough sign up with their own email, as before. Younger students never do: a
+  parent or guardian signs up (`profiles.role = 'parent'`, only granted when the
+  sign-up's birth year and country make them an adult), confirms their email, and
+  adds each child from their parent page. A Google or email-link sign-up that turns
+  out to be under the age is deleted and sent to the parent route. Accounts from
+  before (students who asked a parent by email) keep working unchanged.
+- **Child profiles.** `child_profiles` (parent, name or nickname, birth year,
+  exams, report setting, child code, bcrypt `pin_hash`, failed attempts,
+  `locked_until`, consent method and notice version). Each child has a linked auth
+  user with a made-up address on the reserved `.invalid` domain (never shown, never
+  mailed; **no child email is collected**), so `save_progress()`, RLS and sync work
+  for children exactly as for students. The child's profile row is `role child`,
+  consent `confirmed`, method `email_plus`, the parent's country.
+- **Child sign-in (the choice made).** A linked auth user per child, not a custom
+  JWT: a custom JWT's subject isn't in `auth.users`, so it couldn't own progress
+  rows. `family` → `child_signin_check(code, pin)` (service role only) and, when it
+  passes, an admin magic-link token for the child's user exchanged at once with
+  `verifyOtp` (nothing is emailed); the app keeps the session with
+  `auth.setSession`. Rate limits, server-side: 5 wrong PINs in a row lock the
+  profile for 15 minutes, doubling each time up to a day (a right PIN resets);
+  more than 300 unknown codes tried in 10 minutes, by anyone, pause every sign-in
+  (`child_signin_misses`, counts only); the function also limits each caller
+  address in memory. Codes: 8 characters from 31 with no look-alikes (31^8 ≈ 8.5 ×
+  10^11). A parent's PIN reset unlocks.
+- **RLS.** A parent reads only their own children's `child_profiles` (never
+  `pin_hash`), progress, profiles and enrolments, read only; changes go through
+  `update_child`, `reset_child_pin` and `remove_child`, which check the child is
+  theirs. A child reads only their own row. Adding a child (it creates an auth user)
+  and the code check are service role only. A parent account holds no progress
+  (`can_sync()` is false for it). `tests/family-sql-test.js` tries the attacks.
+- **Removing.** `remove_child()` deletes the child's auth user and everything of
+  theirs; deleting the parent's account deletes every child profile
+  (`child_profile_removed()`). Consent records stay, marked deleted.
+- **Sync allowlist per profile (decision).** Students and children sync the same
+  keys as before: the 17 Phase 4c keys, `xp.pf.enrol` (now also holding "My exams")
+  and `xp.pf.locale`, and xp keys of catalogue packs (still only SAT). The other
+  packs' xp keys stay on the device, as since E2.5, until compliance adds them to
+  `public.packs` / `banks`, `STORAGE_KEYS.SCOPES` and the mock together; the parent
+  page then shows them without a change. Parent accounts sync nothing. Child data
+  is shown only to the parent and never used for marketing or profiling.
+- **Reports.** `child_profiles.report_frequency`: off, daily or weekly (Mondays),
+  sent to the parent only, with `childReportEmail()` (`templates.js`; the daily one
+  is the parent report, the weekly one sums `buildWeekSummary()`). The hourly
+  `daily-report` run sends them after the students' reports (`childReports` in its
+  answer; one per child, day and frequency in `child_report_log`); the mock's
+  `runDailyReport` does the same.
+- **Exam requests.** `request_exam(name)` (anon and signed in) counts per name in
+  `exam_requests`; nothing about who asked. The owner reads the table in the SQL
+  editor.
+- **Verifiable parental consent: PENDING LEGAL.** DPDP Rule 10 asks for consent
+  from a parent who is an identifiable adult. For now a child is added with
+  `email_plus`: the parent's own email confirmed at sign-up, the consent box with the
+  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-a)
+  each time, and a confirmation email (`childAddedEmail()`) with how to remove the
+  child. The check constraint already allows a `verified_adult` method
+  (DigiLocker or identity already held) for when the lawyer's view arrives. **Real
+  accounts for under-18s in India wait for that view.** US children under 13 also
+  get `email_plus` on this route (internal use only, no disclosure); confirm with
+  counsel.
+
 ## How it fits together
 
 - **Consent.** `consent.js` holds the age per country (US 13, UK 13, EU 13–16 per
@@ -537,7 +607,12 @@ For automated tests:
 
 - `node tests/phase4c-unit-test.js`: consent table vs SQL, every merge rule, the
   sync engine with two simulated devices, digest, report summary and email templates.
-- `node tests/phase4c-sql-test.js`: runs the four migrations in PGlite (real
+- `node tests/family-sql-test.js`: the family migration in PGlite: roles, child
+  profiles, bcrypt PINs, the code + PIN check and lockout, and RLS attacks between
+  families, children, students and anon.
+- `node tests/onboarding-test.js`: the first-visit flow, family accounts and the
+  parent page in Chrome on the mock (serves its own Render-faithful build).
+- `node tests/phase4c-sql-test.js`: runs the five migrations in PGlite (real
   Postgres in WebAssembly) with stand-ins for Supabase's auth schema, Vault, pg_cron
   and pg_net, and checks RLS, grants, `save_progress()`, consent, retention and the
   cron jobs. Needs `cd tests && npm i --no-save @electric-sql/pglite`.
