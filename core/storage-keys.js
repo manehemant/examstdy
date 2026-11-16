@@ -45,9 +45,12 @@
  *
  * Platform practice (core/runner.js, E2.5) writes the new packs' keys of the
  * existing kinds only: xp.<pack>.(scores|level|plan|practice) and
- * xp.<bank>.(seen|mistakes). Their packs and banks aren't in SCOPES, so they
- * stay on the device (describe(k).sync is false) until compliance decides to
- * add them here, to the SQL seed and to the mock; the data export includes them.
+ * xp.<bank>.(seen|mistakes). Since the P2-P4 compliance round (2026-11-16,
+ * F9: no objection from compliance; coordinator decision) their packs and
+ * banks are in SCOPES, the SQL seed (20261116000003_family_compliance.sql)
+ * and the mock, so they sync for students and children like SAT's keys, and a
+ * parent reads them read-only. xp.<pack>.mocks and xp.pf.reports stay on the
+ * device (no merger). The data export includes them all.
  *
  * Mock tests (core/mock.js, P5) keep finished mocks and the one in progress in
  * xp.<pack>.mocks. The kind has no merger, so it is device only for every
@@ -123,7 +126,10 @@
   const XP_ANY_RE = new RegExp("^xp\\.(" + SCOPE_PATTERN + ")\\.([a-z-]+)$");
 
   // Seed of public.packs and public.banks (and the mock's tables).
-  const SCOPES = Object.freeze({ packs: Object.freeze(["sat"]), banks: Object.freeze(["sat-r", "sat-w", "sat-m"]) });
+  const SCOPES = Object.freeze({
+    packs: Object.freeze(["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"]),
+    banks: Object.freeze(["sat-r", "sat-w", "sat-m", "phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"]),
+  });
 
   const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
   const inList = (list, id) => (list && typeof list.has === "function" ? list.has(id) : Array.prototype.includes.call(list || [], id));

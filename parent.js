@@ -111,7 +111,10 @@
   function examSummary(p, id) {
     const days = Object.keys(obj(p[scoresKey(id)])).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     const chapters = obj(obj(p[practiceKey(id)]).chapters);
-    return { days, last: days.length ? days[days.length - 1] : null, chapters };
+    // Questions answered and right in this exam (the chapter record of its practice).
+    let n = 0, c = 0;
+    for (const v of Object.values(chapters)) if (v && Number(v.n) > 0) { n += Number(v.n); c += Math.min(Number(v.c) || 0, Number(v.n)); }
+    return { days, last: days.length ? days[days.length - 1] : null, chapters, n, pct: n ? Math.round(100 * c / n) : null };
   }
   const fmtDay = (d) => { try { return new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); } catch (_) { return d; } };
   const prettyChapter = (id) => String(id).split(".").pop().replace(/[-_]+/g, " ").replace(/^\w/, c => c.toUpperCase());
@@ -191,7 +194,7 @@
     const bars = w.map(x => `<li class="ph-bar" title="${esc(fmtDay(x.day))}: ${x.q} questions, ${x.mins} min"><span class="ph-bar-fill" style="height:${Math.round(100 * x.q / max)}%"></span><span class="ph-bar-day">${esc(fmtDay(x.day).slice(0, 2))}</span></li>`).join("");
     const exams = k.exams.length ? k.exams.map(id => {
       const e = examSummary(p, id);
-      return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? "Last practised " + esc(fmtDay(e.last)) + " · " + e.days.length + " practice day" + (e.days.length === 1 ? "" : "s") : "No synced practice yet"}</span></li>`;
+      return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? "Last practised " + esc(fmtDay(e.last)) + " · " + e.days.length + " practice day" + (e.days.length === 1 ? "" : "s") + (e.n ? " · " + e.n + " questions, " + e.pct + "% right" : "") : "No practice yet"}</span></li>`;
     }).join("") : `<li class="ph-exam ph-exam-none">No exams chosen yet.</li>`;
     const locked = k.lockedUntil ? `<p class="ph-locked" role="status">Locked after too many wrong PINs, until ${esc(new Date(k.lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}. Setting a new PIN unlocks it.</p>` : "";
     const mode = editing[k.id];
@@ -205,7 +208,7 @@
       `<ol class="ph-bars" aria-label="Questions per day, last 7 days">${bars}</ol>` +
       `<h3 class="ph-sub">Exams</h3><ul class="ph-exams">${exams}</ul>` +
       planHtml(k) +
-      `<p class="field-note">Each exam's own practice details sync for SAT practice; for the other exams they stay on ${esc(k.name)}'s device for now. Questions, minutes and the streak count every exam.</p>` +
+      `<p class="field-note">Practice in every exam syncs from ${esc(k.name)}'s devices; full mock tests stay on the device they were taken on. Questions, minutes and the streak count every exam.</p>` +
       `<div class="ph-report"><label class="field ph-inline"><span class="field-sub">Progress emails to you</span>` +
       `<select data-ph-report="${esc(k.id)}" class="field-input">${[["off", "None"], ["daily", "Daily"], ["weekly", "Weekly (Mondays)"]].map(([v, l]) => `<option value="${v}"${k.report === v ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>` +
       note +
@@ -305,7 +308,7 @@
         .map(([cid, v]) => ({ name: prettyChapter(cid), n: Number(v.n), pct: Math.round(100 * Math.min(Number(v.c) || 0, Number(v.n)) / Number(v.n)) }))
         .sort((a, b) => a.pct - b.pct).slice(0, 8);
       return `<section class="eh-card"><h2 class="eh-card-title">${esc(examName(id))}</h2>` +
-        (e.last ? `<p>Practised on ${e.days.length} day${e.days.length === 1 ? "" : "s"}, most recently ${esc(fmtDay(e.last))}.</p>` : `<p>No practice for this exam has synced yet.</p>`) +
+        (e.last ? `<p>Practised on ${e.days.length} day${e.days.length === 1 ? "" : "s"}, most recently ${esc(fmtDay(e.last))}${e.n ? `: ${e.n} questions answered, ${e.pct}% right` : ""}.</p>` : `<p>No practice for this exam yet.</p>`) +
         (ch.length ? `<div class="eh-table-wrap"><table class="eh-table"><caption>Chapters, weakest first</caption><thead><tr><th scope="col">Chapter</th><th scope="col">Answered</th><th scope="col">Right</th></tr></thead><tbody>` +
           ch.map(c => `<tr><th scope="row">${esc(c.name)}</th><td>${c.n}</td><td>${c.pct}%</td></tr>`).join("") + `</tbody></table></div>` : "") + `</section>`;
     }).join("");

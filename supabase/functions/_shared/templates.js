@@ -47,8 +47,10 @@ const PRIVACY_CONTACT = B.operator.privacyEmail;
 // every consent. Change both whenever consentNotice() or familyConsentNotice()
 // changes. 2026-11-a (platform P2-P4): the parent-first notice for child
 // profiles (familyConsentNotice) and its confirmation email (childAddedEmail)
-// join the consent notices; consentNotice() itself is unchanged.
-export const CONSENT_NOTICE_VERSION = "2026-11-a";
+// join the consent notices; consentNotice() itself is unchanged. 2026-11-b
+// (compliance P2, F7): both notices name problem reports; the family notice
+// names the hosting and email providers' logs and says which progress syncs.
+export const CONSENT_NOTICE_VERSION = "2026-11-b";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");
@@ -94,7 +96,7 @@ export function consentNotice(p) {
     ? `To meet US law (COPPA) for children under 13, we check that you're the parent with a USD 0.50 payment by credit or debit card, which we refund straight away. Your card provider shows you the payment and the refund. Stripe handles the payment on its own page: we never see or store card details, and Stripe keeps its own record of the payment under its own rules (see our privacy notice). As soon as the check has worked, we email you a confirmation with the link to withdraw.`
     : `Confirm with the button. About a day later we email you again to say consent was given and how to withdraw it, so you can tell us if it wasn't you.`;
   return [
-    { title: "What we collect", text: `Your child's email address, birth year, country, grade and time zone; their practice answers and scores; and their study time. We also keep your email address, to ask you and to send you reports. Our hosting and email providers also log IP addresses for security.` },
+    { title: "What we collect", text: `Your child's email address, birth year, country, grade and time zone; their practice answers and scores; their study time; and any problem reports they send about a question (the reason they choose and an optional short comment). We also keep your email address, to ask you and to send you reports. Our hosting and email providers also log IP addresses for security.` },
     { title: "Why", text: `To run their account: to save their progress so they can use any device, to adapt practice to them, and to email you a short daily progress report. We don't show ads, sell data or use trackers.` },
     card
       ? { title: "Who sees their progress", text: `You, and only the tutors or teachers you approve. Your child can ask to share their progress with an adult; we then email you to approve or decline that person, and nothing is sent to them unless you approve. An approved adult gets your child's email address and a daily report (questions answered, accuracy, study time, streak and estimated score). Your own reports list everyone else who gets them.` }
@@ -125,9 +127,9 @@ export function familyConsentNotice(p) {
   const where = p.countryName ? ` in ${p.countryName}` : "";
   return [
     { title: "Who this is for", text: `Students ${age}${where} use ${BRAND} through a parent or guardian's account. You sign up with your own email and add each child yourself. We never ask for your child's email address.` },
-    { title: "What we collect about your child", text: `The name or nickname you give, their birth year, the exams they practise, their practice answers and scores, and their study time. Their country is yours. They sign in with a child code we make and a 4 to 6 digit PIN you choose; we keep the PIN only in a scrambled (hashed) form that can't be turned back into the PIN.` },
-    { title: "Why", text: `To run their practice: to save their progress so they can use any device, to adapt practice to their level, and to show you their progress (and email you a report if you choose). We don't show ads, sell data, use trackers or use your child's data for marketing.` },
-    { title: "Who sees their progress", text: `You, on your parent page, and your child. We don't share it with anyone else.` },
+    { title: "What we collect about your child", text: `The name or nickname you give, their birth year, the exams they practise, their practice answers and scores, their study time, and any problem reports they send about a question (the reason they choose and an optional short comment). Their country is yours. They sign in with a child code we make and a 4 to 6 digit PIN you choose; we keep the PIN only in a scrambled (hashed) form that can't be turned back into the PIN.` },
+    { title: "Why", text: `To run their practice: to save their progress so they can use any device (full mock tests stay on the device they were taken on), to adapt practice to their level, and to show you their progress (and email you a report if you choose). We don't show ads, sell data, use trackers or use your child's data for marketing.` },
+    { title: "Who sees their progress", text: `You, on your parent page, and your child. We don't share it with anyone else. Our hosting and email providers also log IP addresses for security.` },
     { title: "Your controls", text: `From your parent page you can rename a child, reset their PIN, choose daily, weekly or no report emails, see their progress, download your data, and remove a child, which deletes their profile and all their progress. We keep only a minimal record that consent was given and when it ended, without names or email addresses.` },
     { title: "How you consent", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. If that wasn't you, remove the child or write to us.` },
     { title: "Questions", text: `Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
@@ -212,11 +214,11 @@ export function childReportEmail(s, p) {
   const subject = `${BRAND} weekly report for ${p.childName}`;
   /** @type {[string, string][]} */
   const rows = [
-    ["Questions answered", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")],
-    ["Days practised", `${s.activeDays} of 7`],
-    ["Time studied", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`],
+    ["Questions answered (all exams)", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")],
+    ["Days practised (all exams)", `${s.activeDays} of 7`],
+    ["Time studied (all exams)", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`],
   ];
-  if (s.streak) rows.push(["Daily-goal streak", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}; best ${s.streak.best}`]);
+  if (s.streak) rows.push(["Daily-goal streak (all exams)", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}; best ${s.streak.best}`]);
   const intro = `Here is how ${p.childName} practised from ${span}.`;
   const why = `You get this email because you chose weekly reports for ${p.childName} on your parent page.`;
   const text = [intro, "", ...rows.map(([a, b]) => `${a}: ${b}`), "", `Open ${BRAND}: ${p.appUrl}`, "", why,
@@ -415,12 +417,14 @@ export function dailyReportEmail(s, p) {
   /** @type {[string, string][]} */
   const rows = [];
   if (s.active) {
-    rows.push(["Questions answered", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")]);
+    // The platform-wide counters count every exam (compliance E2.5, P8, P2 F7); the
+    // two section rows are the SAT's own, so they name its test.
+    rows.push(["Questions answered (all exams)", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")]);
     for (const [k, label] of /** @type {const} */ ([["rw", "Reading and Writing"], ["math", "Math"]])) {
       const sec = s.sections[k];
-      if (sec.answered) rows.push([label, `${sec.answered} answered, ${sec.accuracy}% correct`]);
+      if (sec.answered) rows.push([`${B.markTest(s.test.name)} ${label}`, `${sec.answered} answered, ${sec.accuracy}% correct`]);
     }
-    rows.push(["Time studied", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`]);
+    rows.push(["Time studied (all exams)", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`]);
   } else {
     rows.push(["Practice", "No practice on this day"]);
   }
@@ -434,7 +438,7 @@ export function dailyReportEmail(s, p) {
   }
   if (s.streak) {
     const asOf = s.streak.asOf && s.streak.asOf !== s.day ? ` (as of ${formatDay(s.streak.asOf)})` : "";
-    rows.push(["Daily-goal streak", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}${asOf}; best ${s.streak.best}`]);
+    rows.push(["Daily-goal streak (all exams)", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}${asOf}; best ${s.streak.best}`]);
   }
   const intro = `Here is how ${p.studentEmail} practised on ${dayName}.`;
   const note = `Scores are estimates from practice sets, not official College Board scores.`;

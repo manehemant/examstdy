@@ -41,9 +41,9 @@
  * xp.<bank>.mistakes, plus two platform-wide counts SAT already keeps and
  * syncs: sat-prep-daily (questions answered and right per day, goal met) and
  * sat-prep-study-time (seconds per day), which make the one daily goal and
- * streak across all exams; no item IDs. The xp keys of these packs stay on this device: the
- * sync allowlist (STORAGE_KEYS.SCOPES) knows only SAT until compliance adds
- * them; the data export already includes them.
+ * streak across all exams; no item IDs. Since the P2-P4 compliance round these
+ * packs' xp keys sync like SAT's (STORAGE_KEYS.SCOPES, F9); a parent reads a
+ * child's read-only. The data export includes them.
  *
  *   RUNNER.hasContent(id)     the pack has a content manifest (practice ready)
  *   RUNNER.renderHome(pack)   fills #ehPractice
@@ -74,8 +74,8 @@
  * a parent account), importGuest() records those answers into that account's
  * xp keys exactly as a finished set would (seen, weak spots, chapter record,
  * chart and level; not the daily goal or streak, which count only practice done
- * signed in) and removes satprep:guest. In the demo those keys stay on the
- * device like every non-SAT pack's.
+ * signed in) and removes satprep:guest. They then sync with the account (in
+ * the demo, to the in-browser mock server).
  *   RUNNER.renderGuest(pack)  RUNNER.guestLeft()  RUNNER.guestAnswers()  RUNNER.importGuest()
  */
 (function (root) {
@@ -267,6 +267,13 @@
     }
     const C = ctx(pack);
     const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: spec && spec.guest ? 10 : practiceStore().length || 10 }, spec);
+    // A guest set never goes past the free questions left on this device
+    // (GUEST_CAP across all exams), whatever spec.cap says; none left: refused.
+    if (s.guest) {
+      const left = guestLeft();
+      if (!left) { backHome("You've tried all " + GUEST_CAP + " free questions. Sign up to keep practising."); return Promise.resolve(); }
+      s.cap = Number.isInteger(s.cap) && s.cap > 0 ? Math.min(s.cap, left) : left;
+    }
     // spec.cap: the most questions this session may show (guest sessions).
     if (Number.isInteger(s.cap) && s.cap > 0) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));

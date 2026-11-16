@@ -82,8 +82,13 @@
     "sat-prep-profile", "sat-prep-goal", "sat-prep-practice", "sat-prep-settings",
     "sat-prep-level", "sat-prep-plan", "sat-prep-fulltest"]);
   // public.packs / public.banks as seeded by 20261113000001_platform.sql.
-  const MOCK_PACKS = { sat: { status: "live", audienceMinAge: 0, languages: ["en"] } };
-  const MOCK_BANKS = { "sat-r": { status: "live", languages: ["en"] }, "sat-w": { status: "live", languages: ["en"] }, "sat-m": { status: "live", languages: ["en"] } };
+  // and 20261116000003_family_compliance.sql (the other exams, P2-P4 F9: their keys sync too).
+  const MOCK_PACKS = { sat: { status: "live", audienceMinAge: 0, languages: ["en"] },
+    "jee-main": { status: "beta", audienceMinAge: 0, languages: ["en"] }, "jee-adv": { status: "beta", audienceMinAge: 0, languages: ["en"] },
+    neet: { status: "beta", audienceMinAge: 0, languages: ["en"] }, "upsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] },
+    "mpsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] }, gre: { status: "hidden", audienceMinAge: 0, languages: ["en"] } };
+  const MOCK_BANKS = Object.fromEntries(["sat-r", "sat-w", "sat-m"].map(b => [b, { status: "live", languages: ["en"] }])
+    .concat(["phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"].map(b => [b, { status: "beta", languages: ["en"] }])));
   function progressKeyOk(key) {
     if (!KEYS) return PROGRESS_KEYS.has(key);
     return KEYS.serverKeyOk(key, { packs: Object.keys(MOCK_PACKS), banks: Object.keys(MOCK_BANKS) });
@@ -590,7 +595,8 @@
         const { data: { user } } = await sb.auth.getUser();
         const [profile, progress, contacts, consents, reports, entitlements, payments] = await Promise.all([
           sb.from("profiles").select(PROFILE_COLS + ",created_at,last_active_at").eq("id", id).maybeSingle(),
-          sb.from("progress").select("key,value,updated_at"),
+          // Own rows only: a parent may also read their children's (listed below, per child).
+          sb.from("progress").select("key,value,updated_at").eq("user_id", id),
           sb.from("parent_contacts").select("email,kind,approval,approved_at,created_at,confirmed_at,unsubscribed_at"),
           sb.from("consents").select("parent_email,method,notice_version,share_allowed,sent_at,confirmed_at,plus_sent_at"),
           sb.from("report_log").select("report_day,status,created_at"),
@@ -601,7 +607,24 @@
         for (const r of [profile, progress, contacts, consents, reports, entitlements, payments]) if (r.error) throw toError(r.error);
         const p = profile.data || {};
         const meta = (user && user.user_metadata) || {};
+        // A parent's children (compliance P2 F6): each child's profile and their
+        // progress, grouped per child (no PIN hash). A child's own profile row.
+        let children, childProfile;
+        if (p.role === "parent") {
+          const kids = unwrap(await sb.from("child_profiles")
+            .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+            .eq("parent_id", id).order("created_at")) || [];
+          const ids = kids.map(k => k.user_id);
+          const rows = ids.length ? unwrap(await sb.from("progress").select("user_id,key,value,updated_at").in("user_id", ids)) || [] : [];
+          children = kids.map(k => ({ profile: exportChild(childRowOut(k)), progress: rows.filter(r => r.user_id === k.user_id).map(r => ({ key: r.key, value: r.value, updated_at: r.updated_at })) }));
+        } else if (p.role === "child") {
+          const own = unwrap(await sb.from("child_profiles")
+            .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+            .eq("user_id", id).maybeSingle());
+          childProfile = own ? exportChild(childRowOut(own)) : null;
+        }
         return {
+          role: p.role || "student", children, child_profile: childProfile,
           account: { id, email: user && user.email, created_at: user && user.created_at, provider: user && user.app_metadata && user.app_metadata.provider },
           // What the sign-in system (Supabase Auth) holds about the account.
           auth: authRecord({
@@ -642,6 +665,13 @@
     return api;
   }
 
+  // A child profile as the data export lists it (both backends): the app's
+  // shape without the sign-in lock state.
+  function exportChild(c) {
+    const o = { ...c };
+    delete o.failedAttempts; delete o.lockedUntil;
+    return o;
+  }
   // A child_profiles row as the app sees it (the mock's childOut has the same shape).
   function childRowOut(r) {
     const F = root.FAMILY_CORE;
@@ -1567,8 +1597,9 @@
           payments: (db.payments || []).filter(x => x.payer_id === uid),
           // Family accounts (P3): a parent's children (no PIN, no PIN hash); a child's own profile.
           role: u.role || "student",
-          children: u.role === "parent" ? childrenOf(db, uid).map(c => { const o = childOut(db, c); delete o.failedAttempts; delete o.lockedUntil; return o; }) : undefined,
-          child_profile: u.role === "child" ? (() => { const o = childOut(db, u); delete o.failedAttempts; delete o.lockedUntil; return o; })() : undefined,
+          children: u.role === "parent" ? childrenOf(db, uid).map(c => ({ profile: exportChild(childOut(db, c)),
+            progress: Object.entries(db.progress[c.id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })) })) : undefined,
+          child_profile: u.role === "child" ? exportChild(childOut(db, u)) : undefined,
         };
       },
       async deleteMyAccount() {
@@ -1613,11 +1644,17 @@
         net();
         const res = await tx(async (db) => {
           const now = Date.now();
-          db.childMisses = (db.childMisses || []).filter(t => t > now - 10 * 60000);
-          if (db.childMisses.length > 300) return { state: "busy" };
+          // The guessed-code brake per code prefix, as child_signin_check()
+          // (20261116000003): 20 unknown codes in 10 minutes, or 60 in an
+          // hour, pause only codes starting with those 2 characters.
           const c = F().normalizeCode(code);
-          const u = c ? Object.values(db.users).find(x => x.role === "child" && x.code === c) : null;
-          if (!u) { if (c) db.childMisses.push(now); return { state: "invalid" }; }
+          if (!c) return { state: "invalid" };
+          const pre = c.slice(0, 2);
+          db.childMisses = (Array.isArray(db.childMisses) ? db.childMisses : []).filter(m => m && m.t > now - 3600000);
+          const mine = db.childMisses.filter(m => m.p === pre);
+          if (mine.filter(m => m.t > now - 600000).length >= 20 || mine.length >= 60) return { state: "busy" };
+          const u = Object.values(db.users).find(x => x.role === "child" && x.code === c);
+          if (!u) { db.childMisses.push({ p: pre, t: now }); return { state: "invalid" }; }
           if (u.lockedUntil && u.lockedUntil > now) return { state: "locked", minutes: Math.ceil((u.lockedUntil - now) / 60000) };
           if (F().PIN_RE.test(String(pin || "")) && (await hashPassword(String(pin), u.pinSalt)) === u.pinHash) {
             u.failed = 0; u.lockedUntil = 0;
@@ -1655,6 +1692,8 @@
           const uid = await me(db);
           const parent = db.users[uid], pp = db.profiles[uid];
           if (parent.role !== "parent") throw new BackendError("invalid", "Only a parent account can add children");
+          // F3: the "plus" step rests on the parent's confirmed email (the family function checks email_confirmed_at).
+          if (!parent.confirmed) throw new BackendError("invalid", "Confirm your email address first, then add your child");
           if (childrenOf(db, uid).length >= F().MAX_CHILDREN) throw new BackendError("invalid", "You can add up to " + F().MAX_CHILDREN + " children");
           if (!F().isChildBirthYear(birthYear, pp.country)) throw new BackendError("invalid", "Child profiles are for students under " + root.CONSENT.consentAge(pp.country) + "; older students sign up with their own email");
           const id = "mock-" + randomToken().slice(0, 16);
@@ -1725,8 +1764,11 @@
         net();
         const v = String(name == null ? "" : name).trim().replace(/\s+/g, " ").toLowerCase();
         if (!v || v.length > 80) throw new BackendError("invalid", "invalid exam name");
+        // As request_exam() (20261116000003): no contact details, at most 2,000 names.
+        if (/@|https?:|www\./i.test(v) || (v.match(/\d/g) || []).length >= 6) throw new BackendError("invalid", "invalid exam name: just the exam's name, please");
         await tx(async (db) => {
           const r = (db.examRequests || (db.examRequests = {}));
+          if (!(v in r) && Object.keys(r).length >= 2000) throw new BackendError("invalid", "too many exam names");
           r[v] = Math.min((r[v] || 0) + 1, 1000000);
         });
         return true;
@@ -1809,6 +1851,8 @@
       },
       // Tests: a child's server-side record (lockout state), without the PIN hash.
       async mockChild(id) { const db = await load(); const u = db.users[id]; if (!u) return null; const o = { ...u }; delete o.pinHash; delete o.pinSalt; return o; },
+      // Tests: flip an account's email confirmation (the F3 check in addChild).
+      async mockSetConfirmed(id, on) { await tx(async (db) => { if (db.users[id]) db.users[id].confirmed = !!on; }); },
 
       async confirmLink(action, token, preview, opts) {
         net();

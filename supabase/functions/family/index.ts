@@ -26,9 +26,12 @@
 // itself. The cost is one auth user per child, deleted with the profile.
 //
 // Rate limits: the database's lockout per child profile (5 wrong PINs in a
-// row: 15 minutes, doubling up to a day) and its global brake on unknown codes
-// are the real ones; this function adds a per-instance limit per caller
-// address (in memory only, never stored or logged).
+// row: 15 minutes, doubling up to a day) and its brake on guessed codes per
+// code prefix (20261116000003_family_compliance.sql: never global, so nobody
+// can lock every child out) are the real ones; this function adds a limit per
+// caller address with backoff (in memory only, never stored or logged): 20
+// attempts in 10 minutes, then that address waits 1 minute, doubling each time
+// it comes back over the limit, up to an hour.
 //
 // Verifiable parental consent (DPDP Rule 10): PENDING LEGAL; "email_plus" for
 // now (supabase/README.md, "Family accounts").
@@ -41,18 +44,27 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 // deno-lint-ignore no-explicit-any
 const F = (globalThis as any).FAMILY_CORE;
 
-// Per caller address, per instance: at most 20 sign-in attempts in 10 minutes.
+// Per caller address, per instance: at most 20 sign-in attempts in 10
+// minutes; over that, a wait of 1 minute that doubles each time (up to an hour).
 const WINDOW_MS = 10 * 60 * 1000;
 const PER_ADDRESS = 20;
-const seen = new Map<string, number[]>();
+const MAX_WAIT_MS = 60 * 60 * 1000;
+const seen = new Map<string, { hits: number[]; until: number; strikes: number }>();
 function tooMany(req: Request): boolean {
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   const now = Date.now();
-  const list = (seen.get(ip) || []).filter((t) => t > now - WINDOW_MS);
-  list.push(now);
-  seen.set(ip, list);
+  const e = seen.get(ip) || { hits: [], until: 0, strikes: 0 };
+  if (e.until > now) return true;
+  e.hits = e.hits.filter((t) => t > now - WINDOW_MS);
+  e.hits.push(now);
+  if (e.hits.length > PER_ADDRESS) {
+    e.strikes++;
+    e.until = now + Math.min(60000 * Math.pow(2, e.strikes - 1), MAX_WAIT_MS);
+    e.hits = [];
+  } else if (e.hits.length === 1 && e.until && e.until < now - WINDOW_MS) e.strikes = 0;
+  seen.set(ip, e);
   if (seen.size > 10000) seen.clear();
-  return list.length > PER_ADDRESS;
+  return e.until > now;
 }
 
 function randomPassword(): string {
@@ -93,6 +105,9 @@ Deno.serve(async (req) => {
     if (!parent || !parent.email) return fail(req, 401, "not-signed-in", "Sign in first");
     const { data: pp } = await admin.from("profiles").select("role,country,timezone").eq("id", parent.id).single();
     if (!pp || pp.role !== "parent") return fail(req, 403, "invalid", "Only a parent account can add children");
+    // F3 (compliance P2): the "plus" step of email_plus rests on the parent's
+    // confirmed address. The hosted project must have Auth > Email > Confirm email on.
+    if (!parent.email_confirmed_at) return fail(req, 403, "invalid", "Confirm your email address first, then add your child.");
     const name = F.cleanName(body.name);
     const bad = F.nameProblem(name) || F.pinProblem(body.pin);
     if (bad) return fail(req, 400, "invalid", bad);

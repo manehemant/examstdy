@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 7 && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261117000001_payments.sql", "seven migrations (the fourth: platform E1.7; then P3's family accounts, P8's content_reports and P7's payments)", files);
+  check(files.length === 8 && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "eight migrations (the fourth: platform E1.7; then P3's family accounts, P8's content_reports, P2 compliance (the other exams sync) and P7's payments)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -507,7 +507,10 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
     check(diff.length === 0 && shapeDiff.length === 0, "E1.7: progress_key_ok() and progress_key_shape_ok() equal core/storage-keys.js on " + cands.length + " keys", { diff, shapeDiff });
     const packs = (await db.query("select id, status, audience_min_age, languages from public.packs order by id")).rows;
     const banks = (await db.query("select id from public.banks order by id")).rows.map(r => r.id);
-    check(packs.length === 1 && packs[0].id === "sat" && packs[0].status === "live" && JSON.stringify(packs[0].languages) === '["en"]' && JSON.stringify(banks) === JSON.stringify([...K.SCOPES.banks].sort()), "E1.7: pack 'sat' and banks sat-r, sat-w, sat-m seeded", { packs, banks });
+    // P2 compliance F9 (20261116000003): the other exams' packs and banks are seeded too, so their keys sync.
+    const sat = packs.find(x => x.id === "sat");
+    check(JSON.stringify(packs.map(x => x.id)) === JSON.stringify([...K.SCOPES.packs].sort()) && sat.status === "live" && JSON.stringify(sat.languages) === '["en"]' && packs.find(x => x.id === "gre").status === "hidden" &&
+      JSON.stringify(banks) === JSON.stringify([...K.SCOPES.banks].sort()), "E1.7 + P2 F9: packs and banks seeded = storage-keys.js SCOPES (sat live, GRE hidden)", { packs, banks });
     check(!!(await tryQ("insert into public.packs (id) values ('pf')")).error && !!(await tryQ("insert into public.banks (id) values ('Bad_ID')")).error, "E1.7: 'pf' and malformed IDs can't be packs or banks");
     const con = (await db.query("select conname from pg_constraint where conrelid = 'public.progress'::regclass and contype = 'c' order by conname")).rows.map(r => r.conname);
     check(con.includes("progress_key_shape") && !con.includes("progress_key_check"), "E1.7: the progress table checks the key shape (no table lookup in a check constraint)", con);
@@ -521,8 +524,11 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
       const okPf = (await tryQ("select public.save_progress('xp.pf.locale', '\"en\"'::jsonb, '{}'::jsonb, 0) r")).rows;
       check(okX && okX[0].r.ok && okPf && okPf[0].r.ok, "E1.7: save_progress accepts a known bank's key and an xp.pf key");
       await tryQ("select public.save_progress('sat-prep-stats', '{}'::jsonb, '{}'::jsonb, 0)"); // P1 has used the SAT
-      const unknown = await tryQ("select public.save_progress('xp.jee-main.profile', '{}'::jsonb, '{}'::jsonb, 0)");
+      const unknown = await tryQ("select public.save_progress('xp.cat-exam.profile', '{}'::jsonb, '{}'::jsonb, 0)");
       check(!!unknown.error && /invalid key/.test(unknown.error), "E1.7: save_progress refuses a pack that isn't in public.packs", unknown);
+      const jee = (await tryQ("select public.save_progress('xp.jee-main.scores', '{}'::jsonb, '{}'::jsonb, 0) r")).rows, phy = (await tryQ("select public.save_progress('xp.phy.seen', '[]'::jsonb, '{}'::jsonb, 0) r")).rows;
+      const mocks = await tryQ("select public.save_progress('xp.neet.mocks', '{}'::jsonb, '{}'::jsonb, 0)"), reps = await tryQ("select public.save_progress('xp.pf.reports', '[]'::jsonb, '{}'::jsonb, 0)");
+      check(jee && jee[0].r.ok && phy && phy[0].r.ok && !!mocks.error && !!reps.error, "P2 F9: the other exams' pack and bank keys sync; xp.<pack>.mocks and xp.pf.reports are refused (device only)", { mocks, reps });
       const schemaKey = await tryQ("select public.save_progress('xp.pf.schema', '1'::jsonb, '{}'::jsonb, 0)");
       check(!!schemaKey.error, "E1.7: xp.pf.schema (device only) is refused", schemaKey);
       const imp = (await tryQ("select public.my_enrolments() r")).rows[0].r;
@@ -530,7 +536,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
       check((await tryQ("select count(*)::int n from public.enrolments")).rows[0].n === 0, "E1.7: the implicit 'sat' enrolment isn't stored");
       const direct = await tryQ("insert into public.enrolments (user_id, pack_id) values ($1, 'sat')", [P1]);
       check(!!direct.error, "E1.7: enrolments can't be written directly (only through set_enrolment)", direct);
-      const badPack = await tryQ("select public.set_enrolment('jee-main')");
+      const badPack = await tryQ("select public.set_enrolment('cat-exam')");
       check(!!badPack.error && /invalid pack/.test(badPack.error), "E1.7: set_enrolment refuses an unknown pack", badPack);
       for (const [args, what] of [["'sat', 'Bad Variant'", "variant"], ["'sat', null, 'x y'", "stage"], ["'sat', null, null, date '1999-01-01'", "exam date"], ["'sat', null, null, null, -1", "target"], ["'sat', null, null, null, null, false, true", "inactive active"]]) {
         const r = await tryQ(`select public.set_enrolment(${args})`);
@@ -545,7 +551,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
       // P7: read own (none yet), no writes.
       const ent = await tryQ("select id, user_id, pack_id, plan, ends_at from public.entitlements");
       check(!ent.error && ent.rows.every(r => r.user_id === P1) && !!(await tryQ("insert into public.entitlements (user_id, plan, source) values ($1, 'x', 'grant')", [P1])).error, "E1.7/P7: a student reads only their own entitlements and can't write any", ent);
-      check((await tryQ("select id from public.packs")).rows.length === 1 && (await tryQ("select id from public.banks")).rows.length === 3, "E1.7: students read the catalogue");
+      check((await tryQ("select id from public.packs")).rows.length === K.SCOPES.packs.length - 1 && (await tryQ("select id from public.banks")).rows.length === K.SCOPES.banks.length, "E1.7: students read the catalogue (not the hidden GRE)");
       const del = await tryQ("delete from public.enrolments where pack_id = 'sat' returning pack_id");
       check(del.rows && del.rows.length === 1, "E1.7: a student may delete their own enrolment", del);
       check((await tryQ("select active_pack from public.profiles where id = $1", [P1])).rows[0].active_pack === null && (await tryQ("select public.my_enrolments() r")).rows[0].r.implied === true,

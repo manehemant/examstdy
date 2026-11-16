@@ -180,7 +180,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   await as("anon", null, async () => {
     check(!!(await q("select public.my_enrolments()")).error && !!(await q("select public.set_enrolment('sat')")).error, "E1.7: anon can't call my_enrolments or set_enrolment");
     for (const t of ["enrolments", "entitlements"]) check(!!(await q(`select 1 from public.${t}`)).error || (await q(`select 1 from public.${t}`)).rows.length === 0, `E1.7: anon can't read ${t}`);
-    check((await q("select id from public.packs")).rows.map(r => r.id).join() === "sat", "E1.7: anon sees only offered packs");
+    { const ids = (await q("select id from public.packs order by id")).rows.map(r => r.id); check(ids.includes("sat") && ids.includes("neet") && !ids.includes("gre") && !ids.includes("hidden-pack"), "E1.7 + P2 F9: anon sees only offered packs (the hidden GRE isn't listed)", ids); }
   });
   await db.query("delete from auth.users where id = $1", [B]);
   check((await db.query("select (select count(*) from public.enrolments where user_id = $1)::int + (select count(*) from public.entitlements where user_id = $1)::int n", [B])).rows[0].n === 0, "E1.7: deleting B deletes B's enrolments and entitlements");

@@ -92,35 +92,38 @@ async function mailLink(page, to, subjectRe) {
 const managedKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter(k => (k.startsWith("sat-prep-") || k.startsWith("xp.")) && k !== "xp.pf.reports").sort());
 const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email/.test(c)));
 
-// Answers n questions of the platform set on show (right when i is even), then
-// Next; stops at the results screen.
-async function playPf(page, n) {
-  for (let i = 0; i < n; i++) {
-    await page.waitForFunction(() => window.RUNNER && RUNNER.state() && !document.getElementById("pfQuiz").hidden, { timeout: 20000 });
-    await page.evaluate((right) => {
-      const st = RUNNER.state(); const q = st.questions[st.index]; const t = QTYPES.of(q);
-      const box = document.getElementById("pfOptions");
-      if (t.typed) {
-        const inp = box.querySelector("#sprInput");
-        inp.value = right && q.answers ? String(q.answers[0]) : "999999";
-        inp.dispatchEvent(new Event("input", { bubbles: true }));
-      } else {
-        const opts = [...box.querySelectorAll(".option")];
-        const key = Array.isArray(q.correct) ? q.correct[0] : q.correct;
-        const pick = right && Number.isInteger(key) ? key : (Number.isInteger(key) ? (key + 1) % opts.length : 0);
-        (opts[pick] || opts[0]).click();
-      }
-    }, i % 2 === 0);
-    await sleep(60);
-    await page.evaluate(() => { const b = document.getElementById("pfSubmit"); if (!b.disabled) b.click(); });
-    await sleep(80);
-    const end = await page.evaluate(() => RUNNER.state().index + 1 >= RUNNER.state().questions.length);
-    await page.click("#pfNext");
-    await sleep(80);
-    if (end) break;
-  }
+// Answers the question on show (the keyed answer when right), submits it and
+// goes on, each step waiting on the runner's state (no fixed waits: the tester
+// saw fixed 60-80 ms waits flake under load). Resolves to true at the last question.
+async function answerPf(page, right) {
+  await page.waitForFunction(() => window.RUNNER && RUNNER.state() && !document.getElementById("pfQuiz").hidden && !RUNNER.state().states[RUNNER.state().index].answer, { timeout: 20000 });
+  const at = await page.evaluate(() => RUNNER.state().index);
+  await page.evaluate((right) => {
+    const st = RUNNER.state(); const q = st.questions[st.index]; const t = QTYPES.of(q);
+    const box = document.getElementById("pfOptions");
+    if (t.typed) {
+      const inp = box.querySelector("#sprInput");
+      inp.value = right && q.answers ? String(q.answers[0]) : "999999";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      const opts = [...box.querySelectorAll(".option")];
+      const key = Array.isArray(q.correct) ? q.correct[0] : q.correct;
+      const pick = right && Number.isInteger(key) ? key : (Number.isInteger(key) ? (key + 1) % opts.length : 0);
+      (opts[pick] || opts[0]).click();
+    }
+  }, right);
+  await page.waitForFunction(() => !document.getElementById("pfSubmit").disabled, { timeout: 10000 });
+  await page.evaluate(() => document.getElementById("pfSubmit").click());
+  await page.waitForFunction(() => { const s = RUNNER.state(); return !!s && !!s.states[s.index].answer && !document.getElementById("pfNext").hidden; }, { timeout: 10000 });
+  const end = await page.evaluate(() => RUNNER.state().index + 1 >= RUNNER.state().questions.length);
+  await page.click("#pfNext");
+  await page.waitForFunction((i) => !document.getElementById("pfResults").hidden || (RUNNER.state() && RUNNER.state().index !== i), { timeout: 20000 }, at);
+  return end;
 }
-
+// Answers n questions of the platform set on show (right when i is even); stops at the results screen.
+async function playPf(page, n) {
+  for (let i = 0; i < n; i++) if (await answerPf(page, i % 2 === 0)) break;
+}
 async function guestOpen(page, exam) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   await L.waitScreen(page, "examPicker");
@@ -213,6 +216,9 @@ scenarios.unit = async () => {
   check(ids("mpsc").join() === "mpsc-pre" && !ids("psat").includes("upsc-pre") && ids("clat").length === 0 && ids("cat").length === 0 && ids("").length === 0 && ids("j").length === 0,
     "search: no false friends for short words (mpsc isn't UPSC, psat isn't CSAT, clat and cat find nothing; empty and one letter find nothing)", { mpsc: ids("mpsc"), psat: ids("psat"), clat: ids("clat") });
   check(ids("iit").join() === "jee-main,jee-adv", "search: IIT finds JEE Main, then JEE Advanced", ids("iit"));
+  check(top("iit jee advnced") === "jee-adv" && top("jee advnced") === "jee-adv", "search (tester note 2): a close typo of the longer name ranks first (iit jee advnced: JEE Advanced)", ids("iit jee advnced"));
+  check(S.requestProblem("Bank PO") === null && S.requestProblem("CLAT 2027") === null && !!S.requestProblem("me@x.com") && !!S.requestProblem("www.x.in") && !!S.requestProblem("9876543210") && !!S.requestProblem("  "),
+    "request an exam (P2 F5): just a name; emails, web addresses and long numbers are refused (as request_exam() does)");
   // Hidden packs are never in the catalogue, so never found.
   const hidden = cat.concat([{ id: "secret", name: "Secret Exam", description: "", status: "hidden" }]);
   globalThis.EXAM_CATALOG.push({ id: "secret-pack", name: "Secret Exam", description: "x", status: "hidden", practice: "soon", script: "x" });
@@ -253,6 +259,45 @@ scenarios.unit = async () => {
     "SQL: PINs hashed with bcrypt (pgcrypto); the hash column isn't granted to anyone");
   check(/PENDING LEGAL/.test(sql) && /email_plus/.test(sql), "SQL: verifiable parental consent marked pending legal; email_plus for now");
 
+  // P2 F6: the Supabase export lists a parent's child profiles, each with its progress, in the mock's shape.
+  {
+    const rows = {
+      profiles: [{ id: "p1", birth_year: 1985, country: "IN", role: "parent", consent_status: "not_required" }],
+      child_profiles: [{ id: "c1", user_id: "u1", parent_id: "p1", display_name: "Asha", birth_year: year - 12, code: "ABCDEFGH", exams: ["neet"], report_frequency: "weekly", failed_attempts: 0, locked_until: null, consent_method: "email_plus", consent_notice_version: "2026-11-b", created_at: "2026-11-16T00:00:00Z" }],
+      progress: [{ user_id: "p1", key: "xp.pf.locale", value: "en", updated_at: "t" }, { user_id: "u1", key: "xp.neet.scores", value: { a: 1 }, updated_at: "t" }, { user_id: "u2", key: "sat-prep-stats", value: {}, updated_at: "t" }],
+    };
+    const q = (table) => {
+      let list = (rows[table] || []).slice();
+      const b = {
+        select: () => b, order: () => b, limit: () => b,
+        eq: (c, v) => { list = list.filter(r => r[c] === v); return b; }, in: (c, vs) => { list = list.filter(r => vs.includes(r[c])); return b; },
+        maybeSingle: () => Promise.resolve({ data: list[0] || null, error: null }), single: () => Promise.resolve({ data: list[0] || null, error: null }),
+        then: (res, rej) => Promise.resolve({ data: list, error: null }).then(res, rej),
+      };
+      return b;
+    };
+    const user = { id: "p1", email: "parent@example.com", user_metadata: {}, app_metadata: { provider: "email" }, identities: [] };
+    const fakeSb = { auth: { getSession: async () => ({ data: { session: { user } } }), getUser: async () => ({ data: { user } }), onAuthStateChange() {} }, from: q, rpc: async () => ({ data: null, error: null }) };
+    const store = new Map();
+    Object.assign(globalThis, { location: { protocol: "https:", hostname: "examstdy.test", search: "", hash: "", origin: "https://examstdy.test", pathname: "/" },
+      localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+      SATPREP_CONFIG: { SUPABASE_URL: "https://x.supabase.co", SUPABASE_ANON_KEY: "anon" }, supabase: { createClient: () => fakeSb } });
+    globalThis.FAMILY_CORE = F;
+    delete require.cache[require.resolve(path.join(ROOT, "backend.js"))];
+    require(path.join(ROOT, "backend.js"));
+    const be = globalThis.SATPREP_BACKEND.create();
+    await be.init();
+    const ex = await be.exportMyData();
+    const kid = ex.children && ex.children[0];
+    check(be.kind === "supabase" && ex.role === "parent" && ex.children.length === 1 && kid.profile.name === "Asha" && kid.profile.code === "ABCD-EFGH" && !("failedAttempts" in kid.profile) && !("pin_hash" in kid.profile) &&
+      kid.progress.length === 1 && kid.progress[0].key === "xp.neet.scores" && ex.server_progress.length === 1 && ex.server_progress[0].key === "xp.pf.locale",
+      "P2 F6: the Supabase export lists the parent's child profiles with each child's progress grouped (own progress apart, no other account's rows, no PIN)", ex.children);
+    const mockKeys = ["id", "userId", "name", "birthYear", "code", "exams", "report", "consentMethod", "noticeVersion", "createdAt"];
+    check(JSON.stringify(Object.keys(kid.profile).sort()) === JSON.stringify(mockKeys.slice().sort()) && JSON.stringify(Object.keys(kid).sort()) === "[\"profile\",\"progress\"]",
+      "P2 F6: ... in the same shape as the mock's export (children: [{ profile, progress }])", Object.keys(kid.profile));
+    for (const k of ["location", "localStorage", "SATPREP_CONFIG", "supabase", "SATPREP_BACKEND"]) delete globalThis[k];
+  }
+
   // My exams (storage-keys.js).
   const K = require(path.join(ROOT, "core", "storage-keys.js"));
   const m = new Map(); const ms = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
@@ -268,8 +313,11 @@ scenarios.unit = async () => {
   // Consent notice version and the family templates.
   const C = require(path.join(ROOT, "consent.js"));
   const T = await import(L.fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "templates.js")));
-  check(C.CONSENT_NOTICE_VERSION === "2026-11-a" && T.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION, "consent notice version bumped to 2026-11-a in consent.js and templates.js");
+  check(C.CONSENT_NOTICE_VERSION === "2026-11-b" && T.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION, "consent notice version bumped to 2026-11-b in consent.js and templates.js");
   const fn = T.familyConsentNotice({ countryName: "India", consentAge: 18, privacyUrl: "https://x/privacy.html" }).map(x => x.title + ": " + x.text).join(" ");
+  const cn = T.consentNotice({ studentEmail: "k@x", consentAge: 16, countryName: "France", method: "email_plus", privacyUrl: "p" }).map(x => x.text).join(" ");
+  check(/problem reports they send/.test(fn) && /problem reports they send/.test(cn) && /hosting and email providers also log IP addresses/.test(fn) && /full mock tests stay on the device/.test(fn),
+    "P2 F7: both consent notices name problem reports; the family notice names the providers' logs and that mocks stay on the device");
   check(/never ask for your child's email/.test(fn) && /hashed/.test(fn) && /marketing/.test(fn) && /remove a child/.test(fn) && /under 18 in India/.test(fn), "family consent notice: no child email, hashed PIN, no marketing, parent controls, India's age", fn.slice(0, 160));
   const ca = T.childAddedEmail({ childName: "Asha", code: "ABCD-EFGH", addedAt: new Date().toISOString(), appUrl: "https://x/", privacyUrl: "https://x/privacy.html" });
   check(/You added Asha/.test(ca.subject) && /ABCD-EFGH/.test(ca.text) && /remove Asha/.test(ca.text), "child-added email: the code and how to remove the child");
@@ -279,7 +327,7 @@ scenarios.unit = async () => {
   check(w.answered === 15 && w.correct === 12 && w.minutes === 12 && w.from === "2026-11-09" && w.perDay.length === 7 && w.shouldSend, "weekly report: the 7 days ending on the day", w);
   const wm = T.childReportEmail(w, { childName: "Asha", appUrl: "https://x/", privacyUrl: "p", weekly: true });
   const dm = T.childReportEmail(RC.buildSummary({ days: { [day]: { q: 3, c: 2, secs: 60 } } }, day), { childName: "Asha", appUrl: "https://x/", privacyUrl: "p" });
-  check(/weekly report for Asha/.test(wm.subject) && /Questions answered: 15/.test(wm.text) && /parent page/.test(dm.text) && !/Stop these emails/.test(dm.text), "child reports: weekly and daily, managed on the parent page (the parent-report templates)");
+  check(/weekly report for Asha/.test(wm.subject) && /Questions answered \(all exams\): 15/.test(wm.text) && /Time studied \(all exams\)/.test(wm.text) && /parent page/.test(dm.text) && !/Stop these emails/.test(dm.text), "child reports: weekly and daily, managed on the parent page (the parent-report templates)");
 };
 
 // ── guest ──
@@ -305,6 +353,11 @@ scenarios.guest = async () => {
   check(none.n === 0 && /No exam matches/.test(none.status), "guest search: an exam that isn't here says so", none);
   await page.click("#examRequestOpen");
   check((await page.$eval("#examRequestName", el => el.value)) === "Bank PO", "request: the form opens with what was typed");
+  await page.$eval("#examRequestName", el => { el.value = "mail me at kid@example.com"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.click("#examRequestForm button[type=submit]");
+  check(/no email/.test(await page.$eval("#examRequestError", e => (e.hidden ? "" : e.textContent))) && (await page.evaluate(() => localStorage.getItem("satprep:exam-requests"))) === null,
+    "request (P2 F5): something that looks like an email isn't kept");
+  await page.$eval("#examRequestName", el => { el.value = "Bank PO"; });
   await page.click("#examRequestForm button[type=submit]");
   await sleep(300);
   const req = await page.evaluate(async () => ({ local: JSON.parse(localStorage.getItem("satprep:exam-requests") || "[]"), mock: await SATPREP_ACCOUNT.backend.mockExamRequests(), done: document.getElementById("examRequestDone").textContent }));
@@ -322,13 +375,7 @@ scenarios.guest = async () => {
   await page.click("[data-pf-guest-try]");
   await L.waitScreen(page, "pfQuiz");
   check((await page.evaluate(() => RUNNER.state().questions.length)) === 10 && (await page.evaluate(() => RUNNER.state().spec.guest === true && RUNNER.state().spec.cap === 10)), "guest set: 10 questions, guest, cap 10");
-  for (let i = 0; i < 4; i++) {
-    await page.evaluate(() => { const o = document.querySelector("#pfOptions .option"); if (o) o.click(); else { const i = document.querySelector("#sprInput"); i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); } });
-    await page.evaluate(() => document.getElementById("pfSubmit").click());
-    await sleep(80);
-    await page.click("#pfNext");
-    await sleep(80);
-  }
+  for (let i = 0; i < 4; i++) await answerPf(page, false);
   page._dialogAction = "accept";
   await page.click("#pfBack");
   await L.waitScreen(page, "examHome");
@@ -360,6 +407,9 @@ scenarios.guest = async () => {
   check(!mk.state && !mk.card, "guest: no mock tests (no card, and MOCK refuses to start)", mk);
   await page.click("#pfHome");
   await L.waitScreen(page, "examHome");
+  await page.waitForSelector("#pfGuest");
+  const refused = await page.evaluate(async () => { await RUNNER.start({ pack: "neet", guest: true, cap: 10, length: 10 }); return { state: !!RUNNER.state(), quiz: !document.getElementById("pfQuiz").hidden }; });
+  check(!refused.state && !refused.quiz, "guest cap (tester note 3): RUNNER.start itself refuses a guest set once the 10 are used", refused);
   await page.waitForSelector("#pfGuest");
   check(!(await page.$("#ehPractice .mk-card")) && /full mock tests need a free account/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest card: says mock tests need a free account");
   check(!(await page.$("[data-pf-guest-try]")) && /tried all 10/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest cap: no more free questions after 10 (on any exam)");
@@ -399,10 +449,7 @@ scenarios.adult = async () => {
   await L.waitScreen(page, "pfQuiz");
   const guestIds = await page.evaluate(() => RUNNER.state().questions.slice(0, 3).map(q => q._id));
   const guestBanks = await page.evaluate(() => RUNNER.state().questions.slice(0, 3).map(q => q._bank));
-  for (let i = 0; i < 3; i++) {
-    await page.evaluate(() => { const o = document.querySelector("#pfOptions .option"); if (o) o.click(); else { const i = document.querySelector("#sprInput"); i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); } });
-    await page.evaluate(() => document.getElementById("pfSubmit").click()); await sleep(80); await page.click("#pfNext"); await sleep(80);
-  }
+  for (let i = 0; i < 3; i++) await answerPf(page, i === 0);
   page._dialogAction = "accept";
   await page.click("#pfBack");
   await L.waitScreen(page, "examHome");
@@ -484,6 +531,7 @@ scenarios.parent = async () => {
   await startSignUp(page, year - 12, "IN");
   check(await waitPanel(page, "parent-needed"), "under 18: a 12-year-old in India is sent to a parent");
   const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
+  check(/hand them the device/.test(why) && /their own phone or computer/.test(why), "under 18 (P2 F8): the panel says to hand the device to a parent who is there");
   check(/under 18 use ExamStdy through a parent or guardian/.test(why) && /never ask for your email/.test(why), "under 18: the panel explains (India 18) and says no email is asked", why.slice(0, 200));
   // The age step is remembered: an older year now is refused.
   await page.click("[data-act=guest-back]");
@@ -492,7 +540,8 @@ scenarios.parent = async () => {
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
   const notice = await page.waitForFunction(() => document.querySelector('[data-panel="parent-signup"] [data-family-notice-body]').textContent.length > 200, { timeout: 10000 }).then(() => true).catch(() => false);
-  check(notice && /2026-11-a/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-11-a) is on the form");
+  check(notice && /2026-11-b/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-11-b) is on the form");
+  check((await page.$eval('[data-panel="parent-signup"] [name=birthYear]', el => el.value)) === "", "parent sign-up (P2 F8): the parent's birth year isn't prefilled");
   await fill(page, "parent-signup", { email: "parent@example.com", password: "parent-pass-1", birthYear: year - 15, country: "IN", agree: "true" });
   await submit(page, "parent-signup");
   check(/must be an adult/.test(await panelError(page, "parent-signup")), "parent sign-up: a parent must be an adult");
@@ -508,6 +557,15 @@ scenarios.parent = async () => {
   check(ph.app === "undefined" && ph.appMain && ph.keys.length === 0 && ph.owner === null && ph.form && ph.email === "parent@example.com", "parent: no app scripts, no progress on the device, the add-a-child form open", ph);
   const role = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.currentUser()).role);
   check(role === "parent", "parent: the account's role is parent");
+  // F3: a child is added only from a confirmed address.
+  const f3 = await page.evaluate(async () => {
+    const be = SATPREP_ACCOUNT.backend, me = (await be.currentUser()).id;
+    await be.mockSetConfirmed(me, false);
+    let r; try { await be.addChild({ name: "Early", birthYear: new Date().getFullYear() - 10, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); r = "added"; } catch (e) { r = e.code + ": " + e.message; }
+    await be.mockSetConfirmed(me, true);
+    return r;
+  });
+  check(/^invalid: Confirm your email/.test(f3), "add child (P2 F3): refused while the parent's email isn't confirmed", f3);
   // Add-a-child checks.
   await addChild(page, { name: "Asha", birthYear: year - 12, exams: ["neet", "jee-main"], pin: "1234" });
   check(/run of digits/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: a PIN like 1234 is refused");
@@ -527,8 +585,8 @@ scenarios.parent = async () => {
   const mail = await mailLink(page, "parent@example.com", "You added Asha");
   check(!!mail && mail.text.includes(asha.code) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email with the code (email_plus)");
   const server = await page.evaluate(async (id) => ({ child: await SATPREP_ACCOUNT.backend.mockChild(id), recs: await SATPREP_ACCOUNT.backend.consentRecords() }), asha.id);
-  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-a" && r.ageBand === "under-13" && r.country === "IN"),
-    "add child: no child email; a consent record (email_plus, notice 2026-11-a, age band, country)", server);
+  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-b" && r.ageBand === "under-13" && r.country === "IN"),
+    "add child: no child email; a consent record (email_plus, notice 2026-11-b, age band, country)", server);
   const adultTry = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Big", birthYear: new Date().getFullYear() - 25, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); return "added"; } catch (e) { return e.code + ": " + e.message; } });
   check(/^invalid: Child profiles are for students under 18/.test(adultTry), "add child: an adult can't be added as a child", adultTry);
   const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", birthYear: new Date().getFullYear() - 10, exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });
@@ -581,7 +639,7 @@ scenarios.parent = async () => {
   await page.click('[data-ph="export"]');
   await sleep(400);
   const ex = await page.evaluate(() => PARENT_HOME.lastExport);
-  check(ex && ex.server.role === "parent" && ex.server.children.length === 1 && ex.server.children[0].name === "Asha" && !JSON.stringify(ex).includes("pinHash") && !JSON.stringify(ex).includes("pinSalt"), "parent export: children listed, no PIN or PIN hash");
+  check(ex && ex.server.role === "parent" && ex.server.children.length === 1 && ex.server.children[0].profile.name === "Asha" && Array.isArray(ex.server.children[0].progress) && !JSON.stringify(ex).includes("pinHash") && !JSON.stringify(ex).includes("pinSalt"), "parent export: children listed, no PIN or PIN hash");
   // A parent can't save progress.
   const save = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.saveProgress({ key: "sat-prep-stats", value: {}, baseRev: 0 }); return "saved"; } catch (e) { return e.code; } });
   check(save === "consent-required", "parent: holds no progress (save refused)", save);
@@ -603,10 +661,7 @@ scenarios.child = async () => {
   await page.click("[data-pf-guest-try]");
   await L.waitScreen(page, "pfQuiz");
   const gIds = await page.evaluate(() => RUNNER.state().questions.slice(0, 2).map(q => [q._id, q._bank]));
-  for (let i = 0; i < 2; i++) {
-    await page.evaluate(() => { const o = document.querySelector("#pfOptions .option"); if (o) o.click(); else { const i = document.querySelector("#sprInput"); i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); } });
-    await page.evaluate(() => document.getElementById("pfSubmit").click()); await sleep(80); await page.click("#pfNext"); await sleep(80);
-  }
+  for (let i = 0; i < 2; i++) await answerPf(page, true);
   page._dialogAction = "accept";
   await page.click("#pfBack");
   await L.waitScreen(page, "examHome");
@@ -681,7 +736,8 @@ scenarios.child = async () => {
   await L.waitScreen(page, "pfResults");
   await page.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
   const srv = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.loadProgress({})).rows.map(r => r.key).sort());
-  check(srv.includes("sat-prep-daily") && srv.includes("xp.pf.enrol") && !srv.some(k => /^xp\.(neet|phy|chem|bio)\./.test(k)), "child sync: the platform counters and enrolment sync; the non-SAT packs' keys stay on the device (allowlist unchanged)", srv);
+  check(srv.includes("sat-prep-daily") && srv.includes("xp.pf.enrol") && srv.includes("xp.neet.scores") && srv.includes("xp.neet.practice") && srv.some(k => /^xp\.(phy|chem|bio)\.seen$/.test(k)) && !srv.some(k => /\.mocks$|^xp\.pf\.reports$/.test(k)),
+    "child sync (P2 F9): the counters, enrolment and every exam's pack and bank keys sync; mocks and the report queue don't", srv);
   // Report email to the parent (mock run).
   // Asha has daily reports: tomorrow morning her parent gets today's (the parent-report template).
   const rep = await page.evaluate(async () => {
@@ -707,6 +763,7 @@ scenarios.child = async () => {
   const st = await page.evaluate((id) => { const p = PARENT_HOME.state().progress[id] || {}; return { daily: p["sat-prep-daily"], card: document.querySelector(`[data-kid="${id}"]`).textContent }; }, asha.id);
   const today = Object.values(st.daily || {}).reduce((a, d) => a + (d.q || 0), 0);
   check(today >= 10 && st.card.includes(today + "questions, 7 days"), "parent card: Asha's questions this week from the synced platform counters", { today, card: st.card.slice(0, 200) });
+  check(/NEET-UG[^]*?Last practised[^]*?questions, \d+% right/.test(st.card), "parent card (P2 F9): NEET shows her synced practice (days, questions, accuracy)", st.card.slice(0, 400));
   check(errs(log).length === 0, "child: no console errors", errs(log));
   await familyState.browser.close();
 };
@@ -782,7 +839,7 @@ scenarios.demo = async () => {
   await L.waitScreen(page, "examHome");
   await page.waitForFunction(() => RUNNER.guestAnswers().length === 0, { timeout: 20000 }).catch(() => {});
   const carried = await page.evaluate(() => { const pr = JSON.parse(localStorage.getItem("xp.upsc-pre.practice") || "{}"); return Object.values(pr.chapters || {}).reduce((a, c) => a + c.n, 0); });
-  check(carried === 10 && (await page.evaluate(() => WORKSPACE.current())) === "upsc-pre", "demo: the 10 guest answers moved into the child's UPSC progress (device-only keys)", carried);
+  check(carried === 10 && (await page.evaluate(() => WORKSPACE.current())) === "upsc-pre", "demo: the 10 guest answers moved into the child's UPSC progress", carried);
   check(errs(log).length === 0, "demo: no console errors", errs(log));
   await page.close();
   // A browser already on the old demo guest account keeps it.

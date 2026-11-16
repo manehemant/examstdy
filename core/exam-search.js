@@ -99,11 +99,15 @@
     const qLen = Array.from(q).length;
     // Typing the start of a name: "ne" -> neet, "civil ser" -> civil services.
     if (qLen >= 2 && a.startsWith(q)) return 85 - Math.min(10, Array.from(a).length - qLen);
-    // The name inside a longer query: "preparing for neet 2027".
-    if (as.length <= qs.length && (" " + q + " ").includes(" " + a + " ")) return 80;
-    // Whole-string typo: "neeet", "upcs", "rajyseva".
+    // The name inside a longer query ("preparing for neet 2027"), less for each
+    // extra word; and a whole-string typo ("neeet", "upcs", "rajyseva"). The
+    // better of the two counts, so a close typo of a longer name beats a
+    // shorter name that is merely contained ("iit jee advnced": JEE Advanced
+    // before JEE Main).
+    const inside = as.length <= qs.length && (" " + q + " ").includes(" " + a + " ") ? 80 - 10 * (qs.length - as.length) : 0;
     const d = nearMiss(q, a);
-    if (d >= 0) return 70 - 8 * d;
+    const typo = d >= 0 ? 78 - 6 * d : 0;
+    if (inside || typo) return Math.max(inside, typo);
     // Word by word: every query word starts, or is a near miss of, a word of the name.
     let total = 0;
     for (const w of qs) {
@@ -161,18 +165,27 @@
       return Array.isArray(v) ? v.filter(r => r && typeof r.name === "string") : [];
     } catch (_) { return []; }
   }
-  // Returns the saved request, or null for an empty name. The same name again
-  // isn't saved twice.
+  // Why a name can't be kept, or null: only an exam's name, never something
+  // that looks like contact details (an "@", a web address, 6 or more digits),
+  // as the server's request_exam() refuses too (compliance P2 F5).
+  function requestProblem(name) {
+    const n = cleanRequest(name);
+    if (!n) return "Type the exam's name first.";
+    if (/@|https?:|www\./i.test(n) || (n.match(/\d/g) || []).length >= 6) return "Type just the exam's name, with no email, web address or phone number.";
+    return null;
+  }
+  // Returns the saved request, or null for a name that can't be kept
+  // (requestProblem). The same name again isn't saved twice.
   function saveRequest(name, storage) {
     const n = cleanRequest(name);
-    if (!n) return null;
+    if (requestProblem(n)) return null;
     const list = requests(storage);
     if (!list.some(r => normalize(r.name) === normalize(n))) list.push({ name: n, at: new Date().toISOString() });
     try { (storage || root.localStorage).setItem(REQUESTS_KEY, JSON.stringify(list.slice(-MAX_REQUESTS))); } catch (_) {}
     return { name: n };
   }
 
-  const EXAM_SEARCH = { ALIASES, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest };
+  const EXAM_SEARCH = { ALIASES, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
   root.EXAM_SEARCH = EXAM_SEARCH;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_SEARCH;
 })(typeof self !== "undefined" ? self : globalThis);

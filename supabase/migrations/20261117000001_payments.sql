@@ -29,10 +29,11 @@
 --     record_payment() answers 'unknown' or 'orphan'). Whether payment records
 --     must be kept longer for tax law (GST) is an open question for the owner.
 --
--- Entitlements (20261113000001_platform.sql) referenced public.packs, which
--- lists only the SAT (other packs' rows would make their progress keys sync,
--- a compliance decision still open); the reference becomes a check on the id's
--- shape here, and the Edge Function checks the exam is one that is sold.
+-- Entitlements (20261113000001_platform.sql) referenced public.packs. Since
+-- 20261116000003_family_compliance.sql that catalogue lists every pack (GRE
+-- hidden), but a plan's exam doesn't have to wait for its pack row: the
+-- reference becomes a check on the id's shape here, and the Edge Function
+-- checks the exam is one that is sold (razorpay.ts SELLABLE).
 
 -- ── Entitlements: what paid plans unlock ─────────────────────
 

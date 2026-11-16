@@ -227,7 +227,7 @@ scenarios.desktop = async (vpName = "desktop") => {
   await page.evaluate(() => SATPREP_ACCOUNT.backend.runDailyReport({ force: true }));
   const reports = (await outbox(page)).filter(m => /daily report/.test(m.subject));
   check(reports.length === 1 && reports[0].to === "mum@example.com", `${tag} daily report sent to the confirmed contact only`, reports.map(r => r.to));
-  check(reports[0] && /Questions answered: 8 \(\d+% correct\)/.test(reports[0].text) && /Math: 8 answered/.test(reports[0].text) && /Stop these emails/.test(reports[0].text), `${tag} report has answers, accuracy by section and unsubscribe`, reports[0] && reports[0].text);
+  check(reports[0] && /Questions answered \(all exams\): 8 \(\d+% correct\)/.test(reports[0].text) && /Math: 8 answered/.test(reports[0].text) && /Stop these emails/.test(reports[0].text), `${tag} report has answers, accuracy by section and unsubscribe`, reports[0] && reports[0].text);
   await page.evaluate(() => SATPREP_ACCOUNT.backend.runDailyReport({ force: true }));
   check((await outbox(page)).filter(m => /daily report/.test(m.subject)).length === 1, `${tag} a second run the same day sends nothing new`);
   await page.click("#acctReport");
