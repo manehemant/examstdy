@@ -1710,10 +1710,19 @@ function reviewItemHtml(a, flagged) {
             <div class="detail-options">${optionsHtml}</div>
             <div class="detail-explanation"><b>Explanation.</b> ${rt(a.explanation || "")}</div>
             ${tipHtml}
+            ${reportLinkHtml(a)}
           </div>
         </div>
       </details>
     `;
+}
+
+// "Report a problem" on a reviewed question (core/report.js, P8): its stable
+// ID and revision, and the exam pack on show.
+function reportLinkHtml(a) {
+  if (!window.REPORT || !a || !a.id) return "";
+  const q = questionById(a.id);
+  return REPORT.linkHtml({ id: a.id, rev: (q && q._rev) || 1, pack: EXAM_PACKS.active().id });
 }
 
 function showResults() {
@@ -3927,7 +3936,7 @@ function enterAction() {
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const inSpr = !!(e.target && e.target.id === "sprInput");
-  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open || goalDialog.open || badgesDialog.open) return;
+  if ((isTypingTarget(e.target) && !inSpr) || settingsDialog.open || practiceDialog.open || goalDialog.open || badgesDialog.open || (document.getElementById("reportDialog") || {}).open) return;
   const key = e.key;
   // Keys pressed inside the calculator or reference sheet belong to them.
   const inPanel = !!(e.target && e.target.closest && e.target.closest(".tool-panel"));

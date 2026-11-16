@@ -3542,6 +3542,7 @@
     "dir": "content-dist/",
     "version": "5d421e05c257",
     "generator": "tools/build-content.js",
+    "asOf": "2026-11-15",
     "banks": {
       "chem": {
         "idPrefix": "chem:",

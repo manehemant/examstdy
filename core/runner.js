@@ -400,7 +400,7 @@
     const marks = C.unscored ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
     $("pfFeedbackTitle").innerHTML = esc(title) + marks + (a.hinted ? `<span class="pf-tag">With hint: counts as not yet mastered</span>` : "");
     const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
-    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes;
+    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes + reportHtml(q);
     $("pfSubmit").hidden = true;
     $("pfHintBtn").hidden = true;
     $("pfNext").hidden = false;
@@ -698,8 +698,10 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div></div></details></li>`;
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + reportHtml(q) + `</div></details></li>`;
   }
+  // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
+  function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
 
   // What every estimate this runner shows must say (compliance F5, E2.5): the
   // figure comes from a few chapters and uncalibrated question settings, so it

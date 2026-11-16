@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 4 && files[3] === "20261113000001_platform.sql", "four migrations (the fourth: platform E1.7)", files);
+  check(files.length === 5 && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000002_content_reports.sql", "five migrations (the fourth: platform E1.7; then P8's content_reports)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -593,6 +593,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   }
 
   const jobs = (await db.query("select name, schedule from cron.jobs order by name")).rows;
-  check(jobs.length === 2 && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention"), "cron: hourly report and daily retention jobs", jobs);
+  check(jobs.length === 3 && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention") && jobs.some(j => j.name === "satprep-content-reports-retention"),
+    "cron: hourly report and daily retention jobs (and P8's content-report retention)", jobs);
   process.exit(summary() ? 1 : 0);
 })();

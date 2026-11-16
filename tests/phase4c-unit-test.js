@@ -671,7 +671,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
     // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
     const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
-    check(lines.length === appCsps + 2 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
+    // + confirm.html, privacy.html and admin.html (P8).
+    check(lines.length === appCsps + 3 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
   check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "admin@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
@@ -680,7 +681,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "969937fecbd357de0fab271520a13a12b0c435f40e6913e5f3c21bab7589e927" }; // E2.5 compliance F8: the app line covers the platform
+    const PRIVACY_PIN = { date: "2026-11-16", sha256: "74a7cf472396d99e5bbe5d137f21959a4b65e4ffef27b396f905dceb98490cf1" }; // P8: "Report a problem" reports and their retention
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),

@@ -164,6 +164,7 @@ Content work is paused, apart from what already ships. Build in this order:
   - Razorpay checkout in test mode (server-side order plus webhook in an Edge Function);
   - going live needs the owner's Razorpay account.
 - **P8. Operations:** "Report a problem" on every question (to content_reports), and an admin content-status page (reads build manifests and reports; owner-only).
+  - Built on branch p8-ops (2026-11-16): core/report.js, content_reports migration, admin.html; tests/ops-test.js and tests/content-reports-sql-test.js. Mock review hook pending core/mock.js (P5): one REPORT.linkHtml call in its reviewItem.
 
 Gates for each: tester + compliance; golden master; no student data loss.
 - **E2.5 compliance re-check: PASS WITH CONDITIONS (2026-11-16).**

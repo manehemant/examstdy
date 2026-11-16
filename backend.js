@@ -183,6 +183,46 @@
     }, { get: (t, k) => (k in t ? t[k] : typeof k === "string" && k !== "then" ? no : undefined) });
   }
 
+  // ── "Report a problem" (core/report.js, platform P8) ──
+  // A report's fields as the content_reports table checks them
+  // (supabase/migrations/20261116000002_content_reports.sql), and its admin
+  // view: reports grouped by item, as admin_content_reports() returns them.
+  // The limits are content_report_limit()'s (and core/report.js's queue's).
+  const REPORT_REASONS = ["wrong-answer", "unclear", "typo", "explanation", "other"];
+  const REPORT_STATUSES = ["open", "triaged", "fixed"];
+  const REPORT_LIMITS = { perDay: 20, perItemPerDay: 3 };
+  const REPORT_ITEM_RE = /^[a-z0-9][a-z0-9:_-]{1,63}$/;
+  function reportFields(r) {
+    const x = r || {};
+    const row = { item_id: String(x.item || ""), item_rev: Number(x.rev), pack: String(x.pack || ""), reason: String(x.reason || ""),
+      comment: typeof x.comment === "string" ? x.comment.trim() : "", app_version: String(x.app || "") };
+    if (!REPORT_ITEM_RE.test(row.item_id) || !Number.isInteger(row.item_rev) || row.item_rev < 1 || row.item_rev > 100000 ||
+        !/^[a-z0-9][a-z0-9-]{1,19}$/.test(row.pack) || !REPORT_REASONS.includes(row.reason) || row.comment.length > 500 ||
+        !/^[A-Za-z0-9._-]{1,32}$/.test(row.app_version)) throw new BackendError("invalid", "invalid report");
+    return row;
+  }
+  // rows: content_reports rows (no user_id). One entry per item, the most
+  // recently reported first: status open while any report is open, else
+  // triaged while any is, else fixed.
+  function reportsByItem(rows) {
+    const by = new Map();
+    for (const r of rows) {
+      if (!by.has(r.item_id)) by.set(r.item_id, { item_id: r.item_id, packs: [], revs: [], count: 0, open: 0, triaged: 0, fixed: 0, reasons: {}, comments: [], first_at: r.created_at, last_at: r.created_at });
+      const e = by.get(r.item_id);
+      e.count++;
+      e[r.status]++;
+      e.reasons[r.reason] = (e.reasons[r.reason] || 0) + 1;
+      if (!e.packs.includes(r.pack)) e.packs.push(r.pack);
+      if (!e.revs.includes(r.item_rev)) e.revs.push(r.item_rev);
+      if (r.comment) e.comments.push({ reason: r.reason, rev: r.item_rev, comment: r.comment, created_at: r.created_at });
+      if (r.created_at < e.first_at) e.first_at = r.created_at;
+      if (r.created_at > e.last_at) e.last_at = r.created_at;
+    }
+    return [...by.values()].map(e => ({ ...e, packs: e.packs.sort(), revs: e.revs.sort((a, b) => a - b),
+      comments: e.comments.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),
+      status: e.open ? "open" : e.triaged ? "triaged" : "fixed" })).sort((a, b) => (a.last_at < b.last_at ? 1 : a.last_at > b.last_at ? -1 : 0));
+  }
+
   // ════════════════════════ Supabase ════════════════════════
 
   function loadScript(src, integrity) {
@@ -371,6 +411,27 @@
       },
       async requestConsent(parentEmail) {
         return invoke("account", { action: "request-consent", parent_email: parentEmail, site_url: siteUrl() });
+      },
+      // "Report a problem" (P8): an insert into content_reports; user_id is the
+      // column's default (auth.uid()) and RLS checks it. Reports can't be read
+      // back by the student: only the admin role reads them, through the RPCs.
+      async submitReport(report) {
+        const row = reportFields(report);
+        await uid();
+        unwrap(await sb.from("content_reports").insert(row));
+        return { ok: true };
+      },
+      async isAdmin() {
+        await uid();
+        return unwrap(await sb.rpc("is_content_admin")) === true;
+      },
+      async listReports() {
+        const res = unwrap(await sb.rpc("admin_content_reports"), "forbidden");
+        return Array.isArray(res) ? res : [];
+      },
+      async setReportStatus(item, status) {
+        if (!REPORT_ITEM_RE.test(String(item || "")) || !REPORT_STATUSES.includes(status)) throw new BackendError("invalid", "invalid status");
+        return { updated: unwrap(await sb.rpc("admin_set_report_status", { p_item: item, p_status: status }), "forbidden") };
       },
       async exportMyData() {
         const id = await uid();
@@ -946,6 +1007,8 @@
       delete db.users[uid]; delete db.profiles[uid]; delete db.progress[uid]; delete db.contacts[uid];
       if (db.enrolments) delete db.enrolments[uid];
       if (db.entitlements) delete db.entitlements[uid];
+      if (db.contentReports) db.contentReports = db.contentReports.filter(x => x.uid !== uid);
+      if (db.staff) delete db.staff[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
       db.reportLog = db.reportLog.filter(x => x.uid !== uid);
       for (const [t, v] of Object.entries(db.tokens)) if (v.uid === uid) delete db.tokens[t];
@@ -1162,6 +1225,47 @@
         net();
         if (locale !== null && !LOCALE_RE.test(String(locale))) throw new BackendError("invalid", "invalid locale");
         await tx(async (db) => { db.profiles[await me(db)].locale = locale; });
+      },
+      // content_reports (20261116000002_content_reports.sql): a signed-in
+      // account whose consent allows syncing inserts its own reports, within
+      // content_report_limit()'s limits; only an admin (db.staff, the SQL's
+      // public.staff) lists them or changes their status.
+      async submitReport(report) {
+        net();
+        const row = reportFields(report);
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!canSyncStatus(db.profiles[uid].consentStatus)) throw new BackendError("consent-required", "consent_required");
+          const list = db.contentReports || (db.contentReports = []);
+          const now = Date.now();
+          const mine = list.filter(x => x.uid === uid && now - Date.parse(x.created_at) < 86400000);
+          if (mine.length >= REPORT_LIMITS.perDay) throw new BackendError("rate-limited", "rate_limited: too many reports today");
+          if (mine.filter(x => x.item_id === row.item_id).length >= REPORT_LIMITS.perItemPerDay) throw new BackendError("rate-limited", "rate_limited: this item was reported enough today");
+          db.reportSeq = (db.reportSeq || 0) + 1;
+          list.push({ id: db.reportSeq, uid, ...row, created_at: stamp(db), status: "open", status_at: null });
+          return { ok: true };
+        });
+      },
+      async isAdmin() {
+        net();
+        const db = await load();
+        return !!(db.staff && db.staff[await me(db)] === "admin");
+      },
+      async listReports() {
+        net();
+        const db = await load();
+        if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+        return reportsByItem((db.contentReports || []).map(({ uid, ...r }) => r));
+      },
+      async setReportStatus(item, status) {
+        net();
+        if (!REPORT_ITEM_RE.test(String(item || "")) || !REPORT_STATUSES.includes(status)) throw new BackendError("invalid", "invalid status");
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          let updated = 0;
+          for (const r of db.contentReports || []) if (r.item_id === item && r.status !== status) { r.status = status; r.status_at = stamp(db); updated++; }
+          return { updated };
+        });
       },
       async setParentContacts(emails) {
         net();
@@ -1434,6 +1538,15 @@
       },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
       async mockEnrolmentRows(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.enrolments && db.enrolments[userId]) || {})); },
+      // public.staff is written by the owner in the SQL editor (service role): these stand in for that.
+      async mockGrantAdmin(userId) {
+        return tx(async (db) => {
+          const id = userId || await me(db);
+          if (!db.users[id]) throw new BackendError("invalid", "no such user");
+          (db.staff || (db.staff = {}))[id] = "admin";
+        });
+      },
+      async mockContentReports() { const db = await load(); return JSON.parse(JSON.stringify(db.contentReports || [])); },
       async clearOutbox() { await tx(async (db) => { db.outbox = []; }); inboxListeners.forEach(f => f()); },
       onOutbox(cb) { inboxListeners.add(cb); return () => inboxListeners.delete(cb); },
       setSimulatedOffline(on) { simulatedOffline = !!on; },

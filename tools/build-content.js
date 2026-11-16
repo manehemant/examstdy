@@ -44,7 +44,8 @@
  *
  *   packs/<id>/manifest.json   format 1, data format 4: the pack's chunks (chapters with at least one
  *                              of its items) with sizes and hashes, banks with their ID index,
- *                              counts per topic x level x qtype, total
+ *                              counts per topic x level x qtype, total, and asOf (the latest review
+ *                              date of its items: the content date admin.html shows)
  *
  * When packs/<id>/pack.js has a "// BEGIN manifest.json" block, tools/build-packs.js
  * then copies the manifest into it. Output is deterministic (same input, same
@@ -181,6 +182,7 @@ function compile(root, opts) {
   const packChunks = {};   // pack -> [chunk meta]
   const packCounts = {};   // pack -> topic -> level -> qtype -> n
   const packBanks = {};    // pack -> Set(bank)
+  const packAsOf = {};     // pack -> the latest review date of its items (YYYY-MM-DD)
   const bankMeta = {};     // bank -> { idPrefix, ids }
   const reports = [];
 
@@ -272,6 +274,7 @@ function compile(root, opts) {
         const counts = (packCounts[p] = packCounts[p] || {});
         for (const it of list) {
           if (!it.packs[p]) continue;
+          for (const e of (it.review && it.review.log) || []) if (typeof e.at === "string" && e.at > (packAsOf[p] || "")) packAsOf[p] = e.at.slice(0, 10);
           const lv = it.packs[p].level, t = it.syllabus.topic;
           counts[t] = counts[t] || {};
           counts[t][lv] = counts[t][lv] || {};
@@ -303,6 +306,10 @@ function compile(root, opts) {
     for (const lv of Object.values(counts)) for (const q of Object.values(lv)) for (const n of Object.values(q)) total += n;
     const version = sha256(JSON.stringify([chunks.map(c => [c.file, c.langs ? Object.values(c.langs).map(l => l.file) : []]), Object.values(banks).map(b => b.ids.file)])).slice(0, 12);
     const m = { format: 1, pack: p, dataFormat: 4, release: 1, dir: manifestDir, version, generator: GENERATOR };
+    // asOf: the content's date, the latest review step of any item in it
+    // (deterministic: the same banks always build the same manifest). The
+    // admin content-status page (admin.html) shows it as the build's date.
+    if (packAsOf[p]) m.asOf = packAsOf[p];
     if (opts.includeDrafts) { m.preview = true; m.statuses = statuses.slice(); }
     if (opts.includeReviewed) { m.test = true; m.statuses = statuses.slice(); }
     Object.assign(m, { banks, chunks, counts, total });
