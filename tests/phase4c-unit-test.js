@@ -168,6 +168,26 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(B2.applied.includes("sat-prep-stats") && B2.applied.includes("sat-prep-mistakes"), "page told which keys changed", B2.applied);
   await A.engine.syncNow();
   check(Object.values(A.storage.json("sat-prep-mistakes")).flat().length === 2 && A.storage.json("sat-prep-stats").total === 55, "device A pulls device B's additions");
+  // P2 compliance F9: the other exams' keys sync between devices, in their own shapes.
+  A.write("xp.neet.scores", { "2026-11-10": { irt: { phy: [0.4] } } });
+  A.write("xp.phy.seen", ["phy:a1", "phy:a2"]);
+  A.write("xp.phy.mistakes", { "phy:a1": { t: "phy.kin", s: 0, d: "2026-11-11" }, "phy:x": { t: "phy.kin", s: 1, d: "2026-11-12" } });
+  A.write("xp.neet.mocks", { done: [1] });
+  await A.engine.syncNow();
+  B2.write("xp.neet.scores", { "2026-11-10": { irt: { phy: [0.6] } }, "2026-11-11": { irt: { phy: [0.5] } } });
+  B2.write("xp.phy.seen", ["phy:b1", "phy:a1"]);
+  B2.write("xp.phy.mistakes", { "phy:x": { t: "phy.kin", s: 2, d: "2026-11-15" }, "phy:b1": { t: "phy.kin", s: 0, d: "2026-11-12" } });
+  await B2.engine.syncNow();
+  await A.engine.syncNow();
+  const sc = A.storage.json("xp.neet.scores"), seenA = A.storage.json("xp.phy.seen"), mkA = A.storage.json("xp.phy.mistakes");
+  check(Object.keys(sc).sort().join() === "2026-11-10,2026-11-11" && sc["2026-11-10"].irt.phy.slice().sort().join() === "0.4,0.6", "P2 F9 sync: an exam's chart scores merge by day (both devices' sets kept)", sc);
+  check(seenA.slice().sort().join() === "phy:a1,phy:a2,phy:b1", "P2 F9 sync: a bank's seen list (an array) is the union of both devices", seenA);
+  check(Object.keys(mkA).sort().join() === "phy:a1,phy:b1,phy:x" && mkA["phy:x"].s === 2, "P2 F9 sync: a bank's weak spots merge by question, the further review step winning", mkA);
+  check(!server.rows.has("xp.neet.mocks") && server.rows.has("xp.neet.scores") && server.rows.has("xp.phy.seen") && !B2.storage.getItem("xp.neet.mocks"), "P2 F9 sync: mocks stay on their device", [...server.rows.keys()].filter(k => k.startsWith("xp.")));
+  // A weak spot cleared on one device (mastered) stays cleared after the other syncs.
+  const m2 = A.storage.json("xp.phy.mistakes"); delete m2["phy:a1"]; A.write("xp.phy.mistakes", m2);
+  await A.engine.syncNow(); await B2.engine.syncNow();
+  check(!("phy:a1" in B2.storage.json("xp.phy.mistakes")), "P2 F9 sync: a weak spot cleared on one device stays cleared", B2.storage.json("xp.phy.mistakes"));
 
   // A clears a weak spot; B keeps practising; both sync.
   A.storage.setItem("sat-prep-mistakes", JSON.stringify({ algebra: [mk("m00000000b1", 1, 0, "2026-10-08")] }));

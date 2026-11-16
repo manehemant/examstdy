@@ -160,10 +160,39 @@
     return out;
   }
 
+  // The platform packs' shapes (core/runner.js; synced since the P2-P4
+  // compliance round, F9): xp.<bank>.seen is a flat array of question IDs, and
+  // xp.<bank>.mistakes is { id: { t: chapter, s: step, d: due day } }.
+  const isFlatMistakes = (m) => isObj(m) && Object.values(m).every(v => isObj(v) && !Array.isArray(v) && ("s" in v || "d" in v || "t" in v));
+  const flatRank = (r) => [num(r && r.s), r && typeof r.d === "string" ? r.d : ""];
+  const cmpFlat = (x, y) => { const a = flatRank(x), b = flatRank(y); return a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; };
+  // Union of IDs; an ID on both sides keeps the record further along its review
+  // steps; one on one side only is kept unless it was there at the last sync
+  // and unchanged (then the other device cleared it).
+  function mergeFlatMistakes(a, b, base) {
+    const B = isFlatMistakes(base) ? base : {};
+    const out = {};
+    const gone = (id, r) => id in B && cmpFlat(r, B[id]) <= 0;
+    for (const [id, r] of Object.entries(a)) {
+      if (id in b) out[id] = cmpFlat(b[id], r) > 0 ? b[id] : r;
+      else if (!gone(id, r)) out[id] = r;
+    }
+    for (const [id, r] of Object.entries(b)) if (!(id in a) && !gone(id, r)) out[id] = r;
+    return out;
+  }
+
   const MERGERS = {
     scores(a, b) { return byDay(a, b, mergeScoreDay); },
 
     seen(a, b) {
+      // Platform shape: one array of IDs (the other device's count as older).
+      if (Array.isArray(a) || Array.isArray(b)) {
+        if (!Array.isArray(a)) return b;
+        if (!Array.isArray(b)) return a;
+        const have = new Set(a);
+        const list = b.filter(id => !have.has(id)).concat(a);
+        return list.length > SEEN_CAP ? list.slice(-SEEN_CAP) : list;
+      }
       if (!isObj(a)) return b;
       if (!isObj(b)) return a;
       const out = { ...b, ...a };
@@ -181,6 +210,8 @@
     mistakes(a, b, base) {
       if (!isObj(a)) return b;
       if (!isObj(b)) return a;
+      // Platform shape (an empty object counts as either): the flat merge.
+      if (isFlatMistakes(a) && isFlatMistakes(b)) return mergeFlatMistakes(a, b, base);
       const L = indexMistakes(a), R = indexMistakes(b), B = indexMistakes(base);
       const out = {};
       const put = (topic, it) => { (out[topic] = out[topic] || []).push(it); };
