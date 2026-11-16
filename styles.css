@@ -4095,6 +4095,23 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-review-marks { font-weight: 800; font-variant-numeric: tabular-nums; }
 .pf-review-item .detail-body { padding: 0 0.75rem 0.75rem; overflow-wrap: anywhere; }
 .pf-review-item .detail-options { margin-bottom: 0.6rem; }
+/* "Report a problem" (core/report.js, P8): a small link under an explanation,
+   and its dialog (the settings dialog's look). */
+.report-line { margin: 0.4rem 0 0; }
+.report-line .report-link { min-height: 44px; padding: 0 0.2rem; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); }
+.report-line .report-link:hover { color: var(--accent-ink); }
+.report-reasons { gap: 0.15rem; }
+.report-reason { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 0.92rem; cursor: pointer; }
+.report-reason input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; accent-color: var(--accent-solid); }
+.report-comment { display: flex; flex-direction: column; gap: 0.35rem; }
+.report-optional { font-weight: 500; color: var(--ink-muted); }
+.report-text { width: 100%; min-height: 5rem; resize: vertical; font: inherit; font-size: 0.92rem; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--ink); }
+.report-count { font-size: 0.78rem; color: var(--ink-muted); text-align: right; margin: 0; }
+.report-status { margin: 0; padding: 0.55rem 0.75rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600; line-height: 1.45; }
+.report-status.is-ok { background: var(--ok-bg, var(--surface-2)); color: var(--ok-ink); }
+.report-status.is-error { background: var(--bad-bg, var(--surface-2)); color: var(--bad-ink); }
+.report-status[hidden] { display: none; }
+.report-actions { flex-wrap: wrap; }
 /* Long inline maths (core/qtypes.js mathLineHtml) can't wrap: it scrolls sideways
    in its own box on a narrow screen, never the page. */
 .qt-math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 0; }

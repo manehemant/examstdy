@@ -924,6 +924,7 @@
     "dir": "content-dist/",
     "version": "b8d758a3e3a0",
     "generator": "tools/build-content.js",
+    "asOf": "2026-11-16",
     "banks": {
       "csat": {
         "idPrefix": "csat:",
