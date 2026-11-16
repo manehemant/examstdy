@@ -1145,15 +1145,15 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "c5528854c1c2",
+    "version": "7c0c0f1171a5",
     "generator": "tools/build-content.js",
     "banks": {
       "csat": {
         "idPrefix": "csat:",
         "ids": {
-          "file": "csat/ids.3126fea5e378.json",
-          "bytes": 1008,
-          "sha256": "3126fea5e37823ee47ad2bfdc1519713cc6a705da57f00df9f8066c1114045cb"
+          "file": "csat/ids.42cbe072d090.json",
+          "bytes": 1021,
+          "sha256": "42cbe072d090f143c5b0586a84858dc453c49b84e8c6999de615064dfcc917f5"
         }
       },
       "gs": {
@@ -1203,7 +1203,7 @@
         "id": "csat.mental-ability",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/mental-ability.a9a7f7ab3870.en.json",
+        "file": "csat/mental-ability.c33e3deacd32.en.json",
         "topics": [
           "csat.mental-ability.series-patterns",
           "csat.mental-ability.coding-decoding",
@@ -1211,15 +1211,15 @@
           "csat.mental-ability.clocks-calendars",
           "csat.mental-ability.puzzles"
         ],
-        "count": 5,
-        "bytes": 3955,
-        "sha256": "a9a7f7ab38703e31ac3936ab2bd29e2c1520295b0a975150c34b7eb2da0c050c"
+        "count": 6,
+        "bytes": 4587,
+        "sha256": "c33e3deacd32f26bbe365747c7ea9285651249bbc0cc8a7ec64994eaeb9e5bb2"
       },
       {
         "id": "csat.numeracy",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/numeracy.69956678e4b1.en.json",
+        "file": "csat/numeracy.120ff9776397.en.json",
         "topics": [
           "csat.numeracy.number-system",
           "csat.numeracy.percent-ratio",
@@ -1231,8 +1231,8 @@
           "csat.numeracy.mensuration"
         ],
         "count": 25,
-        "bytes": 22351,
-        "sha256": "69956678e4b1c3db92fb5ab4e3c332c13fd4ab8b4003a5e7b787d910dd446fe4"
+        "bytes": 22165,
+        "sha256": "120ff9776397f6038814b2288a2c4cc3f4fe2a3bfb28ea9c5786764947f54c7e"
       },
       {
         "id": "csat.data-interpretation",
@@ -1372,7 +1372,7 @@
       },
       "csat.mental-ability.series-patterns": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 2
         }
       },
       "csat.numeracy.algebra-basics": {
@@ -1407,6 +1407,9 @@
       "csat.numeracy.number-system": {
         "easy": {
           "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 1
         }
       },
       "csat.numeracy.percent-ratio": {
@@ -1419,7 +1422,7 @@
       },
       "csat.numeracy.profit-interest": {
         "medium": {
-          "mcq-single": 4
+          "mcq-single": 3
         }
       },
       "csat.numeracy.time-work-speed": {
@@ -1571,7 +1574,7 @@
         }
       }
     },
-    "total": 117
+    "total": 118
   };
   // END manifest.json
 

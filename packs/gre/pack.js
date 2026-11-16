@@ -795,15 +795,15 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "b53002f83b40",
+    "version": "3f69fc4d3491",
     "generator": "tools/build-content.js",
     "banks": {
       "gre-q": {
         "idPrefix": "gre-q:",
         "ids": {
-          "file": "gre-q/ids.ead2cd884095.json",
-          "bytes": 1063,
-          "sha256": "ead2cd8840950709e7d7e75e2bbeacf71fa2a28fb2ab11b3b8605bde705e372f"
+          "file": "gre-q/ids.c9e2573fc7c6.json",
+          "bytes": 1037,
+          "sha256": "c9e2573fc7c692a21f2f3b934f4041ad7660d67ba2cee7e200282182702be6c9"
         }
       },
       "gre-v": {
@@ -820,7 +820,7 @@
         "id": "gre-q.arithmetic",
         "bank": "gre-q",
         "idPrefix": "gre-q:",
-        "file": "gre-q/arithmetic.680b8b03dd47.en.json",
+        "file": "gre-q/arithmetic.390f144cad66.en.json",
         "topics": [
           "gre-q.arithmetic.integers",
           "gre-q.arithmetic.operations",
@@ -831,15 +831,15 @@
           "gre-q.arithmetic.decimals",
           "gre-q.arithmetic.sequences"
         ],
-        "count": 37,
-        "bytes": 28079,
-        "sha256": "680b8b03dd479f32a2f7c0db547fe59261b55c50983ba156104617e9206665b2"
+        "count": 36,
+        "bytes": 27008,
+        "sha256": "390f144cad6651b1d6f0776424b11f783eef1c1980ce5bd360c5f24d74ee77ce"
       },
       {
         "id": "gre-q.algebra",
         "bank": "gre-q",
         "idPrefix": "gre-q:",
-        "file": "gre-q/algebra.3597c3bb8d21.en.json",
+        "file": "gre-q/algebra.95f6de2e26e1.en.json",
         "topics": [
           "gre-q.algebra.exponents",
           "gre-q.algebra.expressions",
@@ -849,9 +849,9 @@
           "gre-q.algebra.word-problems",
           "gre-q.algebra.coordinate-geometry"
         ],
-        "count": 30,
-        "bytes": 18445,
-        "sha256": "3597c3bb8d217342b8a19dee28320d3e10f3bf21d5ef1cb74b69914228e27a70"
+        "count": 29,
+        "bytes": 17896,
+        "sha256": "95f6de2e26e1c5d155fac69fe7be7af68f27b2363ee8720297a4cad405017571"
       },
       {
         "id": "gre-q.data-analysis",
@@ -990,9 +990,6 @@
         "medium": {
           "mcq-single": 1,
           "quant-comparison": 1
-        },
-        "medium-hard": {
-          "numeric": 1
         }
       },
       "gre-q.arithmetic.absolute-value": {
@@ -1033,7 +1030,6 @@
           "quant-comparison": 1
         },
         "medium-hard": {
-          "mcq-single": 1,
           "numeric": 1,
           "quant-comparison": 1
         }
@@ -1213,7 +1209,7 @@
         }
       }
     },
-    "total": 125
+    "total": 123
   };
   // END manifest.json
 
