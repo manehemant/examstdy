@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Content status</title>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css?v=34" />
+  <style>
+    .adm { max-width: 64rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+    .adm h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0; }
+    .adm h2 { font-size: 1.1rem; font-weight: 800; margin: 0; }
+    .adm h3 { font-size: 0.95rem; font-weight: 800; margin: 0.6rem 0 0; }
+    .adm p { color: var(--ink-soft); font-size: 0.92rem; line-height: 1.5; margin: 0; }
+    .adm-note { background: var(--medium-bg); color: var(--medium-ink); border: 1px solid var(--medium-border); border-radius: 10px; padding: 0.6rem 0.9rem; font-weight: 600; }
+    .adm-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+    .adm-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.85rem; color: var(--ink-soft); }
+    .adm-meta b { color: var(--ink); }
+    .adm-tag { display: inline-block; padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.75rem; font-weight: 700; }
+    .adm-tag.is-open { border-color: var(--bad-solid); color: var(--bad-ink); }
+    .adm-tag.is-triaged { border-color: var(--accent-solid); color: var(--accent-ink); }
+    .adm-tag.is-fixed { border-color: var(--ok-solid); color: var(--ok-ink); }
+    .adm-comments { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.82rem; color: var(--ink-soft); }
+    .adm-status select { min-height: 44px; font: inherit; }
+    .adm td.num, .adm th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    #admBody:not([hidden]) { display: flex; flex-direction: column; gap: 1rem; }
+    .adm .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-ink); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <article class="adm" id="adm">
+      <a class="back" href="./">← Back to the app</a>
+      <h1>Content status</h1>
+      <p id="admGate" class="adm-note" role="status">Checking access…</p>
+      <div id="admBody" hidden>
+        <section class="adm-card" aria-labelledby="admBuildTitle">
+          <h2 id="admBuildTitle">This build</h2>
+          <div id="admBuild"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="admBanksTitle">
+          <h2 id="admBanksTitle">Approved items per bank</h2>
+          <div id="admBanks"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="admPacksTitle">
+          <h2 id="admPacksTitle">Packs and chapters</h2>
+          <div id="admPacks"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="admReportsTitle">
+          <h2 id="admReportsTitle">Reported problems</h2>
+          <p id="admReportsNote"></p>
+          <div id="admReports"></div>
+          <p id="admReportsStatus" role="status" hidden></p>
+        </section>
+      </div>
+    </article>
+  </main>
+  <script src="config.js?v=4"></script>
+  <script src="supabase/functions/_shared/brand.js?v=8"></script>
+  <script src="consent.js?v=4"></script>
+  <script src="core/storage-keys.js?v=4"></script>
+  <script src="backend.js?v=14"></script>
+  <script src="core/exam-packs.js?v=3"></script>
+  <script src="core/loader.js?v=2"></script>
+  <script src="packs/registry.js?v=6"></script>
+  <script src="core/report.js?v=1"></script>
+  <script src="admin.js?v=1"></script>
+</body>
+</html>

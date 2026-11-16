@@ -52,6 +52,12 @@
  *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
  *                               cap (at most that many questions) }
  *   RUNNER.state()            the set on show (tests)
+ *   RUNNER.ctxFor(pack)       the pack's chapters, series and sections as above
+ *                             (core/mock.js, the full mock tests on #ehPractice)
+ *   RUNNER.recordMock(items), addStudySeconds(secs)
+ *                             a finished mock's answers to the daily goal's counts
+ *                             and the banks' seen lists and weak spots, and its
+ *                             study time, as a set's (core/mock.js)
  */
 (function (root) {
   "use strict";
@@ -400,7 +406,7 @@
     const marks = C.unscored ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
     $("pfFeedbackTitle").innerHTML = esc(title) + marks + (a.hinted ? `<span class="pf-tag">With hint: counts as not yet mastered</span>` : "");
     const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
-    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes;
+    $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes + reportHtml(q);
     $("pfSubmit").hidden = true;
     $("pfHintBtn").hidden = true;
     $("pfNext").hidden = false;
@@ -441,6 +447,11 @@
     const secs = Math.floor((Date.now() - run.studyAt) / 1000);
     if (secs <= 0) return;
     run.studyAt += secs * 1000;
+    addStudySeconds(secs);
+  }
+  // Seconds of study today, toward the one daily goal (also core/mock.js's clock).
+  function addStudySeconds(secs) {
+    if (!(secs > 0)) return;
     const data = root.loadStudyData();
     const day = today();
     data[day] = (data[day] || 0) + secs;
@@ -533,7 +544,14 @@
     // The daily goal across all exams (recordDaily: answered and right; a
     // hinted answer isn't counted right). Nothing of SAT's stats or badges.
     recordDaily(answered);
-    // Seen and weak spots, per bank.
+    recordBanks(answered, day);
+    // Per-chapter record (plan) and set options.
+    recordRest(C, items, spec, answered, day);
+    return recordChart(C, answered, spec, day);
+  }
+  // Seen and weak spots, per bank: every answered question is seen; one not
+  // mastered goes to the weak spots, a mastered one moves a step along them.
+  function recordBanks(answered, day) {
     const byBank = {};
     for (const x of answered) (byBank[x.q._bank] = byBank[x.q._bank] || []).push(x);
     for (const [bank, list] of Object.entries(byBank)) {
@@ -554,7 +572,8 @@
       }
       writeJson(mk, m);
     }
-    // Per-chapter record (plan) and set options.
+  }
+  function recordRest(C, items, spec, answered, day) {
     const pr = practiceStore();
     pr.chapters = pr.chapters && typeof pr.chapters === "object" ? pr.chapters : {};
     for (const x of answered) {
@@ -565,7 +584,9 @@
     }
     if (!spec.review) pr.length = spec.length;
     writeJson(keyOf("practice", C.id), pr);
-    // Chart and levels, per series.
+  }
+  // Chart and levels, per series.
+  function recordChart(C, answered, spec, day) {
     const bySeries = {};
     for (const x of answered) {
       if (!x.ch || !x.ch.series) continue;
@@ -698,8 +719,10 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div></div></details></li>`;
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + reportHtml(q) + `</div></details></li>`;
   }
+  // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
+  function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
 
   // What every estimate this runner shows must say (compliance F5, E2.5): the
   // figure comes from a few chapters and uncalibrated question settings, so it
@@ -841,8 +864,11 @@
       (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
       `<div class="pf-series-list">${tiles}</div>` +
-      `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>`;
+      `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
+      // Full mock tests per paper (core/mock.js, P5).
+      (root.MOCK ? root.MOCK.homeHtml(p) : "");
     box.hidden = false;
+    if (root.MOCK) root.MOCK.afterHome(p);
   }
 
   function lengthChoice() { const s = $("pfLength"); return s ? Number(s.value) || 10 : 10; }
@@ -926,5 +952,16 @@
     ROUGH,
     seriesFraction: (key, theta) => seriesFraction(ctx(pack), key, theta),
     pack: () => pack,
+    // The pack as this runner knows it (core/mock.js builds its papers from it).
+    ctxFor: (p) => ctx(p),
+    // A finished mock's answers (core/mock.js): the daily goal's counts across
+    // all exams and the banks' seen lists and weak spots, as a set's are.
+    // items: [{ q, correct }] of the answered questions.
+    recordMock: (items) => {
+      const answered = items.map(x => ({ q: x.q, st: { answer: { isCorrect: !!x.correct, hinted: false } } }));
+      recordDaily(answered);
+      recordBanks(answered, today());
+    },
+    addStudySeconds,
   };
 })(typeof self !== "undefined" ? self : globalThis);

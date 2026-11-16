@@ -6,6 +6,7 @@
   "dir": "content-dist/",
   "version": "31359fad70e1",
   "generator": "tools/build-content.js",
+  "asOf": "2026-11-16",
   "banks": {
     "chem": {
       "idPrefix": "chem:",

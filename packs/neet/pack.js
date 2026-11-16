@@ -1828,6 +1828,7 @@
     "dir": "content-dist/",
     "version": "f19d0cb86b75",
     "generator": "tools/build-content.js",
+    "asOf": "2026-11-16",
     "banks": {
       "bio": {
         "idPrefix": "bio:",

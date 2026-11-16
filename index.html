@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=35" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -298,6 +298,82 @@
         <section class="pf-review-wrap" aria-labelledby="pfReviewTitle">
           <h2 id="pfReviewTitle" class="eh-card-title">Review your answers</h2>
           <ol id="pfReview" class="pf-review"></ol>
+        </section>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    </section>
+
+    <!-- PLATFORM MOCK TEST (core/mock.js, P5): the start screen of a paper -->
+    <section id="mkIntro" class="screen mk-intro" data-pf-screen hidden>
+      <div class="pf-results-card">
+        <h1 id="mkIntroTitle" class="eh-title" tabindex="-1"></h1>
+        <div id="mkIntroBody" class="mk-intro-body"></div>
+        <div class="result-actions">
+          <button id="mkIntroStart" class="btn btn-primary" type="button" disabled>Start the mock</button>
+          <button id="mkIntroBack" class="btn btn-secondary" type="button">Back to the exam</button>
+        </div>
+      </div>
+      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    </section>
+
+    <!-- PLATFORM MOCK TEST (core/mock.js): the paper, computer-based-test style: timer, section
+         tabs, question palette, Save & next / Mark for review & next / Clear response, Submit -->
+    <section id="mkTest" class="screen mk-test" data-pf-screen hidden>
+      <header class="mk-bar">
+        <div class="mk-bar-title">
+          <h1 id="mkTitle" class="mk-title"></h1>
+          <span id="mkMiniTag" class="mk-tag" hidden></span>
+        </div>
+        <div id="mkTimerWrap" class="mk-timer-wrap"><span class="mk-timer-label">Time left</span> <span id="mkTimer" class="mk-timer" role="timer" aria-label="Time left">0:00</span></div>
+        <button id="mkSubmitBtn" class="btn btn-primary mk-submit" type="button">Submit</button>
+      </header>
+      <p id="mkAnnounce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <nav id="mkTabs" class="mk-tabs" aria-label="Sections"></nav>
+      <div class="mk-body">
+        <div class="mk-main">
+          <div class="mk-qhead"><span id="mkQNum" class="mk-qnum"></span><span id="mkQSec" class="mk-qsec"></span><span id="mkQMarks" class="mk-qmarks"></span></div>
+          <div id="mkQArea" class="mk-qarea">
+            <div id="mkStimulus" class="passage pf-passage" role="region" aria-label="Shared passage" hidden></div>
+            <article id="mkQCard" class="question-card mk-qcard" tabindex="-1" aria-labelledby="mkQNum mkQText">
+              <div id="mkQText" class="question-text"></div>
+              <div id="mkOptions" class="options pf-options mk-options" role="group" aria-label="Answer choices"></div>
+              <p id="mkUnsaved" class="mk-unsaved" role="status" hidden>Not saved yet: use Save &amp; next (or Mark for review &amp; next) to keep this answer.</p>
+            </article>
+          </div>
+          <div class="mk-actions">
+            <button id="mkSaveNext" class="btn btn-primary" type="button" title="Save and go to the next question (Enter)">Save &amp; next</button>
+            <button id="mkMarkNext" class="btn btn-secondary" type="button">Mark for review &amp; next</button>
+            <button id="mkClear" class="btn btn-secondary" type="button">Clear response</button>
+            <button id="mkPrev" class="btn btn-secondary" type="button">← Previous</button>
+            <button id="mkNext" class="btn btn-secondary" type="button">Next →</button>
+          </div>
+        </div>
+        <aside class="mk-side" aria-labelledby="mkPaletteTitle">
+          <h2 id="mkPaletteTitle" class="mk-side-title">Question palette <span id="mkPaletteSec" class="mk-palette-sec"></span></h2>
+          <ul id="mkLegend" class="mk-legend" aria-label="Question states, with counts in this section"></ul>
+          <ol id="mkPalette" class="mk-palette" aria-labelledby="mkPaletteTitle"></ol>
+          <button id="mkLeave" class="link-btn mk-leave" type="button">Leave for now (the timer keeps running)</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PLATFORM MOCK RESULTS (core/mock.js): marks, sections, subjects, qualifying, estimate, review -->
+    <section id="mkResults" class="screen mk-results" data-pf-screen hidden>
+      <div class="pf-results-card">
+        <h1 id="mkResTitle" class="eh-title" tabindex="-1"></h1>
+        <p id="mkResMeta" class="pf-res-note"></p>
+        <dl id="mkResTiles" class="eh-tiles"></dl>
+        <p id="mkResQual" class="mk-qual" role="status" hidden></p>
+        <p id="mkResNote" class="pf-res-note"></p>
+        <p id="mkResEstimate" class="pf-res-note mk-estimate" hidden></p>
+        <div id="mkResBreak" class="mk-res-break"></div>
+        <div class="result-actions">
+          <button id="mkResHome" class="btn btn-primary" type="button">Back to the exam</button>
+          <button id="mkResReview" class="btn btn-secondary" type="button">Review answers</button>
+        </div>
+        <section class="pf-review-wrap" aria-labelledby="mkReviewTitle">
+          <h2 id="mkReviewTitle" class="eh-card-title" tabindex="-1">Review your answers</h2>
+          <div id="mkReview" class="mk-review"></div>
         </section>
       </div>
       <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
@@ -983,6 +1059,15 @@
     </form>
   </dialog>
 
+  <!-- MOCK TEST: submit and leave confirmations, inside the page (core/mock.js) -->
+  <dialog id="mkDialog" class="settings-dialog mk-dialog" aria-labelledby="mkDlgTitle">
+    <div class="settings-form">
+      <h2 id="mkDlgTitle" class="settings-title"></h2>
+      <div id="mkDlgBody" class="mk-dlg-body"></div>
+      <div id="mkDlgActions" class="onboard-actions mk-dlg-actions"></div>
+    </div>
+  </dialog>
+
   <!-- PRACTICE OPTIONS (per section; the section card itself starts with the saved options) -->
   <dialog id="practiceDialog" class="settings-dialog practice-dialog" aria-labelledby="practiceTitle">
     <form id="practiceForm" class="settings-form" novalidate>
@@ -1171,18 +1256,20 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=3"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=5"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=5"></script>
   <script type="text/plain" data-app-src="core/workspace.js?v=9"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=4"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=7"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
+  <script type="text/plain" data-app-src="core/report.js?v=1"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
-  <script type="text/plain" data-app-src="script.js?v=29"></script>
+  <script type="text/plain" data-app-src="script.js?v=32"></script>
   <script src="config.js?v=4"></script>
   <script src="consent.js?v=4"></script>
-  <script src="core/storage-keys.js?v=2"></script>
-  <script src="backend.js?v=12"></script>
+  <script src="core/storage-keys.js?v=5"></script>
+  <script src="backend.js?v=14"></script>
   <script src="sync.js?v=5"></script>
   <script src="account.js?v=7"></script>
 </body>

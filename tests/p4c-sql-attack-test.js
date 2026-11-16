@@ -186,6 +186,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   info("functions anon may execute: " + JSON.stringify((await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1")).rows.map(r => r.proname)));
   const authFns = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') order by 1")).rows.map(r => r.proname);
   info("functions authenticated may execute: " + JSON.stringify(authFns));
-  check(JSON.stringify(authFns) === JSON.stringify(["complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "my_enrolments", "save_progress", "set_enrolment"]), "signed-in students can execute only the seven app functions (E1.7: my_enrolments, set_enrolment)", authFns);
+  // P8: the content-report admin functions (each refuses anyone without the admin role; tests/content-reports-sql-test.js).
+  check(JSON.stringify(authFns) === JSON.stringify(["admin_content_reports", "admin_set_report_status", "complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "is_content_admin", "my_enrolments", "save_progress", "set_enrolment"]), "signed-in users can execute only the ten app functions (E1.7: my_enrolments, set_enrolment; P8: is_content_admin, admin_content_reports, admin_set_report_status)", authFns);
   process.exit(summary() ? 1 : 0);
 })();
