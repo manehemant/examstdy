@@ -241,6 +241,7 @@
       : loadChapters(C, chapters).then(pool => pick(C, pool, s.length, s.difficulty, s.series));
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
       if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
+      if (run) stopRun();   // a set already running ends first (its clock with it)
       run = {
         spec: s, pack: pack.id, questions, index: 0, started: Date.now(), strike: false,
         states: questions.map(q => newState(q)),
@@ -264,7 +265,7 @@
     if (satOptions && $("quiz") && $("quiz").hidden) satOptions.innerHTML = "";
     root.showScreen("pfQuiz");
     // Study time counts toward the one daily goal across all exams (not for guests).
-    if (!run.spec.guest) { run.studyAt = Date.now(); run.studyTimer = setInterval(commitStudy, 5000); }
+    if (!run.spec.guest) { run.studyAt = document.hidden ? 0 : Date.now(); run.studyTimer = setInterval(commitStudy, 5000); }
     $("pfQuizTitle").textContent = run.spec.label || "Practice set";
     $("pfQuizExam").textContent = "Back";
     $("pfBack").setAttribute("aria-label", "Back to " + examName() + " (Esc)");
@@ -448,6 +449,32 @@
     root.saveStudyData(data);
     goalCheck();
   }
+  // The study clock runs only while a set is on screen in a visible tab, as
+  // SAT's does (script.js: visibilitychange ends studying, coming back to the
+  // quiz resumes it; beforeunload commits). A hidden tab is credited nothing
+  // (studyAt 0 = paused), and a set whose screen is hidden by any route (Back,
+  // a pack or exam switch, the picker, results) ends: its run and clock stop.
+  function pauseStudy() { commitStudy(); if (run) run.studyAt = 0; }
+  function resumeStudy() {
+    const q = $("pfQuiz");
+    if (run && !run.spec.guest && !run.studyAt && q && !q.hidden && !document.hidden) run.studyAt = Date.now();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pauseStudy(); else resumeStudy(); });
+  root.addEventListener("beforeunload", () => commitStudy());
+  // Browser Back/Forward during a set leaves it. Another exam's path has already
+  // been opened by core/workspace.js (its listener runs first, and the watcher
+  // below stops the run); the same exam's goes back to its workspace.
+  root.addEventListener("popstate", () => {
+    if (!run) return;
+    stopRun();
+    const q = $("pfQuiz");
+    if (q && !q.hidden && pack) backHome();
+  });
+  (function watchQuiz() {
+    const q = $("pfQuiz");
+    if (!q || typeof MutationObserver !== "function") return;
+    new MutationObserver(() => { if (q.hidden && run) stopRun(); }).observe(q, { attributes: true, attributeFilter: ["hidden"] });
+  })();
   function recordDaily(answered) {
     if (!answered.length) return;
     const daily = root.loadDaily();
