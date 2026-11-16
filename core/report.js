@@ -115,10 +115,10 @@
     return A && A.backend && typeof A.backend.submitReport === "function" ? A.backend : null;
   }
   function mode() {
-    // A visitor without an account (P2 guest mode): this browser's queue, like signed out.
-    if (root.SATPREP_GUEST) return "device";
     const B = root.SATPREP_BACKEND;
     try { if (B && typeof B.isDemo === "function" && B.isDemo()) return "demo"; } catch (_) {}
+    // A visitor without an account (P2 guest mode): this browser's queue, like signed out.
+    if (root.SATPREP_GUEST) return "device";
     const be = backend();
     return be && (be.kind === "supabase" || be.kind === "mock") ? "server" : "device";
   }

@@ -300,6 +300,9 @@ async function demoScenario() {
   const page = await browser.newPage();
   const log = L.instrument(page);
   page._dialogAction = "accept";
+  // P2 turned the first-visit flow on by default in a demo; this scenario is the
+  // demo's signed-in guest account (tests/onboarding-test.js covers guests' reports).
+  await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { firstVisit: false } }); });
   try {
     await page.goto(url, { waitUntil: "load" });
     await shown(page, "examPicker");

@@ -88,7 +88,8 @@ async function mailLink(page, to, subjectRe) {
   }
   return null;
 }
-const managedKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("sat-prep-") || k.startsWith("xp.")).sort());
+// Progress keys (the "Report a problem" queue, xp.pf.reports, is device only and not progress).
+const managedKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter(k => (k.startsWith("sat-prep-") || k.startsWith("xp.")) && k !== "xp.pf.reports").sort());
 const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email/.test(c)));
 
 // Answers n questions of the platform set on show (right when i is even), then
@@ -342,9 +343,25 @@ scenarios.guest = async () => {
   const res = await page.evaluate(() => ({ prompt: !document.getElementById("pfGuestPrompt").hidden && document.getElementById("pfGuestPrompt").textContent, again: document.getElementById("pfAgain").hidden, left: RUNNER.guestLeft(), estimate: document.getElementById("pfResEstimate").hidden }));
   check(res.left === 0 && res.again && /last free question/.test(res.prompt) && /Sign up to save your progress/.test(res.prompt) && res.estimate,
     "guest results: the prompt, no 'New set' once the 10 are used, nothing added to a chart", res);
+  // P8 with P2: a guest can report a question (device only); P5: no mocks for guests.
+  const rl = await page.$("#pfResults .report-link");
+  if (rl) {
+    await page.evaluate(() => { const b = document.querySelector("#pfReview details"); if (b) b.open = true; });
+    await page.evaluate(() => document.querySelector("#pfResults .report-link").click());
+    await page.waitForSelector("#reportForm input[name=reportReason]", { visible: true, timeout: 10000 });
+    await page.click("#reportForm input[value=typo]");
+    await page.click("#reportSend");
+    await page.waitForFunction(() => !document.getElementById("reportStatus").hidden, { timeout: 10000 });
+    const rep = await page.evaluate(() => ({ status: document.getElementById("reportStatus").textContent, q: JSON.parse(localStorage.getItem("xp.pf.reports") || "[]") }));
+    check(rep.q.length === 1 && rep.q[0].reason === "typo" && /browser/.test(rep.status), "guest report: kept in this browser's queue (xp.pf.reports), nothing about who sent it", rep);
+    await page.evaluate(() => { const c = document.getElementById("reportClose"); if (c) c.click(); });
+  } else check(false, "guest report: the results review has a Report a problem link");
+  const mk = await page.evaluate(() => { if (window.MOCK) { try { MOCK.open && MOCK.open("x"); } catch (_) {} } return { state: !!(window.MOCK && MOCK.state && MOCK.state()), card: !!document.querySelector("#ehPractice #mkHome, #ehPractice .mk-card") }; });
+  check(!mk.state && !mk.card, "guest: no mock tests (no card, and MOCK refuses to start)", mk);
   await page.click("#pfHome");
   await L.waitScreen(page, "examHome");
   await page.waitForSelector("#pfGuest");
+  check(!(await page.$("#ehPractice .mk-card")) && /full mock tests need a free account/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest card: says mock tests need a free account");
   check(!(await page.$("[data-pf-guest-try]")) && /tried all 10/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest cap: no more free questions after 10 (on any exam)");
   check((await managedKeys(page)).length === 0, "guest: still nothing in the progress keys (no xp, sat-prep, streak or stats)", await managedKeys(page));
   // Another exam: also capped (device-wide).
