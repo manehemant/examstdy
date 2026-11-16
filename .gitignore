@@ -3,3 +3,6 @@ public/
 .DS_Store
 tests/screenshots/
 content-preview/
+
+# Supabase CLI link state (machine-specific; includes the pooler URL)
+supabase/.temp/
