@@ -330,6 +330,13 @@
       throw toError(error);
     }
 
+    // Drops the saved session without calling Auth (supabase-js reads its session from storage).
+    function forgetSession() {
+      try { if (sb && sb.auth && sb.auth.stopAutoRefresh) sb.auth.stopAutoRefresh(); } catch (_) {}
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      emit("SIGNED_OUT", null);
+    }
+
     const api = {
       kind: "supabase", isMock: false, ephemeral: false,
       recovery,
@@ -518,9 +525,11 @@
           .eq("parent_id", await uid()).order("created_at")) || [];
         return rows.map(childRowOut);
       },
-      async addChild({ name, birthYear, exams, pin, noticeVersion, report }) {
-        const res = await invoke("family", { action: "add-child", name, birth_year: birthYear, exams: exams || [], pin, notice_version: noticeVersion, report: report || "weekly", site_url: siteUrl() });
-        return childRowOut(res.child);
+      // requestId: one per form submission (a repeat returns the first child).
+      // emailed: whether the parent's confirmation email went out now.
+      async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
+        const res = await invoke("family", { action: "add-child", name, birth_year: birthYear, exams: exams || [], pin, notice_version: noticeVersion, report: report || "weekly", site_url: siteUrl(), request_id: requestId || null });
+        return { ...childRowOut(res.child), emailed: res.emailed === true };
       },
       async updateChild({ id, name, exams, report }) {
         unwrap(await sb.rpc("update_child", { p_child: id, p_name: name === undefined ? null : name, p_exams: exams === undefined ? null : exams, p_report: report === undefined ? null : report }));
@@ -640,9 +649,11 @@
           entitlements: entitlements.data, payments: payments.data,
         };
       },
+      // The account is gone on the server, so its session is only cleared here
+      // (E2E B2: /auth/v1/logout answers 403 for a deleted user): no network call.
       async deleteMyAccount() {
         await invoke("account", { action: "delete-account" });
-        await api.signOut();
+        forgetSession();
       },
       // Consent, approval, report and unsubscribe links (confirm.html). No
       // sign-in needed. opts: { share } (consent: the parent's sharing
@@ -1272,6 +1283,7 @@
     // an account is deleted or a child removed, the payer's monthly plans (for
     // that child only, when given) end at once. Returns the subscription ids.
     let razorpayFails = false; // mockFailRazorpay(): "Razorpay" refuses cancellations (P7 N3 tests)
+    let emailFails = false;    // mockFailEmail(): the child-added confirmation can't be sent (E2E B3 tests)
     function mockCancelForRemoval(db, payer, beneficiary) {
       const renewing = (sub) => Object.values(db.entitlements || {}).some(l => l.some(e => e.source === "razorpay" && e.source_ref === sub && e.auto_renew));
       const subs = [...new Set((db.payments || []).filter(x => x.rzp_subscription_id &&
@@ -1698,7 +1710,7 @@
         return childrenOf(db, uid).map(c => childOut(db, c));
       },
       // add_child_profile(): the parent's consent (notice version) comes with each child.
-      async addChild({ name, birthYear, exams, pin, noticeVersion, report }) {
+      async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
         net();
         const n = F().cleanName(name);
         const bad = F().nameProblem(n) || F().pinProblem(pin);
@@ -1711,6 +1723,10 @@
           const uid = await me(db);
           const parent = db.users[uid], pp = db.profiles[uid];
           if (parent.role !== "parent") throw new BackendError("invalid", "Only a parent account can add children");
+          // child_add_requests: a repeated request id returns the first child.
+          const reqKey = requestId ? uid + "|" + String(requestId).toLowerCase() : null;
+          const seen = reqKey && (db.childRequests || {})[reqKey];
+          if (seen && db.users[seen]) return { ...childOut(db, db.users[seen]), emailed: !!db.users[seen].confirmSentAt, repeated: true };
           // F3: the "plus" step rests on the parent's confirmed email (the family function checks email_confirmed_at).
           if (!parent.confirmed) throw new BackendError("invalid", "Confirm your email address first, then add your child");
           if (childrenOf(db, uid).length >= F().MAX_CHILDREN) throw new BackendError("invalid", "You can add up to " + F().MAX_CHILDREN + " children");
@@ -1729,8 +1745,13 @@
           const code = F().formatCode(db.users[id].code);
           const msg = t ? t.childAddedEmail({ childName: n, code, addedAt: now, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" })
             : { subject: "You added " + n, text: code };
-          deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
-          return childOut(db, db.users[id]);
+          // The confirmation's result decides what the page says (E2E B3); a failed
+          // one is retried (mockRetryChildConfirmations, as daily-report does).
+          const emailed = !emailFails;
+          if (emailed) { deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]); db.users[id].confirmSentAt = now; }
+          else db.users[id].confirmSentAt = null;
+          if (reqKey) (db.childRequests || (db.childRequests = {}))[reqKey] = id;
+          return { ...childOut(db, db.users[id]), emailed };
         });
       },
       // update_child(): name, exams, report (undefined or null: keep).
@@ -1866,6 +1887,25 @@
       },
       // Tests: the subscriptions cancelled "at Razorpay" before a removal.
       mockFailRazorpay(on) { razorpayFails = !!on; },
+      // E2E B3: the parent's "child added" email fails (true) or works again.
+      mockFailEmail(on) { emailFails = !!on; },
+      // daily-report's retryChildConfirmations(): sends each confirmation still unsent.
+      async mockRetryChildConfirmations() {
+        const t = await loadTemplates();
+        return tx(async (db) => {
+          let sent = 0;
+          for (const u of Object.values(db.users)) {
+            if (u.role !== "child" || u.confirmSentAt !== null || emailFails) continue;
+            const parent = db.users[u.parentId];
+            if (!parent) continue;
+            const msg = t ? t.childAddedEmail({ childName: u.displayName, code: F().formatCode(u.code), addedAt: u.createdAt, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" }) : { subject: "You added " + u.displayName, text: u.code };
+            deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
+            u.confirmSentAt = new Date().toISOString();
+            sent++;
+          }
+          return { sent };
+        });
+      },
       async mockRazorpayCancels() { const db = await load(); return JSON.parse(JSON.stringify(db.razorpayCancels || [])); },
       async mockEndSubscription(subscription, mode) { return tx(async (db) => mockEndSubscription(db, subscription, mode)); },
       // Tests: move an entitlement's end into the past (expiry).

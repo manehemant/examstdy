@@ -11,7 +11,8 @@
  *
  * Updated on p7-payments (developer, 2026-11-16) for the compliance re-check:
  * the N3 dialog wording, the longer N4 "Plans and limits" item, a load race
- * (waits for script.js's showScreen) and scrolling before measuring in "race".
+ * (waits for script.js's showScreen) and scrolling before measuring in "race";
+ * waits that survive the reload after a child signs in (window.SATPREP_ACCOUNT).
  */
 const L = require("./lib");
 const { check, info, sleep } = L;
@@ -340,7 +341,7 @@ async function minors() {
     for (const [label, fn] of who) {
       await page.evaluate(fn, r.code);
       await page.goto(BASE, { waitUntil: "load" });
-      await page.waitForFunction(() => window.PLANS && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 });
+      await page.waitForFunction(() => window.PLANS && window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE && typeof window.showScreen === "function", { timeout: 30000 });
       const u = await page.evaluate(() => ({ role: SATPREP_ACCOUNT.user().role, by: SATPREP_ACCOUNT.user().profile && SATPREP_ACCOUNT.user().profile.birthYear }));
       info(label + ": " + JSON.stringify(u));
       const st = await page.evaluate(() => ["examPicker", "examHome", "landing", "onboarding", "authScreen"].filter(x => { const e = document.getElementById(x); return e && !e.hidden; }));
@@ -539,7 +540,8 @@ async function childsignin() {
     check(/don't match/.test(e1), "childsignin: a wrong PIN is refused with the 'don't match' message", e1);
     await page.type(`${f} [name="pin"]`, "4826");
     await page.click(`${f} button[type="submit"]`);
-    await page.waitForFunction(() => SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && SATPREP_ACCOUNT.user().role === "child", { timeout: 20000 });
+    // window.: the page reloads into the app after a child signs in; a bare name would throw mid-navigation.
+    await page.waitForFunction(() => window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && SATPREP_ACCOUNT.user().role === "child", { timeout: 20000 });
     await page.waitForFunction(() => ["examPicker", "examHome", "landing", "onboarding"].some(x => !document.getElementById(x).hidden), { timeout: 30000 });
     const s = await page.evaluate(() => ({ role: SATPREP_ACCOUNT.user().role, name: SATPREP_ACCOUNT.user().profile && SATPREP_ACCOUNT.user().profile.name, screens: ["examPicker", "examHome", "landing", "onboarding"].filter(x => !document.getElementById(x).hidden) }));
     info("child signed in: " + JSON.stringify(s));

@@ -2,7 +2,11 @@
 // 20261116000001_family.sql). Deploy with --no-verify-jwt: "child-signin" is
 // called before anyone is signed in; "add-child" checks the parent's JWT itself.
 //
-//   { action: "add-child", name, birth_year, exams, pin, notice_version, report }
+//   { action: "add-child", name, birth_year, exams, pin, notice_version, report, request_id }
+//       request_id (a UUID per form submission): a repeat returns the first child
+//       ({ repeated: true }) instead of adding another. -> { child, emailed }:
+//       emailed false when the confirmation email couldn't be sent now (the page
+//       says so; daily-report retries it hourly).
 //       a signed-in parent adds a child profile: creates the child's linked
 //       auth user (a made-up, undeliverable address, email_confirm true, no
 //       usable password: no child email is collected and none is ever sent
@@ -40,8 +44,9 @@
 // now (supabase/README.md, "Family accounts").
 import "../_shared/family-core.js";
 import "../_shared/brand.js";
-import { childAddedEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
-import { adminClient, corsHeaders, fail, json, sendEmail, siteUrl, userFromRequest } from "../_shared/util.ts";
+import { CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
+import { adminClient, corsHeaders, fail, json, userFromRequest } from "../_shared/util.ts";
+import { sendChildConfirmation } from "../_shared/family-mail.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 
@@ -75,6 +80,17 @@ function randomPassword(): string {
   const b = new Uint8Array(32);
   crypto.getRandomValues(b);
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CHILD_COLS = "id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at";
+async function childRow(id: string) {
+  const { data } = await adminClient().from("child_profiles").select(CHILD_COLS).eq("id", id).single();
+  return data;
+}
+async function confirmSent(id: string) {
+  const { data } = await adminClient().from("child_profiles").select("confirm_sent_at").eq("id", id).maybeSingle();
+  return !!(data && data.confirm_sent_at);
 }
 
 Deno.serve(async (req) => {
@@ -117,6 +133,23 @@ Deno.serve(async (req) => {
     if (bad) return fail(req, 400, "invalid", bad);
     if (body.notice_version !== CONSENT_NOTICE_VERSION) return fail(req, 400, "invalid", "Read and accept the consent notice first");
     const birthYear = Number(body.birth_year);
+    // Idempotent per form submission (E2E 2026-11-16): the page sends a request
+    // id; a repeat of it (a retry, a double click) gets the first child back.
+    const requestId = typeof body.request_id === "string" && UUID.test(body.request_id) ? body.request_id.toLowerCase() : null;
+    if (requestId) {
+      const { data: claimed } = await admin.from("child_add_requests").upsert({ parent_id: parent.id, request_id: requestId }, { onConflict: "parent_id,request_id", ignoreDuplicates: true }).select("request_id");
+      if (!claimed || !claimed.length) {
+        // Another request with this id is adding (or added) the child: wait for it.
+        for (let i = 0; i < 40; i++) {
+          const { data: r } = await admin.from("child_add_requests").select("child_id").eq("parent_id", parent.id).eq("request_id", requestId).maybeSingle();
+          if (!r) break;   // that request failed and let go; nothing was added
+          if (r.child_id) return json(req, { child: await childRow(r.child_id), emailed: await confirmSent(r.child_id), repeated: true });
+          await new Promise((res) => setTimeout(res, 250));
+        }
+        return fail(req, 409, "busy", "This child is still being added. Check your children in a moment.");
+      }
+    }
+    const letGo = async () => { if (requestId) await admin.from("child_add_requests").delete().eq("parent_id", parent.id).eq("request_id", requestId); };
     // A made-up address on a reserved domain (.invalid never delivers): the
     // child's sign-in name for Auth only. Never shown, never mailed.
     const synthetic = `child-${crypto.randomUUID()}@children.invalid`;
@@ -124,7 +157,7 @@ Deno.serve(async (req) => {
       email: synthetic, email_confirm: true, password: randomPassword(),
       user_metadata: { birth_year: birthYear, country: pp.country, timezone: pp.timezone },
     });
-    if (cErr || !created?.user) return fail(req, 500, "unknown", "Couldn't add the child");
+    if (cErr || !created?.user) { await letGo(); return fail(req, 500, "unknown", "Couldn't add the child"); }
     const { data: res, error: aErr } = await admin.rpc("add_child_profile", {
       p_parent: parent.id, p_user: created.user.id, p_name: name, p_birth_year: birthYear,
       p_exams: Array.isArray(body.exams) ? body.exams.map(String) : [], p_pin: String(body.pin), p_notice_version: String(body.notice_version),
@@ -132,20 +165,18 @@ Deno.serve(async (req) => {
     });
     if (aErr || !res || res.state !== "ok") {
       await admin.auth.admin.deleteUser(created.user.id);
+      await letGo();
       const why: Record<string, string> = {
         "too-many": `You can add up to ${F.MAX_CHILDREN} children`, "birth-year": "Child profiles are for students under the age of consent; older students sign up with their own email",
         name: "Use a name or nickname", pin: "Use a PIN of 4 to 6 digits, not 1111 or 1234",
       };
       return fail(req, 400, "invalid", why[res?.reason] ?? "Couldn't add the child");
     }
-    const { data: row } = await admin.from("child_profiles")
-      .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
-      .eq("id", res.id).single();
-    // Links in emails always point at the configured site, never one the caller sends.
-    const site = siteUrl();
-    const msg = childAddedEmail({ childName: name, code: F.formatCode(res.code), addedAt: new Date().toISOString(), appUrl: site, privacyUrl: `${site}privacy.html` });
-    await sendEmail({ to: parent.email, ...msg });
-    return json(req, { child: row });
+    if (requestId) await admin.from("child_add_requests").update({ child_id: res.id }).eq("parent_id", parent.id).eq("request_id", requestId);
+    // The confirmation email (the "plus" step): its result decides what the page
+    // says. Not sent now: daily-report retries it hourly (family-mail.ts).
+    const emailed = await sendChildConfirmation(admin, res.id, parent.email);
+    return json(req, { child: await childRow(res.id), emailed });
   }
 
   if (body.action === "remove-child") {

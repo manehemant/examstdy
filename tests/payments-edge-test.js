@@ -61,6 +61,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
 
 // ── A stubbed Razorpay and Resend ──
 const mails = [];
+let mailFail = false;   // Resend refuses every email (E2E B1/B3 tests)
 const rz = { n: 0, orders: new Map(), subs: new Map(), payments: new Map(), refunds: [], cancels: [], calls: [],
   plans: { plan_ExamMonthly: { id: "plan_ExamMonthly", period: "monthly", interval: 1, item: { amount: PC.amountOf(PLANS, "exam-monthly").amount, currency: "INR" } },
     plan_AllMonthly: { id: "plan_AllMonthly", period: "monthly", interval: 1, item: { amount: 100, currency: "INR" } } } };
@@ -68,6 +69,7 @@ const jsonRes = (body, status = 200) => new Response(JSON.stringify(body), { sta
 const id = (p) => p + "T" + (++rz.n).toString(36).padStart(6, "0");
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
+  if (u === "https://api.resend.com/emails" && mailFail) return jsonRes({ message: "Resend is down" }, 500);
   if (u === "https://api.resend.com/emails") { const b = JSON.parse(init.body); mails.push({ to: b.to[0], subject: b.subject, text: b.text }); return jsonRes({ id: "em_" + mails.length }); }
   if (!u.startsWith("https://api.razorpay.com/v1/")) throw new Error("unexpected fetch " + u);
   const auth = String((init.headers || {}).Authorization || "");
@@ -429,6 +431,41 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
 
   const subsToCancel = (await q1("select public.subscriptions_to_cancel($1, null) r", [P])).r;
   check(Array.isArray(subsToCancel) && !subsToCancel.includes(cSub.id), "subscriptions_to_cancel(): an ended subscription isn't listed again", subsToCancel);
+
+  // ── E2E fixes (live run 2026-11-16): add-child idempotent, the confirmation email's result, B1 ──
+  {
+    const P5 = await mk("parent5@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
+    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", birth_year: Y - 11, exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", request_id: rid });
+    const asP5 = (body) => post("family", { body, headers: { Authorization: "Bearer " + P5 } });
+    const rid = crypto.randomUUID();
+    const m0 = mails.filter(m => m.to === "parent5@example.com").length;
+    const [a1, a2] = await Promise.all([asP5(addBody(rid)), asP5(addBody(rid))]);
+    const kids5 = (await db.query("select id from public.child_profiles where parent_id = $1", [P5])).rows;
+    check(a1.status === 200 && a2.status === 200 && a1.body.child.id === a2.body.child.id && kids5.length === 1 && mails.filter(m => m.to === "parent5@example.com").length === m0 + 1,
+      "add-child: two requests with the same request id at once add one child and send one confirmation; both get that child", { a1: a1.body, a2: a2.body, kids: kids5.length });
+    const a3 = await asP5(addBody(rid));
+    check(a3.status === 200 && a3.body.child.id === a1.body.child.id && a3.body.repeated === true && a3.body.emailed === true, "add-child: a retried request (same id) returns the first child, not a second one", a3.body);
+    check(a1.body.emailed === true || a2.body.emailed === true, "add-child: emailed true when the confirmation went out");
+    // B3: the email fails -> emailed false, retried by daily-report.
+    mailFail = true;
+    const b1 = await asP5(addBody(crypto.randomUUID(), "Tanvi"));
+    const row = await q1("select confirm_sent_at from public.child_profiles where id = $1", [b1.body.child.id]);
+    check(b1.status === 200 && b1.body.emailed === false && row.confirm_sent_at === null, "add-child: a confirmation that couldn't be sent: the child is added, emailed false, confirm_sent_at null (never claimed as sent)", { body: b1.body, row });
+    mailFail = false;
+    const { createClient } = await import(pathToFileURL(path.join(__dirname, "edge", "fake-supabase-js.mjs")).href);
+    const FM = await import(pathToFileURL(path.join(FN, "_shared", "family-mail.ts")).href);
+    const retried = await FM.retryChildConfirmations(createClient(), { now: new Date(Date.now() + 120000) });
+    const row2 = await q1("select confirm_sent_at from public.child_profiles where id = $1", [b1.body.child.id]);
+    check(retried.sent >= 1 && row2.confirm_sent_at && mails.filter(m => /You added Tanvi/.test(m.subject)).length === 1 && mails.some(m => m.to === "parent5@example.com" && /You added Tanvi/.test(m.subject)), "daily-report's retry sends the unsent confirmation once and records it (it also sends those of children this test added straight through SQL)", { retried });
+    check((await FM.retryChildConfirmations(createClient(), { now: new Date(Date.now() + 120000) })).sent === 0, "the retry doesn't send a confirmation twice");
+    check(!!(await q1("select count(*)::int n from public.child_add_requests where parent_id = $1", [P5])).n && (await q1("select public.purge_child_add_requests() n")).n === 0, "child_add_requests: kept a day (purge_child_add_requests() leaves today's)");
+    // B1: the account function's failed email has its own code.
+    const KID = await mk("pending-kid@example.com", { birth_year: Y - 14, country: "IN" });
+    mailFail = true;
+    const rc = await post("account", { body: { action: "request-consent", parent_email: "someparent@example.com" }, headers: { Authorization: "Bearer " + KID } });
+    mailFail = false;
+    check(rc.status === 502 && rc.body.error.code === "email-failed", "account request-consent: a failed email answers code email-failed (the page shows a clear message)", rc.body);
+  }
 
   // ── Deletion and clean-up ──
   await db.query("update public.payment_events set received_at = now() - interval '31 days' where event_id = 'evt_parent_1'");

@@ -100,6 +100,8 @@
   const canSync = () => !!user && B.canSyncStatus(user.profile.consentStatus);
   // Plans and payments (P7, core/plans.js): who is signed in (role, birth year).
   self.SATPREP_ACCOUNT.user = () => user;
+  // Tests read the messages the page shows for each error code.
+  self.SATPREP_ACCOUNT.errorText = (e) => errorText(e);
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 
   // ── Whose progress is in localStorage ──
@@ -176,6 +178,9 @@
     if (code === "weak-password") return "Use a password of at least 8 characters.";
     if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
     if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
+    // The server couldn't send an email (the account function's "email-failed"; E2E B1).
+    if (code === "email-failed") return "We couldn't send the email just now. Try again later.";
+    if (code === "busy") return "That's still being processed. Check again in a moment.";
     if (code === "consent-required") return "This is available once a parent has confirmed your account.";
     if (code === "sharing-off") return e.message && e.message !== "sharing-off" ? e.message : "Your parent didn't allow sharing your progress with tutors or teachers, so only they get reports.";
     if (code === "locked") return "Too many tries, so this profile is locked" + (e.minutes ? " for " + e.minutes + (e.minutes === 1 ? " minute" : " minutes") : " for now") + ". Your parent or guardian can set a new PIN, which unlocks it.";

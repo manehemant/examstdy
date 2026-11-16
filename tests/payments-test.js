@@ -137,6 +137,54 @@ function nodeChecks() {
   check(d && d.sync === false && !K.keyShapeOk("xp.pf.usage") && K.isManaged("xp.pf.usage"), "xp.pf.usage: device only (never synced or stored on the server)", d);
 }
 
+// The Supabase adapter (backend.js) with a stub supabase-js (E2E fixes B2, B3):
+// deleting the account clears the local session without calling Auth's logout;
+// addChild sends the form's request id and reports whether the email went out.
+async function adapterChecks() {
+  const vm = require("vm");
+  const calls = [];
+  const store = new Map([["satprep:sb-auth", JSON.stringify({ user: { id: "u1" } })]]);
+  const fakeSb = {
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: "u1" } } } }),
+      signOut: async () => { calls.push("auth.signOut"); return { error: { status: 403 } }; },
+      onAuthStateChange: () => ({}),
+      stopAutoRefresh: () => calls.push("stopAutoRefresh"),
+    },
+    functions: {
+      invoke: async (name, { body }) => {
+        calls.push(name + ":" + body.action);
+        if (name === "family") return { data: { child: { id: "c1", user_id: "k1", display_name: "Mira", birth_year: Y - 11, code: "ABCDEFGH", exams: ["neet"] }, emailed: false, seen: body.request_id }, error: null };
+        return { data: { deleted: true }, error: null };
+      },
+    },
+  };
+  const ctx = {
+    console, URL, URLSearchParams, setTimeout, clearTimeout, Date, JSON, Promise,
+    location: { protocol: "https:", hostname: "app.test", search: "", hash: "", origin: "https://app.test", pathname: "/" },
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    SATPREP_CONFIG: { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon" },
+    supabase: { createClient: () => fakeSb },
+  };
+  ctx.self = ctx;
+  vm.createContext(ctx);
+  for (const f of ["supabase/functions/_shared/family-core.js", "core/storage-keys.js", "backend.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  const be = ctx.SATPREP_BACKEND.create();
+  await be.init();
+  const events = [];
+  be.onAuthChange((ev) => events.push(ev));
+  const kid = await be.addChild({ name: "Mira", birthYear: Y - 11, exams: ["neet"], pin: "2580", noticeVersion: "2026-11-c", requestId: "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f" });
+  check(be.kind === "supabase" && kid.emailed === false && kid.name === "Mira" && calls.includes("family:add-child"), "adapter: addChild returns emailed false when the server says the confirmation wasn't sent (the page then never claims it was)", kid);
+  const sent = [];
+  fakeSb.functions.invoke = async (name, { body }) => { sent.push(body); return { data: { child: { id: "c1", user_id: "k1", display_name: "Mira", code: "ABCDEFGH" }, emailed: true }, error: null }; };
+  await be.addChild({ name: "Mira", birthYear: Y - 11, exams: ["neet"], pin: "2580", noticeVersion: "2026-11-c", requestId: "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f" });
+  check(sent[0] && sent[0].request_id === "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f", "adapter: addChild sends the form's request id (idempotent add-child)", sent[0]);
+  fakeSb.functions.invoke = async (name, { body }) => { calls.push(name + ":" + body.action); return { data: { deleted: true }, error: null }; };
+  await be.deleteMyAccount();
+  check(calls.includes("account:delete-account") && !calls.includes("auth.signOut") && !store.has("satprep:sb-auth") && events.includes("SIGNED_OUT"),
+    "adapter: deleting the account clears the local session with no Auth logout call (E2E B2: logout answered 403 for a deleted user)", { calls, events, session: store.has("satprep:sb-auth") });
+}
+
 // ── Browser ──
 const RS = require("./route-server");
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -378,6 +426,8 @@ async function family(browser, BASE) {
   check(r.childBuys === "purchase-refused:child" && r.childRows === 2 && r.childPays === 0, "child: can't buy; sees their own plan, not the parent's payments", r);
   check(r.teen === "not_required" && r.teenBuys === "purchase-refused:under-18", "a 16-year-old (no consent needed in the US) still can't buy: under 18", r);
 
+  check(await page.evaluate(() => /couldn't send the email/.test(SATPREP_ACCOUNT.errorText({ code: "email-failed", message: "x" })) && !/x$/.test(SATPREP_ACCOUNT.errorText({ code: "email-failed", message: "x" }))),
+    "B1: a failed email (code email-failed) gets a clear message on the page");
   // UI: the parent's dashboard, then a child's view, then the 16-year-old's.
   await page.evaluate(async () => { const be = SATPREP_BACKEND.create(); await be.init(); await be.signOut().catch(() => null); await be.signInWithPassword({ email: "p7-parent@example.com", password: "parent-pass-1" }); });
   await page.goto(BASE, { waitUntil: "load" });
@@ -404,6 +454,25 @@ async function family(browser, BASE) {
   await page.waitForFunction(() => /Plan and billing/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
   check(/for your children/.test(await page.$eval("#acctBilling", e => e.innerText)) && /pay_mock/.test(await page.$eval("#acctBilling", e => e.innerText)), "parent page: Plan and billing lists the parent's payments");
   await L.shot(page, "p7-parent-1280", true);
+  // E2E B3 + idempotency: the parent adds a child while the confirmation email fails, and double-clicks Add.
+  await page.evaluate(() => SATPREP_ACCOUNT.backend.mockFailEmail(true));
+  const kidsBefore = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.listChildren()).length);
+  await page.evaluate(() => { const d = document.getElementById("plansDialog"); if (d && d.open) d.close(); });
+  await page.click('[data-ph="add-open"]');
+  await page.waitForSelector("#phAdd");
+  await page.type('#phAdd input[name="name"]', "Noor");
+  await page.select('#phAdd select[name="birthYear"]', String(Y - 11));
+  await page.click('#phAdd input[name="exam"][value="neet"]');
+  await page.type('#phAdd input[name="pin"]', "2580");
+  await page.type('#phAdd input[name="pin2"]', "2580");
+  await page.click('#phAdd input[name="agree"]');
+  await page.evaluate(() => { const b = document.querySelector('#phAdd button[type="submit"]'); b.click(); b.click(); });
+  await page.waitForSelector(".parent-added", { timeout: 15000 });
+  const added = await page.evaluate(async () => ({ text: document.querySelector(".parent-added").innerText, n: (await SATPREP_ACCOUNT.backend.listChildren()).length, email: (document.querySelector(".parent-added [data-email]") || {}).dataset }));
+  check(added.n === kidsBefore + 1, "add-child: a double click adds one child (the button is busy and the request id is the same)", added);
+  check(/couldn't email you the confirmation yet; we'll keep trying/.test(added.text) && !/We've emailed you/.test(added.text), "add-child: when the email fails the page says so and never claims it was sent (B3)", added.text);
+  const retried = await page.evaluate(async () => { const be = SATPREP_ACCOUNT.backend; be.mockFailEmail(false); return be.mockRetryChildConfirmations(); });
+  check(retried.sent === 1, "add-child: the unsent confirmation is sent by the retry (daily-report in production)", retried);
   await page.evaluate(async () => { const be = SATPREP_BACKEND.create(); await be.init(); await be.signOut().catch(() => null); await be.signInWithPassword({ email: "p7-teen@example.com", password: "teen-pass-1" }); });
   await page.goto(BASE, { waitUntil: "load" });
   await page.waitForFunction(() => window.PLANS && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 });
@@ -558,6 +627,7 @@ async function browserChecks() {
 (async () => {
   if (MODE !== "browser") {
     nodeChecks();
+    await adapterChecks();
     const r = spawnSync(process.execPath, [path.join(__dirname, "payments-edge-test.js")], { encoding: "utf8", env: process.env });
     const out = (r.stdout || "") + (r.stderr || "");
     const sum = (out.match(/(\d+) passed, (\d+) failed/) || []);

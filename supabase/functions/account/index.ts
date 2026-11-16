@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     const sent = await sendEmail({ to, ...msg });
     if (sent.error) {
       await admin.from("consents").delete().eq("id", row.id);
-      return fail(req, 502, "unknown", "Couldn't send the email. Try again later.");
+      return fail(req, 502, "email-failed", "Couldn't send the email. Try again later.");
     }
     // Remembered so any device can show where the request went.
     await admin.auth.admin.updateUserById(user.id, { user_metadata: { ...(user.user_metadata ?? {}), parent_email: to } });

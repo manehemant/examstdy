@@ -26,6 +26,7 @@ import { reportRecipients } from "../_shared/contacts-core.js";
 import { adminClient, json, mintLink, parentLinks, sendEmail, siteUrl, sleep } from "../_shared/util.ts";
 import { sendConsentMails } from "../_shared/consent-mail.ts";
 import { alertStuckRefunds, retryRefunds } from "../_shared/stripe.ts";
+import { retryChildConfirmations } from "../_shared/family-mail.ts";
 
 const PAGE = 500;
 const SEND_GAP_MS = 550; // Resend's default limit is 2 requests per second
@@ -51,6 +52,10 @@ Deno.serve(async (req) => {
     out.refundAlert = await alertStuckRefunds(admin, { now });
     // Razorpay webhook deliveries older than 30 days (P7; no personal data).
     await admin.rpc("purge_payment_events").then(() => null, () => null);
+    // Parents' "child added" confirmations that couldn't be sent at once, and
+    // add-child request ids older than a day (20261117000002_family_requests.sql).
+    (out as Record<string, unknown>).childConfirmations = await retryChildConfirmations(admin, { now });
+    await admin.rpc("purge_child_add_requests").then(() => null, () => null);
   }
 
   for (let from = 0; ; from += PAGE) {

@@ -53,6 +53,9 @@
   let justAdded = null;      // the child just added (its code shows prominently)
   let editing = {};          // child id -> "rename" | "pin" | "exams" | "remove"
   let notes = {};            // child id -> status text
+  let addRequestId = null;   // the add-child form's request id, kept across retries until it succeeds
+  const newRequestId = () => (root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID()
+    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ (root.crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4)).toString(16)));
   let plans = null;          // { P: plans.json, rows: the children's entitlements, pays: this parent's payments } (P7)
   const plansOn = () => !!(root.PLANS && root.PLANS.flags().plans && root.PLANS_CORE);
 
@@ -163,6 +166,8 @@
     if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
     // P7 (compliance N3): a paid plan couldn't be cancelled at Razorpay, so nothing was removed.
     if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
+    // add-child with a request id another request is still handling.
+    if (code === "busy") return "This child is still being added. Check your children in a moment.";
     if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
     return "Something went wrong. Please try again.";
   }
@@ -217,7 +222,10 @@
   function addedHtml(k) {
     return `<section class="eh-card parent-added" role="status" aria-live="polite"><h2 class="eh-card-title">${esc(k.name)} is set up</h2>` +
       `<p>Their child code is <b class="parent-code">${esc(k.code)}</b>. Give them this code and the PIN you chose: that's how they sign in, on “I have a child code”.</p>` +
-      `<p class="field-note">We've emailed you a confirmation with how to remove them. The code also stays on their card below.</p>` +
+      // Only say the email went if it did (E2E B3); a failed one is retried hourly.
+      (k.emailed === false
+        ? `<p class="field-note" data-email="pending">${esc(k.name)} is added, but we couldn't email you the confirmation yet; we'll keep trying. The code also stays on their card below.</p>`
+        : `<p class="field-note" data-email="sent">We've emailed you a confirmation with how to remove them. The code also stays on their card below.</p>`) +
       `<button type="button" class="link-btn" data-ph="added-ok">Done</button></section>`;
   }
 
@@ -388,7 +396,7 @@
     const act = b.dataset.ph, id = b.dataset.id;
     if (act === "retry") return refresh();
     if (act === "inbox") return ctx.mockInbox && ctx.mockInbox();
-    if (act === "add-open") { addOpen = true; justAdded = null; render(); focusFirst("#phAdd input[name=name]"); return; }
+    if (act === "add-open") { addOpen = true; justAdded = null; addRequestId = null; render(); focusFirst("#phAdd input[name=name]"); return; }
     if (act === "add-cancel") { addOpen = false; render(); return; }
     if (act === "added-ok") { justAdded = null; render(); return; }
     if (act === "view") { viewing = id; render(); window.scrollTo(0, 0); return; }
@@ -453,7 +461,10 @@
         if (pins.error) return formError(f, pins.error);
         if (!f.elements.agree.checked) return formError(f, "Tick the consent box to add your child.");
         const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
-        const k = await busy(f, () => ctx.backend.addChild({ name, birthYear, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION }));
+        // One request id per submission (E2E 2026-11-16): a retry of it returns the first child.
+        if (!addRequestId) addRequestId = newRequestId();
+        const k = await busy(f, () => ctx.backend.addChild({ name, birthYear, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION, requestId: addRequestId }));
+        addRequestId = null;
         justAdded = k;
         addOpen = false;
         await refresh();
