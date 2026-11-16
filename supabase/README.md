@@ -223,12 +223,22 @@ curl -X POST "https://<project-ref>.supabase.co/functions/v1/daily-report?force=
 
 ## 9. Point the app at the project
 
-Edit `config.js`:
+`config.js` has two profiles, picked by the page's host name:
+
+- **DEVELOPMENT** is used on `http://localhost:<port>` only. It points at the
+  development project, so developers open the app at http://localhost:5500.
+- **PRODUCTION** is used on every other host: the live site, and the
+  `127.0.0.1` / `file:` pages the automated tests use, which keep the mock.
+
+While PRODUCTION is empty, the live site keeps running the demo
+(`DEMO_MODE: true`), so `config.js` is safe to merge to `master`. To go live,
+fill in PRODUCTION with the **production** project, never the development one:
 
 ```js
 SUPABASE_URL: "https://<project-ref>.supabase.co",
 SUPABASE_ANON_KEY: "<anon / publishable key>",
 SITE_URL: "https://satprep-hd7s.onrender.com/",
+DEMO_MODE: false,
 ```
 
 Then narrow the site's Content-Security-Policy to this project (render.yaml's
