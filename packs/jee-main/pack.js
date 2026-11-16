@@ -1683,15 +1683,15 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "0a46de28c9e6",
+    "version": "91ba98ddd0e8",
     "generator": "tools/build-content.js",
     "banks": {
       "chem": {
         "idPrefix": "chem:",
         "ids": {
-          "file": "chem/ids.80f19f480a91.json",
-          "bytes": 945,
-          "sha256": "80f19f480a911fa34dc8b887f8d2ecd6a74d07295919ec2b08135e8c62845176"
+          "file": "chem/ids.2e0e8b04f5cc.json",
+          "bytes": 932,
+          "sha256": "2e0e8b04f5cc0ca480bf2127efe8a7a419816473048de952062fde7dfee4fca6"
         }
       },
       "math-in": {
@@ -1731,7 +1731,7 @@
         "id": "chem.chemical-bonding",
         "bank": "chem",
         "idPrefix": "chem:",
-        "file": "chem/chemical-bonding.bf454465d3b3.en.json",
+        "file": "chem/chemical-bonding.5046df63b37e.en.json",
         "topics": [
           "chem.chemical-bonding.ionic-bonding",
           "chem.chemical-bonding.polarity",
@@ -1740,9 +1740,9 @@
           "chem.chemical-bonding.mot",
           "chem.chemical-bonding.hydrogen-metallic-bonding"
         ],
-        "count": 31,
-        "bytes": 32835,
-        "sha256": "bf454465d3b3eb1af92833af15f6292da5606d2a5d33ea1b7a933f715ba30d84"
+        "count": 30,
+        "bytes": 31815,
+        "sha256": "5046df63b37ebe59176666916f18749308e0d9f1ccd8434199b4368cd049a1a5"
       },
       {
         "id": "math-in.quadratic-equations",
@@ -1864,7 +1864,6 @@
           "mcq-single": 1
         },
         "medium": {
-          "assertion-reason": 1,
           "mcq-single": 1
         }
       },
@@ -2056,7 +2055,7 @@
         }
       }
     },
-    "total": 172
+    "total": 171
   };
   // END manifest.json
 
