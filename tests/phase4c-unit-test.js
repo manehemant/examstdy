@@ -681,7 +681,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "f9a29170b92f8172edd14066abedb2e125c840ace3c0b2add2a0c248f725543d" }; // P2-P4 (family accounts) + P5 mock row + P8 report row
+    const PRIVACY_PIN = { date: "2026-11-16", sha256: "67230346f2769d4964eba9ec4c312301c3f1aa6f53887218e4e25866a188c274" }; // P2-P4 (family accounts) + P5 mock row + P8 report row (removed from the browser at sign-out)
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),

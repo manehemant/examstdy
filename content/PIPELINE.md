@@ -50,3 +50,5 @@ Every reviewer appends findings to `reports/content/feedback/<bank>-<batch>.json
 | R4 | `xp-publisher` | Promotes passed items to reviewed and writes the owner's approval request. After the **owner approves**, it rebuilds, tests, merges, deploys, verifies live and closes the reports. |
 
 A wrong-key report (`valid-critical`) pulls the item from the live build straight away, with the owner's go-ahead, while R2-R4 run.
+
+**Report data.** Report comments may contain personal information despite the warning. Never copy a comment's text into any file in the repository, a commit, a feedback line or an approval request: describe the issue in your own words and cite the item ID, rev, reason and report date. Never put comment text into a web search, a URL or any outside service; search only the question's own text and the facts it tests. If a comment contains personal information (a name, contact, school or city), don't repeat it anywhere, and tell the coordinator so the owner can delete that report. Keep the report export the owner gives you outside the repository (the session scratchpad) and delete it at the end of the round.

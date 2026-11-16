@@ -34,3 +34,5 @@ Steps:
 6. **Release note:** append to `reports/content/releases.md` the date, the items published, the reports closed, the commit and the deploy check.
 
 Never publish draft or flagged items, never change pack status (beta or live) without the owner, and never change application code beyond the content build outputs.
+
+**Report data.** Report comments may contain personal information despite the warning. Never copy a comment's text into any file in the repository, a commit, a feedback line or an approval request: describe the issue in your own words and cite the item ID, rev, reason and report date. Never put comment text into a web search, a URL or any outside service; search only the question's own text and the facts it tests. If a comment contains personal information (a name, contact, school or city), don't repeat it anywhere, and tell the coordinator so the owner can delete that report. Keep the report export the owner gives you outside the repository (the session scratchpad) and delete it at the end of the round.
