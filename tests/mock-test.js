@@ -33,9 +33,14 @@
  * inside the page (focus moves into it and back), marks per the pack's scheme,
  * results (sections, subjects, qualifying for CSAT, rough estimate) and the
  * review, history on the workspace and the chart's mock diamonds; JEE Main's
- * full mock and a JEE Main mini mock; time-up auto-submit with a fake clock
- * and the 10 / 5 / 1 minute announcements; a reload resumes the mock; only
- * xp.<pack>.mocks is written; the export's key list includes it; 360 and
+ * full mock and a JEE Main mini mock; a FULL mock of every paper of every
+ * pack from the test-only fixture (tests/fixtures/mock-fixture.js, checked
+ * absent from a Render-like build); time-up auto-submit with a fake clock
+ * and the 10 / 5 / 1 minute announcements; a reload resumes the mock; the
+ * keys a mock writes (xp.<pack>.mocks, the daily goal's counts and study
+ * time across all exams, its banks' seen lists and weak spots; nothing
+ * else); the study clock pauses on a hidden tab and stops when the paper
+ * leaves the screen; the export's key list includes the mocks; 360 and
  * 1280 px with no overflow; dark mode. Screenshots: tests/screenshots/p5-*.png.
  */
 const fs = require("fs");
@@ -47,6 +52,7 @@ const ROOT = L.ROOT;
 const PORT = Number(process.env.MOCK_PORT || 5586);
 const NODE_ONLY = process.argv[2] === "node";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
+const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
@@ -269,7 +275,9 @@ async function visibleScreen(page, id, timeout = 30000) {
 }
 async function home(page, id) {
   await page.waitForFunction((x) => { const h = document.getElementById("examHome"); const p = document.getElementById("ehPractice"); return h && !h.hidden && p && !p.hidden && RUNNER.pack() && RUNNER.pack().id === x && document.getElementById("mkHome") && document.getElementById("ehPatternBody").children.length > 0 && !document.querySelector("#ehPatternBody [data-eh-retry]"); }, { timeout: 30000 }, id);
-  await L.sleep(300);   // the workspace may draw twice (route and pack load); click after it settles
+  // showScreen scrolls to the top smoothly: a click computed mid-scroll lands
+  // in the wrong place, so let it finish (the workspace draws once per open).
+  await L.sleep(300);
 }
 async function openPack(page, id) {
   await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 15000 });
@@ -347,7 +355,15 @@ const changedKeys = (a, b) => [...new Set(Object.keys(a).concat(Object.keys(b)))
 
 async function browserChecks() {
   const RS = require("./route-server");
-  const { server } = await RS.start({ port: PORT });
+  const { server, dir } = await RS.start({ port: PORT });
+  // The fixture never ships: a Render-like build of this tree has no copy of it and no mention.
+  {
+    const found = [];
+    const walk = (d) => { for (const f of fs.readdirSync(d)) { const x = path.join(d, f); const st = fs.statSync(x); if (st.isDirectory()) walk(x); else if (/mock-fixture/.test(f) || (/\.(js|html|json|webmanifest)$/.test(f) && st.size < 5e6 && /MOCK_FIXTURE|mock-fixture/.test(fs.readFileSync(x, "utf8")))) found.push(path.relative(dir, x)); } };
+    walk(dir);
+    const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+    check(found.length === 0 && !/fixtures|mock-fixture/.test(ry), "fixture: tests/fixtures/mock-fixture.js is test-only: the Render-like build has no copy or mention of it, and render.yaml doesn't name it", found);
+  }
   const BASE = "http://127.0.0.1:" + PORT + "/";
   const { browser } = await L.launch({ exam: null, viewport: { width: 1280, height: 900 } });
   const page = await browser.newPage();
@@ -458,10 +474,26 @@ async function browserChecks() {
       const rv = await page.$eval("#mkReview .pf-review-item:nth-child(1) .detail-body", el => ({ expl: !!el.querySelector(".feedback-explanation"), opts: el.querySelectorAll(".detail-option").length, text: el.textContent.length }));
       check(rv.expl && rv.opts >= 1 && rv.text > 40, `${id}: the review shows the question, your answer and the right one, and the explanation`, rv);
       if (id === "upsc-pre" || id === "jee-adv") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-results-1280")));
-      // Only xp.<pack>.mocks written by the mock.
+      // Keys a mock writes: its own xp.<pack>.mocks, the platform-wide daily
+      // goal counts and study time (as practice sets do, coordinator P5), and
+      // its banks' seen lists and weak spots. Nothing else: no practice keys
+      // (scores, level, plan, practice) and no SAT key.
       const after = await lsSnap(page);
       const ch = changedKeys(before, after);
-      check(ch.length === 1 && ch[0] === "xp." + id + ".mocks", `${id}: the mock wrote only xp.${id}.mocks (no practice, seen, weak-spot, daily or SAT keys)`, ch);
+      const mine = new RegExp("^xp\\.(" + BANKS[id].map(b => b.replace(/[-.]/g, "\\$&")).join("|") + ")\\.(seen|mistakes)$");
+      const allowed = (k) => k === "xp." + id + ".mocks" || k === "sat-prep-daily" || k === "sat-prep-study-time" || mine.test(k);
+      const today = await page.evaluate(() => localDateString());
+      const dBefore = (JSON.parse(before["sat-prep-daily"] || "{}")[today]) || { q: 0, c: 0 }, dAfter = JSON.parse(after["sat-prep-daily"] || "{}")[today] || { q: 0, c: 0 };
+      const att = res.e.total.att, cor = res.e.total.cor;
+      const answeredIds = items.filter(it => it[4] !== "b").map(it => it[0]), wrongIds = items.filter(it => it[4] === "w" || it[4] === "p").map(it => it[0]);
+      const seenAll = Object.keys(after).filter(k => /\.seen$/.test(k) && mine.test(k)).flatMap(k => JSON.parse(after[k]));
+      const mist = Object.assign({}, ...Object.keys(after).filter(k => /\.mistakes$/.test(k) && mine.test(k)).map(k => JSON.parse(after[k])));
+      // (UPSC and MPSC share the csat and gs banks: a weak spot from the other pack's mock may be there already.)
+      const mistBefore = Object.assign({}, ...Object.keys(before).filter(k => /\.mistakes$/.test(k) && mine.test(k)).map(k => JSON.parse(before[k])));
+      check(ch.every(allowed) && ch.includes("xp." + id + ".mocks") && ch.includes("sat-prep-daily") && dAfter.q - dBefore.q === att && dAfter.c - dBefore.c === cor,
+        `${id}: the mock wrote xp.${id}.mocks and the daily goal's counts across all exams (+${att} answered, +${cor} right), plus study time and its banks' seen / weak spots only: no practice or SAT key`, { ch, dBefore, dAfter, att, cor });
+      check(answeredIds.every(x => seenAll.includes(x)) && wrongIds.length >= 1 && wrongIds.every(x => mist[x] && mist[x].s === 0) && !items.filter(it => it[4] === "b").some(it => mist[it[0]] && !mistBefore[it[0]]),
+        `${id}: answered questions are now seen; the wrong one(s) are weak spots (${wrongIds.length}); unanswered ones aren't`, { wrongIds, inMist: wrongIds.map(x => !!mist[x]) });
       // History and chart diamonds.
       await page.click("#mkResHome");
       await home(page, id);
@@ -470,7 +502,7 @@ async function browserChecks() {
       if (id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-upsc-pre-home-history-1280")));
       // Review from history.
       await page.click("#mkHistory [data-mk-review]");
-      await visibleScreen(page, "mkResults").catch(async () => { await page.click("#mkHistory [data-mk-review]"); await visibleScreen(page, "mkResults"); });
+      await visibleScreen(page, "mkResults");
       const again = await page.evaluate(() => document.querySelectorAll("#mkReview .pf-review-item").length);
       check(again === items.length, `${id}: "Review" in the history reopens that mock's results and review (${again} questions)`);
       await page.click("#mkResHome");
@@ -553,6 +585,70 @@ async function browserChecks() {
       check(exp.includes("xp.neet.mocks") && exp.includes("xp.jee-main.mocks"), "export: the data export's device keys include xp.<pack>.mocks", exp.filter(k => /mocks/.test(k)));
       await page.click("#mkResHome");
       await home(page, id);
+      await toPicker(page);
+    }
+
+    // The study clock (the runner's rules): paused while the tab is hidden, and
+    // stopped, with the mock left as with Leave, when the paper leaves the screen.
+    {
+      const id = "upsc-pre";
+      await openPack(page, id);
+      await startFromTile(page, "gs1");
+      await startIntro(page);
+      const setHidden = (h) => page.evaluate((x) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => x }); document.dispatchEvent(new Event("visibilitychange")); }, h);
+      const running = await page.evaluate(() => MOCK.state().studyAt > 0);
+      await setHidden(true);
+      const paused = await page.evaluate(() => MOCK.state().studyAt === 0);
+      const timerRuns = await page.evaluate(() => MOCK.state().live.endsAt > Date.now());
+      await setHidden(false);
+      const resumed = await page.evaluate(() => MOCK.state().studyAt > 0);
+      check(running && paused && resumed && timerRuns, "study clock: runs while the paper shows, pauses while the tab is hidden (the mock's countdown doesn't), resumes when it shows again", { running, paused, resumed });
+      const st0 = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-study-time") || "{}")[localDateString()] || 0);
+      await L.sleep(2200);
+      await page.evaluate(() => WORKSPACE.showPicker());
+      await page.waitForFunction(() => !MOCK.state(), { timeout: 5000 });
+      const left = await page.evaluate((x) => ({ live: JSON.parse(localStorage.getItem(MOCK.keyOf(x))).live, study: JSON.parse(localStorage.getItem("sat-prep-study-time") || "{}")[localDateString()] || 0 }), id);
+      check(left.live && left.live.left === true && left.study >= st0 + 2, "study clock: the paper hidden by another route (the exam picker) stops the clock (its seconds are counted) and leaves the mock as Leave does, to resume later", { left: left.live && left.live.left, st0, study: left.study });
+      await page.click(`.exam-option[data-exam="${id}"]`);
+      await home(page, id);
+      check(await page.evaluate(() => !!document.querySelector("[data-mk-resume]") && document.getElementById("mkTest").hidden), "the left mock waits on the workspace with Resume (it doesn't reopen by itself)");
+      await page.click("[data-mk-resume]");
+      await visibleScreen(page, "mkTest");
+      await page.waitForFunction(() => MOCK.state(), { timeout: 10000 });
+      await submitViaDialog(page);
+      await page.click("#mkResHome");
+      await home(page, id);
+      await toPicker(page);
+    }
+
+    // FULL mocks for every pack and paper, from the test-only fixture (tests/fixtures/mock-fixture.js:
+    // the real approved questions plus copies of them; never shipped, checked above). Answers here are
+    // right only, so no copied question lands in the weak spots of this profile.
+    // Evaluated through DevTools (the page's CSP rightly refuses an injected inline script).
+    await page.evaluate(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "mock-fixture.js"), "utf8"));
+    for (const id of PACKS) {
+      await openPack(page, id);
+      const keys = await page.evaluate((x) => MOCK.papers(EXAM_PACKS.get(x)).map(p => p.key), id);
+      for (const key of keys) {
+        await page.evaluate((x, k) => MOCK_FIXTURE.pool(x).then(pool => { const p = EXAM_PACKS.get(x), paper = MOCK.papers(p).find(y => y.key === k); MOCK.startPlan(paper, MOCK.plan(p, paper, pool)); }), id, key);
+        await visibleScreen(page, "mkTest");
+        await page.waitForFunction(() => MOCK.state() && document.activeElement && document.activeElement.id === "mkQCard", { timeout: 10000 });
+        const s = await page.evaluate((x, k) => {
+          const r = MOCK.state(), p = EXAM_PACKS.get(x), paper = MOCK.papers(p).find(y => y.key === k);
+          const per = paper.sections.filter(z => !z.written).map(z => [z.id, r.live.sec.filter(v => v === paper.sections.indexOf(z)).length, z.count]);
+          return { n: r.questions.length, want: r.live.want, mini: r.live.mini, mins: r.live.minutes, paperMins: paper.minutes, per, tag: !document.getElementById("mkMiniTag").hidden, ids: new Set(r.live.ids).size };
+        }, id, key);
+        check(!s.mini && s.n === s.want && s.ids === s.n && s.per.every(([, got, want]) => got === want) && s.mins === s.paperMins && !s.tag,
+          `${id} ${key}: a FULL mock in the browser (fixture): ${s.n} of ${s.want} questions, every section at its count, ${s.mins} minutes, not labelled mini`, s.per.filter(([, g, w]) => g !== w));
+        const a = await choose(page, "right");
+        await page.keyboard.press("Enter");
+        await submitViaDialog(page);
+        const r = await page.evaluate(() => ({ e: MOCK.last().entry, meta: document.getElementById("mkResMeta").textContent, est: document.getElementById("mkResEstimate").textContent }));
+        check(!r.e.mini && !/Mini mock/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Rough practice estimate/.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
+          `${id} ${key}: full-mock results: marks ${r.e.total.marks} of ${r.e.total.max}, ${r.e.qual ? "qualifying shown" : "the estimate is the paper's own marks"}`, { meta: r.meta, est: r.est.slice(0, 60) });
+        await page.click("#mkResHome");
+        await home(page, id);
+      }
       await toPicker(page);
     }
 

@@ -158,6 +158,9 @@ Content work is paused, apart from what already ships. Build in this order:
   - ready to switch on when the owner adds Supabase keys.
 - **P4. Parent dashboard:** children list, per-exam progress, reports, PIN reset, add or remove a child.
 - **P5. Full mock tests per pack:** the paper pattern from pack.json (sections, timing, navigator/OMR, marking), results with sections and an estimate (labelled rough), review, and history.
+  - P5 follow-ups (coordinator, 2026-11-16; branch p5-mocks, core/mock.js):
+    - MPSC CSAT "Decision Making & Problem Solving" has no negative marking (scheme §6.2.2), stated only as free text in packs/mpsc-pre/pack.json; mocks apply −0.625 to every wrong CSAT answer until facts.md schema proposal 2 gives a structured exception, then mark those questions wrong = 0.
+    - JEE Advanced qualifying (subject and aggregate minimum percentages per rank list) isn't shown on mock results: it needs both papers, and mocks are per paper. Add a two-paper view or a combined result later.
 - **P6. i18n framework:** core/i18n.js, string extraction across pages, emails and the runner; locale switch; RTL-safe; ready for hi/mr catalogues.
 - **P7. Plans and payments:**
   - plans per exam or bundle, and entitlements gating practice and mocks (free tier: daily cap);

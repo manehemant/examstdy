@@ -54,6 +54,10 @@
  *   RUNNER.state()            the set on show (tests)
  *   RUNNER.ctxFor(pack)       the pack's chapters, series and sections as above
  *                             (core/mock.js, the full mock tests on #ehPractice)
+ *   RUNNER.recordMock(items), addStudySeconds(secs)
+ *                             a finished mock's answers to the daily goal's counts
+ *                             and the banks' seen lists and weak spots, and its
+ *                             study time, as a set's (core/mock.js)
  */
 (function (root) {
   "use strict";
@@ -443,6 +447,11 @@
     const secs = Math.floor((Date.now() - run.studyAt) / 1000);
     if (secs <= 0) return;
     run.studyAt += secs * 1000;
+    addStudySeconds(secs);
+  }
+  // Seconds of study today, toward the one daily goal (also core/mock.js's clock).
+  function addStudySeconds(secs) {
+    if (!(secs > 0)) return;
     const data = root.loadStudyData();
     const day = today();
     data[day] = (data[day] || 0) + secs;
@@ -535,7 +544,14 @@
     // The daily goal across all exams (recordDaily: answered and right; a
     // hinted answer isn't counted right). Nothing of SAT's stats or badges.
     recordDaily(answered);
-    // Seen and weak spots, per bank.
+    recordBanks(answered, day);
+    // Per-chapter record (plan) and set options.
+    recordRest(C, items, spec, answered, day);
+    return recordChart(C, answered, spec, day);
+  }
+  // Seen and weak spots, per bank: every answered question is seen; one not
+  // mastered goes to the weak spots, a mastered one moves a step along them.
+  function recordBanks(answered, day) {
     const byBank = {};
     for (const x of answered) (byBank[x.q._bank] = byBank[x.q._bank] || []).push(x);
     for (const [bank, list] of Object.entries(byBank)) {
@@ -556,7 +572,8 @@
       }
       writeJson(mk, m);
     }
-    // Per-chapter record (plan) and set options.
+  }
+  function recordRest(C, items, spec, answered, day) {
     const pr = practiceStore();
     pr.chapters = pr.chapters && typeof pr.chapters === "object" ? pr.chapters : {};
     for (const x of answered) {
@@ -567,7 +584,9 @@
     }
     if (!spec.review) pr.length = spec.length;
     writeJson(keyOf("practice", C.id), pr);
-    // Chart and levels, per series.
+  }
+  // Chart and levels, per series.
+  function recordChart(C, answered, spec, day) {
     const bySeries = {};
     for (const x of answered) {
       if (!x.ch || !x.ch.series) continue;
@@ -933,5 +952,14 @@
     pack: () => pack,
     // The pack as this runner knows it (core/mock.js builds its papers from it).
     ctxFor: (p) => ctx(p),
+    // A finished mock's answers (core/mock.js): the daily goal's counts across
+    // all exams and the banks' seen lists and weak spots, as a set's are.
+    // items: [{ q, correct }] of the answered questions.
+    recordMock: (items) => {
+      const answered = items.map(x => ({ q: x.q, st: { answer: { isCorrect: !!x.correct, hinted: false } } }));
+      recordDaily(answered);
+      recordBanks(answered, today());
+    },
+    addStudySeconds,
   };
 })(typeof self !== "undefined" ? self : globalThis);

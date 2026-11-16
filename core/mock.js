@@ -41,10 +41,17 @@
  * question with its explanation. Each finished mock is a diamond on the pack's
  * progress chart (script.js renderProgressChart, through chartTests()).
  *
- * Stored: xp.<pack>.mocks only (core/storage-keys.js kind "mocks", device only,
- * in the data export like every xp key): { v: 1, live: the mock in progress or
- * null, done: the last HISTORY_CAP finished mocks }. Nothing else is written:
- * no practice keys, seen lists, weak spots, daily counts or SAT keys.
+ * Stored: xp.<pack>.mocks (core/storage-keys.js kind "mocks", device only, in
+ * the data export like every xp key): { v: 1, live: the mock in progress or
+ * null, done: the last HISTORY_CAP finished mocks }. A mock also counts as
+ * practice does (coordinator, P5): its answered questions go to the one daily
+ * goal across all exams (sat-prep-daily: answered and right) and to the
+ * banks' seen lists and weak spots (xp.<bank>.seen / .mistakes; a wrong or
+ * partly right answer is a weak spot), through RUNNER.recordMock; its time on
+ * screen to sat-prep-study-time (RUNNER.addStudySeconds) by the runner's study
+ * clock rules: paused while the tab is hidden, stopped when the mock leaves
+ * the screen by any route. The mock's own countdown never pauses. No practice
+ * keys (scores, level, plan, practice) and no SAT keys.
  *
  *   MOCK.papers(pack)                   the pack's papers for mocks
  *   MOCK.plan(pack, paper, pool, opts)  a paper's questions from a pool (pure; opts:
@@ -70,6 +77,8 @@
   const RECENT_MOCKS = 3;               // their questions come last in a new mock
   const ANNOUNCE_AT = [600, 300, 60];   // seconds left: said once each to screen readers
   const SAVE_EVERY = 15000;             // time spent is saved this often (answers at once)
+  const STUDY_EVERY = 5000;             // study seconds are added this often
+  const STUDY_CAP = 60;                 // at most this many seconds per commit (a sleeping computer isn't study)
   const SINGLE_LIKE = ["assertion-reason", "statement-count", "match-list", "quant-comparison", "select-sentence"];
   // Palette states, as computer-based tests name them (generic wording and colours).
   const STATES = {
@@ -474,8 +483,9 @@
   function begin(live, questions, paper) {
     installUi();
     const sections = paper.sections.map((s, i) => ({ ...s, want: (live.sections[i] || {}).want || 0 }));
-    run = { live, questions, paper, sections, pack: pack.id, st: null, shownAt: now(), savedAt: now(), timer: null, lastLeft: null };
+    run = { live, questions, paper, sections, pack: pack.id, st: null, shownAt: now(), savedAt: now(), timer: null, lastLeft: null, studyAt: 0 };
     root.showScreen("mkTest");
+    run.studyAt = document.hidden ? 0 : now();
     $("mkTitle").textContent = live.label + (live.mini ? " · mini mock" : "");
     $("mkMiniTag").hidden = !live.mini;
     $("mkMiniTag").textContent = "Mini mock: " + questions.length + " of " + live.want + " questions";
@@ -519,6 +529,20 @@
     if (run.lastLeft !== null) for (const th of ANNOUNCE_AT) if (run.lastLeft > th && left <= th) announce(th >= 120 ? th / 60 + " minutes left." : "1 minute left.");
     run.lastLeft = left;
     if (t - run.savedAt >= SAVE_EVERY) { account(); persist(); }
+    if (run.studyAt && t - run.studyAt >= STUDY_EVERY) commitStudy();
+  }
+  // ── Study time toward the daily goal (the runner's study clock rules) ──
+  function commitStudy() {
+    if (!run || !run.studyAt) return;
+    const secs = Math.floor((now() - run.studyAt) / 1000);
+    if (secs <= 0) return;
+    run.studyAt += secs * 1000;
+    if (root.RUNNER && root.RUNNER.addStudySeconds) root.RUNNER.addStudySeconds(Math.min(secs, STUDY_CAP));
+  }
+  function pauseStudy() { commitStudy(); if (run) run.studyAt = 0; }
+  function resumeStudy() {
+    const scr = $("mkTest");
+    if (run && !run.studyAt && scr && !scr.hidden && !document.hidden) run.studyAt = now();
   }
   function announce(text) {
     const a = $("mkAnnounce");
@@ -752,6 +776,7 @@
     root.WORKSPACE.openExam(pack.id);
   }
   function stop() {
+    commitStudy();
     if (run && run.timer) clearInterval(run.timer);
     run = null;
   }
@@ -826,6 +851,9 @@
     s.live = null;
     s.done = s.done.filter(e => e.id !== entry.id).concat([entry]);
     writeStore(p.id, s);
+    // The daily goal's counts, seen lists and weak spots, as a practice set's.
+    const answered = r.questions.map((q, i) => ({ q, kind: entry.items[i][4] })).filter(x => x.kind !== "b");
+    if (root.RUNNER && root.RUNNER.recordMock) root.RUNNER.recordMock(answered.map(x => ({ q: x.q, correct: x.kind === "c" })));
     const byId = new Map(r.questions.map(q => [q._id, q]));
     showResults(p, entry, byId);
   }
@@ -1000,7 +1028,23 @@
   // The dialog closed by Esc: focus back where it was.
   document.addEventListener("close", (e) => { if (e.target && e.target.id === "mkDialog" && dlgReturn) { const r = dlgReturn; dlgReturn = null; if (document.contains(r)) r.focus({ preventScroll: true }); } }, true);
   // Leaving the page mid-mock: save the time spent so far (the answers are saved already).
-  root.addEventListener("pagehide", () => { if (run) { account(); persist(); } });
+  root.addEventListener("pagehide", () => { if (run) { account(); persist(); commitStudy(); } });
+  root.addEventListener("beforeunload", () => commitStudy());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pauseStudy(); else resumeStudy(); });
+  // The paper hidden by any other route (Settings' exam switch, Back to the
+  // picker): the mock is left as with Leave (saved, its countdown running) and
+  // its study clock stops; Submit and Leave have stopped it already.
+  (function watchTest() {
+    const scr = $("mkTest");
+    if (!scr || typeof MutationObserver !== "function") return;
+    new MutationObserver(() => {
+      if (!scr.hidden || !run) return;
+      account();
+      run.live.left = true;
+      persist();
+      stop();
+    }).observe(scr, { attributes: true, attributeFilter: ["hidden"] });
+  })();
 
   root.MOCK = {
     papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf,
