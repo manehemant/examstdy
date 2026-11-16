@@ -436,6 +436,8 @@
     }).catch(() => { box.textContent = "The notice couldn't load. Check your connection; the privacy notice has the same information."; });
   }
   self.SATPREP_ACCOUNT.renderFamilyNotice = renderFamilyNotice;
+  // Only the country carries over (compliance P2 F8): the parent's own birth
+  // year is never prefilled, and nothing records that a child's entry came first.
   function prefillParentSignup() {
     const f = panel("parent-signup");
     if (ageStep && C.isCountry(ageStep.country)) f.elements.country.value = ageStep.country;
@@ -1075,11 +1077,11 @@
     signingOut = true;
     if (user && engine && canSync() && ownsData()) await withTimeout(engine.syncNow(), 5000);
     if (user && ownsData()) {
-      // Practice of the non-SAT exams stays on the device for now (xp keys
-      // whose pack isn't in the sync allowlist): it is set aside for this
-      // account too, never wiped, so a family sharing a computer (P3) loses
-      // nothing when one child signs out.
-      const deviceOnly = S.progressKeys(localStorage, true).some(k => k.startsWith("xp.") && k !== "xp.pf.schema" && !S.strategyFor(k));
+      // Device-only xp keys (full mock tests, xp.<pack>.mocks; any pack not in
+      // the sync allowlist) are set aside for this account too, never wiped,
+      // so a family sharing a computer (P3) loses nothing when one child signs
+      // out. (xp.pf.reports, the problem-report queue, is wiped as before.)
+      const deviceOnly = S.progressKeys(localStorage, true).some(k => k.startsWith("xp.") && k !== "xp.pf.schema" && k !== "xp.pf.reports" && !S.strategyFor(k));
       const unsynced = !engine || !canSync() || engine.pending() > 0 || deviceOnly;
       if (unsynced) putAside(user.id);
       else {

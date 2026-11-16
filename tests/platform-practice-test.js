@@ -457,7 +457,8 @@ async function browserChecks() {
     check(!keys.includes("sat-prep-scores") && !keys.includes("sat-prep-level") && !keys.includes("sat-prep-mistakes") && !keys.includes("sat-prep-seen"), "SAT: no SAT score, level, weak-spot or seen key was written by platform practice", keys.filter(k => k.startsWith("sat-prep-")));
     check(keys.some(k => /^xp\.(phy|chem|gre-q|gre-v|gs|csat|bio|math-in)\.seen$/.test(k)) && keys.some(k => /\.mistakes$/.test(k) && k.startsWith("xp.")), "seen questions and weak spots are kept per bank (xp.<bank>.seen / .mistakes)");
     const K = require(path.join(ROOT, "core", "storage-keys.js"));
-    check(keys.filter(k => k.startsWith("xp.") && k !== "xp.pf.enrol").every(k => K.describe(k) && !K.describe(k).sync), "privacy: the new packs' xp keys are known kinds and stay on this device (not synced)", keys.filter(k => k.startsWith("xp.")).map(k => k + ":" + (K.describe(k) ? K.describe(k).sync : "?")));
+    // P2 compliance F9: the packs' and banks' keys sync like SAT's; mocks and the report queue stay on the device.
+    check(keys.filter(k => k.startsWith("xp.") && k !== "xp.pf.enrol").every(k => K.describe(k) && K.describe(k).sync === !/\.(mocks|reports|schema)$/.test(k)), "privacy: the new packs' xp keys are known kinds and sync (xp.<pack>.mocks, xp.pf.reports stay on this device)", keys.filter(k => k.startsWith("xp.")).map(k => k + ":" + (K.describe(k) ? K.describe(k).sync : "?")));
 
     // 360 and 1280: no overflow on home, a set and its results (every pack's home; sets for three).
     for (const w of [360, 1280]) {

@@ -605,8 +605,10 @@
     const S = root.EXAM_SEARCH;
     const name = $("examRequestName");
     const err = $("examRequestError");
+    const problem = S.requestProblem(name.value);
+    if (problem) { err.textContent = problem; err.hidden = false; return; }
     const saved = S.saveRequest(name.value, localStorage);
-    if (!saved) { err.textContent = "Type the exam's name first."; err.hidden = false; return; }
+    if (!saved) return;
     err.hidden = true;
     // With a real server, the name is also counted there (no personal data);
     // the demo keeps it on this device only.
