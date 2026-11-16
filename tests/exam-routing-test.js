@@ -50,6 +50,8 @@ const NODE_ONLY = process.argv[2] === "node";
 const NEW_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 const ALL = ["sat"].concat(NEW_PACKS);
 const ALIASES = { jee: "jee-main", upsc: "upsc-pre", mpsc: "mpsc-pre" };
+// A pack has practice when the approved build gave it a content manifest (E2.5).
+const hasManifest = (id) => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
 // Exams with their own path; SAT and GRE open at the root (compliance F1).
 const PATH_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
 const NO_PATH = ["sat", "gre"];
@@ -88,11 +90,11 @@ function nodeChecks() {
     "registry: every pack, in the owner's order, with a name, a one-line description and its pack.js", cat.map(c => c.id));
   // E2.5: a pack is ready once its pack.js embeds an approved content manifest
   // (tools/build-content.js); all six have approved banks since 2026-11-15.
-  const hasManifest = (id) => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
   check(cat.find(c => c.id === "sat").practice === "ready" && NEW_PACKS.every(id => cat.find(c => c.id === id).practice === (hasManifest(id) ? "ready" : "soon")),
     "registry: SAT practice is ready; a new pack is ready exactly when it has an approved content manifest, else coming soon", cat.map(c => c.id + ":" + c.practice));
-  check(cat.find(c => c.id === "sat").status === "live" && NEW_PACKS.every(id => cat.find(c => c.id === id).status === "soon"),
-    "F9: SAT is live, the six new packs have status soon", cat.map(c => c.id + ":" + c.status));
+  // E2.5 compliance F4: a pack with practice is "beta" (early practice); "soon" means no practice at all.
+  check(cat.find(c => c.id === "sat").status === "live" && NEW_PACKS.every(id => cat.find(c => c.id === id).status === (hasManifest(id) ? "beta" : "soon")),
+    "F9/F4: SAT is live; a new pack with practice is beta, one without is soon", cat.map(c => c.id + ":" + c.status));
   // F12: no internal notes in the published pack.js.
   const internal = ALL.filter(id => /counsel|\.claude\/|ops\/platform-plan/.test(fs.readFileSync(path.join(ROOT, "packs", id, "pack.js"), "utf8")));
   check(internal.length === 0 && BP.INTERNAL.length >= 2, "F12: published pack.js files carry no internal notes (trademark.rules, trademark.source)", internal);
@@ -320,8 +322,8 @@ async function browserChecks() {
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
     check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
-    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Practice ready" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
-      "picker: PSAT™ and SAT® practice is ready (F10 heading); each new exam says Practice ready once it has approved content (else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
+    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Early practice" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
+      "picker: PSAT™ and SAT® practice is ready (F10 heading); each new exam says Early practice once it has approved content (E2.5 F4; else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/ETS/.test(pk.notice) && /National Merit Scholarship Corporation/.test(pk.notice), "picker: the trademark notice is on the page");
@@ -346,8 +348,11 @@ async function browserChecks() {
     check(ws.path === "/" && ws.ws === "gre", "choose at the root: GRE's workspace opens and the address stays /", ws);
     check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === "ehTitle", "choose: focus is on #ehTitle, not the page body");
     check((await enrol(page)).activeExam === "gre", "choose: activeExam gre is stored in xp.pf.enrol");
-    check(ws.soonHidden && ws.practice, "practice ready (E2.5): no coming-soon note; the workspace has its practice", ws);
-    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && /estimate here/.test(ws.empty || "") &&
+    // GRE's questions are held back (E2.5 compliance F1, contentHold): coming soon again until they ship.
+    const greReady = hasManifest("gre");
+    if (greReady) check(ws.soonHidden && ws.practice, "practice ready (E2.5): no coming-soon note; the workspace has its practice", ws);
+    else check(!ws.soonHidden && !ws.practice && ws.soon === "Practice for GRE General Test is coming soon.", "coming soon (GRE held back, E2.5 F1): an honest one-line note naming the exam, no practice", ws);
+    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && (greReady ? /estimate here/ : /scores will show here/).test(ws.empty || "") &&
       JSON.stringify(ws.legend) === JSON.stringify(["Verbal Reasoning", "Quantitative Reasoning"]), "workspace: the pack's own chart (its series, empty until a set is finished)", ws);
     check(ws.tiles.length >= 3 && ws.tiles.length <= 5 && ws.tiles.includes("Duration") && ws.tiles.includes("Questions") && ws.rows === 5 && ws.moreOpen === false,
       "pattern: 3 to 5 key-fact tiles; the 5 sections folded under \"See the full pattern\"", ws);
