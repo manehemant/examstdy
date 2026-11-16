@@ -121,12 +121,21 @@
 
   // ── Start ──
   async function start(c) {
+    // Started again for the same parent (account.js may enter the parent page
+    // twice as it signs in): keep the page and what's typed in it, and just
+    // refresh (tester re-test 4).
+    const same = ctx && ctx.user && c && c.user && ctx.user.id === c.user.id && $("parentHome").querySelector("#phTitle");
     ctx = c;
+    if (same) return refresh();
     $("parentHome").innerHTML = `<p class="parent-loading">Loading your children…</p>`;
     await loadRegistry();
     await refresh();
   }
+  // One render per settled load (tester re-test 4): a refresh that a newer one
+  // overtook doesn't render, so the page is drawn once its data is in.
+  let refreshSeq = 0;
   async function refresh() {
+    const seq = ++refreshSeq;
     try {
       kids = await ctx.backend.listChildren();
     } catch (e) {
@@ -144,6 +153,7 @@
     if (plansOn()) {
       try { plans = { P: await root.SATPREP_BACKEND.loadPlans(), rows: await ctx.backend.loadEntitlements(), pays: await ctx.backend.loadPayments().catch(() => []) }; } catch (_) { plans = null; }
     }
+    if (seq !== refreshSeq) return;
     if (!kids.length) addOpen = true;
     render();
   }
@@ -158,8 +168,32 @@
   }
 
   // ── Rendering ──
+  // What the parent typed or ticked in an open form survives a redraw.
+  function formState(home) {
+    const out = [];
+    for (const f of home.querySelectorAll("form[data-ph-form]")) {
+      const key = f.dataset.phForm + "|" + (f.dataset.id || "");
+      for (const el of f.elements) if (el.name) out.push({ key, name: el.name, value: el.value, checked: el.checked, type: el.type });
+    }
+    return out;
+  }
+  function restoreState(home, saved) {
+    for (const s of saved) {
+      const f = [...home.querySelectorAll("form[data-ph-form]")].find(x => x.dataset.phForm + "|" + (x.dataset.id || "") === s.key);
+      if (!f) continue;
+      const els = [...f.elements].filter(e => e.name === s.name);
+      for (const el of els) {
+        if (el.type === "checkbox" || el.type === "radio") { if (el.value === s.value && el.checked !== s.checked) { el.checked = s.checked; el.dispatchEvent(new Event("change", { bubbles: true })); } }
+        else if (el.value !== s.value && el.type !== "password") { el.value = s.value; el.dispatchEvent(new Event("input", { bubbles: true })); }
+      }
+    }
+  }
   function render() {
     const home = $("parentHome");
+    const saved = formState(home);
+    try { renderPage(home); } finally { restoreState(home, saved); }
+  }
+  function renderPage(home) {
     if (viewing && kids.some(k => k.id === viewing)) { home.innerHTML = childViewHtml(kids.find(k => k.id === viewing)); focusFirst("#phViewTitle"); return; }
     viewing = null;
     const demo = ctx.backend.isMock ? `<p class="parent-demo">Demo: these accounts and emails stay in this browser. <button type="button" class="link-btn" data-ph="inbox">Open mock inbox</button></p>` : "";
@@ -234,8 +268,13 @@
     // Cancel (compliance P7 F1): each monthly plan this parent pays for this child.
     const mine = root.PLANS.cancellable(plans.pays, plans.rows.filter(r => r.user_id === k.userId), ctx.user);
     const cancel = mine.map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">Cancel monthly plan</button>`).join("");
+    // A monthly plan this parent cancelled: a note in the Cancel button's place (focus lands there after a cancel).
+    const subs = new Set((plans.pays || []).map(x => x.rzp_subscription_id).filter(Boolean));
+    const stopped = root.PLANS_CORE.active(plans.rows.filter(r => r.user_id === k.userId)).filter(r => !r.auto_renew && r.cancelled_at && subs.has(r.source_ref))
+      .map(r => `<span class="ph-plan-note" data-sub="${esc(r.source_ref)}" tabindex="-1" role="status">Cancelled: won't renew</span>`).join("");
+    // "Plans" first, on its own row under the text, so it never moves when Cancel turns into the note (tester re-test 2).
     return `<div class="ph-plan" data-ph-plan="${esc(k.id)}"><span class="ph-plan-text">Plan: <b>${text}</b></span>` +
-      `<span class="ph-plan-actions">${cancel}<button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? "Plans" : "Choose a plan"}</button></span></div>`;
+      `<span class="ph-plan-actions"><button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? "Plans" : "Choose a plan"}</button>${cancel}${stopped}</span></div>`;
   }
 
   function examChecks(selected, name) {
@@ -469,7 +508,17 @@
   });
 
   // A plan cancelled in the Plans or billing UI (core/plans.js): redraw the cards.
-  document.addEventListener("plans:changed", () => { if (ctx) refresh(); });
+  // Focus goes to the cancelled plan's note if the Cancel button had it (tester re-test 1).
+  document.addEventListener("plans:changed", (e) => {
+    if (!ctx) return;
+    const sub = e && e.detail && e.detail.cancelled;
+    refresh().then(() => {
+      const a = document.activeElement;
+      if (!sub || (a && a !== document.body)) return;
+      const n = [...document.querySelectorAll(".ph-plan-note")].find(x => x.dataset.sub === sub);
+      if (n) n.focus({ preventScroll: true });
+    });
+  });
   root.PARENT_HOME = { start, refresh, state: () => ({ kids, progress, viewing }),
     // user id -> name, for "Cancel … for Asha" in Plan and billing (core/plans.js).
     childNames: () => Object.fromEntries(kids.map(k => [k.userId, k.name])) };

@@ -420,7 +420,7 @@
   // each child added.
   let templatesLoad = null;
   function loadTemplates() {
-    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=3", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
     return templatesLoad;
   }
   function renderFamilyNotice(box, country) {

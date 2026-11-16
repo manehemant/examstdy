@@ -319,7 +319,8 @@
   }
   function planLabel(P, r) {
     const p = PC().plan(P, r.plan);
-    return (p ? p.name : r.plan) + (r.pack_id ? " · " + examName(r.pack_id) : "");
+    const pack = r.pack_id !== undefined ? r.pack_id : r.pack;   // a row, or summary()'s { pack }
+    return (p ? p.name : r.plan) + (pack ? " · " + examName(pack) : "");
   }
   // A payment for a plan whose price is still a placeholder shows "₹—", as
   // every other price does (tester note: test-mode payments use the placeholder amount).
@@ -422,8 +423,15 @@
     new MutationObserver(() => { if (d.open) renderBilling(); }).observe(d, { attributes: true, attributeFilter: ["open"] });
   }
   // Words about paid plans elsewhere on the page (the delete-account dialog).
-  function showPlanNotes() { if (flags().plans) for (const el of document.querySelectorAll("[data-plans-only]")) el.hidden = false; }
-  function onReady() { watchSettings(); showPlanNotes(); }
+  // Only for adults with Plans on: never for a child profile or an under-18
+  // (tester re-test 3). Set each time the delete dialog opens, once the account is known.
+  function showPlanNotes() { const on = flags().plans && !minor(); for (const el of document.querySelectorAll("[data-plans-only]")) el.hidden = !on; }
+  function watchDelete() {
+    const d = $("deleteDialog");
+    if (!d || typeof MutationObserver !== "function") return;
+    new MutationObserver(() => { if (d.open) showPlanNotes(); }).observe(d, { attributes: true, attributeFilter: ["open"] });
+  }
+  function onReady() { watchSettings(); watchDelete(); showPlanNotes(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onReady); else onReady();
   // Back from checkout.html (?paid=1): the new plan is read from the server.
   try {

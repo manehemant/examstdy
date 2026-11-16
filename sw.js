@@ -55,6 +55,8 @@ const SHELL_FILES = [
   "account.js",
   "supabase/functions/_shared/family-core.js",
   "supabase/functions/_shared/plans-core.js",
+  // The consent notices' text (account.js, backend.js); bump its ?v= with the notice version.
+  "supabase/functions/_shared/templates.js",
   "supabase/functions/_shared/plans.json",
   "core/plans.js",
   "parent.js",
