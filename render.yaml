@@ -42,6 +42,12 @@
 # The packs' pack.json and facts.md stay source only. core/math-render.js and
 # KaTeX (vendor/katex-0.19.1/, copied with vendor/) are shell files: a non-SAT
 # workspace loads them; SAT's page never does.
+# Platform P2-P4 (first-visit flow, family accounts, parent dashboard):
+# core/exam-search.js (the exam search), parent.js (the parent dashboard) and
+# supabase/functions/_shared/family-core.js (child code and PIN rules, shared
+# with the "family" Edge Function, which is deployed to Supabase, not here)
+# are shell files; templates.js was already copied (the consent notice for
+# children is read from it).
 # Platform E2.5: core/runner.js (practice for the non-SAT packs) is a shell
 # file. Their questions are content-dist/ (approved items only, written by
 # `node tools/build-content.js` with content-addressed names and committed);
@@ -57,6 +63,16 @@
 # with accounts the page needs the admin role (an RPC checked against
 # public.staff), in demo a local flag. They are left out of the checksum, so
 # an admin-page edit never shows students the update banner.
+# Platform P7 (plans and payments): supabase/functions/_shared/plans-core.js
+# (the plan and purchase rules, shared with the payments Edge Functions),
+# plans.json (the plans and their prices: the one place they live) and
+# core/plans.js (the Plans dialog, the free tier's limits, Plan and billing)
+# are shell files. checkout.html and checkout.js are published but not
+# precached (online only, like admin.html); checkout.html is the only page
+# whose CSP allows Razorpay Checkout (its script from checkout.razorpay.com,
+# its frames and API calls at api.razorpay.com and its telemetry at
+# lumberjack.razorpay.com; headers below). payments-core.js and razorpay.ts
+# are server code (deployed to Supabase) and never copied here.
 # Question data (data/*.json) is generated locally with `node build-bank.js` and
 # committed. Only the data release sw.js names (DATA_DIR) and data/legacy/ are
 # published: a leftover older release directory must never be served, or a page
@@ -72,18 +88,18 @@ services:
     autoDeploy: true
     buildCommand: >-
       rm -rf public && mkdir public &&
-      cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js confirm.html privacy.html public/ &&
+      cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js parent.js confirm.html privacy.html checkout.html checkout.js public/ &&
       cp -R icons vendor public/ &&
-      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/workspace.js core/runner.js core/mock.js core/math-render.js core/loader.js core/report.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
+      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/exam-search.js core/workspace.js core/runner.js core/mock.js core/math-render.js core/loader.js core/report.js core/plans.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
       for f in packs/*/pack.js; do mkdir -p "public/${f%/pack.js}" && cp "$f" "public/$f"; done &&
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&
       if [ -d content-dist ]; then cp -R content-dist public/; fi &&
-      mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js public/supabase/functions/_shared/ &&
+      mkdir -p public/supabase/functions/_shared && cp supabase/functions/_shared/brand.js supabase/functions/_shared/templates.js supabase/functions/_shared/report-core.js supabase/functions/_shared/contacts-core.js supabase/functions/_shared/family-core.js supabase/functions/_shared/plans-core.js supabase/functions/_shared/plans.json public/supabase/functions/_shared/ &&
       for d in jee-main jee-adv neet upsc-pre mpsc-pre; do mkdir -p "public/$d" && cp public/index.html "public/$d/index.html"; done &&
       cp -R redirects/. public/ &&
       cp admin.html admin.js public/ &&
-      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/runner.js public/core/mock.js public/core/report.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* | cksum | cut -d" " -f1) &&
+      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/runner.js public/core/mock.js public/core/report.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* public/core/exam-search.js public/parent.js public/supabase/functions/_shared/family-core.js public/supabase/functions/_shared/plans-core.js public/supabase/functions/_shared/plans.json public/core/plans.js public/supabase/functions/_shared/templates.js | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
     headers:
@@ -197,6 +213,24 @@ services:
       - path: /admin.html
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # Checkout (P7): the only page that loads Razorpay Checkout. Razorpay's
+      # script, its checkout frame and its API and telemetry calls are allowed
+      # here and nowhere else; no inline script (checkout.js). Never cached or
+      # indexed, no referrer. If Razorpay changes what Checkout loads, a
+      # console CSP error on this page says what to add (tests/csp-test.js
+      # checks the page itself; Razorpay's own frames need a test-mode run).
+      - path: /checkout.html
+        name: Cache-Control
+        value: no-cache
+      - path: /checkout.html
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /checkout.html
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /checkout.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /privacy.html
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

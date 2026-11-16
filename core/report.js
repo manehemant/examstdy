@@ -24,7 +24,8 @@
  *            (supabase/migrations/20261116000002_content_reports.sql). The
  *            server adds the account's user id under RLS: only the admin role
  *            reads reports, and never that id (admin.html);
- *   device   no account to send with (signed out): the device queue too.
+ *   device   no account to send with (signed out, or a guest trying exams
+ *            before signing up, P2): the device queue too.
  * The same limits everywhere (the SQL trigger content_report_limit(), the
  * mock backend and the queue): 20 reports a day, 3 a day for one question.
  *
@@ -116,6 +117,8 @@
   function mode() {
     const B = root.SATPREP_BACKEND;
     try { if (B && typeof B.isDemo === "function" && B.isDemo()) return "demo"; } catch (_) {}
+    // A visitor without an account (P2 guest mode): this browser's queue, like signed out.
+    if (root.SATPREP_GUEST) return "device";
     const be = backend();
     return be && (be.kind === "supabase" || be.kind === "mock") ? "server" : "device";
   }

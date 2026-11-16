@@ -153,15 +153,17 @@
   }
 
   // Feature flags: config.js FEATURES, which a test may override through
-  // SATPREP_TEST_HOOK.features. examSwitcher (the exam section in Settings):
-  // true or false as set, else on only in a demo deployment.
+  // SATPREP_TEST_HOOK.features. examSwitcher (the exam section in Settings,
+  // with "My exams") and firstVisit (P2: exam search before sign-in, guest
+  // questions, family sign-up; account.js reads the same flag): true or false
+  // as set, else on only in a demo deployment.
   function features() {
     const cfg = (root.SATPREP_CONFIG && root.SATPREP_CONFIG.FEATURES) || {};
     const hook = (root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.features) || {};
     const B = root.SATPREP_BACKEND;
     const demo = !!(B && B.isDemo && B.isDemo());
     const pick = (k, dflt) => (typeof hook[k] === "boolean" ? hook[k] : typeof cfg[k] === "boolean" ? cfg[k] : dflt);
-    return { examSwitcher: pick("examSwitcher", demo) };
+    return { examSwitcher: pick("examSwitcher", demo), firstVisit: pick("firstVisit", demo) };
   }
 
   // /jee/... in the address bar becomes /jee-main/... (query and hash kept).

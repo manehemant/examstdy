@@ -5,7 +5,7 @@
 // Covers only what the functions use: from().select/insert/update/delete/upsert
 // with eq, neq, is, not(is), in, lte, gte, order, range, limit, single,
 // maybeSingle; rpc(); auth.getUser(jwt) (the jwt is the user id here) and
-// auth.admin.getUserById / deleteUser / updateUserById.
+// auth.admin.getUserById / createUser / deleteUser / updateUserById.
 const db = () => globalThis.__EDGE_DB;
 const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error("bad identifier " + s); return '"' + s + '"'; };
 const cols = (c) => (!c || c === "*" ? "*" : c.split(",").map(x => ident(x.trim())).join(", "));
@@ -46,7 +46,7 @@ class Query {
     if (this.op === "insert") {
       const keys = Object.keys(this.values[0]);
       const rows = this.values.map(v => "(" + keys.map(k => this.p(v[k])).join(", ") + ")").join(", ");
-      const conflict = this.conflict ? ` on conflict (${ident(this.conflict.onConflict)}) do ${this.conflict.ignoreDuplicates ? "nothing" : "update set " + keys.map(k => ident(k) + " = excluded." + ident(k)).join(", ")}` : "";
+      const conflict = this.conflict ? ` on conflict (${String(this.conflict.onConflict).split(",").map(c => ident(c.trim())).join(", ")}) do ${this.conflict.ignoreDuplicates ? "nothing" : "update set " + keys.map(k => ident(k) + " = excluded." + ident(k)).join(", ")}` : "";
       return `insert into ${t} (${keys.map(ident).join(", ")}) values ${rows}${conflict}${ret}`;
     }
     if (this.op === "update") {
@@ -84,7 +84,9 @@ async function rpc(name, args = {}) {
   }
 }
 
-const userOut = (r) => ({ id: r.id, email: r.email, user_metadata: r.raw_user_meta_data || {}, created_at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at });
+// A user with an email counts as confirmed (email_confirmed_at), as the hosted project's "Confirm email" makes them before they can sign in.
+const iso = (v) => (v instanceof Date ? v.toISOString() : v);
+const userOut = (r) => ({ id: r.id, email: r.email, user_metadata: r.raw_user_meta_data || {}, created_at: iso(r.created_at), email_confirmed_at: r.email ? iso(r.created_at) : null });
 async function getUser(id) {
   if (!/^[0-9a-f-]{36}$/.test(String(id))) return { data: { user: null }, error: { message: "invalid", status: 401 } };
   const r = (await db().query("select * from auth.users where id = $1", [id])).rows[0];
@@ -99,6 +101,12 @@ export function createClient() {
       getUser,
       admin: {
         getUserById: getUser,
+        async createUser(attrs) {
+          try {
+            const r = (await db().query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning *", [attrs.email || null, JSON.stringify(attrs.user_metadata || {})])).rows[0];
+            return { data: { user: userOut(r) }, error: null };
+          } catch (e) { return { data: null, error: { message: e.message } }; }
+        },
         async deleteUser(id) { try { await db().query("delete from auth.users where id = $1", [id]); return { data: {}, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } },
         async updateUserById(id, attrs) {
           await db().query("update auth.users set raw_user_meta_data = $2 where id = $1", [id, JSON.stringify(attrs.user_metadata || {})]);

@@ -7,7 +7,7 @@
  *  - tests/csp-server.js serves the repository with render.yaml's headers
  *    (plus a report-uri). The app (mock backend), a practice set with the
  *    Desmos calculator and the results, Settings, the full-test intro, the
- *    sign-in screen, confirm.html and privacy.html are opened; the browser
+ *    sign-in screen, confirm.html, privacy.html and checkout.html (P7) are opened; the browser
  *    must report no violation and log no CSP error.
  *  - T1: after sign-in, the dashboard badge, the results title and the
  *    full-test intro carry the marks, and each of those screens shows the
@@ -33,8 +33,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
   const { server, reports, headers } = await start(PORT, { quiet: false });
   const cspOf = (p) => (headers.find(h => h.name === "Content-Security-Policy" && h.path === p) || {}).value || "";
   const dir = (csp, d) => (new RegExp("(?:^|;\\s*)" + d + " ([^;]+)").exec(csp) || [])[1] || "";
-  const PAGES = { "index.html": ["/", "/index.html"], "confirm.html": ["/confirm.html"], "privacy.html": ["/privacy.html"] };
-  check(Object.values(PAGES).flat().every(p => cspOf(p)), "render.yaml sends a Content-Security-Policy for every page (/, /index.html, /confirm.html, /privacy.html)", headers.map(h => h.path + " " + h.name));
+  const PAGES = { "index.html": ["/", "/index.html"], "confirm.html": ["/confirm.html"], "privacy.html": ["/privacy.html"], "checkout.html": ["/checkout.html"] };
+  check(Object.values(PAGES).flat().every(p => cspOf(p)), "render.yaml sends a Content-Security-Policy for every page (/, /index.html, /confirm.html, /privacy.html, /checkout.html)", headers.map(h => h.path + " " + h.name));
   check(cspOf("/") === cspOf("/index.html"), "/ and /index.html get the same policy");
   for (const [f, paths] of Object.entries(PAGES)) {
     const csp = cspOf(paths[0]);
@@ -47,7 +47,9 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       want.push("'sha256-" + crypto.createHash("sha256").update(m[2]).digest("base64") + "'");
     }
     const missing = want.filter(h => !scriptSrc.includes(h));
-    check(want.length > 0 && missing.length === 0, `${f}: every inline script's sha256 is in its script-src (edit one: put the new hash in render.yaml)`, missing);
+    // checkout.html (P7) has no inline script at all: nothing to hash, and its script-src lists none.
+    if (f === "checkout.html") check(want.length === 0 && !/sha256-/.test(scriptSrc), "checkout.html: no inline script, and no hash in its script-src", want);
+    else check(want.length > 0 && missing.length === 0, `${f}: every inline script's sha256 is in its script-src (edit one: put the new hash in render.yaml)`, missing);
     check(!/\son[a-z]+\s*=\s*["']/i.test(html.replace(/<script[\s\S]*?<\/script>/g, "")) && !/javascript:/i.test(html), `${f}: no inline event handlers or javascript: URLs (the CSP would block them)`);
     check(!/'unsafe-inline'|\*(?!\.)/.test(scriptSrc) && /'self'/.test(scriptSrc), `${f}: script-src has no unsafe-inline and no wildcard`, scriptSrc);
     check(/https:\/\/(\*|[a-z0-9-]+)\.supabase\.co/.test(dir(csp, "connect-src")) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp) && /form-action 'self'/.test(csp) && /default-src 'self'/.test(csp),
@@ -223,7 +225,11 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       check(/Check your email/.test(await cp.$eval("#cfTitle", e => e.textContent)), "confirm.html?a=parent works under the CSP");
       await cp.goto(BASE + "privacy.html", { waitUntil: "networkidle0" });
       check(await cp.evaluate(() => document.title.length > 0 && !!document.querySelector("[data-tm-notice]").textContent), "privacy.html works under the CSP (brand and footnote filled in)");
-      check(clog.errors.length === 0, "confirm.html and privacy.html: no page errors", clog.errors);
+      // P7: checkout.html under its own CSP (signed out here: it asks to sign in; Razorpay isn't loaded locally).
+      await cp.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "networkidle0" });
+      await cp.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !/Loading/.test(document.getElementById("coText").textContent), { timeout: 10000 }).catch(() => {});
+      check(await cp.evaluate(() => /Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-notice]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
+      check(clog.errors.length === 0, "confirm.html, privacy.html and checkout.html: no page errors", clog.errors);
       await b3.browser.close();
     }
     await sleep(500);

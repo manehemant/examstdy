@@ -155,7 +155,8 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     check(r && r[0].r.enrolments.length === 1 && r[0].r.enrolments[0].variant === "sat", "E1.7: set_enrolment writes A's own row", r);
     check(!!(await q("select public.set_enrolment('secret-pack')")).error && !!(await q("select public.set_enrolment('nope')")).error && !!(await q("select public.set_enrolment('pf')")).error, "E1.7: A can't enrol in hidden or unknown packs");
     check(!!(await q("select public.set_enrolment('sat', repeat('a', 5000))")).error && !!(await q("select public.set_enrolment('sat', null, null, null, 1e12)")).error, "E1.7: oversized enrolment values refused");
-    check(!!(await q("select * from public.entitlements")).error && !!(await q("insert into public.entitlements (user_id, plan, source) values ($1, 'free-forever', 'grant')", [A])).error, "E1.7: A can't read or grant entitlements");
+    // P7 (20261117000001_payments.sql): a student reads their own entitlements, never another's.
+    check(denied(await q("select * from public.entitlements where user_id = $1", [B])) && !!(await q("insert into public.entitlements (user_id, plan, source) values ($1, 'free-forever', 'grant')", [A])).error, "E1.7/P7: A can't read B's entitlements or grant any");
     check(!!(await q("update public.packs set status = 'live' where id = 'secret-pack'")).error && !!(await q("insert into public.packs (id, status) values ('evil', 'live')")).error && !!(await q("insert into public.banks (id) values ('evil')")).error, "E1.7: A can't change the catalogue (packs, banks)");
     check((await q("select id from public.packs where id = 'secret-pack'")).rows.length === 0, "E1.7: hidden packs stay hidden from students");
     check(!!(await q("update public.profiles set active_pack = 'secret-pack' where id = $1", [A])).error, "E1.7: A can't point active_pack at a pack directly");
@@ -179,14 +180,15 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   await as("anon", null, async () => {
     check(!!(await q("select public.my_enrolments()")).error && !!(await q("select public.set_enrolment('sat')")).error, "E1.7: anon can't call my_enrolments or set_enrolment");
     for (const t of ["enrolments", "entitlements"]) check(!!(await q(`select 1 from public.${t}`)).error || (await q(`select 1 from public.${t}`)).rows.length === 0, `E1.7: anon can't read ${t}`);
-    check((await q("select id from public.packs")).rows.map(r => r.id).join() === "sat", "E1.7: anon sees only offered packs");
+    { const ids = (await q("select id from public.packs order by id")).rows.map(r => r.id); check(ids.includes("sat") && ids.includes("neet") && !ids.includes("gre") && !ids.includes("hidden-pack"), "E1.7 + P2 F9: anon sees only offered packs (the hidden GRE isn't listed)", ids); }
   });
   await db.query("delete from auth.users where id = $1", [B]);
   check((await db.query("select (select count(*) from public.enrolments where user_id = $1)::int + (select count(*) from public.entitlements where user_id = $1)::int n", [B])).rows[0].n === 0, "E1.7: deleting B deletes B's enrolments and entitlements");
   info("functions anon may execute: " + JSON.stringify((await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1")).rows.map(r => r.proname)));
   const authFns = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') order by 1")).rows.map(r => r.proname);
   info("functions authenticated may execute: " + JSON.stringify(authFns));
+  // P3 (family accounts): the parent's three child functions (each checks the child is theirs) and request_exam (also anon; no personal data).
   // P8: the content-report admin functions (each refuses anyone without the admin role; tests/content-reports-sql-test.js).
-  check(JSON.stringify(authFns) === JSON.stringify(["admin_content_reports", "admin_set_report_status", "complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "is_content_admin", "my_enrolments", "save_progress", "set_enrolment"]), "signed-in users can execute only the ten app functions (E1.7: my_enrolments, set_enrolment; P8: is_content_admin, admin_content_reports, admin_set_report_status)", authFns);
+  check(JSON.stringify(authFns) === JSON.stringify(["admin_content_reports", "admin_set_report_status", "complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "is_content_admin", "my_enrolments", "request_exam", "reset_child_pin", "save_progress", "set_enrolment", "update_child"]), "signed-in users can execute only the thirteen app functions (E1.7: my_enrolments, set_enrolment; P3: request_exam, reset_child_pin, update_child; P8: is_content_admin, admin_content_reports, admin_set_report_status; P7: remove_child is no longer one, the family function removes children)", authFns);
   process.exit(summary() ? 1 : 0);
 })();

@@ -22,7 +22,7 @@
   // consent (consent_records.notice_version). Change it whenever the notice's
   // wording changes; templates.js has the same constant and the unit test
   // checks they agree.
-  const CONSENT_NOTICE_VERSION = "2026-10-c";
+  const CONSENT_NOTICE_VERSION = "2026-11-c";
 
   // COPPA covers the United States and its territories (16 CFR 312.2,
   // "operator"), so these count as the US everywhere: the consent age, the

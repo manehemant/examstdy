@@ -40,6 +40,21 @@
  *          requestConsent, exportMyData, deleteMyAccount, confirmLink
  *   packs  loadEnrolments, setEnrolment, setLocale (platform E1.7; nothing in
  *          the app calls them yet, the pack switcher is E1.8)
+ *   family (platform P3; supabase/migrations/20261116000001_family.sql and the
+ *          "family" Edge Function) signUpParent, childSignIn (errors:
+ *          invalid-credentials, locked with err.minutes, rate-limited),
+ *          listChildren, addChild, updateChild, resetChildPin, removeChild,
+ *          childProgress (a parent's read-only view), requestExam (no personal
+ *          data). currentUser() also says role (student | parent | child),
+ *          and a child's displayName and exams; a child has no email.
+ *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
+ *          Function) loadEntitlements (own, and a parent's children's),
+ *          loadPayments (the payer's), createOrder({ plan, pack, child })
+ *          (errors: payments-off, prices-not-set, purchase-refused with
+ *          err.reason, price-mismatch), confirmPayment(Checkout's answer),
+ *          cancelSubscription(id). The mock follows the same rules with no
+ *          Razorpay (mockPayOrder is its test checkout) and refuses every
+ *          payment in a demo. SATPREP_BACKEND.loadPlans(): plans.json.
  */
 (function (root) {
   "use strict";
@@ -67,8 +82,13 @@
     "sat-prep-profile", "sat-prep-goal", "sat-prep-practice", "sat-prep-settings",
     "sat-prep-level", "sat-prep-plan", "sat-prep-fulltest"]);
   // public.packs / public.banks as seeded by 20261113000001_platform.sql.
-  const MOCK_PACKS = { sat: { status: "live", audienceMinAge: 0, languages: ["en"] } };
-  const MOCK_BANKS = { "sat-r": { status: "live", languages: ["en"] }, "sat-w": { status: "live", languages: ["en"] }, "sat-m": { status: "live", languages: ["en"] } };
+  // and 20261116000003_family_compliance.sql (the other exams, P2-P4 F9: their keys sync too).
+  const MOCK_PACKS = { sat: { status: "live", audienceMinAge: 0, languages: ["en"] },
+    "jee-main": { status: "beta", audienceMinAge: 0, languages: ["en"] }, "jee-adv": { status: "beta", audienceMinAge: 0, languages: ["en"] },
+    neet: { status: "beta", audienceMinAge: 0, languages: ["en"] }, "upsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] },
+    "mpsc-pre": { status: "beta", audienceMinAge: 0, languages: ["en"] }, gre: { status: "hidden", audienceMinAge: 0, languages: ["en"] } };
+  const MOCK_BANKS = Object.fromEntries(["sat-r", "sat-w", "sat-m"].map(b => [b, { status: "live", languages: ["en"] }])
+    .concat(["phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"].map(b => [b, { status: "beta", languages: ["en"] }])));
   function progressKeyOk(key) {
     if (!KEYS) return PROGRESS_KEYS.has(key);
     return KEYS.serverKeyOk(key, { packs: Object.keys(MOCK_PACKS), banks: Object.keys(MOCK_BANKS) });
@@ -88,7 +108,27 @@
       })),
     };
   }
-  const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone";
+  const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone,role";
+  // Plans and payments (P7): the columns a student or parent may read.
+  const ENTITLEMENT_COLS = "id,user_id,pack_id,plan,source,source_ref,starts_at,ends_at,auto_renew,cancelled_at,created_at";
+  const PAYMENT_COLS = "id,payer_id,beneficiary_id,plan,pack_id,billing,period,rzp_order_id,rzp_subscription_id,rzp_payment_id,amount_paise,currency,status,period_end,created_at,paid_at";
+  // Razorpay Checkout's handler answer, and nothing else, goes to the server.
+  const pickCheckout = (f) => {
+    const x = f || {};
+    return { razorpay_payment_id: String(x.razorpay_payment_id || ""), razorpay_order_id: x.razorpay_order_id ? String(x.razorpay_order_id) : undefined,
+      razorpay_subscription_id: x.razorpay_subscription_id ? String(x.razorpay_subscription_id) : undefined, razorpay_signature: String(x.razorpay_signature || "") };
+  };
+  // plans.json (supabase/functions/_shared/, the one place prices live): loaded
+  // once, when plans, gating or checkout first need it.
+  let plansLoad = null;
+  function loadPlans() {
+    if (!plansLoad) {
+      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=3", siteUrl()).href)
+        .then(r => { if (!r.ok) throw new BackendError("network", "plans.json " + r.status); return r.json(); })
+        .catch(e => { plansLoad = null; throw toError(e); });
+    }
+    return plansLoad;
+  }
 
   class BackendError extends Error {
     constructor(code, message) { super(message || code); this.code = code; this.name = "BackendError"; }
@@ -139,8 +179,13 @@
     if (asked === "supabase" && configured) kind = "supabase";
     // A demo deployment skips the sign-in page: everyone is signed in to one
     // guest account kept in this browser (IndexedDB), until a real server exists.
+    // With the first-visit flow on (FEATURES.firstVisit, default on in a demo;
+    // platform P2) a new visitor gets the exam search and the real sign-up
+    // flows on the mock instead; only a browser already signed in to that
+    // guest account keeps it (its progress stays where it is).
     const demo = kind === "mock" && !configured && c.DEMO_MODE === true && !isLocalHost();
-    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "") || (demo ? "guest" : "")) : "";
+    const demoGuest = demo && (!firstVisitFlag(hook, c, demo) || demoGuestHere());
+    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "") || (demoGuest ? "guest" : "")) : "";
     return {
       kind,
       autologin,
@@ -148,6 +193,27 @@
       persist: params.get("persist") === "1" || hook.persist === true || demo,
       demo,
     };
+  }
+
+  // FEATURES.firstVisit (config.js; a test may set SATPREP_TEST_HOOK.features):
+  // true or false as set, else on only in a demo deployment. account.js and
+  // core/exam-router.js read the same flag (firstVisit() below, features()).
+  function firstVisitFlag(hook, c, demo) {
+    const h = (hook && hook.features) || {};
+    const f = (c && c.FEATURES) || {};
+    return typeof h.firstVisit === "boolean" ? h.firstVisit : typeof f.firstVisit === "boolean" ? f.firstVisit : !!demo;
+  }
+  function firstVisit() {
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    return firstVisitFlag(hook, cfg(), choose().demo);
+  }
+  // This browser is signed in to the demo's one guest account (the mock's
+  // autologin user; account.js remembers the account as "satprep:account").
+  function demoGuestHere() {
+    try {
+      const a = JSON.parse(localStorage.getItem("satprep:account") || "null");
+      return !!a && a.email === "autologin@example.test";
+    } catch (_) { return false; }
   }
 
   // A demo deployment (DEMO_MODE on a non-local host) says plainly that
@@ -264,6 +330,13 @@
       throw toError(error);
     }
 
+    // Drops the saved session without calling Auth (supabase-js reads its session from storage).
+    function forgetSession() {
+      try { if (sb && sb.auth && sb.auth.stopAutoRefresh) sb.auth.stopAutoRefresh(); } catch (_) {}
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      emit("SIGNED_OUT", null);
+    }
+
     const api = {
       kind: "supabase", isMock: false, ephemeral: false,
       recovery,
@@ -355,9 +428,20 @@
         const p = prof.data || {};
         const meta = u.user_metadata || {};
         const last = consents.data && consents.data[0];
+        // Family accounts (P3): the role, and a child's name (their own child_profiles row).
+        const role = p.role || "student";
+        let displayName = null, exams = null;
+        if (role === "child") {
+          const cp = await sb.from("child_profiles").select("display_name,exams").eq("user_id", u.id).maybeSingle();
+          if (cp.error) throw toError(cp.error);
+          displayName = cp.data ? cp.data.display_name : null;
+          exams = cp.data && Array.isArray(cp.data.exams) ? cp.data.exams : [];
+        }
         return {
           id: u.id,
-          email: u.email,
+          // A child's auth user has a made-up address that is never shown or mailed.
+          email: role === "child" ? null : u.email,
+          role, displayName, exams,
           provider: (u.app_metadata && u.app_metadata.provider) || "email",
           profile: {
             birthYear: p.birth_year || null, country: p.country || null, grade: p.grade || null,
@@ -379,7 +463,9 @@
       },
 
       async loadProgress({ since } = {}) {
-        let q = sb.from("progress").select("key,value,meta,rev,updated_at");
+        // Only the account's own rows: a parent may also read their children's
+        // (progress_read_children, P3), which must never sync into this device.
+        let q = sb.from("progress").select("key,value,meta,rev,updated_at").eq("user_id", await uid());
         if (since) q = q.gt("updated_at", since);
         return { rows: unwrap(await q) || [] };
       },
@@ -400,6 +486,88 @@
         if (locale !== null && !LOCALE_RE.test(String(locale))) throw new BackendError("invalid", "invalid locale");
         const id = await uid();
         unwrap(await sb.from("profiles").update({ locale }).eq("id", id));
+      },
+
+      // ── Family accounts (platform P3; 20261116000001_family.sql and the
+      // "family" Edge Function). Same shapes as the mock's. ──
+      async signUpParent({ email, password, birthYear, country }) {
+        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        const data = unwrap(await sb.auth.signUp({
+          email, password,
+          options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, timezone: browserTimeZone(), account_role: "parent" } },
+        }));
+        return { needsVerification: !data.session };
+      },
+      // The Edge Function checks code + PIN (child_signin_check(): lockout
+      // and rate limits are server-side) and returns a session for the
+      // child's linked auth user, which supabase-js then keeps like any other.
+      async childSignIn({ code, pin }) {
+        let res;
+        try {
+          res = await fetch(c.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/family", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: c.SUPABASE_ANON_KEY },
+            body: JSON.stringify({ action: "child-signin", code: String(code || ""), pin: String(pin || "") }),
+          });
+        } catch (e) { throw toError(e); }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.session) {
+          const code2 = (body.error && body.error.code) || "unknown";
+          const err = new BackendError(code2, (body.error && body.error.message) || "");
+          if (body.error && body.error.minutes) err.minutes = body.error.minutes;
+          throw err;
+        }
+        unwrap(await sb.auth.setSession({ access_token: body.session.access_token, refresh_token: body.session.refresh_token }));
+      },
+      async listChildren() {
+        const rows = unwrap(await sb.from("child_profiles")
+          .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+          .eq("parent_id", await uid()).order("created_at")) || [];
+        return rows.map(childRowOut);
+      },
+      // requestId: one per form submission (a repeat returns the first child).
+      // emailed: whether the parent's confirmation email went out now.
+      async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
+        const res = await invoke("family", { action: "add-child", name, birth_year: birthYear, exams: exams || [], pin, notice_version: noticeVersion, report: report || "weekly", site_url: siteUrl(), request_id: requestId || null });
+        return { ...childRowOut(res.child), emailed: res.emailed === true };
+      },
+      async updateChild({ id, name, exams, report }) {
+        unwrap(await sb.rpc("update_child", { p_child: id, p_name: name === undefined ? null : name, p_exams: exams === undefined ? null : exams, p_report: report === undefined ? null : report }));
+        return (await api.listChildren()).find(x => x.id === id) || null;
+      },
+      async resetChildPin({ id, pin }) {
+        unwrap(await sb.rpc("reset_child_pin", { p_child: id, p_pin: pin }));
+        return (await api.listChildren()).find(x => x.id === id) || null;
+      },
+      // Through the "family" function (P7): it cancels any monthly plan the
+      // parent pays for this child at Razorpay first, then removes the child.
+      async removeChild({ id }) {
+        await invoke("family", { action: "remove-child", child: id });
+      },
+      async childProgress({ id }) {
+        const kid = (await api.listChildren()).find(x => x.id === id);
+        if (!kid) throw new BackendError("invalid", "invalid child");
+        return { rows: unwrap(await sb.from("progress").select("key,value,updated_at").eq("user_id", kid.userId)) || [] };
+      },
+      async requestExam(name) {
+        unwrap(await sb.rpc("request_exam", { p_name: String(name == null ? "" : name) }));
+        return true;
+      },
+      // ── Plans and payments (P7; 20261117000001_payments.sql, the "payments" Edge Function) ──
+      async loadEntitlements() {
+        return unwrap(await sb.from("entitlements").select(ENTITLEMENT_COLS).order("created_at")) || [];
+      },
+      async loadPayments() {
+        return unwrap(await sb.from("payments").select(PAYMENT_COLS).order("created_at", { ascending: false }).limit(100)) || [];
+      },
+      async createOrder({ plan, pack, child } = {}) {
+        return invoke("payments", { action: "create-order", plan, pack: pack || null, child: child || null });
+      },
+      async confirmPayment(fields) {
+        return invoke("payments", { action: "confirm", ...pickCheckout(fields) });
+      },
+      async cancelSubscription(subscription) {
+        return invoke("payments", { action: "cancel", subscription });
       },
       async setParentContacts(emails) {
         const res = await invoke("account", { action: "set-contacts", emails });
@@ -436,17 +604,38 @@
       async exportMyData() {
         const id = await uid();
         const { data: { user } } = await sb.auth.getUser();
-        const [profile, progress, contacts, consents, reports] = await Promise.all([
+        const [profile, progress, contacts, consents, reports, entitlements, payments] = await Promise.all([
           sb.from("profiles").select(PROFILE_COLS + ",created_at,last_active_at").eq("id", id).maybeSingle(),
-          sb.from("progress").select("key,value,updated_at"),
+          // Own rows only: a parent may also read their children's (listed below, per child).
+          sb.from("progress").select("key,value,updated_at").eq("user_id", id),
           sb.from("parent_contacts").select("email,kind,approval,approved_at,created_at,confirmed_at,unsubscribed_at"),
           sb.from("consents").select("parent_email,method,notice_version,share_allowed,sent_at,confirmed_at,plus_sent_at"),
           sb.from("report_log").select("report_day,status,created_at"),
+          // Plans and payments (P7): the account's plans (a parent's: their children's too) and the payments it made.
+          sb.from("entitlements").select(ENTITLEMENT_COLS),
+          sb.from("payments").select(PAYMENT_COLS),
         ]);
-        for (const r of [profile, progress, contacts, consents, reports]) if (r.error) throw toError(r.error);
+        for (const r of [profile, progress, contacts, consents, reports, entitlements, payments]) if (r.error) throw toError(r.error);
         const p = profile.data || {};
         const meta = (user && user.user_metadata) || {};
+        // A parent's children (compliance P2 F6): each child's profile and their
+        // progress, grouped per child (no PIN hash). A child's own profile row.
+        let children, childProfile;
+        if (p.role === "parent") {
+          const kids = unwrap(await sb.from("child_profiles")
+            .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+            .eq("parent_id", id).order("created_at")) || [];
+          const ids = kids.map(k => k.user_id);
+          const rows = ids.length ? unwrap(await sb.from("progress").select("user_id,key,value,updated_at").in("user_id", ids)) || [] : [];
+          children = kids.map(k => ({ profile: exportChild(childRowOut(k)), progress: rows.filter(r => r.user_id === k.user_id).map(r => ({ key: r.key, value: r.value, updated_at: r.updated_at })) }));
+        } else if (p.role === "child") {
+          const own = unwrap(await sb.from("child_profiles")
+            .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+            .eq("user_id", id).maybeSingle());
+          childProfile = own ? exportChild(childRowOut(own)) : null;
+        }
         return {
+          role: p.role || "student", children, child_profile: childProfile,
           account: { id, email: user && user.email, created_at: user && user.created_at, provider: user && user.app_metadata && user.app_metadata.provider },
           // What the sign-in system (Supabase Auth) holds about the account.
           auth: authRecord({
@@ -457,11 +646,14 @@
             consent_status: p.consent_status, consent_method: p.consent_method, share_allowed: p.share_allowed,
           }),
           profile: profile.data, server_progress: progress.data, parent_contacts: contacts.data, consents: consents.data, report_log: reports.data,
+          entitlements: entitlements.data, payments: payments.data,
         };
       },
+      // The account is gone on the server, so its session is only cleared here
+      // (E2E B2: /auth/v1/logout answers 403 for a deleted user): no network call.
       async deleteMyAccount() {
         await invoke("account", { action: "delete-account" });
-        await api.signOut();
+        forgetSession();
       },
       // Consent, approval, report and unsubscribe links (confirm.html). No
       // sign-in needed. opts: { share } (consent: the parent's sharing
@@ -484,6 +676,24 @@
       },
     };
     return api;
+  }
+
+  // A child profile as the data export lists it (both backends): the app's
+  // shape without the sign-in lock state.
+  function exportChild(c) {
+    const o = { ...c };
+    delete o.failedAttempts; delete o.lockedUntil;
+    return o;
+  }
+  // A child_profiles row as the app sees it (the mock's childOut has the same shape).
+  function childRowOut(r) {
+    const F = root.FAMILY_CORE;
+    return {
+      id: r.id, userId: r.user_id, name: r.display_name, birthYear: r.birth_year, code: F ? F.formatCode(r.code) : r.code,
+      exams: Array.isArray(r.exams) ? r.exams : [], report: r.report_frequency || "weekly",
+      failedAttempts: r.failed_attempts || 0, lockedUntil: r.locked_until && Date.parse(r.locked_until) > Date.now() ? r.locked_until : null,
+      consentMethod: r.consent_method || "email_plus", noticeVersion: r.consent_notice_version || null, createdAt: r.created_at || null,
+    };
   }
 
   // Same as contactStatus() in supabase/functions/_shared/contacts-core.js.
@@ -658,7 +868,8 @@
       if (!templates) {
         const base = siteUrl();
         templates = Promise.all([
-          import(new URL("supabase/functions/_shared/templates.js", base).href),
+          // ?v=: bumped with each consent notice version (templates.js has the notices).
+          import(new URL("supabase/functions/_shared/templates.js?v=3", base).href),
           import(new URL("supabase/functions/_shared/report-core.js", base).href),
           import(new URL("supabase/functions/_shared/contacts-core.js", base).href),
         ]).then(([t, r, k]) => ({ ...t, ...r, ...k })).catch(() => null);
@@ -764,8 +975,49 @@
         contacts: (db.contacts[uid] || []).map(x => contactOut({ id: x.id, email: x.email, kind: x.kind, approval: x.approval, confirmed_at: x.confirmedAt, unsubscribed_at: x.unsubscribedAt })),
         parentEmailHint: u.parentEmail || null,
         mockAutologin: !!u.autologin,
+        // Family accounts (P3): student | parent | child; a child's name and parent.
+        role: u.role || "student",
+        displayName: u.role === "child" ? u.displayName : null,
+        exams: u.role === "child" && Array.isArray(u.exams) ? u.exams.slice() : null,
       };
     }
+
+    // ── Family accounts (platform P3; the schema's 20261116000001_family.sql) ──
+    // A child is a user of its own (role child, no email, no password) with
+    // its code, salted PIN hash (SHA-256 here; bcrypt on the server), failed
+    // attempts and lock, like child_profiles. Its id is both the profile's and
+    // the user's.
+    const F = () => root.FAMILY_CORE;
+    const childrenOf = (db, uid) => Object.values(db.users).filter(u => u.role === "child" && u.parentId === uid)
+      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+    function childOut(db, u) {
+      const p = db.profiles[u.id] || {};
+      return {
+        id: u.id, userId: u.id, name: u.displayName, birthYear: p.birthYear || null, code: F().formatCode(u.code),
+        exams: Array.isArray(u.exams) ? u.exams.slice() : [], report: u.report || "weekly",
+        failedAttempts: u.failed || 0, lockedUntil: u.lockedUntil && u.lockedUntil > Date.now() ? new Date(u.lockedUntil).toISOString() : null,
+        consentMethod: "email_plus", noticeVersion: u.noticeVersion || null, createdAt: u.createdAt,
+      };
+    }
+    function myChild(db, uid, id) {
+      const c = db.users[id];
+      if (!c || c.role !== "child" || c.parentId !== uid) throw new BackendError("invalid", "invalid child");
+      return c;
+    }
+    const EXAM_ID_RE = /^[a-z0-9][a-z0-9-]{1,19}$/;
+    function cleanExams(list) {
+      if (!Array.isArray(list)) return null;
+      const out = [...new Set(list.filter(x => typeof x === "string" && EXAM_ID_RE.test(x)))];
+      if (out.length > 20 || out.length !== new Set(list).size) throw new BackendError("invalid", "invalid exams");
+      return out;
+    }
+    function newChildCode(db) {
+      for (;;) {
+        const c = F().generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
+        if (!Object.values(db.users).some(u => u.code === c)) return c;
+      }
+    }
+    const ageBand = (birthYear) => { const a = new Date().getFullYear() - birthYear; return a <= 12 ? "under-13" : a <= 15 ? "13-15" : a <= 17 ? "16-17" : "18+"; };
 
     function newUser(db, email, extra) {
       const id = "mock-" + randomToken().slice(0, 16);
@@ -1001,12 +1253,72 @@
     }
 
     // Consent records stay, marked deleted (the schema's consent_records_on_delete).
+    // record_payment() and end_subscription() of 20261117000001_payments.sql, on the mock's tables.
+    function mockRecord(db, order, sub, paymentId) {
+      const list = db.payments || [];
+      if (list.some(x => x.rzp_payment_id === paymentId)) return { state: "already" };
+      let row = order ? list.find(x => x.rzp_order_id === order) : list.find(x => x.rzp_subscription_id === sub && !x.rzp_payment_id && x.status === "created");
+      const first = !!row;
+      if (!row && sub) row = list.filter(x => x.rzp_subscription_id === sub).pop();
+      if (!row) return { state: "unknown" };
+      if (!row.beneficiary_id || !db.users[row.beneficiary_id]) return { state: "orphan" };
+      const now = new Date().toISOString();
+      const end = root.PLANS_CORE.periodEnd(now, row.period);
+      if (order || first) {
+        if (row.status === "paid") return { state: "already" };
+        Object.assign(row, { rzp_payment_id: paymentId, status: "paid", paid_at: now, period_end: end });
+      } else {
+        row = { ...row, id: list.length + 1, rzp_payment_id: paymentId, status: "paid", paid_at: now, period_end: end, created_at: now };
+        list.push(row);
+      }
+      const ents = (db.entitlements || (db.entitlements = {}))[row.beneficiary_id] || (db.entitlements[row.beneficiary_id] = []);
+      const ref = order || sub;
+      const e = ents.find(x => x.source === "razorpay" && x.source_ref === ref);
+      if (e) { if (Date.parse(end) > Date.parse(e.ends_at)) e.ends_at = end; e.auto_renew = e.auto_renew && !e.cancelled_at; }
+      else ents.push({ id: Object.values(db.entitlements).reduce((a, l) => a + l.length, 0) + 1, pack_id: row.pack_id, plan: row.plan, source: "razorpay", source_ref: ref,
+        starts_at: now, ends_at: end, auto_renew: !!sub, cancelled_at: null, created_at: now });
+      return { state: "granted", payment: row.id, beneficiary: row.beneficiary_id, plan: row.plan, pack: row.pack_id, ends_at: e ? e.ends_at : end, first: !!(order || first) };
+    }
+    // subscriptions_to_cancel() + cancelForRemoval() (P7, compliance F2): before
+    // an account is deleted or a child removed, the payer's monthly plans (for
+    // that child only, when given) end at once. Returns the subscription ids.
+    let razorpayFails = false; // mockFailRazorpay(): "Razorpay" refuses cancellations (P7 N3 tests)
+    let emailFails = false;    // mockFailEmail(): the child-added confirmation can't be sent (E2E B3 tests)
+    function mockCancelForRemoval(db, payer, beneficiary) {
+      const renewing = (sub) => Object.values(db.entitlements || {}).some(l => l.some(e => e.source === "razorpay" && e.source_ref === sub && e.auto_renew));
+      const subs = [...new Set((db.payments || []).filter(x => x.rzp_subscription_id &&
+        ((x.payer_id === payer && (!beneficiary || x.beneficiary_id === beneficiary)) || (!beneficiary && x.beneficiary_id === payer)) &&
+        (x.status === "created" || renewing(x.rzp_subscription_id))).map(x => x.rzp_subscription_id))];
+      // As the Edge Functions: if a cancellation fails, nothing is removed.
+      if (subs.length && razorpayFails) throw new BackendError("plan-cancel-failed", "We couldn't cancel your plan; try again or contact us.");
+      for (const sub of subs) mockEndSubscription(db, sub, "end");
+      (db.razorpayCancels || (db.razorpayCancels = [])).push(...subs.map(sub => ({ sub, atCycleEnd: 0 })));
+      return subs;
+    }
+    function mockEndSubscription(db, sub, mode) {
+      let n = 0;
+      const now = new Date().toISOString();
+      for (const list of Object.values(db.entitlements || {})) for (const e of list) {
+        if (e.source !== "razorpay" || e.source_ref !== sub) continue;
+        n++;
+        e.auto_renew = false;
+        e.cancelled_at = e.cancelled_at || now;
+        if (mode === "end" && (!e.ends_at || Date.parse(e.ends_at) > Date.now())) e.ends_at = now;
+      }
+      for (const x of db.payments || []) if (x.rzp_subscription_id === sub && x.status === "created") x.status = "cancelled";
+      return { state: n ? "ok" : "unknown" };
+    }
+
     async function deleteUser(db, uid) {
+      // A parent's children go with them (child_profiles on delete cascade, then child_profile_removed).
+      for (const c of childrenOf(db, uid)) await deleteUser(db, c.id);
       const h = await subjectHash(uid);
       for (const r of db.consentRecords) if (r.subjectHash === h && !r.deletedAt) r.deletedAt = new Date().toISOString();
       delete db.users[uid]; delete db.profiles[uid]; delete db.progress[uid]; delete db.contacts[uid];
       if (db.enrolments) delete db.enrolments[uid];
       if (db.entitlements) delete db.entitlements[uid];
+      // payments: the payer's rows go (on delete cascade); a removed child's stay the parent's (beneficiary set null).
+      if (db.payments) { db.payments = db.payments.filter(x => x.payer_id !== uid); for (const x of db.payments) if (x.beneficiary_id === uid) x.beneficiary_id = null; }
       if (db.contentReports) db.contentReports = db.contentReports.filter(x => x.uid !== uid);
       if (db.staff) delete db.staff[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
@@ -1170,7 +1482,8 @@
         net();
         return tx(async (db) => {
           const uid = await me(db);
-          if (!canSyncStatus(db.profiles[uid].consentStatus)) throw new BackendError("consent-required", "consent_required");
+          // A parent account holds no progress (can_sync() in the family migration).
+          if (!canSyncStatus(db.profiles[uid].consentStatus) || db.users[uid].role === "parent") throw new BackendError("consent-required", "consent_required");
           if (!progressKeyOk(key)) throw new BackendError("invalid", "invalid key"); // progress_key_ok()
           const rows = db.progress[uid] || (db.progress[uid] = {});
           const cur = rows[key];
@@ -1191,7 +1504,7 @@
         return tx(async (db) => {
           const uid = await me(db);
           const p = db.profiles[uid];
-          if (!canSyncStatus(p.consentStatus)) throw new BackendError("consent-required", "consent_required");
+          if (!canSyncStatus(p.consentStatus) || db.users[uid].role === "parent") throw new BackendError("consent-required", "consent_required");
           const pk = Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack) ? MOCK_PACKS[pack] : null;
           if (!pk || pk.status === "hidden") throw new BackendError("invalid", "invalid pack");
           if (!p.birthYear || new Date().getFullYear() - p.birthYear - 1 < pk.audienceMinAge) throw new BackendError("invalid", "invalid: this pack isn't offered at this age");
@@ -1309,13 +1622,300 @@
           parent_contacts: (db.contacts[uid] || []).map(c => ({ email: c.email, kind: c.kind, approval: c.approval || "none", approved_at: c.approvedAt || null, created_at: c.createdAt, confirmed_at: c.confirmedAt, unsubscribed_at: c.unsubscribedAt })),
           consents: db.consents.filter(x => x.uid === uid).map(x => ({ parent_email: x.parentEmail, method: x.method || "email_plus", notice_version: x.noticeVersion || null, share_allowed: x.shareAllowed === true, sent_at: x.sentAt, confirmed_at: x.confirmedAt, plus_sent_at: x.plusSentAt || null })),
           report_log: db.reportLog.filter(x => x.uid === uid).map(x => ({ report_day: x.day, status: x.status, created_at: x.at })),
+          // Plans and payments (P7), as the Supabase export has them.
+          entitlements: [uid, ...childrenOf(db, uid).map(c => c.id)].flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id }))),
+          payments: (db.payments || []).filter(x => x.payer_id === uid),
+          // Family accounts (P3): a parent's children (no PIN, no PIN hash); a child's own profile.
+          role: u.role || "student",
+          children: u.role === "parent" ? childrenOf(db, uid).map(c => ({ profile: exportChild(childOut(db, c)),
+            progress: Object.entries(db.progress[c.id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })) })) : undefined,
+          child_profile: u.role === "child" ? exportChild(childOut(db, u)) : undefined,
         };
       },
       async deleteMyAccount() {
         net();
-        await tx(async (db) => deleteUser(db, await me(db)));
+        await tx(async (db) => {
+          const uid = await me(db);
+          // A child's profile is removed by their parent (remove_child).
+          if (db.users[uid].role === "child") throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
+          mockCancelForRemoval(db, uid, null);
+          await deleteUser(db, uid);
+        });
         await api.signOut();
       },
+
+      // ── Family accounts (platform P3) ──
+      // A parent signs up with their own email (an adult: not under their
+      // country's consent age); like signUp, the email is confirmed by link.
+      async signUpParent({ email, password, birthYear, country }) {
+        net();
+        email = normEmail(email);
+        if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
+        if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
+        if (!root.CONSENT.isBirthYear(birthYear) || !root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Choose your birth year and country");
+        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        return tx(async (db) => {
+          const existing = findUser(db, email);
+          if (existing && existing.confirmed) return { needsVerification: true };
+          const id = existing ? existing.id : newUser(db, email);
+          const u = db.users[id];
+          u.salt = randomToken().slice(0, 8);
+          u.password = await hashPassword(password, u.salt);
+          u.role = "parent";
+          db.profiles[id].birthYear = null;
+          setProfile(db, id, { birthYear, country, grade: null, timezone: browserTimeZone() });
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          return { needsVerification: true };
+        });
+      },
+      // Code + PIN (child_signin_check() and the "family" Edge Function).
+      // Errors: invalid-credentials (unknown code or wrong PIN: the same),
+      // locked (err.minutes), rate-limited (too many unknown codes lately).
+      async childSignIn({ code, pin }) {
+        net();
+        const res = await tx(async (db) => {
+          const now = Date.now();
+          // The guessed-code brake per code prefix, as child_signin_check()
+          // (20261116000003): 20 unknown codes in 10 minutes, or 60 in an
+          // hour, pause only codes starting with those 2 characters.
+          const c = F().normalizeCode(code);
+          if (!c) return { state: "invalid" };
+          const pre = c.slice(0, 2);
+          db.childMisses = (Array.isArray(db.childMisses) ? db.childMisses : []).filter(m => m && m.t > now - 3600000);
+          const mine = db.childMisses.filter(m => m.p === pre);
+          if (mine.filter(m => m.t > now - 600000).length >= 20 || mine.length >= 60) return { state: "busy" };
+          const u = Object.values(db.users).find(x => x.role === "child" && x.code === c);
+          if (!u) { db.childMisses.push({ p: pre, t: now }); return { state: "invalid" }; }
+          if (u.lockedUntil && u.lockedUntil > now) return { state: "locked", minutes: Math.ceil((u.lockedUntil - now) / 60000) };
+          if (F().PIN_RE.test(String(pin || "")) && (await hashPassword(String(pin), u.pinSalt)) === u.pinHash) {
+            u.failed = 0; u.lockedUntil = 0;
+            if (db.profiles[u.id]) db.profiles[u.id].lastActiveAt = new Date().toISOString();
+            setSession(u.id);
+            return { state: "ok" };
+          }
+          u.failed = (u.failed || 0) + 1;
+          const m = F().lockMinutes(u.failed);
+          if (m) { u.lockedUntil = now + m * 60000; return { state: "locked", minutes: m }; }
+          return { state: "invalid" };
+        });
+        if (res.state === "ok") { emit("SIGNED_IN", getSession()); return; }
+        if (res.state === "locked") { const e = new BackendError("locked", "locked"); e.minutes = res.minutes; throw e; }
+        if (res.state === "busy") throw new BackendError("rate-limited", "Too many tries");
+        throw new BackendError("invalid-credentials", "That code and PIN don't match");
+      },
+      async listChildren() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        return childrenOf(db, uid).map(c => childOut(db, c));
+      },
+      // add_child_profile(): the parent's consent (notice version) comes with each child.
+      async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
+        net();
+        const n = F().cleanName(name);
+        const bad = F().nameProblem(n) || F().pinProblem(pin);
+        if (bad) throw new BackendError("invalid", bad);
+        if (noticeVersion !== root.CONSENT.CONSENT_NOTICE_VERSION) throw new BackendError("invalid", "Read and accept the consent notice first");
+        if (report !== undefined && !F().REPORT_FREQUENCIES.includes(report)) throw new BackendError("invalid", "invalid report setting");
+        const list = cleanExams(exams || []);
+        const t = await loadTemplates();
+        return tx(async (db) => {
+          const uid = await me(db);
+          const parent = db.users[uid], pp = db.profiles[uid];
+          if (parent.role !== "parent") throw new BackendError("invalid", "Only a parent account can add children");
+          // child_add_requests: a repeated request id returns the first child.
+          const reqKey = requestId ? uid + "|" + String(requestId).toLowerCase() : null;
+          const seen = reqKey && (db.childRequests || {})[reqKey];
+          if (seen && db.users[seen]) return { ...childOut(db, db.users[seen]), emailed: !!db.users[seen].confirmSentAt, repeated: true };
+          // F3: the "plus" step rests on the parent's confirmed email (the family function checks email_confirmed_at).
+          if (!parent.confirmed) throw new BackendError("invalid", "Confirm your email address first, then add your child");
+          if (childrenOf(db, uid).length >= F().MAX_CHILDREN) throw new BackendError("invalid", "You can add up to " + F().MAX_CHILDREN + " children");
+          if (!F().isChildBirthYear(birthYear, pp.country)) throw new BackendError("invalid", "Child profiles are for students under " + root.CONSENT.consentAge(pp.country) + "; older students sign up with their own email");
+          const id = "mock-" + randomToken().slice(0, 16);
+          const now = new Date().toISOString();
+          const salt = randomToken().slice(0, 8);
+          db.users[id] = { id, email: null, provider: "child", role: "child", parentId: uid, displayName: n, code: newChildCode(db), pinSalt: salt,
+            pinHash: await hashPassword(String(pin), salt), failed: 0, lockedUntil: 0, report: report || "weekly", exams: list, noticeVersion, createdAt: now, confirmed: true };
+          db.profiles[id] = { birthYear, country: pp.country, grade: null, consentStatus: "confirmed", consentMethod: "email_plus", shareAllowed: false, reportEnabled: true,
+            timezone: pp.timezone || browserTimeZone(), createdAt: now };
+          db.progress[id] = {};
+          db.contacts[id] = [];
+          db.consentRecords.push({ subjectHash: await subjectHash(id), country: pp.country, ageBand: ageBand(birthYear), method: "email_plus", noticeVersion,
+            shareAllowed: false, givenAt: now, withdrawnAt: null, deletedAt: null, family: true });
+          const code = F().formatCode(db.users[id].code);
+          const msg = t ? t.childAddedEmail({ childName: n, code, addedAt: now, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" })
+            : { subject: "You added " + n, text: code };
+          // The confirmation's result decides what the page says (E2E B3); a failed
+          // one is retried (mockRetryChildConfirmations, as daily-report does).
+          const emailed = !emailFails;
+          if (emailed) { deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]); db.users[id].confirmSentAt = now; }
+          else db.users[id].confirmSentAt = null;
+          if (reqKey) (db.childRequests || (db.childRequests = {}))[reqKey] = id;
+          return { ...childOut(db, db.users[id]), emailed };
+        });
+      },
+      // update_child(): name, exams, report (undefined or null: keep).
+      async updateChild({ id, name, exams, report }) {
+        net();
+        let n = null;
+        if (name !== undefined && name !== null) { n = F().cleanName(name); const bad = F().nameProblem(n); if (bad) throw new BackendError("invalid", bad); }
+        if (report !== undefined && report !== null && !F().REPORT_FREQUENCIES.includes(report)) throw new BackendError("invalid", "invalid report setting");
+        const list = exams === undefined || exams === null ? null : cleanExams(exams);
+        return tx(async (db) => {
+          const c = myChild(db, await me(db), id);
+          if (n !== null) c.displayName = n;
+          if (list) c.exams = list;
+          if (report) c.report = report;
+          return childOut(db, c);
+        });
+      },
+      // reset_child_pin(): a new PIN also lifts a lock.
+      async resetChildPin({ id, pin }) {
+        net();
+        const bad = F().pinProblem(pin);
+        if (bad) throw new BackendError("invalid", bad);
+        return tx(async (db) => {
+          const c = myChild(db, await me(db), id);
+          c.pinSalt = randomToken().slice(0, 8);
+          c.pinHash = await hashPassword(String(pin), c.pinSalt);
+          c.failed = 0; c.lockedUntil = 0;
+          return childOut(db, c);
+        });
+      },
+      // remove_child(): the child's profile and every row of theirs go; the consent record stays, marked deleted.
+      async removeChild({ id }) {
+        net();
+        await tx(async (db) => {
+          const uid = await me(db);
+          myChild(db, uid, id);
+          mockCancelForRemoval(db, uid, id);
+          await deleteUser(db, id);
+        });
+      },
+      // The parent's read-only view of a child's synced progress (progress_read_children).
+      async childProgress({ id }) {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        myChild(db, uid, id);
+        return { rows: JSON.parse(JSON.stringify(Object.entries(db.progress[id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })))) };
+      },
+      // request_exam(): a count per exam name, nothing about who asked.
+      async requestExam(name) {
+        net();
+        const v = String(name == null ? "" : name).trim().replace(/\s+/g, " ").toLowerCase();
+        if (!v || v.length > 80) throw new BackendError("invalid", "invalid exam name");
+        // As request_exam() (20261116000003): no contact details, at most 2,000 names.
+        if (/@|https?:|www\./i.test(v) || (v.match(/\d/g) || []).length >= 6) throw new BackendError("invalid", "invalid exam name: just the exam's name, please");
+        await tx(async (db) => {
+          const r = (db.examRequests || (db.examRequests = {}));
+          if (!(v in r) && Object.keys(r).length >= 2000) throw new BackendError("invalid", "too many exam names");
+          r[v] = Math.min((r[v] || 0) + 1, 1000000);
+        });
+        return true;
+      },
+      async mockExamRequests() { const db = await load(); return { ...(db.examRequests || {}) }; },
+
+      // ── Plans and payments (P7): the "payments" Edge Function's rules, without Razorpay ──
+      // RLS: a student's own entitlements and a parent's children's; a payer's payments.
+      async loadEntitlements() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        const ids = [uid, ...childrenOf(db, uid).map(c => c.id)];
+        return JSON.parse(JSON.stringify(ids.flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id })))));
+      },
+      async loadPayments() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        return JSON.parse(JSON.stringify((db.payments || []).filter(x => x.payer_id === uid).reverse()));
+      },
+      // No payments in a demo (DEMO_MODE): everything there stays unlocked.
+      // Locally: purchase_check() and an order "created", which mockPayOrder()
+      // (the fake checkout, checkout.html) or confirmPayment() completes.
+      async createOrder({ plan, pack, child } = {}) {
+        net();
+        if (pick.demo) throw new BackendError("payments-off", "Payments are off in the demo");
+        const P = await loadPlans();
+        const PC = root.PLANS_CORE;
+        const pl = PC.plan(P, String(plan || ""));
+        if (!pl || pl.kind === "free") throw new BackendError("invalid", "Choose a plan");
+        const pk = pl.kind === "exam" ? String(pack || "") : null;
+        if (pl.kind === "exam" && (!PC.PACK_RE.test(pk) || PC.isFreePack(P, pk))) throw new BackendError("invalid", "Choose an exam that is offered");
+        return tx(async (db) => {
+          const uid = await me(db);
+          const u = db.users[uid];
+          const kid = child ? childrenOf(db, uid).find(c => c.id === child) : null;
+          const why = PC.purchaseProblem({ role: u.role || "student", birthYear: (db.profiles[uid] || {}).birthYear }, child ? { childOfPayer: !!kid } : null);
+          if (why) { const e = new BackendError("purchase-refused", PC.PROBLEM_TEXT[why]); e.reason = why; throw e; }
+          const amt = PC.amountOf(P, pl.id);
+          const ref = randomToken().slice(0, 14);
+          const row = { id: (db.payments || []).length + 1, payer_id: uid, beneficiary_id: kid ? kid.id : uid, plan: pl.id, pack_id: pk,
+            billing: pl.billing === "subscription" ? "subscription" : "order", period: pl.period,
+            rzp_order_id: pl.billing === "subscription" ? null : "order_mock" + ref, rzp_subscription_id: pl.billing === "subscription" ? "sub_mock" + ref : null,
+            rzp_payment_id: null, amount_paise: amt.amount, currency: amt.currency, status: "created", period_end: null, created_at: new Date().toISOString(), paid_at: null };
+          (db.payments || (db.payments = [])).push(row);
+          return { key_id: "", mock: true, order_id: row.rzp_order_id, subscription_id: row.rzp_subscription_id, amount: amt.amount, currency: amt.currency, plan: pl.id, pack: pk, name: pl.name, test_mode: true };
+        });
+      },
+      // record_payment(): idempotent; the same payment twice grants once.
+      async confirmPayment(fields) {
+        net();
+        const f = pickCheckout(fields);
+        return tx(async (db) => mockRecord(db, f.razorpay_order_id || null, f.razorpay_subscription_id || null, f.razorpay_payment_id));
+      },
+      // The fake Razorpay Checkout: the payer pays (ok) or it fails.
+      async mockPayOrder(ref, ok = true) {
+        return tx(async (db) => {
+          const row = (db.payments || []).find(x => x.rzp_order_id === ref || x.rzp_subscription_id === ref);
+          if (!row || row.status !== "created") throw new BackendError("invalid", "This checkout has ended");
+          if (!ok) { row.status = "failed"; return { state: "failed" }; }
+          const fields = { razorpay_payment_id: "pay_mock" + randomToken().slice(0, 14), razorpay_order_id: row.rzp_order_id || undefined,
+            razorpay_subscription_id: row.rzp_subscription_id || undefined, razorpay_signature: "mock" };
+          return { ...mockRecord(db, row.rzp_order_id, row.rzp_subscription_id, fields.razorpay_payment_id), fields };
+        });
+      },
+      // end_subscription(): renewal stops (cancel) or the subscription ends now (end).
+      async cancelSubscription(subscription) {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!(db.payments || []).some(x => x.rzp_subscription_id === subscription && x.payer_id === uid)) throw new BackendError("invalid", "Only the person who pays can cancel");
+          return mockEndSubscription(db, subscription, "cancel");
+        });
+      },
+      // Tests: the subscriptions cancelled "at Razorpay" before a removal.
+      mockFailRazorpay(on) { razorpayFails = !!on; },
+      // E2E B3: the parent's "child added" email fails (true) or works again.
+      mockFailEmail(on) { emailFails = !!on; },
+      // daily-report's retryChildConfirmations(): sends each confirmation still unsent.
+      async mockRetryChildConfirmations() {
+        const t = await loadTemplates();
+        return tx(async (db) => {
+          let sent = 0;
+          for (const u of Object.values(db.users)) {
+            if (u.role !== "child" || u.confirmSentAt !== null || emailFails) continue;
+            const parent = db.users[u.parentId];
+            if (!parent) continue;
+            const msg = t ? t.childAddedEmail({ childName: u.displayName, code: F().formatCode(u.code), addedAt: u.createdAt, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" }) : { subject: "You added " + u.displayName, text: u.code };
+            deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
+            u.confirmSentAt = new Date().toISOString();
+            sent++;
+          }
+          return { sent };
+        });
+      },
+      async mockRazorpayCancels() { const db = await load(); return JSON.parse(JSON.stringify(db.razorpayCancels || [])); },
+      async mockEndSubscription(subscription, mode) { return tx(async (db) => mockEndSubscription(db, subscription, mode)); },
+      // Tests: move an entitlement's end into the past (expiry).
+      async mockExpireEntitlements(userId) {
+        return tx(async (db) => { for (const r of ((db.entitlements || {})[userId] || [])) r.ends_at = new Date(Date.now() - 1000).toISOString(); });
+      },
+      // Tests: a child's server-side record (lockout state), without the PIN hash.
+      async mockChild(id) { const db = await load(); const u = db.users[id]; if (!u) return null; const o = { ...u }; delete o.pinHash; delete o.pinSalt; return o; },
+      // Tests: flip an account's email confirmation (the F3 check in addChild).
+      async mockSetConfirmed(id, on) { await tx(async (db) => { if (db.users[id]) db.users[id].confirmed = !!on; }); },
 
       async confirmLink(action, token, preview, opts) {
         net();
@@ -1526,14 +2126,19 @@
         });
       },
       async consentRecords() { const db = await load(); return JSON.parse(JSON.stringify(db.consentRecords)); },
-      // public.entitlements is service role only: no client method, these stand in for the Edge Functions.
-      async mockGrantEntitlement({ userId, pack = null, plan, source = "grant" }) {
+      // public.entitlements is written by the service role only (students and
+      // parents read them, loadEntitlements): these stand in for a grant made
+      // in the SQL editor. Since P7 the pack is any pack-shaped id (the
+      // reference to public.packs became a shape check).
+      async mockGrantEntitlement({ userId, pack = null, plan, source = "grant", endsAt = null }) {
         return tx(async (db) => {
           if (!db.users[userId]) throw new BackendError("invalid", "no such user");
-          if (pack !== null && !Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack)) throw new BackendError("invalid", "invalid pack");
+          if (pack !== null && (!/^[a-z0-9][a-z0-9-]{1,19}$/.test(String(pack)) || pack === "pf")) throw new BackendError("invalid", "invalid pack");
           if (!ENROL_ID_RE.test(String(plan || "")) || !["stripe", "razorpay", "grant", "trial"].includes(source)) throw new BackendError("invalid", "invalid entitlement");
           const list = (db.entitlements || (db.entitlements = {}))[userId] || (db.entitlements[userId] = []);
-          list.push({ pack_id: pack, plan, source, starts_at: new Date().toISOString(), ends_at: null });
+          const now = new Date().toISOString();
+          list.push({ id: Object.values(db.entitlements).reduce((a, l) => a + l.length, 0) + 1, pack_id: pack, plan, source, starts_at: now, ends_at: endsAt,
+            auto_renew: false, cancelled_at: null, created_at: now });
         });
       },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
@@ -1595,6 +2200,28 @@
               sent++;
             }
           }
+          // Child profiles (P4): to their parent, daily or weekly (Mondays, for
+          // the week to Sunday; force: today) as the parent chose; never to anyone else.
+          for (const c of Object.values(db.users)) {
+            if (c.role !== "child" || !c.report || c.report === "off") continue;
+            const parent = db.users[c.parentId];
+            const p = db.profiles[c.id];
+            if (!parent || !parent.email || !p) continue;
+            const local = t.localParts(now, p.timezone);
+            if (!force && local.hour !== 7) continue;
+            const weekly = c.report === "weekly";
+            if (weekly && !force && new Date(local.day + "T12:00:00Z").getUTCDay() !== 1) continue;
+            const day = t.addDays(local.day, -1);
+            const digest = db.progress[c.id] && db.progress[c.id]._digest ? db.progress[c.id]._digest.value : null;
+            const s = weekly ? t.buildWeekSummary(digest, day) : t.buildSummary(digest, day);
+            if (!s.shouldSend) continue;
+            const logId = "child:" + c.id + (weekly ? ":w" : "");
+            if (db.reportLog.some(x => x.contactId === logId && x.day === day)) continue;
+            const msg = t.childReportEmail(s, { childName: c.displayName, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html", weekly });
+            deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
+            db.reportLog.push({ uid: c.id, contactId: logId, day, status: "sent", at: new Date().toISOString() });
+            sent++;
+          }
           return { sent };
         });
       },
@@ -1602,5 +2229,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

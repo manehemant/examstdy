@@ -12,10 +12,13 @@ is the server side:
 | `migrations/20261012000003_schedule.sql` | pg_cron jobs: hourly daily-report run, daily retention |
 | `migrations/20261113000001_platform.sql` | Platform E1.7: `packs`, `banks`, `enrolments` (`my_enrolments()`, `set_enrolment()`), `entitlements`, `profiles.locale` / `active_pack`, the progress allowlist as a pattern, 200-key cap |
 | `migrations/20261116000002_content_reports.sql` | Platform P8: `content_reports` ("Report a problem": insert by a signed-in student for themselves, 20 a day and 3 a day per item; read and triaged only by the admin role, never with the sender's id), `staff` (who has the admin role), `is_content_admin()`, `admin_content_reports()`, `admin_set_report_status()`, daily retention |
+| `migrations/20261117000001_payments.sql` | Platform P7, plans and payments: `payments` (Razorpay order, payment and subscription ids, plan, exam, amount, status; never card data), `payment_events` (webhook deliveries handled), entitlements read own / parent reads child, `purchase_check()` (no under-18 buys), `create_payment()`, `record_payment()` (idempotent grant), `end_subscription()`, `refund_payment()`. See "Payments (Razorpay)" |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
 | `functions/daily-report` | Hourly job: sends due consent confirmation emails, retries failed card-check refunds, then each student's report via Resend |
 | `functions/stripe-webhook` | Public, Stripe-signed: confirms a card-check consent when Stripe reports the payment, emails the parent, and refunds it |
+| `functions/payments` | Signed-in: create a Razorpay order (yearly) or subscription (monthly) for a plan, the amount from `plans.json`; confirm Checkout's answer (signature verified); cancel a monthly plan |
+| `functions/razorpay-webhook` | Public, Razorpay-signed: records payments and grants plans idempotently, renewals, cancellation, halt, refunds; one receipt email per payment |
 | `functions/_shared` | Shared code. `brand.js` (the product name, trademark notice and operator details), `report-core.js`, `templates.js` and `contacts-core.js` are also used by the pages, the mock backend and the tests; `stripe.ts` talks to Stripe; `consent-mail.ts` sends the consent confirmations |
 | `config.toml` | CLI settings: which functions skip JWT checks, auth redirect URLs |
 
@@ -74,7 +77,7 @@ npm i -g supabase            # or: brew install supabase/tap/supabase
 cd /path/to/SATPrep
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push             # runs the four files in supabase/migrations in order
+supabase db push             # runs the seven files in supabase/migrations in order
 ```
 
 or by pasting each file, in order, into **SQL Editor → New query → Run**.
@@ -129,7 +132,10 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
   - `http://127.0.0.1:5500/**`
 
 **Authentication → Providers → Email**: enabled, **Confirm email** on, minimum
-password length 8. (Same as `config.toml`.)
+password length 8. (Same as `config.toml`, which configures only the local
+stack: set it in the hosted project too.) **Confirm email must stay on:** a parent
+adds a child only from a confirmed address (the `family` function checks
+`email_confirmed_at`; that confirmation is the first step of "email plus").
 
 ## 6. Google sign-in
 
@@ -202,10 +208,15 @@ supabase functions deploy account
 supabase functions deploy links --no-verify-jwt
 supabase functions deploy daily-report --no-verify-jwt
 supabase functions deploy stripe-webhook --no-verify-jwt
+supabase functions deploy family --no-verify-jwt
+supabase functions deploy payments
+supabase functions deploy razorpay-webhook --no-verify-jwt
 ```
 
 `links` has no user (parents aren't signed in), `daily-report` checks
-`x-cron-secret` itself and `stripe-webhook` checks Stripe's signature, hence
+`x-cron-secret` itself, `stripe-webhook` checks Stripe's signature and `family`
+runs the child sign-in before anyone is signed in (its "add-child" checks the
+parent's JWT itself), hence
 `--no-verify-jwt` (also set in `config.toml`).
 
 Check the report job without sending anything (dry run for every student, ignoring
@@ -220,12 +231,22 @@ curl -X POST "https://<project-ref>.supabase.co/functions/v1/daily-report?force=
 
 ## 9. Point the app at the project
 
-Edit `config.js`:
+`config.js` has two profiles, picked by the page's host name:
+
+- **DEVELOPMENT** is used on `http://localhost:<port>` only. It points at the
+  development project, so developers open the app at http://localhost:5500.
+- **PRODUCTION** is used on every other host: the live site, and the
+  `127.0.0.1` / `file:` pages the automated tests use, which keep the mock.
+
+While PRODUCTION is empty, the live site keeps running the demo
+(`DEMO_MODE: true`), so `config.js` is safe to merge to `master`. To go live,
+fill in PRODUCTION with the **production** project, never the development one:
 
 ```js
 SUPABASE_URL: "https://<project-ref>.supabase.co",
 SUPABASE_ANON_KEY: "<anon / publishable key>",
 SITE_URL: "https://satprep-hd7s.onrender.com/",
+DEMO_MODE: false,
 ```
 
 Then narrow the site's Content-Security-Policy to this project (render.yaml's
@@ -442,6 +463,191 @@ deleted. Nobody but the service role can read it. **Retention: [legal to set]**;
 nothing deletes these rows yet. When the lawyer sets the period, add a line to
 `run_retention()`.
 
+## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
+
+Behind `FEATURES.firstVisit` in `config.js` (null: on only in a demo deployment).
+Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
+`functions/_shared/family-core.js` (also loaded by the page and the mock).
+
+- **Who signs up.** The birth year decides (`consent.js`; India 18). Students old
+  enough sign up with their own email, as before. Younger students never do: a
+  parent or guardian signs up (`profiles.role = 'parent'`, only granted when the
+  sign-up's birth year and country make them an adult), confirms their email, and
+  adds each child from their parent page. A Google or email-link sign-up that turns
+  out to be under the age is deleted and sent to the parent route. Accounts from
+  before (students who asked a parent by email) keep working unchanged.
+- **Child profiles.** `child_profiles` (parent, name or nickname, birth year,
+  exams, report setting, child code, bcrypt `pin_hash`, failed attempts,
+  `locked_until`, consent method and notice version). Each child has a linked auth
+  user with a made-up address on the reserved `.invalid` domain (never shown, never
+  mailed; **no child email is collected**), so `save_progress()`, RLS and sync work
+  for children exactly as for students. The child's profile row is `role child`,
+  consent `confirmed`, method `email_plus`, the parent's country.
+- **Child sign-in (the choice made).** A linked auth user per child, not a custom
+  JWT: a custom JWT's subject isn't in `auth.users`, so it couldn't own progress
+  rows. `family` → `child_signin_check(code, pin)` (service role only) and, when it
+  passes, an admin magic-link token for the child's user exchanged at once with
+  `verifyOtp` (nothing is emailed); the app keeps the session with
+  `auth.setSession`. Rate limits, server-side: 5 wrong PINs in a row lock the
+  profile for 15 minutes, doubling each time up to a day (a right PIN resets);
+  guessed codes are braked per code prefix, never globally (so nobody can lock
+  every child out): 20 unknown codes in 10 minutes, or 60 in an hour, starting
+  with the same 2 characters pause only codes with that prefix until those misses
+  age out (`child_signin_misses`: a prefix, a minute and a count, nothing else;
+  20261116000003). The function also limits each caller address, in memory only:
+  20 tries in 10 minutes, then a 1-minute wait that doubles each time, up to an
+  hour. Codes: 8 characters from 31 with no look-alikes (31^8 ≈ 8.5 ×
+  10^11). A parent's PIN reset unlocks.
+- **RLS.** A parent reads only their own children's `child_profiles` (never
+  `pin_hash`), progress, profiles and enrolments, read only; changes go through
+  `update_child`, `reset_child_pin` and `remove_child`, which check the child is
+  theirs. A child reads only their own row. Adding a child (it creates an auth user)
+  and the code check are service role only. A parent account holds no progress
+  (`can_sync()` is false for it). `tests/family-sql-test.js` tries the attacks.
+- **Removing.** `remove_child()` deletes the child's auth user and everything of
+  theirs; deleting the parent's account deletes every child profile
+  (`child_profile_removed()`). Consent records stay, marked deleted.
+- **Sync allowlist per profile (decision, compliance P2 F9).** Students and
+  children sync the 17 Phase 4c keys, `xp.pf.enrol` (with "My exams") and
+  `xp.pf.locale`, and every catalogue pack's and bank's xp keys: since
+  20261116000003 that is all seven packs (GRE hidden) and their banks, so
+  `xp.<pack>.(scores|level|plan|practice)` and `xp.<bank>.(seen|mistakes)` sync
+  for JEE, NEET, UPSC and MPSC too (`STORAGE_KEYS.SCOPES` and the mock list the
+  same ids). `xp.<pack>.mocks` and `xp.pf.reports` stay on the device. A parent
+  reads a child's rows read-only (the parent page shows each exam's progress);
+  parent accounts sync nothing. The data export lists a parent's child profiles,
+  each with its progress. Children's data is shown only to their parent and never
+  used for marketing, advertising or profiling.
+- **Reports.** `child_profiles.report_frequency`: off, daily or weekly (Mondays),
+  sent to the parent only, with `childReportEmail()` (`templates.js`; the daily one
+  is the parent report, the weekly one sums `buildWeekSummary()`). The hourly
+  `daily-report` run sends them after the students' reports (`childReports` in its
+  answer; one per child, day and frequency in `child_report_log`); the mock's
+  `runDailyReport` does the same.
+- **Exam requests.** `request_exam(name)` (anon and signed in) counts per name in
+  `exam_requests`; nothing about who asked. Names that look like contact details
+  (an "@", a web address, 6 or more digits) are refused, and at most 2,000 distinct
+  names are kept (20261116000003). The owner reads the table in the SQL editor.
+- **Verifiable parental consent: PENDING LEGAL.** DPDP Rule 10 asks for consent
+  from a parent who is an identifiable adult. For now a child is added with
+  `email_plus`: the parent's own email confirmed at sign-up, the consent box with the
+  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-c)
+  each time, and a confirmation email (`childAddedEmail()`) with how to remove the
+  child. The check constraint already allows a `verified_adult` method
+  (DigiLocker or identity already held) for when the lawyer's view arrives. **Real
+  accounts for under-18s in India wait for that view.** US children under 13 also
+  get `email_plus` on this route (internal use only, no disclosure); confirm with
+  counsel.
+
+## Payments (Razorpay)
+
+Platform P7. Plans: **Free** (20 practice questions a day across the exams other
+than the SAT, 1 mock test a month per exam), **one exam** (monthly or yearly) and
+**all exams** (monthly or yearly). A parent buys for a child; nobody under 18
+buys; the SAT stays free and uncapped. Everything is in **TEST MODE** until you
+add live keys. No key or secret is in the repository.
+
+**Where things live**
+- Prices: `functions/_shared/plans.json`, the one place. They are **placeholders**
+  (`"placeholder": true`, shown as ₹— on every page) until you set them: change
+  `amountPaise` (paise; ₹499 = 49900), set `placeholder` to `false`, deploy the
+  site and `supabase functions deploy payments razorpay-webhook`. The free tier's
+  limits (`free`) and the cancel/refund wording (`terms`, marked [legal review])
+  are there too.
+- Rules: `functions/_shared/plans-core.js` (page and functions); server logic:
+  `functions/_shared/payments-core.js` (Razorpay calls, signatures, webhook events)
+  and `razorpay.ts` (the API client, secrets, receipt email `paymentReceiptEmail()`
+  in `templates.js`).
+- Errors: Razorpay's own error text is logged in the function's log; the browser
+  gets a generic message.
+- Pages: `core/plans.js` (the Plans dialog, "Plan and billing" in Settings, the
+  upgrade cards; the parent page's "Choose a plan" per child) and `checkout.html` +
+  `checkout.js`, **the only page that loads Razorpay Checkout**
+  (`https://checkout.razorpay.com/v1/checkout.js`). Its CSP in `render.yaml` allows
+  Razorpay's script (`checkout.razorpay.com`), frames (`api.razorpay.com`,
+  `checkout.razorpay.com`), API and telemetry calls (`api.razorpay.com`,
+  `lumberjack.razorpay.com`) and images (`*.razorpay.com`); no other page allows
+  anything from Razorpay. If Razorpay changes what Checkout loads, the browser
+  console on `checkout.html` names the blocked address: add it to that page's CSP
+  only. `config.js` `RAZORPAY_KEY_ID` gates it: empty, the page says payments
+  aren't set up and never loads Razorpay.
+- Flags (`config.js` `FEATURES`): `plans` (Plans and billing; `false` in the
+  PRODUCTION profile until prices are set, default otherwise on in the demo and with
+  real accounts) and `paywall` (the free tier's limits; default on only with real
+  accounts, a **live** key (`rzp_live_…`) **and** every price in `plans.json` set,
+  never in the demo: a test key never caps anyone). The demo stays unlocked; preview
+  the upgrade cards there with `?paywall=preview` (`?paywall=off` ends it).
+- Child profiles and under-18s are never shown prices or plans: at a limit they
+  get "You've reached today's practice limit. More tomorrow." Plans are shown only
+  to adults and on the parent page.
+- Cancelling: the payer cancels a monthly plan under Plan and billing (Settings), or
+  for a child on the child's plan line on the parent page. Deleting an account
+  (`account` function) or removing a child (`family` function, "remove-child")
+  first cancels the payer's subscriptions at Razorpay at once
+  (`cancel_at_cycle_end: 0`, `subscriptions_to_cancel()`); a charge that slips
+  through is still cancelled and refunded by the webhook. Deploy `account` and
+  `family` again after this change: they now import `razorpay.ts`.
+
+**How a payment flows.** Buy → `checkout.html?plan=…&pack=…[&child=…]` → the
+`payments` function checks the buyer (`purchase_check()`), creates the Razorpay
+order (or subscription) for `plans.json`'s amount and records it (`create_payment()`)
+→ Razorpay Checkout → its handler answer goes to `payments` ("confirm"), which
+verifies the signature (HMAC-SHA256 of `order_id|payment_id`, or
+`payment_id|subscription_id`, with the key secret), captures the payment if needed
+and grants the plan (`record_payment()`). The webhook does the same from Razorpay's
+side; whichever arrives second changes nothing. Monthly plans renew through
+`subscription.charged` (the period runs to Razorpay's `current_end`); cancelling
+stops renewal at the end of the paid period; a halted, completed or expired
+subscription ends the plan at once; a plan simply stops counting once its
+`ends_at` has passed (no job needed). A charge for a deleted account or a removed
+child is cancelled at Razorpay and refunded.
+
+**Owner steps**
+1. Create a Razorpay account (business KYC; settlement bank account). Stay in
+   **Test Mode** for everything below until the test run passes.
+2. **API keys** (Dashboard → Account & Settings → API Keys): generate a test key.
+   Put the key id (`rzp_test_…`) in `config.js` `RAZORPAY_KEY_ID` (public by design)
+   and the secret in Supabase only:
+   ```sh
+   supabase secrets set RAZORPAY_KEY_ID=rzp_test_xxxxxxxx RAZORPAY_KEY_SECRET=xxxxxxxx
+   ```
+3. **Payment capture**: Account & Settings → Payment Capture → automatic (the
+   function also captures an authorized payment itself).
+4. **Monthly plans** (Subscriptions → Plans): create one Plan per monthly plan in
+   `plans.json` (`exam-monthly`, `all-monthly`), period monthly, interval 1, the
+   **same amount** (the function refuses to sell if they differ), then:
+   ```sh
+   supabase secrets set RAZORPAY_PLAN_IDS='{"exam-monthly":"plan_xxxx","all-monthly":"plan_yyyy"}'
+   ```
+   Enable UPI Autopay / e-mandates for subscriptions if you want UPI recurring.
+5. **Webhook** (Account & Settings → Webhooks → Add): URL
+   `https://<project-ref>.supabase.co/functions/v1/razorpay-webhook`, a secret you
+   generate (`openssl rand -hex 32`), and the events `payment.captured`,
+   `payment.failed`, `subscription.charged`, `subscription.cancelled`,
+   `subscription.halted`, `subscription.completed`, `subscription.expired`,
+   `refund.processed`. Then:
+   ```sh
+   supabase secrets set RAZORPAY_WEBHOOK_SECRET=<that secret>
+   ```
+6. While prices are placeholders, test mode can charge them with
+   `supabase secrets set PAYMENTS_ALLOW_PLACEHOLDER=1` (ignored with a live key).
+7. Run `supabase db push` (the payments migration) and deploy the two functions
+   (step 8). Test in test mode with Razorpay's test cards and UPI ids: a yearly
+   plan for yourself, a monthly one, cancel it, a parent buying for a child.
+8. **Going live**: set real prices in `plans.json` (`placeholder: false`), create
+   live-mode Plans and webhook, then replace the secrets with the live ones
+   (`rzp_live_…` id in `config.js`, the live secret, live webhook secret, live
+   plan ids) and unset `PAYMENTS_ALLOW_PLACEHOLDER`. Before that: the refund and
+   cancellation wording ([legal review] in `plans.json` `terms`), GST
+   registration and invoices, and how long payment records are kept (open
+   questions below).
+
+**Open questions for the owner**: prices; currencies other than INR; GST
+registration and whether we issue tax invoices (the receipt email says it isn't
+one); the refund policy (draft in `plans.json`); how long payment records must be
+kept for tax law (today they are deleted with the account, like everything else);
+whether family pricing differs; whether UPI Autopay is required at launch.
+
 ## How it fits together
 
 - **Consent.** `consent.js` holds the age per country (US 13, UK 13, EU 13–16 per
@@ -550,7 +756,12 @@ For automated tests:
 
 - `node tests/phase4c-unit-test.js`: consent table vs SQL, every merge rule, the
   sync engine with two simulated devices, digest, report summary and email templates.
-- `node tests/phase4c-sql-test.js`: runs the four migrations in PGlite (real
+- `node tests/family-sql-test.js`: the family migration in PGlite: roles, child
+  profiles, bcrypt PINs, the code + PIN check and lockout, and RLS attacks between
+  families, children, students and anon.
+- `node tests/onboarding-test.js`: the first-visit flow, family accounts and the
+  parent page in Chrome on the mock (serves its own Render-faithful build).
+- `node tests/phase4c-sql-test.js`: runs the five migrations in PGlite (real
   Postgres in WebAssembly) with stand-ins for Supabase's auth schema, Vault, pg_cron
   and pg_net, and checks RLS, grants, `save_progress()`, consent, retention and the
   cron jobs. Needs `cd tests && npm i --no-save @electric-sql/pglite`.
@@ -566,6 +777,15 @@ For automated tests:
   the inline-script hashes, the app with the Desmos calculator, the sign-in
   screen, `confirm.html` and `privacy.html` with no CSP violation; the marks and
   footnote on each screen; the token leaving `confirm.html`'s address bar.
+- `node tests/payments-test.js`: plans (P7): plans.json and plans-core, the
+  Plans dialog and billing, the free tier's caps and upgrade cards (never in the
+  middle of a set), buying on the mock (the test checkout), a parent buying for a
+  child, under-18s and children blocked, the demo staying unlocked, only
+  `checkout.html` allowing Razorpay; it runs `node tests/payments-edge-test.js`
+  first: the `payments` and `razorpay-webhook` functions in Node against the
+  migrations in PGlite with a stubbed Razorpay and test secrets (orders, signature
+  checks, idempotent grants, renewals, cancellation, expiry, refunds, a removed
+  child's subscription) and RLS for entitlements and payments.
 - `PLAYWRIGHT=… node tests/p4c-final-history-probe.js`: Chrome and Firefox with
   real profiles: a manage link opened, then reopened from the profile's history,
   opens nothing (used), and the Withdraw button leaves no token in history.

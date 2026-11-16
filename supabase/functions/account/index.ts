@@ -8,13 +8,16 @@
 //                                                (only if they allowed sharing, which
 //                                                needs a card-check consent); the
 //                                                consenting parent is never removed
-//   { action: "delete-account" }                 delete the account and all its data
+//   { action: "delete-account" }                 delete the account and all its data (any
+//                                                monthly plan it pays for is cancelled at
+//                                                Razorpay first, at once; P7)
 // Errors: { error: { code, message } } with codes the app understands (backend.js).
 import { contactApprovalEmail, contactInviteEmail, consentRequestEmail } from "../_shared/templates.js";
 import { planContacts } from "../_shared/contacts-core.js";
 import {
   adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
 } from "../_shared/util.ts";
+import { ctxFor, PAY } from "../_shared/razorpay.ts";
 
 const CONSENT_REQUESTS_PER_DAY = 5;
 
@@ -27,7 +30,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const site = siteUrl();
 
-  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed").eq("id", user.id).single();
+  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed,role").eq("id", user.id).single();
   if (pErr || !profile) return fail(req, 500, "unknown", "Profile not found");
   const ownEmail = normEmail(user.email);
 
@@ -58,7 +61,7 @@ Deno.serve(async (req) => {
     const sent = await sendEmail({ to, ...msg });
     if (sent.error) {
       await admin.from("consents").delete().eq("id", row.id);
-      return fail(req, 502, "unknown", "Couldn't send the email. Try again later.");
+      return fail(req, 502, "email-failed", "Couldn't send the email. Try again later.");
     }
     // Remembered so any device can show where the request went.
     await admin.auth.admin.updateUserById(user.id, { user_metadata: { ...(user.user_metadata ?? {}), parent_email: to } });
@@ -101,8 +104,19 @@ Deno.serve(async (req) => {
     return json(req, { contacts: contacts ?? [] });
   }
 
+  // A child profile (P3) has no consent request or contacts of its own, and
+  // only its parent removes it (remove_child()).
+  if (profile.role === "child") return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
+
   if (body.action === "delete-account") {
-    // Every table references auth.users with on delete cascade.
+    // Plans (P7, compliance F2): every monthly plan this account pays for (a
+    // parent's: their children's too) is cancelled at Razorpay first, at
+    // once, so nothing is charged after the account is gone.
+    // If a cancellation fails, nothing is deleted and the user is told (compliance N3).
+    const cancelled = await PAY.cancelForRemoval(ctxFor(admin), user.id, null).catch((e: unknown) => { console.error("cancel before delete: " + String(e)); return null; });
+    if (!cancelled || cancelled.failed.length) return fail(req, 502, "plan-cancel-failed", "We couldn't cancel your plan; try again or contact us");
+    // Every table references auth.users with on delete cascade; a parent's
+    // child profiles go too (child_profiles.parent_id, then child_profile_removed()).
     const { error } = await admin.auth.admin.deleteUser(user.id);
     if (error) return fail(req, 500, "unknown", "Couldn't delete the account");
     return json(req, { deleted: true });

@@ -4,3 +4,6 @@ public/
 tests/screenshots/
 content-preview/
 content-test/
+
+# Supabase CLI link state (machine-specific; includes the pooler URL)
+supabase/.temp/

@@ -20,12 +20,13 @@
 //
 // Testing: POST ?force=1 ignores the hour; &user=<uuid> limits it to one
 // student; &dry=1 returns the summaries without sending or logging.
-import { buildSummary, addDays, localParts } from "../_shared/report-core.js";
-import { dailyReportEmail } from "../_shared/templates.js";
+import { buildSummary, buildWeekSummary, addDays, localParts } from "../_shared/report-core.js";
+import { childReportEmail, dailyReportEmail } from "../_shared/templates.js";
 import { reportRecipients } from "../_shared/contacts-core.js";
 import { adminClient, json, mintLink, parentLinks, sendEmail, siteUrl, sleep } from "../_shared/util.ts";
 import { sendConsentMails } from "../_shared/consent-mail.ts";
 import { alertStuckRefunds, retryRefunds } from "../_shared/stripe.ts";
+import { retryChildConfirmations } from "../_shared/family-mail.ts";
 
 const PAGE = 500;
 const SEND_GAP_MS = 550; // Resend's default limit is 2 requests per second
@@ -49,6 +50,12 @@ Deno.serve(async (req) => {
     out.followUps = await sendConsentMails(admin, { now, gapMs: SEND_GAP_MS });
     out.refunds = await retryRefunds(admin);
     out.refundAlert = await alertStuckRefunds(admin, { now });
+    // Razorpay webhook deliveries older than 30 days (P7; no personal data).
+    await admin.rpc("purge_payment_events").then(() => null, () => null);
+    // Parents' "child added" confirmations that couldn't be sent at once, and
+    // add-child request ids older than a day (20261117000002_family_requests.sql).
+    (out as Record<string, unknown>).childConfirmations = await retryChildConfirmations(admin, { now });
+    await admin.rpc("purge_child_add_requests").then(() => null, () => null);
   }
 
   for (let from = 0; ; from += PAGE) {
@@ -118,5 +125,42 @@ Deno.serve(async (req) => {
     }
     if (!profiles || profiles.length < PAGE) break;
   }
-  return json(req, out);
+
+  // Child profiles (platform P4): to their parent only, daily or weekly
+  // (Mondays, the week to Sunday) as the parent chose on their parent page,
+  // where it is changed or stopped (no emailed unsubscribe link: the parent
+  // is signed in there). One per child, day and frequency (child_report_log).
+  const childOut = { children: 0, sent: 0, failed: 0, skipped: 0 };
+  for (let from = 0; ; from += PAGE) {
+    let q = admin.from("child_profiles").select("id,user_id,parent_id,display_name,report_frequency")
+      .neq("report_frequency", "off").order("id").range(from, from + PAGE - 1);
+    if (onlyUser) q = q.eq("user_id", onlyUser);
+    const { data: kids, error } = await q;
+    if (error) return json(req, { error: error.message, ...out, childReports: childOut }, 500);
+    for (const k of kids ?? []) {
+      const { data: p } = await admin.from("profiles").select("timezone").eq("id", k.user_id).maybeSingle();
+      const local = localParts(now, p?.timezone);
+      if (!force && local.hour !== hour) continue;
+      const weekly = k.report_frequency === "weekly";
+      if (weekly && !force && new Date(local.day + "T12:00:00Z").getUTCDay() !== 1) continue;
+      const day = addDays(local.day, -1);
+      const { data: digestRow } = await admin.from("progress").select("value").eq("user_id", k.user_id).eq("key", "_digest").maybeSingle();
+      const s = weekly ? buildWeekSummary(digestRow?.value ?? null, day) : buildSummary(digestRow?.value ?? null, day);
+      if (!s.shouldSend) { childOut.skipped++; continue; }
+      const { data: par } = await admin.auth.admin.getUserById(k.parent_id);
+      const to = par?.user?.email;
+      if (!to) continue;
+      childOut.children++;
+      const msg = childReportEmail(s, { childName: k.display_name, appUrl: site, privacyUrl: `${site}privacy.html`, weekly });
+      if (dry) { out.dry.push({ to, day, child: k.id, weekly, subject: msg.subject }); continue; }
+      const { error: claimErr } = await admin.from("child_report_log").insert({ child_id: k.id, report_day: day, frequency: weekly ? "weekly" : "daily" });
+      if (claimErr) { childOut.skipped++; continue; }
+      const sent = await sendEmail({ to, ...msg });
+      await admin.from("child_report_log").update({ status: sent.error ? "failed" : "sent" }).eq("child_id", k.id).eq("report_day", day).eq("frequency", weekly ? "weekly" : "daily");
+      if (sent.error) childOut.failed++; else childOut.sent++;
+      await sleep(SEND_GAP_MS);
+    }
+    if (!kids || kids.length < PAGE) break;
+  }
+  return json(req, { ...out, childReports: childOut });
 });

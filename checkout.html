@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Checkout</title>
+  <script src="supabase/functions/_shared/brand.js?v=8"></script>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css?v=39" />
+</head>
+<body data-screen="auth">
+  <!-- Plans and payments (platform P7): the only page that loads Razorpay
+       Checkout (https://checkout.razorpay.com/v1/checkout.js), so only this
+       page's Content-Security-Policy (render.yaml) allows Razorpay's script,
+       frames and connections; the app's own pages allow none of them. No
+       inline script (checkout.js does everything). Opened from the Plans
+       dialog (core/plans.js) as checkout.html?plan=<id>[&pack=<exam>][&child=<child's user id>];
+       goes back to the app with ?paid=1. In a demo, or with RAZORPAY_KEY_ID
+       empty, it says payments are off and loads nothing from Razorpay. -->
+  <main class="app confirm-page">
+    <div class="onboard-card confirm-card checkout-card">
+      <div class="brand confirm-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <h1 class="onboard-title" id="coTitle" tabindex="-1">Checkout</h1>
+      <p class="onboard-sub" id="coText" role="status">Loading…</p>
+      <dl class="checkout-summary" id="coSummary" hidden></dl>
+      <div id="coTerms" hidden>
+        <p class="field-note" id="coRenew"></p>
+        <details class="pl-terms"><summary>Cancelling and refunds</summary><p id="coRefunds"></p></details>
+        <label class="auth-check"><input type="checkbox" id="coAdult" /> <span id="coAdultText">I'm 18 or older, and I'm paying for this plan myself.</span></label>
+      </div>
+      <div id="coFake" class="checkout-fake" hidden>
+        <p><b>Test checkout.</b> This local copy has no Razorpay: choose what the payment does. No money moves.</p>
+        <div class="onboard-actions"><button type="button" class="btn btn-primary" id="coFakePay">Pay (test)</button><button type="button" class="btn btn-secondary" id="coFakeFail">Decline (test)</button></div>
+      </div>
+      <p class="field-error" id="coError" role="alert" hidden></p>
+      <div class="onboard-actions confirm-actions">
+        <button type="button" class="btn btn-primary" id="coPay" hidden disabled>Continue to payment</button>
+        <a class="btn btn-secondary" id="coBack" href="./">Back to the app</a>
+      </div>
+      <p class="field-note">Payments are handled by Razorpay, our payment processor: we never see or store your card, UPI or bank details. <a href="privacy.html">Privacy notice</a></p>
+      <p class="tm-notice" data-tm-notice></p>
+    </div>
+  </main>
+  <script src="config.js?v=8"></script>
+  <script src="consent.js?v=7"></script>
+  <script src="supabase/functions/_shared/family-core.js?v=1"></script>
+  <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
+  <script src="core/storage-keys.js?v=8"></script>
+  <script src="backend.js?v=21"></script>
+  <script src="packs/registry.js?v=6"></script>
+  <script src="checkout.js?v=3"></script>
+</body>
+</html>

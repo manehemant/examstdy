@@ -457,7 +457,8 @@ async function browserChecks() {
     check(!keys.includes("sat-prep-scores") && !keys.includes("sat-prep-level") && !keys.includes("sat-prep-mistakes") && !keys.includes("sat-prep-seen"), "SAT: no SAT score, level, weak-spot or seen key was written by platform practice", keys.filter(k => k.startsWith("sat-prep-")));
     check(keys.some(k => /^xp\.(phy|chem|gre-q|gre-v|gs|csat|bio|math-in)\.seen$/.test(k)) && keys.some(k => /\.mistakes$/.test(k) && k.startsWith("xp.")), "seen questions and weak spots are kept per bank (xp.<bank>.seen / .mistakes)");
     const K = require(path.join(ROOT, "core", "storage-keys.js"));
-    check(keys.filter(k => k.startsWith("xp.") && k !== "xp.pf.enrol").every(k => K.describe(k) && !K.describe(k).sync), "privacy: the new packs' xp keys are known kinds and stay on this device (not synced)", keys.filter(k => k.startsWith("xp.")).map(k => k + ":" + (K.describe(k) ? K.describe(k).sync : "?")));
+    // P2 compliance F9: the packs' and banks' keys sync like SAT's; mocks and the report queue stay on the device.
+    check(keys.filter(k => k.startsWith("xp.") && k !== "xp.pf.enrol").every(k => K.describe(k) && K.describe(k).sync === !/\.(mocks|reports|schema)$/.test(k)), "privacy: the new packs' xp keys are known kinds and sync (xp.<pack>.mocks, xp.pf.reports stay on this device)", keys.filter(k => k.startsWith("xp.")).map(k => k + ":" + (K.describe(k) ? K.describe(k).sync : "?")));
 
     // 360 and 1280: no overflow on home, a set and its results (every pack's home; sets for three).
     for (const w of [360, 1280]) {
@@ -544,7 +545,8 @@ async function browserChecks() {
     // Guest session (E1.9 try-before-sign-up reuses the runner): capped, records nothing.
     {
       await page.setViewport({ width: 1280, height: 900 });
-      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+      // P2: a guest's answers go only to satprep:guest (outside the progress keys), for the account they sign up for.
+      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k !== "satprep:guest").sort().map(k => [k, localStorage.getItem(k)])));
       const before = await snap();
       await page.evaluate(() => RUNNER.start({ pack: "neet", guest: true, cap: 3, length: 20, label: "Try it" }));
       await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
@@ -552,6 +554,8 @@ async function browserChecks() {
       await finishSet(page, ["wrong", "right", "right"]);
       const after = await snap();
       check(n === 3 && before === after, "guest session: capped at 3 questions, and nothing is stored (no xp, streak, stats or study-time change)", { n, same: before === after });
+      const held = await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("satprep:guest") || "null"); localStorage.removeItem("satprep:guest"); return g && g.answers.length; });
+      check(held === 3, "guest session (P2): its 3 answers are held only in satprep:guest, for the account a guest signs up for", held);
       await page.click("#pfHome");
       await home(page, "neet");
       await page.click("[data-eh-pick]");

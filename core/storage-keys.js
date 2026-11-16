@@ -26,7 +26,9 @@
  * sat-prep-history, and xp.pf.schema (the ID epochs this device has applied;
  * like sat-prep-schema it describes this device's data, so it isn't synced),
  * and xp.pf.reports ("Report a problem" reports kept in this browser: demo
- * mode, or no account to send them with; core/report.js).
+ * mode, or no account to send them with; core/report.js), and xp.pf.usage
+ * (the free tier's counts on this device: questions today, mocks this month
+ * per exam; core/plans.js, platform P7; written only while the paywall is on).
  *
  * Scopes: an xp key syncs only when its pack or bank is known on both sides.
  * SCOPES is the seed of public.packs / public.banks (the migration above) and
@@ -43,9 +45,12 @@
  *
  * Platform practice (core/runner.js, E2.5) writes the new packs' keys of the
  * existing kinds only: xp.<pack>.(scores|level|plan|practice) and
- * xp.<bank>.(seen|mistakes). Their packs and banks aren't in SCOPES, so they
- * stay on the device (describe(k).sync is false) until compliance decides to
- * add them here, to the SQL seed and to the mock; the data export includes them.
+ * xp.<bank>.(seen|mistakes). Since the P2-P4 compliance round (2026-11-16,
+ * F9: no objection from compliance; coordinator decision) their packs and
+ * banks are in SCOPES, the SQL seed (20261116000003_family_compliance.sql)
+ * and the mock, so they sync for students and children like SAT's keys, and a
+ * parent reads them read-only. xp.<pack>.mocks and xp.pf.reports stay on the
+ * device (no merger). The data export includes them all.
  *
  * Mock tests (core/mock.js, P5) keep finished mocks and the one in progress in
  * xp.<pack>.mocks. The kind has no merger, so it is device only for every
@@ -71,7 +76,7 @@
   // Kinds of xp key and their merger (null: device only).
   const PACK_KINDS = Object.freeze({ profile: "lww", scores: "scores", tests: "tests", fulltest: "lww", level: "lww", plan: "lww", practice: "lww", mocks: null });
   const BANK_KINDS = Object.freeze({ seen: "seen", mistakes: "mistakes" });
-  const PLATFORM_KINDS = Object.freeze({ enrol: "lww", locale: "lww", schema: null, reports: null });
+  const PLATFORM_KINDS = Object.freeze({ enrol: "lww", locale: "lww", schema: null, reports: null, usage: null });
   // Kinds whose values hold question IDs.
   const ID_KINDS = new Set(["seen", "mistakes", "tests", "fulltest", "mocks"]);
 
@@ -121,7 +126,10 @@
   const XP_ANY_RE = new RegExp("^xp\\.(" + SCOPE_PATTERN + ")\\.([a-z-]+)$");
 
   // Seed of public.packs and public.banks (and the mock's tables).
-  const SCOPES = Object.freeze({ packs: Object.freeze(["sat"]), banks: Object.freeze(["sat-r", "sat-w", "sat-m"]) });
+  const SCOPES = Object.freeze({
+    packs: Object.freeze(["sat", "jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"]),
+    banks: Object.freeze(["sat-r", "sat-w", "sat-m", "phy", "chem", "math-in", "bio", "gs", "ca", "csat", "mh-gs", "gre-q", "gre-v"]),
+  });
 
   const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
   const inList = (list, id) => (list && typeof list.has === "function" ? list.has(id) : Array.prototype.includes.call(list || [], id));
@@ -218,12 +226,35 @@
     try { storage.setItem(ACTIVE_EXAM.key, JSON.stringify({ ...enrol, [ACTIVE_EXAM.field]: id })); return true; } catch (_) { return false; }
   }
 
+  // "My exams" (platform P2): the exams a student added, the "exams" field of
+  // the same xp.pf.enrol object (an array of pack IDs, at most 20; lww, synced
+  // like activeExam, so no new key or SQL). Written when the student picks an
+  // exam on the picker, switches, or removes one from the list in Settings.
+  const MY_EXAMS_FIELD = "exams";
+  const MAX_MY_EXAMS = 20;
+  function readMyExams(storage) {
+    const v = readEnrol(storage)[MY_EXAMS_FIELD];
+    return Array.isArray(v) ? v.filter(id => typeof id === "string" && SCOPE_RE.test(id) && id !== PLATFORM_SCOPE).slice(0, MAX_MY_EXAMS) : [];
+  }
+  function writeMyExams(storage, ids) {
+    const enrol = readEnrol(storage);
+    const list = [...new Set((ids || []).filter(id => typeof id === "string" && SCOPE_RE.test(id) && id !== PLATFORM_SCOPE))].slice(0, MAX_MY_EXAMS);
+    if (JSON.stringify(enrol[MY_EXAMS_FIELD] || []) === JSON.stringify(list)) return true;
+    try { storage.setItem(ACTIVE_EXAM.key, JSON.stringify({ ...enrol, [MY_EXAMS_FIELD]: list })); return true; } catch (_) { return false; }
+  }
+  function addMyExam(storage, id) {
+    const list = readMyExams(storage);
+    return list.includes(id) ? true : writeMyExams(storage, list.concat(id));
+  }
+  function removeMyExam(storage, id) { return writeMyExams(storage, readMyExams(storage).filter(x => x !== id)); }
+
   const STORAGE_KEYS = {
     LEGACY_PREFIX, XP_PREFIX, PLATFORM_SCOPE, SCOPE_PATTERN, MERGE_CLASS, PACK_KINDS, BANK_KINDS, PLATFORM_KINDS,
     LEGACY, LEGACY_STRATEGY, LEGACY_LOCAL_ONLY, LEGACY_KEEP_ON_SIGN_OUT, LEGACY_ID_KEYS, PLATFORM_WIDE,
     SERVER_ONLY, LEGACY_SERVER_KEYS, XP_PACK_PATTERN, XP_BANK_PATTERN, XP_PLATFORM_KEYS, SCOPES,
     isManaged, describe, strategyFor, keyShapeOk, serverKeyOk, packKey, bankKey, platformKey,
     ACTIVE_EXAM, readActiveExam, writeActiveExam,
+    MY_EXAMS_FIELD, readMyExams, writeMyExams, addMyExam, removeMyExam,
   };
   root.STORAGE_KEYS = STORAGE_KEYS;
   if (typeof module !== "undefined" && module.exports) module.exports = STORAGE_KEYS;

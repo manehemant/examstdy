@@ -41,16 +41,19 @@
  * xp.<bank>.mistakes, plus two platform-wide counts SAT already keeps and
  * syncs: sat-prep-daily (questions answered and right per day, goal met) and
  * sat-prep-study-time (seconds per day), which make the one daily goal and
- * streak across all exams; no item IDs. The xp keys of these packs stay on this device: the
- * sync allowlist (STORAGE_KEYS.SCOPES) knows only SAT until compliance adds
- * them; the data export already includes them.
+ * streak across all exams; no item IDs. Since the P2-P4 compliance round these
+ * packs' xp keys sync like SAT's (STORAGE_KEYS.SCOPES, F9); a parent reads a
+ * child's read-only. The data export includes them.
  *
  *   RUNNER.hasContent(id)     the pack has a content manifest (practice ready)
  *   RUNNER.renderHome(pack)   fills #ehPractice
  *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task, ids,
  *                               pack (open that pack first), guest (record nothing:
  *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
- *                               cap (at most that many questions) }
+ *                               cap (at most that many questions); with the free
+ *                               tier's limits on (core/plans.js, P7) a set is
+ *                               checked here as it starts: capped to what's left
+ *                               today, or an upgrade card instead }
  *   RUNNER.state()            the set on show (tests)
  *   RUNNER.ctxFor(pack)       the pack's chapters, series and sections as above
  *                             (core/mock.js, the full mock tests on #ehPractice)
@@ -58,6 +61,22 @@
  *                             a finished mock's answers to the daily goal's counts
  *                             and the banks' seen lists and weak spots, and its
  *                             study time, as a set's (core/mock.js)
+ *
+ * Trying an exam before signing up (platform P2, ops/backlog.md E1.9): a
+ * visitor with no account gets up to GUEST_CAP (10) questions on this device,
+ * across all exams, through start({ guest: true, cap }) (renderGuest(pack)
+ * fills #ehPractice with the offer and a "Sign up to save your progress"
+ * prompt; the results screen repeats it). A guest set records nothing of the
+ * above: each answer goes only to satprep:guest (pack, question ID, right or
+ * not, hinted or not), outside the progress keys, so it never syncs and the
+ * guest-mode write guard (account.js) doesn't block it. When an account opens
+ * the app on this device (a student, or a child signing in with a code; never
+ * a parent account), importGuest() records those answers into that account's
+ * xp keys exactly as a finished set would (seen, weak spots, chapter record,
+ * chart and level; not the daily goal or streak, which count only practice done
+ * signed in) and removes satprep:guest. They then sync with the account (in
+ * the demo, to the in-browser mock server).
+ *   RUNNER.renderGuest(pack)  RUNNER.guestLeft()  RUNNER.guestAnswers()  RUNNER.importGuest()
  */
 (function (root) {
   "use strict";
@@ -73,6 +92,8 @@
   const LEVEL_B = { easy: -1, medium: 0, "medium-hard": 0.6, hard: 1.2 };
   const BUCKET = { easy: "easy", medium: "medium", "medium-hard": "hard", hard: "hard" };
   const DIFF_NAMES = { auto: "Auto (your level)", mixed: "Mixed", easy: "Easy", medium: "Medium", hard: "Hard" };
+  const GUEST_KEY = "satprep:guest";
+  const GUEST_CAP = 10;
 
   let pack = null;      // the pack on show
   let run = null;       // the set in progress: { spec, questions, states, index, started, ... }
@@ -234,8 +255,25 @@
   function start(spec) {
     // spec.pack: open another pack first (a guest session can start from anywhere).
     if (spec && spec.pack && (!pack || pack.id !== spec.pack)) pack = P().get(spec.pack);
+    // Plans (P7, core/plans.js): with the free tier's limits on, a signed-in
+    // set is checked as it starts (never in the middle): shortened to the
+    // questions left today, or the upgrade card instead. Off (the demo, the
+    // default): nothing here runs.
+    if (spec && !spec.guest && !spec.planChecked && root.PLANS && root.PLANS.active()) {
+      return root.PLANS.gatePractice(pack.id, spec.length).then(g => {
+        if (!g.length) return;
+        return start(Object.assign({}, spec, { planChecked: true, freeTier: g.count }, g.count ? { cap: g.length } : null));
+      });
+    }
     const C = ctx(pack);
     const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: spec && spec.guest ? 10 : practiceStore().length || 10 }, spec);
+    // A guest set never goes past the free questions left on this device
+    // (GUEST_CAP across all exams), whatever spec.cap says; none left: refused.
+    if (s.guest) {
+      const left = guestLeft();
+      if (!left) { backHome("You've tried all " + GUEST_CAP + " free questions. Sign up to keep practising."); return Promise.resolve(); }
+      s.cap = Number.isInteger(s.cap) && s.cap > 0 ? Math.min(s.cap, left) : left;
+    }
     // spec.cap: the most questions this session may show (guest sessions).
     if (Number.isInteger(s.cap) && s.cap > 0) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
@@ -385,6 +423,9 @@
     st.secs = Math.round((Date.now() - st.shownAt) / 1000);
     st.answer = { picked: resp.picked, response: resp.response, isCorrect: res.correct, partial: res.partial, hinted: !!resp.hinted,
       marks: m.marks, kind: m.kind, max: root.SCORING.maxMarks(schemeFor(C, q)) };
+    if (run.spec.guest) noteGuestAnswer(q, st);
+    // The free tier's count (core/plans.js, P7): only for a set it capped.
+    if (run.spec.freeTier && root.PLANS) root.PLANS.notePractice(pack.id);
     showAnswered(q, st);
     $("pfProgressFill").style.width = Math.round(100 * run.states.filter(s => s.answer).length / run.questions.length) + "%";
     sync();
@@ -424,7 +465,8 @@
   function leave() {
     if (!run) return backHome();
     const answered = run.states.filter(s => s.answer).length;
-    if (answered && !window.confirm(answered >= run.questions.length ? "Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
+    if (answered && run.spec.guest && !window.confirm("Leave this set? The answers you gave are kept in this browser and count toward your " + GUEST_CAP + " free questions.")) return;
+    if (answered && !run.spec.guest && !window.confirm(answered >= run.questions.length ?"Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
     stopRun();
     backHome();
   }
@@ -531,6 +573,7 @@
     last = { spec: r.spec, items, secs, estimates };
     stopRun();
     renderResults(C, last);
+    renderGuestPrompt(r.spec.guest);
     root.showScreen("pfResults");
     const h = $("pfResultsTitle");
     if (h) h.focus({ preventScroll: true });
@@ -543,7 +586,9 @@
     const answered = items.filter(x => x.st.answer);
     // The daily goal across all exams (recordDaily: answered and right; a
     // hinted answer isn't counted right). Nothing of SAT's stats or badges.
-    recordDaily(answered);
+    // Answers brought in from a guest session (importGuest) don't count toward
+    // the goal or streak.
+    if (!spec.imported) recordDaily(answered);
     recordBanks(answered, day);
     // Per-chapter record (plan) and set options.
     recordRest(C, items, spec, answered, day);
@@ -582,7 +627,7 @@
       c.r = (String(c.r || "") + (mastered(x.st.answer) ? "1" : "0")).slice(-20);
       pr.chapters[chapterOf(x.q)] = c;
     }
-    if (!spec.review) pr.length = spec.length;
+    if (!spec.review && !spec.imported) pr.length = spec.length;
     writeJson(keyOf("practice", C.id), pr);
   }
   // Chart and levels, per series.
@@ -612,7 +657,7 @@
         const res = root.COACH.recordLevelSet(levels[key], stage, { n: list.length, c: list.filter(x => x.u).length, th: pe.theta }, day, prior);
         levels[key] = res.rec;
         levelsChanged = true;
-        if (res.moved && root.celebrate) {
+        if (res.moved && root.celebrate && !spec.imported) {
           const name = (C.series.find(s => s.key === key) || {}).label || key;
           const to = root.COACH.LEVELS[root.COACH.levelIndex(res.to)].label;
           root.celebrate(res.moved === "up" ? "📈" : "🧭", name + " level: " + to, res.moved === "up" ? "Your recent sets were strong, so Auto sets now include more harder questions." : "Auto sets ease off a little for now, so you can build back up.");
@@ -875,8 +920,9 @@
 
   // ── Wiring ──
   document.addEventListener("click", (e) => {
-    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
+    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],[data-pf-guest-try],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
     if (!el || !pack) return;
+    if (el.hasAttribute("data-pf-guest-try")) { startGuest(); return; }
     const C = ctx(pack);
     if (el.dataset.pfAuto) {
       const s = C.series.find(x => x.key === el.dataset.pfAuto);
@@ -893,7 +939,10 @@
     else if (el.id === "pfNext") next();
     else if (el.id === "pfHintBtn") showHint();
     else if (el.id === "pfStrike" && run) { run.strike = !run.strike; $("pfOptions").classList.toggle("strike-mode", run.strike); el.setAttribute("aria-pressed", run.strike ? "true" : "false"); }
-    else if (el.id === "pfAgain" && last) start(Object.assign({}, last.spec, { task: null }));
+    else if (el.id === "pfAgain" && last) {
+      if (last.spec.guest) { if (guestLeft() > 0) startGuest(); }
+      else start(Object.assign({}, last.spec, { task: null, planChecked: false, freeTier: false, cap: undefined }));
+    }
     else if (el.id === "pfHome") backHome();
   });
 
@@ -941,8 +990,101 @@
     }
   });
 
+  // ── Trying an exam before signing up (P2; see the top) ──
+  function guestStore() {
+    const v = readJson(GUEST_KEY, null);
+    return v && typeof v === "object" && Array.isArray(v.answers) ? v : { v: 1, exam: null, answers: [] };
+  }
+  function guestAnswers() { return guestStore().answers.filter(a => a && typeof a.p === "string" && typeof a.id === "string"); }
+  function guestLeft() { return Math.max(0, GUEST_CAP - guestStore().answers.length); }
+  function noteGuestAnswer(q, st) {
+    const g = guestStore();
+    if (g.answers.length >= GUEST_CAP) return;
+    g.answers.push({ p: pack.id, id: q._id, ok: !!st.answer.isCorrect, h: !!st.answer.hinted });
+    g.exam = pack.id;
+    writeJson(GUEST_KEY, g);
+  }
+  function startGuest() {
+    const left = guestLeft();
+    if (!left || !pack) return;
+    return start({ pack: pack.id, guest: true, cap: left, length: left, difficulty: "mixed", label: "Try " + examName() });
+  }
+  const signUpButtons = () =>
+    `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
+    `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
+    `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button></div>`;
+  // #ehPractice for a visitor without an account.
+  function renderGuest(p) {
+    pack = p;
+    const box = $("ehPractice");
+    if (!box) return;
+    const ready = hasContent(p.id);
+    const left = guestLeft(), used = GUEST_CAP - left;
+    const name = esc(examName());
+    let offer;
+    if (!ready) offer = `<p class="pf-guest-text">Practice for ${name} is coming soon. Sign up and you'll find it here when it opens.</p>`;
+    else if (left > 0) {
+      offer = `<p class="pf-guest-text">Answer up to ${left} question${left === 1 ? "" : "s"} without an account${used ? " (you've tried " + used + " of " + GUEST_CAP + ")" : ""}. They stay in this browser until you sign up.</p>` +
+        `<button type="button" class="btn btn-primary pf-guest-try" data-pf-guest-try>Try ${left} free question${left === 1 ? "" : "s"}</button>`;
+    } else offer = `<p class="pf-guest-text">You've tried all ${GUEST_CAP} free questions. Sign up to keep practising: your answers come with you.</p>`;
+    box.innerHTML =
+      `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
+      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Try ${name} practice</h2>${offer}` +
+      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
+      `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. Under 18? A parent or guardian signs up and adds you.</p>${signUpButtons()}</div></section>`;
+    box.hidden = false;
+  }
+  // The results screen of a guest set: the same prompt (or nothing, for a signed-in set).
+  function renderGuestPrompt(guest) {
+    const el = $("pfGuestPrompt");
+    if (!el) return;
+    el.hidden = !guest;
+    const again = $("pfAgain");
+    if (again) again.hidden = !!guest && guestLeft() === 0;
+    if (!guest) { el.innerHTML = ""; return; }
+    const left = guestLeft();
+    el.innerHTML = `<p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
+      `<p class="pf-guest-text">${left ? "You can try " + left + " more question" + (left === 1 ? "" : "s") + " first. " : "That was your last free question. "}` +
+      `These answers are kept in this browser only; when you sign up, they move into your account.</p>${signUpButtons()}`;
+  }
+  // Records a guest's answers into the account now on this device (see the
+  // top). Resolves to how many answers were recorded; satprep:guest is removed
+  // once they are (also when none of its questions can be found any more).
+  async function importGuest() {
+    const answers = guestAnswers();
+    if (!answers.length) { try { localStorage.removeItem(GUEST_KEY); } catch (_) {} return 0; }
+    const byPack = {};
+    for (const a of answers) (byPack[a.p] = byPack[a.p] || []).push(a);
+    const before = pack;
+    let n = 0;
+    try {
+      for (const [id, list] of Object.entries(byPack)) {
+        // A pack no longer offered, or without practice now, has nothing to record into.
+        if (!root.EXAM_ROUTER.entry(id)) continue;
+        // Its pack.js (with the content manifest) loads first; if it can't, the
+        // answers stay for the next start.
+        const p = await root.EXAM_ROUTER.loadPack(id);
+        if (!hasContent(id)) continue;
+        pack = p;
+        const C = ctx(p);
+        const where = await C.store.locate(list.map(a => a.id));
+        const all = await loadChapters(C, [...new Set(where.filter(Boolean))]);
+        const items = [];
+        for (const a of list) {
+          const q = all.find(x => x._id === a.id);
+          if (!q) continue;
+          items.push({ q, st: { answer: { isCorrect: !!a.ok, hinted: !!a.h, marks: 0 } }, ch: C.chapter[chapterOf(q)] });
+        }
+        if (items.length) record(C, items, { imported: true });
+        n += items.length;
+      }
+    } finally { pack = before; }
+    try { localStorage.removeItem(GUEST_KEY); } catch (_) {}
+    return n;
+  }
+
   root.RUNNER = {
-    hasContent, renderHome, start,
+    hasContent, renderHome, start, renderGuest, guestLeft, guestAnswers, importGuest, GUEST_KEY, GUEST_CAP,
     state: () => run,
     last: () => last,
     // For tests: a question's marking scheme and the chart value at θ.

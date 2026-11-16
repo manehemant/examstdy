@@ -26,7 +26,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "42";
+const SHELL_VERSION = "44";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -53,6 +53,13 @@ const SHELL_FILES = [
   "backend.js",
   "sync.js",
   "account.js",
+  "supabase/functions/_shared/family-core.js",
+  "supabase/functions/_shared/plans-core.js",
+  // The consent notices' text (account.js, backend.js); bump its ?v= with the notice version.
+  "supabase/functions/_shared/templates.js",
+  "supabase/functions/_shared/plans.json",
+  "core/plans.js",
+  "parent.js",
   "confirm.html",
   "privacy.html",
   "spr.js",
@@ -69,6 +76,7 @@ const SHELL_FILES = [
   "core/tour.js",
   "packs/registry.js",
   "core/exam-router.js",
+  "core/exam-search.js",
   "core/workspace.js",
   "core/runner.js",
   "core/mock.js",

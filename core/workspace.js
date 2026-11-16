@@ -77,16 +77,26 @@
     // have no path) reopens the exam that was on show there.
     if (r.exam) { try { history.replaceState(Object.assign({}, history.state, { exam: r.exam }), ""); } catch (_) {} }
     syncSwitcher();
+    // A guest (no account) never gets SAT's own workspace: it would show this
+    // device's SAT data and save nothing. openExam shows them SAT's sign-up offer.
+    if (r.exam === "sat" && guest()) { openExam("sat"); return null; }
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
     if (r.exam) { openExam(r.exam); return null; }
     showPicker();
     return null;
   }
 
-  // ── Picker ──
-  // Self-contained so E1.9's exam search (ops/backlog.md) can replace it: the
-  // rest of this file only calls showPicker() to show it and choose(id) when an
-  // exam is picked; #examPicker / #examList in index.html are its only markup.
+  // ── Picker: exam search (platform P2, ops/backlog.md E1.9) ──
+  // "Which exam are you preparing for?": one search box (core/exam-search.js:
+  // aliases, Hindi and Marathi names, typos), the exams as cards under it
+  // (every offered pack, in the registry's order; the matches, best first,
+  // while something is typed), and "Can't find your exam? Request it". The
+  // rest of this file only calls showPicker() to show it and choose(id) when
+  // an exam is picked; #examPicker in index.html is its only markup. A visitor
+  // who isn't signed in (body[data-guest], account.js) gets the same screen
+  // as the site's first page.
+
+  const guest = () => !!root.SATPREP_GUEST;
 
   function showPicker() {
     current = null;
@@ -101,10 +111,30 @@
   function renderPicker() {
     const list = $("examList");
     if (!list) return;
-    $("pickerSub").textContent = R().features().examSwitcher
-      ? "Pick one to open its workspace. You can switch exams later in Settings."
-      : "Pick one to open its workspace.";
-    list.innerHTML = R().catalog().map(e => {
+    $("pickerSub").textContent = guest()
+      ? "Find your exam, try up to " + (root.RUNNER ? root.RUNNER.GUEST_CAP : 10) + " practice questions free, and sign up when you're ready."
+      : R().features().examSwitcher
+        ? "Pick one to open its workspace. You can switch exams later in Settings."
+        : "Pick one to open its workspace.";
+    const box = $("examSearch");
+    const q = box ? box.value : "";
+    const all = R().catalog();
+    const S = root.EXAM_SEARCH;
+    const hits = S && q.trim() ? S.search(q, all) : null;
+    const shown = hits ? hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
+    const title = $("examListTitle");
+    if (title) title.textContent = hits ? (shown.length ? "Matching exams" : "") : "Popular exams";
+    if (title) title.hidden = !!hits && !shown.length;
+    const status = $("examSearchStatus");
+    if (status) {
+      status.textContent = !hits ? "" : shown.length
+        ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”."
+        : "No exam matches “" + q.trim() + "” yet. You can request it below.";
+    }
+    // An open request form follows the search box until the visitor edits it.
+    const req = $("examRequestName");
+    if (req && req.dataset.auto === "1") req.value = q.trim().slice(0, S ? S.REQUEST_MAX_LEN : 80);
+    list.innerHTML = shown.map(e => {
       const stage = practiceStage(e);
       const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
         : stage === "early" ? `<span class="exam-badge exam-badge-beta">Early practice</span>` : `<span class="exam-badge">Coming soon</span>`;
@@ -136,12 +166,15 @@
   // which have none); one at the root stays there.
   function choose(id) {
     if (!R().entry(id)) return;
-    R().setActiveExam(localStorage, id);
+    // A guest's writes to progress keys are dropped (account.js); the exam
+    // they picked is remembered on the device so their account opens it.
+    if (guest()) { try { localStorage.setItem("satprep:guest-exam", id); } catch (_) {} }
+    else { addMyExam(id); R().setActiveExam(localStorage, id); }
     const p = R().parse(location.pathname);
     if (!p.root) {
       try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
     }
-    if (id === "sat") openSat();
+    if (id === "sat" && !guest()) openSat();
     else openExam(id);
   }
 
@@ -156,9 +189,14 @@
   // ── A workspace without runnable practice ──
 
   function openExam(id) {
+    if (id === "sat" && guest()) return openGuestSat();
     current = id;
     setWorkspaceAttr(id);
     syncSwitcher();
+    $("ehPattern").hidden = false;
+    $("ehSyllabus").hidden = false;
+    // The previous exam's practice (or guest offer) doesn't linger while this pack loads.
+    if (root.RUNNER && root.RUNNER.pack && root.RUNNER.pack() && root.RUNNER.pack().id !== id) { $("ehPractice").innerHTML = ""; $("ehPractice").hidden = true; }
     $("ehTitle").textContent = markedName(examName(id));
     $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
     $("ehSoon").hidden = isReady(id);
@@ -196,12 +234,44 @@
     // content manifest is in pack.js (tools/build-packs.js). Otherwise the
     // coming-soon note stays.
     const ready = !!(root.RUNNER && root.RUNNER.hasContent(pack.id));
+    if (guest() && root.RUNNER) {
+      // No account yet: the free questions and the sign-up prompt (P2).
+      $("ehSoon").hidden = true;
+      $("ehPractice").hidden = false;
+      root.RUNNER.renderGuest(pack);
+      return;
+    }
     $("ehSoon").hidden = ready;
     $("ehPractice").hidden = !ready;
     if (ready) {
       $("chartEmpty").textContent = "Finish a set to start tracking your " + plainName(pack.id) + " estimate here.";
       root.RUNNER.renderHome(pack);
     } else $("ehPractice").innerHTML = "";
+  }
+
+  // SAT for a guest: SAT practice runs in script.js, which saves as it goes,
+  // so it needs an account; this page offers the sign-up instead (P2).
+  function openGuestSat() {
+    current = "sat";
+    restoreChart();
+    document.body.dataset.workspace = "sat-guest";
+    $("ehTitle").textContent = markedName(examName("sat"));
+    $("ehSoon").hidden = true;
+    $("ehPattern").hidden = true;
+    $("ehSyllabus").hidden = true;
+    $("ehNotice").textContent = "";
+    const box = $("ehPractice");
+    box.hidden = false;
+    box.innerHTML = `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
+      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start PSAT and SAT practice</h2>` +
+      `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
+      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
+      `<p class="pf-guest-text">Under 18? A parent or guardian signs up and adds you.</p>` +
+      `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
+      `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
+      `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button></div></div></section>`;
+    root.showScreen("examHome");
+    $("ehTitle").focus({ preventScroll: true });
   }
 
   // The dashboard chart, moved into the workspace and drawn from the pack.
@@ -432,6 +502,44 @@
     sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${{ ready: "", early: " (early practice)", soon: " (coming soon)" }[practiceStage(e)]}</option>`).join("");
     sel.value = current || "";
     syncSwitchButton();
+    renderMyExams();
+  }
+
+  // ── My exams (P2): Settings lists the exams this student added (the "exams"
+  // field of xp.pf.enrol), with the one on show marked, "Open" for the others
+  // (a switch), "Remove from my list" (progress stays) and "Add an exam" (the
+  // search). A student from before the list had SAT, and the active exam,
+  // without adding them; both count as added.
+  function myExams() {
+    const K = root.STORAGE_KEYS;
+    if (!K) return [];
+    const ids = K.readMyExams(localStorage).slice();
+    const active = R().activeExam(localStorage);
+    if (active && !ids.includes(active)) ids.unshift(active);
+    if (typeof root.isSatUser === "function" && root.isSatUser() && !ids.includes("sat")) ids.unshift("sat");
+    if (current && !ids.includes(current)) ids.push(current);
+    return ids.filter(id => R().entry(id));
+  }
+  function addMyExam(id) {
+    const K = root.STORAGE_KEYS;
+    if (!K || guest()) return;
+    const list = myExams();
+    K.writeMyExams(localStorage, list.includes(id) ? list : list.concat(id));
+  }
+  function renderMyExams() {
+    const ul = $("myExams");
+    if (!ul) return;
+    const ids = myExams();
+    const active = R().activeExam(localStorage);
+    const satUser = typeof root.isSatUser === "function" && root.isSatUser();
+    ul.innerHTML = ids.map(id => {
+      const on = id === current;
+      // The active exam, and SAT for someone with SAT progress, always count as added.
+      const removable = id !== active && !(id === "sat" && satUser);
+      return `<li class="my-exam${on ? " is-current" : ""}"><span class="my-exam-name">${esc(markedName(R().entry(id).name))}</span>` +
+        (on ? `<span class="my-exam-now">On screen</span>` : `<button type="button" class="btn btn-secondary my-exam-open" data-my-exam="${esc(id)}">Open</button>` +
+          (removable ? `<button type="button" class="link-btn my-exam-remove" data-my-exam-remove="${esc(id)}" aria-label="Remove ${esc(plainName(id))} from my exams">Remove</button>` : "")) + `</li>`;
+    }).join("") || `<li class="my-exam my-exam-empty">No exams yet.</li>`;
   }
   function syncSwitchButton() {
     const sel = $("examSwitch");
@@ -450,6 +558,19 @@
     if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
     if (e.target.id === "ehPick" || (e.target.closest && e.target.closest("[data-eh-pick]"))) { showPicker(); return; }
     if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
+    const my = e.target.closest && e.target.closest("[data-my-exam],[data-my-exam-remove],#myExamsAdd");
+    if (my) {
+      if (my.id === "myExamsAdd") { if (typeof root.closeSettings === "function") root.closeSettings(); showPicker(); return; }
+      if (my.dataset.myExamRemove) {
+        const K = root.STORAGE_KEYS;
+        K.writeMyExams(localStorage, myExams().filter(x => x !== my.dataset.myExamRemove));
+        renderMyExams();
+        return;
+      }
+      if (typeof root.closeSettings === "function") root.closeSettings();
+      choose(my.dataset.myExam);
+      return;
+    }
     if (e.target.id === "examSwitchGo") {
       const id = $("examSwitch").value;
       if (!id || id === current) return;
@@ -458,6 +579,49 @@
     }
   });
   document.addEventListener("change", (e) => { if (e.target.id === "examSwitch") syncSwitchButton(); });
+
+  // The search box filters the cards as the visitor types; Enter opens the best match.
+  document.addEventListener("input", (e) => { if (e.target.id === "examSearch") renderPicker(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.id !== "examSearch" || e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    const first = document.querySelector("#examList .exam-option[data-exam]");
+    if (first && e.target.value.trim()) choose(first.dataset.exam);
+  });
+  // "Can't find your exam? Request it": only the exam's name is kept (core/exam-search.js).
+  document.addEventListener("click", (e) => {
+    if (e.target.id !== "examRequestOpen") return;
+    const f = $("examRequestForm");
+    f.hidden = false;
+    $("examRequestDone").hidden = true;
+    const name = $("examRequestName");
+    if (!name.value || name.dataset.auto === "1") { name.value = ($("examSearch").value || "").trim().slice(0, root.EXAM_SEARCH.REQUEST_MAX_LEN); name.dataset.auto = "1"; }
+    name.focus();
+  });
+  document.addEventListener("input", (e) => { if (e.target.id === "examRequestName") e.target.dataset.auto = ""; });
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "examRequestForm") return;
+    e.preventDefault();
+    const S = root.EXAM_SEARCH;
+    const name = $("examRequestName");
+    const err = $("examRequestError");
+    const problem = S.requestProblem(name.value);
+    if (problem) { err.textContent = problem; err.hidden = false; return; }
+    const saved = S.saveRequest(name.value, localStorage);
+    if (!saved) return;
+    err.hidden = true;
+    // With a real server, the name is also counted there (no personal data);
+    // the demo keeps it on this device only.
+    const acct = root.SATPREP_ACCOUNT;
+    if (acct && acct.backend && typeof acct.backend.requestExam === "function") acct.backend.requestExam(saved.name).catch(() => {});
+    $("examRequestForm").hidden = true;
+    name.value = "";
+    name.dataset.auto = "";
+    const done = $("examRequestDone");
+    done.textContent = "Thanks: we've noted “" + saved.name + "”. We count requests to decide which exams to add next.";
+    done.hidden = false;
+    $("examRequestOpen").focus();
+  });
   // Settings opened: the switcher shows the workspace on show.
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#settingsBtn")) syncSwitcher(); }, true);
 
@@ -469,7 +633,7 @@
     let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
     if (!id && p.root) id = R().activeExam(localStorage);
     if (!id || id === current) return;
-    if (id === "sat") openSat(); else openExam(id);
+    if (id === "sat" && !guest()) openSat(); else openExam(id);
   });
 
   // Progress from another device while the picker shows: an active exam
