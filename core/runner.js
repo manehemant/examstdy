@@ -52,6 +52,8 @@
  *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
  *                               cap (at most that many questions) }
  *   RUNNER.state()            the set on show (tests)
+ *   RUNNER.ctxFor(pack)       the pack's chapters, series and sections as above
+ *                             (core/mock.js, the full mock tests on #ehPractice)
  */
 (function (root) {
   "use strict";
@@ -814,8 +816,11 @@
       (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
       `<div class="pf-series-list">${tiles}</div>` +
-      `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>`;
+      `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
+      // Full mock tests per paper (core/mock.js, P5).
+      (root.MOCK ? root.MOCK.homeHtml(p) : "");
     box.hidden = false;
+    if (root.MOCK) root.MOCK.afterHome(p);
   }
 
   function lengthChoice() { const s = $("pfLength"); return s ? Number(s.value) || 10 : 10; }
@@ -899,5 +904,7 @@
     ROUGH,
     seriesFraction: (key, theta) => seriesFraction(ctx(pack), key, theta),
     pack: () => pack,
+    // The pack as this runner knows it (core/mock.js builds its papers from it).
+    ctxFor: (p) => ctx(p),
   };
 })(typeof self !== "undefined" ? self : globalThis);

@@ -26,7 +26,7 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "38";
+const SHELL_VERSION = "39";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -71,6 +71,7 @@ const SHELL_FILES = [
   "core/exam-router.js",
   "core/workspace.js",
   "core/runner.js",
+  "core/mock.js",
   "core/exam-packs.js",
   "core/loader.js",
   "packs/sat/pack.js",

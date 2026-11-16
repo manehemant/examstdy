@@ -1900,6 +1900,17 @@ function isDefaultScale(pack, scale) {
 // runner (E2.2): its history and the test in progress count only for a pack
 // whose hooks say so.
 function packTests(pack) { return pack.hooks.legacyFullTests ? loadTestHistory() : []; }
+// What the progress chart draws as diamonds: SAT's full tests, or the other
+// packs' full mock tests (core/mock.js, P5) as { date, mock: true, sections:
+// { series: { f } } }. A mock may score only some series (UPSC's GS Paper I
+// mock has no CSAT score). Only the chart reads mocks: the estimate and the
+// plan stay on practice sets.
+function packChartTests(pack) {
+  if (pack.hooks.legacyFullTests) return loadTestHistory();
+  return self.MOCK && MOCK.chartTests ? MOCK.chartTests(pack) : [];
+}
+// Whether the pack's chart shows full-test diamonds (SAT) or mock-test ones.
+function packHasMocks(pack) { return !pack.hooks.legacyFullTests && !!(self.MOCK && MOCK.available && MOCK.available(pack)); }
 
 // The pack's profile: SAT's own (loadProfile), else xp.<pack>.profile read
 // leniently: { testDate, targetScore, stage }.
@@ -2562,6 +2573,7 @@ function renderChartLegend(pack) {
   if (!el || chartLegendPack === pack.id) return;
   const items = dashSeries(pack).map(x => `<span class="legend-item"><span class="legend-dot legend-${escapeHtmlAttr(x.cls)}"></span> ${escapeHtml(x.label)}</span>`);
   if (pack.hooks.legacyFullTests) items.push(`<span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Full test</span>`);
+  else if (packHasMocks(pack)) items.push(`<span class="legend-item"><span class="legend-diamond" aria-hidden="true"></span> Mock test</span>`);
   items.push(`<span id="legendOld" class="legend-item" hidden><span class="legend-hollow" aria-hidden="true"></span> Old scoring (share right, before the update)</span>`);
   el.innerHTML = "\n              " + items.join("\n              ") + "\n            ";
   chartLegendPack = pack.id;
@@ -2576,7 +2588,7 @@ function renderProgressChart(pack) {
   renderChartLegend(pack);
 
   let history = loadScores(pack);
-  let tests = packTests(pack);
+  let tests = packChartTests(pack);
   let dates = [...new Set(Object.keys(history).concat(tests.map(t => t.date)))].sort();
   // A demo deployment (no real server yet) shows a week of made-up scores,
   // labelled as a sample, until the visitor finishes a set of their own: one
@@ -2698,18 +2710,23 @@ function renderProgressChart(pack) {
 
   // Full practice tests: a diamond per section score (best test of the day),
   // so they stand apart from the practice-set dots. Tests scored the old way are hollow too.
+  // A mock test (other packs) is drawn the same way, on the pack's own scale.
+  const testWord = pack.hooks.legacyFullTests ? "Full test" : "Mock test";
+  const scaled = (t, key) => (t.mock ? sectionScore(t.sections[key].f, test) : testSectionScaled(t, key, test));
   shown.forEach((date, i) => {
-    const day = tests.filter(t => t.date === date);
-    if (!day.length) return;
+    const all = tests.filter(t => t.date === date);
+    if (!all.length) return;
     for (const sec of sections) {
       const key = sec.key;
-      const best = day.reduce((b, t) => (b === null || testSectionScaled(t, key, test) > testSectionScaled(b, key, test) ? t : b), null);
-      const score = testSectionScaled(best, key, test);
-      const isOld = !isIrtScored(best);
+      const day = all.filter(t => t.sections && t.sections[key]);
+      if (!day.length) continue;
+      const best = day.reduce((b, t) => (b === null || scaled(t, key) > scaled(b, key) ? t : b), null);
+      const score = scaled(best, key);
+      const isOld = !best.mock && !isIrtScored(best);
       if (isOld) anyOld = true;
       const x = xFor(i), y = yFor(score), r = 5.5;
-      markup += `<path class="chart-test chart-${sec.cls}${isOld ? " chart-test-old" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>Full test ${escapeHtml(label(key))}: ${score}${isOld ? " (old scoring)" : ""}</title></path>`;
-      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + label(key) + " " + score + (isOld ? " (old scoring)" : "");
+      markup += `<path class="chart-test chart-${sec.cls}${isOld ? " chart-test-old" : ""}${best.mock ? " chart-mock" : ""}" d="M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z"${isOld ? ` fill-opacity="0"` : ""} stroke-width="1.5"><title>${testWord} ${escapeHtml(label(key))}: ${score}${isOld ? " (old scoring)" : ""}${best.mock && best.mini ? " (mini mock)" : ""}</title></path>`;
+      rows[i].test = (rows[i].test ? rows[i].test + ", " : "") + label(key) + " " + score + (isOld ? " (old scoring)" : "") + (best.mock && best.mini ? " (mini mock)" : "");
     }
   });
   const legendOld = document.getElementById("legendOld");
@@ -2733,9 +2750,9 @@ function renderProgressChart(pack) {
   svg.innerHTML = `<desc id="chartDesc">${escapeHtml(desc)}</desc>` + markup;
   if (tableEl) {
     const cell = (r, key) => (r[key] === null ? "—" : r[key] + (r[key + "Old"] ? " (old scoring)" : ""));
-    const testCol = tests.length || pack.hooks.legacyFullTests;
+    const testCol = tests.length || pack.hooks.legacyFullTests || packHasMocks(pack);
     tableEl.innerHTML = `<table><caption>${sample ? "Sample data, not your scores: d" : "D"}aily progress, ${escapeHtml(test.name)} score estimates</caption>` +
-      `<thead><tr><th scope="col">Day</th>${sections.map(sec => `<th scope="col">${escapeHtml(sec.label)}</th>`).join("")}${testCol ? `<th scope="col">Full test</th>` : ""}</tr></thead><tbody>` +
+      `<thead><tr><th scope="col">Day</th>${sections.map(sec => `<th scope="col">${escapeHtml(sec.label)}</th>`).join("")}${testCol ? `<th scope="col">${testWord}</th>` : ""}</tr></thead><tbody>` +
       rows.map(r => `<tr><th scope="row">${escapeHtml(dayLabel(r.date))}</th>${sections.map(sec => `<td>${cell(r, sec.key)}</td>`).join("")}${testCol ? `<td>${r.test ? escapeHtml(r.test) : "—"}</td>` : ""}</tr>`).join("") +
       `</tbody></table>`;
   }

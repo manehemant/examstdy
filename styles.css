@@ -4104,3 +4104,123 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-coverage { margin: 0; }
 /* The one daily goal and streak across all exams, on a platform workspace. */
 .pf-today-goal { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ── Full mock tests (core/mock.js, P5) ──
+   The mock card on a ready exam's workspace (#mkHome), the start screen
+   (#mkIntro), the paper (#mkTest: a bar with the timer and Submit, section
+   tabs, the question with Save & next / Mark for review & next / Clear
+   response, and the question palette beside it from 1024px, under it on
+   phones) and the results (#mkResults). Theme tokens only, so dark mode
+   follows; every control keeps a 44px target; the palette states have a
+   colour and a shape each (dashed / squared top / squared bottom / round /
+   round with a dot). */
+.mk-card { grid-column: 1 / -1; }
+.mk-intro-text { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; }
+.mk-papers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+@media (min-width: 768px) { .mk-papers { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); } }
+.mk-paper { border: 1px solid var(--border-soft); border-radius: 12px; padding: 0.75rem; background: var(--card); display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.mk-paper-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.mk-paper-name { font-size: 1rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+.mk-paper-facts { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-paper-marking, .mk-paper-cover, .mk-paper-mini, .mk-live { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+.mk-live { color: var(--ink); font-weight: 700; }
+.mk-go { min-height: 44px; align-self: flex-start; margin-top: 0.15rem; }
+.mk-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--tint); color: var(--ink-soft); white-space: nowrap; }
+.mk-tag[hidden] { display: none; }
+.mk-tag-qual { color: var(--accent-ink); }
+.mk-sub { font-size: 0.9rem; font-weight: 800; margin: 0.4rem 0 0.2rem; }
+.mk-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.mk-hist-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border-soft); font-size: 0.85rem; min-width: 0; }
+.mk-hist-text { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.mk-hist-date { font-weight: 700; color: var(--ink-muted); }
+.mk-hist-marks { font-weight: 800; font-variant-numeric: tabular-nums; }
+.mk-hist-review { min-height: 44px; }
+
+.mk-intro-body { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.mk-loading { font-size: 0.9rem; color: var(--ink-soft); }
+.mk-mini-note { border: 1px solid var(--tint-border); background: var(--tint); border-radius: 10px; padding: 0.6rem 0.75rem; font-size: 0.88rem; line-height: 1.5; }
+.mk-note { font-size: 0.82rem; color: var(--ink-soft); line-height: 1.5; overflow-wrap: anywhere; }
+.mk-rules { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; line-height: 1.5; }
+.mk-table td { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  /* Phones: stacked rows with each cell's own label (not the pattern table's "Questions:"). */
+  .eh-table.mk-table td:nth-of-type(1)::before { content: none; }
+  .eh-table.mk-table td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-muted); }
+}
+
+/* The paper */
+.mk-test { max-width: 80rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.6rem; }
+.mk-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); }
+.mk-bar-title { flex: 1 1 12rem; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.mk-title { margin: 0; font-size: 0.98rem; font-weight: 800; overflow-wrap: anywhere; }
+.mk-timer-wrap { display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0.25rem 0.6rem; border-radius: 8px; background: var(--tint); }
+.mk-timer-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+.mk-timer { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.mk-timer-wrap.is-low { background: var(--bad-bg); }
+.mk-timer-wrap.is-low .mk-timer { color: var(--bad-ink); }
+.mk-submit { min-height: 44px; }
+.mk-tabs { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.15rem; scrollbar-width: thin; }
+.mk-tabs[hidden] { display: none; }
+.mk-tab { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.mk-tab.is-current { border-color: var(--accent-solid); box-shadow: inset 0 -3px 0 var(--accent-solid); }
+.mk-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+.mk-tab-count { font-size: 0.75rem; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.mk-body { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.mk-main { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.mk-qhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.9rem; font-size: 0.85rem; }
+.mk-qnum { font-weight: 800; }
+.mk-qsec, .mk-qmarks { color: var(--ink-muted); overflow-wrap: anywhere; }
+.mk-qarea { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.mk-qcard { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.mk-qcard:focus { outline: none; }
+.mk-qcard .katex-display { overflow-x: auto; overflow-y: hidden; }
+.mk-unsaved { margin-top: 0.75rem; font-size: 0.82rem; font-weight: 700; color: var(--bad-text); }
+.mk-unsaved[hidden] { display: none; }
+.mk-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.mk-actions .btn { min-height: 44px; padding-left: 0.5rem; padding-right: 0.5rem; }
+.mk-actions #mkSaveNext { grid-column: 1 / -1; }
+@media (min-width: 600px) {
+  .mk-actions { display: flex; flex-wrap: wrap; }
+  .mk-actions #mkSaveNext { order: 5; margin-left: auto; }
+}
+.mk-side { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.mk-side-title { font-size: 0.9rem; font-weight: 800; margin: 0; }
+.mk-palette-sec { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); overflow-wrap: anywhere; }
+.mk-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.75rem; color: var(--ink-soft); }
+@media (min-width: 420px) and (max-width: 1023.98px) { .mk-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mk-legend-item { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.mk-palette { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.4rem; }
+.mk-pal, .mk-pal-key { position: relative; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mk-pal { width: 100%; min-width: 44px; min-height: 44px; font-size: 0.85rem; cursor: pointer; }
+.mk-pal-key { flex: 0 0 auto; width: 1.7rem; height: 1.7rem; font-size: 0.7rem; }
+.mk-not-visited { background: var(--card); color: var(--ink); border: 1px dashed var(--ink-muted); border-radius: 8px; }
+.mk-not-answered { background: var(--bad-bg); color: var(--bad-ink); border: 2px solid var(--bad-solid); border-radius: 8px 8px 2px 2px; }
+.mk-answered { background: var(--ok-solid); color: var(--on-ok-solid); border: 2px solid var(--ok-solid); border-radius: 2px 2px 8px 8px; }
+.mk-marked { background: var(--accent-solid); color: var(--on-accent-solid); border: 2px solid var(--accent-solid); border-radius: 999px; }
+.mk-answered-marked { background: var(--accent-solid); color: var(--on-accent-solid); border: 2px solid var(--accent-solid); border-radius: 999px; }
+.mk-answered-marked::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ok-solid); border: 2px solid var(--surface); }
+.mk-pal.is-current { outline: 3px solid var(--ink); outline-offset: 2px; }
+.mk-leave { align-self: flex-start; min-height: 44px; padding: 0 0.2rem; font-size: 0.82rem; }
+@media (min-width: 1024px) {
+  .mk-body { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; align-items: start; gap: var(--sp-4); }
+  .mk-side { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+  .mk-qarea.has-stimulus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--sp-4); }
+  .mk-qarea.has-stimulus .pf-passage { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow: auto; }
+}
+.mk-dialog { width: min(560px, calc(100vw - 1.5rem)); }
+.mk-dialog .mk-dlg-body { display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.88rem; line-height: 1.5; min-width: 0; }
+.mk-dlg-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.mk-dlg-actions .btn { min-height: 44px; }
+.mk-warn { font-weight: 700; color: var(--bad-text); }
+
+/* Results */
+.mk-qual { border-radius: 10px; padding: 0.6rem 0.75rem; font-size: 0.88rem; line-height: 1.5; border: 1px solid var(--border); }
+.mk-qual[hidden] { display: none; }
+.mk-qual.is-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+.mk-qual.is-below { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad-ink); }
+.mk-res-break { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.mk-review { display: flex; flex-direction: column; gap: 0.6rem; }
+.mk-review-sec { min-width: 0; }
+.mk-review-sec:focus, #mkReviewTitle:focus { outline: none; }
+/* A mock's diamond on the chart: a thicker outline so it reads apart from a set's dot. */
+.chart-test.chart-mock { stroke-width: 2.5; }

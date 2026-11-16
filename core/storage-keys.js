@@ -12,7 +12,7 @@
  *             layout, daily, goal, stats, activity, badges, study-time: streaks
  *             and goals count every exam); the rest belong to the SAT pack or
  *             its banks (sat-r, sat-w, sat-m share sat-prep-seen/-mistakes).
- *   pack      xp.<pack>.(profile|scores|tests|fulltest|level|plan|practice)
+ *   pack      xp.<pack>.(profile|scores|tests|fulltest|level|plan|practice|mocks)
  *   bank      xp.<bank>.(seen|mistakes): a student in two packs that share a
  *             bank (JEE Main and NEET: phy) never sees the same item twice
  *   platform  xp.pf.(enrol|locale|schema); "pf" is never a pack or bank ID
@@ -44,6 +44,11 @@
  * xp.<bank>.(seen|mistakes). Their packs and banks aren't in SCOPES, so they
  * stay on the device (describe(k).sync is false) until compliance decides to
  * add them here, to the SQL seed and to the mock; the data export includes them.
+ *
+ * Mock tests (core/mock.js, P5) keep finished mocks and the one in progress in
+ * xp.<pack>.mocks. The kind has no merger, so it is device only for every
+ * pack (not in XP_PACK_PATTERN or the server's rule, whatever SCOPES holds),
+ * like the other new packs' keys; the data export includes it.
  */
 (function (root) {
   "use strict";
@@ -62,11 +67,11 @@
   });
 
   // Kinds of xp key and their merger (null: device only).
-  const PACK_KINDS = Object.freeze({ profile: "lww", scores: "scores", tests: "tests", fulltest: "lww", level: "lww", plan: "lww", practice: "lww" });
+  const PACK_KINDS = Object.freeze({ profile: "lww", scores: "scores", tests: "tests", fulltest: "lww", level: "lww", plan: "lww", practice: "lww", mocks: null });
   const BANK_KINDS = Object.freeze({ seen: "seen", mistakes: "mistakes" });
   const PLATFORM_KINDS = Object.freeze({ enrol: "lww", locale: "lww", schema: null });
   // Kinds whose values hold question IDs.
-  const ID_KINDS = new Set(["seen", "mistakes", "tests", "fulltest"]);
+  const ID_KINDS = new Set(["seen", "mistakes", "tests", "fulltest", "mocks"]);
 
   // SAT's keys. scope: "platform" (every exam), "sat" (the SAT pack) or
   // "sat-banks" (sat-r, sat-w, sat-m together). merge null: device only.
