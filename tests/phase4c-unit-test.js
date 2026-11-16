@@ -671,7 +671,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
     // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
     const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
-    check(lines.length === appCsps + 2 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
+    // + confirm.html, privacy.html and admin.html (P8).
+    check(lines.length === appCsps + 3 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
   check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "admin@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
@@ -680,7 +681,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "46f7bdca9c8ef40e307473dbb63b67f2d5c5fcacb70e9bdcdfbf3a42950fbff5" }; // P2-P4: parents and child profiles, the hashed PIN, exam requests, guest practice
+    const PRIVACY_PIN = { date: "2026-11-16", sha256: "f9a29170b92f8172edd14066abedb2e125c840ace3c0b2add2a0c248f725543d" }; // P2-P4 (family accounts) + P5 mock row + P8 report row
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),

@@ -1,0 +1,267 @@
+/*
+ * "Report a problem" on every question (platform P8). A small link under a
+ * question's explanation opens one dialog: what's wrong (wrong answer, unclear
+ * question, typo, explanation wrong, other) and an optional comment (at most
+ * 500 characters), with a line asking not to include personal information.
+ *
+ * Where the link shows: platform practice (core/runner.js: the feedback after
+ * an answer and the results' review), a platform mock's review (core/mock.js),
+ * and SAT's answer review (script.js reviewItemHtml: practice results and the
+ * full test's score report). Each place puts REPORT.linkHtml({ id, rev, pack })
+ * in its markup; the click is handled here, for every one of them.
+ *
+ * A report: { item, rev, pack, reason, comment, app, at }. item and rev: the
+ * question's stable ID and revision (q._id, q._rev); pack: the exam pack it
+ * was shown in; app: the app's version (script.js's cache-busting number);
+ * at: when (ISO time). Nothing about who sent it.
+ *
+ * Where it goes:
+ *   demo     (SATPREP_BACKEND.isDemo()) the device only: a queue in this
+ *            browser's localStorage (xp.pf.reports, device only, in the data
+ *            export, never synced), and the dialog says so;
+ *   server   with accounts (a signed-in Supabase or local mock account):
+ *            backend.submitReport(), the content_reports table
+ *            (supabase/migrations/20261116000002_content_reports.sql). The
+ *            server adds the account's user id under RLS: only the admin role
+ *            reads reports, and never that id (admin.html);
+ *   device   no account to send with (signed out, or a guest trying exams
+ *            before signing up, P2): the device queue too.
+ * The same limits everywhere (the SQL trigger content_report_limit(), the
+ * mock backend and the queue): 20 reports a day, 3 a day for one question.
+ *
+ *   REPORT.linkHtml({ id, rev, pack })   the link's markup ("" for a bad id)
+ *   REPORT.open({ id, rev, pack })       opens the dialog (the link does this)
+ *   REPORT.send(ctx, reason, comment)    Promise of { ok, where, message } or { ok: false, code, message }
+ *   REPORT.queue()                       this browser's queued reports (admin.html, tests)
+ *   REPORT.REASONS, LIMITS, MAX_COMMENT, QUEUE_KEY, limitError(list, item, now)
+ */
+(function (root) {
+  "use strict";
+
+  const REASONS = Object.freeze([
+    Object.freeze({ id: "wrong-answer", label: "The marked answer is wrong" }),
+    Object.freeze({ id: "unclear", label: "The question is unclear" }),
+    Object.freeze({ id: "typo", label: "Typo or formatting problem" }),
+    Object.freeze({ id: "explanation", label: "The explanation is wrong" }),
+    Object.freeze({ id: "other", label: "Something else" }),
+  ]);
+  const MAX_COMMENT = 500;
+  // The device queue: a platform key with no merger (core/storage-keys.js),
+  // so it stays on this device; at most QUEUE_CAP reports, the newest kept.
+  const QUEUE_KEY = "xp.pf.reports";
+  const QUEUE_CAP = 100;
+  const LIMITS = Object.freeze({ perDay: 20, perItemPerDay: 3 });
+  const DAY = 86400000;
+  // The SQL table's checks (content_reports): an item ID as the banks write
+  // them (phy:a7k2m9q4xz, SAT's m0123456789), a pack ID, an app version.
+  const ID_RE = /^[a-z0-9][a-z0-9:_-]{1,63}$/;
+  const PACK_RE = /^[a-z0-9][a-z0-9-]{1,19}$/;
+  const APP_RE = /^[A-Za-z0-9._-]{1,32}$/;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  // ── The report itself ──
+  function clean(ctx) {
+    const c = ctx || {};
+    const id = String(c.id || "");
+    const rev = Number.isInteger(Number(c.rev)) && Number(c.rev) >= 1 ? Number(c.rev) : 1;
+    const pack = PACK_RE.test(String(c.pack || "")) ? String(c.pack) : "";
+    return ID_RE.test(id) && pack ? { id, rev, pack } : null;
+  }
+  // The app's version: script.js's cache-busting number (index.html), e.g. "web-31".
+  function appVersion() {
+    try {
+      const el = document.querySelector('script[data-app-src^="script.js"], script[src^="script.js"]');
+      const src = el ? (el.getAttribute("data-app-src") || el.getAttribute("src")) : "";
+      const v = (/[?&]v=([A-Za-z0-9._-]+)/.exec(src) || [])[1];
+      const out = "web-" + (v || "dev");
+      return APP_RE.test(out) ? out : "web-dev";
+    } catch (_) { return "web-dev"; }
+  }
+  function record(ctx, reason, comment) {
+    return { item: ctx.id, rev: ctx.rev, pack: ctx.pack, reason, comment: comment || "", app: appVersion(), at: new Date().toISOString() };
+  }
+
+  // Too many reports? (list: earlier reports with item and at.) null, or
+  // "rate-limited" (20 in the last day) / "rate-limited-item" (3 for this item).
+  function limitError(list, item, now) {
+    const t = Number.isFinite(now) ? now : Date.now();
+    const recent = (list || []).filter(r => r && Number.isFinite(Date.parse(r.at)) && t - Date.parse(r.at) < DAY);
+    if (recent.length >= LIMITS.perDay) return "rate-limited";
+    if (recent.filter(r => r.item === item).length >= LIMITS.perItemPerDay) return "rate-limited-item";
+    return null;
+  }
+
+  // ── The device queue (try/catch, like script.js) ──
+  function queue() {
+    try {
+      const v = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+      return Array.isArray(v) ? v.filter(r => r && typeof r === "object" && typeof r.item === "string") : [];
+    } catch (_) { return []; }
+  }
+  function enqueue(rec) {
+    const list = queue();
+    const err = limitError(list, rec.item);
+    if (err) return err;
+    list.push(rec);
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(-QUEUE_CAP))); } catch (_) { return "storage"; }
+    return null;
+  }
+
+  // ── Where a report goes ──
+  function backend() {
+    const A = root.SATPREP_ACCOUNT;
+    return A && A.backend && typeof A.backend.submitReport === "function" ? A.backend : null;
+  }
+  function mode() {
+    // A visitor without an account (P2 guest mode): this browser's queue, like signed out.
+    if (root.SATPREP_GUEST) return "device";
+    const B = root.SATPREP_BACKEND;
+    try { if (B && typeof B.isDemo === "function" && B.isDemo()) return "demo"; } catch (_) {}
+    const be = backend();
+    return be && (be.kind === "supabase" || be.kind === "mock") ? "server" : "device";
+  }
+
+  const MESSAGES = {
+    demo: "Thanks: in this demo, reports stay in your browser.",
+    device: "Thanks: this report is saved in your browser only, because you aren't signed in.",
+    server: "Thanks: we'll check this question.",
+    "rate-limited": "You've sent a lot of reports today. Please try again tomorrow.",
+    "rate-limited-item": "You've already reported this question a few times today. Thanks: we have it.",
+    "consent-required": "Reports can be sent once a parent or guardian has agreed to your account.",
+    network: "Your report couldn't be sent. Check your connection and try again.",
+    invalid: "That report couldn't be sent. Choose what's wrong and keep the comment under 500 characters.",
+    storage: "Your report couldn't be saved in this browser.",
+    unknown: "Your report couldn't be sent. Please try again.",
+  };
+
+  function send(ctx, reason, comment) {
+    const c = clean(ctx);
+    const text = String(comment == null ? "" : comment).trim();
+    if (!c || !REASONS.some(r => r.id === reason) || text.length > MAX_COMMENT) return Promise.resolve({ ok: false, code: "invalid", message: MESSAGES.invalid });
+    const rec = record(c, reason, text);
+    const m = mode();
+    const local = (where) => {
+      const err = enqueue(rec);
+      return err ? { ok: false, code: err, message: MESSAGES[err] } : { ok: true, where, message: MESSAGES[where] };
+    };
+    if (m !== "server") return Promise.resolve(local(m));
+    return Promise.resolve().then(() => backend().submitReport(rec)).then(() => ({ ok: true, where: "server", message: MESSAGES.server }), (err) => {
+      const code = err && err.code;
+      // No account to send with after all: keep it on this device.
+      if (code === "not-signed-in" || code === "not-configured") return local("device");
+      if (code === "rate-limited" && /item/.test(String(err.message || ""))) return { ok: false, code: "rate-limited-item", message: MESSAGES["rate-limited-item"] };
+      return { ok: false, code: code || "unknown", message: MESSAGES[code] || MESSAGES.unknown };
+    });
+  }
+
+  // ── The link and the dialog ──
+  function linkHtml(ctx) {
+    const c = clean(ctx);
+    if (!c) return "";
+    return `<p class="report-line"><button type="button" class="link-btn report-link" data-report-item="${esc(c.id)}" data-report-rev="${c.rev}" data-report-pack="${esc(c.pack)}" aria-haspopup="dialog">Report a problem</button></p>`;
+  }
+
+  let dlg = null, current = null, opener = null;
+  function build() {
+    if (dlg) return dlg;
+    dlg = document.createElement("dialog");
+    dlg.id = "reportDialog";
+    dlg.className = "settings-dialog report-dialog";
+    dlg.setAttribute("aria-labelledby", "reportTitle");
+    dlg.innerHTML =
+      `<form id="reportForm" class="settings-form" novalidate>` +
+      `<div class="settings-head"><h2 id="reportTitle" class="settings-title">Report a problem</h2>` +
+      `<button type="button" id="reportClose" class="icon-btn" aria-label="Close">✕</button></div>` +
+      `<fieldset class="settings-group report-reasons"><legend class="field-label">What's wrong with this question?</legend>` +
+      REASONS.map(r => `<label class="report-reason"><input type="radio" name="reportReason" value="${r.id}" /><span>${esc(r.label)}</span></label>`).join("") +
+      `</fieldset>` +
+      `<div class="report-comment"><label class="field-label" for="reportComment">Anything to add? <span class="report-optional">(optional)</span></label>` +
+      `<textarea id="reportComment" class="report-text" rows="3" maxlength="${MAX_COMMENT}" aria-describedby="reportPrivacy reportCount"></textarea>` +
+      `<p class="report-count" id="reportCount">0 of ${MAX_COMMENT} characters</p></div>` +
+      `<p class="field-note report-privacy" id="reportPrivacy">Please don't include personal information, such as your name, email, phone number or school.</p>` +
+      `<p id="reportStatus" class="report-status" role="status" hidden></p>` +
+      `<div class="onboard-actions report-actions"><button type="button" id="reportCancel" class="btn btn-secondary">Cancel</button>` +
+      `<button type="submit" id="reportSend" class="btn btn-primary" disabled>Send report</button></div></form>`;
+    document.body.appendChild(dlg);
+    const form = $("reportForm");
+    form.addEventListener("change", sync);
+    form.addEventListener("input", sync);
+    form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+    $("reportClose").addEventListener("click", close);
+    $("reportCancel").addEventListener("click", close);
+    // Esc closes it (the dialog's own cancel), and focus goes back to the link.
+    dlg.addEventListener("close", () => { const o = opener; opener = null; current = null; if (o && o.isConnected) o.focus({ preventScroll: true }); });
+    return dlg;
+  }
+  function sync() {
+    const n = $("reportComment").value.length;
+    $("reportCount").textContent = n + " of " + MAX_COMMENT + " characters";
+    const picked = dlg.querySelector('input[name="reportReason"]:checked');
+    $("reportSend").disabled = !picked || n > MAX_COMMENT || dlg.dataset.done === "1" || dlg.dataset.busy === "1";
+  }
+  function open(ctx, from) {
+    const c = clean(ctx);
+    if (!c) return false;
+    build();
+    current = c;
+    opener = from || document.activeElement;
+    dlg.dataset.done = "";
+    dlg.dataset.busy = "";
+    dlg.querySelectorAll('input[name="reportReason"]').forEach(r => { r.checked = false; r.disabled = false; });
+    $("reportComment").value = "";
+    $("reportComment").disabled = false;
+    $("reportStatus").hidden = true;
+    $("reportStatus").textContent = "";
+    $("reportStatus").className = "report-status";
+    $("reportSend").hidden = false;
+    $("reportCancel").textContent = "Cancel";
+    sync();
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+    const first = dlg.querySelector('input[name="reportReason"]');
+    if (first) first.focus({ preventScroll: true });
+    return true;
+  }
+  function close() {
+    if (!dlg) return;
+    if (typeof dlg.close === "function" && dlg.open) dlg.close();
+    else { dlg.removeAttribute("open"); dlg.dispatchEvent(new Event("close")); }
+  }
+  function submit() {
+    if (!current || dlg.dataset.busy === "1" || dlg.dataset.done === "1") return;
+    const picked = dlg.querySelector('input[name="reportReason"]:checked');
+    if (!picked) return;
+    dlg.dataset.busy = "1";
+    sync();
+    const ctx = current;
+    send(ctx, picked.value, $("reportComment").value).then((res) => {
+      if (current !== ctx) return;
+      dlg.dataset.busy = "";
+      const st = $("reportStatus");
+      st.textContent = res.message;
+      st.className = "report-status " + (res.ok ? "is-ok" : "is-error");
+      st.hidden = false;
+      if (res.ok || /^rate-limited/.test(res.code)) {
+        // Done: the form stays as sent, and Close is the one way on.
+        dlg.dataset.done = "1";
+        dlg.querySelectorAll('input[name="reportReason"]').forEach(r => { r.disabled = true; });
+        $("reportComment").disabled = true;
+        $("reportSend").hidden = true;
+        $("reportCancel").textContent = "Close";
+        $("reportCancel").focus({ preventScroll: true });
+      }
+      sync();
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = e.target && e.target.closest && e.target.closest("[data-report-item]");
+    if (!el) return;
+    e.preventDefault();
+    open({ id: el.dataset.reportItem, rev: el.dataset.reportRev, pack: el.dataset.reportPack }, el);
+  });
+
+  root.REPORT = { REASONS, LIMITS, MAX_COMMENT, QUEUE_KEY, linkHtml, open, close, send, queue, limitError, mode, appVersion,
+    current: () => current };
+})(typeof self !== "undefined" ? self : globalThis);

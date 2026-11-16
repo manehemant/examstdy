@@ -11,6 +11,7 @@ is the server side:
 | `migrations/20261012000002_consent_ages.sql` | Consent age per country. **Generated** from `consent.js` by `node supabase/build-consent-sql.js`; don't edit by hand |
 | `migrations/20261012000003_schedule.sql` | pg_cron jobs: hourly daily-report run, daily retention |
 | `migrations/20261113000001_platform.sql` | Platform E1.7: `packs`, `banks`, `enrolments` (`my_enrolments()`, `set_enrolment()`), `entitlements`, `profiles.locale` / `active_pack`, the progress allowlist as a pattern, 200-key cap |
+| `migrations/20261116000002_content_reports.sql` | Platform P8: `content_reports` ("Report a problem": insert by a signed-in student for themselves, 20 a day and 3 a day per item; read and triaged only by the admin role, never with the sender's id), `staff` (who has the admin role), `is_content_admin()`, `admin_content_reports()`, `admin_set_report_status()`, daily retention |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
 | `functions/daily-report` | Hourly job: sends due consent confirmation emails, retries failed card-check refunds, then each student's report via Resend |
@@ -80,6 +81,18 @@ or by pasting each file, in order, into **SQL Editor → New query → Run**.
 
 `20261012000003_schedule.sql` enables `pg_cron` and `pg_net`. If it fails with a
 permissions message, enable both under **Database → Extensions** and run it again.
+
+**The admin role (admin.html, the content-status page).** After you have signed
+up in the app with the account you'll use as admin, give it the role in the SQL
+Editor (it runs as the service role; no app screen can do this):
+
+```sql
+insert into public.staff (user_id)
+select id from auth.users where email = 'admin@examstdy.com';
+```
+
+Then open `/admin.html` while signed in to the app (it isn't linked anywhere).
+Anyone without the role sees "This page isn't available."
 
 ## 3. Store the two Vault secrets the schedule uses
 

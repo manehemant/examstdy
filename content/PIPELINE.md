@@ -39,3 +39,14 @@ Every reviewer appends findings to `reports/content/feedback/<bank>-<batch>.json
 - **Generated items:** every template is swept over 500+ seeds, plus an out-of-sample range, for the cue rules in `xp-quality-reviewer`.
 - **IDs stay stable** (`ids.lock`). An option or key change bumps `rev` with `resetProgress: true`.
 - **Counting:** report counts from the files (`review.status`), never from memory.
+
+## Report loop (student "Report a problem")
+
+| Step | Agent | Does |
+|---|---|---|
+| R1 | `xp-report-reviewer` | Reads new reports (the admin queue export or JSON), reproduces each against the shipped item, classifies it (valid critical/major/minor, duplicate, not a problem, app bug) and writes feedback to the author (or generator or developer). Recommends an immediate pull for a wrong key. |
+| R2 | `xp-content-author` (question builder) | Fixes the item from the feedback; sets the lines to `fixed`. Approved items are first flagged by the coordinator with the owner's go-ahead. |
+| R3 | `xp-item-solver`, then `xp-quality-reviewer` (answer review); plus `xp-copyright-reviewer` if text changed | Blind solve, quality and cue checks, originality |
+| R4 | `xp-publisher` | Promotes passed items to reviewed and writes the owner's approval request. After the **owner approves**, it rebuilds, tests, merges, deploys, verifies live and closes the reports. |
+
+A wrong-key report (`valid-critical`) pulls the item from the live build straight away, with the owner's go-ahead, while R2-R4 run.

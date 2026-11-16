@@ -695,7 +695,8 @@
     if (readJson("account")) return false;
     const owner = ownerTag();
     if (owner && owner !== SIGNED_OUT) return false;
-    return S.progressKeys(localStorage, true).length === 0;
+    // A guest's own "Report a problem" queue doesn't make the device someone's.
+    return S.progressKeys(localStorage, true).filter(k => k !== "xp.pf.reports").length === 0;
   }
 
   // The app for a visitor without an account (P2): every progress-key write
@@ -716,7 +717,9 @@
     };
     document.body.dataset.guest = "1";
     for (const el of document.querySelectorAll("[data-guest-only]")) el.hidden = false;
-    S.setWriteGuard(() => false);
+    // Only the "Report a problem" queue (xp.pf.reports, device only, nothing
+    // about who sent it) may be written: a guest can report a question too.
+    S.setWriteGuard((k) => k === "xp.pf.reports");
     hideAuth();
     try {
       await loadAppScripts();
