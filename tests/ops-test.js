@@ -65,6 +65,9 @@ function nodeChecks(pub) {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const shell = /const SHELL_FILES = \[([\s\S]*?)\];/.exec(sw)[1];
   check(/"core\/report\.js"/.test(shell) && !/admin/.test(shell), "sw.js precaches core/report.js, not the admin page (online only)");
+  const cmd = /buildCommand: >-([\s\S]*?)staticPublishPath/.exec(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"))[1];
+  const sum = /V=\$\(cat ([^|]*)\|/.exec(cmd)[1];
+  check(/cp admin\.html admin\.js public\//.test(cmd) && !/admin/.test(sum), "render.yaml copies the admin page but leaves it out of the checksum (no update banner for admin edits)");
   const { renderHeaders } = require("./csp-server");
   const h = renderHeaders().filter(x => x.path === "/admin.html");
   const get = (n) => (h.find(x => x.name === n) || {}).value || "";
