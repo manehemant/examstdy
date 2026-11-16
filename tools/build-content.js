@@ -152,13 +152,15 @@ function questionRow(it, intern, setIndex) {
 // A pack.json with "contentHold" (E2.5 compliance F1: GRE until its
 // originality search is recorded) gets no banks: nothing of its ships, so its
 // pack.js has no manifest and its workspace says "coming soon". Delete the
-// field (or set it to false) and rebuild to ship it again.
-function allowedBanks(root, id, cache) {
+// field (or set it to false) and rebuild to ship it again. The hold is about
+// publishing: the local preview (--include-drafts) and the dev/test build
+// (--include-reviewed) still include the pack (hold false).
+function allowedBanks(root, id, cache, hold) {
   if (cache.has(id)) return cache.get(id);
   const file = path.join(root, "packs", id, "pack.json");
   const json = fs.existsSync(file) ? V.readJson(file) : null;
   const list = json && json.syllabus ? require("./build-packs.js").banksOf(json) : null;
-  const out = json && json.contentHold ? new Set() : list && list.length ? new Set(list) : null;
+  const out = hold && json && json.contentHold ? new Set() : list && list.length ? new Set(list) : null;
   cache.set(id, out);
   return out;
 }
@@ -209,7 +211,7 @@ function compile(root, opts) {
       const list = shipping.filter(r => r.chapter === chapter).map(r => S.shuffleItem(r.item));
       // The packs this chapter's chunk goes to; a chapter no pack takes (its
       // packs are held back, contentHold) isn't written at all.
-      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache); return !b || b.has(bank); });
+      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache, !opts.includeDrafts && !opts.includeReviewed); return !b || b.has(bank); });
       if (!packsHere.length) continue;
       shipped++;
       const short = chapter.startsWith(bank + ".") ? chapter.slice(bank.length + 1) : chapter;

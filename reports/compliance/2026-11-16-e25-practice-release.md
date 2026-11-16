@@ -1,8 +1,9 @@
-# Compliance review: E2.5 practice engine release (origin/phase-4c dad037c)
+# Compliance review: E2.5 practice engine release (origin/phase-4c dad037c, re-checked at faac85d)
 
 - **Date:** 2026-11-16
 - **Reviewer:** satprep-compliance-reviewer. This report finds risks. It is not legal advice and does not say anything is legally safe.
-- **Verdict:** **BLOCK as committed.** Three findings block, and each has a small fix:
+- **Final verdict (re-check at faac85d, 2026-11-16): PASS WITH CONDITIONS.** See "Re-check at faac85d" at the end of this report.
+- **Original verdict (dad037c):** **BLOCK as committed.** Three findings block, and each has a small fix:
   - **F1:** GRE items have had no originality check against ETS material, and 18 of them use ETS's own published Sentence Equivalence directions word for word.
   - **F4:** the picker says "Practice ready" for exams where about one chapter in ten has questions.
   - **F5:** a few questions from a few chapters are presented as "an estimate for the whole paper section".
@@ -171,3 +172,80 @@ No new origins.
 3. **NCERT terms (F3):** do NCERT's terms of use allow short quotations of its textbooks in a commercial app's explanations, with attribution? Check https://ncert.nic.in/.
 4. **Beta labelling (F4):** does the owner agree that "Early practice" with chapter coverage is the right public label until each pack reaches an agreed coverage, for example every chapter with at least 10 items, before moving to `live`?
 5. **Estimates (F5):** when will the item parameters be calibrated (response data), and what wording should replace "rough" once they are?
+
+---
+
+## Re-check at faac85d (2026-11-16)
+
+- **Scope:** `git diff dad037c faac85d` (origin/phase-4c head; faac85d contains the merged e25-compliance branch), read from a `git archive` copy in the scratchpad. No code was edited and no git operations were run in any checkout.
+  - Re-read `core/runner.js`, `core/workspace.js`, `packs/registry.js`, `packs/{gre,upsc-pre,mpsc-pre}/pack.json`, `brand.js`, `privacy.html`, `render.yaml` and `tools/build-content.js`.
+  - Re-ran the provenance script over every item. Checked the 11 items named by the search report (revision, status, stem) and the shipped `content-dist/` tree.
+  - Read `reports/content/2026-11-16-originality-search.md`.
+- **Tests (Node parts):** `tests/platform-practice-test.js node` 54 passed, 0 failed. `tests/phase4c-unit-test.js` 263 passed, 0 failed. `tests/exam-routing-test.js node` 47 passed, 0 failed.
+
+### Status of each finding
+
+| # | Finding | Status | Evidence |
+|---|---|---|---|
+| F1 | GRE originality and ETS directions | **Fixed (GRE held)** | `packs/gre/pack.json` has `contentHold`. `tools/build-content.js` `allowedBanks()` gives a held pack no banks. `content-dist/` has no `gre-q` or `gre-v` directory. The registry shows GRE as `soon`/`soon` ("Coming soon"). All 18 SE stems now end "Choose the two words that each complete the sentence so that the two completed sentences mean nearly the same.", and "Select the two answer choices" appears 0 times in `content/gre-v/`. The search report classes all 42 gre-v sentences and passages "none". |
+| F2 | Originality search, other banks | **Fixed for the named items; one residue (R1)** | The search ran with a working search tool: 149 records in `reports/content/2026-11-16-originality-search.jsonl`, with exact-phrase spans, engine, date and URLs. Shipped and approved: `csat:uwz23z734l` is rev 2 (`8^43 × 7^66`) and `csat:szd2fq67i3` is rev 2 (`5, 7, 12, 22, 39, 65`), both "none". `chem:3kvljmdvpm`, `bio:7vcs30exzs` and `bio:6ezxw3i17x` are rev 3, approved. `csat:o7zq8of35x` (rev 3) and `gre-q:be7m9fetia` (rev 2) are `draft` and don't ship (`grep` finds them in no `content-dist/` file). 19 generated csat items are `flagged` and not shipped. |
+| F3 | Sources and NCERT | Unchanged (pass) | Open question 3 (NCERT's terms) is still open. |
+| F4 | "Practice ready" and coverage | **Fixed** | The five Indian packs are `beta` with `coverage` in the registry: JEE Main 7/65, JEE Advanced 6/74, NEET 7/75, UPSC 7/17, MPSC 7/22. `practiceStage()` shows "Practice ready" only for `live` (SAT), "Early practice" with "Practice so far covers n of K chapters; more are being added…" for beta, and "(early practice)" in the switcher. Tiles say "k of K chapters", or "0 of K chapters so far". |
+| F5 | Estimate wording | **Fixed** | `ROUGH` = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score." For GRE it adds "This isn't an ETS score." It appears on results, as the home caveat (visible text plus `aria-describedby`) and on the chart title ("… practice estimate (rough)" with the caveat as `title`). |
+| F6 | MPSC and UPSC coverage | **Fixed** | `practice.coverageNote` for MPSC ("…questions shared with UPSC Prelims … Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet.") and for UPSC (geography, economy, environment, science and current affairs not covered). The runner renders it as `#pfCoverage`. |
+| F7 | GRE bare noun | **Fixed** | "Practice for the GRE® General Test is unscored here…". GRE practice is held anyway. |
+| F8 | Site copy | **Fixed** | The tagline now reads "…with early practice for JEE (Main), JEE (Advanced), NEET (UG), and the UPSC and MPSC Prelims. GRE® General Test practice is coming soon." `privacy.html:43` covers "Indian entrance and civil-services exams". `PRIVACY_UPDATED` is "2026-11-16", and the pinned-hash test passes. `testsLine` (consent email) is unchanged, as recommended. |
+| F9 | Privacy | **Pass, with the new counters reviewed below** | |
+| F10 | noindex on content-dist | **Fixed** | `render.yaml`: `/content-dist/*` sends `X-Robots-Tag: noindex`. |
+
+### The new synced counters (`sat-prep-daily`, `sat-prep-study-time`)
+- **What changed:**
+  - Platform sets now add to two existing platform-wide keys. `sat-prep-daily` gets `{ q, c, met }` per day; `sat-prep-study-time` gets seconds per day.
+  - `STORAGE_KEYS.describe()`: both are `sync: true`, `platformWide: true`, merging as max or day-max. `xp.<pack>.*` and `xp.<bank>.*` stay `sync: false`.
+  - The runner never writes SAT's stats, activity or badges (`recordDaily`, `commitStudy`, `goalCheck` in `core/runner.js`). Guests write nothing.
+  - The UI says "Today across all your exams" (`script.js` `renderToday`, and the runner's `todayAcrossHtml`), and the streak tooltip says "counting practice in all your exams".
+- **Assessment:**
+  - The values are counts only: no item IDs, no chapter or exam, no answers. These keys and this category of data were already collected and synced for SAT, and the privacy notice lists "study time, streaks, goals". The consent notice lists "their study time". No new purpose, no new recipient. Minimisation is fine.
+  - In demo mode nothing leaves the browser.
+  - DPDP s.9(3): a count used for the student's own goal and streak isn't tracking or behavioural monitoring for any purpose beyond the service. **No issue.**
+- **At account launch (added to condition C4):**
+  - The parent and tutor daily report (`templates.js:290`, "Questions answered … (x% correct)") will then include non-SAT practice counts, while its "estimated score" row is SAT's. Label the report rows "across all exams" (for example "Questions answered (all exams)"), and either name the exam on the estimate row or drop it for non-SAT students.
+  - Do this in the same change as the consent-notice version bump (F9), because the report content the parent agreed to ("questions answered, accuracy, study time, streak and estimated score") stays the same in kind but now covers more exams.
+
+### Residual and new findings
+
+**R1. The originality sample found a high "near" rate in bio and chem. Condition (before promotion)**
+- **Where:** `reports/content/2026-11-16-originality-search.md`, the counts table: bio 2 "near" of 5 sampled, chem 1 of 5. Both are stock NCERT-sentence and assertion-reason items reprinted by coaching sites (Byju's, Allen/Doubtnut, Vedantu).
+  - The three found are rewritten (rev 3, approved).
+  - A 5-item sample in banks of 60 and 63 suggests more such items remain. The 5 per bank sampled for phy, gs and math-in found none.
+- **Risk:** low legally (textbook facts, generic wording), but it conflicts with the "no closely paraphrased" rule, and coaching sites do send takedown notices.
+- **Fix:**
+  - Before the site is promoted, extend the same exact-phrase search to all approved bio and chem items (123), and to the csat generator families. Rewrite any "near" item through `content/PIPELINE.md`.
+  - Record the result in `reports/content/`.
+
+**R2. GRE release needs its own short re-check. Condition (when `contentHold` is removed)**
+- **Where:** gre-q has 3 drafts (including the rewrite of `gre-q:be7m9fetia`, and `gre-q:p274th3asx` rev 2 is approved). The report suggests reviewing `gre-q:cfahrpift9` (it shares the wording of a GMAT Official Guide item) and `gre-v:unzfg24a91`.
+- **Fix:** before removing `contentHold`:
+  - finish the drafts through the pipeline;
+  - decide on the two suggested items;
+  - extend the gre-q search from the 15-item sample to all 69 approved items (ETS is the rights holder most likely to enforce);
+  - ask for a compliance re-check of the GRE release (the GRE wording in F5 and F7 is already in place).
+
+### Final verdict: PASS WITH CONDITIONS
+
+The three blocks are fixed: F1 (GRE is held, and the ETS directions are reworded), F4 (beta with "Early practice" and coverage) and F5 (rough-estimate labels). So are F2 for the named items, and F6, F7, F8 and F10. Nothing blocks deploying faac85d to examstdy.com in demo mode, with practice for JEE (Main), JEE (Advanced), NEET (UG), UPSC and MPSC, and GRE held.
+
+Conditions:
+- **C1 (before promotion or social links):** R1, the full bio and chem originality search and any rewrites.
+- **C2 (at merge):** the master deploy keeps `DEMO_MODE: true` (e18 C3).
+- **C3 (before GRE practice opens):** R2.
+- **C4 (before accounts), already launch blockers, with additions:**
+  - the operator's legal name, address and phone (e18 R2);
+  - DPDP verifiable parental consent for Indian under-18s;
+  - a consent-notice version bump with an updated `testsLine` and the consent notice's "What we collect" and "Why";
+  - parent and tutor report rows labelled "all exams" (above);
+  - the privacy-notice sentence that non-SAT practice stays on the device until those scopes sync;
+  - the owner's commitment never to use the exam choice for marketing (e18 F8.2).
+- **C5 (later releases):** each new bank or chapter goes through the same originality search before approval (`content/PIPELINE.md` now includes it), and a pack moves from `beta` to `live` only at the coverage the owner agrees (open question 4).
+
+Open questions 1 to 5 above are still open. Question 1 now concerns only when and how GRE is released.

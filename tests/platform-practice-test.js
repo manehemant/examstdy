@@ -489,6 +489,58 @@ async function browserChecks() {
       }
     }
 
+    // Study clock (release re-test bug 2): it runs only while a set is on screen
+    // in a visible tab, and leaving a set by any route stops it.
+    {
+      await page.setViewport({ width: 1280, height: 900 });
+      const secs = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("sat-prep-study-time") || "{}")).reduce((a, b) => a + (Number(b) || 0), 0));
+      const setHidden = (h) => page.evaluate((hid) => {
+        if (hid) {
+          Object.defineProperty(document, "hidden", { get: () => true, configurable: true });
+          Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true });
+        } else { delete document.hidden; delete document.visibilityState; }
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, h);
+      const quizOn = () => page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden && RUNNER.state(); }, { timeout: 30000 });
+      if (await page.evaluate(() => !document.getElementById("examPicker").hidden)) await page.click('.exam-option[data-exam="neet"]');
+      await home(page, await page.evaluate(() => RUNNER.pack() ? RUNNER.pack().id : "neet"));
+      await page.click("[data-pf-auto]");
+      await quizOn();
+      await L.sleep(1200);
+      // Hidden: the page's clock jumps 70 s while the tab is hidden; none of it counts.
+      await setHidden(true);
+      const s0 = await secs();
+      await page.evaluate(() => { window.__realNow = Date.now; Date.now = () => window.__realNow() + 70000; });
+      await L.sleep(6000);
+      const s1 = await secs();
+      await page.evaluate(() => { Date.now = window.__realNow; });
+      await setHidden(false);
+      await L.sleep(6000);
+      const s2 = await secs();
+      check(s1 - s0 === 0 && s2 - s1 >= 1 && s2 - s1 <= 8, "study clock: a hidden tab is credited no time (70 s hidden: +0 s); visible again, it counts on", { hidden: s1 - s0, visibleAgain: s2 - s1 });
+      // Browser Back mid-set: the set ends, its clock stops, the workspace shows.
+      await page.evaluate(() => history.pushState(null, "", location.href));
+      await page.goBack();
+      await page.waitForFunction(() => !RUNNER.state() && document.getElementById("pfQuiz").hidden && !document.getElementById("examHome").hidden, { timeout: 10000 }).catch(() => {});
+      const back = await page.evaluate(() => ({ state: !!RUNNER.state(), quiz: !document.getElementById("pfQuiz").hidden, home: !document.getElementById("examHome").hidden }));
+      const s3 = await secs();
+      await L.sleep(6000);
+      const s4 = await secs();
+      check(!back.state && !back.quiz && back.home && s4 === s3, "study clock: browser Back mid-set ends the set (RUNNER.state() cleared), shows the workspace and stops the clock", { ...back, after: s4 - s3 });
+      // A switch to another exam mid-set: the same.
+      await page.click("[data-pf-auto]");
+      await quizOn();
+      await page.evaluate(() => WORKSPACE.choose("upsc-pre"));
+      await home(page, "upsc-pre");
+      const sw = await page.evaluate(() => ({ state: !!RUNNER.state(), quiz: !document.getElementById("pfQuiz").hidden }));
+      const s5 = await secs();
+      await L.sleep(6000);
+      const s6 = await secs();
+      check(!sw.state && !sw.quiz && s6 === s5, "study clock: switching exams mid-set ends the set (RUNNER.state() cleared) and stops the clock", { ...sw, after: s6 - s5 });
+      await page.click("[data-eh-pick]");
+      await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
+    }
+
     // Guest session (E1.9 try-before-sign-up reuses the runner): capped, records nothing.
     {
       await page.setViewport({ width: 1280, height: 900 });
