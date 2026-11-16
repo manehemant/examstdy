@@ -512,7 +512,8 @@ async function browserChecks() {
       await page.click("#mkResHome");
       await home(page, id);
       const hc = await page.evaluate(() => ({ hist: document.querySelectorAll("#mkHistory .mk-hist-item").length, cov: [...document.querySelectorAll("#mkHistory .mk-hist-cov")].map(e => e.textContent), diamonds: document.querySelectorAll("#progressSvg path.chart-mock").length, legend: [...document.querySelectorAll("#progressChart .legend-item")].map(e => e.textContent.trim()), head: [...document.querySelectorAll("#chartTable thead th")].map(e => e.textContent) }));
-      check(hc.hist >= 1 && hc.cov.length === hc.hist && hc.cov.every(t => /^Coverage \d+ of \d+ chapters$/.test(t)) && hc.diamonds >= 1 && hc.legend.includes("Mock test") && hc.head.includes("Mock test"), `${id}: the workspace lists the mock in its history, and the chart draws it as a diamond (${hc.diamonds}) with a "Mock test" legend and table column`, hc);
+      check(hc.hist >= 1 && hc.cov.length === hc.hist && hc.cov.every(t => /^Coverage \d+ of \d+ chapters$/.test(t)) && (intro.mini ? hc.diamonds === 0 && (hc.head.length === 0 || hc.head.includes("Mock test")) : hc.diamonds >= 1 && hc.head.includes("Mock test")) && hc.legend.includes("Mock test"),
+        `${id}: the workspace lists the mock in its history${intro.mini ? "; a mini mock stays off the chart (no diamond)" : ", and the chart draws it as a diamond (" + hc.diamonds + ")"}; the chart legend has "Mock test" (and its table a Mock test column once the chart has data)`, hc);
       if (id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-upsc-pre-home-history-1280")));
       // Review from history.
       await page.click("#mkHistory [data-mk-review]");
@@ -569,9 +570,25 @@ async function browserChecks() {
       await visibleScreen(page, "mkTest");
       const m = await page.evaluate(() => ({ n: MOCK.state().questions.length, want: MOCK.state().live.want, mini: MOCK.state().live.mini, tag: document.getElementById("mkMiniTag").textContent, title: document.getElementById("mkTitle").textContent, mins: MOCK.state().live.minutes }));
       check(m.mini && m.n < 75 && m.tag === "Mini mock: " + m.n + " of 75 questions" && /mini mock$/.test(m.title) && m.mins === Math.ceil(180 * m.n / 75), `jee-main: a MINI mock from a smaller bank is labelled "${m.tag}" with ${m.mins} minutes`, m);
+      // A typed (numerical) answer saved with Enter in its box (release test bug 1).
+      await page.focus('[data-mk-sec="1"]');
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => MOCK.state().live.sec[MOCK.state().live.cur] === 1, { timeout: 5000 });
+      const typed = await choose(page, "right");
+      const before = await page.evaluate(() => ({ cur: MOCK.state().live.cur, focus: document.activeElement && document.activeElement.id, typed: QTYPES.of(MOCK.state().questions[MOCK.state().live.cur]).typed }));
+      await page.keyboard.press("Enter");
+      await page.waitForFunction((c) => MOCK.state().live.cur !== c, { timeout: 5000 }, before.cur).catch(() => {});
+      const afterEnter = await page.evaluate((c) => ({ ans: MOCK.state().live.ans[c], cur: MOCK.state().live.cur, state: MOCK.states()[c] }), before.cur);
+      check(before.typed && before.focus === "sprInput" && afterEnter.ans !== null && afterEnter.cur === before.cur + 1 && afterEnter.state === "answered",
+        `jee-main: a numerical answer typed by keyboard and Enter in the answer box is saved ("${afterEnter.ans}") and the next question opens`, { before, afterEnter, want: typed.q.answers });
       await submitViaDialog(page);
+      const mini = await page.evaluate(() => MOCK.last().entry);
+      check(near(mini.items.find(it => it[0] === typed.q.id)[3], typed.want), "jee-main: the numerical answer saved with Enter is marked (" + typed.want + ")");
       await page.click("#mkResHome");
       await home(page, id);
+      const ct = await page.evaluate(() => ({ chart: MOCK.chartTests(RUNNER.pack()).map(t => t.mini), hist: MOCK.history("jee-main").map(e => e.mini), diamonds: document.querySelectorAll("#progressSvg path.chart-mock").length, titles: [...document.querySelectorAll("#progressSvg path.chart-mock title")].map(t => t.textContent) }));
+      check(ct.hist.includes(true) && ct.hist.includes(false) && ct.chart.length === ct.hist.filter(x => !x).length && !ct.chart.includes(true) && ct.diamonds >= 1 && ct.titles.every(t => !/mini mock/.test(t)),
+        "chart: the full-length mock is a diamond; the mini mock is in the history only, not on the chart (no scaled full-paper value)", ct);
       await toPicker(page);
     }
 

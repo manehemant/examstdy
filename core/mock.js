@@ -40,8 +40,9 @@
  * qualifying; for a full-length mock only, a rough practice estimate for the
  * paper (a mini mock shows the marks it scored and nothing scaled up; owner
  * decision on compliance F2); the chapters it covered; a review of every
- * question with its explanation. Each finished mock is a diamond on the pack's
- * progress chart (script.js renderProgressChart, through chartTests()).
+ * question with its explanation. Each finished full-length mock is a diamond
+ * on the pack's progress chart (script.js renderProgressChart, through
+ * chartTests()); a mini mock is in the history only.
  *
  * Stored: xp.<pack>.mocks (core/storage-keys.js kind "mocks", device only, in
  * the data export like every xp key): { v: 1, live: the mock in progress or
@@ -966,11 +967,14 @@
   }
 
   // The chart's diamonds (script.js renderProgressChart): one entry per
-  // finished mock, with its fraction per score series (marks of the marks
-  // available in that series, negative totals at 0).
+  // finished full-length mock, with its fraction per score series (marks of
+  // the marks available in that series, negative totals at 0). Mini mocks
+  // stay off the chart (coordinator, release test bug 2): on the pack's scale
+  // their share would read as a full-paper score; they keep their actual
+  // marks in the history.
   function chartTests(p) {
     if (!p || p.id === "sat") return [];
-    return history(p.id).filter(e => typeof e.date === "string" && e.series && typeof e.series === "object").map(e => ({
+    return history(p.id).filter(e => !e.mini && typeof e.date === "string" && e.series && typeof e.series === "object").map(e => ({
       date: e.date, mock: true, label: e.label, mini: !!e.mini,
       sections: Object.fromEntries(Object.entries(e.series).filter(([, v]) => v && Number.isFinite(v.f)).map(([k, v]) => [k, { f: v.f }])),
     }));
@@ -1017,7 +1021,10 @@
     if (!scr || scr.hidden || !run || document.querySelector("dialog[open]")) return;
     const t = e.target;
     const inBox = !!(t && (t.id === "sprInput" || t.id === "sprDen") && scr.contains(t));
-    if (inBox) return;   // the box's own Enter goes through QTYPES' enter (saveNext)
+    // A typed answer: Enter in the box saves and moves on (the fraction's
+    // denominator box handles its own Enter through QTYPES' enter, and marks it
+    // handled, so it isn't seen here); other keys are the box's.
+    if (inBox) { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) saveNext(); } return; }
     if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
     const q = run.questions[run.live.cur], type = root.QTYPES.of(q);
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
