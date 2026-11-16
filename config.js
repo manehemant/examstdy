@@ -23,6 +23,14 @@ self.SATPREP_CONFIG = {
   // for a later embedded checkout. The secret key and the webhook secret are
   // Supabase secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), never here.
   STRIPE_PUBLISHABLE_KEY: "",
+  // Razorpay key id (rzp_test_... in test mode, rzp_live_... once the owner
+  // goes live) for plans and payments (platform P7, supabase/README.md
+  // "Payments (Razorpay)"). Public by design: Razorpay Checkout needs it in
+  // the browser. Empty: no payments; checkout.html says so and never loads
+  // Razorpay's script, and the free tier's limits stay off (FEATURES.paywall).
+  // The key secret and the webhook secret are Supabase secrets
+  // (RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET), never here.
+  RAZORPAY_KEY_ID: "",
   // true: with no Supabase keys, a deployed copy runs the in-browser mock
   // backend under a "Demo" banner instead of the "not set up" screen. For
   // showing the app only; never with real students. Keep false here; it is
@@ -40,8 +48,20 @@ self.SATPREP_CONFIG = {
   //                 demo mode. Off: a visitor gets the sign-in screen, as before.
   //                 Real accounts for under-18s in India wait on the lawyer's
   //                 view of "verifiable" parental consent (supabase/README.md).
+  //   plans         the Plans page and "Plan and billing" in Settings
+  //                 (platform P7, core/plans.js); default: on in demo mode
+  //                 and with real accounts. Prices show as "₹—" until the
+  //                 owner sets them in supabase/functions/_shared/plans.json.
+  //   paywall       the free tier's limits (20 questions a day across the
+  //                 exams other than the SAT, 1 mock a month per exam; set in
+  //                 plans.json) with upgrade cards; default: on only with
+  //                 real accounts and RAZORPAY_KEY_ID set, never in demo mode
+  //                 (everything stays unlocked there). Preview it in any copy
+  //                 with ?paywall=preview in the address (?paywall=off ends it).
   FEATURES: {
     examSwitcher: null,
     firstVisit: null,
+    plans: null,
+    paywall: null,
   },
 };

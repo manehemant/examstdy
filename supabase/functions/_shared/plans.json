@@ -1,0 +1,24 @@
+{
+  "_about": "Plans and prices (platform P7). The ONE place prices live: the pricing page (core/plans.js), the mock backend and the payments Edge Function (the server-side plan table: the amount of an order always comes from this file as deployed with the function, never from the browser) all read it. PLACEHOLDER PRICES: the owner hasn't set them. While a plan has \"placeholder\": true its price shows as \"₹—\" everywhere, and the payments function refuses to take money for it unless the PAYMENTS_ALLOW_PLACEHOLDER secret is set (Razorpay test mode only). To set a price: change amountPaise (paise: 100 paise = ₹1), set placeholder to false, deploy the site and `supabase functions deploy payments razorpay-webhook`. For a monthly plan also create the matching Razorpay Plan (same amount) and put its id in the RAZORPAY_PLAN_IDS secret (supabase/README.md, Payments (Razorpay)).",
+  "version": 1,
+  "currency": "INR",
+  "_currencyByRegion": "OPEN (owner): one currency, INR, for now. Other regions' currencies are undecided; Razorpay settles international cards in INR.",
+  "free": {
+    "_about": "The free tier, per account: questions answered per day across all exams except the SAT (whose practice stays exactly as it is, free and uncapped), and mock tests started per exam per calendar month.",
+    "dailyQuestions": 20,
+    "mocksPerMonthPerExam": 1
+  },
+  "freePacks": ["sat"],
+  "terms": {
+    "_about": "Shown on the Plans dialog and checkout.html. DRAFT wording for the owner's lawyer: keep the [legal review] marker until it is approved.",
+    "cancelRefund": "[legal review] Cancelling: you can cancel a monthly plan at any time in Settings, under Plan and billing. It stops renewing, and you keep access until the end of the month you've paid for. A yearly plan doesn't renew by itself. Refunds: if a payment went wrong (charged twice, or charged and nothing unlocked), write to us within 7 days of the payment and we'll put it right or refund it. Payments are handled by Razorpay, our payment processor; we never see your card, UPI or bank details."
+  },
+  "adultAge": 18,
+  "plans": [
+    { "id": "free", "kind": "free", "name": "Free", "billing": "none" },
+    { "id": "exam-monthly", "kind": "exam", "name": "One exam, monthly", "period": "month", "billing": "subscription", "amountPaise": 29900, "placeholder": true },
+    { "id": "exam-yearly", "kind": "exam", "name": "One exam, yearly", "period": "year", "billing": "order", "amountPaise": 249900, "placeholder": true },
+    { "id": "all-monthly", "kind": "bundle", "name": "All exams, monthly", "period": "month", "billing": "subscription", "amountPaise": 49900, "placeholder": true },
+    { "id": "all-yearly", "kind": "bundle", "name": "All exams, yearly", "period": "year", "billing": "order", "amountPaise": 399900, "placeholder": true }
+  ]
+}

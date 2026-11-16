@@ -21,7 +21,8 @@ const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
 const RENDER = path.join(ROOT, "render.yaml");
-const NOT_SUPABASE = new Set(["'self'", "https://www.desmos.com"]);
+// checkout.html (P7) also connects to Razorpay (its API and telemetry).
+const NOT_SUPABASE = new Set(["'self'", "https://www.desmos.com", "https://api.razorpay.com", "https://lumberjack.razorpay.com"]);
 
 function supabaseUrl() {
   const box = { self: {} };

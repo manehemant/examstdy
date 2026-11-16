@@ -19,6 +19,11 @@
  *                   (a confirmation step on the page: it deletes the child's
  *                   profile and all their progress), and "View as <name>": a
  *                   read-only view of their progress
+ *   plans (P7)      each child's plan (Free, or what the parent bought) and
+ *                   "Choose a plan" (core/plans.js's Plans dialog, for that
+ *                   child; the parent pays, never the child), and "Plan and
+ *                   billing" in your account (payments, cancel a monthly
+ *                   plan); shown when FEATURES.plans is on
  *   your account    download your data, delete your account (and with it
  *                   every child profile), after the same kind of confirmation
  *
@@ -48,6 +53,8 @@
   let justAdded = null;      // the child just added (its code shows prominently)
   let editing = {};          // child id -> "rename" | "pin" | "exams" | "remove"
   let notes = {};            // child id -> status text
+  let plans = null;          // { P: plans.json, rows: the children's entitlements } (P7)
+  const plansOn = () => !!(root.PLANS && root.PLANS.flags().plans && root.PLANS_CORE);
 
   // ── Exams (the pack registry: offered packs only, never hidden ones) ──
   let registryLoad = null;
@@ -129,6 +136,11 @@
       for (const row of (r && r.rows) || []) m[row.key] = row.value;
       progress[k.id] = m;
     }).catch(() => { progress[k.id] = {}; })));
+    // Plans (P7, core/plans.js): each child's entitlements (the parent reads them; RLS).
+    plans = null;
+    if (plansOn()) {
+      try { plans = { P: await root.SATPREP_BACKEND.loadPlans(), rows: await ctx.backend.loadEntitlements() }; } catch (_) { plans = null; }
+    }
     if (!kids.length) addOpen = true;
     render();
   }
@@ -158,6 +170,8 @@
       const acct = root.SATPREP_ACCOUNT;
       if (box && acct && acct.renderFamilyNotice) acct.renderFamilyNotice(box, ctx.user.profile.country);
     }
+    // Plan and billing (P7): the payments this parent made, and cancelling a monthly plan.
+    if (plansOn()) root.PLANS.renderBilling();
   }
   function focusFirst(sel) { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
 
@@ -190,6 +204,7 @@
       `<div class="ph-stat"><span class="ph-stat-n">${totalM}</span><span class="ph-stat-l">minutes, 7 days</span></div></div>` +
       `<ol class="ph-bars" aria-label="Questions per day, last 7 days">${bars}</ol>` +
       `<h3 class="ph-sub">Exams</h3><ul class="ph-exams">${exams}</ul>` +
+      planHtml(k) +
       `<p class="field-note">Each exam's own practice details sync for SAT practice; for the other exams they stay on ${esc(k.name)}'s device for now. Questions, minutes and the streak count every exam.</p>` +
       `<div class="ph-report"><label class="field ph-inline"><span class="field-sub">Progress emails to you</span>` +
       `<select data-ph-report="${esc(k.id)}" class="field-input">${[["off", "None"], ["daily", "Daily"], ["weekly", "Weekly (Mondays)"]].map(([v, l]) => `<option value="${v}"${k.report === v ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>` +
@@ -201,6 +216,18 @@
       `<button type="button" class="btn btn-secondary" data-ph="pin" data-id="${esc(k.id)}">Reset PIN</button>` +
       `<button type="button" class="btn btn-secondary" data-ph="exams" data-id="${esc(k.id)}">Exams</button>` +
       `<button type="button" class="btn btn-danger" data-ph="remove" data-id="${esc(k.id)}">Remove</button></div></li>`;
+  }
+
+  // The child's plan (P7): Free, or what the parent bought, and a button to the Plans dialog.
+  function planHtml(k) {
+    if (!plansOn() || !plans) return "";
+    const PC = root.PLANS_CORE;
+    const s = PC.summary(plans.rows.filter(r => r.user_id === k.userId));
+    const p = s && PC.plan(plans.P, s.plan);
+    const when = s && s.endsAt ? new Date(s.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const text = s ? `${esc(p ? p.name : s.plan)}${s.pack ? " · " + esc(examName(s.pack)) : ""}${when ? (s.autoRenew ? " · renews " : " · until ") + esc(when) : ""}` : "Free";
+    return `<div class="ph-plan" data-ph-plan="${esc(k.id)}"><span class="ph-plan-text">Plan: <b>${text}</b></span>` +
+      `<button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? "Plans" : "Choose a plan"}</button></div>`;
   }
 
   function examChecks(selected, name) {
@@ -256,6 +283,7 @@
   function accountHtml() {
     return `<section class="eh-card ph-account" aria-labelledby="phAcctTitle"><h2 id="phAcctTitle" class="eh-card-title">Your account</h2>` +
       `<p class="field-note">${esc(ctx.user.email || "")}. Children's data is shown to you only; we never use it for marketing.</p>` +
+      (plansOn() ? `<div class="acct-billing" id="acctBilling"></div>` : "") +
       `<div class="ph-actions"><button type="button" class="btn btn-secondary" data-ph="export">Download my data</button>` +
       `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
       (editing._account === "delete"

@@ -155,7 +155,8 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     check(r && r[0].r.enrolments.length === 1 && r[0].r.enrolments[0].variant === "sat", "E1.7: set_enrolment writes A's own row", r);
     check(!!(await q("select public.set_enrolment('secret-pack')")).error && !!(await q("select public.set_enrolment('nope')")).error && !!(await q("select public.set_enrolment('pf')")).error, "E1.7: A can't enrol in hidden or unknown packs");
     check(!!(await q("select public.set_enrolment('sat', repeat('a', 5000))")).error && !!(await q("select public.set_enrolment('sat', null, null, null, 1e12)")).error, "E1.7: oversized enrolment values refused");
-    check(!!(await q("select * from public.entitlements")).error && !!(await q("insert into public.entitlements (user_id, plan, source) values ($1, 'free-forever', 'grant')", [A])).error, "E1.7: A can't read or grant entitlements");
+    // P7 (20261117000001_payments.sql): a student reads their own entitlements, never another's.
+    check(denied(await q("select * from public.entitlements where user_id = $1", [B])) && !!(await q("insert into public.entitlements (user_id, plan, source) values ($1, 'free-forever', 'grant')", [A])).error, "E1.7/P7: A can't read B's entitlements or grant any");
     check(!!(await q("update public.packs set status = 'live' where id = 'secret-pack'")).error && !!(await q("insert into public.packs (id, status) values ('evil', 'live')")).error && !!(await q("insert into public.banks (id) values ('evil')")).error, "E1.7: A can't change the catalogue (packs, banks)");
     check((await q("select id from public.packs where id = 'secret-pack'")).rows.length === 0, "E1.7: hidden packs stay hidden from students");
     check(!!(await q("update public.profiles set active_pack = 'secret-pack' where id = $1", [A])).error, "E1.7: A can't point active_pack at a pack directly");

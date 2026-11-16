@@ -50,7 +50,10 @@
  *   RUNNER.start(spec)        { series, chapters, difficulty, length, label, task, ids,
  *                               pack (open that pack first), guest (record nothing:
  *                               no xp keys, streak or stats; E1.9 try-before-sign-up),
- *                               cap (at most that many questions) }
+ *                               cap (at most that many questions); with the free
+ *                               tier's limits on (core/plans.js, P7) a set is
+ *                               checked here as it starts: capped to what's left
+ *                               today, or an upgrade card instead }
  *   RUNNER.state()            the set on show (tests)
  *   RUNNER.ctxFor(pack)       the pack's chapters, series and sections as above
  *                             (core/mock.js, the full mock tests on #ehPractice)
@@ -252,6 +255,16 @@
   function start(spec) {
     // spec.pack: open another pack first (a guest session can start from anywhere).
     if (spec && spec.pack && (!pack || pack.id !== spec.pack)) pack = P().get(spec.pack);
+    // Plans (P7, core/plans.js): with the free tier's limits on, a signed-in
+    // set is checked as it starts (never in the middle): shortened to the
+    // questions left today, or the upgrade card instead. Off (the demo, the
+    // default): nothing here runs.
+    if (spec && !spec.guest && !spec.planChecked && root.PLANS && root.PLANS.active()) {
+      return root.PLANS.gatePractice(pack.id, spec.length).then(g => {
+        if (!g.length) return;
+        return start(Object.assign({}, spec, { planChecked: true, freeTier: g.count }, g.count ? { cap: g.length } : null));
+      });
+    }
     const C = ctx(pack);
     const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: spec && spec.guest ? 10 : practiceStore().length || 10 }, spec);
     // spec.cap: the most questions this session may show (guest sessions).
@@ -404,6 +417,8 @@
     st.answer = { picked: resp.picked, response: resp.response, isCorrect: res.correct, partial: res.partial, hinted: !!resp.hinted,
       marks: m.marks, kind: m.kind, max: root.SCORING.maxMarks(schemeFor(C, q)) };
     if (run.spec.guest) noteGuestAnswer(q, st);
+    // The free tier's count (core/plans.js, P7): only for a set it capped.
+    if (run.spec.freeTier && root.PLANS) root.PLANS.notePractice(pack.id);
     showAnswered(q, st);
     $("pfProgressFill").style.width = Math.round(100 * run.states.filter(s => s.answer).length / run.questions.length) + "%";
     sync();
@@ -919,7 +934,7 @@
     else if (el.id === "pfStrike" && run) { run.strike = !run.strike; $("pfOptions").classList.toggle("strike-mode", run.strike); el.setAttribute("aria-pressed", run.strike ? "true" : "false"); }
     else if (el.id === "pfAgain" && last) {
       if (last.spec.guest) { if (guestLeft() > 0) startGuest(); }
-      else start(Object.assign({}, last.spec, { task: null }));
+      else start(Object.assign({}, last.spec, { task: null, planChecked: false, freeTier: false, cap: undefined }));
     }
     else if (el.id === "pfHome") backHome();
   });

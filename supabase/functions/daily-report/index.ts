@@ -49,6 +49,8 @@ Deno.serve(async (req) => {
     out.followUps = await sendConsentMails(admin, { now, gapMs: SEND_GAP_MS });
     out.refunds = await retryRefunds(admin);
     out.refundAlert = await alertStuckRefunds(admin, { now });
+    // Razorpay webhook deliveries older than 30 days (P7; no personal data).
+    await admin.rpc("purge_payment_events").then(() => null, () => null);
   }
 
   for (let from = 0; ; from += PAGE) {

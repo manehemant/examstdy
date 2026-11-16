@@ -28,3 +28,11 @@ verify_jwt = true
 # checks the parent's JWT itself (supabase/functions/family/index.ts).
 [functions.family]
 verify_jwt = false
+
+# Plans and payments (P7): the signed-in payer's JWT is verified.
+[functions.payments]
+verify_jwt = true
+
+# Razorpay calls it; it checks the X-Razorpay-Signature header instead.
+[functions.razorpay-webhook]
+verify_jwt = false

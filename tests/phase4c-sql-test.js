@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 6 && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql", "six migrations (the fourth: platform E1.7; then P3's family accounts and P8's content_reports)", files);
+  check(files.length === 7 && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261117000001_payments.sql", "seven migrations (the fourth: platform E1.7; then P3's family accounts, P8's content_reports and P7's payments)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -542,7 +542,9 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
       check(prof && prof.active_pack === "sat" && prof.locale === null, "E1.7: the student reads profiles.active_pack and locale", prof);
       check(!(await tryQ("update public.profiles set locale = 'hi-IN' where id = $1", [P1])).error && !!(await tryQ("update public.profiles set locale = 'hindi' where id = $1", [P1])).error, "E1.7: the student sets locale (a language tag only)");
       check(!!(await tryQ("update public.profiles set active_pack = 'sat' where id = $1", [P1])).error, "E1.7: active_pack only through set_enrolment");
-      check(!!(await tryQ("select * from public.entitlements")).error, "E1.7: a student can't read entitlements");
+      // P7: read own (none yet), no writes.
+      const ent = await tryQ("select id, user_id, pack_id, plan, ends_at from public.entitlements");
+      check(!ent.error && ent.rows.every(r => r.user_id === P1) && !!(await tryQ("insert into public.entitlements (user_id, plan, source) values ($1, 'x', 'grant')", [P1])).error, "E1.7/P7: a student reads only their own entitlements and can't write any", ent);
       check((await tryQ("select id from public.packs")).rows.length === 1 && (await tryQ("select id from public.banks")).rows.length === 3, "E1.7: students read the catalogue");
       const del = await tryQ("delete from public.enrolments where pack_id = 'sat' returning pack_id");
       check(del.rows && del.rows.length === 1, "E1.7: a student may delete their own enrolment", del);
@@ -582,7 +584,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
     // Deleting the account (and retention, which deletes accounts) takes enrolments and entitlements with it.
     await asService(() => tryQ("insert into public.entitlements (user_id, pack_id, plan, source) values ($1, 'sat', 'family-plus', 'stripe')", [P1]));
     check((await db.query("select count(*)::int n from public.entitlements where user_id = $1", [P1])).rows[0].n === 1, "E1.7: the service role writes entitlements");
-    check(!!(await tryQ("insert into public.entitlements (user_id, pack_id, plan, source) values ($1, 'nope', 'x', 'grant')", [P1])).error, "E1.7: entitlements only for known packs");
+    check(!!(await tryQ("insert into public.entitlements (user_id, pack_id, plan, source) values ($1, 'Bad Pack', 'x', 'grant')", [P1])).error, "E1.7/P7: entitlements only for a pack-shaped id");
     await db.query("delete from auth.users where id = $1", [P1]);
     check((await db.query("select (select count(*) from public.enrolments where user_id = $1)::int e, (select count(*) from public.entitlements where user_id = $1)::int n", [P1])).rows[0].e === 0 &&
       (await db.query("select count(*)::int n from public.entitlements where user_id = $1", [P1])).rows[0].n === 0, "E1.7: deleting the account deletes its enrolments and entitlements");

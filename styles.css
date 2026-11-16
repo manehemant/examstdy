@@ -4337,3 +4337,43 @@ body[data-workspace] #settingsHelp { display: none; }
 .mk-review-sec:focus, #mkReviewTitle:focus { outline: none; }
 /* A mock's diamond on the chart: a thicker outline so it reads apart from a set's dot. */
 .chart-test.chart-mock { stroke-width: 2.5; }
+
+/* ── Plans and payments (platform P7, core/plans.js, checkout.html) ── */
+.pl-upgrade { border-color: var(--accent-ink); gap: 0.55rem; }
+.pl-upgrade:focus { outline: none; }
+.pl-upgrade p { font-size: 0.92rem; line-height: 1.5; color: var(--ink-soft); }
+.pl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.pl-ask { font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+.plans-dialog { width: min(760px, calc(100vw - 1.5rem)); }
+.pl-pricing section { display: flex; flex-direction: column; gap: 0.35rem; }
+.pl-pricing p { font-size: 0.9rem; line-height: 1.5; }
+.pl-sub { font-size: 1rem; font-weight: 800; }
+.pl-sub-sm { font-size: 0.85rem; font-weight: 700; margin-top: 0.3rem; }
+.pl-price { font-size: 1rem; white-space: nowrap; }
+.pl-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--border); background: var(--tint); color: var(--ink-soft); white-space: nowrap; }
+.pl-note { background: var(--tint); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem; font-weight: 600; }
+.pl-honest { color: var(--ink-soft); }
+.pl-free { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.9rem; }
+.pl-buy { display: flex; flex-direction: column; gap: 0.6rem; border-top: 1px solid var(--border); padding-top: 0.9rem; }
+.pl-choices { border: none; display: flex; flex-direction: column; gap: 0.35rem; }
+.pl-choice { display: flex; gap: 0.5rem; align-items: flex-start; min-height: 44px; font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+.pl-choice input { margin-top: 0.2rem; flex: none; width: 18px; height: 18px; }
+.pl-buy .btn { align-self: flex-start; }
+.pl-terms summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.pl-terms p { font-size: 0.85rem; color: var(--ink-soft); }
+.pl-invoices { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; }
+.pl-invoices li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; border-bottom: 1px solid var(--border-soft); padding-bottom: 0.3rem; }
+.pl-ref { color: var(--ink-muted); font-size: 0.75rem; overflow-wrap: anywhere; }
+.ph-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--border-soft); padding-top: 0.6rem; }
+.ph-plan-text { font-size: 0.9rem; }
+.checkout-summary { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0; }
+.checkout-summary > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border-soft); padding: 0.3rem 0; }
+.checkout-summary dt { color: var(--ink-soft); }
+.checkout-summary dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.checkout-fake { background: var(--tint); border: 1px dashed var(--border); border-radius: 12px; padding: 0.75rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.checkout-fake[hidden], .acct-billing[hidden] { display: none; }
+.pf-home .pl-upgrade { grid-column: 1 / -1; max-width: 46rem; }
+@media (max-width: 600px) {
+  .pl-table td:nth-of-type(1)::before { content: none; }
+  .pl-table td[data-label="Monthly"]::before, .pl-table td[data-label="Yearly"]::before { content: attr(data-label) ": "; color: var(--ink-muted); }
+}

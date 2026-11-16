@@ -98,6 +98,8 @@
   let ageStep = null;       // { birthYear, country } from the "age" panel (P2)
 
   const canSync = () => !!user && B.canSyncStatus(user.profile.consentStatus);
+  // Plans and payments (P7, core/plans.js): who is signed in (role, birth year).
+  self.SATPREP_ACCOUNT.user = () => user;
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 
   // ── Whose progress is in localStorage ──

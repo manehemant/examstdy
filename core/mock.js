@@ -95,6 +95,7 @@
   let run = null;       // the mock in progress on screen: { live, plan-ish data, questions, st, ... }
   let intro = null;     // the start screen's assembled paper: { paper, plan }
   let last = null;      // the results on show: { entry, byId }
+  let freeTierMock = false;   // the start screen's mock counts toward the free tier (P7)
 
   // ── Storage: xp.<pack>.mocks (try/catch, like script.js) ──
   function keyOf(id) { return root.STORAGE_KEYS.packKey(id, "mocks"); }
@@ -395,13 +396,21 @@
   }
 
   // ── The start screen (#mkIntro) ──
-  function open(key) {
+  function open(key, checked) {
     // A visitor without an account (P2 guest mode) gets no mocks: a mock saves
     // as it goes (xp.<pack>.mocks), and a guest's progress writes are dropped.
     if (root.SATPREP_GUEST) return;
     const paper = paperOf(pack, key);
     if (!paper) return;
+    // Plans (P7, core/plans.js): with the free tier's limits on, a mock is
+    // checked before its start screen (never once it runs): the upgrade card
+    // instead when this month's free mock for the exam is used.
+    if (!checked && root.PLANS && root.PLANS.active()) {
+      root.PLANS.gateMock(pack.id).then(g => { if (g.ok) open(key, { count: g.count }); });
+      return;
+    }
     intro = null;
+    freeTierMock = !!(checked && checked.count);
     root.showScreen("mkIntro");
     $("mkIntroTitle").textContent = paperLabel(pack, paper) + " · mock test";
     $("mkIntroBody").innerHTML = `<p class="mk-loading" role="status">Building your paper…</p>`;
@@ -446,6 +455,8 @@
   // ── Starting, resuming ──
   function startFromIntro() {
     if (!intro || !intro.plan.n) return;
+    // The free tier counts a mock when it starts (core/plans.js, P7).
+    if (freeTierMock && root.PLANS) { root.PLANS.noteMock(pack.id); freeTierMock = false; }
     startPlan(intro.paper, intro.plan);
   }
   // Starts a paper's assembled plan (the start screen's; tests pass their own).

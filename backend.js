@@ -47,6 +47,14 @@
  *          childProgress (a parent's read-only view), requestExam (no personal
  *          data). currentUser() also says role (student | parent | child),
  *          and a child's displayName and exams; a child has no email.
+ *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
+ *          Function) loadEntitlements (own, and a parent's children's),
+ *          loadPayments (the payer's), createOrder({ plan, pack, child })
+ *          (errors: payments-off, prices-not-set, purchase-refused with
+ *          err.reason, price-mismatch), confirmPayment(Checkout's answer),
+ *          cancelSubscription(id). The mock follows the same rules with no
+ *          Razorpay (mockPayOrder is its test checkout) and refuses every
+ *          payment in a demo. SATPREP_BACKEND.loadPlans(): plans.json.
  */
 (function (root) {
   "use strict";
@@ -96,6 +104,26 @@
     };
   }
   const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone,role";
+  // Plans and payments (P7): the columns a student or parent may read.
+  const ENTITLEMENT_COLS = "id,user_id,pack_id,plan,source,source_ref,starts_at,ends_at,auto_renew,cancelled_at,created_at";
+  const PAYMENT_COLS = "id,payer_id,beneficiary_id,plan,pack_id,billing,period,rzp_order_id,rzp_subscription_id,rzp_payment_id,amount_paise,currency,status,period_end,created_at,paid_at";
+  // Razorpay Checkout's handler answer, and nothing else, goes to the server.
+  const pickCheckout = (f) => {
+    const x = f || {};
+    return { razorpay_payment_id: String(x.razorpay_payment_id || ""), razorpay_order_id: x.razorpay_order_id ? String(x.razorpay_order_id) : undefined,
+      razorpay_subscription_id: x.razorpay_subscription_id ? String(x.razorpay_subscription_id) : undefined, razorpay_signature: String(x.razorpay_signature || "") };
+  };
+  // plans.json (supabase/functions/_shared/, the one place prices live): loaded
+  // once, when plans, gating or checkout first need it.
+  let plansLoad = null;
+  function loadPlans() {
+    if (!plansLoad) {
+      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=1", siteUrl()).href)
+        .then(r => { if (!r.ok) throw new BackendError("network", "plans.json " + r.status); return r.json(); })
+        .catch(e => { plansLoad = null; throw toError(e); });
+    }
+    return plansLoad;
+  }
 
   class BackendError extends Error {
     constructor(code, message) { super(message || code); this.code = code; this.name = "BackendError"; }
@@ -509,6 +537,22 @@
         unwrap(await sb.rpc("request_exam", { p_name: String(name == null ? "" : name) }));
         return true;
       },
+      // ── Plans and payments (P7; 20261117000001_payments.sql, the "payments" Edge Function) ──
+      async loadEntitlements() {
+        return unwrap(await sb.from("entitlements").select(ENTITLEMENT_COLS).order("created_at")) || [];
+      },
+      async loadPayments() {
+        return unwrap(await sb.from("payments").select(PAYMENT_COLS).order("created_at", { ascending: false }).limit(100)) || [];
+      },
+      async createOrder({ plan, pack, child } = {}) {
+        return invoke("payments", { action: "create-order", plan, pack: pack || null, child: child || null });
+      },
+      async confirmPayment(fields) {
+        return invoke("payments", { action: "confirm", ...pickCheckout(fields) });
+      },
+      async cancelSubscription(subscription) {
+        return invoke("payments", { action: "cancel", subscription });
+      },
       async setParentContacts(emails) {
         const res = await invoke("account", { action: "set-contacts", emails });
         return (res.contacts || []).map(contactOut);
@@ -544,14 +588,17 @@
       async exportMyData() {
         const id = await uid();
         const { data: { user } } = await sb.auth.getUser();
-        const [profile, progress, contacts, consents, reports] = await Promise.all([
+        const [profile, progress, contacts, consents, reports, entitlements, payments] = await Promise.all([
           sb.from("profiles").select(PROFILE_COLS + ",created_at,last_active_at").eq("id", id).maybeSingle(),
           sb.from("progress").select("key,value,updated_at"),
           sb.from("parent_contacts").select("email,kind,approval,approved_at,created_at,confirmed_at,unsubscribed_at"),
           sb.from("consents").select("parent_email,method,notice_version,share_allowed,sent_at,confirmed_at,plus_sent_at"),
           sb.from("report_log").select("report_day,status,created_at"),
+          // Plans and payments (P7): the account's plans (a parent's: their children's too) and the payments it made.
+          sb.from("entitlements").select(ENTITLEMENT_COLS),
+          sb.from("payments").select(PAYMENT_COLS),
         ]);
-        for (const r of [profile, progress, contacts, consents, reports]) if (r.error) throw toError(r.error);
+        for (const r of [profile, progress, contacts, consents, reports, entitlements, payments]) if (r.error) throw toError(r.error);
         const p = profile.data || {};
         const meta = (user && user.user_metadata) || {};
         return {
@@ -565,6 +612,7 @@
             consent_status: p.consent_status, consent_method: p.consent_method, share_allowed: p.share_allowed,
           }),
           profile: profile.data, server_progress: progress.data, parent_contacts: contacts.data, consents: consents.data, report_log: reports.data,
+          entitlements: entitlements.data, payments: payments.data,
         };
       },
       async deleteMyAccount() {
@@ -1161,6 +1209,46 @@
     }
 
     // Consent records stay, marked deleted (the schema's consent_records_on_delete).
+    // record_payment() and end_subscription() of 20261117000001_payments.sql, on the mock's tables.
+    function mockRecord(db, order, sub, paymentId) {
+      const list = db.payments || [];
+      if (list.some(x => x.rzp_payment_id === paymentId)) return { state: "already" };
+      let row = order ? list.find(x => x.rzp_order_id === order) : list.find(x => x.rzp_subscription_id === sub && !x.rzp_payment_id && x.status === "created");
+      const first = !!row;
+      if (!row && sub) row = list.filter(x => x.rzp_subscription_id === sub).pop();
+      if (!row) return { state: "unknown" };
+      if (!row.beneficiary_id || !db.users[row.beneficiary_id]) return { state: "orphan" };
+      const now = new Date().toISOString();
+      const end = root.PLANS_CORE.periodEnd(now, row.period);
+      if (order || first) {
+        if (row.status === "paid") return { state: "already" };
+        Object.assign(row, { rzp_payment_id: paymentId, status: "paid", paid_at: now, period_end: end });
+      } else {
+        row = { ...row, id: list.length + 1, rzp_payment_id: paymentId, status: "paid", paid_at: now, period_end: end, created_at: now };
+        list.push(row);
+      }
+      const ents = (db.entitlements || (db.entitlements = {}))[row.beneficiary_id] || (db.entitlements[row.beneficiary_id] = []);
+      const ref = order || sub;
+      const e = ents.find(x => x.source === "razorpay" && x.source_ref === ref);
+      if (e) { if (Date.parse(end) > Date.parse(e.ends_at)) e.ends_at = end; e.auto_renew = e.auto_renew && !e.cancelled_at; }
+      else ents.push({ id: Object.values(db.entitlements).reduce((a, l) => a + l.length, 0) + 1, pack_id: row.pack_id, plan: row.plan, source: "razorpay", source_ref: ref,
+        starts_at: now, ends_at: end, auto_renew: !!sub, cancelled_at: null, created_at: now });
+      return { state: "granted", payment: row.id, beneficiary: row.beneficiary_id, plan: row.plan, pack: row.pack_id, ends_at: e ? e.ends_at : end, first: !!(order || first) };
+    }
+    function mockEndSubscription(db, sub, mode) {
+      let n = 0;
+      const now = new Date().toISOString();
+      for (const list of Object.values(db.entitlements || {})) for (const e of list) {
+        if (e.source !== "razorpay" || e.source_ref !== sub) continue;
+        n++;
+        e.auto_renew = false;
+        e.cancelled_at = e.cancelled_at || now;
+        if (mode === "end" && (!e.ends_at || Date.parse(e.ends_at) > Date.now())) e.ends_at = now;
+      }
+      for (const x of db.payments || []) if (x.rzp_subscription_id === sub && x.status === "created") x.status = "cancelled";
+      return { state: n ? "ok" : "unknown" };
+    }
+
     async function deleteUser(db, uid) {
       // A parent's children go with them (child_profiles on delete cascade, then child_profile_removed).
       for (const c of childrenOf(db, uid)) await deleteUser(db, c.id);
@@ -1169,6 +1257,8 @@
       delete db.users[uid]; delete db.profiles[uid]; delete db.progress[uid]; delete db.contacts[uid];
       if (db.enrolments) delete db.enrolments[uid];
       if (db.entitlements) delete db.entitlements[uid];
+      // payments: the payer's rows go (on delete cascade); a removed child's stay the parent's (beneficiary set null).
+      if (db.payments) { db.payments = db.payments.filter(x => x.payer_id !== uid); for (const x of db.payments) if (x.beneficiary_id === uid) x.beneficiary_id = null; }
       if (db.contentReports) db.contentReports = db.contentReports.filter(x => x.uid !== uid);
       if (db.staff) delete db.staff[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
@@ -1472,6 +1562,9 @@
           parent_contacts: (db.contacts[uid] || []).map(c => ({ email: c.email, kind: c.kind, approval: c.approval || "none", approved_at: c.approvedAt || null, created_at: c.createdAt, confirmed_at: c.confirmedAt, unsubscribed_at: c.unsubscribedAt })),
           consents: db.consents.filter(x => x.uid === uid).map(x => ({ parent_email: x.parentEmail, method: x.method || "email_plus", notice_version: x.noticeVersion || null, share_allowed: x.shareAllowed === true, sent_at: x.sentAt, confirmed_at: x.confirmedAt, plus_sent_at: x.plusSentAt || null })),
           report_log: db.reportLog.filter(x => x.uid === uid).map(x => ({ report_day: x.day, status: x.status, created_at: x.at })),
+          // Plans and payments (P7), as the Supabase export has them.
+          entitlements: [uid, ...childrenOf(db, uid).map(c => c.id)].flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id }))),
+          payments: (db.payments || []).filter(x => x.payer_id === uid),
           // Family accounts (P3): a parent's children (no PIN, no PIN hash); a child's own profile.
           role: u.role || "student",
           children: u.role === "parent" ? childrenOf(db, uid).map(c => { const o = childOut(db, c); delete o.failedAttempts; delete o.lockedUntil; return o; }) : undefined,
@@ -1639,6 +1732,81 @@
         return true;
       },
       async mockExamRequests() { const db = await load(); return { ...(db.examRequests || {}) }; },
+
+      // ── Plans and payments (P7): the "payments" Edge Function's rules, without Razorpay ──
+      // RLS: a student's own entitlements and a parent's children's; a payer's payments.
+      async loadEntitlements() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        const ids = [uid, ...childrenOf(db, uid).map(c => c.id)];
+        return JSON.parse(JSON.stringify(ids.flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id })))));
+      },
+      async loadPayments() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        return JSON.parse(JSON.stringify((db.payments || []).filter(x => x.payer_id === uid).reverse()));
+      },
+      // No payments in a demo (DEMO_MODE): everything there stays unlocked.
+      // Locally: purchase_check() and an order "created", which mockPayOrder()
+      // (the fake checkout, checkout.html) or confirmPayment() completes.
+      async createOrder({ plan, pack, child } = {}) {
+        net();
+        if (pick.demo) throw new BackendError("payments-off", "Payments are off in the demo");
+        const P = await loadPlans();
+        const PC = root.PLANS_CORE;
+        const pl = PC.plan(P, String(plan || ""));
+        if (!pl || pl.kind === "free") throw new BackendError("invalid", "Choose a plan");
+        const pk = pl.kind === "exam" ? String(pack || "") : null;
+        if (pl.kind === "exam" && (!PC.PACK_RE.test(pk) || PC.isFreePack(P, pk))) throw new BackendError("invalid", "Choose an exam that is offered");
+        return tx(async (db) => {
+          const uid = await me(db);
+          const u = db.users[uid];
+          const kid = child ? childrenOf(db, uid).find(c => c.id === child) : null;
+          const why = PC.purchaseProblem({ role: u.role || "student", birthYear: (db.profiles[uid] || {}).birthYear }, child ? { childOfPayer: !!kid } : null);
+          if (why) { const e = new BackendError("purchase-refused", PC.PROBLEM_TEXT[why]); e.reason = why; throw e; }
+          const amt = PC.amountOf(P, pl.id);
+          const ref = randomToken().slice(0, 14);
+          const row = { id: (db.payments || []).length + 1, payer_id: uid, beneficiary_id: kid ? kid.id : uid, plan: pl.id, pack_id: pk,
+            billing: pl.billing === "subscription" ? "subscription" : "order", period: pl.period,
+            rzp_order_id: pl.billing === "subscription" ? null : "order_mock" + ref, rzp_subscription_id: pl.billing === "subscription" ? "sub_mock" + ref : null,
+            rzp_payment_id: null, amount_paise: amt.amount, currency: amt.currency, status: "created", period_end: null, created_at: new Date().toISOString(), paid_at: null };
+          (db.payments || (db.payments = [])).push(row);
+          return { key_id: "", mock: true, order_id: row.rzp_order_id, subscription_id: row.rzp_subscription_id, amount: amt.amount, currency: amt.currency, plan: pl.id, pack: pk, name: pl.name, test_mode: true };
+        });
+      },
+      // record_payment(): idempotent; the same payment twice grants once.
+      async confirmPayment(fields) {
+        net();
+        const f = pickCheckout(fields);
+        return tx(async (db) => mockRecord(db, f.razorpay_order_id || null, f.razorpay_subscription_id || null, f.razorpay_payment_id));
+      },
+      // The fake Razorpay Checkout: the payer pays (ok) or it fails.
+      async mockPayOrder(ref, ok = true) {
+        return tx(async (db) => {
+          const row = (db.payments || []).find(x => x.rzp_order_id === ref || x.rzp_subscription_id === ref);
+          if (!row || row.status !== "created") throw new BackendError("invalid", "This checkout has ended");
+          if (!ok) { row.status = "failed"; return { state: "failed" }; }
+          const fields = { razorpay_payment_id: "pay_mock" + randomToken().slice(0, 14), razorpay_order_id: row.rzp_order_id || undefined,
+            razorpay_subscription_id: row.rzp_subscription_id || undefined, razorpay_signature: "mock" };
+          return { ...mockRecord(db, row.rzp_order_id, row.rzp_subscription_id, fields.razorpay_payment_id), fields };
+        });
+      },
+      // end_subscription(): renewal stops (cancel) or the subscription ends now (end).
+      async cancelSubscription(subscription) {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!(db.payments || []).some(x => x.rzp_subscription_id === subscription && x.payer_id === uid)) throw new BackendError("invalid", "Only the person who pays can cancel");
+          return mockEndSubscription(db, subscription, "cancel");
+        });
+      },
+      async mockEndSubscription(subscription, mode) { return tx(async (db) => mockEndSubscription(db, subscription, mode)); },
+      // Tests: move an entitlement's end into the past (expiry).
+      async mockExpireEntitlements(userId) {
+        return tx(async (db) => { for (const r of ((db.entitlements || {})[userId] || [])) r.ends_at = new Date(Date.now() - 1000).toISOString(); });
+      },
       // Tests: a child's server-side record (lockout state), without the PIN hash.
       async mockChild(id) { const db = await load(); const u = db.users[id]; if (!u) return null; const o = { ...u }; delete o.pinHash; delete o.pinSalt; return o; },
 
@@ -1851,14 +2019,19 @@
         });
       },
       async consentRecords() { const db = await load(); return JSON.parse(JSON.stringify(db.consentRecords)); },
-      // public.entitlements is service role only: no client method, these stand in for the Edge Functions.
-      async mockGrantEntitlement({ userId, pack = null, plan, source = "grant" }) {
+      // public.entitlements is written by the service role only (students and
+      // parents read them, loadEntitlements): these stand in for a grant made
+      // in the SQL editor. Since P7 the pack is any pack-shaped id (the
+      // reference to public.packs became a shape check).
+      async mockGrantEntitlement({ userId, pack = null, plan, source = "grant", endsAt = null }) {
         return tx(async (db) => {
           if (!db.users[userId]) throw new BackendError("invalid", "no such user");
-          if (pack !== null && !Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack)) throw new BackendError("invalid", "invalid pack");
+          if (pack !== null && (!/^[a-z0-9][a-z0-9-]{1,19}$/.test(String(pack)) || pack === "pf")) throw new BackendError("invalid", "invalid pack");
           if (!ENROL_ID_RE.test(String(plan || "")) || !["stripe", "razorpay", "grant", "trial"].includes(source)) throw new BackendError("invalid", "invalid entitlement");
           const list = (db.entitlements || (db.entitlements = {}))[userId] || (db.entitlements[userId] = []);
-          list.push({ pack_id: pack, plan, source, starts_at: new Date().toISOString(), ends_at: null });
+          const now = new Date().toISOString();
+          list.push({ id: Object.values(db.entitlements).reduce((a, l) => a + l.length, 0) + 1, pack_id: pack, plan, source, starts_at: now, ends_at: endsAt,
+            auto_renew: false, cancelled_at: null, created_at: now });
         });
       },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
@@ -1949,5 +2122,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

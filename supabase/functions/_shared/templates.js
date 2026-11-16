@@ -157,6 +157,43 @@ export function childAddedEmail(p) {
 }
 
 /**
+ * Payment confirmation (platform P7): sent to the payer once a payment is
+ * recorded (the "razorpay-webhook" or "payments" Edge Function, whichever
+ * records it first; receipt_sent_at keeps it to one email per payment). Not
+ * a tax invoice: whether and how GST invoices are issued is the owner's open
+ * question (supabase/README.md, "Payments (Razorpay)").
+ * @param {{ planName: string, examName?: string|null, childName?: string|null, amountText: string, paidAt: string, endsAt: string,
+ *   renews: boolean, paymentId: string, reference: string, testMode?: boolean, appUrl: string, privacyUrl: string }} p
+ */
+export function paymentReceiptEmail(p) {
+  const paid = formatDay(String(p.paidAt).slice(0, 10));
+  const ends = formatDay(String(p.endsAt).slice(0, 10));
+  const what = p.planName + (p.examName ? ` (${p.examName})` : "");
+  const subject = `${p.testMode ? "[Test] " : ""}Payment received: ${what}`;
+  const intro = `Thank you. On ${paid} we received ${p.amountText} for ${what}${p.childName ? `, for ${p.childName}'s practice` : ""}.`;
+  const term = p.renews
+    ? `It renews every month until you cancel; the period paid for runs until ${ends}. Cancel any time in Settings, Plan and billing: you keep access until the end of the period paid for.`
+    : `It runs until ${ends} and doesn't renew by itself.`;
+  const test = p.testMode ? `This was a TEST payment (Razorpay test mode): no real money moved.` : "";
+  const notInvoice = `This email confirms your payment; it isn't a tax invoice.`;
+  const rows = [["Plan", what], ["Amount", p.amountText], ["Paid on", paid], [p.renews ? "Paid until" : "Access until", ends], ["Payment reference", p.paymentId], ["Order reference", p.reference]];
+  if (p.childName) rows.splice(1, 0, ["For", p.childName]);
+  const text = [intro, "", term, ...(test ? ["", test] : []), "", ...rows.map(([a, b]) => `${a}: ${b}`), "", notInvoice,
+    `We never see or store your card, UPI or bank details: Razorpay, our payment processor, handles them.`, "",
+    `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, `Questions: ${PRIVACY_CONTACT}`, ...textEnd()].join("\n");
+  const rowsHtml = `<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px">${rows.map(([a, b]) =>
+    `<tr><td style="padding:8px 8px 8px 0;border-top:1px solid #f4f4fa;color:#4a4570;font-weight:600;vertical-align:top;width:42%">${esc(a)}</td><td style="padding:8px 0;border-top:1px solid #f4f4fa">${esc(b)}</td></tr>`).join("")}</table>`;
+  const html = layout({
+    heading: `${p.testMode ? "[Test] " : ""}Payment received`,
+    paragraphs: [esc(intro), esc(term), ...(test ? [`<b>${esc(test)}</b>`] : [])],
+    rowsHtml: rowsHtml + `<p style="font-size:12px;color:#6e6985;margin:8px 0 0">${esc(notInvoice)} We never see or store your card, UPI or bank details: Razorpay, our payment processor, handles them.</p>`,
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
  * A child profile's report to their parent (platform P4), daily or weekly as
  * the parent chose on their parent page, where it can be changed or stopped.
  * daily: the same report as dailyReportEmail(); weekly: the week from

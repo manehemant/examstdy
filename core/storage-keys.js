@@ -26,7 +26,9 @@
  * sat-prep-history, and xp.pf.schema (the ID epochs this device has applied;
  * like sat-prep-schema it describes this device's data, so it isn't synced),
  * and xp.pf.reports ("Report a problem" reports kept in this browser: demo
- * mode, or no account to send them with; core/report.js).
+ * mode, or no account to send them with; core/report.js), and xp.pf.usage
+ * (the free tier's counts on this device: questions today, mocks this month
+ * per exam; core/plans.js, platform P7; written only while the paywall is on).
  *
  * Scopes: an xp key syncs only when its pack or bank is known on both sides.
  * SCOPES is the seed of public.packs / public.banks (the migration above) and
@@ -71,7 +73,7 @@
   // Kinds of xp key and their merger (null: device only).
   const PACK_KINDS = Object.freeze({ profile: "lww", scores: "scores", tests: "tests", fulltest: "lww", level: "lww", plan: "lww", practice: "lww", mocks: null });
   const BANK_KINDS = Object.freeze({ seen: "seen", mistakes: "mistakes" });
-  const PLATFORM_KINDS = Object.freeze({ enrol: "lww", locale: "lww", schema: null, reports: null });
+  const PLATFORM_KINDS = Object.freeze({ enrol: "lww", locale: "lww", schema: null, reports: null, usage: null });
   // Kinds whose values hold question IDs.
   const ID_KINDS = new Set(["seen", "mistakes", "tests", "fulltest", "mocks"]);
 
