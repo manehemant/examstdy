@@ -1826,23 +1826,23 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "943ce0fca559",
+    "version": "f19d0cb86b75",
     "generator": "tools/build-content.js",
     "banks": {
       "bio": {
         "idPrefix": "bio:",
         "ids": {
-          "file": "bio/ids.b1083dc7ce5b.json",
-          "bytes": 860,
-          "sha256": "b1083dc7ce5b921310d509a59d181bec6480fa42c32d10bdc52f7daf653cd7d9"
+          "file": "bio/ids.545191d8d753.json",
+          "bytes": 886,
+          "sha256": "545191d8d7538a0d14bb4fe415b42195907f40f6891c3e7f389c76a402df674f"
         }
       },
       "chem": {
         "idPrefix": "chem:",
         "ids": {
-          "file": "chem/ids.2e0e8b04f5cc.json",
-          "bytes": 932,
-          "sha256": "2e0e8b04f5cc0ca480bf2127efe8a7a419816473048de952062fde7dfee4fca6"
+          "file": "chem/ids.80f19f480a91.json",
+          "bytes": 945,
+          "sha256": "80f19f480a911fa34dc8b887f8d2ecd6a74d07295919ec2b08135e8c62845176"
         }
       },
       "phy": {
@@ -1859,30 +1859,30 @@
         "id": "bio.cell",
         "bank": "bio",
         "idPrefix": "bio:",
-        "file": "bio/cell.071d97ac5393.en.json",
+        "file": "bio/cell.3e022c8fa7d1.en.json",
         "topics": [
           "bio.cell.cell-theory",
           "bio.cell.membrane-wall",
           "bio.cell.organelles",
           "bio.cell.cytoskeleton-nucleus"
         ],
-        "count": 29,
-        "bytes": 34971,
-        "sha256": "071d97ac539379722aeab22ba9db8f8d26f7b0de0e7f9f5b689b45ed16930665"
+        "count": 30,
+        "bytes": 36344,
+        "sha256": "3e022c8fa7d1d5e22efeecfb4a3ac91450ed668e50b0db874b58e910d0371269"
       },
       {
         "id": "bio.breathing",
         "bank": "bio",
         "idPrefix": "bio:",
-        "file": "bio/breathing.601fd922fe48.en.json",
+        "file": "bio/breathing.01053ff075e3.en.json",
         "topics": [
           "bio.breathing.respiratory-system",
           "bio.breathing.gas-exchange-transport",
           "bio.breathing.disorders"
         ],
-        "count": 29,
-        "bytes": 36242,
-        "sha256": "601fd922fe487c2bc2a98510bdc147de639c1a01e319f6bc4a53510d9a078b15"
+        "count": 30,
+        "bytes": 37547,
+        "sha256": "01053ff075e31e76478faf411fe2acd3555cf03633add726a873dc1cd6483535"
       },
       {
         "id": "chem.basic-concepts",
@@ -1903,7 +1903,7 @@
         "id": "chem.chemical-bonding",
         "bank": "chem",
         "idPrefix": "chem:",
-        "file": "chem/chemical-bonding.5046df63b37e.en.json",
+        "file": "chem/chemical-bonding.8886b922232e.en.json",
         "topics": [
           "chem.chemical-bonding.ionic-bonding",
           "chem.chemical-bonding.polarity",
@@ -1912,9 +1912,9 @@
           "chem.chemical-bonding.mot",
           "chem.chemical-bonding.hydrogen-metallic-bonding"
         ],
-        "count": 30,
-        "bytes": 31815,
-        "sha256": "5046df63b37ebe59176666916f18749308e0d9f1ccd8434199b4368cd049a1a5"
+        "count": 31,
+        "bytes": 33137,
+        "sha256": "8886b922232eda8d987980fcc98eca5c21c9d5bd059d54859f8dc5ae62be38cb"
       },
       {
         "id": "phy.units-measurements",
@@ -1991,7 +1991,7 @@
           "mcq-single": 2
         },
         "medium": {
-          "assertion-reason": 1,
+          "assertion-reason": 2,
           "mcq-single": 1,
           "statement-count": 1
         }
@@ -2016,6 +2016,7 @@
         },
         "medium": {
           "assertion-reason": 1,
+          "mcq-single": 1,
           "statement-count": 2
         }
       },
@@ -2075,6 +2076,7 @@
           "mcq-single": 1
         },
         "medium": {
+          "assertion-reason": 1,
           "mcq-single": 1
         }
       },
@@ -2212,7 +2214,7 @@
         }
       }
     },
-    "total": 137
+    "total": 140
   };
   // END manifest.json
 

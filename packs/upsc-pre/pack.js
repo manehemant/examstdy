@@ -922,15 +922,15 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "7c0c0f1171a5",
+    "version": "b8d758a3e3a0",
     "generator": "tools/build-content.js",
     "banks": {
       "csat": {
         "idPrefix": "csat:",
         "ids": {
-          "file": "csat/ids.42cbe072d090.json",
-          "bytes": 1021,
-          "sha256": "42cbe072d090f143c5b0586a84858dc453c49b84e8c6999de615064dfcc917f5"
+          "file": "csat/ids.fe394364dc35.json",
+          "bytes": 774,
+          "sha256": "fe394364dc356f9d098fe1e3ed0ea17b8b8677b3f0e89620a7a435b09d6e84db"
         }
       },
       "gs": {
@@ -996,7 +996,7 @@
         "id": "csat.numeracy",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/numeracy.120ff9776397.en.json",
+        "file": "csat/numeracy.3bc1150fd874.en.json",
         "topics": [
           "csat.numeracy.number-system",
           "csat.numeracy.percent-ratio",
@@ -1007,9 +1007,9 @@
           "csat.numeracy.algebra-basics",
           "csat.numeracy.mensuration"
         ],
-        "count": 25,
-        "bytes": 22165,
-        "sha256": "120ff9776397f6038814b2288a2c4cc3f4fe2a3bfb28ea9c5786764947f54c7e"
+        "count": 6,
+        "bytes": 5352,
+        "sha256": "3bc1150fd874f5a823fc20bc2aa18f7e6a1ac47fa8a5aeb16744c883b6a362df"
       },
       {
         "id": "csat.data-interpretation",
@@ -1160,20 +1160,9 @@
           "mcq-single": 1
         }
       },
-      "csat.numeracy.averages-mixtures": {
-        "easy": {
-          "mcq-single": 2
-        },
-        "medium-hard": {
-          "mcq-single": 2
-        }
-      },
       "csat.numeracy.counting-probability": {
         "easy": {
           "mcq-single": 1
-        },
-        "medium": {
-          "mcq-single": 2
         }
       },
       "csat.numeracy.mensuration": {
@@ -1182,32 +1171,13 @@
         }
       },
       "csat.numeracy.number-system": {
-        "easy": {
-          "mcq-single": 2
-        },
         "medium": {
           "mcq-single": 1
-        }
-      },
-      "csat.numeracy.percent-ratio": {
-        "easy": {
-          "mcq-single": 3
-        },
-        "medium": {
-          "mcq-single": 1
-        }
-      },
-      "csat.numeracy.profit-interest": {
-        "medium": {
-          "mcq-single": 3
         }
       },
       "csat.numeracy.time-work-speed": {
         "hard": {
           "mcq-single": 1
-        },
-        "medium": {
-          "mcq-single": 4
         }
       },
       "csat.reasoning.arrangements": {
@@ -1354,7 +1324,7 @@
         }
       }
     },
-    "total": 118
+    "total": 99
   };
   // END manifest.json
 
