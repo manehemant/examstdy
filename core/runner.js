@@ -10,7 +10,9 @@
  *   - the dashboard: script.js's pack functions (renderProgressChart(pack),
  *     loadScores/saveScores(pack), skillLevels(pack), levelEstimate(pack),
  *     dashSeries(pack), levelPrior(pack), packProfile(pack)), COACH's levels
- *     and plan, and the platform-wide streak and goal (recordAnswers).
+ *     and plan, and the one daily goal, streak and study time across all exams
+ *     (sat-prep-daily, sat-prep-study-time: counts only; never SAT's stats,
+ *     activity or badges).
  *
  * Where it shows (core/workspace.js): an exam whose pack has a content
  * manifest opens #examHome as before (chart, pattern, syllabus) with
@@ -36,8 +38,10 @@
  * Stored (all existing kinds of core/storage-keys.js; no new key, no new
  * field of a synced key): xp.<pack>.scores (the chart), .level, .plan,
  * .practice (set options and per-chapter record), xp.<bank>.seen and
- * xp.<bank>.mistakes, plus the platform-wide daily totals, stats and study
- * time SAT already keeps. The xp keys of these packs stay on this device: the
+ * xp.<bank>.mistakes, plus two platform-wide counts SAT already keeps and
+ * syncs: sat-prep-daily (questions answered and right per day, goal met) and
+ * sat-prep-study-time (seconds per day), which make the one daily goal and
+ * streak across all exams; no item IDs. The xp keys of these packs stay on this device: the
  * sync allowlist (STORAGE_KEYS.SCOPES) knows only SAT until compliance adds
  * them; the data export already includes them.
  *
@@ -257,7 +261,8 @@
     const satOptions = $("options");
     if (satOptions && $("quiz") && $("quiz").hidden) satOptions.innerHTML = "";
     root.showScreen("pfQuiz");
-    if (!run.spec.guest && root.beginStudying) root.beginStudying();
+    // Study time counts toward the one daily goal across all exams (not for guests).
+    if (!run.spec.guest) { run.studyAt = Date.now(); run.studyTimer = setInterval(commitStudy, 5000); }
     $("pfQuizTitle").textContent = run.spec.label || "Practice set";
     $("pfQuizExam").textContent = "Back";
     $("pfBack").setAttribute("aria-label", "Back to " + examName() + " (Esc)");
@@ -418,8 +423,58 @@
   }
   function stopRun() {
     if (run && run.timer) clearInterval(run.timer);
-    root.endStudying && root.endStudying();
+    commitStudy();
+    if (run && run.studyTimer) clearInterval(run.studyTimer);
     run = null;
+  }
+
+  // ── The one daily goal, streak and study time across all exams ──
+  // (coordinator decision on the E2.5 tester's bug 1; core/storage-keys.js
+  // keeps daily and study-time platform-wide). A platform set writes only those
+  // two counts (questions answered and right per day, seconds per day): never
+  // SAT's stats, activity or badges, so no SAT badge or milestone fires for an
+  // exam that isn't SAT, and SAT's "first set" and question-count badges stay
+  // SAT's. Its own toast says the goal and streak count every exam.
+  function commitStudy() {
+    if (!run || !run.studyAt || run.spec.guest) return;
+    const secs = Math.floor((Date.now() - run.studyAt) / 1000);
+    if (secs <= 0) return;
+    run.studyAt += secs * 1000;
+    const data = root.loadStudyData();
+    const day = today();
+    data[day] = (data[day] || 0) + secs;
+    root.saveStudyData(data);
+    goalCheck();
+  }
+  function recordDaily(answered) {
+    if (!answered.length) return;
+    const daily = root.loadDaily();
+    const day = today();
+    const rec = daily[day] || (daily[day] = { q: 0, c: 0 });
+    rec.q += answered.length;
+    rec.c += answered.filter(x => mastered(x.st.answer)).length;
+    root.saveDaily(daily);
+    goalCheck();
+  }
+  function goalCheck() {
+    const daily = root.loadDaily();
+    const day = today();
+    const rec = daily[day] || { q: 0, c: 0 };
+    if (rec.met || !root.COACH.goalProgress(root.loadGoal(), rec, root.todayStudySeconds()).met) return;
+    rec.met = true;
+    daily[day] = rec;
+    root.saveDaily(daily);
+    const info = root.streakNow();
+    if (root.celebrate) root.celebrate("🔥", "Daily goal met!", (info.current > 1 ? "That's a " + info.current + "-day streak" : "Your streak has started") + ", across all your exams.");
+  }
+  // "Today across all your exams: 12 of 20 questions · 🔥 3-day streak"
+  function todayAcrossHtml() {
+    const goal = root.loadGoal();
+    const prog = root.COACH.goalProgress(goal, root.loadDaily()[today()], root.todayStudySeconds());
+    const info = root.streakNow();
+    const unit = goal.type === "minutes" ? "minutes" : "questions";
+    return `Today across all your exams: <b>${prog.done}</b> of ${prog.target} ${unit}${prog.met ? " ✓" : ""} · 🔥 ` +
+      (info.current > 0 ? info.current + "-day streak" : "No streak yet");
   }
   function backHome(note) {
     root.WORKSPACE.openExam(pack.id);
@@ -448,9 +503,9 @@
   function record(C, items, spec) {
     const day = today();
     const answered = items.filter(x => x.st.answer);
-    // Platform-wide: today's goal, streak, totals (script.js; non-SAT topics
-    // don't enter SAT's topic record). A hinted answer isn't counted right.
-    root.recordAnswers(answered.map(x => ({ topic: chapterOf(x.q), isCorrect: mastered(x.st.answer), hinted: x.st.answer.hinted })));
+    // The daily goal across all exams (recordDaily: answered and right; a
+    // hinted answer isn't counted right). Nothing of SAT's stats or badges.
+    recordDaily(answered);
     // Seen and weak spots, per bank.
     const byBank = {};
     for (const x of answered) (byBank[x.q._bank] = byBank[x.q._bank] || []).push(x);
@@ -519,7 +574,6 @@
     root.saveScores(scores, pack);
     if (levelsChanged) writeJson(levelKey, levels);
     if (spec.task) markTaskDone(C, spec.task);
-    root.recordSetFinished && root.recordSetFinished();
     return est;
   }
 
@@ -748,6 +802,7 @@
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-today" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
+      `<p class="pf-today-goal" id="pfTodayGoal">${todayAcrossHtml()}</p>` +
       (est.length
         ? `<p class="plan-level" id="pfPlanLevel" aria-describedby="pfEstimateNote" title="${esc(estimateCaveat(C))}">Practice estimate (rough) ${est.join(" · ")}</p>` +
           `<p class="pf-caveat" id="pfEstimateNote">${esc(estimateCaveat(C))}</p>`

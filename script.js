@@ -5189,15 +5189,16 @@ function renderToday() {
   ring.style.opacity = prog.fraction > 0 ? "1" : "0"; // a round cap would draw a dot at 0
   document.getElementById("goalRing").classList.toggle("met", prog.met);
   document.getElementById("goalRingText").textContent = prog.met ? "✓" : Math.round(prog.fraction * 100) + "%";
-  document.getElementById("goalRing").setAttribute("aria-label", "Daily goal: " + prog.done + " of " + prog.target + " " + unit + (prog.met ? ", met" : ""));
-  document.getElementById("goalText").textContent = prog.done + " of " + prog.target + " " + unit + " today";
+  // One daily goal and streak for every exam (E2.5): the text says so.
+  document.getElementById("goalRing").setAttribute("aria-label", "Daily goal across all your exams: " + prog.done + " of " + prog.target + " " + unit + (prog.met ? ", met" : ""));
+  document.getElementById("goalText").textContent = "Today across all your exams: " + prog.done + " of " + prog.target + " " + unit;
 
   const info = streakNow();
   const bits = [info.current > 0 ? "🔥 " + info.current + "-day streak" : "🔥 No streak yet"];
   if (info.freezes > 0) bits.push("❄️ " + plural(info.freezes, "freeze"));
   if (info.restToday) bits.push("☾ Rest day");
   document.getElementById("streakText").textContent = bits.join(" · ");
-  document.getElementById("streakText").title = "Streak: days in a row you met your daily goal (rest days don't break it). Best: " + Math.max(info.best, loadStats().bestStreak) + " days. You earn a streak freeze for every 7 days in a row (2 at most); it covers a missed study day.";
+  document.getElementById("streakText").title = "Streak: days in a row you met your daily goal, counting practice in all your exams (rest days don't break it). Best: " + Math.max(info.best, loadStats().bestStreak) + " days. You earn a streak freeze for every 7 days in a row (2 at most); it covers a missed study day.";
   document.getElementById("badgesCount").textContent = Object.keys(loadBadges()).length;
 
   // Plan

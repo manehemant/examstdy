@@ -146,6 +146,11 @@ function nodeChecks() {
     "F8: the tagline (early practice for the Indian exams, GRE® coming soon) and the privacy notice's app line are current; Last updated 2026-11-16", { tagline: brand.tagline, updated: brand.privacyUpdated });
   const yamlText = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(/- path: \/content-dist\/\*\n\s+name: X-Robots-Tag\n\s+value: noindex/.test(yamlText), "F10: render.yaml sends X-Robots-Tag: noindex for /content-dist/*");
+  // Tester bug 1: one daily goal across exams, said on SAT's dashboard too; the
+  // runner never calls SAT's recorders (stats, badges, activity).
+  const sj = fs.readFileSync(path.join(ROOT, "script.js"), "utf8");
+  check(/"Today across all your exams: " \+ prog\.done/.test(sj) && /counting practice in all your exams/.test(sj) && !/root\.(recordAnswers|recordSetFinished|checkBadges|beginStudying)\(/.test(rn),
+    "bug 1: SAT's Today line says it counts all your exams; the runner doesn't call SAT's answer, set, badge or study recorders");
   check(!fs.existsSync(path.join(ROOT, "content-dist", "..", "content-test", "content-dist")) || fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").includes("content-test/"), "content-test/ is git-ignored");
 
   // The dev/test build: content-test/ only; never published.
@@ -339,12 +344,29 @@ async function browserChecks() {
 
       // Subject set: first tile, all chapters, mixed, 5 questions; right, wrong, after the hint.
       const first = tiles[0];
+      const goalLine = await page.$eval("#pfTodayGoal", e => e.textContent).catch(() => "");
+      check(/^Today across all your exams: \d+ of \d+ (questions|minutes)/.test(goalLine), `${id}: the workspace shows the one daily goal and streak, saying it counts all your exams`, goalLine);
       await page.select("#pfLength", "5");
       await page.select(`[data-pf-diff="${first}"]`, "mixed");
+      const keysBefore = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
       await page.click(`[data-pf-start="${first}"]`);
       await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
       if (id === "neet" || id === "jee-adv") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-quiz-1280")));
       const setLog = await finishSet(page, ["right", "wrong", "hint"]);
+      // Every key a platform set writes (tester bug 1, coordinator decision): only
+      // this pack's and its banks' xp keys, and the platform-wide counts of the one
+      // daily goal across exams, listed here explicitly. No SAT-specific key changes,
+      // and no SAT badge fires.
+      const keysAfter = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
+      const changed = [...new Set(Object.keys(keysBefore).concat(Object.keys(keysAfter)))].filter(k => keysBefore[k] !== keysAfter[k]).sort();
+      const PLATFORM_COUNTS = ["sat-prep-daily", "sat-prep-stats", "sat-prep-activity", "sat-prep-study-time"];
+      const mine = new RegExp("^xp\\.(" + [id].concat(BANKS[id]).map(s => s.replace(/[-.]/g, "\\$&")).join("|") + ")\\.(scores|level|plan|practice|seen|mistakes)$");
+      const stray = changed.filter(k => !mine.test(k) && !PLATFORM_COUNTS.includes(k));
+      const SAT_KEYS = ["sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-plan", "sat-prep-level", "sat-prep-badges", "sat-prep-profile", "sat-prep-practice", "sat-prep-fulltest"];
+      check(stray.length === 0 && SAT_KEYS.every(k => !changed.includes(k)) && changed.some(k => mine.test(k)),
+        `${id}: a set writes only xp.${id}.* / its banks' xp keys and the platform-wide daily counts; no SAT-specific key or badge changes`, { changed, stray });
+      const toast = await page.$eval("#toast", e => e.hidden ? "" : e.textContent).catch(() => "");
+      check(!/Badge earned/.test(toast), `${id}: no SAT badge toast after a ${id} set`, toast);
       allMarks.push(...setLog.map(x => ({ id, ...x })));
       const okMarks = setLog.every(x => Math.abs(x.got.marks - x.want) < 1e-9);
       check(okMarks, `${id}: every answer's marks follow the pack's scheme (${setLog.map(x => x.qtype + " " + x.how + " " + x.got.marks).join("; ")})`, setLog.filter(x => Math.abs(x.got.marks - x.want) >= 1e-9).map(x => ({ qtype: x.qtype, how: x.how, got: x.got.marks, want: x.want })));

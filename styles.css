@@ -4102,3 +4102,5 @@ body[data-workspace] #settingsHelp { display: none; }
 /* Platform practice: the estimate caveat (F5) and what practice covers so far (F6). */
 .pf-caveat, .pf-coverage { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
 .pf-coverage { margin: 0; }
+/* The one daily goal and streak across all exams, on a platform workspace. */
+.pf-today-goal { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
