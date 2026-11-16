@@ -1,5 +1,5 @@
 /*
- * Full mock tests for the platform's exam packs (platform P5; E2.2's form
+ * Mock tests for the platform's exam packs (platform P5; E2.2's form
  * builder and runner, E2.3's marking schemes and qualifying rules): a paper
  * built from the pack's approved questions to its pattern in pack.json, run
  * like a computer-based test, marked by the pack's schemes, with results,
@@ -37,7 +37,9 @@
  * marks, numeric answers without negative marks), attempted / correct / wrong /
  * unattempted, accuracy and time, per section and per subject; for a
  * qualifying paper (CSAT) whether it reached the qualifying share, shown as
- * qualifying; a rough practice estimate for the full paper; a review of every
+ * qualifying; for a full-length mock only, a rough practice estimate for the
+ * paper (a mini mock shows the marks it scored and nothing scaled up; owner
+ * decision on compliance F2); the chapters it covered; a review of every
  * question with its explanation. Each finished mock is a diamond on the pack's
  * progress chart (script.js renderProgressChart, through chartTests()).
  *
@@ -357,19 +359,26 @@
         action = `<p class="mk-paper-mini">Not enough questions in our bank for this paper yet.</p>`;
       } else {
         action = (pl.mini ? `<p class="mk-paper-mini">Our bank has ${pl.n} of the ${pl.want} questions this pattern needs so far, so this runs as a <b>mini mock</b>: ${pl.n} questions in ${esc(minutesText(pl.minutes))}.</p>` : "") +
-          `<button type="button" class="btn btn-primary mk-go" data-mk-open="${esc(paper.key)}">${pl.mini ? "Start mini mock" : "Start full mock"}</button>`;
+          `<button type="button" class="btn btn-primary mk-go" data-mk-open="${esc(paper.key)}">${pl.mini ? "Start mini mock" : "Start full-length mock"}</button>`;
       }
       return `<li class="mk-paper" data-mk-paper="${esc(paper.key)}">${head}${facts}${honesty}${action}</li>`;
     }).join("");
     const done = store.done.slice(-5).reverse();
     const hist = done.length
-      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} of ${e.want}</span>` : ""}</span>` +
+      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} of ${e.want}</span>` : ""} <span class="mk-hist-cov">${esc(covText(p, e))}</span></span>` +
         `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
         `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">Review</button></li>`).join("")}</ul>`
       : "";
-    return `<section class="eh-card mk-card" id="mkHome" aria-labelledby="mkHomeTitle"><h2 id="mkHomeTitle" class="eh-card-title">Full mock tests</h2>` +
-      `<p class="mk-intro-text">The exam's pattern, timing and marking, built from our approved questions. Answers count only when saved; the timer doesn't pause.</p>` +
+    return `<section class="eh-card mk-card" id="mkHome" aria-labelledby="mkHomeTitle"><h2 id="mkHomeTitle" class="eh-card-title">Mock tests</h2>` +
+      `<p class="mk-intro-text">The exam's pattern, timing and marking, with questions from the chapters our bank covers so far. Answers count only when saved; the timer doesn't pause.</p>` +
       `<ul class="mk-papers">${list}</ul>${hist}</section>`;
+  }
+  // "Coverage n of K chapters": stored with each finished mock (compliance F1);
+  // a mock from before that was stored gets its paper's coverage now.
+  function covText(p, e) {
+    let c = e.cov && Number.isFinite(e.cov.n) && Number.isFinite(e.cov.K) ? e.cov : null;
+    if (!c) { const paper = paperOf(p, e.paper); c = paper ? coverage(p, paper) : null; }
+    return c ? "Coverage " + c.n + " of " + c.K + " chapters" : "";
   }
   function dayText(day) {
     try { return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(day + "T12:00:00")); } catch (_) { return day; }
@@ -399,7 +408,7 @@
       intro = { paper, plan: pl };
       $("mkIntroBody").innerHTML = introHtml(pack, paper, pl);
       $("mkIntroStart").disabled = !pl.n;
-      $("mkIntroStart").textContent = pl.mini ? "Start mini mock" : "Start the mock";
+      $("mkIntroStart").textContent = pl.mini ? "Start mini mock" : "Start full-length mock";
     }).catch(err => {
       console.warn("Mock didn't load: " + (err && err.stack || err));
       $("mkIntroBody").innerHTML = `<p class="mk-loading" role="alert">The questions couldn't load. Check your connection and try again.</p>`;
@@ -830,12 +839,15 @@
       const need = round2(total.max * q.minPercent / 100);
       qual = { minPercent: q.minPercent, need, got: total.marks, max: total.max, ok: total.marks >= need - 1e-9, fullNeed: q.minMarks, fullMax: fm };
     }
-    const est = total.max > 0 ? { marks: Math.round(Math.max(0, total.marks) / total.max * fm), max: fm } : null;
+    // A full-length mock's own marks on the paper (with the rough caveat on
+    // screen); a mini mock gets no figure scaled up to the full paper.
+    const est = !live.mini && total.max > 0 ? { marks: Math.round(Math.max(0, total.marks) / total.max * fm), max: fm } : null;
+    const cv = coverage(p, paper);
     const end = Math.min(now(), live.endsAt);
     return {
       id: live.id, date: root.localDateString(new Date(live.startedAt)), at: new Date(live.startedAt).toISOString(), paper: paper.key, label: live.label,
       mini: !!live.mini, n: questions.length, want: live.want, minutes: live.minutes, usedSecs: Math.max(0, Math.round((end - live.startedAt) / 1000)), auto: !!auto,
-      total, sections: secOut, subjects, series, qual, est,
+      total, sections: secOut, subjects, series, qual, est, cov: { n: cv.n, K: cv.K },
       items: items.map(x => [x.q._id, x.si, x.a, Math.round(x.marks * 10000) / 10000, x.kind[0], x.secs, x.marked ? 1 : 0]),
     };
   }
@@ -885,6 +897,7 @@
     $("mkResTitle").textContent = e.label + " · mock results";
     const bits = [dayText(e.date)];
     if (e.mini) bits.push("Mini mock: " + e.n + " of " + e.want + " questions");
+    bits.push(covText(p, e));
     if (e.auto) bits.push("Submitted automatically when time ran out");
     $("mkResMeta").textContent = bits.join(" · ");
     const t = e.total;
@@ -908,11 +921,11 @@
     if (mn) notes.push(mn);
     $("mkResNote").textContent = notes.join(" ");
     const estEl = $("mkResEstimate");
-    if (e.est && !e.qual) {
-      estEl.textContent = (e.mini ? "Scaled to the full paper: about " : "For the full paper: about ") + e.est.marks + " of " + e.est.max + " marks. " + ROUGH;
+    if (!e.mini && e.est && !e.qual) {
+      estEl.textContent = "For the full paper: about " + e.est.marks + " of " + e.est.max + " marks. " + ROUGH;
       estEl.hidden = false;
-    } else if (e.qual) { estEl.textContent = ROUGH; estEl.hidden = false; }
-    else estEl.hidden = true;
+    } else if (!e.mini && e.qual) { estEl.textContent = ROUGH; estEl.hidden = false; }
+    else { estEl.textContent = ""; estEl.hidden = true; }
     const cell = (label, v) => `<td data-label="${esc(label)}">${esc(v)}</td>`;
     const secRows = e.sections.map(s => `<tr><th scope="row">${esc(s.name)}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Unattempted", s.n - s.att)}${cell("Marks", marksText(s.marks) + " / " + s.max)}${cell("Time", clock(s.secs))}</tr>`).join("");
     const subRows = e.subjects.map(s => `<tr><th scope="row">${esc(s.name)}</th>${cell("Questions", s.n)}${cell("Attempted", s.att)}${cell("Correct", s.cor + (s.part ? " +" + s.part : ""))}${cell("Wrong", s.wrong)}${cell("Accuracy", (s.att ? Math.round(100 * s.cor / s.att) : 0) + "%")}${cell("Marks", marksText(s.marks) + " / " + s.max)}</tr>`).join("");

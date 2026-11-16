@@ -249,6 +249,12 @@ function nodeChecks() {
       // Series fractions and estimate.
       const seriesOk = Object.entries(e.series).every(([k, v]) => near(v.f, Math.round(Math.max(0, Math.min(1, v.marks / v.max)) * 10000) / 10000));
       check(seriesOk && Object.keys(e.series).length >= 1 && (!e.est || e.est.max === M.fullMax(p, paper)), `${id} ${paper.key}: the chart gets marks of the available marks per series (${Object.keys(e.series).join(", ")}); the estimate is on the full paper's ${M.fullMax(p, paper)}`);
+      const cv = M.coverage(p, paper);
+      check(e.cov && e.cov.n === cv.n && e.cov.K === cv.K && (pl.mini ? e.est === null : e.est && e.est.max === M.fullMax(p, paper)),
+        `${id} ${paper.key}: the stored mock keeps its coverage (${cv.n} of ${cv.K} chapters) and ${pl.mini ? "no full-paper figure (mini mock)" : "the full-length estimate"}`, { cov: e.cov, est: e.est });
+      const asFull = M.score(p, paper, Object.assign({}, live, { mini: false }), pl.questions, pl.sections, false);
+      check(asFull.est && asFull.est.max === M.fullMax(p, paper) && asFull.est.marks === Math.round(Math.max(0, asFull.total.marks) / asFull.total.max * M.fullMax(p, paper)),
+        `${id} ${paper.key}: a full-length mock keeps its estimate on the paper's ${M.fullMax(p, paper)} marks`);
       if (M.qualifyingOf(p, paper)) {
         check(e.qual && near(e.qual.need, Math.round(e.total.max * 0.33 * 100) / 100) && e.qual.ok === (e.total.marks >= e.qual.need - 1e-9) && e.qual.fullNeed === 66 && e.qual.fullMax === 200,
           `${id} csat: qualifying: ${e.total.marks} of ${e.total.max} against 33% (${e.qual && e.qual.need}); the real paper's 66 of 200 named`, e.qual);
@@ -263,7 +269,14 @@ function nodeChecks() {
     !K.XP_PACK_PATTERN.includes("mocks") && !K.serverKeyOk("xp.sat.mocks") && !K.serverKeyOk("xp.neet.mocks") && K.strategyFor("xp.neet.mocks") === null,
     "storage: xp.<pack>.mocks is a known pack kind, device only (no merger, not in the server's pattern), holding question IDs", d);
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  check(/Mock test results for the exams other than the SAT® Suite/.test(priv) && /stay on your device and aren't sent to us; they're included when you download your data/.test(priv), "privacy: the notice lists mock test results, kept on the device and in the data export");
+  check(/Mock test results for the exams other than the SAT® Suite/.test(priv) && /stay on your device and aren't sent to us; they're included when you download your data/.test(priv) && /The device keeps your last 20 finished mocks for each exam; older ones are removed\./.test(priv),
+    "privacy: the notice lists mock test results, kept on the device (the last 20 per exam) and in the data export");
+  const mockSrc = fs.readFileSync(path.join(ROOT, "core", "mock.js"), "utf8");
+  check(/const HISTORY_CAP = 20;/.test(mockSrc), "retention: the device keeps the last 20 finished mocks per pack (HISTORY_CAP), as the privacy notice says");
+  // Compliance F1: "full-length", never "full mock", in anything the mock code or its screens say.
+  const fullMock = (mockSrc + fs.readFileSync(path.join(ROOT, "index.html"), "utf8")).match(/full mock/gi) || [];
+  check(fullMock.length === 0 && /"Start full-length mock"/.test(mockSrc) && />Mock tests<\/h2>/.test(mockSrc) && /with questions from the chapters our bank covers so far\./.test(mockSrc),
+    "F1: the card is \"Mock tests\", the button \"Start full-length mock\", the intro says the questions come from the chapters our bank covers so far; no \"full mock\" anywhere", fullMock);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   check(/"core\/mock\.js"/.test(sw) && /core\/runner\.js core\/mock\.js/.test(ry) && /public\/core\/mock\.js/.test(ry) && /data-app-src="core\/mock\.js\?v=\d+"/.test(html), "shell: core/mock.js is published (render.yaml), precached (sw.js) and loaded after core/runner.js (index.html)");
 }
@@ -383,7 +396,7 @@ async function browserChecks() {
       const paperKeys = await page.evaluate((x) => MOCK.papers(EXAM_PACKS.get(x)).map(p => p.key), id);
       check(JSON.stringify(tiles.map(t => t.key)) === JSON.stringify(paperKeys) && tiles.every(t => /^Based on our question bank so far; coverage \d+ of \d+ chapters\.$/.test(t.cover)),
         `${id}: the workspace offers a mock per paper (${paperKeys.join(", ")}), each with "based on our question bank so far; coverage n of K chapters"`, tiles);
-      check(id === "jee-main" ? tiles[0].btn === "Start full mock" && !tiles[0].mini : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
+      check(id === "jee-main" ? tiles[0].btn === "Start full-length mock" && !tiles[0].mini : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
         `${id}: ${id === "jee-main" ? "a full mock (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
       if (id === "jee-main" || id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-home-1280")));
 
@@ -464,8 +477,9 @@ async function browserChecks() {
       const marksOk = Object.entries(exp).every(([i, w]) => near(items[i][3], w)) && items.filter((it, i) => !(i in exp)).every(it => it[3] === 0 && it[4] === "b");
       check(marksOk && near(res.e.total.marks, Math.round(Object.values(exp).reduce((x, y) => x + y, 0) * 100) / 100) && res.e.total.att === Object.keys(exp).length,
         `${id}: marks per the scheme: only the saved answers count (${Object.values(exp).map(v => (v > 0 ? "+" : "") + v).join(", ")}); the unsaved and cleared ones are unattempted; total ${res.marks}`, { exp, items: items.slice(0, 7) });
-      check(res.focus === "mkResTitle" && /^\d+ of \d+$/.test(res.att) && /%$/.test(res.acc) && / of /.test(res.time) && res.secRows >= 1 && res.review === items.length && res.est.includes(MOCK_ROUGH) && (intro.mini ? res.meta.includes("Mini mock: " + intro.n + " of " + intro.want) : true),
-        `${id}: results: marks ${res.marks}, attempted ${res.att}, accuracy ${res.acc}, time ${res.time}, ${res.secRows} section row(s), a review of all ${res.review}, the rough-estimate wording${intro.mini ? ", labelled a mini mock" : ""}; focus on the heading`, res.meta);
+      check(res.focus === "mkResTitle" && /^\d+ of \d+$/.test(res.att) && /%$/.test(res.acc) && / of /.test(res.time) && res.secRows >= 1 && res.review === items.length && /Coverage \d+ of \d+ chapters/.test(res.meta) && res.e.cov && res.meta.includes("Coverage " + res.e.cov.n + " of " + res.e.cov.K + " chapters") &&
+        (intro.mini ? res.meta.includes("Mini mock: " + intro.n + " of " + intro.want) && res.est === "" && res.e.est === null : res.est.includes(MOCK_ROUGH)),
+        `${id}: results: marks ${res.marks}, attempted ${res.att}, accuracy ${res.acc}, time ${res.time}, ${res.secRows} section row(s), a review of all ${res.review}, "${res.meta}"${intro.mini ? ": a mini mock, so only its own marks (no full-paper figure)" : " with the rough estimate"}; focus on the heading`, { meta: res.meta, est: res.est });
       if (key === "csat") check(!!res.qual && /This paper is qualifying/.test(res.qual) && /33%/.test(res.qual) && /66 of 200/.test(res.qual) && /don't count toward the merit list/.test(res.qual) && /Below the qualifying mark|Qualifying mark reached/.test(res.qual),
         `${id}: CSAT shows whether it reached the qualifying mark, as qualifying: "${(res.qual || "").slice(0, 60)}…"`, res.qual);
       else check(res.qual === null, `${id}: no qualifying line for a paper that counts`);
@@ -497,8 +511,8 @@ async function browserChecks() {
       // History and chart diamonds.
       await page.click("#mkResHome");
       await home(page, id);
-      const hc = await page.evaluate(() => ({ hist: document.querySelectorAll("#mkHistory .mk-hist-item").length, diamonds: document.querySelectorAll("#progressSvg path.chart-mock").length, legend: [...document.querySelectorAll("#progressChart .legend-item")].map(e => e.textContent.trim()), head: [...document.querySelectorAll("#chartTable thead th")].map(e => e.textContent) }));
-      check(hc.hist >= 1 && hc.diamonds >= 1 && hc.legend.includes("Mock test") && hc.head.includes("Mock test"), `${id}: the workspace lists the mock in its history, and the chart draws it as a diamond (${hc.diamonds}) with a "Mock test" legend and table column`, hc);
+      const hc = await page.evaluate(() => ({ hist: document.querySelectorAll("#mkHistory .mk-hist-item").length, cov: [...document.querySelectorAll("#mkHistory .mk-hist-cov")].map(e => e.textContent), diamonds: document.querySelectorAll("#progressSvg path.chart-mock").length, legend: [...document.querySelectorAll("#progressChart .legend-item")].map(e => e.textContent.trim()), head: [...document.querySelectorAll("#chartTable thead th")].map(e => e.textContent) }));
+      check(hc.hist >= 1 && hc.cov.length === hc.hist && hc.cov.every(t => /^Coverage \d+ of \d+ chapters$/.test(t)) && hc.diamonds >= 1 && hc.legend.includes("Mock test") && hc.head.includes("Mock test"), `${id}: the workspace lists the mock in its history, and the chart draws it as a diamond (${hc.diamonds}) with a "Mock test" legend and table column`, hc);
       if (id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-upsc-pre-home-history-1280")));
       // Review from history.
       await page.click("#mkHistory [data-mk-review]");
@@ -644,7 +658,7 @@ async function browserChecks() {
         await page.keyboard.press("Enter");
         await submitViaDialog(page);
         const r = await page.evaluate(() => ({ e: MOCK.last().entry, meta: document.getElementById("mkResMeta").textContent, est: document.getElementById("mkResEstimate").textContent }));
-        check(!r.e.mini && !/Mini mock/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Rough practice estimate/.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
+        check(!r.e.mini && !/Mini mock/.test(r.meta) && /Coverage \d+ of \d+ chapters/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Rough practice estimate/.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
           `${id} ${key}: full-mock results: marks ${r.e.total.marks} of ${r.e.total.max}, ${r.e.qual ? "qualifying shown" : "the estimate is the paper's own marks"}`, { meta: r.meta, est: r.est.slice(0, 60) });
         await page.click("#mkResHome");
         await home(page, id);

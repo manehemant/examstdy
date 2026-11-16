@@ -4133,6 +4133,7 @@ body[data-workspace] #settingsHelp { display: none; }
 .mk-hist-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border-soft); font-size: 0.85rem; min-width: 0; }
 .mk-hist-text { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .mk-hist-date { font-weight: 700; color: var(--ink-muted); }
+.mk-hist-cov { font-size: 0.78rem; color: var(--ink-muted); }
 .mk-hist-marks { font-weight: 800; font-variant-numeric: tabular-nums; }
 .mk-hist-review { min-height: 44px; }
 

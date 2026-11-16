@@ -160,6 +160,7 @@ Content work is paused, apart from what already ships. Build in this order:
 - **P5. Full mock tests per pack:** the paper pattern from pack.json (sections, timing, navigator/OMR, marking), results with sections and an estimate (labelled rough), review, and history.
   - P5 follow-ups (coordinator, 2026-11-16; branch p5-mocks, core/mock.js):
     - MPSC CSAT "Decision Making & Problem Solving" has no negative marking (scheme §6.2.2), stated only as free text in packs/mpsc-pre/pack.json; mocks apply −0.625 to every wrong CSAT answer until facts.md schema proposal 2 gives a structured exception, then mark those questions wrong = 0.
+    - TODO before GRE mocks open (compliance F5, reports/compliance/2026-11-16-p5-mocks-release.md): the running paper (#mkTest) would show "GRE® General Test" in its bar with no trademark notice on that screen; add `<p class="tm-notice mk-tm" data-tm-notice></p>` to #mkTest (or drop the mark from the label), together with the E2.5 R2 GRE conditions.
     - JEE Advanced qualifying (subject and aggregate minimum percentages per rank list) isn't shown on mock results: it needs both papers, and mocks are per paper. Add a two-paper view or a combined result later.
 - **P6. i18n framework:** core/i18n.js, string extraction across pages, emails and the runner; locale switch; RTL-safe; ready for hi/mr catalogues.
 - **P7. Plans and payments:**
