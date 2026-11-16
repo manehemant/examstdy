@@ -143,3 +143,26 @@ Replaces the e18 picker grid as the first screen. Build after e18-exams and e25-
 - **CSAT generators, batch 2:** `validate-content csat --strict --sweep` reports 18 pre-existing cue-rank errors (ratio-difference, avg-teacher, mixture-replacement, trains-crossing, work-leaves, ci-si-difference, markup-discount, lcm-bells, prob-two-draws) plus a frozen cue-structure warning. Their approved items stay; give the templates a straddle fix before any new CSAT generated items are drawn.
 - **Originality search is now a required approval step** (compliance E25 F1/F2): exact-phrase web searches by an agent that has WebSearch (xp-item-solver or xp-content-author), recorded per item, before content ships. Add it to content/SCHEMA.md's approval checklist.
 - **Blind-solve stripping:** also drop `review.log[].note` and `revisions[].note`, which can state the key (the singular `note` field was missed). Update the solver strip scripts and checklist.
+
+## Platform completion (owner, 2026-11-16): "focus on completing the platform; exams and questions plugged in later"
+Content work is paused, apart from what already ships. Build in this order:
+- **P1. Ship the practice engine (E2.5).** Tester and compliance re-check of phase-4c, then deploy. GRE stays held (contentHold).
+- **P2. First-visit flow (E1.9):**
+  - exam search with aliases and popular cards, plus "request an exam";
+  - 10 guest questions (RUNNER.start guest/cap) carried into the account;
+  - birth-year sign-up: 18+ use their own email; under-18 is parent-first, adding child profiles with a child code + PIN;
+  - several exams per student, with a switcher.
+- **P3. Account backend for P2:**
+  - Supabase SQL and RLS for parent and child profiles, child credentials (hashed PIN, sign-in through an Edge Function), enrolments, and xp.* sync allowlist decisions;
+  - mock-backend parity;
+  - ready to switch on when the owner adds Supabase keys.
+- **P4. Parent dashboard:** children list, per-exam progress, reports, PIN reset, add or remove a child.
+- **P5. Full mock tests per pack:** the paper pattern from pack.json (sections, timing, navigator/OMR, marking), results with sections and an estimate (labelled rough), review, and history.
+- **P6. i18n framework:** core/i18n.js, string extraction across pages, emails and the runner; locale switch; RTL-safe; ready for hi/mr catalogues.
+- **P7. Plans and payments:**
+  - plans per exam or bundle, and entitlements gating practice and mocks (free tier: daily cap);
+  - Razorpay checkout in test mode (server-side order plus webhook in an Edge Function);
+  - going live needs the owner's Razorpay account.
+- **P8. Operations:** "Report a problem" on every question (to content_reports), and an admin content-status page (reads build manifests and reports; owner-only).
+
+Gates for each: tester + compliance; golden master; no student data loss.
