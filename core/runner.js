@@ -114,7 +114,12 @@
     for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t]) order.push(t);
     const out = {
       id: p.id, json: J, store, chapter, order, subjectName,
-      series: series.map(x => ({ key: x.key, label: x.label, chapters: order.filter(c => chapter[c].series === x.key) })),
+      // total: the series' chapters in the syllabus (with questions or not), for "k of K chapters".
+      series: series.map(x => {
+        const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects;
+        const total = p.model.subjects.filter(s => subs.includes(s.id)).reduce((a, s) => a + s.topics.length, 0);
+        return { key: x.key, label: x.label, chapters: order.filter(c => chapter[c].series === x.key), total };
+      }),
       banks: [...new Set(Object.values(chapter).map(c => c.bank))],
       sections: paperSections(J),
       unscored: (J.scoring || {}).model === "irt-scaled",
@@ -561,7 +566,7 @@
     if (hinted) tile("With hint", hinted);
     $("pfResTiles").innerHTML = tiles.join("");
     const notes = [];
-    if (C.unscored) notes.push("GRE practice is unscored here: your raw score is the number right, with nothing taken off for a wrong answer. The chart shows a scaled estimate.");
+    if (C.unscored) notes.push("Practice for the GRE® General Test is unscored here: your raw score is the number right, with nothing taken off for a wrong answer.");
     else notes.push("Marks follow the exam's marking scheme for each question's section" + (C.sections.some(s => (C.json.marking || {})[s.marking] && (((C.json.marking || {})[s.marking].wrong || 0) < 0 || ((C.json.marking || {})[s.marking].otherwise || 0) < 0)) ? ", including negative marks for wrong answers" : "") + ".");
     if (hinted) notes.push("Answers given after a hint keep their marks here but count as not yet mastered: they come back in your weak spots and don't raise your level.");
     $("pfResNote").textContent = notes.join(" ");
@@ -572,7 +577,7 @@
       const name = (C.series.find(s => s.key === k) || {}).label || k;
       return name + " about " + Math.round(cs.min + f * (cs.max - cs.min)) + unit;
     });
-    $("pfResEstimate").textContent = est.length ? "Added to your progress chart: " + est.join(", ") + (C.unscored ? " (an estimate on the " + cs.min + "–" + cs.max + " scale)." : " (an estimate for the whole paper section, from this set's questions).") : "";
+    $("pfResEstimate").textContent = est.length ? "Added to your progress chart: " + est.join(", ") + ". " + estimateCaveat(C) : "";
     $("pfResEstimate").hidden = !est.length;
     // Accuracy by subject and by chapter.
     const groups = (keyFn, nameFn) => {
@@ -614,6 +619,12 @@
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
       `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div></div></details></li>`;
   }
+
+  // What every estimate this runner shows must say (compliance F5, E2.5): the
+  // figure comes from a few chapters and uncalibrated question settings, so it
+  // is a trend, not a predicted score; for GRE also that it isn't ETS's.
+  const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+  function estimateCaveat(C) { return ROUGH + (C && C.unscored ? " This isn't an ETS score." : ""); }
 
   // ── Plan, levels and the practice tiles (#ehPractice) ──
   function practiceStore() { return readObj(keyOf("practice", pack.id)); }
@@ -721,10 +732,11 @@
     }).join("");
     const tiles = C.series.map(s => {
       const n = s.chapters.reduce((a, c) => a + C.chapter[c].count, 0);
-      if (!n) return `<div class="pf-series" data-series="${esc(s.key)}"><div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">No approved questions yet</span></div></div>`;
+      // "k of K chapters": the chapters with questions out of the syllabus's (compliance F4).
+      if (!n) return `<div class="pf-series" data-series="${esc(s.key)}"><div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">0 of ${s.total} chapters so far</span></div></div>`;
       const id = "pf-" + s.key;
       return `<div class="pf-series" data-series="${esc(s.key)}">` +
-        `<div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">${n} question${n === 1 ? "" : "s"} · ${s.chapters.length} chapter${s.chapters.length === 1 ? "" : "s"}</span></div>` +
+        `<div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">${n} question${n === 1 ? "" : "s"} · ${s.chapters.length} of ${s.total} chapters</span></div>` +
         `<button type="button" class="btn btn-primary pf-auto" data-pf-auto="${esc(s.key)}">Auto set <span class="pf-auto-note">at your level</span></button>` +
         `<div class="pf-choose">` +
         `<label class="pf-field" for="${id}-ch"><span>Chapter</span><select id="${id}-ch" data-pf-chapter="${esc(s.key)}"><option value="">All chapters</option>` +
@@ -736,10 +748,15 @@
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-today" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
-      `<p class="plan-level" id="pfPlanLevel">${est.length ? "Estimated " + est.join(" · ") : "Finish a set and your estimated level shows here."}</p>` +
+      (est.length
+        ? `<p class="plan-level" id="pfPlanLevel" aria-describedby="pfEstimateNote" title="${esc(estimateCaveat(C))}">Practice estimate (rough) ${est.join(" · ")}</p>` +
+          `<p class="pf-caveat" id="pfEstimateNote">${esc(estimateCaveat(C))}</p>`
+        : `<p class="plan-level" id="pfPlanLevel">Finish a set and a rough practice estimate shows here.</p>`) +
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
       `<section class="eh-card pf-practice" aria-labelledby="pfPracticeTitle"><h2 id="pfPracticeTitle" class="eh-card-title">Practice</h2>` +
       `<p class="skill-level" id="pfSkill">${lvl}</p>` +
+      // What practice covers so far, when the pack says (compliance F6: UPSC, MPSC).
+      (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
       `<div class="pf-series-list">${tiles}</div>` +
       `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>`;
@@ -822,6 +839,9 @@
     last: () => last,
     // For tests: a question's marking scheme and the chart value at θ.
     schemeFor: (q) => schemeFor(ctx(pack), q),
+    // The estimate caveat for a pack (core/workspace.js puts it on the chart title).
+    caveatFor: (p) => estimateCaveat({ unscored: !!(p && p.json && (p.json.scoring || {}).model === "irt-scaled") }),
+    ROUGH,
     seriesFraction: (key, theta) => seriesFraction(ctx(pack), key, theta),
     pack: () => pack,
   };

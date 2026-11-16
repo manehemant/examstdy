@@ -39,7 +39,12 @@ const { check, info } = L;
 const ROOT = L.ROOT;
 const PORT = Number(process.env.PRACTICE_PORT || 5574);
 const NODE_ONLY = process.argv[2] === "node";
-const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
+// The packs whose approved questions ship. GRE is held back (contentHold in
+// packs/gre/pack.json) until its originality search is recorded (compliance F1).
+const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
+const HELD = ["gre"];
+// What every estimate must say (compliance F5).
+const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
 const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"],
   "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"], gre: ["gre-q", "gre-v"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
@@ -101,6 +106,46 @@ function nodeChecks() {
     check(JSON.stringify(Object.keys(m.banks).sort()) === JSON.stringify(BANKS[id].filter(b => Object.keys(m.banks).includes(b)).sort()) && Object.keys(m.banks).every(b => BANKS[id].includes(b)) && Object.keys(m.banks).length >= 2,
       `${id}: draws only on its banks (${BANKS[id].join(", ")})`, Object.keys(m.banks));
   }
+  // ── Compliance F1, F4, F5, F6, F7, F8, F10 (reports/compliance/2026-11-16-e25-practice-release.md) ──
+  for (const id of HELD) {
+    const pj = readJson(path.join(ROOT, "packs", id, "pack.json"));
+    const js = fs.readFileSync(path.join(ROOT, "packs", id, "pack.js"), "utf8");
+    const entry = cat.find(c => c.id === id) || {};
+    const banks = BANKS[id];
+    const shipped = fs.existsSync(path.join(ROOT, "content-dist")) ? fs.readdirSync(path.join(ROOT, "content-dist")) : [];
+    check(!!pj.contentHold && !fs.existsSync(path.join(ROOT, "packs", id, "manifest.json")) && /const MANIFEST = null;/.test(js) && !/contentHold/.test(js) &&
+      entry.practice === "soon" && entry.status === "soon" && banks.every(b => !shipped.includes(b)),
+      `F1: ${id} is held back (contentHold): no manifest, no ${banks.join("/")} chunks in content-dist, coming soon, and the hold note isn't published`, { practice: entry.practice, status: entry.status, shipped });
+  }
+  const seText = fs.readFileSync(path.join(ROOT, "content", "gre-v", "se.jsonl"), "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)).filter(it => it.qtype === "select-two");
+  check(seText.length === 18 && seText.every(it => !/Select the two answer choices that, when used to complete the sentence/.test(it.content.en.stem) && /Choose the two words that each complete the sentence/.test(it.content.en.stem)) &&
+    seText.every(it => it.rev >= 2 && it.review.status === "approved" && it.revisions.some(r => r.rev === it.rev && /F1/.test(r.note) && !r.resetProgress)),
+    "F1: all 18 Sentence Equivalence items use our own directions (rev bumped, F1 revision note, no reset, still approved)");
+  check(cat.filter(c => c.practice === "ready").every(c => (c.status === "live") === (c.id === "sat")) && PACKS.every(id => (cat.find(c => c.id === id) || {}).status === "beta"),
+    "F4: the five practice packs have status beta; only SAT is live");
+  const wantCoverage = { "jee-main": [7, 65], "jee-adv": [6, 74], neet: [7, 75], "upsc-pre": [7, 17], "mpsc-pre": [7, 22] };
+  check(PACKS.every(id => { const c = (cat.find(x => x.id === id) || {}).coverage; return c && c.chapters === wantCoverage[id][0] && c.of === wantCoverage[id][1]; }),
+    "F4: the registry gives each pack's coverage (chapters with questions of chapters in the syllabus)", PACKS.map(id => id + ":" + JSON.stringify((cat.find(x => x.id === id) || {}).coverage)));
+  const ws = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rn = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
+  check(/e\.status === "live" \? "ready" : "early"/.test(ws) && /Early practice/.test(ws) && /Practice so far covers \$\{c\.chapters\} of \$\{c\.of\} chapters; more are being added\./.test(ws) && /of \$\{s\.total\} chapters/.test(rn),
+    "F4: \"Practice ready\" only for live packs; beta packs say \"Early practice\" with n of K chapters (picker and home tiles)");
+  check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /Practice estimate \(rough\)/.test(rn) && /practice estimate \(rough\)/.test(ws) &&
+    !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn),
+    "F5: the results, home estimate and chart title all carry the rough-estimate wording (GRE adds that it isn't an ETS score)");
+  const notes = { "upsc-pre": /Geography, economy, environment, science and current affairs aren't covered yet\./, "mpsc-pre": /shared with UPSC Prelims.*Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet\./ };
+  check(Object.entries(notes).every(([id, re]) => re.test(((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote || {}).en || "")) && /pfCoverage/.test(rn),
+    "F6: the UPSC and MPSC workspaces state what practice covers so far and what it doesn't");
+  check(rn.includes("Practice for the GRE® General Test is unscored here") && !/GRE practice is unscored/.test(rn), "F7: GRE's unscored note names the GRE® General Test with its mark");
+  // brand.js sets globalThis.SATPREP_BRAND (no exports), as on the page.
+  const brandCtx = {};
+  require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "brand.js"), "utf8"), brandCtx);
+  const brand = brandCtx.SATPREP_BRAND || {};
+  const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  check(/with early practice for JEE \(Main\), JEE \(Advanced\), NEET \(UG\), and the UPSC and MPSC Prelims\./.test(brand.tagline) && /GRE® General Test practice is coming soon\./.test(brand.tagline) &&
+    /is a practice app for the PSAT™ 8\/9, PSAT\/NMSQT®, PSAT™ 10 and SAT® tests and for Indian entrance and civil-services exams\./.test(privacy) && brand.privacyUpdated === "2026-11-16",
+    "F8: the tagline (early practice for the Indian exams, GRE® coming soon) and the privacy notice's app line are current; Last updated 2026-11-16", { tagline: brand.tagline, updated: brand.privacyUpdated });
+  const yamlText = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+  check(/- path: \/content-dist\/\*\n\s+name: X-Robots-Tag\n\s+value: noindex/.test(yamlText), "F10: render.yaml sends X-Robots-Tag: noindex for /content-dist/*");
   check(!fs.existsSync(path.join(ROOT, "content-dist", "..", "content-test", "content-dist")) || fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").includes("content-test/"), "content-test/ is git-ignored");
 
   // The dev/test build: content-test/ only; never published.
@@ -266,7 +311,11 @@ async function browserChecks() {
     await page.goto(BASE, { waitUntil: "load" });
     await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 30000 });
     const badges = await page.$$eval(".exam-option", els => els.map(e => e.dataset.exam + ":" + (e.classList.contains("is-soon") ? "soon" : "ready")));
-    check(PACKS.every(id => badges.includes(id + ":ready")), "picker: all six new packs show Practice ready", badges);
+    check(PACKS.every(id => badges.includes(id + ":ready")) && HELD.every(id => badges.includes(id + ":soon")), "picker: the five practice packs are open, GRE is coming soon", badges);
+    const pick = await page.$$eval(".exam-option", els => els.map(e => ({ id: e.dataset.exam, badge: (e.querySelector(".exam-badge") || {}).textContent, note: (e.querySelector(".exam-option-note") || {}).textContent || "" })));
+    check(pick.every(p => (p.badge === "Practice ready") === (p.id === "sat")) && PACKS.every(id => { const p = pick.find(x => x.id === id); return p.badge === "Early practice" && /^Practice so far covers \d+ of \d+ chapters; more are being added\./.test(p.note); }) &&
+      HELD.every(id => pick.find(x => x.id === id).badge === "Coming soon"),
+      "F4: picker: only SAT (live) says Practice ready; the beta packs say Early practice with \"Practice so far covers n of K chapters\"; GRE says Coming soon", pick.map(p => p.id + ": " + p.badge + " | " + p.note.slice(0, 50)));
 
     const allMarks = [];
     for (const id of PACKS) {
@@ -280,9 +329,13 @@ async function browserChecks() {
       const series = await page.evaluate(() => dashSeries(RUNNER.pack()).map(x => x.key));
       check(tiles.length === series.length && (await page.$$("[data-pf-auto]")).length >= 2, `${id}: home shows a practice tile per series with an Auto set (${tiles.join(", ")}), today's plan and levels`,
         { tiles, series, plan: await page.$eval("#pfTodayTitle", e => e.textContent).catch(() => null) });
+      const tileCounts = await page.$$eval(".pf-series-count", els => els.map(e => e.textContent));
+      check(tileCounts.length >= 2 && tileCounts.every(t => / of \d+ chapters/.test(t)), `${id}: F4: home tiles say "k of K chapters"`, tileCounts);
+      const cov = await page.$eval("#pfCoverage", e => e.textContent).catch(() => null);
+      if (id === "upsc-pre" || id === "mpsc-pre") check(!!cov && cov === readJson(path.join(ROOT, "packs", id, "pack.json")).practice.coverageNote.en, `${id}: F6: the workspace says what practice covers so far`, cov);
       const planTasks = await page.$$eval("#pfTasks .pf-task", els => els.length).catch(() => 0);
       check(planTasks >= 1, `${id}: today's plan comes from the pack (${planTasks} task(s))`);
-      if (id === PACKS[0] || id === "gre") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-home-1280")));
+      if (id === PACKS[0] || id === "upsc-pre") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-home-1280")));
 
       // Subject set: first tile, all chapters, mixed, 5 questions; right, wrong, after the hint.
       const first = tiles[0];
@@ -290,7 +343,7 @@ async function browserChecks() {
       await page.select(`[data-pf-diff="${first}"]`, "mixed");
       await page.click(`[data-pf-start="${first}"]`);
       await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
-      if (id === "gre" || id === "jee-adv") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-quiz-1280")));
+      if (id === "neet" || id === "jee-adv") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-quiz-1280")));
       const setLog = await finishSet(page, ["right", "wrong", "hint"]);
       allMarks.push(...setLog.map(x => ({ id, ...x })));
       const okMarks = setLog.every(x => Math.abs(x.got.marks - x.want) < 1e-9);
@@ -307,11 +360,12 @@ async function browserChecks() {
       const sumText = (r.sum > 0 ? "+" : r.sum < 0 ? "−" : "") + Math.abs(Math.round(r.sum * 100) / 100);
       check((id === "gre" ? greUnscored : r.marks.startsWith(sumText)) && /%/.test(r.acc) && /\d+:\d\d/.test(r.time) && r.subj >= 1 && r.chap >= 1 && r.review === r.n && /progress chart/.test(r.est),
         `${id}: results show ${id === "gre" ? "the raw score (unscored)" : "the marks (" + r.marks + ")"}, accuracy ${r.acc}, time ${r.time}, by subject and chapter, a review of all ${r.n}, and the chart update`, r);
+      check(r.est.includes(ROUGH) && !/whole paper section/.test(r.est), `${id}: F5: the results' estimate line is labelled a rough practice estimate, not a predicted score`, r.est);
       // Review opens.
       await page.click("#pfReview > li:nth-child(2) summary");
       const rev = await page.$eval("#pfReview > li:nth-child(2) .detail-body", e => ({ text: e.textContent.length, opts: e.querySelectorAll(".detail-option").length + e.querySelectorAll(".qt-blank-group, .qt-review-blank").length }));
       check(rev.text > 40 && rev.opts >= 1, `${id}: a review item shows the question, the answers and the explanation`, rev);
-      if (id === PACKS[0] || id === "gre") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-results-1280")));
+      if (id === PACKS[0] || id === "upsc-pre") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-results-1280")));
 
       // Back home: the chart has today's point; Auto set.
       await page.keyboard.press("Escape");
@@ -319,6 +373,10 @@ async function browserChecks() {
       const chart = await page.evaluate((x) => ({ empty: !document.getElementById("chartEmpty") || document.getElementById("chartEmpty").hidden || getComputedStyle(document.getElementById("chartEmpty")).display === "none",
         marks: document.querySelectorAll("#progressSvg circle, #progressSvg .chart-point, #progressSvg path").length, stored: localStorage.getItem("xp." + x + ".scores") }), id);
       const stored = JSON.parse(chart.stored || "{}");
+      const homeEst = await page.evaluate(() => ({ level: (document.getElementById("pfPlanLevel") || {}).textContent || "", note: (document.getElementById("pfEstimateNote") || {}).textContent || "",
+        described: (document.getElementById("pfPlanLevel") || { getAttribute: () => "" }).getAttribute("aria-describedby"), title: document.getElementById("chartTitle").textContent, titleTip: document.getElementById("chartTitle").title }));
+      check(/^Practice estimate \(rough\) /.test(homeEst.level) && homeEst.note === ROUGH && homeEst.described === "pfEstimateNote" && / practice estimate \(rough\)$/.test(homeEst.title) && homeEst.titleTip === ROUGH,
+        `${id}: F5: the home estimate and the chart title say "practice estimate (rough)" with the caveat`, homeEst);
       const day = Object.keys(stored)[0];
       check(chart.marks > 0 && day && stored[day].irt && Object.values(stored[day].irt).some(a => a.length >= 1), `${id}: the dashboard chart shows the set (xp.${id}.scores)`, { marks: chart.marks, stored: chart.stored && chart.stored.slice(0, 120) });
       await page.click(`[data-pf-auto="${first}"]`);
@@ -357,7 +415,16 @@ async function browserChecks() {
     }
     const negs = allMarks.filter(x => x.got.marks < 0).map(x => x.id);
     check(negs.length >= 3, "marks: negative marks given for wrong answers where the scheme has them (" + [...new Set(negs)].join(", ") + ")");
-    check(allMarks.filter(x => x.id === "gre").every(x => x.got.marks >= 0), "GRE: no marks taken off (unscored practice, raw score only)");
+    // F1: GRE is held back, so its workspace is "coming soon" again: no practice, no questions fetched.
+    for (const id of HELD) {
+      await page.click(`.exam-option[data-exam="${id}"]`);
+      await page.waitForFunction(() => { const h = document.getElementById("examHome"); return h && !h.hidden && document.getElementById("ehPatternBody").children.length > 0; }, { timeout: 30000 });
+      const held = await page.evaluate(() => ({ soon: !document.getElementById("ehSoon").hidden && document.getElementById("ehSoonTitle").textContent, practice: !document.getElementById("ehPractice").hidden,
+        fetched: performance.getEntriesByType("resource").filter(e => /content-dist\/gre-/.test(e.name)).length }));
+      check(/is coming soon\.$/.test(held.soon || "") && !held.practice && held.fetched === 0, `F1: ${id}'s workspace says coming soon, offers no practice and fetches no questions`, held);
+      await page.click("#ehPick");
+      await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
+    }
 
     // Each pack's progress stays its own; SAT's keys untouched.
     const keys = await page.evaluate(() => Object.keys(localStorage).sort());
@@ -379,7 +446,7 @@ async function browserChecks() {
         let o = await L.overflowReport(page);
         check(o.scrollWidth <= o.vw && o.offenders.length === 0, `${w}px ${id} home: no horizontal overflow`, o.offenders.slice(0, 4));
         if (w === 360 && (id === "upsc-pre" || id === "jee-adv")) shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-home-360")));
-        if (["jee-adv", "upsc-pre", "gre"].includes(id)) {
+        if (["jee-adv", "upsc-pre", "neet"].includes(id)) {
           const t = await page.$eval(".pf-series", e => e.dataset.series);
           await page.click(`[data-pf-auto="${t}"]`);
           await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
@@ -391,7 +458,7 @@ async function browserChecks() {
           await finishSet(page, []);
           o = await L.overflowReport(page);
           check(o.scrollWidth <= o.vw && o.offenders.length === 0, `${w}px ${id} results: no horizontal overflow`, o.offenders.slice(0, 4));
-          if (w === 360 && id === "gre") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-gre-results-360")));
+          if (w === 360 && id === "neet") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-neet-results-360")));
           await page.click("#pfHome");
           await home(page, id);
         }

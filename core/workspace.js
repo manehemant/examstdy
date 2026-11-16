@@ -105,14 +105,30 @@
       ? "Pick one to open its workspace. You can switch exams later in Settings."
       : "Pick one to open its workspace.";
     list.innerHTML = R().catalog().map(e => {
-      const soon = e.practice !== "ready";
-      return `<li><button type="button" class="exam-option${soon ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
-        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` +
-        (soon ? `<span class="exam-badge">Coming soon</span>` : `<span class="exam-badge exam-badge-ready">Practice ready</span>`) +
+      const stage = practiceStage(e);
+      const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
+        : stage === "early" ? `<span class="exam-badge exam-badge-beta">Early practice</span>` : `<span class="exam-badge">Coming soon</span>`;
+      const note = stage === "soon" ? "Practice questions are still being written and reviewed. The exam pattern and syllabus are here now."
+        : stage === "early" ? coverageText(e) : "";
+      return `<li><button type="button" class="exam-option${stage === "soon" ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
+        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` + badge +
         `<span class="exam-option-desc">${esc(e.description)}</span>` +
-        (soon ? `<span class="exam-option-note">Practice questions are still being written and reviewed. The exam pattern and syllabus are here now.</span>` : "") +
+        (note ? `<span class="exam-option-note">${esc(note)}</span>` : "") +
         `</button></li>`;
     }).join("");
+  }
+
+  // How far an exam's practice is (compliance F4, E2.5): "ready" only for a
+  // live pack with practice; "early" for a beta pack with practice (it covers
+  // some chapters so far); else "soon".
+  function practiceStage(e) {
+    if (!e || e.practice !== "ready") return "soon";
+    return e.status === "live" ? "ready" : "early";
+  }
+  function coverageText(e) {
+    const c = e && e.coverage;
+    return c && c.of > 0 ? `Practice so far covers ${c.chapters} of ${c.of} chapters; more are being added. The full exam pattern and syllabus are here.`
+      : "Practice so far covers some chapters; more are being added. The full exam pattern and syllabus are here.";
   }
 
   // Picks an exam: stored as the active exam, then its workspace opens. A page
@@ -199,7 +215,9 @@
     $("ehChartSlot").appendChild(chart);
     const name = plainName(pack.id);
     const series = (pack.json.dashboard && pack.json.dashboard.series) || [];
-    $("chartTitle").textContent = "Daily progress · " + name + " estimate";
+    // A rough practice estimate, never a predicted score (compliance F5, E2.5).
+    $("chartTitle").textContent = "Daily progress · " + name + " practice estimate (rough)";
+    if (root.RUNNER && root.RUNNER.caveatFor) $("chartTitle").title = root.RUNNER.caveatFor(pack);
     chart.querySelector(".chart-note").textContent = "Best score per " + (series.length > 1 ? "paper or subject" : "paper") + " per day";
     $("chartEmpty").textContent = "Your " + name + " scores will show here once its practice opens.";
     root.renderProgressChart(pack);
@@ -211,6 +229,7 @@
     chartHome.parent.insertBefore(chart, chartHome.next);
     if (chartSaved) {
       $("chartTitle").textContent = chartSaved.title;
+      $("chartTitle").removeAttribute("title");
       chart.querySelector(".chart-note").textContent = chartSaved.note;
       $("chartEmpty").innerHTML = chartSaved.empty;
     }
@@ -410,7 +429,7 @@
     box.hidden = !on;
     if (!on) return;
     const sel = $("examSwitch");
-    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${e.practice === "ready" ? "" : " (coming soon)"}</option>`).join("");
+    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${{ ready: "", early: " (early practice)", soon: " (coming soon)" }[practiceStage(e)]}</option>`).join("");
     sel.value = current || "";
     syncSwitchButton();
   }

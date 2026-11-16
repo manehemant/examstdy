@@ -3824,6 +3824,7 @@ body.has-update-banner .float-dock { display: none !important; }
   color: var(--ink-soft);
 }
 .exam-badge-ready { color: var(--accent-ink); }
+.exam-badge-beta { color: var(--ink); }
 
 .eh { max-width: 60rem; margin: 0 auto; gap: 0.9rem; }
 .eh-head { display: flex; flex-direction: column; gap: 0.25rem; }
@@ -4098,3 +4099,6 @@ body[data-workspace] #settingsHelp { display: none; }
    in its own box on a narrow screen, never the page. */
 .qt-math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 0; }
 .option-text:has(.qt-math-wide), .qt-item-text:has(.qt-math-wide) { min-width: 0; max-width: 100%; }
+/* Platform practice: the estimate caveat (F5) and what practice covers so far (F6). */
+.pf-caveat, .pf-coverage { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+.pf-coverage { margin: 0; }
