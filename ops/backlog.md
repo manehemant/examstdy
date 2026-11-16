@@ -166,3 +166,12 @@ Content work is paused, apart from what already ships. Build in this order:
 - **P8. Operations:** "Report a problem" on every question (to content_reports), and an admin content-status page (reads build manifests and reports; owner-only).
 
 Gates for each: tester + compliance; golden master; no student data loss.
+- **E2.5 compliance re-check: PASS WITH CONDITIONS (2026-11-16).**
+  - C1 (content, before promotion or social links): run the exact-phrase search on all 123 approved bio and chem items and the csat generator families.
+  - C2: master/production keep DEMO_MODE true.
+  - C3 (before GRE opens):
+    - finish the 3 gre-q drafts (patch in ops/handoff/csat-markup-wip-2026-11-16.patch covers csat only);
+    - decide on gre-q:cfahrpift9 and gre-v:unzfg24a91;
+    - the gre-q search already covered all 69, so tell compliance;
+    - then a short re-check.
+  - C4 (before accounts): operator address and phone; DPDP verifiable parental consent; consent-version bump with the exam list and the "What we collect"/"Why" wording; parent/tutor report rows labelled "all exams", and the estimate row naming its exam; a privacy line that non-SAT practice stays on the device; the owner's no-marketing commitment.
