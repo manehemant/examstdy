@@ -31,6 +31,10 @@
   const BRAND = window.SATPREP_BRAND || { name: "The app" };
   const q = new URLSearchParams(location.search);
   const mockParam = q.get("backend") === "mock" ? "backend=mock" : "";
+  // Compliance P7 N1: the plan, exam and a child's user id leave the address
+  // at once (kept in memory above), long before Razorpay's script could load
+  // and read location.href; a reload simply asks to choose a plan again.
+  try { if (location.search) history.replaceState(null, "", location.pathname + location.hash); } catch (_) {}
   const back = (paid) => "./" + ((paid || mockParam) ? "?" + [paid ? "paid=1" : "", mockParam].filter(Boolean).join("&") : "");
 
   try {
@@ -90,7 +94,9 @@
       error(m[e.code] || "Something went wrong. Please try again.");
       return;
     }
-    if (order.mock) {
+    // A test may ask for the real Checkout path with a mock order (tests/payments-test.js stubs the script).
+    const forceScript = !!(window.SATPREP_TEST_HOOK && window.SATPREP_TEST_HOOK.razorpayScript);
+    if (order.mock && !forceScript) {
       $("coFake").hidden = false;
       $("coPay").hidden = true;
       const ref = order.order_id || order.subscription_id;
@@ -119,7 +125,7 @@
     if (!B || !PC) return stop("Checkout", "This page couldn't start.");
     be = B.create();
     try { await be.init(); user = await be.currentUser(); } catch (e) { user = null; }
-    if (!user) return stop("Sign in first", "Sign in to your account, then choose a plan in Settings.");
+    if (!user) return stop("Sign in to continue", "Open the app and sign in. An adult chooses a plan from Plans in Settings, a parent from their parent page.");
     if (B.isDemo()) return stop("Payments are off in this demo", "Nothing is charged here, and every exam stays unlocked.");
     if (be.kind === "supabase" && !cfg.RAZORPAY_KEY_ID) return stop("Payments aren't set up yet", "Plans can't be bought yet. Your practice is unchanged.");
     try { P = await B.loadPlans(); } catch (e) { return stop("Checkout", "The plans couldn't load. Check your connection and try again."); }

@@ -228,7 +228,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       // P7: checkout.html under its own CSP (signed out here: it asks to sign in; Razorpay isn't loaded locally).
       await cp.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "networkidle0" });
       await cp.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !/Loading/.test(document.getElementById("coText").textContent), { timeout: 10000 }).catch(() => {});
-      check(await cp.evaluate(() => /Sign in first/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-notice]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
+      check(await cp.evaluate(() => /Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-notice]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
       check(clog.errors.length === 0, "confirm.html, privacy.html and checkout.html: no page errors", clog.errors);
       await b3.browser.close();
     }

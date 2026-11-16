@@ -157,7 +157,9 @@ Deno.serve(async (req) => {
     if (!parent) return fail(req, 401, "not-signed-in", "Sign in first");
     const { data: kid } = await admin.from("child_profiles").select("id,user_id").eq("id", String(body.child ?? "")).eq("parent_id", parent.id).maybeSingle();
     if (!kid) return fail(req, 400, "invalid", "invalid child");
-    await PAY.cancelForRemoval(ctxFor(admin), parent.id, kid.user_id).catch((e: unknown) => console.error("cancel before remove-child: " + String(e)));
+    // If a cancellation fails, the child isn't removed and the parent is told (compliance N3).
+    const cancelled = await PAY.cancelForRemoval(ctxFor(admin), parent.id, kid.user_id).catch((e: unknown) => { console.error("cancel before remove-child: " + String(e)); return null; });
+    if (!cancelled || cancelled.failed.length) return fail(req, 502, "plan-cancel-failed", "We couldn't cancel your plan; try again or contact us");
     const { error } = await admin.auth.admin.deleteUser(kid.user_id);
     if (error) return fail(req, 500, "unknown", "Couldn't remove the child");
     return json(req, { removed: true });

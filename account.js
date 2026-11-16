@@ -175,6 +175,7 @@
     if (code === "email-not-confirmed") return "Confirm your email first: open the link we sent you.";
     if (code === "weak-password") return "Use a password of at least 8 characters.";
     if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
+    if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
     if (code === "consent-required") return "This is available once a parent has confirmed your account.";
     if (code === "sharing-off") return e.message && e.message !== "sharing-off" ? e.message : "Your parent didn't allow sharing your progress with tutors or teachers, so only they get reports.";
     if (code === "locked") return "Too many tries, so this profile is locked" + (e.minutes ? " for " + e.minutes + (e.minutes === 1 ? " minute" : " minutes") : " for now") + ". Your parent or guardian can set a new PIN, which unlocks it.";

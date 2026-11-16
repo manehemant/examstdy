@@ -69,7 +69,7 @@
   const REGISTRY_SRC = "packs/registry.js?v=6";
   const STALE_MS = 5 * 60000;
 
-  // ?paywall=preview / ?paywall=off: the preview, for this tab.
+  // ?paywall=preview / ?paywall=off: the preview, for this tab (no effect while FEATURES.plans is false).
   try {
     const q = new URLSearchParams(location.search).get("paywall");
     if (q === "preview") sessionStorage.setItem(PREVIEW_KEY, "1");
@@ -86,6 +86,8 @@
     let preview = false;
     try { preview = sessionStorage.getItem(PREVIEW_KEY) === "1"; } catch (_) {}
     const choose = (k, dflt) => (typeof hook[k] === "boolean" ? hook[k] : typeof f[k] === "boolean" ? f[k] : dflt);
+    // Plans switched off (PRODUCTION until prices are set): the preview does nothing (compliance P7 N6).
+    if (choose("plans", null) === false) preview = false;
     // Default (compliance P7 F12): real accounts, a live key (rzp_live_) and
     // every price set; a test key or a placeholder price never caps anyone.
     const live = real && !demo && PC() && PC().paywallReady(cfg.RAZORPAY_KEY_ID, cache && cache.P);
@@ -180,7 +182,7 @@
       : `The free plan has ${f.mocksPerMonthPerExam} mock test a month for each exam; the next one opens on ${esc(nextMonthText())}. Practice sets are still here, or remove the monthly limit on ${name} mock tests${papers ? " (" + esc(papers) + ")" : ""} with a plan.`;
     return `<section class="eh-card pl-upgrade" id="plUpgrade" role="status" aria-labelledby="plUpgradeTitle" tabindex="-1">` +
       `<h2 class="eh-card-title" id="plUpgradeTitle">${title}</h2><p>${text}</p>` +
-      `<div class="pl-actions"><button type="button" class="btn btn-primary" data-pl="pricing" data-pack="${esc(pack)}">See plans</button><button type="button" class="btn btn-secondary" data-pl="dismiss">Not now</button></div></section>`;
+      `<div class="pl-actions">${flags().plans ? `<button type="button" class="btn btn-primary" data-pl="pricing" data-pack="${esc(pack)}">See plans</button>` : ""}<button type="button" class="btn btn-secondary" data-pl="dismiss">Not now</button></div></section>`;
   }
   // Where the student is (tester bug 2): the results screen's "New set like
   // this" shows the card there, above its buttons; otherwise the workspace.
@@ -239,8 +241,9 @@
   let target = null;   // { child: { id, name } | null, pack }
   async function openPricing(opts) {
     const o = opts || {};
-    // Plans are shown only to adults and on the parent page (compliance P7 F5).
-    if (minor()) return;
+    // Plans are shown only to adults and on the parent page (compliance P7 F5),
+    // and only while Plans is on (N6).
+    if (minor() || !flags().plans) return;
     target = { child: o.child || null, pack: o.pack || null };
     const d = dialog();
     d.innerHTML = `<div class="settings-form"><div class="settings-head"><h2 id="plansTitle" class="settings-title">Plans</h2><button type="button" class="icon-btn" data-pl="close" aria-label="Close plans">✕</button></div><p role="status">Loading plans…</p></div>`;
@@ -365,7 +368,7 @@
     const paid = pays.filter(x => x.status === "paid" || x.status === "refunded");
     const list = paid.length
       ? `<ul class="pl-invoices" id="plInvoices">${paid.map(x => `<li><span>${esc(dayText(x.paid_at || x.created_at))}</span> <span>${esc(planLabel(P, x))}</span> <b>${esc(paidText(P, x))}</b>${x.status === "refunded" ? ' <span class="pl-tag">Refunded</span>' : ""} <span class="pl-ref">${esc(x.rzp_payment_id || "")}</span></li>`).join("")}</ul>` +
-        `<p class="field-note">Payment confirmations; we email one for each payment. [legal review: tax invoices]</p>`
+        `<p class="field-note">Payment confirmations; we email one for each payment.</p>`
       : `<p class="field-note" id="plInvoices">No payments yet.</p>`;
     return `<h4 class="field-sub">Plan and billing</h4>${current}` +
       (cancel ? `<div class="pl-actions">${cancel}</div><p class="field-note">Cancelling stops renewal; you keep access until the end of the period you've paid for.</p>` : "") +

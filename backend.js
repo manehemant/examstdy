@@ -123,7 +123,7 @@
   let plansLoad = null;
   function loadPlans() {
     if (!plansLoad) {
-      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=2", siteUrl()).href)
+      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=3", siteUrl()).href)
         .then(r => { if (!r.ok) throw new BackendError("network", "plans.json " + r.status); return r.json(); })
         .catch(e => { plansLoad = null; throw toError(e); });
     }
@@ -1270,11 +1270,14 @@
     // subscriptions_to_cancel() + cancelForRemoval() (P7, compliance F2): before
     // an account is deleted or a child removed, the payer's monthly plans (for
     // that child only, when given) end at once. Returns the subscription ids.
+    let razorpayFails = false; // mockFailRazorpay(): "Razorpay" refuses cancellations (P7 N3 tests)
     function mockCancelForRemoval(db, payer, beneficiary) {
       const renewing = (sub) => Object.values(db.entitlements || {}).some(l => l.some(e => e.source === "razorpay" && e.source_ref === sub && e.auto_renew));
       const subs = [...new Set((db.payments || []).filter(x => x.rzp_subscription_id &&
         ((x.payer_id === payer && (!beneficiary || x.beneficiary_id === beneficiary)) || (!beneficiary && x.beneficiary_id === payer)) &&
         (x.status === "created" || renewing(x.rzp_subscription_id))).map(x => x.rzp_subscription_id))];
+      // As the Edge Functions: if a cancellation fails, nothing is removed.
+      if (subs.length && razorpayFails) throw new BackendError("plan-cancel-failed", "We couldn't cancel your plan; try again or contact us.");
       for (const sub of subs) mockEndSubscription(db, sub, "end");
       (db.razorpayCancels || (db.razorpayCancels = [])).push(...subs.map(sub => ({ sub, atCycleEnd: 0 })));
       return subs;
@@ -1861,6 +1864,7 @@
         });
       },
       // Tests: the subscriptions cancelled "at Razorpay" before a removal.
+      mockFailRazorpay(on) { razorpayFails = !!on; },
       async mockRazorpayCancels() { const db = await load(); return JSON.parse(JSON.stringify(db.razorpayCancels || [])); },
       async mockEndSubscription(subscription, mode) { return tx(async (db) => mockEndSubscription(db, subscription, mode)); },
       // Tests: move an entitlement's end into the past (expiry).

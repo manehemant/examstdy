@@ -214,7 +214,11 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
 
   // ── Removal and deletion ──
   await db.query("insert into public.progress (user_id, key, value) values ($1, 'sat-prep-stats', '{}') on conflict do nothing", [R.u]);
-  await as("authenticated", P, async () => { check(!(await q("select public.remove_child($1)", [R.r.id])).error, "a parent removes a child"); });
+  // P7 (compliance N9): the app removes a child through the "family" function, so
+  // the RPC is no longer granted to signed-in users; its own checks still run as
+  // the service role acting for the parent.
+  await as("authenticated", P, async () => { check(!!(await q("select public.remove_child($1)", [R.r.id])).error, "P7: a signed-in parent can't call remove_child directly (the family function removes children)"); });
+  await as("service_role", P, async () => { check(!(await q("select public.remove_child($1)", [R.r.id])).error, "a parent removes a child (remove_child as the service role for the parent)"); });
   const gone = (await db.query("select (select count(*) from public.child_profiles where id = $1)::int c, (select count(*) from auth.users where id = $2)::int u, (select count(*) from public.progress where user_id = $2)::int p, (select count(*) from public.profiles where id = $2)::int pr", [R.r.id, R.u])).rows[0];
   const rrec = (await db.query("select deleted_at from public.consent_records where subject_hash = public.consent_subject($1)", [R.u])).rows;
   check(gone.c === 0 && gone.u === 0 && gone.p === 0 && gone.pr === 0 && rrec.length === 1 && rrec[0].deleted_at, "remove_child: the profile, auth user, progress and profile row go; the consent record stays, marked deleted", gone);

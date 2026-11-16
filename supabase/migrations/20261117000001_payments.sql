@@ -303,6 +303,61 @@ begin
   return n;
 end $$;
 
+-- ── Retention: never delete a paying account (compliance P7 N2) ──
+
+-- Whether p_user holds a plan in force, or pays for one: an entitlement of
+-- theirs or of one of their children that hasn't ended, or a subscription
+-- they pay that still renews (or was never paid). The 24-month inactivity
+-- purge skips such accounts (SQL can't cancel at Razorpay, so skipping is the
+-- safe choice: a payer is never deleted with a live mandate); it reports and
+-- logs how many it kept.
+create or replace function public.has_paid_plan(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.entitlements e
+                  where (e.user_id = p_user or e.user_id in (select c.user_id from public.child_profiles c where c.parent_id = p_user))
+                    and (e.ends_at is null or e.ends_at > now()))
+      or exists (select 1 from public.payments p
+                  where p.payer_id = p_user and p.rzp_subscription_id is not null
+                    and (p.status = 'created' or exists (select 1 from public.entitlements e where e.source = 'razorpay' and e.source_ref = p.rzp_subscription_id and e.auto_renew)))
+$$;
+
+-- run_retention() as in 20261012000001_schema.sql, except that an inactive
+-- account with a paid plan (has_paid_plan(), which covers a parent through
+-- their children's plans and a child through their own) is kept: the
+-- deletion would also cascade to the parent's children. Result: also
+-- "inactive_kept_paying".
+create or replace function public.run_retention()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  n_logs int; n_invites int; n_unconfirmed int; n_inactive int; n_kept int;
+begin
+  delete from public.report_log where created_at < now() - interval '90 days';
+  get diagnostics n_logs = row_count;
+  delete from public.link_requests where created_at < now() - interval '1 day';
+  delete from public.link_tokens where expires_at < now() - interval '1 day';
+  delete from public.parent_contacts
+   where kind = 'contact' and confirmed_at is null
+     and coalesce(approved_at, created_at) < now() - interval '14 days';
+  get diagnostics n_invites = row_count;
+  delete from auth.users u using public.profiles p
+   where p.id = u.id and p.consent_status in ('pending', 'incomplete') and p.created_at < now() - interval '30 days';
+  get diagnostics n_unconfirmed = row_count;
+  select count(*) into n_kept from auth.users u join public.profiles p on p.id = u.id
+   where p.last_active_at < now() - interval '24 months'
+     and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '24 months'
+     and public.has_paid_plan(u.id);
+  if n_kept > 0 then raise log 'run_retention: kept % inactive account(s) with a paid plan', n_kept; end if;
+  delete from auth.users u using public.profiles p
+   where p.id = u.id and p.last_active_at < now() - interval '24 months'
+     and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '24 months'
+     and not public.has_paid_plan(u.id)
+     -- A child whose parent is kept for a paid plan stays with the parent.
+     and not exists (select 1 from public.child_profiles c where c.user_id = u.id and public.has_paid_plan(c.parent_id));
+  get diagnostics n_inactive = row_count;
+  return jsonb_build_object('report_logs', n_logs, 'expired_invites', n_invites, 'unconfirmed_accounts', n_unconfirmed, 'inactive_accounts', n_inactive,
+    'inactive_kept_paying', n_kept);
+end $$;
+
 -- ── Row Level Security and grants ────────────────────────────
 
 alter table public.payments enable row level security;
@@ -334,6 +389,12 @@ revoke execute on function public.subscription_payer_ok(uuid, text) from public,
 revoke execute on function public.payment_event_once(text, text) from public, anon, authenticated;
 revoke execute on function public.purge_payment_events() from public, anon, authenticated;
 revoke execute on function public.subscriptions_to_cancel(uuid, uuid) from public, anon, authenticated;
+revoke execute on function public.has_paid_plan(uuid) from public, anon, authenticated;
+revoke execute on function public.run_retention() from public, anon, authenticated;
+-- Removing a child goes through the "family" function (remove-child), which
+-- cancels the parent's plan for that child at Razorpay first (compliance P7
+-- N9): the RPC is no longer callable from the app.
+revoke execute on function public.remove_child(uuid) from authenticated;
 grant execute on function public.purchase_check(uuid, uuid) to service_role;
 grant execute on function public.create_payment(uuid, uuid, text, text, text, text, text, text, int, text) to service_role;
 grant execute on function public.payment_event_seen(text) to service_role;
@@ -345,3 +406,4 @@ grant execute on function public.subscription_payer_ok(uuid, text) to service_ro
 grant execute on function public.payment_event_once(text, text) to service_role;
 grant execute on function public.purge_payment_events() to service_role;
 grant execute on function public.subscriptions_to_cancel(uuid, uuid) to service_role;
+grant execute on function public.has_paid_plan(uuid) to service_role;

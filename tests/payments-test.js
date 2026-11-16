@@ -58,7 +58,7 @@ function nodeChecks() {
     "plans.json: every price is a clearly marked placeholder and renders as ₹—");
   const set = JSON.parse(JSON.stringify(PLANS)); set.plans.find(p => p.id === "exam-yearly").placeholder = false;
   check(PC.priceText(set, "exam-yearly") === "₹2,499", "a set price renders in INR (en-IN)", PC.priceText(set, "exam-yearly"));
-  check(PLANS.free.dailyQuestions === 20 && PLANS.free.mocksPerMonthPerExam === 1 && /\[legal review\]/.test(PLANS.terms.cancelRefund), "plans.json: free tier 20 questions a day, 1 mock a month per exam; refund text marked [legal review]");
+  check(PLANS.free.dailyQuestions === 20 && PLANS.free.mocksPerMonthPerExam === 1 && /\[legal review\]/.test(PLANS.terms._status) && !/\[/.test(PLANS.terms.cancelRefund), "plans.json: free tier 20 questions a day, 1 mock a month per exam; the refund text's [legal review] marker is kept out of what users see");
   // Free tier arithmetic.
   let u = null;
   for (let i = 0; i < 19; i++) u = PC.noteQuestion(u, "2026-11-16");
@@ -127,7 +127,7 @@ function nodeChecks() {
   {
     global.CONSENT = require(path.join(ROOT, "consent.js"));
     const tsrc = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
-    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-11-c" && /export const CONSENT_NOTICE_VERSION = "2026-11-c";/.test(tsrc) && /title: "Plans and limits", text: `Free practice has daily and monthly limits\. If you buy a plan/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
+    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-11-c" && /export const CONSENT_NOTICE_VERSION = "2026-11-c";/.test(tsrc) && /title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available \(PSAT™ and SAT® practice has none\)\. If you buy a plan/.test(tsrc) && /whether it renews and its subscription reference/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
       "consent notice 2026-11-c: the family notice says limits apply, only the parent buys, Razorpay handles the parent's payment, no offers to the child");
   }
   const core = fs.readFileSync(path.join(ROOT, "core", "plans.js"), "utf8");
@@ -191,8 +191,8 @@ async function student(browser, BASE) {
   const neetRow = pr.rows.find(r => r.id === "neet") || { text: "" };
   check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Early practice: questions for 7 of 75 chapters/.test(neetRow.text) && /₹—/.test(neetRow.text) && /Coming soon/.test((pr.rows.find(r => r.id === "gre") || {}).text || ""),
     "Plans: every exam but the SAT, with its coverage (\"Early practice: questions for 7 of 75 chapters\"), ₹— prices; GRE not on sale yet", pr.rows.map(r => r.text.slice(0, 90)));
-  check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT™ and SAT® practice stays free/.test(pr.text) && /No daily limit on practice/.test(pr.text) && /2 mock test papers/.test(pr.text) && !/[Uu]nlimited/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /\[legal review\]/.test(pr.terms) && pr.buy,
-    "Plans: the free tier, \"prices aren't set yet\", honest copy (no guarantees), cancel/refund terms marked [legal review], and a buy form for an adult", { honest: pr.honest });
+  check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT™ and SAT® practice stays free/.test(pr.text) && /No daily limit on practice/.test(pr.text) && /2 mock test papers/.test(pr.text) && !/[Uu]nlimited/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /Cancelling:/.test(pr.terms) && !/legal review/.test(pr.text + pr.terms) && pr.buy,
+    "Plans: the free tier, \"prices aren't set yet\", honest copy (no guarantees), cancel/refund terms with no visible review marker, and a buy form for an adult", { honest: pr.honest });
   await page.setViewport({ width: 360, height: 760 });
   await sleep(300);
   check((await overflow(page)).length === 0, "Plans dialog: nothing overflows at 360 px", await overflow(page));
@@ -257,8 +257,10 @@ async function student(browser, BASE) {
   await page.click('input[name="plPlan"][value="exam-yearly"]');
   await page.select('#plBuy select[name="pack"]', "neet");
   await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("#plBuyGo")]);
-  check(/checkout\.html\?plan=exam-yearly&pack=neet&backend=mock$/.test(page.url()), "Buy opens checkout.html with the plan and exam (no price in the address)", page.url());
+  const opened = log.requests.filter(u => /checkout\.html/.test(u)).pop() || "";
+  check(/checkout\.html\?plan=exam-yearly&pack=neet&backend=mock$/.test(opened), "Buy opens checkout.html with the plan and exam (no price in the address)", opened);
   await page.waitForFunction(() => !document.getElementById("coPay").hidden, { timeout: 20000 });
+  check(await page.evaluate(() => location.search === "" && /checkout\.html$/.test(location.pathname)), "N1: checkout.html takes the plan, exam and child out of its address at once (kept in memory)", page.url());
   const co = await page.evaluate(() => ({ sum: document.getElementById("coSummary").innerText, pay: document.getElementById("coPay").disabled, rz: !!document.querySelector('script[src*="razorpay"]'), text: document.getElementById("coText").textContent }));
   check(/One exam, yearly/.test(co.sum) && /NEET-UG/.test(co.sum) && /₹—/.test(co.sum) && /Early practice: questions for 7 of 75 chapters so far; 1 mock test paper/.test(co.sum) && co.pay && !co.rz, "checkout: the plan, exam and price (₹—); pay stays off until \"I'm 18 or older\" is ticked; Razorpay isn't loaded on a local copy", co);
   await page.setViewport({ width: 360, height: 760 });
@@ -344,6 +346,10 @@ async function family(browser, BASE) {
     const kid2 = await be.addChild({ name: "Ravi", birthYear: Y - 10, exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
     const o2 = await be.createOrder({ plan: "exam-monthly", pack: "neet", child: kid2.userId });
     await be.mockPayOrder(o2.subscription_id, true);
+    be.mockFailRazorpay(true);
+    out.failStops = await code(() => be.removeChild({ id: kid2.id }));
+    out.kid2Still = (await be.listChildren()).some(k => k.id === kid2.id);
+    be.mockFailRazorpay(false);
     await be.removeChild({ id: kid2.id });
     out.removeCancel = (await be.mockRazorpayCancels()).some(c => c.sub === o2.subscription_id && c.atCycleEnd === 0);
     out.kid2Payments = (await be.loadPayments()).filter(x => x.rzp_subscription_id === o2.subscription_id).map(x => x.beneficiary_id);
@@ -365,6 +371,7 @@ async function family(browser, BASE) {
     return out;
   }, Y);
   check(r.parentSelf === "purchase-refused:parent-buys-for-child" && r.otherChild === "purchase-refused:not-your-child", "parent: can't buy for their own account or for a child who isn't theirs", r);
+  check(r.failStops === "plan-cancel-failed" && r.kid2Still, "N3: if the plan can't be cancelled, the child isn't removed (plan-cancel-failed)", r);
   check(r.removeCancel && r.kid2Payments.length >= 1 && r.kid2Payments.every(b => b === null), "removing a child cancels the parent's monthly plan for them at once (cancel_at_cycle_end 0); the parent keeps the payment row", r);
   check(r.paid === "granted" && r.rows.length === 1 && r.rows[0].user && r.rows[0].pack === null && r.payments.length === 1 && r.payments[0].forKid && r.payments[0].status === "paid",
     "parent buys the all-exams bundle for their child: the child's plan; the parent's payment", r);
@@ -383,7 +390,9 @@ async function family(browser, BASE) {
   const cancelled = await page.evaluate(async (sub) => (await SATPREP_ACCOUNT.backend.loadEntitlements()).find(x => x.source_ref === sub), r.sub3);
   check(cancelled && cancelled.auto_renew === false && cancelled.cancelled_at && Date.parse(cancelled.ends_at) > Date.now(), "parent page: the parent cancels the child's monthly plan; renewal stops, access lasts to the end of the paid period, and the Cancel button goes", cancelled);
   await page.click('.ph-kid [data-ph="remove"]');
-  check(/monthly plan .* is cancelled straight away/.test(await page.$eval(".ph-remove", e => e.innerText)), "parent page: the remove-child step says what happens to a paid monthly plan");
+  const removeText = await page.$eval(".ph-remove", e => e.innerText);
+  check(/Any monthly plan for Asha is cancelled now, so it won't renew, and a yearly plan ends with Asha's profile\. Time already paid for isn't refunded automatically; contact us about refunds\./.test(removeText) && !/legal review|\[/.test(removeText),
+    "parent page: the remove-child step says what happens to monthly and yearly plans and refunds, with no review marker (N3)", removeText);
   await page.click('.ph-remove [data-ph="cancel"]');
   await page.waitForFunction(() => !document.querySelector(".ph-kid .ph-remove"), { timeout: 10000 });
   // The page may still be redrawing after the cancel (its refresh is async): press "Plans" until the dialog opens.
@@ -452,18 +461,29 @@ async function demo() {
     await page.goto(URL0, { waitUntil: "load" });
     await openExam(page, "neet");
     await page.evaluate(() => PLANS.openPricing({ pack: "neet" }));
-    await page.waitForSelector("#plBuy");
-    await page.click("#plBuyGo");
-    await page.waitForFunction(() => !document.getElementById("plError").hidden, { timeout: 5000 });
-    check(/Payments are off in this demo/.test(await page.$eval("#plError", e => e.textContent)) && /checkout|\/$/.test(page.url()) && !/checkout/.test(page.url()), "demo: Buy says payments are off (nothing is charged)");
+    await sleep(800);
+    check(!(await page.evaluate(() => { const d = document.getElementById("plansDialog"); return !!d && d.open; })), "demo (Plans off): the Plans dialog doesn't open");
     await page.goto(URL0 + "checkout.html?plan=exam-yearly&pack=neet", { waitUntil: "load" });
     await page.waitForFunction(() => /off in this demo/.test(document.getElementById("coTitle").textContent), { timeout: 15000 });
     check(!(await page.evaluate(() => !document.getElementById("coPay").hidden || !!document.querySelector('script[src*="razorpay"]'))), "demo: checkout.html says payments are off and loads nothing from Razorpay");
-    // The dev flag: preview the upgrade UI.
+    // The dev flag: with Plans off (PRODUCTION), it does nothing (N6).
     await page.goto(URL0 + "?paywall=preview", { waitUntil: "load" });
     await openExam(page, "neet");
     await setUsage(page, { day: today(), q: 20, mocks: {} });
-    check((await page.evaluate(() => PLANS.flags())).paywall === true, "demo: ?paywall=preview turns the paywall on for this tab");
+    check((await page.evaluate(() => PLANS.flags())).paywall === false, "demo: ?paywall=preview has no effect while FEATURES.plans is false (N6)");
+    await page.goto(URL0 + "?paywall=off", { waitUntil: "load" });
+    // With Plans on (as once prices are set; a test hook here), the preview shows the upgrade UI and Buy says payments are off.
+    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { features: { plans: true } }; });
+    await page.goto(URL0 + "?paywall=preview", { waitUntil: "load" });
+    await openExam(page, "neet");
+    await setUsage(page, { day: today(), q: 20, mocks: {} });
+    check((await page.evaluate(() => PLANS.flags())).paywall === true, "demo with Plans on: ?paywall=preview turns the paywall on for this tab");
+    await page.evaluate(() => PLANS.openPricing({ pack: "neet" }));
+    await page.waitForSelector("#plBuy");
+    await page.click("#plBuyGo");
+    await page.waitForFunction(() => !document.getElementById("plError").hidden, { timeout: 5000 });
+    check(/Payments are off in this demo/.test(await page.$eval("#plError", e => e.textContent)) && !/checkout/.test(page.url()), "demo: Buy says payments are off (nothing is charged)");
+    await page.keyboard.press("Escape");
     await page.click("[data-pf-auto]");
     await page.waitForSelector("#plUpgrade", { timeout: 15000 });
     check(true, "demo preview: the upgrade card shows at the cap");
@@ -477,12 +497,55 @@ async function demo() {
   }
 }
 
+// N1: when Razorpay's script is added, the page's address holds no query (no
+// child id). The mock order takes the real Checkout path (test hook
+// razorpayScript) and the script is a stub served by request interception.
+async function checkoutScript(browser, BASE) {
+  const page = await browser.newPage();
+  const log = L.instrument(page);
+  await page.setRequestInterception(true);
+  page.on("request", (rq) => {
+    if (rq.url().startsWith("https://checkout.razorpay.com/")) {
+      return rq.respond({ status: 200, contentType: "text/javascript", body:
+        "window.__rzLoaded = { search: location.search, href: location.href };" +
+        "window.Razorpay = function (o) { this.o = o; }; Razorpay.prototype.on = function () {};" +
+        "Razorpay.prototype.open = function () { window.__rzOpened = { search: location.search, opts: { order_id: this.o.order_id, subscription_id: this.o.subscription_id } }; };" });
+    }
+    rq.continue();
+  });
+  await page.evaluateOnNewDocument(() => {
+    window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { razorpayScript: true });
+    const add = Node.prototype.appendChild;
+    Node.prototype.appendChild = function (el) {
+      if (el && el.tagName === "SCRIPT" && /razorpay/.test(el.src || "")) window.__rzAdded = { search: location.search, href: location.href };
+      return add.call(this, el);
+    };
+  });
+  await page.goto(BASE, { waitUntil: "load" });
+  await page.waitForFunction(() => window.SATPREP_ACCOUNT && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user(), { timeout: 30000 });
+  await page.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&child=00000000-0000-4000-8000-00000000c41d&backend=mock", { waitUntil: "load" });
+  await page.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !document.getElementById("coPay").hidden, { timeout: 15000 });
+  const blocked = await page.evaluate(() => ({ title: document.getElementById("coTitle").textContent, search: location.search }));
+  // This adult has no such child: the page refuses, and the id is already gone from the address.
+  check(blocked.search === "" && /can't be bought/.test(blocked.title), "N1: a child id that isn't yours: refused, and it's already out of the address", blocked);
+  await page.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "load" });
+  await page.waitForFunction(() => !document.getElementById("coPay").hidden, { timeout: 15000 });
+  await page.click("#coAdult");
+  await page.click("#coPay");
+  await page.waitForFunction(() => window.__rzOpened, { timeout: 15000 });
+  const st = await page.evaluate(() => ({ added: window.__rzAdded, loaded: window.__rzLoaded, opened: window.__rzOpened }));
+  check(st.added && st.added.search === "" && st.loaded.search === "" && st.opened.search === "" && /^order_/.test(st.opened.opts.order_id || ""),
+    "N1: when Razorpay's script is added (and when it runs and opens), location.search is empty", st);
+  check(errs(log).filter(e => !/razorpay/i.test(e)).length === 0, "checkout with the Razorpay stub: no console errors", errs(log));
+  await page.close();
+}
+
 async function browserChecks() {
   const { server } = await RS.start({ port: PORT });
   const BASE = "http://127.0.0.1:" + PORT + "/";
   try {
     const a = await L.launch({ exam: null, hook: { persist: true, features: { plans: true, paywall: true } }, viewport: { width: 1280, height: 900 } });
-    try { await student(a.browser, BASE); } finally { await a.browser.close(); }
+    try { await student(a.browser, BASE); await checkoutScript(a.browser, BASE); } finally { await a.browser.close(); }
     const b = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 900 } });
     // No autologin: the family accounts are made on the mock (kept in IndexedDB).
     const np = b.browser.newPage.bind(b.browser);

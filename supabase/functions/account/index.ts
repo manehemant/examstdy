@@ -112,7 +112,9 @@ Deno.serve(async (req) => {
     // Plans (P7, compliance F2): every monthly plan this account pays for (a
     // parent's: their children's too) is cancelled at Razorpay first, at
     // once, so nothing is charged after the account is gone.
-    await PAY.cancelForRemoval(ctxFor(admin), user.id, null).catch((e: unknown) => console.error("cancel before delete: " + String(e)));
+    // If a cancellation fails, nothing is deleted and the user is told (compliance N3).
+    const cancelled = await PAY.cancelForRemoval(ctxFor(admin), user.id, null).catch((e: unknown) => { console.error("cancel before delete: " + String(e)); return null; });
+    if (!cancelled || cancelled.failed.length) return fail(req, 502, "plan-cancel-failed", "We couldn't cancel your plan; try again or contact us");
     // Every table references auth.users with on delete cascade; a parent's
     // child profiles go too (child_profiles.parent_id, then child_profile_removed()).
     const { error } = await admin.auth.admin.deleteUser(user.id);

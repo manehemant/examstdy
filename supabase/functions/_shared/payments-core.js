@@ -179,9 +179,9 @@
   // Before an account is deleted or a child removed (compliance P7 F2): every
   // subscription the payer pays for (only the child's when beneficiary is
   // given) is cancelled at Razorpay at once, not at the cycle's end, and its
-  // plan ended. A Razorpay call that fails doesn't stop the deletion: the
-  // webhook's charge-then-refund path catches a subscription that slipped
-  // through. Resolves to { cancelled: [ids], failed: [ids] }.
+  // plan ended. Resolves to { cancelled: [ids], failed: [ids] }; the caller
+  // stops the deletion when anything failed (compliance P7 N3: never delete
+  // with a mandate that may still charge), and the user is told to try again.
   async function cancelForRemoval(ctx, payer, beneficiary) {
     const subs = (await ctx.rpc("subscriptions_to_cancel", { p_payer: payer, p_beneficiary: beneficiary || null })) || [];
     const out = { cancelled: [], failed: [] };
@@ -193,6 +193,7 @@
       } catch (e) {
         out.failed.push(sub);
         console.error("cancelling " + sub + " before removal failed: " + ((e && e.message) || e));
+        continue;
       }
       await ctx.rpc("end_subscription", { p_subscription: sub, p_mode: "end" }).catch(() => null);
     }

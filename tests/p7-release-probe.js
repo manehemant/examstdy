@@ -508,6 +508,16 @@ async function demo() {
     await sleep(800);
     check(await page.evaluate(() => document.getElementById("acctBilling").hidden), "demo: no Plan and billing section (Plans off in PRODUCTION)");
     await page.evaluate(() => document.getElementById("settingsDialog").close());
+    // Compliance N6: with Plans off (PRODUCTION), ?paywall=preview does nothing.
+    await page.goto(U + "?paywall=preview", { waitUntil: "load" });
+    await openExam(page, "neet");
+    await setUsage(page, { day: today(), q: 20, mocks: {} });
+    check(!(await page.evaluate(() => PLANS.flags().paywall)), "preview: no effect while FEATURES.plans is false (N6)");
+    await startSet(page, "5"); await waitQuizOrCard(page);
+    check(!(await card(page)) && await qLen(page) === 5, "preview with Plans off: no upgrade card, a full set");
+    await page.goto(U + "?paywall=off", { waitUntil: "load" });
+    // The rest of the preview with Plans on (as once prices are set): a test hook turns plans on in this tab.
+    await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { features: { plans: true } }; });
     // Preview persistence.
     await page.goto(U + "?paywall=preview", { waitUntil: "load" });
     await page.waitForFunction(() => window.PLANS, { timeout: 20000 });

@@ -151,6 +151,8 @@
     const code = e && e.code;
     if (code === "network") return "You're offline or the server can't be reached. Check your connection and try again.";
     if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
+    // P7 (compliance N3): a paid plan couldn't be cancelled at Razorpay, so nothing was removed.
+    if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
     if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
     return "Something went wrong. Please try again.";
   }
@@ -260,7 +262,8 @@
     // remove: the confirmation step on the page.
     return `<form class="ph-edit ph-remove" data-ph-form="remove" data-id="${id}" novalidate><h3 class="ph-sub">Remove ${esc(k.name)}?</h3>` +
       `<p>This deletes ${esc(k.name)}'s profile, their child code and all their practice progress, on our servers and on every device the next time it opens. It withdraws your consent for them. It can't be undone.</p>` +
-      (plansOn() ? `<p>If you pay for a monthly plan for ${esc(k.name)}, it is cancelled straight away and you won't be charged again. [legal review: whether any of the period already paid for is refunded]</p>` : "") +
+      // The wording on paid plans ([legal review] of refunds is in ops/backlog.md, P7 go-live).
+      (plansOn() ? `<p>Any monthly plan for ${esc(k.name)} is cancelled now, so it won't renew, and a yearly plan ends with ${esc(k.name)}'s profile. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is removed and we tell you.</p>` : "") +
       `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete ${esc(k.name)} and all their progress.</span></label>` +
       `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Remove ${esc(k.name)}</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
   }
@@ -295,7 +298,7 @@
       `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
       (editing._account === "delete"
         ? `<form class="ph-edit ph-remove" data-ph-form="delete" novalidate><p>This deletes your account and every child profile on it, with all their progress. It can't be undone.</p>` +
-          (plansOn() ? `<p>Any monthly plan you pay for is cancelled straight away and you won't be charged again. [legal review: whether any of the period already paid for is refunded]</p>` : "") +
+          (plansOn() ? `<p>Any monthly plan you pay for is cancelled now, so it won't renew, and yearly plans end with the account. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is deleted and we tell you.</p>` : "") +
           `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete my account and my children's profiles.</span></label>` +
           `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Delete everything</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button></div></form>`
         : "") +

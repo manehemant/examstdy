@@ -301,9 +301,13 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   const kidSub = rz.subs.get(r.body.subscription_id);
   await webhook(chargedEvent(kidSub, payAtRazorpay({ sub: kidSub }), end1));
   check((await q1("select count(*)::int n from public.entitlements where user_id = $1", [C2.u])).n === 1, "a parent's monthly plan for a child is granted to the child");
+  // A removal that bypassed the family function (N9 revoked the RPC from the app; this is the fallback path).
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${P}', false);`);
-  await db.query("select public.remove_child($1)", [C2.id]);
+  let rpcDenied = false;
+  try { await db.query("select public.remove_child($1)", [C2.id]); } catch (_) { rpcDenied = true; }
   await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);");
+  check(rpcDenied, "N9: a signed-in parent can't call the remove_child RPC directly (it would skip the Razorpay cancellation)");
+  await db.query("delete from auth.users where id = $1", [C2.u]);
   const kept = await q1("select count(*)::int n, count(beneficiary_id)::int b from public.payments where rzp_subscription_id = $1", [kidSub.id]);
   check(kept.n >= 1 && kept.b === 0, "removing a child keeps the parent's payment rows (beneficiary set null) and deletes the child's plan", kept);
   const orphanPay = payAtRazorpay({ sub: kidSub });
@@ -378,6 +382,12 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   await webhook(chargedEvent(cSub, payAtRazorpay({ sub: cSub }), end1));
   check((await q1("select auto_renew from public.entitlements where source_ref = $1", [cSub.id])).auto_renew === true, "setup: a parent's renewing monthly plan for Asha");
   check((await post("family", { body: { action: "remove-child", child: D.id }, headers: { Authorization: "Bearer " + P } })).status === 400, "family remove-child: a parent can't remove another family's child");
+  // N3: if Razorpay refuses the cancellation, nothing is removed and the parent is told.
+  rz.failNext = "temporary failure";
+  r = await post("family", { body: { action: "remove-child", child: C.id }, headers: { Authorization: "Bearer " + P } });
+  check(r.status === 502 && r.body.error.code === "plan-cancel-failed" && /couldn't cancel your plan/.test(r.body.error.message) && (await q1("select count(*)::int n from auth.users where id = $1", [C.u])).n === 1 &&
+    (await q1("select auto_renew from public.entitlements where source_ref = $1", [cSub.id])).auto_renew === true,
+    "N3: a failed Razorpay cancellation stops the removal (502 plan-cancel-failed); the child and the plan stay", r.body);
   r = await post("family", { body: { action: "remove-child", child: C.id }, headers: { Authorization: "Bearer " + P } });
   check(r.status === 200 && rz.cancels.some(c => c.sub === cSub.id && c.atCycleEnd === 0) && !(await q1("select count(*)::int n from auth.users where id = $1", [C.u])).n &&
     (await q1("select count(*)::int n from public.payments where rzp_subscription_id = $1 and beneficiary_id is null", [cSub.id])).n >= 1,
@@ -389,6 +399,34 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   r = await post("account", { body: { action: "delete-account" }, headers: { Authorization: "Bearer " + S2 } });
   check(r.status === 200 && rz.cancels.slice(before).some(c => c.sub === s2Sub.id && c.atCycleEnd === 0) && !(await q1("select count(*)::int n from auth.users where id = $1", [S2])).n,
     "account delete-account: the student's monthly plan is cancelled at Razorpay at once, before the account is deleted", { r: r.body, cancels: rz.cancels.slice(before) });
+  // N3 for delete-account: a failed cancellation stops the deletion.
+  const S3 = await mk("adult3@example.com", { birth_year: Y - 33, country: "IN" });
+  r = await payments(S3, { action: "create-order", plan: "exam-monthly", pack: "neet" });
+  const s3Sub = rz.subs.get(r.body.subscription_id);
+  await webhook(chargedEvent(s3Sub, payAtRazorpay({ sub: s3Sub }), end1));
+  rz.failNext = "temporary failure";
+  r = await post("account", { body: { action: "delete-account" }, headers: { Authorization: "Bearer " + S3 } });
+  check(r.status === 502 && r.body.error.code === "plan-cancel-failed" && (await q1("select count(*)::int n from auth.users where id = $1", [S3])).n === 1, "N3: delete-account stops when the Razorpay cancellation fails, and says so", r.body);
+
+  // N2: the 24-month inactivity purge keeps paying accounts (and a paying parent's children).
+  const old = "now() - interval '25 months'";
+  const P4 = await mk("parent4@example.com", { birth_year: Y - 45, country: "IN", account_role: "parent" });
+  const K4 = await addChild(P4, "Isha", Y - 12);
+  const LAZY = await mk("lazy@example.com", { birth_year: Y - 30, country: "IN" });
+  const PAYS = await mk("pays@example.com", { birth_year: Y - 30, country: "IN" });
+  r = await payments(P4, { action: "create-order", plan: "exam-yearly", pack: "neet", child: K4.u });
+  await webhook(capturedEvent(payAtRazorpay({ order: rz.orders.get(r.body.order_id) })));
+  await db.query("insert into public.entitlements (user_id, pack_id, plan, source, ends_at) values ($1, 'neet', 'exam-yearly', 'grant', now() + interval '30 days')", [PAYS]);
+  for (const u of [P4, K4.u, LAZY, PAYS, S3]) {
+    await db.query(`update public.profiles set last_active_at = ${old} where id = $1`, [u]);
+    await db.query(`update auth.users set last_sign_in_at = ${old}, created_at = ${old} where id = $1`, [u]);
+  }
+  const ret = (await q1("select public.run_retention() r")).r;
+  const alive = async (u) => (await q1("select count(*)::int n from auth.users where id = $1", [u])).n === 1;
+  check(!(await alive(LAZY)) && await alive(PAYS) && await alive(P4) && await alive(K4.u) && await alive(S3) && ret.inactive_kept_paying >= 3,
+    "N2: run_retention() deletes an inactive account with no plan but keeps one with a plan in force, a parent who pays for a child (and the child), and a renewing subscriber", { ret, lazy: await alive(LAZY), pays: await alive(PAYS), p4: await alive(P4), k4: await alive(K4.u), s3: await alive(S3) });
+  check(!!(await (async () => { try { await db.exec("set role authenticated"); await db.query("select public.run_retention()"); return null; } catch (e) { return e; } finally { await db.exec("reset role"); } })()), "run_retention() still isn't callable by signed-in users");
+
   const subsToCancel = (await q1("select public.subscriptions_to_cancel($1, null) r", [P])).r;
   check(Array.isArray(subsToCancel) && !subsToCancel.includes(cSub.id), "subscriptions_to_cancel(): an ended subscription isn't listed again", subsToCancel);
 
