@@ -861,15 +861,6 @@
       if (first || restored) showPanel("loading", { focus: false });
       await withTimeout(engine.syncNow(), first ? 10000 : 4000);
     }
-    // A child's exams, as their parent chose them (P3), are their "My exams";
-    // the first opens when nothing else is chosen yet.
-    if (u.role === "child" && Array.isArray(u.exams) && u.exams.length && self.STORAGE_KEYS) {
-      try {
-        const K = self.STORAGE_KEYS;
-        K.writeMyExams(localStorage, K.readMyExams(localStorage).concat(u.exams.filter(x => !K.readMyExams(localStorage).includes(x))));
-        if (!K.readActiveExam(localStorage)) K.writeActiveExam(localStorage, u.exams[0]);
-      } catch (_) {}
-    }
     // The exam a guest picked on this device (P2) opens for the account, unless it has one already.
     const guestExam = readLocalString("satprep:guest-exam");
     if (guestExam && self.STORAGE_KEYS) {
@@ -878,6 +869,15 @@
         self.STORAGE_KEYS.addMyExam(localStorage, guestExam);
       } catch (_) {}
       try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+    }
+    // A child's exams, as their parent chose them (P3), are their "My exams";
+    // the first opens when nothing else is chosen yet.
+    if (u.role === "child" && Array.isArray(u.exams) && u.exams.length && self.STORAGE_KEYS) {
+      try {
+        const K = self.STORAGE_KEYS;
+        K.writeMyExams(localStorage, K.readMyExams(localStorage).concat(u.exams.filter(x => !K.readMyExams(localStorage).includes(x))));
+        if (!K.readActiveExam(localStorage)) K.writeActiveExam(localStorage, u.exams[0]);
+      } catch (_) {}
     }
     hideAuth();
     try {
@@ -1072,7 +1072,12 @@
     signingOut = true;
     if (user && engine && canSync() && ownsData()) await withTimeout(engine.syncNow(), 5000);
     if (user && ownsData()) {
-      const unsynced = !engine || !canSync() || engine.pending() > 0;
+      // Practice of the non-SAT exams stays on the device for now (xp keys
+      // whose pack isn't in the sync allowlist): it is set aside for this
+      // account too, never wiped, so a family sharing a computer (P3) loses
+      // nothing when one child signs out.
+      const deviceOnly = S.progressKeys(localStorage, true).some(k => k.startsWith("xp.") && k !== "xp.pf.schema" && !S.strategyFor(k));
+      const unsynced = !engine || !canSync() || engine.pending() > 0 || deviceOnly;
       if (unsynced) putAside(user.id);
       else {
         clearProgress(); engine.forget(); device.set("owner", SIGNED_OUT);

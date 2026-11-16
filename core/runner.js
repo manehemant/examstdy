@@ -984,8 +984,12 @@
     let n = 0;
     try {
       for (const [id, list] of Object.entries(byPack)) {
-        if (!hasContent(id) || !root.EXAM_ROUTER.entry(id)) continue;
+        // A pack no longer offered, or without practice now, has nothing to record into.
+        if (!root.EXAM_ROUTER.entry(id)) continue;
+        // Its pack.js (with the content manifest) loads first; if it can't, the
+        // answers stay for the next start.
         const p = await root.EXAM_ROUTER.loadPack(id);
+        if (!hasContent(id)) continue;
         pack = p;
         const C = ctx(p);
         const where = await C.store.locate(list.map(a => a.id));

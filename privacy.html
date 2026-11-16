@@ -49,7 +49,8 @@
       <ul>
         <li>We collect only what the app needs to work: your account, your practice progress and, if you choose, a parent's or tutor's email for daily reports.</li>
         <li>No ads, no third-party trackers or analytics, and we never sell your data.</li>
-        <li>If you may be under the age of digital consent where you live, your progress stays on your device until a parent or guardian agrees.</li>
+        <li>If you may be under the age of digital consent where you live, your progress stays on your device until a parent or guardian agrees. On our new sign-up, a parent or guardian creates the account and adds you as a child profile: we never ask for your email.</li>
+        <li>You can try up to 10 practice questions without an account; those answers stay in your browser.</li>
         <li>You can download all your data or delete your account at any time in Settings.</li>
       </ul>
 
@@ -67,6 +68,10 @@
         <tr><td>Consent evidence: a pseudonymous record of each parental consent (a one-way code instead of the account, country, age band, method, notice version, whether sharing was allowed, and when consent was given, sharing turned off, consent withdrawn or the account deleted). No names, emails or progress.</td><td>To be able to prove that consent was given, also after the account is deleted.</td></tr>
         <tr><td>Card check (parents in the US and its territories only): Stripe's reference for the payment session and, until the refund has gone through, for the payment</td><td>To check that the person consenting for a child under 13 is a parent, and to refund the USD 0.50. We never see or store card details. The session reference is deleted with the account; a pending refund's reference is kept only until Stripe has refunded the payment.</td></tr>
         <tr><td>Report log: which day's report went to which contact, and whether it was delivered</td><td>To avoid sending the same report twice and to fix delivery problems.</td></tr>
+        <tr><td>Parent accounts: the parent's email address and password (as above), birth year, country and time zone, and that the account is a parent's</td><td>To let a parent or guardian set up and manage their children's profiles, and to check that the parent is an adult. A parent account holds no practice progress of its own.</td></tr>
+        <tr><td>Child profiles (added by a parent): the name or nickname the parent gives, birth year, the exams they practise, the parent's report choice (none, daily or weekly), a child code we create, and a PIN the parent chooses, stored only as a one-way hash (bcrypt) that can't be turned back into the PIN; failed sign-in attempts and any temporary lock</td><td>So the child can sign in without an email address, so the parent can see their progress and choose report emails, and to stop anyone guessing a PIN (after 5 wrong PINs in a row the profile is locked for a while). The child's practice progress is collected as for any student (row above). We never collect a child's email address.</td></tr>
+        <tr><td>Exam requests ("Can't find your exam? Request it"): only the exam's name as typed, counted per name</td><td>To decide which exams to add next. Nothing about who asked is kept: no account, email, device or address. A copy of your own requests stays in your browser.</td></tr>
+        <tr><td>Practice before signing up: up to 10 answers (which question, whether it was right) and the exam you picked, kept only in your browser</td><td>To let you try an exam first. If you then sign up, or a child signs in, on the same browser, they become part of that account's progress; a parent account never takes them.</td></tr>
       </table></div>
       <p>We don't collect your name, address, phone number, school, photos, precise location or contacts (also not from Google: see above), and we don't build advertising profiles. The app works without cookies; your device stores your progress in the browser's local storage so the app also works offline.</p>
 
@@ -81,6 +86,16 @@
         <li>A parent can withdraw consent at any time with the link in the confirmation email and in each daily report, or by emailing us. That deletes the account and its progress from our servers. For safety, each of these links works once and for 7 days: it is used when you press the button on the page it opens, not when the page loads, and that page stays usable for 30 minutes after its last use. A page left without pressing its button also lasts 30 minutes, and only in the browser tab where the link was first opened: so that nobody else can reopen it later from the browser's history, the browser remembers for 8 days a short code made from each such link it opened (not the link itself; nothing is sent to us), and asks for a new link if it is opened again. Every email brings new ones. (The consent request's own link works for 7 days until the account is confirmed, because it only leads to the consent step.) A parent who no longer has a working link can ask for new ones at any time at <a href="confirm.html?a=parent">confirm.html?a=parent</a> by entering their email address.</li>
         <li>From the same links ("Manage your consent") a parent can stop and restart their own daily reports, and see and remove the other adults who get reports. Only the parent can stop the parent's reports.</li>
         <li>A parent can ask to see or download their child's data, or to correct or delete it, by emailing <span data-operator="privacyEmail"></span>.</li>
+      </ul>
+
+      <h2>Parents and child profiles</h2>
+      <p>On our new sign-up, a student's birth year decides how the account is set up. Students who are old enough where they live (18 in India) sign up with their own email. For younger students, a parent or guardian signs up with their own email, confirms it, and adds each child, ticking a consent box that shows what we collect and why (the notice has a version number, which we keep with the consent). We then email the parent a confirmation with the child's code and how to remove the child. [Legal review: whether this is "verifiable" parental consent under India's DPDP Rules; a stronger check, such as a verified-adult token, may be added.]</p>
+      <ul>
+        <li>The child signs in with the child code and the PIN the parent chose. We store the PIN only as a one-way hash. After 5 wrong PINs in a row the profile is locked (15 minutes at first, longer if it happens again); the parent can set a new PIN, which also unlocks it.</li>
+        <li>On their parent page, the parent sees each child's exams, streak and recent practice (questions, accuracy and minutes), and a read-only view of their progress. The parent can rename a child, reset the PIN, change the child's exams, choose daily, weekly or no report emails, download their data, and remove a child.</li>
+        <li>Removing a child withdraws consent for them and deletes their profile, code, PIN hash and all their progress from our servers straight away. Deleting the parent's account deletes every child profile on it. We keep only the pseudonymous consent evidence described above, marked as deleted.</li>
+        <li>A child's data is shown only to their parent. We never use it, or anyone's data, for marketing, advertising or profiling, and no tracking runs on our pages.</li>
+        <li>The practice of exams other than the PSAT™ and SAT® tests stays on the child's device for now; their questions, minutes and streak count across all exams and sync.</li>
       </ul>
 
       <h2>Daily progress reports</h2>
@@ -102,6 +117,8 @@
       <ul>
         <li>Your account and progress: while you use <span data-brand></span>. We delete accounts that have been inactive for <b>24 months</b>.</li>
         <li>Accounts waiting for parental consent: deleted after <b>30 days</b> without confirmation.</li>
+        <li>Child profiles: until the parent removes them or deletes their account, or after <b>24 months</b> without use, like any account. Failed sign-in counts reset at the next right PIN; the count of unknown codes tried (no codes or addresses kept) is deleted after a day.</li>
+        <li>Exam requests: kept as counts per exam name, which identify no one.</li>
         <li>Report logs: <b>90 days</b>.</li>
         <li>Tutor and teacher requests not approved, and invitations not confirmed: <b>14 days</b>.</li>
         <li>Consent requests: as long as the account exists, then deleted with it. An unanswered request's link stops working after 7 days.</li>

@@ -131,8 +131,9 @@
         ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”."
         : "No exam matches “" + q.trim() + "” yet. You can request it below.";
     }
+    // An open request form follows the search box until the visitor edits it.
     const req = $("examRequestName");
-    if (req && hits && !shown.length && !req.value) req.value = q.trim().slice(0, S.REQUEST_MAX_LEN);
+    if (req && req.dataset.auto === "1") req.value = q.trim().slice(0, S ? S.REQUEST_MAX_LEN : 80);
     list.innerHTML = shown.map(e => {
       const stage = practiceStage(e);
       const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
@@ -168,7 +169,7 @@
     // A guest's writes to progress keys are dropped (account.js); the exam
     // they picked is remembered on the device so their account opens it.
     if (guest()) { try { localStorage.setItem("satprep:guest-exam", id); } catch (_) {} }
-    else { R().setActiveExam(localStorage, id); addMyExam(id); }
+    else { addMyExam(id); R().setActiveExam(localStorage, id); }
     const p = R().parse(location.pathname);
     if (!p.root) {
       try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
@@ -194,6 +195,8 @@
     syncSwitcher();
     $("ehPattern").hidden = false;
     $("ehSyllabus").hidden = false;
+    // The previous exam's practice (or guest offer) doesn't linger while this pack loads.
+    if (root.RUNNER && root.RUNNER.pack && root.RUNNER.pack() && root.RUNNER.pack().id !== id) { $("ehPractice").innerHTML = ""; $("ehPractice").hidden = true; }
     $("ehTitle").textContent = markedName(examName(id));
     $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
     $("ehSoon").hidden = isReady(id);
@@ -592,9 +595,10 @@
     f.hidden = false;
     $("examRequestDone").hidden = true;
     const name = $("examRequestName");
-    if (!name.value) name.value = ($("examSearch").value || "").trim().slice(0, root.EXAM_SEARCH.REQUEST_MAX_LEN);
+    if (!name.value || name.dataset.auto === "1") { name.value = ($("examSearch").value || "").trim().slice(0, root.EXAM_SEARCH.REQUEST_MAX_LEN); name.dataset.auto = "1"; }
     name.focus();
   });
+  document.addEventListener("input", (e) => { if (e.target.id === "examRequestName") e.target.dataset.auto = ""; });
   document.addEventListener("submit", (e) => {
     if (e.target.id !== "examRequestForm") return;
     e.preventDefault();
@@ -610,6 +614,7 @@
     if (acct && acct.backend && typeof acct.backend.requestExam === "function") acct.backend.requestExam(saved.name).catch(() => {});
     $("examRequestForm").hidden = true;
     name.value = "";
+    name.dataset.auto = "";
     const done = $("examRequestDone");
     done.textContent = "Thanks: we've noted “" + saved.name + "”. We count requests to decide which exams to add next.";
     done.hidden = false;
