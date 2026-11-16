@@ -76,7 +76,9 @@
     FEATURES: {
       examSwitcher: null,
       firstVisit: null,
-      plans: null,
+      // Off in production until the owner sets prices (compliance P7 F15:
+      // the public demo doesn't show plans that can't be bought, at "₹—").
+      plans: false,
       paywall: null,
     },
   };

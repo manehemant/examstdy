@@ -75,6 +75,7 @@ globalThis.fetch = async (url, init = {}) => {
   const p = u.slice("https://api.razorpay.com/v1/".length);
   const body = init.body ? JSON.parse(init.body) : null;
   rz.calls.push({ method: init.method || "GET", path: p, body });
+  if (rz.failNext) { const d = rz.failNext; rz.failNext = null; return jsonRes({ error: { description: d } }, 400); }
   if (p === "orders" && init.method === "POST") { const o = { id: id("order_"), amount: body.amount, currency: body.currency, status: "created", notes: body.notes, receipt: body.receipt }; rz.orders.set(o.id, o); return jsonRes(o); }
   if (p.startsWith("plans/")) { const pl = rz.plans[p.split("/")[1]]; return pl ? jsonRes(pl) : jsonRes({ error: { description: "no plan" } }, 404); }
   if (p === "subscriptions" && init.method === "POST") { const s = { id: id("sub_"), plan_id: body.plan_id, status: "created", notes: body.notes, current_end: 0 }; rz.subs.set(s.id, s); return jsonRes(s); }
@@ -136,8 +137,8 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   }
   check(true, "every migration runs, 20261117000001_payments.sql last");
   globalThis.__EDGE_DB = db;
-  for (const n of ["payments", "razorpay-webhook"]) await load(n);
-  check(typeof handlers.payments === "function" && typeof handlers["razorpay-webhook"] === "function", "both Edge Functions load (TypeScript stripped; Deno, supabase-js stand-ins; plans.json imported as JSON)");
+  for (const n of ["payments", "razorpay-webhook", "account", "family"]) await load(n);
+  check(["payments", "razorpay-webhook", "account", "family"].every(n => typeof handlers[n] === "function"), "the payments, razorpay-webhook, account and family Edge Functions load (TypeScript stripped; Deno, supabase-js stand-ins; plans.json imported as JSON)");
 
   const Y = new Date().getFullYear();
   const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})])).rows[0].id;
@@ -177,7 +178,7 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   const rzOrder = rz.orders.get(sOrder.order_id);
   check(r.status === 200 && /^order_/.test(sOrder.order_id) && sOrder.amount === yearly.amount && sOrder.key_id === "rzp_test_P7stub" && sOrder.test_mode === true && rzOrder && rzOrder.amount === yearly.amount && rzOrder.currency === "INR",
     "create-order: an adult's yearly order at Razorpay for plans.json's amount (₹" + yearly.amount / 100 + "), whatever amount the request names", { body: sOrder, rzOrder });
-  check(JSON.stringify(rzOrder.notes) === JSON.stringify({ plan: "exam-yearly", pack: "neet", for: "self" }), "create-order: nothing personal goes to Razorpay (notes: plan, exam, self/child only)", rzOrder.notes);
+  check(JSON.stringify(rzOrder.notes) === JSON.stringify({ plan: "exam-yearly", pack: "neet" }), "create-order: nothing personal goes to Razorpay (notes: plan and exam only, not even self/child; compliance F16)", rzOrder.notes);
   const row = await q1("select * from public.payments where rzp_order_id = $1", [sOrder.order_id]);
   check(row && row.payer_id === S && row.beneficiary_id === S && row.status === "created" && row.amount_paise === yearly.amount && row.period === "year", "create-order: recorded as created (payer, plan, amount, period)", row);
 
@@ -194,7 +195,11 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
 
   r = await payments(P, { action: "create-order", plan: "all-yearly", child: C.u });
   const pOrder = r.body;
-  check(r.status === 200 && pOrder.pack === null && rz.orders.get(pOrder.order_id).notes.for === "child", "create-order: a parent buys the all-exams bundle for their child", r.body);
+  check(r.status === 200 && pOrder.pack === null && !("for" in rz.orders.get(pOrder.order_id).notes), "create-order: a parent buys the all-exams bundle for their child (nothing in the order says it's for a child)", r.body);
+  // Compliance F18: Razorpay's own error text stays on the server.
+  rz.failNext = "Your account is suspended: merchant id M123 secret detail";
+  r = await payments(S2, { action: "create-order", plan: "exam-yearly", pack: "neet" });
+  check(r.status === 502 && r.body.error.code === "razorpay" && !/suspended|M123|secret/.test(JSON.stringify(r.body)) && /couldn't complete/.test(r.body.error.message), "a Razorpay error reaches the browser only as a generic message (the detail is logged on the server)", r.body);
 
   // Monthly: Razorpay subscriptions.
   r = await payments(S, { action: "create-order", plan: "exam-monthly", pack: "jee-main" });
@@ -366,6 +371,26 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   await as("anon", null, async () => {
     check(!!(await q("select id from public.entitlements")).error && !!(await q("select id from public.payments")).error, "RLS: anon reads neither entitlements nor payments");
   });
+
+  // ── Compliance F2: removing a child or deleting an account cancels at Razorpay first ──
+  r = await payments(P, { action: "create-order", plan: "exam-monthly", pack: "neet", child: C.u });
+  const cSub = rz.subs.get(r.body.subscription_id);
+  await webhook(chargedEvent(cSub, payAtRazorpay({ sub: cSub }), end1));
+  check((await q1("select auto_renew from public.entitlements where source_ref = $1", [cSub.id])).auto_renew === true, "setup: a parent's renewing monthly plan for Asha");
+  check((await post("family", { body: { action: "remove-child", child: D.id }, headers: { Authorization: "Bearer " + P } })).status === 400, "family remove-child: a parent can't remove another family's child");
+  r = await post("family", { body: { action: "remove-child", child: C.id }, headers: { Authorization: "Bearer " + P } });
+  check(r.status === 200 && rz.cancels.some(c => c.sub === cSub.id && c.atCycleEnd === 0) && !(await q1("select count(*)::int n from auth.users where id = $1", [C.u])).n &&
+    (await q1("select count(*)::int n from public.payments where rzp_subscription_id = $1 and beneficiary_id is null", [cSub.id])).n >= 1,
+    "family remove-child: the parent's monthly plan for that child is cancelled at Razorpay at once (cancel_at_cycle_end 0), then the child is removed; the parent keeps the payment row", { r: r.body, cancels: rz.cancels.slice(-2) });
+  r = await payments(S2, { action: "create-order", plan: "exam-monthly", pack: "upsc-pre" });
+  const s2Sub = rz.subs.get(r.body.subscription_id);
+  await webhook(chargedEvent(s2Sub, payAtRazorpay({ sub: s2Sub }), end1));
+  const before = rz.cancels.length;
+  r = await post("account", { body: { action: "delete-account" }, headers: { Authorization: "Bearer " + S2 } });
+  check(r.status === 200 && rz.cancels.slice(before).some(c => c.sub === s2Sub.id && c.atCycleEnd === 0) && !(await q1("select count(*)::int n from auth.users where id = $1", [S2])).n,
+    "account delete-account: the student's monthly plan is cancelled at Razorpay at once, before the account is deleted", { r: r.body, cancels: rz.cancels.slice(before) });
+  const subsToCancel = (await q1("select public.subscriptions_to_cancel($1, null) r", [P])).r;
+  check(Array.isArray(subsToCancel) && !subsToCancel.includes(cSub.id), "subscriptions_to_cancel(): an ended subscription isn't listed again", subsToCancel);
 
   // ── Deletion and clean-up ──
   await db.query("update public.payment_events set received_at = now() - interval '31 days' where event_id = 'evt_parent_1'");

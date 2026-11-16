@@ -10,6 +10,9 @@
 //       consent record), then emails the parent the confirmation with the
 //       child code (childAddedEmail: the second step of "email_plus").
 //       -> { child: child_profiles row without the PIN hash }
+//   { action: "remove-child", child }   (P7) a signed-in parent removes a child profile
+//       (child_profiles id): the parent's monthly plans for that child are cancelled
+//       at Razorpay first, at once, then the child's auth user is deleted.
 //   { action: "child-signin", code, pin }
 //       child_signin_check() (lockout after repeated failures, a global brake
 //       on unknown codes) and, when it passes, a session for the child's auth
@@ -39,6 +42,7 @@ import "../_shared/family-core.js";
 import "../_shared/brand.js";
 import { childAddedEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
 import { adminClient, corsHeaders, fail, json, sendEmail, siteUrl, userFromRequest } from "../_shared/util.ts";
+import { ctxFor, PAY } from "../_shared/razorpay.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 
 // deno-lint-ignore no-explicit-any
@@ -142,6 +146,21 @@ Deno.serve(async (req) => {
     const msg = childAddedEmail({ childName: name, code: F.formatCode(res.code), addedAt: new Date().toISOString(), appUrl: site, privacyUrl: `${site}privacy.html` });
     await sendEmail({ to: parent.email, ...msg });
     return json(req, { child: row });
+  }
+
+  if (body.action === "remove-child") {
+    // A parent removes a child (P7, compliance F2): any monthly plan the
+    // parent pays for that child is cancelled at Razorpay first, at once;
+    // then the child's auth user goes, and with it everything of theirs (as
+    // remove_child() does).
+    const parent = await userFromRequest(req, admin);
+    if (!parent) return fail(req, 401, "not-signed-in", "Sign in first");
+    const { data: kid } = await admin.from("child_profiles").select("id,user_id").eq("id", String(body.child ?? "")).eq("parent_id", parent.id).maybeSingle();
+    if (!kid) return fail(req, 400, "invalid", "invalid child");
+    await PAY.cancelForRemoval(ctxFor(admin), parent.id, kid.user_id).catch((e: unknown) => console.error("cancel before remove-child: " + String(e)));
+    const { error } = await admin.auth.admin.deleteUser(kid.user_id);
+    if (error) return fail(req, 500, "unknown", "Couldn't remove the child");
+    return json(req, { removed: true });
   }
 
   return fail(req, 400, "invalid", "Unknown action");

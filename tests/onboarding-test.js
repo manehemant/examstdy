@@ -313,7 +313,7 @@ scenarios.unit = async () => {
   // Consent notice version and the family templates.
   const C = require(path.join(ROOT, "consent.js"));
   const T = await import(L.fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "templates.js")));
-  check(C.CONSENT_NOTICE_VERSION === "2026-11-b" && T.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION, "consent notice version bumped to 2026-11-b in consent.js and templates.js");
+  check(C.CONSENT_NOTICE_VERSION === "2026-11-c" && T.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION, "consent notice version bumped to 2026-11-c (P7 plans) in consent.js and templates.js");
   const fn = T.familyConsentNotice({ countryName: "India", consentAge: 18, privacyUrl: "https://x/privacy.html" }).map(x => x.title + ": " + x.text).join(" ");
   const cn = T.consentNotice({ studentEmail: "k@x", consentAge: 16, countryName: "France", method: "email_plus", privacyUrl: "p" }).map(x => x.text).join(" ");
   check(/problem reports they send/.test(fn) && /problem reports they send/.test(cn) && /hosting and email providers also log IP addresses/.test(fn) && /full mock tests stay on the device/.test(fn),
@@ -540,7 +540,7 @@ scenarios.parent = async () => {
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
   const notice = await page.waitForFunction(() => document.querySelector('[data-panel="parent-signup"] [data-family-notice-body]').textContent.length > 200, { timeout: 10000 }).then(() => true).catch(() => false);
-  check(notice && /2026-11-b/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-11-b) is on the form");
+  check(notice && /2026-11-c/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-11-c) is on the form");
   check((await page.$eval('[data-panel="parent-signup"] [name=birthYear]', el => el.value)) === "", "parent sign-up (P2 F8): the parent's birth year isn't prefilled");
   await fill(page, "parent-signup", { email: "parent@example.com", password: "parent-pass-1", birthYear: year - 15, country: "IN", agree: "true" });
   await submit(page, "parent-signup");
@@ -585,8 +585,8 @@ scenarios.parent = async () => {
   const mail = await mailLink(page, "parent@example.com", "You added Asha");
   check(!!mail && mail.text.includes(asha.code) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email with the code (email_plus)");
   const server = await page.evaluate(async (id) => ({ child: await SATPREP_ACCOUNT.backend.mockChild(id), recs: await SATPREP_ACCOUNT.backend.consentRecords() }), asha.id);
-  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-b" && r.ageBand === "under-13" && r.country === "IN"),
-    "add child: no child email; a consent record (email_plus, notice 2026-11-b, age band, country)", server);
+  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-c" && r.ageBand === "under-13" && r.country === "IN"),
+    "add child: no child email; a consent record (email_plus, notice 2026-11-c, age band, country)", server);
   const adultTry = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Big", birthYear: new Date().getFullYear() - 25, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); return "added"; } catch (e) { return e.code + ": " + e.message; } });
   check(/^invalid: Child profiles are for students under 18/.test(adultTry), "add child: an adult can't be added as a child", adultTry);
   const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", birthYear: new Date().getFullYear() - 10, exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });

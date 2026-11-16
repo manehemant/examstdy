@@ -22,8 +22,11 @@
  *   isAdult(birthYear, now, age)   counted as the consent rules do: someone is
  *                                  under an age in the whole year they reach it
  *   purchaseProblem(payer, target) why this account can't buy (null: it can)
+ *   noOffers(payer)                a child profile or an under-18: no prices, offers or nudges
+ *   paywallReady(keyId, P)         the limits may apply: a live key and every price set
+ *   mockPapersText(P, pack)        "2 mock test papers" (plans.json mockPapers)
  *   active(rows, now)              the entitlement rows in force at `now`
- *   entitledTo(rows, pack, now)    unlimited practice and mocks for this pack
+ *   entitledTo(rows, pack, now)    no free-tier limits for this pack
  *   summary(rows, now)             the billing section's "current plan"
  *   periodEnd(start, period)       when a period bought at `start` ends
  *   freeLeft(usage, P, day, month, pack)  { questions, mocks } left on the free tier
@@ -114,14 +117,36 @@
     }
     return target ? "students-buy-for-themselves" : null;
   }
+  // Child profiles and under-18s are never shown prices, offers or a nudge to
+  // ask a parent (compliance P7 F5, F7): only these neutral words.
   const PROBLEM_TEXT = {
-    child: "Plans are bought by a parent or guardian. Ask them to choose a plan for you on their parent page.",
+    child: "This account can't buy plans.",
     "no-birth-year": "Add your birth year to your account first.",
-    "under-18": "You need to be 18 or older to buy a plan. A parent or guardian can buy one for you from their own account.",
+    "under-18": "This account can't buy plans.",
     "parent-buys-for-child": "Choose which child the plan is for.",
     "not-your-child": "You can buy plans only for your own child profiles.",
     "students-buy-for-themselves": "A plan you buy is for your own account.",
   };
+
+  // A child profile, an under-18, or an account without a birth year: no plan
+  // offers at all, only neutral limit messages (compliance P7 F5, F7).
+  function noOffers(payer, opts) {
+    const p = payer || {};
+    if (p.role === "parent") return false;
+    return p.role === "child" || !isAdult(p.birthYear, opts && opts.now, opts && opts.adultAge);
+  }
+  // The free tier's limits may apply only with a live Razorpay key AND every
+  // price set (compliance P7 F12): a test key or a placeholder price never
+  // caps anyone, as nobody could pay.
+  function paywallReady(keyId, P) {
+    return /^rzp_live_[A-Za-z0-9]+$/.test(String(keyId || "")) && paidPlans(P).length > 0 && paidPlans(P).every(p => p.placeholder === false);
+  }
+  // "2 mock test papers" for an exam (plans.json mockPapers, checked against
+  // core/mock.js papers() by tests/payments-test.js).
+  function mockPapersText(P, pack) {
+    const n = Number(((P && P.mockPapers) || {})[pack]) || 0;
+    return n ? n + " mock test paper" + (n === 1 ? "" : "s") : "";
+  }
 
   const time = (v) => (v === null || v === undefined ? null : typeof v === "number" ? v : Date.parse(v));
   function active(rows, now) {
@@ -178,7 +203,7 @@
 
   const PLANS_CORE = {
     PACK_RE, PLAN_RE, PERIODS, DASH, PROBLEM_TEXT,
-    validate, plan, paidPlans, amountOf, priceText, periodText, isFreePack, isAdult, purchaseProblem,
+    validate, plan, paidPlans, amountOf, priceText, periodText, isFreePack, isAdult, purchaseProblem, noOffers, paywallReady, mockPapersText,
     active, entitledTo, summary, periodEnd, cleanUsage, freeLeft, noteQuestion, noteMock,
   };
   root.PLANS_CORE = PLANS_CORE;

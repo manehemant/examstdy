@@ -4366,6 +4366,7 @@ body[data-workspace] #settingsHelp { display: none; }
 .pl-ref { color: var(--ink-muted); font-size: 0.75rem; overflow-wrap: anywhere; }
 .ph-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--border-soft); padding-top: 0.6rem; }
 .ph-plan-text { font-size: 0.9rem; }
+.ph-plan-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .checkout-summary { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0; }
 .checkout-summary > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border-soft); padding: 0.3rem 0; }
 .checkout-summary dt { color: var(--ink-soft); }

@@ -123,7 +123,7 @@
   let plansLoad = null;
   function loadPlans() {
     if (!plansLoad) {
-      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=1", siteUrl()).href)
+      plansLoad = fetch(new URL("supabase/functions/_shared/plans.json?v=2", siteUrl()).href)
         .then(r => { if (!r.ok) throw new BackendError("network", "plans.json " + r.status); return r.json(); })
         .catch(e => { plansLoad = null; throw toError(e); });
     }
@@ -530,8 +530,10 @@
         unwrap(await sb.rpc("reset_child_pin", { p_child: id, p_pin: pin }));
         return (await api.listChildren()).find(x => x.id === id) || null;
       },
+      // Through the "family" function (P7): it cancels any monthly plan the
+      // parent pays for this child at Razorpay first, then removes the child.
       async removeChild({ id }) {
-        unwrap(await sb.rpc("remove_child", { p_child: id }));
+        await invoke("family", { action: "remove-child", child: id });
       },
       async childProgress({ id }) {
         const kid = (await api.listChildren()).find(x => x.id === id);
@@ -1265,6 +1267,18 @@
         starts_at: now, ends_at: end, auto_renew: !!sub, cancelled_at: null, created_at: now });
       return { state: "granted", payment: row.id, beneficiary: row.beneficiary_id, plan: row.plan, pack: row.pack_id, ends_at: e ? e.ends_at : end, first: !!(order || first) };
     }
+    // subscriptions_to_cancel() + cancelForRemoval() (P7, compliance F2): before
+    // an account is deleted or a child removed, the payer's monthly plans (for
+    // that child only, when given) end at once. Returns the subscription ids.
+    function mockCancelForRemoval(db, payer, beneficiary) {
+      const renewing = (sub) => Object.values(db.entitlements || {}).some(l => l.some(e => e.source === "razorpay" && e.source_ref === sub && e.auto_renew));
+      const subs = [...new Set((db.payments || []).filter(x => x.rzp_subscription_id &&
+        ((x.payer_id === payer && (!beneficiary || x.beneficiary_id === beneficiary)) || (!beneficiary && x.beneficiary_id === payer)) &&
+        (x.status === "created" || renewing(x.rzp_subscription_id))).map(x => x.rzp_subscription_id))];
+      for (const sub of subs) mockEndSubscription(db, sub, "end");
+      (db.razorpayCancels || (db.razorpayCancels = [])).push(...subs.map(sub => ({ sub, atCycleEnd: 0 })));
+      return subs;
+    }
     function mockEndSubscription(db, sub, mode) {
       let n = 0;
       const now = new Date().toISOString();
@@ -1608,6 +1622,7 @@
           const uid = await me(db);
           // A child's profile is removed by their parent (remove_child).
           if (db.users[uid].role === "child") throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
+          mockCancelForRemoval(db, uid, null);
           await deleteUser(db, uid);
         });
         await api.signOut();
@@ -1748,6 +1763,7 @@
         await tx(async (db) => {
           const uid = await me(db);
           myChild(db, uid, id);
+          mockCancelForRemoval(db, uid, id);
           await deleteUser(db, id);
         });
       },
@@ -1844,6 +1860,8 @@
           return mockEndSubscription(db, subscription, "cancel");
         });
       },
+      // Tests: the subscriptions cancelled "at Razorpay" before a removal.
+      async mockRazorpayCancels() { const db = await load(); return JSON.parse(JSON.stringify(db.razorpayCancels || [])); },
       async mockEndSubscription(subscription, mode) { return tx(async (db) => mockEndSubscription(db, subscription, mode)); },
       // Tests: move an entitlement's end into the past (expiry).
       async mockExpireEntitlements(userId) {

@@ -8,13 +8,16 @@
 //                                                (only if they allowed sharing, which
 //                                                needs a card-check consent); the
 //                                                consenting parent is never removed
-//   { action: "delete-account" }                 delete the account and all its data
+//   { action: "delete-account" }                 delete the account and all its data (any
+//                                                monthly plan it pays for is cancelled at
+//                                                Razorpay first, at once; P7)
 // Errors: { error: { code, message } } with codes the app understands (backend.js).
 import { contactApprovalEmail, contactInviteEmail, consentRequestEmail } from "../_shared/templates.js";
 import { planContacts } from "../_shared/contacts-core.js";
 import {
   adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
 } from "../_shared/util.ts";
+import { ctxFor, PAY } from "../_shared/razorpay.ts";
 
 const CONSENT_REQUESTS_PER_DAY = 5;
 
@@ -106,6 +109,10 @@ Deno.serve(async (req) => {
   if (profile.role === "child") return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
 
   if (body.action === "delete-account") {
+    // Plans (P7, compliance F2): every monthly plan this account pays for (a
+    // parent's: their children's too) is cancelled at Razorpay first, at
+    // once, so nothing is charged after the account is gone.
+    await PAY.cancelForRemoval(ctxFor(admin), user.id, null).catch((e: unknown) => console.error("cancel before delete: " + String(e)));
     // Every table references auth.users with on delete cascade; a parent's
     // child profiles go too (child_profiles.parent_id, then child_profile_removed()).
     const { error } = await admin.auth.admin.deleteUser(user.id);

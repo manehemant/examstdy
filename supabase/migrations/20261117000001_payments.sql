@@ -23,10 +23,12 @@
 --   * Deleting an account deletes its payments rows and entitlements (on
 --     delete cascade), like every other per-student table; a child removed by
 --     their parent keeps the parent's payment rows (beneficiary set null, for
---     the parent's invoices) and loses the entitlement. A subscription whose
---     account or child is gone is cancelled at Razorpay, and the charge
---     refunded, the next time Razorpay reports a charge for it (the webhook:
---     record_payment() answers 'unknown' or 'orphan'). Whether payment records
+--     the parent's invoices) and loses the entitlement. Before either, the
+--     "account" and "family" functions cancel the payer's subscriptions at
+--     Razorpay at once (subscriptions_to_cancel()); should one slip through,
+--     it is cancelled and the charge refunded the next time Razorpay reports
+--     a charge for it (the webhook: record_payment() answers 'unknown' or
+--     'orphan'). Whether payment records
 --     must be kept longer for tax law (GST) is an open question for the owner.
 --
 -- Entitlements (20261113000001_platform.sql) referenced public.packs. Since
@@ -262,6 +264,22 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.payments where rzp_subscription_id = p_subscription and payer_id = p_payer)
 $$;
 
+-- The subscriptions to cancel at Razorpay before an account is deleted or a
+-- child removed (compliance P7 F2; the "account" and "family" functions call
+-- it, then cancel each at once with cancel_at_cycle_end 0): those p_payer pays
+-- for (only those for p_beneficiary when given) that still renew or were
+-- never paid, and those paying for p_payer's own account (a student's).
+create or replace function public.subscriptions_to_cancel(p_payer uuid, p_beneficiary uuid default null)
+returns text[] language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(distinct p.rzp_subscription_id), '{}')
+    from public.payments p
+   where p.rzp_subscription_id is not null
+     and ((p.payer_id = p_payer and (p_beneficiary is null or p.beneficiary_id = p_beneficiary))
+          or (p_beneficiary is null and p.beneficiary_id = p_payer))
+     and (p.status = 'created'
+          or exists (select 1 from public.entitlements e where e.source = 'razorpay' and e.source_ref = p.rzp_subscription_id and e.auto_renew))
+$$;
+
 -- Webhook deliveries: whether an event id was handled already, and noting it
 -- once handled (after it succeeded, so a delivery that failed is retried).
 create or replace function public.payment_event_seen(p_event text)
@@ -315,6 +333,7 @@ revoke execute on function public.refund_payment(text) from public, anon, authen
 revoke execute on function public.subscription_payer_ok(uuid, text) from public, anon, authenticated;
 revoke execute on function public.payment_event_once(text, text) from public, anon, authenticated;
 revoke execute on function public.purge_payment_events() from public, anon, authenticated;
+revoke execute on function public.subscriptions_to_cancel(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.purchase_check(uuid, uuid) to service_role;
 grant execute on function public.create_payment(uuid, uuid, text, text, text, text, text, text, int, text) to service_role;
 grant execute on function public.payment_event_seen(text) to service_role;
@@ -325,3 +344,4 @@ grant execute on function public.refund_payment(text) to service_role;
 grant execute on function public.subscription_payer_ok(uuid, text) to service_role;
 grant execute on function public.payment_event_once(text, text) to service_role;
 grant execute on function public.purge_payment_events() to service_role;
+grant execute on function public.subscriptions_to_cancel(uuid, uuid) to service_role;

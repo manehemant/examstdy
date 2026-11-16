@@ -50,7 +50,11 @@ const PRIVACY_CONTACT = B.operator.privacyEmail;
 // join the consent notices; consentNotice() itself is unchanged. 2026-11-b
 // (compliance P2, F7): both notices name problem reports; the family notice
 // names the hosting and email providers' logs and says which progress syncs.
-export const CONSENT_NOTICE_VERSION = "2026-11-b";
+// 2026-11-c (P7 plans, compliance F6): the family notice says the free plan's
+// limits apply, a plan is the child's record of what was bought for them, only
+// the parent buys (Razorpay handles the parent's payment; nothing about the
+// child goes to it), and plan offers go only to the parent, never the child.
+export const CONSENT_NOTICE_VERSION = "2026-11-c";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");
@@ -102,6 +106,7 @@ export function consentNotice(p) {
       ? { title: "Who sees their progress", text: `You, and only the tutors or teachers you approve. Your child can ask to share their progress with an adult; we then email you to approve or decline that person, and nothing is sent to them unless you approve. An approved adult gets your child's email address and a daily report (questions answered, accuracy, study time, streak and estimated score). Your own reports list everyone else who gets them.` }
       : { title: "Who sees their progress", text: `Only you: we email you a short daily progress report. Your child can't share their progress with anyone else (such as a tutor or teacher), and we don't share it with anyone.` },
     ...(card ? [{ title: "Your choice about sharing", text: `You can agree to the account without allowing any sharing. Leave "Allow my child to share progress with tutors or teachers I approve" unticked and your child can't ask to share with anyone. If you allow it, you can turn it off again later, or remove one person, from the link in your reports, without deleting the account. This choice is final for this account: if you leave sharing off, or turn it off later, it can't be turned on again.` }] : []),
+    { title: "Plans and limits", text: `Free practice has daily and monthly limits. Your child can't buy plans and is never shown prices or plan offers, only that a limit was reached.` },
     { title: "Review, download or delete", text: `Your child can download or delete their data at any time in ${BRAND} (Settings, then Account). You can ask us to review, download or delete your child's data by writing to ${PRIVACY_CONTACT}; we check that you're the parent first.` },
     { title: "Withdraw", text: `You can withdraw your consent at any time with the "Withdraw consent and delete the account" link in the confirmation email we send you after you confirm and in every daily report. For your safety each of these links works once and for 7 days; every email brings new ones, and at ${accessUrl} you can enter your email address and we send you new links at any time. Withdrawing deletes the account and its progress. We keep only a minimal record that consent was given and withdrawn, without names or email addresses. You can also stop your daily reports from the same links without withdrawing.` },
     { title: "If you don't agree", text: `Ignore this email. We won't collect, use or share anything more from your child. The account, which holds only their email, birth year, country, grade and time zone and your email address so we could ask you, is deleted automatically after 30 days. This request works for 7 days.` },
@@ -129,6 +134,7 @@ export function familyConsentNotice(p) {
     { title: "Who this is for", text: `Students ${age}${where} use ${BRAND} through a parent or guardian's account. You sign up with your own email and add each child yourself. We never ask for your child's email address.` },
     { title: "What we collect about your child", text: `The name or nickname you give, their birth year, the exams they practise, their practice answers and scores, their study time, and any problem reports they send about a question (the reason they choose and an optional short comment). Their country is yours. They sign in with a child code we make and a 4 to 6 digit PIN you choose; we keep the PIN only in a scrambled (hashed) form that can't be turned back into the PIN.` },
     { title: "Why", text: `To run their practice: to save their progress so they can use any device (full mock tests stay on the device they were taken on), to adapt practice to their level, and to show you their progress (and email you a report if you choose). We don't show ads, sell data, use trackers or use your child's data for marketing.` },
+    { title: "Plans and limits", text: `Free practice has daily and monthly limits. If you buy a plan for your child, we keep which plan, for which exam and until when on their profile, and the payment record on your account. Only you can buy, from your parent page; your child can't buy and is never shown prices or plan offers, only that a limit was reached. Payments are handled by Razorpay, our payment processor, with your details; nothing about your child goes to Razorpay.` },
     { title: "Who sees their progress", text: `You, on your parent page, and your child. We don't share it with anyone else. Our hosting and email providers also log IP addresses for security.` },
     { title: "Your controls", text: `From your parent page you can rename a child, reset their PIN, choose daily, weekly or no report emails, see their progress, download your data, and remove a child, which deletes their profile and all their progress. We keep only a minimal record that consent was given and when it ended, without names or email addresses.` },
     { title: "How you consent", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. If that wasn't you, remove the child or write to us.` },
@@ -174,7 +180,7 @@ export function paymentReceiptEmail(p) {
   const subject = `${p.testMode ? "[Test] " : ""}Payment received: ${what}`;
   const intro = `Thank you. On ${paid} we received ${p.amountText} for ${what}${p.childName ? `, for ${p.childName}'s practice` : ""}.`;
   const term = p.renews
-    ? `It renews every month until you cancel; the period paid for runs until ${ends}. Cancel any time in Settings, Plan and billing: you keep access until the end of the period paid for.`
+    ? `It renews every month until you cancel; the period paid for runs until ${ends}. Cancel any time under Plan and billing (in Settings, or on your parent page for a child's plan): you keep access until the end of the period paid for.`
     : `It runs until ${ends} and doesn't renew by itself.`;
   const test = p.testMode ? `This was a TEST payment (Razorpay test mode): no real money moved.` : "";
   const notInvoice = `This email confirms your payment; it isn't a tax invoice.`;

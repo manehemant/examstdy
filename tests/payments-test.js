@@ -100,7 +100,38 @@ function nodeChecks() {
   walk(ROOT);
   check(bad.length === 0, "no live Razorpay key or secret in the repository (tests use made-up test secrets)", bad);
   const cfg = fs.readFileSync(path.join(ROOT, "config.js"), "utf8");
-  check(/RAZORPAY_KEY_ID: "",/.test(cfg) && /plans: null,/.test(cfg) && /paywall: null,/.test(cfg), "config.js: RAZORPAY_KEY_ID empty, plans and paywall at their defaults");
+  {
+    const vm = require("vm");
+    const prof = (host) => { const box = { self: { location: { hostname: host } } }; vm.runInNewContext(cfg, box); return box.self.SATPREP_CONFIG; };
+    const prod = prof("examstdy.com"), dev = prof("localhost");
+    check(prod.RAZORPAY_KEY_ID === "" && dev.RAZORPAY_KEY_ID === "" && prod.FEATURES.plans === false && prod.FEATURES.paywall === null && dev.FEATURES.plans === null && dev.FEATURES.paywall === null && prod.DEMO_MODE === true,
+      "config.js: no Razorpay key in either profile; PRODUCTION has Plans off until prices are set (compliance F15), paywall at its default; PRODUCTION keeps DEMO_MODE", { prod: prod.FEATURES, dev: dev.FEATURES });
+  }
+  // Compliance F12: the limits need a live key AND every price set.
+  const live = JSON.parse(JSON.stringify(PLANS)); live.plans.forEach(p => { if (p.kind !== "free") p.placeholder = false; });
+  check(!PC.paywallReady("", live) && !PC.paywallReady("rzp_test_abc", live) && !PC.paywallReady("rzp_" + "live_abc", PLANS) && PC.paywallReady("rzp_" + "live_abc", live),
+    "paywallReady(): only a live key with every price set turns the limits on (a test key or a placeholder never caps anyone)");
+  // F5/F7: no offers or parent nudges for minors.
+  check(PC.noOffers({ role: "child", birthYear: Y - 12 }) && PC.noOffers({ role: "student", birthYear: Y - 16 }) && !PC.noOffers({ role: "student", birthYear: Y - 30 }) && !PC.noOffers({ role: "parent", birthYear: Y - 40 }) &&
+    !/parent|guardian|ask/i.test(PC.PROBLEM_TEXT.child + PC.PROBLEM_TEXT["under-18"]), "child profiles and under-18s get no offers; their wording names no parent and asks nothing");
+  // F10: mock paper counts in plans.json equal core/mock.js papers().
+  {
+    global.addEventListener = global.addEventListener || (() => {});
+    global.document = global.document || { addEventListener() {}, getElementById() { return null; } };
+    const M = require(path.join(ROOT, "core", "mock.js"));
+    const got = {};
+    for (const id of Object.keys(PLANS.mockPapers)) got[id] = M.papers({ id, json: JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")) }).length;
+    check(JSON.stringify(got) === JSON.stringify(PLANS.mockPapers) && Object.keys(PLANS.mockPapers).sort().join() === ready.join(), "plans.json mockPapers equals core/mock.js papers() for every exam on sale", { got, want: PLANS.mockPapers });
+  }
+  // F6: the consent notices cover plans; version 2026-11-c in both places.
+  {
+    global.CONSENT = require(path.join(ROOT, "consent.js"));
+    const tsrc = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
+    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-11-c" && /export const CONSENT_NOTICE_VERSION = "2026-11-c";/.test(tsrc) && /title: "Plans and limits", text: `Free practice has daily and monthly limits\. If you buy a plan/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
+      "consent notice 2026-11-c: the family notice says limits apply, only the parent buys, Razorpay handles the parent's payment, no offers to the child");
+  }
+  const core = fs.readFileSync(path.join(ROOT, "core", "plans.js"), "utf8");
+  check(!/[Uu]nlimited/.test(core.replace(/\/\*[\s\S]*?\*\//, "")) && /PSAT™ and SAT® practice/.test(core), "plans copy: no \"unlimited\" (no daily limit + mock paper counts instead); PSAT™ and SAT® marks");
   const K = require(path.join(ROOT, "core", "storage-keys.js"));
   const d = K.describe("xp.pf.usage");
   check(d && d.sync === false && !K.keyShapeOk("xp.pf.usage") && K.isManaged("xp.pf.usage"), "xp.pf.usage: device only (never synced or stored on the server)", d);
@@ -160,7 +191,7 @@ async function student(browser, BASE) {
   const neetRow = pr.rows.find(r => r.id === "neet") || { text: "" };
   check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Early practice: questions for 7 of 75 chapters/.test(neetRow.text) && /₹—/.test(neetRow.text) && /Coming soon/.test((pr.rows.find(r => r.id === "gre") || {}).text || ""),
     "Plans: every exam but the SAT, with its coverage (\"Early practice: questions for 7 of 75 chapters\"), ₹— prices; GRE not on sale yet", pr.rows.map(r => r.text.slice(0, 90)));
-  check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT and SAT practice stays free/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /\[legal review\]/.test(pr.terms) && pr.buy,
+  check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT™ and SAT® practice stays free/.test(pr.text) && /No daily limit on practice/.test(pr.text) && /2 mock test papers/.test(pr.text) && !/[Uu]nlimited/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /\[legal review\]/.test(pr.terms) && pr.buy,
     "Plans: the free tier, \"prices aren't set yet\", honest copy (no guarantees), cancel/refund terms marked [legal review], and a buy form for an adult", { honest: pr.honest });
   await page.setViewport({ width: 360, height: 760 });
   await sleep(300);
@@ -229,7 +260,7 @@ async function student(browser, BASE) {
   check(/checkout\.html\?plan=exam-yearly&pack=neet&backend=mock$/.test(page.url()), "Buy opens checkout.html with the plan and exam (no price in the address)", page.url());
   await page.waitForFunction(() => !document.getElementById("coPay").hidden, { timeout: 20000 });
   const co = await page.evaluate(() => ({ sum: document.getElementById("coSummary").innerText, pay: document.getElementById("coPay").disabled, rz: !!document.querySelector('script[src*="razorpay"]'), text: document.getElementById("coText").textContent }));
-  check(/One exam, yearly/.test(co.sum) && /NEET-UG/.test(co.sum) && /₹—/.test(co.sum) && co.pay && !co.rz, "checkout: the plan, exam and price (₹—); pay stays off until \"I'm 18 or older\" is ticked; Razorpay isn't loaded on a local copy", co);
+  check(/One exam, yearly/.test(co.sum) && /NEET-UG/.test(co.sum) && /₹—/.test(co.sum) && /Early practice: questions for 7 of 75 chapters so far; 1 mock test paper/.test(co.sum) && co.pay && !co.rz, "checkout: the plan, exam and price (₹—); pay stays off until \"I'm 18 or older\" is ticked; Razorpay isn't loaded on a local copy", co);
   await page.setViewport({ width: 360, height: 760 });
   check((await overflow(page)).length === 0, "checkout: nothing overflows at 360 px", await overflow(page));
   await L.shot(page, "p7-checkout-360", false);
@@ -309,6 +340,17 @@ async function family(browser, BASE) {
     out.rows = (await be.loadEntitlements()).map(x => ({ user: x.user_id === kid.userId, pack: x.pack_id, plan: x.plan }));
     out.payments = (await be.loadPayments()).map(x => ({ status: x.status, mine: x.payer_id !== kid.userId, forKid: x.beneficiary_id === kid.userId }));
     out.code = kid.code;
+    // A second child with a monthly plan, then removed: it is cancelled at "Razorpay" first (F2).
+    const kid2 = await be.addChild({ name: "Ravi", birthYear: Y - 10, exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+    const o2 = await be.createOrder({ plan: "exam-monthly", pack: "neet", child: kid2.userId });
+    await be.mockPayOrder(o2.subscription_id, true);
+    await be.removeChild({ id: kid2.id });
+    out.removeCancel = (await be.mockRazorpayCancels()).some(c => c.sub === o2.subscription_id && c.atCycleEnd === 0);
+    out.kid2Payments = (await be.loadPayments()).filter(x => x.rzp_subscription_id === o2.subscription_id).map(x => x.beneficiary_id);
+    // A monthly plan for Asha, to cancel on the parent page.
+    const o3 = await be.createOrder({ plan: "exam-monthly", pack: "jee-main", child: kid.userId });
+    await be.mockPayOrder(o3.subscription_id, true);
+    out.sub3 = o3.subscription_id;
     await be.signOut();
     await be.childSignIn({ code: kid.code, pin: "2580" });
     out.childBuys = await code(() => be.createOrder({ plan: "exam-yearly", pack: "neet" }));
@@ -323,9 +365,10 @@ async function family(browser, BASE) {
     return out;
   }, Y);
   check(r.parentSelf === "purchase-refused:parent-buys-for-child" && r.otherChild === "purchase-refused:not-your-child", "parent: can't buy for their own account or for a child who isn't theirs", r);
+  check(r.removeCancel && r.kid2Payments.length >= 1 && r.kid2Payments.every(b => b === null), "removing a child cancels the parent's monthly plan for them at once (cancel_at_cycle_end 0); the parent keeps the payment row", r);
   check(r.paid === "granted" && r.rows.length === 1 && r.rows[0].user && r.rows[0].pack === null && r.payments.length === 1 && r.payments[0].forKid && r.payments[0].status === "paid",
     "parent buys the all-exams bundle for their child: the child's plan; the parent's payment", r);
-  check(r.childBuys === "purchase-refused:child" && r.childRows === 1 && r.childPays === 0, "child: can't buy; sees their own plan, not the parent's payments", r);
+  check(r.childBuys === "purchase-refused:child" && r.childRows === 2 && r.childPays === 0, "child: can't buy; sees their own plan, not the parent's payments", r);
   check(r.teen === "not_required" && r.teenBuys === "purchase-refused:under-18", "a 16-year-old (no consent needed in the US) still can't buy: under 18", r);
 
   // UI: the parent's dashboard, then a child's view, then the 16-year-old's.
@@ -333,9 +376,21 @@ async function family(browser, BASE) {
   await page.goto(BASE, { waitUntil: "load" });
   await page.waitForSelector(".ph-plan", { timeout: 20000 });
   const card = await page.$eval(".ph-plan", e => e.innerText);
-  check(/Plan: All exams, yearly · until/.test(card), "parent page: the child's card shows the plan bought for them", card);
-  await page.click('.ph-plan [data-pl="pricing"]');
-  await page.waitForSelector("#plBuy");
+  check(/Plan: All exams, yearly · until/.test(card) && /Cancel monthly plan/.test(card), "parent page: the child's card shows the plan bought for them, and Cancel for the monthly plan the parent pays for", card);
+  // Compliance F1 / tester bug 1: the parent cancels the child's monthly plan.
+  await page.click('.ph-plan [data-pl="cancel"]');
+  await page.waitForFunction(() => !document.querySelector('.ph-plan [data-pl="cancel"]') && document.querySelector(".ph-plan"), { timeout: 15000 });
+  const cancelled = await page.evaluate(async (sub) => (await SATPREP_ACCOUNT.backend.loadEntitlements()).find(x => x.source_ref === sub), r.sub3);
+  check(cancelled && cancelled.auto_renew === false && cancelled.cancelled_at && Date.parse(cancelled.ends_at) > Date.now(), "parent page: the parent cancels the child's monthly plan; renewal stops, access lasts to the end of the paid period, and the Cancel button goes", cancelled);
+  await page.click('.ph-kid [data-ph="remove"]');
+  check(/monthly plan .* is cancelled straight away/.test(await page.$eval(".ph-remove", e => e.innerText)), "parent page: the remove-child step says what happens to a paid monthly plan");
+  await page.click('.ph-remove [data-ph="cancel"]');
+  await page.waitForFunction(() => !document.querySelector(".ph-kid .ph-remove"), { timeout: 10000 });
+  // The page may still be redrawing after the cancel (its refresh is async): press "Plans" until the dialog opens.
+  for (let i = 0; i < 5 && !(await page.$("#plBuy")); i++) {
+    await page.evaluate(() => { const b = document.querySelector('.ph-plan [data-pl="pricing"]'); if (b) b.click(); });
+    await page.waitForSelector("#plBuy", { timeout: 4000 }).catch(() => null);
+  }
   check(/Plans for Asha/.test(await page.$eval("#plansTitle", e => e.textContent)) && /Choose a plan for Asha/.test(await page.$eval("#plBuy", e => e.textContent)), "parent page: \"Plans\" opens the Plans dialog for that child");
   await page.waitForFunction(() => /Plan and billing/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
   check(/for your children/.test(await page.$eval("#acctBilling", e => e.innerText)) && /pay_mock/.test(await page.$eval("#acctBilling", e => e.innerText)), "parent page: Plan and billing lists the parent's payments");
@@ -344,12 +399,18 @@ async function family(browser, BASE) {
   await page.goto(BASE, { waitUntil: "load" });
   await page.waitForFunction(() => window.PLANS && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 });
   await page.evaluate(() => PLANS.openPricing({}));
-  await page.waitForSelector("#plWhy");
-  check(!(await page.$("#plBuy")) && /18 or older/.test(await page.$eval("#plWhy", e => e.textContent)), "Plans dialog for a 16-year-old: no buy form; a parent or guardian can buy from their own account");
+  await sleep(800);
+  check(!(await page.evaluate(() => { const d = document.getElementById("plansDialog"); return !!d && d.open; })), "Plans dialog never opens for a 16-year-old (no prices or offers for under-18s)");
+  await openExam(page, "neet");
+  await setUsage(page, { day: today(), q: 20, mocks: {} });
+  await page.click("[data-pf-auto]");
+  await page.waitForSelector("#plUpgrade", { timeout: 15000 });
+  const teenCard = await page.$eval("#plUpgrade", e => ({ text: e.innerText, buy: !!e.querySelector('[data-pl="pricing"]') }));
+  check(/^You've reached today's practice limit\. More tomorrow\./.test(teenCard.text) && !teenCard.buy && !/plan|parent|guardian|₹/i.test(teenCard.text), "16-year-old at the cap: the neutral limit message only (no prices, no See plans, no ask-your-parent)", teenCard);
   await page.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "load" });
   await page.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !document.getElementById("coPay").hidden, { timeout: 15000 });
   const co = await page.evaluate(() => ({ title: document.getElementById("coTitle").textContent, text: document.getElementById("coText").textContent, pay: !document.getElementById("coPay").hidden }));
-  check(/can't be bought/.test(co.title) && /18 or older/.test(co.text) && !co.pay, "checkout.html for a 16-year-old: blocked, no pay button", co);
+  check(/can't be bought/.test(co.title) && /This account can't buy plans/.test(co.text) && !/parent|guardian/i.test(co.text) && !co.pay, "checkout.html for a 16-year-old: blocked, no pay button, no parent nudge", co);
   check(errs(log).length === 0, "family flows: no console errors", errs(log));
   await page.close();
 }
@@ -375,7 +436,7 @@ async function demo() {
     await page.goto(URL0, { waitUntil: "load" });
     await openExam(page, "neet");
     const f = await page.evaluate(() => PLANS.flags());
-    check(f.demo && f.plans && !f.paywall, "demo: plans visible, the paywall off by default", f);
+    check(f.demo && !f.plans && !f.paywall, "demo: Plans off (PRODUCTION FEATURES.plans false until prices are set) and the paywall off by default", f);
     await setUsage(page, { day: today(), q: 50, mocks: { neet: { month: today().slice(0, 7), n: 5 } } });
     await page.select("#pfLength", "10");
     await page.click("[data-pf-auto]");

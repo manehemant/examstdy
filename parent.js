@@ -53,7 +53,7 @@
   let justAdded = null;      // the child just added (its code shows prominently)
   let editing = {};          // child id -> "rename" | "pin" | "exams" | "remove"
   let notes = {};            // child id -> status text
-  let plans = null;          // { P: plans.json, rows: the children's entitlements } (P7)
+  let plans = null;          // { P: plans.json, rows: the children's entitlements, pays: this parent's payments } (P7)
   const plansOn = () => !!(root.PLANS && root.PLANS.flags().plans && root.PLANS_CORE);
 
   // ── Exams (the pack registry: offered packs only, never hidden ones) ──
@@ -142,7 +142,7 @@
     // Plans (P7, core/plans.js): each child's entitlements (the parent reads them; RLS).
     plans = null;
     if (plansOn()) {
-      try { plans = { P: await root.SATPREP_BACKEND.loadPlans(), rows: await ctx.backend.loadEntitlements() }; } catch (_) { plans = null; }
+      try { plans = { P: await root.SATPREP_BACKEND.loadPlans(), rows: await ctx.backend.loadEntitlements(), pays: await ctx.backend.loadPayments().catch(() => []) }; } catch (_) { plans = null; }
     }
     if (!kids.length) addOpen = true;
     render();
@@ -229,8 +229,11 @@
     const p = s && PC.plan(plans.P, s.plan);
     const when = s && s.endsAt ? new Date(s.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
     const text = s ? `${esc(p ? p.name : s.plan)}${s.pack ? " · " + esc(examName(s.pack)) : ""}${when ? (s.autoRenew ? " · renews " : " · until ") + esc(when) : ""}` : "Free";
+    // Cancel (compliance P7 F1): each monthly plan this parent pays for this child.
+    const mine = root.PLANS.cancellable(plans.pays, plans.rows.filter(r => r.user_id === k.userId), ctx.user);
+    const cancel = mine.map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">Cancel monthly plan</button>`).join("");
     return `<div class="ph-plan" data-ph-plan="${esc(k.id)}"><span class="ph-plan-text">Plan: <b>${text}</b></span>` +
-      `<button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? "Plans" : "Choose a plan"}</button></div>`;
+      `<span class="ph-plan-actions">${cancel}<button type="button" class="btn btn-secondary" data-pl="pricing" data-child="${esc(k.userId)}" data-child-name="${esc(k.name)}">${s ? "Plans" : "Choose a plan"}</button></span></div>`;
   }
 
   function examChecks(selected, name) {
@@ -257,6 +260,7 @@
     // remove: the confirmation step on the page.
     return `<form class="ph-edit ph-remove" data-ph-form="remove" data-id="${id}" novalidate><h3 class="ph-sub">Remove ${esc(k.name)}?</h3>` +
       `<p>This deletes ${esc(k.name)}'s profile, their child code and all their practice progress, on our servers and on every device the next time it opens. It withdraws your consent for them. It can't be undone.</p>` +
+      (plansOn() ? `<p>If you pay for a monthly plan for ${esc(k.name)}, it is cancelled straight away and you won't be charged again. [legal review: whether any of the period already paid for is refunded]</p>` : "") +
       `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete ${esc(k.name)} and all their progress.</span></label>` +
       `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Remove ${esc(k.name)}</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
   }
@@ -291,6 +295,7 @@
       `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
       (editing._account === "delete"
         ? `<form class="ph-edit ph-remove" data-ph-form="delete" novalidate><p>This deletes your account and every child profile on it, with all their progress. It can't be undone.</p>` +
+          (plansOn() ? `<p>Any monthly plan you pay for is cancelled straight away and you won't be charged again. [legal review: whether any of the period already paid for is refunded]</p>` : "") +
           `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete my account and my children's profiles.</span></label>` +
           `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Delete everything</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button></div></form>`
         : "") +
@@ -460,5 +465,9 @@
     } catch (err) { formError(f, errText(err)); }
   });
 
-  root.PARENT_HOME = { start, refresh, state: () => ({ kids, progress, viewing }) };
+  // A plan cancelled in the Plans or billing UI (core/plans.js): redraw the cards.
+  document.addEventListener("plans:changed", () => { if (ctx) refresh(); });
+  root.PARENT_HOME = { start, refresh, state: () => ({ kids, progress, viewing }),
+    // user id -> name, for "Cancel … for Asha" in Plan and billing (core/plans.js).
+    childNames: () => Object.fromEntries(kids.map(k => [k.userId, k.name])) };
 })(typeof self !== "undefined" ? self : globalThis);

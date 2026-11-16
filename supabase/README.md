@@ -531,7 +531,7 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
 - **Verifiable parental consent: PENDING LEGAL.** DPDP Rule 10 asks for consent
   from a parent who is an identifiable adult. For now a child is added with
   `email_plus`: the parent's own email confirmed at sign-up, the consent box with the
-  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-b)
+  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-c)
   each time, and a confirmation email (`childAddedEmail()`) with how to remove the
   child. The check constraint already allows a `verified_adult` method
   (DigiLocker or identity already held) for when the lawyer's view arrives. **Real
@@ -558,6 +558,8 @@ add live keys. No key or secret is in the repository.
   `functions/_shared/payments-core.js` (Razorpay calls, signatures, webhook events)
   and `razorpay.ts` (the API client, secrets, receipt email `paymentReceiptEmail()`
   in `templates.js`).
+- Errors: Razorpay's own error text is logged in the function's log; the browser
+  gets a generic message.
 - Pages: `core/plans.js` (the Plans dialog, "Plan and billing" in Settings, the
   upgrade cards; the parent page's "Choose a plan" per child) and `checkout.html` +
   `checkout.js`, **the only page that loads Razorpay Checkout**
@@ -569,11 +571,22 @@ add live keys. No key or secret is in the repository.
   console on `checkout.html` names the blocked address: add it to that page's CSP
   only. `config.js` `RAZORPAY_KEY_ID` gates it: empty, the page says payments
   aren't set up and never loads Razorpay.
-- Flags (`config.js` `FEATURES`): `plans` (Plans and billing; default on in the demo
-  and with real accounts) and `paywall` (the free tier's limits; default on only
-  with real accounts **and** `RAZORPAY_KEY_ID`, never in the demo). The demo stays
-  unlocked; preview the upgrade cards there with `?paywall=preview` (`?paywall=off`
-  ends it).
+- Flags (`config.js` `FEATURES`): `plans` (Plans and billing; `false` in the
+  PRODUCTION profile until prices are set, default otherwise on in the demo and with
+  real accounts) and `paywall` (the free tier's limits; default on only with real
+  accounts, a **live** key (`rzp_live_…`) **and** every price in `plans.json` set,
+  never in the demo: a test key never caps anyone). The demo stays unlocked; preview
+  the upgrade cards there with `?paywall=preview` (`?paywall=off` ends it).
+- Child profiles and under-18s are never shown prices or plans: at a limit they
+  get "You've reached today's practice limit. More tomorrow." Plans are shown only
+  to adults and on the parent page.
+- Cancelling: the payer cancels a monthly plan under Plan and billing (Settings), or
+  for a child on the child's plan line on the parent page. Deleting an account
+  (`account` function) or removing a child (`family` function, "remove-child")
+  first cancels the payer's subscriptions at Razorpay at once
+  (`cancel_at_cycle_end: 0`, `subscriptions_to_cancel()`); a charge that slips
+  through is still cancelled and refunded by the webhook. Deploy `account` and
+  `family` again after this change: they now import `razorpay.ts`.
 
 **How a payment flows.** Buy → `checkout.html?plan=…&pack=…[&child=…]` → the
 `payments` function checks the buyer (`purchase_check()`), creates the Razorpay

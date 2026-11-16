@@ -8,10 +8,13 @@
  * Flags (config.js FEATURES; a test may set SATPREP_TEST_HOOK.features):
  *   plans    the Plans page and "Plan and billing" in Settings (and the
  *            parent page's plan buttons). Default: on in a demo deployment
- *            and with real accounts; off on a local test page.
- *   paywall  the free tier's limits. Default: on only with real accounts AND
- *            Razorpay set up (RAZORPAY_KEY_ID), so no one is ever capped with
- *            no way to pay. Never on in a demo: everything there stays
+ *            and with real accounts; off on a local test page. config.js
+ *            PRODUCTION sets it false until prices are set (compliance F15).
+ *   paywall  the free tier's limits. Default: on only with real accounts, a
+ *            LIVE Razorpay key (rzp_live_) and every price in plans.json set
+ *            (placeholder: false), so no one is ever capped with no way to
+ *            pay, and a test key never caps anyone (compliance F12; plans-core
+ *            paywallReady()). Never on in a demo: everything there stays
  *            unlocked, as before. Preview it anyway with ?paywall=preview in
  *            the address (this tab only; ?paywall=off ends it): the caps and
  *            upgrade cards then work on the demo's device-only counts, and
@@ -30,6 +33,14 @@
  * core/storage-keys.js): a soft limit, like any limit on content a static
  * site serves; the server-side one comes with premium content behind signed
  * URLs (ops/platform-plan.md, section 3).
+ *
+ * Child profiles and under-18s (compliance F5, F7) never see prices, plans
+ * or a nudge to ask a parent: at a limit they get a neutral message ("You've
+ * reached today's practice limit. More tomorrow."), the Plans dialog doesn't
+ * open for them, and their billing section shows only their current plan.
+ * Plans are shown only to adults and on the parent page, where a parent can
+ * also cancel a child's monthly plan (cancellable(): the payer's own payments
+ * rows with a subscription, whoever the plan is for).
  *
  * Buying: an adult student for themselves, or a parent for one of their
  * child profiles; never an under-18 or a child profile (plans-core.js
@@ -75,10 +86,20 @@
     let preview = false;
     try { preview = sessionStorage.getItem(PREVIEW_KEY) === "1"; } catch (_) {}
     const choose = (k, dflt) => (typeof hook[k] === "boolean" ? hook[k] : typeof f[k] === "boolean" ? f[k] : dflt);
-    const paywall = choose("paywall", preview || (real && !!cfg.RAZORPAY_KEY_ID && !demo));
+    // Default (compliance P7 F12): real accounts, a live key (rzp_live_) and
+    // every price set; a test key or a placeholder price never caps anyone.
+    const live = real && !demo && PC() && PC().paywallReady(cfg.RAZORPAY_KEY_ID, cache && cache.P);
+    const paywall = choose("paywall", preview || !!live);
     return { plans: choose("plans", demo || real || preview || paywall), paywall, demo, preview, real };
   }
   const active = () => flags().paywall;
+  // With a live key, plans.json loads at once so the default above can see the prices.
+  try {
+    const cfg0 = root.SATPREP_CONFIG || {};
+    if (/^rzp_live_/.test(String(cfg0.RAZORPAY_KEY_ID || "")) && root.SATPREP_BACKEND && root.SATPREP_BACKEND.choose().kind === "supabase") {
+      root.SATPREP_BACKEND.loadPlans().then(P => { if (!cache) cache = { P, rows: [], at: 0 }; }).catch(() => null);
+    }
+  } catch (_) {}
 
   const acct = () => root.SATPREP_ACCOUNT || {};
   const me = () => (acct().user ? acct().user() : null);
@@ -95,6 +116,8 @@
     }
     return cache;
   }
+  // No plan offers for this account (a child profile or an under-18).
+  const minor = () => { const u = me(); return !!u && PC().noOffers({ role: u.role, birthYear: u.profile && u.profile.birthYear }); };
   const myRows = (rows) => { const u = me(); return (rows || []).filter(r => !u || !r.user_id || r.user_id === u.id); };
 
   // ── The free tier's counts on this device (xp.pf.usage) ──
@@ -117,7 +140,7 @@
     const left = await freeFor(pack);
     if (!left) return { length, count: false };
     if (left.questions <= 0) { showUpgrade("questions", pack); return { length: 0, count: false }; }
-    hideUpgrade();
+    hideUpgrade(true);
     return { length: Math.min(length || left.questions, left.questions), count: true };
   }
   function notePractice() { writeUsage(PC().noteQuestion(readUsage(), today())); }
@@ -142,28 +165,50 @@
     const P = cache && cache.P;
     const f = (P && P.free) || { dailyQuestions: 20, mocksPerMonthPerExam: 1 };
     const name = esc(examName(pack));
-    const u = me();
-    const why = PC().purchaseProblem(u ? { role: u.role, birthYear: u.profile && u.profile.birthYear } : null, null);
+    // A child profile or an under-18 (compliance P7 F5, F7): a neutral message,
+    // no prices, no plans, no nudge to ask anyone.
+    if (minor()) {
+      const t = kind === "questions" ? "You've reached today's practice limit. More tomorrow." : `You've reached this month's mock test limit for ${name}. More on ${esc(nextMonthText())}.`;
+      return `<section class="eh-card pl-upgrade pl-limit" id="plUpgrade" role="status" aria-labelledby="plUpgradeTitle" tabindex="-1">` +
+        `<h2 class="eh-card-title" id="plUpgradeTitle">${t}</h2>` +
+        `<div class="pl-actions"><button type="button" class="btn btn-secondary" data-pl="dismiss">OK</button></div></section>`;
+    }
+    const papers = PC().mockPapersText(P, pack);
     const title = kind === "questions" ? "That's today's free practice" : `Your free ${name} mock this month is used`;
     const text = kind === "questions"
-      ? `The free plan has ${f.dailyQuestions} practice questions a day across your exams. Your answers so far are saved. Come back tomorrow for ${f.dailyQuestions} more, or unlock unlimited practice and mock tests for ${name} with a plan.`
-      : `The free plan has ${f.mocksPerMonthPerExam} mock test a month for each exam; the next one opens on ${esc(nextMonthText())}. Practice sets are still here, or unlock unlimited mocks for ${name} with a plan.`;
-    const ask = why === "child" || why === "under-18"
-      ? `<p class="pl-ask">${esc(why === "child" ? PC().PROBLEM_TEXT.child : "Plans are bought by a parent or guardian, from their own account.")}</p>` : "";
-    const buy = ask ? "" : `<button type="button" class="btn btn-primary" data-pl="pricing" data-pack="${esc(pack)}">See plans</button>`;
+      ? `The free plan has ${f.dailyQuestions} practice questions a day across your exams. Your answers so far are saved. Come back tomorrow for ${f.dailyQuestions} more, or remove the daily limit for ${name} with a plan.`
+      : `The free plan has ${f.mocksPerMonthPerExam} mock test a month for each exam; the next one opens on ${esc(nextMonthText())}. Practice sets are still here, or remove the monthly limit on ${name} mock tests${papers ? " (" + esc(papers) + ")" : ""} with a plan.`;
     return `<section class="eh-card pl-upgrade" id="plUpgrade" role="status" aria-labelledby="plUpgradeTitle" tabindex="-1">` +
-      `<h2 class="eh-card-title" id="plUpgradeTitle">${title}</h2><p>${text}</p>${ask}` +
-      `<div class="pl-actions">${buy}<button type="button" class="btn btn-secondary" data-pl="dismiss">Not now</button></div></section>`;
+      `<h2 class="eh-card-title" id="plUpgradeTitle">${title}</h2><p>${text}</p>` +
+      `<div class="pl-actions"><button type="button" class="btn btn-primary" data-pl="pricing" data-pack="${esc(pack)}">See plans</button><button type="button" class="btn btn-secondary" data-pl="dismiss">Not now</button></div></section>`;
   }
+  // Where the student is (tester bug 2): the results screen's "New set like
+  // this" shows the card there, above its buttons; otherwise the workspace.
+  // The card takes focus (role=status announces it); "Not now" gives focus
+  // back to the button that asked (tester bug 3).
+  let opener = null;
   function showUpgrade(kind, pack) {
-    const box = $("ehPractice");
+    const results = $("pfResults");
+    const onResults = results && !results.hidden;
+    const box = onResults ? results.querySelector(".result-actions") : $("ehPractice");
     if (!box) return;
-    hideUpgrade();
-    box.insertAdjacentHTML("afterbegin", upgradeHtml(kind, pack));
+    const act = document.activeElement;
+    opener = act && act !== document.body && act.id !== "plUpgrade" && !(act.closest && act.closest("#plUpgrade")) ? act : opener;
+    hideUpgrade(true);
+    box.insertAdjacentHTML(onResults ? "beforebegin" : "afterbegin", upgradeHtml(kind, pack));
     const card = $("plUpgrade");
     if (card) { card.scrollIntoView({ block: "nearest" }); card.focus({ preventScroll: true }); }
   }
-  function hideUpgrade() { const c = $("plUpgrade"); if (c) c.remove(); }
+  function hideUpgrade(quiet) {
+    const c = $("plUpgrade");
+    if (!c) return;
+    const hadFocus = c.contains(document.activeElement);
+    c.remove();
+    if (quiet || !hadFocus) return;
+    const back = opener && opener.isConnected && opener.getClientRects().length ? opener
+      : document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]") || $("pfHome") || $("ehTitle");
+    if (back) back.focus({ preventScroll: false });
+  }
 
   // ── The Plans dialog ──
   let registryLoad = null;
@@ -194,6 +239,8 @@
   let target = null;   // { child: { id, name } | null, pack }
   async function openPricing(opts) {
     const o = opts || {};
+    // Plans are shown only to adults and on the parent page (compliance P7 F5).
+    if (minor()) return;
     target = { child: o.child || null, pack: o.pack || null };
     const d = dialog();
     d.innerHTML = `<div class="settings-form"><div class="settings-head"><h2 id="plansTitle" class="settings-title">Plans</h2><button type="button" class="icon-btn" data-pl="close" aria-label="Close plans">✕</button></div><p role="status">Loading plans…</p></div>`;
@@ -221,7 +268,7 @@
     const coverage = (e) => e.practice !== "ready" ? "Coming soon: not on sale yet."
       : e.coverage ? `Early practice: questions for ${e.coverage.chapters} of ${e.coverage.of} chapters of the syllabus so far.` : "Early practice: limited coverage so far.";
     const rows = exams.map(e => `<tr data-pl-exam="${esc(e.id)}"><th scope="row">${esc(examName(e.id))}${e.status === "beta" ? ' <span class="pl-tag">Early practice</span>' : ""}</th>` +
-      `<td data-label="Coverage">${esc(coverage(e))}</td>` +
+      `<td data-label="Coverage">${esc(coverage(e))}${e.practice === "ready" && PC().mockPapersText(P, e.id) ? " " + esc(PC().mockPapersText(P, e.id)) + "." : ""}</td>` +
       `<td data-label="Monthly">${e.practice === "ready" ? price("exam-monthly") : "–"}</td><td data-label="Yearly">${e.practice === "ready" ? price("exam-yearly") : "–"}</td></tr>`).join("");
     const opt = (id) => `<label class="pl-choice"><input type="radio" name="plPlan" value="${esc(id)}"${id === "exam-yearly" ? " checked" : ""} /> <span>${esc(plan(id).name)}: ${esc(PC().priceText(P, id))} ${esc(PC().periodText(plan(id)))}${plan(id).billing === "subscription" ? ", renews monthly until you cancel" : ", doesn't renew by itself"}</span></label>`;
     const buyBox = why && why !== "parent-buys-for-child"
@@ -237,11 +284,11 @@
     return `<div class="settings-form pl-pricing"><div class="settings-head"><h2 id="plansTitle" class="settings-title" tabindex="-1">Plans${forChild ? " for " + esc(forChild.name) : ""}</h2><button type="button" class="icon-btn" data-pl="close" aria-label="Close plans">✕</button></div>` +
       (placeholder ? `<p class="pl-note" id="plPlaceholder">Prices aren't set yet, so they show as ${esc(PC().DASH)}.</p>` : "") +
       `<section class="pl-free" aria-labelledby="plFreeTitle"><h3 class="pl-sub" id="plFreeTitle">Free</h3>` +
-      `<p>${f.dailyQuestions} practice questions a day across your exams, and ${f.mocksPerMonthPerExam} mock test a month for each exam. PSAT and SAT practice stays free and unlimited.</p></section>` +
-      `<section aria-labelledby="plExamsTitle"><h3 class="pl-sub" id="plExamsTitle">One exam</h3><p>Unlimited practice and mock tests for the exam you choose.</p>` +
+      `<p>${f.dailyQuestions} practice questions a day across your exams, and ${f.mocksPerMonthPerExam} mock test a month for each exam. PSAT™ and SAT® practice stays free, with no limit.</p></section>` +
+      `<section aria-labelledby="plExamsTitle"><h3 class="pl-sub" id="plExamsTitle">One exam</h3><p>No daily limit on practice and no monthly limit on mock tests for the exam you choose, from the questions and mock test papers listed below.</p>` +
       `<div class="eh-table-wrap"><table class="eh-table pl-table" id="plTable"><thead><tr><th scope="col">Exam</th><th scope="col">What's there so far</th><th scope="col">Monthly</th><th scope="col">Yearly</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
-      `<section aria-labelledby="plAllTitle"><h3 class="pl-sub" id="plAllTitle">All exams</h3><p>Unlimited practice and mock tests for every exam we offer, including new ones as they open: ${price("all-monthly")} or ${price("all-yearly")}.</p></section>` +
-      `<p class="pl-honest" id="plHonest">“Early practice” means our question bank covers only part of each syllabus so far; the table says how much. A plan unlocks practice and mock tests. It isn't coaching, and it doesn't guarantee any score, rank or result.</p>` +
+      `<section aria-labelledby="plAllTitle"><h3 class="pl-sub" id="plAllTitle">All exams</h3><p>No daily limit on practice and no monthly limit on mock tests for every exam in the table that's on sale: ${price("all-monthly")} or ${price("all-yearly")}.</p></section>` +
+      `<p class="pl-honest" id="plHonest">“Early practice” means our question bank covers only part of each syllabus so far; the table says how much. A plan removes the free plan's limits on practice and mock tests. It isn't coaching, and it doesn't guarantee any score, rank or result.</p>` +
       buyBox +
       `<details class="pl-terms" id="plTerms"><summary>Cancelling and refunds</summary><p>${esc((P.terms && P.terms.cancelRefund) || "")}</p></details></div>`;
   }
@@ -271,10 +318,17 @@
     const p = PC().plan(P, r.plan);
     return (p ? p.name : r.plan) + (r.pack_id ? " · " + examName(r.pack_id) : "");
   }
+  // A payment for a plan whose price is still a placeholder shows "₹—", as
+  // every other price does (tester note: test-mode payments use the placeholder amount).
+  function paidText(P, x) {
+    const a = PC().amountOf(P, x.plan);
+    return a && a.placeholder ? PC().DASH + " (test payment)" : money(x.amount_paise, x.currency);
+  }
   function money(paise, cur) {
     try { return new Intl.NumberFormat("en-IN", { style: "currency", currency: cur || "INR" }).format(paise / 100); } catch (_) { return "₹" + paise / 100; }
   }
   let payments = [];
+  let pendingNote = "";   // shown by the next billing render (it survives the parent page redrawing)
   async function renderBilling() {
     const box = $("acctBilling");
     if (!box) return;
@@ -288,29 +342,36 @@
       box.innerHTML = `<h4 class="field-sub">Plan and billing</h4><p class="field-note">Couldn't load your plan. Check your connection.</p>`;
       return;
     }
-    box.innerHTML = billingHtml(c.P, myRows(c.rows), payments, u);
+    box.innerHTML = billingHtml(c.P, myRows(c.rows), payments, u, c.rows);
+    pendingNote = "";
   }
-  function billingHtml(P, rows, pays, u) {
+  // The monthly plans this payer can cancel (compliance P7 F1): their own
+  // payments rows with a subscription whose plan still renews, whoever it is
+  // for (a parent's are their children's).
+  function cancellable(pays, allRows, u) {
+    const subs = new Set((pays || []).filter(x => x.rzp_subscription_id && (!u || !x.payer_id || x.payer_id === u.id)).map(x => x.rzp_subscription_id));
+    return PC().active(allRows || []).filter(r => r.auto_renew && subs.has(r.source_ref));
+  }
+  function billingHtml(P, rows, pays, u, allRows) {
     const F = flags();
     const s = PC().summary(rows);
     const f = P.free;
     const parent = u && u.role === "parent";
-    const mySubs = new Set(pays.map(x => x.rzp_subscription_id).filter(Boolean));
     const current = parent ? `<p id="plCurrent">Plans you buy are for your children: each child's card on your parent page shows theirs.</p>`
       : s ? `<p id="plCurrent">Current plan: <b>${esc(planLabel(P, s))}</b>. ${s.autoRenew ? "Renews on " + esc(dayText(s.endsAt)) + "." : s.endsAt ? (s.cancelled ? "Cancelled: access until " : "Access until ") + esc(dayText(s.endsAt)) + "." : "No end date."}</p>`
-        : `<p id="plCurrent">Current plan: <b>Free</b> (${f.dailyQuestions} questions a day across your exams, ${f.mocksPerMonthPerExam} mock a month per exam; PSAT and SAT practice is free and unlimited).${F.demo ? " In this demo every exam stays unlocked." : ""}</p>`;
-    const subs = (s ? s.rows : []).filter(r => r.auto_renew && /^sub_/.test(r.source_ref || "") && mySubs.has(r.source_ref));
-    const cancel = subs.map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">Cancel ${esc(planLabel(P, r))}</button>`).join("");
+        : `<p id="plCurrent">Current plan: <b>Free</b> (${f.dailyQuestions} questions a day across your exams, ${f.mocksPerMonthPerExam} mock a month per exam; PSAT™ and SAT® practice is free, with no limit).${F.demo ? " In this demo every exam stays unlocked." : ""}</p>`;
+    const kids = (root.PARENT_HOME && root.PARENT_HOME.childNames) ? root.PARENT_HOME.childNames() : {};
+    const cancel = cancellable(pays, allRows || rows, u).map(r => `<button type="button" class="btn btn-secondary" data-pl="cancel" data-sub="${esc(r.source_ref)}">Cancel ${esc(planLabel(P, r))}${kids[r.user_id] ? " for " + esc(kids[r.user_id]) : ""}</button>`).join("");
     const paid = pays.filter(x => x.status === "paid" || x.status === "refunded");
     const list = paid.length
-      ? `<ul class="pl-invoices" id="plInvoices">${paid.map(x => `<li><span>${esc(dayText(x.paid_at || x.created_at))}</span> <span>${esc(planLabel(P, x))}</span> <b>${esc(money(x.amount_paise, x.currency))}</b>${x.status === "refunded" ? ' <span class="pl-tag">Refunded</span>' : ""} <span class="pl-ref">${esc(x.rzp_payment_id || "")}</span></li>`).join("")}</ul>` +
+      ? `<ul class="pl-invoices" id="plInvoices">${paid.map(x => `<li><span>${esc(dayText(x.paid_at || x.created_at))}</span> <span>${esc(planLabel(P, x))}</span> <b>${esc(paidText(P, x))}</b>${x.status === "refunded" ? ' <span class="pl-tag">Refunded</span>' : ""} <span class="pl-ref">${esc(x.rzp_payment_id || "")}</span></li>`).join("")}</ul>` +
         `<p class="field-note">Payment confirmations; we email one for each payment. [legal review: tax invoices]</p>`
       : `<p class="field-note" id="plInvoices">No payments yet.</p>`;
     return `<h4 class="field-sub">Plan and billing</h4>${current}` +
       (cancel ? `<div class="pl-actions">${cancel}</div><p class="field-note">Cancelling stops renewal; you keep access until the end of the period you've paid for.</p>` : "") +
       `<h5 class="pl-sub-sm">Payments</h5>${list}` +
-      (parent ? "" : `<p><button type="button" class="btn btn-secondary" data-pl="pricing">See plans</button></p>`) +
-      `<p class="field-note" id="plCancelNote" role="status" hidden></p>`;
+      (parent || minor() ? "" : `<p><button type="button" class="btn btn-secondary" data-pl="pricing">See plans</button></p>`) +
+      `<p class="field-note" id="plCancelNote" role="status"${pendingNote ? "" : " hidden"}>${esc(pendingNote)}</p>`;
   }
   async function cancel(btn) {
     const sub = btn.dataset.sub;
@@ -319,11 +380,16 @@
     const note = $("plCancelNote");
     try {
       await backend().cancelSubscription(sub);
-      await renderBilling();
-      const n = $("plCancelNote"); if (n) { n.textContent = "Cancelled. It won't renew."; n.hidden = false; }
+      await ready(true);
+      pendingNote = "Cancelled. It won't renew; access lasts until the end of the period paid for.";
+      // The parent page redraws its cards (the child's plan line) and its billing on this.
+      try { document.dispatchEvent(new CustomEvent("plans:changed", { detail: { cancelled: sub } })); } catch (_) {}
+      const pm = $("parentMain");
+      if (!(root.PARENT_HOME && pm && !pm.hidden)) await renderBilling();
     } catch (e) {
       btn.disabled = false;
-      if (note) { note.textContent = "Couldn't cancel: " + ((e && e.message) || "try again"); note.hidden = false; }
+      const n = $("plCancelNote") || note;
+      if (n) { n.textContent = "Couldn't cancel. Please try again, or write to us."; n.hidden = false; }
     }
   }
 
@@ -352,7 +418,10 @@
     if (!d || typeof MutationObserver !== "function") return;
     new MutationObserver(() => { if (d.open) renderBilling(); }).observe(d, { attributes: true, attributeFilter: ["open"] });
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchSettings); else watchSettings();
+  // Words about paid plans elsewhere on the page (the delete-account dialog).
+  function showPlanNotes() { if (flags().plans) for (const el of document.querySelectorAll("[data-plans-only]")) el.hidden = false; }
+  function onReady() { watchSettings(); showPlanNotes(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onReady); else onReady();
   // Back from checkout.html (?paid=1): the new plan is read from the server.
   try {
     if (new URLSearchParams(location.search).get("paid") === "1") {
@@ -368,7 +437,7 @@
   } catch (_) {}
 
   root.PLANS = {
-    flags, active, gatePractice, notePractice, gateMock, noteMock, openPricing, renderBilling, hideUpgrade,
+    flags, active, gatePractice, notePractice, gateMock, noteMock, openPricing, renderBilling, hideUpgrade, cancellable,
     state: () => cache,
     refresh: () => ready(true),
   };

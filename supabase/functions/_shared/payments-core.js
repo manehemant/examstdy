@@ -30,6 +30,8 @@
  *                                     (HMAC-SHA256 with the key secret) and records the
  *                                     payment, as the webhook would (whichever is first)
  *   cancelSubscription(ctx, user, body)  stops renewal at the end of the period paid for
+ *   cancelForRemoval(ctx, payer, beneficiary)  cancels at once before an account is
+ *                                     deleted or a child removed
  *   handleWebhook(ctx, req)           { rawBody, signature, eventId }: verifies
  *                                     X-Razorpay-Signature (HMAC-SHA256 of the raw body
  *                                     with the webhook secret), then applies the event
@@ -94,8 +96,9 @@
     const why = await rpc("purchase_check", { p_payer: user.id, p_beneficiary: child });
     if (why !== "ok") { const e = err("purchase-refused", PC.PROBLEM_TEXT[why] || "This account can't buy a plan", 403); e.reason = why; throw e; }
     // Nothing personal goes to Razorpay with the order: the plan and exam only
-    // (the payer types their own contact details on Razorpay's checkout).
-    const notes = { plan: plan.id, pack: pack || "all", for: child ? "child" : "self" };
+    // (the payer types their own contact details on Razorpay's checkout), not
+    // even whether it is for a child (compliance P7 F16).
+    const notes = { plan: plan.id, pack: pack || "all" };
     let orderId = null, subId = null;
     if (plan.billing === "subscription") {
       const planId = (env.planIds || {})[plan.id];
@@ -173,6 +176,29 @@
     return ctx.rpc("end_subscription", { p_subscription: sub, p_mode: "cancel" });
   }
 
+  // Before an account is deleted or a child removed (compliance P7 F2): every
+  // subscription the payer pays for (only the child's when beneficiary is
+  // given) is cancelled at Razorpay at once, not at the cycle's end, and its
+  // plan ended. A Razorpay call that fails doesn't stop the deletion: the
+  // webhook's charge-then-refund path catches a subscription that slipped
+  // through. Resolves to { cancelled: [ids], failed: [ids] }.
+  async function cancelForRemoval(ctx, payer, beneficiary) {
+    const subs = (await ctx.rpc("subscriptions_to_cancel", { p_payer: payer, p_beneficiary: beneficiary || null })) || [];
+    const out = { cancelled: [], failed: [] };
+    for (const sub of subs) {
+      if (!ID.sub.test(String(sub))) continue;
+      try {
+        await ctx.razorpay("POST", "subscriptions/" + sub + "/cancel", { cancel_at_cycle_end: 0 });
+        out.cancelled.push(sub);
+      } catch (e) {
+        out.failed.push(sub);
+        console.error("cancelling " + sub + " before removal failed: " + ((e && e.message) || e));
+      }
+      await ctx.rpc("end_subscription", { p_subscription: sub, p_mode: "end" }).catch(() => null);
+    }
+    return out;
+  }
+
   // ── Webhooks ──
   // Events handled (set these in the Razorpay dashboard's webhook):
   //   payment.captured       a one-off order paid (a subscription's charges come as
@@ -233,7 +259,7 @@
     return { status: 200, body: { received: true, effect: fx.kind, state: out && out.state } };
   }
 
-  const PAYMENTS_CORE = { hmacHex, verifyWebhookSignature, verifyCheckoutSignature, createOrder, confirmCheckout, cancelSubscription, handleWebhook, eventEffect, ID };
+  const PAYMENTS_CORE = { hmacHex, verifyWebhookSignature, verifyCheckoutSignature, createOrder, confirmCheckout, cancelSubscription, cancelForRemoval, handleWebhook, eventEffect, ID };
   root.PAYMENTS_CORE = PAYMENTS_CORE;
   if (typeof module !== "undefined" && module.exports) module.exports = PAYMENTS_CORE;
 })(typeof self !== "undefined" ? self : globalThis);

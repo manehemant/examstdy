@@ -53,7 +53,12 @@ export async function razorpay(method: "GET" | "POST", path: string, body?: unkn
     body: body ? JSON.stringify(body) : undefined,
   });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(out?.error?.description || `Razorpay HTTP ${res.status}`), { code: "razorpay", status: 502 });
+  if (!res.ok) {
+    // Razorpay's own description stays in the function's log (never the
+    // request body); the browser gets a generic message (compliance P7 F18).
+    console.error(`Razorpay ${method} ${path.split("/")[0]}: HTTP ${res.status} ${String(out?.error?.description || "").slice(0, 300)}`);
+    throw Object.assign(new Error("The payment service couldn't complete this. Please try again."), { code: "razorpay", status: 502 });
+  }
   return out;
 }
 

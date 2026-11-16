@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -1168,6 +1168,7 @@
         <button type="button" id="deleteClose" class="icon-btn" aria-label="Close">✕</button>
       </div>
       <p class="field-note">This permanently deletes your account, your progress on our servers and on this device, and your parent or tutor emails. Reports stop. It can't be undone.</p>
+      <p class="field-note" id="deletePlanNote" data-plans-only hidden>If you pay for a monthly plan, it is cancelled straight away and you won't be charged again. [legal review: whether any of the period already paid for is refunded]</p>
       <label class="acct-toggle"><input type="checkbox" id="deleteSure" /><span class="acct-switch" aria-hidden="true"></span><span>I understand. Delete everything.</span></label>
       <p id="deleteError" class="field-error" role="alert" hidden></p>
       <div class="onboard-actions">
@@ -1385,14 +1386,14 @@
   <script type="text/plain" data-app-src="core/report.js?v=2"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=32"></script>
-  <script type="text/plain" data-parent-src="parent.js?v=3"></script>
-  <script src="config.js?v=7"></script>
-  <script src="consent.js?v=6"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=4"></script>
+  <script src="config.js?v=8"></script>
+  <script src="consent.js?v=7"></script>
   <script src="supabase/functions/_shared/family-core.js?v=1"></script>
-  <script src="supabase/functions/_shared/plans-core.js?v=1"></script>
+  <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=17"></script>
-  <script src="core/plans.js?v=1"></script>
+  <script src="backend.js?v=18"></script>
+  <script src="core/plans.js?v=2"></script>
   <script src="sync.js?v=6"></script>
   <script src="account.js?v=11"></script>
 </body>
