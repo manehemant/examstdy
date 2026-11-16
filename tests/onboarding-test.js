@@ -689,7 +689,7 @@ scenarios.child = async () => {
   await waitPanel(page, "parent", 20000);
   const st = await page.evaluate((id) => { const p = PARENT_HOME.state().progress[id] || {}; return { daily: p["sat-prep-daily"], card: document.querySelector(`[data-kid="${id}"]`).textContent }; }, asha.id);
   const today = Object.values(st.daily || {}).reduce((a, d) => a + (d.q || 0), 0);
-  check(today >= 10 && new RegExp(String(today) + "questions, 7 days").test(st.card.replace(/\s+/g, "")), "parent card: Asha's questions this week from the synced platform counters", { today, card: st.card.slice(0, 200) });
+  check(today >= 10 && st.card.includes(today + "questions, 7 days"), "parent card: Asha's questions this week from the synced platform counters", { today, card: st.card.slice(0, 200) });
   check(errs(log).length === 0, "child: no console errors", errs(log));
   await familyState.browser.close();
 };

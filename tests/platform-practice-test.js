@@ -544,7 +544,8 @@ async function browserChecks() {
     // Guest session (E1.9 try-before-sign-up reuses the runner): capped, records nothing.
     {
       await page.setViewport({ width: 1280, height: 900 });
-      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+      // P2: a guest's answers go only to satprep:guest (outside the progress keys), for the account they sign up for.
+      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k !== "satprep:guest").sort().map(k => [k, localStorage.getItem(k)])));
       const before = await snap();
       await page.evaluate(() => RUNNER.start({ pack: "neet", guest: true, cap: 3, length: 20, label: "Try it" }));
       await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
@@ -552,6 +553,8 @@ async function browserChecks() {
       await finishSet(page, ["wrong", "right", "right"]);
       const after = await snap();
       check(n === 3 && before === after, "guest session: capped at 3 questions, and nothing is stored (no xp, streak, stats or study-time change)", { n, same: before === after });
+      const held = await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("satprep:guest") || "null"); localStorage.removeItem("satprep:guest"); return g && g.answers.length; });
+      check(held === 3, "guest session (P2): its 3 answers are held only in satprep:guest, for the account a guest signs up for", held);
       await page.click("#pfHome");
       await home(page, "neet");
       await page.click("[data-eh-pick]");
