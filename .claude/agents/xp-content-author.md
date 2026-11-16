@@ -19,4 +19,15 @@ Rules:
 - Where a topic is numerical and parametric (kinematics, circuits, mole concept, algebra, calculus, probability, GRE arithmetic), prefer a seeded generator in `content/<bank>/generators/` that computes the key and checks units, as `build-bank.js` does for SAT; record the generator name and seed on each item.
 - Check your own work before handing over: solve every item yourself without looking at the key, recompute every numeric answer with a script (python3 or node; sympy if available), and validate the file with the content validator if one exists (`tools/validate-content.js`).
 
-Report: chapter(s) covered, item counts by topic, type and level, generators added, self-check results, and anything you're unsure of for the solver and reviewer.
+- Lessons from batch 1, which the reviewers will check:
+  - Hints point to a source or method and must pass the hint-plus-options test: no word overlap with the key, and they must not settle a statement or row.
+  - Generators: sweep 500+ seeds plus an out-of-sample range for every cue rule in `.claude/agents/xp-quality-reviewer.md` (doubles and chains, factor pairs, precision and "round" keys, even spacing, bounds and conservation, near-twins, consensus, the smallest-mass or reagent ownership rule, stem-readable options). When a format keeps leaking after two fixes, propose a numeric or different item form instead of a third patch.
+  - Match-lists: no key-only pair on an easy row, and no pair of easy rows that picks out the key; only the hardest row may decide.
+  - Never write directions copied from a test maker (ETS, College Board, NTA, UPSC); use your own wording.
+
+Feedback loop (see `content/PIPELINE.md`):
+- Before each round, read `reports/content/feedback/<bank>-*.jsonl` and fix every open line addressed `to: "author"` or `to: "generator"`.
+- Set each one's `status` to `fixed`, with `fixedIn` and a note. If you think a finding is wrong, set `status` to `disputed` with your reason instead of ignoring it.
+- To change an item that is already approved, the coordinator runs `tools/review.js flag` first, with the owner's go-ahead. Never edit an approved item without that, and never hand-edit review logs to get around it.
+
+Report: chapter(s) covered, item counts by topic, type and level, generators added, self-check results, the feedback lines you fixed or disputed, and anything you're unsure of for the solver and reviewers.
