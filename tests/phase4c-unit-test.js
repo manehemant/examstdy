@@ -364,7 +364,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const n = tpl.consentNotice({ studentEmail: "kid@example.com", consentAge: 13, countryName: "United States", method, privacyUrl: "https://app/privacy.html" });
     const all = n.map(x => x.title + ": " + x.text).join("\n");
     const need = {
-      collected: /email address, birth year, country, grade and time zone; their practice answers and scores; and their study time\. We also keep your email address/,
+      collected: /email address, birth year, country, grade and time zone; their practice answers and scores; their study time; and any problem reports they send about a question \(the reason they choose and an optional short comment\)\. We also keep your email address/,
       why: /^Why: /m,
       ...(method === "card"
         ? { approvedOnly: /only the tutors or teachers you approve/, consentWithoutSharing: /agree to the account without allowing any sharing/, sharingOffLater: /turn it off again later/ }
@@ -681,7 +681,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "67230346f2769d4964eba9ec4c312301c3f1aa6f53887218e4e25866a188c274" }; // P2-P4 (family accounts) + P5 mock row + P8 report row (removed from the browser at sign-out)
+    const PRIVACY_PIN = { date: "2026-11-16", sha256: "c371a36cafb8e5605e436615f2d6070b10f2cc9bf7fc39b910fdbb06b7d1eb52" }; // compliance P2: children-only marketing line, every exam syncs, guest browser keys named
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),
@@ -731,8 +731,10 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(eq(arrays[1], K.XP_PLATFORM_KEYS), "E1.7: SQL and storage-keys.js agree on the synced xp.pf keys (xp.pf.schema stays on the device)", arrays[1]);
     check(eq(res(shape), [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN]) && eq(res(keyOk), [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN]), "E1.7: SQL key patterns are storage-keys.js's, character for character", { shape: res(shape), keyOk: res(keyOk), js: [K.XP_PACK_PATTERN, K.XP_BANK_PATTERN] });
     check(/from public\.packs where id = split_part\(p_key, '\.', 2\)/.test(keyOk) && /from public\.banks where id = split_part\(p_key, '\.', 2\)/.test(keyOk), "E1.7: progress_key_ok() looks pack keys up in packs and bank keys in banks");
-    const seedPacks = [...plat.matchAll(/insert into public\.packs [^;]*?values ([^;]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
-    const seedBanks = [...plat.matchAll(/insert into public\.banks [^;]*?values ([\s\S]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
+    // The seeds of every migration (P2 compliance F9 adds the other exams in 20261116000003).
+    const migs = fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql")).sort().map(f => fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8")).join("\n");
+    const seedPacks = [...migs.matchAll(/insert into public\.packs [^;]*?values ([^;]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
+    const seedBanks = [...migs.matchAll(/insert into public\.banks [^;]*?values ([\s\S]*?)on conflict/g)].flatMap(m => [...m[1].matchAll(/\('([a-z0-9-]+)'/g)].map(x => x[1]));
     const B = globalThis.SATPREP_BACKEND;
     check(eq(seedPacks, [...K.SCOPES.packs]) && eq(seedBanks, [...K.SCOPES.banks]) && eq(Object.keys(B.MOCK_PACKS), seedPacks) && eq(Object.keys(B.MOCK_BANKS), seedBanks),
       "E1.7: packs and banks seeded in SQL = storage-keys.js SCOPES = the mock's catalogue", { seedPacks, seedBanks });
@@ -744,8 +746,9 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const sqlOk = (k) => K.serverKeyOk(k);
     const mismatch = cands.filter(k => (!!S.strategyFor(k) || k === "_digest") !== sqlOk(k) || B.progressKeyOk(k) !== sqlOk(k));
     check(mismatch.length === 0, "E1.7: sync.js, the mock and the server rule accept the same keys (" + cands.length + " candidates)", mismatch);
-    const want = ["xp.sat.profile", "xp.sat.scores", "xp.sat-r.seen", "xp.sat-m.mistakes", "xp.pf.enrol", "xp.pf.locale"];
-    const refuse = ["xp.jee-main.profile", "xp.phy.seen", "xp.sat.seen", "xp.sat-r.profile", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen", "xp.SAT.profile", "xp.a.profile", "xp.abcdefghijklmnopqrstu.profile", "xp.sat.profile\n", "sat-prep-schema", "sat-prep-new-thing"];
+    // P2 compliance F9: the other exams' pack and bank keys sync; mocks and the report queue never do.
+    const want = ["xp.sat.profile", "xp.sat.scores", "xp.sat-r.seen", "xp.sat-m.mistakes", "xp.pf.enrol", "xp.pf.locale", "xp.jee-main.profile", "xp.neet.scores", "xp.upsc-pre.practice", "xp.phy.seen", "xp.mh-gs.mistakes", "xp.gre.level"];
+    const refuse = ["xp.cat-exam.profile", "xp.zoo.seen", "xp.neet.mocks", "xp.pf.reports", "xp.phy.scores", "xp.neet.seen", "xp.sat.seen", "xp.sat-r.profile", "xp.pf.schema", "xp.pf.profile", "xp.pf.seen", "xp.SAT.profile", "xp.a.profile", "xp.abcdefghijklmnopqrstu.profile", "xp.sat.profile\n", "sat-prep-schema", "sat-prep-new-thing"];
     check(want.every(sqlOk) && !refuse.some(sqlOk), "E1.7: pattern keys accepted only with a known scope of the right kind", { want: want.filter(k => !sqlOk(k)), refuse: refuse.filter(sqlOk) });
     check(K.serverKeyOk("xp.jee-main.profile", { packs: ["sat", "jee-main"], banks: [] }) && K.serverKeyOk("xp.phy.seen", { packs: [], banks: ["phy"] }), "E1.7: a pack or bank added to the catalogue makes its keys valid");
     // Identity: SAT's key sets are what sync.js had before E1.7.
@@ -921,7 +924,9 @@ const COACH = require(path.join(ROOT, "coach.js"));
   // E1.7: pattern keys, enrolments, entitlements and locale in the mock (as in 20261113000001_platform.sql).
   check((await be.saveProgress({ key: "xp.sat-r.seen", value: { reading: [] }, meta: {}, baseRev: 0 })).ok === true && (await be.saveProgress({ key: "xp.pf.enrol", value: {}, meta: {}, baseRev: 0 })).ok === true,
     "E1.7: the mock accepts xp keys of known banks and the xp.pf keys");
-  check((await err(() => be.saveProgress({ key: "xp.jee-main.profile", value: 1, meta: {}, baseRev: 0 }))) === "invalid" && (await err(() => be.saveProgress({ key: "xp.pf.schema", value: 1, meta: {}, baseRev: 0 }))) === "invalid" &&
+  check((await be.saveProgress({ key: "xp.neet.scores", value: {}, meta: {}, baseRev: 0 })).ok === true && (await be.saveProgress({ key: "xp.chem.mistakes", value: {}, meta: {}, baseRev: 0 })).ok === true &&
+    (await err(() => be.saveProgress({ key: "xp.neet.mocks", value: {}, meta: {}, baseRev: 0 }))) === "invalid", "P2 F9: the mock syncs the other exams' keys (not their mocks)");
+  check((await err(() => be.saveProgress({ key: "xp.cat-exam.profile", value: 1, meta: {}, baseRev: 0 }))) === "invalid" && (await err(() => be.saveProgress({ key: "xp.pf.schema", value: 1, meta: {}, baseRev: 0 }))) === "invalid" &&
     (await err(() => be.saveProgress({ key: "xp." + "a".repeat(300) + ".seen", value: 1, meta: {}, baseRev: 0 }))) === "invalid", "E1.7: the mock refuses unknown packs, device-only and oversized keys");
   await be.signInWithGoogle({ email: "enrol-adult@example.com" });
   await be.completeProfile({ birthYear: Y - 30, country: "GB", grade: 9 });
@@ -930,7 +935,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
   check(imp.implied === true && imp.activePack === "sat" && imp.enrolments.length === 1 && imp.enrolments[0].pack === "sat" && imp.enrolments[0].implied === true && eq(await be.mockEnrolmentRows(adultId), {}),
     "E1.7: an account with no enrolments is in 'sat' implicitly, with nothing stored", imp);
   check(!("locale" in (await be.exportMyData()).profile) && !("activePack" in (await be.exportMyData()).profile), "E1.7: nothing new in the profile until something sets it (export unchanged)");
-  check((await err(() => be.setEnrolment({ pack: "jee-main" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", variant: "Bad Variant" }))) === "invalid" &&
+  check((await err(() => be.setEnrolment({ pack: "cat-exam" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", variant: "Bad Variant" }))) === "invalid" &&
     (await err(() => be.setEnrolment({ pack: "sat", examDate: "1999-01-01" }))) === "invalid" && (await err(() => be.setEnrolment({ pack: "sat", target: -5 }))) === "invalid" &&
     (await err(() => be.setEnrolment({ pack: "sat", active: false, makeActive: true }))) === "invalid", "E1.7: setEnrolment refuses unknown packs and out-of-range values");
   const en = await be.setEnrolment({ pack: "sat", variant: "psat89", stage: "grade9", target: 1200.456, makeActive: true });

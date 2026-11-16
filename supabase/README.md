@@ -74,7 +74,7 @@ npm i -g supabase            # or: brew install supabase/tap/supabase
 cd /path/to/SATPrep
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push             # runs the five files in supabase/migrations in order
+supabase db push             # runs the seven files in supabase/migrations in order
 ```
 
 or by pasting each file, in order, into **SQL Editor → New query → Run**.
@@ -129,7 +129,10 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
   - `http://127.0.0.1:5500/**`
 
 **Authentication → Providers → Email**: enabled, **Confirm email** on, minimum
-password length 8. (Same as `config.toml`.)
+password length 8. (Same as `config.toml`, which configures only the local
+stack: set it in the hosted project too.) **Confirm email must stay on:** a parent
+adds a child only from a confirmed address (the `family` function checks
+`email_confirmed_at`; that confirmation is the first step of "email plus").
 
 ## 6. Google sign-in
 
@@ -472,9 +475,13 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
   `verifyOtp` (nothing is emailed); the app keeps the session with
   `auth.setSession`. Rate limits, server-side: 5 wrong PINs in a row lock the
   profile for 15 minutes, doubling each time up to a day (a right PIN resets);
-  more than 300 unknown codes tried in 10 minutes, by anyone, pause every sign-in
-  (`child_signin_misses`, counts only); the function also limits each caller
-  address in memory. Codes: 8 characters from 31 with no look-alikes (31^8 ≈ 8.5 ×
+  guessed codes are braked per code prefix, never globally (so nobody can lock
+  every child out): 20 unknown codes in 10 minutes, or 60 in an hour, starting
+  with the same 2 characters pause only codes with that prefix until those misses
+  age out (`child_signin_misses`: a prefix, a minute and a count, nothing else;
+  20261116000003). The function also limits each caller address, in memory only:
+  20 tries in 10 minutes, then a 1-minute wait that doubles each time, up to an
+  hour. Codes: 8 characters from 31 with no look-alikes (31^8 ≈ 8.5 ×
   10^11). A parent's PIN reset unlocks.
 - **RLS.** A parent reads only their own children's `child_profiles` (never
   `pin_hash`), progress, profiles and enrolments, read only; changes go through
@@ -485,13 +492,17 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
 - **Removing.** `remove_child()` deletes the child's auth user and everything of
   theirs; deleting the parent's account deletes every child profile
   (`child_profile_removed()`). Consent records stay, marked deleted.
-- **Sync allowlist per profile (decision).** Students and children sync the same
-  keys as before: the 17 Phase 4c keys, `xp.pf.enrol` (now also holding "My exams")
-  and `xp.pf.locale`, and xp keys of catalogue packs (still only SAT). The other
-  packs' xp keys stay on the device, as since E2.5, until compliance adds them to
-  `public.packs` / `banks`, `STORAGE_KEYS.SCOPES` and the mock together; the parent
-  page then shows them without a change. Parent accounts sync nothing. Child data
-  is shown only to the parent and never used for marketing or profiling.
+- **Sync allowlist per profile (decision, compliance P2 F9).** Students and
+  children sync the 17 Phase 4c keys, `xp.pf.enrol` (with "My exams") and
+  `xp.pf.locale`, and every catalogue pack's and bank's xp keys: since
+  20261116000003 that is all seven packs (GRE hidden) and their banks, so
+  `xp.<pack>.(scores|level|plan|practice)` and `xp.<bank>.(seen|mistakes)` sync
+  for JEE, NEET, UPSC and MPSC too (`STORAGE_KEYS.SCOPES` and the mock list the
+  same ids). `xp.<pack>.mocks` and `xp.pf.reports` stay on the device. A parent
+  reads a child's rows read-only (the parent page shows each exam's progress);
+  parent accounts sync nothing. The data export lists a parent's child profiles,
+  each with its progress. Children's data is shown only to their parent and never
+  used for marketing, advertising or profiling.
 - **Reports.** `child_profiles.report_frequency`: off, daily or weekly (Mondays),
   sent to the parent only, with `childReportEmail()` (`templates.js`; the daily one
   is the parent report, the weekly one sums `buildWeekSummary()`). The hourly
@@ -499,12 +510,13 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
   answer; one per child, day and frequency in `child_report_log`); the mock's
   `runDailyReport` does the same.
 - **Exam requests.** `request_exam(name)` (anon and signed in) counts per name in
-  `exam_requests`; nothing about who asked. The owner reads the table in the SQL
-  editor.
+  `exam_requests`; nothing about who asked. Names that look like contact details
+  (an "@", a web address, 6 or more digits) are refused, and at most 2,000 distinct
+  names are kept (20261116000003). The owner reads the table in the SQL editor.
 - **Verifiable parental consent: PENDING LEGAL.** DPDP Rule 10 asks for consent
   from a parent who is an identifiable adult. For now a child is added with
   `email_plus`: the parent's own email confirmed at sign-up, the consent box with the
-  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-a)
+  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-b)
   each time, and a confirmation email (`childAddedEmail()`) with how to remove the
   child. The check constraint already allows a `verified_adult` method
   (DigiLocker or identity already held) for when the lawyer's view arrives. **Real

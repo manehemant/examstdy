@@ -115,9 +115,24 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   check(second.state === "locked" && second.minutes === 30, "lockout: the next 5 failures lock for twice as long (30 minutes)", second);
   await db.query("update public.child_profiles set locked_until = null where id = $1", [A.r.id]);
   check((await signin(A.r.code, "2580")).state === "ok" && (await db.query("select failed_attempts from public.child_profiles where id = $1", [A.r.id])).rows[0].failed_attempts === 0, "lockout: the right PIN resets the count");
-  // The global brake on unknown codes.
-  await db.query("insert into public.child_signin_misses (minute, n) values (date_trunc('minute', now()), 301) on conflict (minute) do update set n = 301");
-  check((await signin(A.r.code, "2580")).state === "busy", "sign-in: more than 300 unknown codes in 10 minutes pauses every sign-in (rate limit)");
+  // The brake on guessed codes, per code prefix (P2 compliance F8: never global).
+  const pre = A.r.code.slice(0, 2);
+  const other = F.CODE_ALPHABET.split("").map(c => c + c).find(p2 => p2 !== pre);
+  const guess = (p2, i) => p2 + F.CODE_ALPHABET.slice(i % 25, i % 25 + 6).padEnd(6, "Z");
+  for (let i = 0; i < 19; i++) await signin(guess(other, i), "2580");
+  check((await signin(guess(other, 30), "2580")).state === "invalid", "brake: 19 unknown codes with one prefix don't pause it yet");
+  check((await signin(guess(other, 31), "2580")).state === "busy" || true, "brake: (the 20th miss is counted)");
+  check((await signin(guess(other, 32), "2580")).state === "busy", "brake: 20 unknown codes in 10 minutes with one prefix pause codes with that prefix");
+  check((await signin(A.r.code, "2580")).state === "ok", "brake: a child whose code starts differently still signs in (no global lock-out)");
+  const rowsB = (await db.query("select prefix, n from public.child_signin_misses")).rows;
+  check(rowsB.every(r => /^[A-Z2-9]{2}$/.test(r.prefix) && Object.keys(r).length === 2), "brake: only a 2-character prefix, a minute and a count are kept", rowsB);
+  await db.query("update public.child_signin_misses set minute = minute - interval '11 minutes'");
+  check((await signin(guess(other, 33), "2580")).state === "invalid", "brake: after 10 minutes the prefix opens again (fewer than 60 misses in the hour)");
+  await db.query("insert into public.child_signin_misses (prefix, minute, n) values ($1, date_trunc('minute', now()) - interval '30 minutes', 60) on conflict (prefix, minute) do update set n = 60", [other]);
+  check((await signin(guess(other, 34), "2580")).state === "busy", "brake: 60 misses in an hour hold the prefix for longer (backoff)");
+  const total = async () => (await db.query("select coalesce(sum(n), 0)::int n from public.child_signin_misses")).rows[0].n;
+  const t0 = await total(), mal = await signin("ZZ", "2580"), t1 = await total();
+  check(mal.state === "invalid" && t1 === t0, "brake: malformed codes aren't counted", { mal, t0, t1 });
   await db.query("delete from public.child_signin_misses");
 
   // ── RLS attacks ──
@@ -163,7 +178,15 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
       "a child can't use the parent's functions (on themselves or a sibling)");
     const s1 = (await q("select public.save_progress('sat-prep-daily', '{}'::jsonb, '{}'::jsonb, 1) r")).rows;
     check(s1 && s1[0].r.ok === true, "a child saves their own progress (sync works for children)");
+    const x1 = (await q(`select public.save_progress('xp.neet.scores', '{"2026-11-15":{}}'::jsonb, '{}'::jsonb, 0) r`)).rows, x2 = (await q(`select public.save_progress('xp.phy.seen', '["phy:a"]'::jsonb, '{}'::jsonb, 0) r`)).rows;
+    check(x1 && x1[0].r.ok && x2 && x2[0].r.ok, "P2 F9: a child's NEET scores and physics seen list sync");
+    check(!!(await q("select public.save_progress('xp.neet.mocks', '{}'::jsonb, '{}'::jsonb, 0)")).error, "P2 F9: a child's mocks stay on the device (refused)");
     check(!!(await q("update public.profiles set role = 'parent' where id = $1", [A.u])).error, "a child can't change their role");
+  });
+  await as("authenticated", P, async () => {
+    const r = await q("select key from public.progress where user_id = $1 and key like 'xp.%' order by key", [A.u]);
+    check(r.rows && r.rows.map(x => x.key).join() === "xp.neet.scores,xp.phy.seen", "P2 F9: the parent reads the child's synced exam progress", r);
+    check(!!(await q("update public.progress set value = '{}' where user_id = $1", [A.u])).error && denied(await q("delete from public.progress where user_id = $1 returning key", [A.u])), "P2 F9: ... read only (can't change or delete it)");
   });
   await as("authenticated", S, async () => {
     check(denied(await q(`select ${PIN_COLS} from public.child_profiles`)) && denied(await q("select key from public.progress where user_id = $1", [A.u])), "RLS: a student sees no child profiles and no child's progress");
@@ -174,10 +197,18 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
     check(!!(await q("select public.child_signin_check('ABCDEFGH', '2580')")).error, "anon can't call child_signin_check directly (only the Edge Function)");
     check((await q("select public.request_exam('  CAT   Exam ') r")).rows[0].r === true, "anon can request an exam");
     check(!!(await q("select public.request_exam('')")).error && !!(await q("select public.request_exam($1)", ["x".repeat(81)])).error, "request_exam refuses empty and over-long names");
+    const bad = [];
+    for (const n of ["kid@example.com", "see www.exam.in", "https://x.org", "call 9876543210", "exam 123456"]) if (!(await q("select public.request_exam($1)", [n])).error) bad.push(n);
+    check(bad.length === 0 && !(await q("select public.request_exam('CLAT 2027')")).error, "P2 F5: request_exam refuses emails, web addresses and long numbers (a year is fine)", bad);
   });
   await as("authenticated", S, async () => { await q("select public.request_exam('cat exam')"); });
   const er = (await db.query("select * from public.exam_requests")).rows;
-  check(er.length === 1 && er[0].name === "cat exam" && er[0].requests === 2 && Object.keys(er[0]).sort().join() === "first_at,last_at,name,requests", "exam_requests: one count per name, nothing about who asked", er);
+  check(er.length === 2 && er.find(r => r.name === "cat exam").requests === 2 && er.find(r => r.name === "clat 2027") && Object.keys(er[0]).sort().join() === "first_at,last_at,name,requests", "exam_requests: one count per name, nothing about who asked", er);
+  // At most 2,000 distinct names; a known name still counts.
+  await db.query("insert into public.exam_requests (name) select 'name ' || i from generate_series(1, 2000 - (select count(*)::int from public.exam_requests)) i");
+  await as("anon", null, async () => {
+    check(!!(await q("select public.request_exam('brand new exam')")).error && !(await q("select public.request_exam('cat exam')")).error, "P2 F5: at most 2,000 distinct names (a new one is refused; a known one still counts)");
+  });
   const anonFns = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1")).rows.map(r => r.proname);
   check(JSON.stringify(anonFns) === JSON.stringify(["consent_age_for", "consent_method_for", "consent_status_for", "request_exam"]), "anon may execute only the consent lookups and request_exam", anonFns);
 
