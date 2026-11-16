@@ -15,6 +15,6 @@
     {"id":"neet","name":"NEET-UG","description":"Physics, Chemistry and Biology practice for NEET (UG).","status":"soon","practice":"ready","script":"packs/neet/pack.js?v=177a9296"},
     {"id":"upsc-pre","name":"UPSC Civil Services (Preliminary) Examination","description":"General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination.","status":"soon","practice":"ready","script":"packs/upsc-pre/pack.js?v=4b7c51af"},
     {"id":"mpsc-pre","name":"MPSC Gazetted Civil Services Combined Preliminary Examination","description":"General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains).","status":"soon","practice":"ready","script":"packs/mpsc-pre/pack.js?v=601d59fc"},
-    {"id":"gre","name":"GRE® General Test","description":"Verbal Reasoning and Quantitative Reasoning practice for the GRE® General Test.","status":"soon","practice":"ready","script":"packs/gre/pack.js?v=8397c54e"}
+    {"id":"gre","name":"GRE® General Test","description":"Verbal Reasoning and Quantitative Reasoning practice for the GRE® General Test.","status":"soon","practice":"ready","script":"packs/gre/pack.js?v=24859706"}
   ];
 })(typeof self !== "undefined" ? self : globalThis);
