@@ -1,0 +1,178 @@
+/*
+ * Exam search (platform P2, ops/backlog.md E1.9): "Which exam are you
+ * preparing for?" on the first screen. Forgiving on purpose: an exam is found
+ * by its own name, its short forms and common words for it (IIT -> JEE Main,
+ * medical -> NEET, IAS or civil services -> UPSC, Rajyaseva -> MPSC), its
+ * Hindi and Marathi names, and with a typo or two. Pure functions over the
+ * pack registry (EXAM_ROUTER.catalog(): live, beta and coming-soon packs;
+ * hidden packs are never in it, so they can't be found), so tests run it in
+ * Node too.
+ *
+ * "Can't find your exam? Request it": the request is just the exam's name as
+ * typed (no email, nothing about the visitor). It is kept on this device
+ * (satprep:exam-requests, outside the progress keys, so it never syncs) and,
+ * with a real server, counted per name in public.exam_requests (no personal
+ * data; supabase/migrations/20261116000001_family.sql). In the demo it stays
+ * on the device.
+ *
+ *   EXAM_SEARCH.search(query, catalog)  [{ id, score, via }] best first ([] for an empty query)
+ *   EXAM_SEARCH.normalize(s)            lower case, no punctuation, Devanagari kept
+ *   EXAM_SEARCH.distance(a, b)          edit distance (a swap of two letters counts 1)
+ *   EXAM_SEARCH.ALIASES                 the extra names per pack id
+ *   EXAM_SEARCH.saveRequest(name, storage) / requests(storage)
+ */
+(function (root) {
+  "use strict";
+
+  // Extra names per pack, besides its catalogue name. English, then Hindi, then Marathi.
+  const ALIASES = Object.freeze({
+    "jee-main": ["jee", "jee main", "jee mains", "iit", "iit jee", "iitjee", "nta jee", "jee paper 1", "aieee", "engineering", "engineering entrance", "btech", "b tech", "be btech",
+      "जेईई", "जेईई मेन", "जेईई मेन्स", "आईआईटी", "आईआईटी जेईई", "इंजीनियरिंग",
+      "जेईई मुख्य", "आयआयटी", "अभियांत्रिकी"],
+    "jee-adv": ["jee advanced", "jee adv", "jee advance", "iit advanced", "iit jee advanced", "jee paper 2 advanced",
+      "जेईई एडवांस्ड", "जेईई एडवांस",
+      "जेईई ॲडव्हान्स्ड", "जेईई प्रगत"],
+    neet: ["neet", "neet ug", "medical", "medical entrance", "mbbs", "doctor", "aipmt", "bds", "bams",
+      "नीट", "नीट यूजी", "मेडिकल", "डॉक्टर", "एमबीबीएस",
+      "वैद्यकीय", "वैद्यकीय प्रवेश"],
+    "upsc-pre": ["upsc", "ias", "ips", "ifs", "civil services", "civil service", "cse", "upsc prelims", "upsc cse", "csat", "gs prelims", "collector",
+      "यूपीएससी", "आईएएस", "सिविल सेवा", "संघ लोक सेवा आयोग", "आईपीएस",
+      "युपीएससी", "आयएएस", "नागरी सेवा", "केंद्रीय लोकसेवा आयोग"],
+    "mpsc-pre": ["mpsc", "rajyaseva", "rajya seva", "state services", "maharashtra psc", "maharashtra public service commission", "mpsc prelims", "mpsc rajyaseva",
+      "एमपीएससी", "राज्य सेवा", "महाराष्ट्र लोक सेवा आयोग",
+      "राज्यसेवा", "महाराष्ट्र लोकसेवा आयोग", "एमपीएससी राज्यसेवा"],
+    sat: ["sat", "psat", "psat 8 9", "psat nmsqt", "psat 10", "digital sat", "college board", "us college admission",
+      "सैट", "एसएटी"],
+    gre: ["gre", "gre general", "graduate record examination", "ms abroad", "masters abroad", "ms in us",
+      "जीआरई"],
+  });
+
+  // Lower case, accents off Latin letters, punctuation to spaces. Devanagari
+  // vowel signs and the virama are marks (\p{M}), so they stay; the joiners
+  // some Marathi spellings use (ZWJ, ZWNJ) are dropped.
+  function normalize(s) {
+    let t = String(s == null ? "" : s).normalize("NFKC").toLowerCase();
+    t = t.normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC");
+    t = t.replace(/[‌‍]/g, "");
+    t = t.replace(/[^\p{L}\p{M}\p{N}\s]+/gu, " ");
+    return t.replace(/\s+/g, " ").trim();
+  }
+
+  // Optimal string alignment distance over code points: insertions, deletions,
+  // substitutions and swaps of neighbours each cost 1.
+  function distance(a, b) {
+    const x = Array.from(a), y = Array.from(b);
+    const m = x.length, n = y.length;
+    if (!m) return n;
+    if (!n) return m;
+    const d = [];
+    for (let i = 0; i <= m; i++) { d.push(new Array(n + 1).fill(0)); d[i][0] = i; }
+    for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = x[i - 1] === y[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[m][n];
+  }
+  // How many typos a word of this length may have and still match.
+  function allowed(len) { return len <= 3 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3; }
+  // A near miss: within the typos allowed for its length. Short words (five
+  // letters or fewer, mostly acronyms) may only have a letter missing, added or
+  // two swapped, never a different letter: "upcs" is UPSC, but "mpsc" isn't
+  // UPSC and "psat" isn't CSAT.
+  function nearMiss(a, b) {
+    const la = Array.from(a).length, lb = Array.from(b).length;
+    const d = distance(a, b);
+    if (d > allowed(Math.min(la, lb))) return -1;
+    if (d === 1 && Math.min(la, lb) <= 5 && la === lb && Array.from(a).sort().join("") !== Array.from(b).sort().join("")) return -1;
+    return d;
+  }
+
+  // How well query q (normalized) matches name a (normalized): 0 (not at all) to 100.
+  function scoreName(q, a) {
+    if (!q || !a) return 0;
+    if (q === a) return 100;
+    const qs = q.split(" "), as = a.split(" ");
+    const qLen = Array.from(q).length;
+    // Typing the start of a name: "ne" -> neet, "civil ser" -> civil services.
+    if (qLen >= 2 && a.startsWith(q)) return 85 - Math.min(10, Array.from(a).length - qLen);
+    // The name inside a longer query: "preparing for neet 2027".
+    if (as.length <= qs.length && (" " + q + " ").includes(" " + a + " ")) return 80;
+    // Whole-string typo: "neeet", "upcs", "rajyseva".
+    const d = nearMiss(q, a);
+    if (d >= 0) return 70 - 8 * d;
+    // Word by word: every query word starts, or is a near miss of, a word of the name.
+    let total = 0;
+    for (const w of qs) {
+      const wl = Array.from(w).length;
+      let best = 0;
+      for (const t of as) {
+        if (w === t) best = Math.max(best, 1);
+        else if (wl >= 2 && t.startsWith(w)) best = Math.max(best, 0.85);
+        else {
+          const dd = nearMiss(w, t);
+          if (dd >= 0) best = Math.max(best, 0.8 - 0.1 * dd);
+        }
+      }
+      if (!best) return 0;
+      total += best;
+    }
+    return Math.round(60 * total / qs.length);
+  }
+
+  // [{ id, score, via }] for every catalogue entry that matches, best first;
+  // ties keep the catalogue's order.
+  function search(query, catalog) {
+    const q = normalize(query);
+    if (!q) return [];
+    const out = [];
+    (catalog || []).forEach((e, i) => {
+      if (!e || !e.id) return;
+      const names = [e.name].concat(ALIASES[e.id] || []);
+      let best = 0, via = "";
+      for (const n of names) {
+        const s = scoreName(q, normalize(n));
+        if (s > best) { best = s; via = n; }
+      }
+      // The description's words count a little (a subject: "biology" -> NEET).
+      if (best < 40 && e.description && Array.from(q).length >= 4) {
+        const words = normalize(e.description).split(" ");
+        if (words.some(w => w === q || (w.startsWith(q) && Array.from(q).length >= 5))) { best = 40; via = "description"; }
+      }
+      if (best >= 40) out.push({ id: e.id, score: best, via, order: i });
+    });
+    out.sort((a, b) => b.score - a.score || a.order - b.order);
+    // An exact name keeps only the strong runners-up ("iit": JEE Advanced too).
+    const top = out.length ? out[0].score : 0;
+    return out.filter(r => top < 100 || r.score >= 60).map(({ id, score, via }) => ({ id, score, via }));
+  }
+
+  // ── Requests for an exam that isn't here (device only) ──
+  const REQUESTS_KEY = "satprep:exam-requests";
+  const MAX_REQUESTS = 20;
+  const REQUEST_MAX_LEN = 80;
+  function cleanRequest(name) { return String(name == null ? "" : name).replace(/\s+/g, " ").trim().slice(0, REQUEST_MAX_LEN); }
+  function requests(storage) {
+    try {
+      const v = JSON.parse((storage || root.localStorage).getItem(REQUESTS_KEY) || "[]");
+      return Array.isArray(v) ? v.filter(r => r && typeof r.name === "string") : [];
+    } catch (_) { return []; }
+  }
+  // Returns the saved request, or null for an empty name. The same name again
+  // isn't saved twice.
+  function saveRequest(name, storage) {
+    const n = cleanRequest(name);
+    if (!n) return null;
+    const list = requests(storage);
+    if (!list.some(r => normalize(r.name) === normalize(n))) list.push({ name: n, at: new Date().toISOString() });
+    try { (storage || root.localStorage).setItem(REQUESTS_KEY, JSON.stringify(list.slice(-MAX_REQUESTS))); } catch (_) {}
+    return { name: n };
+  }
+
+  const EXAM_SEARCH = { ALIASES, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest };
+  root.EXAM_SEARCH = EXAM_SEARCH;
+  if (typeof module !== "undefined" && module.exports) module.exports = EXAM_SEARCH;
+})(typeof self !== "undefined" ? self : globalThis);

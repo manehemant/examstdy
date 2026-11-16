@@ -186,6 +186,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   info("functions anon may execute: " + JSON.stringify((await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1")).rows.map(r => r.proname)));
   const authFns = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') order by 1")).rows.map(r => r.proname);
   info("functions authenticated may execute: " + JSON.stringify(authFns));
-  check(JSON.stringify(authFns) === JSON.stringify(["complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "my_enrolments", "save_progress", "set_enrolment"]), "signed-in students can execute only the seven app functions (E1.7: my_enrolments, set_enrolment)", authFns);
+  // P3 (family accounts): the parent's three child functions (each checks the child is theirs) and request_exam (also anon; no personal data).
+  check(JSON.stringify(authFns) === JSON.stringify(["complete_profile", "consent_age_for", "consent_method_for", "consent_status_for", "my_enrolments", "remove_child", "request_exam", "reset_child_pin", "save_progress", "set_enrolment", "update_child"]), "signed-in users can execute only the eleven app functions (E1.7: my_enrolments, set_enrolment; P3: remove_child, request_exam, reset_child_pin, update_child)", authFns);
   process.exit(summary() ? 1 : 0);
 })();

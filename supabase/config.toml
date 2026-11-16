@@ -23,3 +23,8 @@ verify_jwt = false
 
 [functions.account]
 verify_jwt = true
+
+# Child sign-in (code + PIN) runs before anyone is signed in; "add-child"
+# checks the parent's JWT itself (supabase/functions/family/index.ts).
+[functions.family]
+verify_jwt = false

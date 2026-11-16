@@ -44,8 +44,11 @@ const BRAND = B.name;
 // A placeholder until the owner sets it in brand.js (privacy.html shows the same).
 const PRIVACY_CONTACT = B.operator.privacyEmail;
 // Same as consent.js CONSENT_NOTICE_VERSION (the unit test checks): saved with
-// every consent. Change both whenever consentNotice() changes.
-export const CONSENT_NOTICE_VERSION = "2026-10-c";
+// every consent. Change both whenever consentNotice() or familyConsentNotice()
+// changes. 2026-11-a (platform P2-P4): the parent-first notice for child
+// profiles (familyConsentNotice) and its confirmation email (childAddedEmail)
+// join the consent notices; consentNotice() itself is unchanged.
+export const CONSENT_NOTICE_VERSION = "2026-11-a";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");
@@ -103,6 +106,94 @@ export function consentNotice(p) {
     { title: "How you confirm", text: how },
     { title: "Questions", text: `Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
   ];
+}
+
+/**
+ * The notice a parent reads before adding a child profile (platform P2-P4,
+ * parent-first sign-up for under-18s; DPDP s.9, GDPR Art. 8 / 13, COPPA
+ * 312.4): on the parent's sign-up form and the "Add a child" form (parent.js
+ * shows it from here through the page's copy in account.js), and in the
+ * confirmation email (childAddedEmail). Plain text items.
+ * Verifiable parental consent: PENDING LEGAL (supabase/README.md, "Family
+ * accounts"); for now the parent's confirmed email plus this notice and the
+ * confirmation email ("email_plus").
+ * @param {{ countryName?: string, consentAge?: number, privacyUrl: string }} p
+ * @returns {{ title: string, text: string }[]}
+ */
+export function familyConsentNotice(p) {
+  const age = p.consentAge ? `under ${p.consentAge}` : "under the age of consent";
+  const where = p.countryName ? ` in ${p.countryName}` : "";
+  return [
+    { title: "Who this is for", text: `Students ${age}${where} use ${BRAND} through a parent or guardian's account. You sign up with your own email and add each child yourself. We never ask for your child's email address.` },
+    { title: "What we collect about your child", text: `The name or nickname you give, their birth year, the exams they practise, their practice answers and scores, and their study time. Their country is yours. They sign in with a child code we make and a 4 to 6 digit PIN you choose; we keep the PIN only in a scrambled (hashed) form that can't be turned back into the PIN.` },
+    { title: "Why", text: `To run their practice: to save their progress so they can use any device, to adapt practice to their level, and to show you their progress (and email you a report if you choose). We don't show ads, sell data, use trackers or use your child's data for marketing.` },
+    { title: "Who sees their progress", text: `You, on your parent page, and your child. We don't share it with anyone else.` },
+    { title: "Your controls", text: `From your parent page you can rename a child, reset their PIN, choose daily, weekly or no report emails, see their progress, download your data, and remove a child, which deletes their profile and all their progress. We keep only a minimal record that consent was given and when it ended, without names or email addresses.` },
+    { title: "How you consent", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. If that wasn't you, remove the child or write to us.` },
+    { title: "Questions", text: `Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
+  ];
+}
+
+/**
+ * The confirmation a parent gets each time they add a child profile (the
+ * second step of email plus for the family flow): what was added, the child
+ * code, and how to remove the child and withdraw consent.
+ * @param {{ childName: string, code: string, addedAt: string, appUrl: string, privacyUrl: string }} p
+ */
+export function childAddedEmail(p) {
+  const when = formatDay(String(p.addedAt).slice(0, 10));
+  const subject = `You added ${p.childName} to ${BRAND}`;
+  const intro = `On ${when}, you added a child profile for ${p.childName} to your ${BRAND} account and gave consent for them to practise, as their parent or guardian.`;
+  const code = `Their child code is ${p.code}. They sign in with it and the PIN you chose (we can't see or send the PIN). You can reset the PIN at any time on your parent page.`;
+  const revoke = `If that wasn't you, or you change your mind, sign in to ${BRAND} and remove ${p.childName} on your parent page: that withdraws your consent and deletes their profile and progress. You can also write to ${PRIVACY_CONTACT}.`;
+  const text = [intro, "", code, "", revoke, "", `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: `${p.childName} is set up`,
+    paragraphs: [esc(intro), esc(code), esc(revoke)],
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * A child profile's report to their parent (platform P4), daily or weekly as
+ * the parent chose on their parent page, where it can be changed or stopped.
+ * daily: the same report as dailyReportEmail(); weekly: the week from
+ * report-core.js buildWeekSummary().
+ * @param {any} s  buildSummary() (daily) or buildWeekSummary() (weekly)
+ * @param {{ childName: string, appUrl: string, privacyUrl: string, weekly?: boolean }} p
+ */
+export function childReportEmail(s, p) {
+  const manage = p.appUrl;
+  if (!p.weekly) {
+    const m = dailyReportEmail(s, { studentEmail: p.childName, appUrl: p.appUrl, unsubscribeUrl: manage, privacyUrl: p.privacyUrl });
+    // Reports for a child profile are changed on the parent page, not by an emailed link.
+    return { ...m, text: m.text.replace(/Stop these emails: .*/, `Change or stop these emails on your parent page: ${manage}`) };
+  }
+  const span = `${formatDay(s.from)} to ${formatDay(s.day)}`;
+  const subject = `${BRAND} weekly report for ${p.childName}`;
+  /** @type {[string, string][]} */
+  const rows = [
+    ["Questions answered", s.answered + (s.accuracy !== null ? ` (${s.accuracy}% correct)` : "")],
+    ["Days practised", `${s.activeDays} of 7`],
+    ["Time studied", s.minutes === 1 ? "1 minute" : `${s.minutes} minutes`],
+  ];
+  if (s.streak) rows.push(["Daily-goal streak", `${s.streak.current} ${s.streak.current === 1 ? "day" : "days"}; best ${s.streak.best}`]);
+  const intro = `Here is how ${p.childName} practised from ${span}.`;
+  const why = `You get this email because you chose weekly reports for ${p.childName} on your parent page.`;
+  const text = [intro, "", ...rows.map(([a, b]) => `${a}: ${b}`), "", `Open ${BRAND}: ${p.appUrl}`, "", why,
+    `Change or stop these emails on your parent page: ${manage}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const rowsHtml = `<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px">${rows.map(([a, b]) =>
+    `<tr><td style="padding:8px 8px 8px 0;border-top:1px solid #f4f4fa;color:#4a4570;font-weight:600;vertical-align:top;width:42%">${esc(a)}</td><td style="padding:8px 0;border-top:1px solid #f4f4fa">${esc(b)}</td></tr>`).join("")}</table>`;
+  const html = layout({
+    heading: `Weekly report: ${p.childName}`,
+    paragraphs: [esc(intro)],
+    rowsHtml,
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [esc(why), [footLink(manage, "Change or stop these emails"), footLink(p.privacyUrl, "Privacy notice")].join(" · ")],
+  });
+  return { subject, text, html };
 }
 
 /**

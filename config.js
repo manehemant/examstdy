@@ -32,7 +32,16 @@ self.SATPREP_CONFIG = {
   // true or false, or null for its default.
   //   examSwitcher  the Exam section in Settings that changes the exam
   //                 workspace (platform E1.8); default: on only in demo mode
+  //   firstVisit    the first-visit flow (platform P2, ops/backlog.md E1.9):
+  //                 exam search for visitors who aren't signed in, 10 questions
+  //                 to try without an account, sign-up by birth year (parents
+  //                 sign up for under-18s and add child profiles), child code
+  //                 + PIN sign-in and the parent dashboard; default: on only in
+  //                 demo mode. Off: a visitor gets the sign-in screen, as before.
+  //                 Real accounts for under-18s in India wait on the lawyer's
+  //                 view of "verifiable" parental consent (supabase/README.md).
   FEATURES: {
     examSwitcher: null,
+    firstVisit: null,
   },
 };

@@ -121,3 +121,30 @@ export function buildSummary(digest, day) {
     shouldSend: activeDays > 0,
   };
 }
+
+/**
+ * The weekly report of a child profile (platform P4: a parent may choose
+ * weekly instead of daily): the 7 local days ending on `day`, from the same
+ * digest. Same estimate and streak as buildSummary() on the last day.
+ * @param {any} digest
+ * @param {string} day  the last day of the week reported on
+ */
+export function buildWeekSummary(digest, day) {
+  const last = buildSummary(digest, day);
+  const days = digest && typeof digest.days === "object" && digest.days ? digest.days : {};
+  let answered = 0, correct = 0, secs = 0, sets = 0;
+  /** @type {{ day: string, answered: number, minutes: number }[]} */
+  const perDay = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(day, -i);
+    const r = days[d] && typeof days[d] === "object" ? days[d] : null;
+    const q = r ? num(r.q) : 0, c = r ? Math.min(num(r.c), q) : 0, s = r ? num(r.secs) : 0;
+    answered += q; correct += c; secs += s; sets += r ? num(r.sets) : 0;
+    perDay.push({ day: d, answered: q, minutes: Math.round(s / 60) });
+  }
+  return {
+    from: addDays(day, -6), day, answered, correct, accuracy: pct(answered, correct), minutes: Math.round(secs / 60), sets,
+    perDay, activeDays: last.activeDays, estimate: last.estimate, test: last.test, streak: last.streak,
+    active: answered > 0 || secs >= 60, shouldSend: last.activeDays > 0,
+  };
+}

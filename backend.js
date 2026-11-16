@@ -88,7 +88,7 @@
       })),
     };
   }
-  const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone";
+  const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone,role";
 
   class BackendError extends Error {
     constructor(code, message) { super(message || code); this.code = code; this.name = "BackendError"; }
@@ -139,8 +139,13 @@
     if (asked === "supabase" && configured) kind = "supabase";
     // A demo deployment skips the sign-in page: everyone is signed in to one
     // guest account kept in this browser (IndexedDB), until a real server exists.
+    // With the first-visit flow on (FEATURES.firstVisit, default on in a demo;
+    // platform P2) a new visitor gets the exam search and the real sign-up
+    // flows on the mock instead; only a browser already signed in to that
+    // guest account keeps it (its progress stays where it is).
     const demo = kind === "mock" && !configured && c.DEMO_MODE === true && !isLocalHost();
-    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "") || (demo ? "guest" : "")) : "";
+    const demoGuest = demo && (!firstVisitFlag(hook, c, demo) || demoGuestHere());
+    const autologin = kind === "mock" ? (params.get("autologin") || (hook.autologin !== undefined ? String(hook.autologin) : "") || (demoGuest ? "guest" : "")) : "";
     return {
       kind,
       autologin,
@@ -148,6 +153,27 @@
       persist: params.get("persist") === "1" || hook.persist === true || demo,
       demo,
     };
+  }
+
+  // FEATURES.firstVisit (config.js; a test may set SATPREP_TEST_HOOK.features):
+  // true or false as set, else on only in a demo deployment. account.js and
+  // core/exam-router.js read the same flag (firstVisit() below, features()).
+  function firstVisitFlag(hook, c, demo) {
+    const h = (hook && hook.features) || {};
+    const f = (c && c.FEATURES) || {};
+    return typeof h.firstVisit === "boolean" ? h.firstVisit : typeof f.firstVisit === "boolean" ? f.firstVisit : !!demo;
+  }
+  function firstVisit() {
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    return firstVisitFlag(hook, cfg(), choose().demo);
+  }
+  // This browser is signed in to the demo's one guest account (the mock's
+  // autologin user; account.js remembers the account as "satprep:account").
+  function demoGuestHere() {
+    try {
+      const a = JSON.parse(localStorage.getItem("satprep:account") || "null");
+      return !!a && a.email === "autologin@example.test";
+    } catch (_) { return false; }
   }
 
   // A demo deployment (DEMO_MODE on a non-local host) says plainly that
@@ -315,9 +341,20 @@
         const p = prof.data || {};
         const meta = u.user_metadata || {};
         const last = consents.data && consents.data[0];
+        // Family accounts (P3): the role, and a child's name (their own child_profiles row).
+        const role = p.role || "student";
+        let displayName = null, exams = null;
+        if (role === "child") {
+          const cp = await sb.from("child_profiles").select("display_name,exams").eq("user_id", u.id).maybeSingle();
+          if (cp.error) throw toError(cp.error);
+          displayName = cp.data ? cp.data.display_name : null;
+          exams = cp.data && Array.isArray(cp.data.exams) ? cp.data.exams : [];
+        }
         return {
           id: u.id,
-          email: u.email,
+          // A child's auth user has a made-up address that is never shown or mailed.
+          email: role === "child" ? null : u.email,
+          role, displayName, exams,
           provider: (u.app_metadata && u.app_metadata.provider) || "email",
           profile: {
             birthYear: p.birth_year || null, country: p.country || null, grade: p.grade || null,
@@ -339,7 +376,9 @@
       },
 
       async loadProgress({ since } = {}) {
-        let q = sb.from("progress").select("key,value,meta,rev,updated_at");
+        // Only the account's own rows: a parent may also read their children's
+        // (progress_read_children, P3), which must never sync into this device.
+        let q = sb.from("progress").select("key,value,meta,rev,updated_at").eq("user_id", await uid());
         if (since) q = q.gt("updated_at", since);
         return { rows: unwrap(await q) || [] };
       },
@@ -360,6 +399,68 @@
         if (locale !== null && !LOCALE_RE.test(String(locale))) throw new BackendError("invalid", "invalid locale");
         const id = await uid();
         unwrap(await sb.from("profiles").update({ locale }).eq("id", id));
+      },
+
+      // ── Family accounts (platform P3; 20261116000001_family.sql and the
+      // "family" Edge Function). Same shapes as the mock's. ──
+      async signUpParent({ email, password, birthYear, country }) {
+        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        const data = unwrap(await sb.auth.signUp({
+          email, password,
+          options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, timezone: browserTimeZone(), account_role: "parent" } },
+        }));
+        return { needsVerification: !data.session };
+      },
+      // The Edge Function checks code + PIN (child_signin_check(): lockout
+      // and rate limits are server-side) and returns a session for the
+      // child's linked auth user, which supabase-js then keeps like any other.
+      async childSignIn({ code, pin }) {
+        let res;
+        try {
+          res = await fetch(c.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/family", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: c.SUPABASE_ANON_KEY },
+            body: JSON.stringify({ action: "child-signin", code: String(code || ""), pin: String(pin || "") }),
+          });
+        } catch (e) { throw toError(e); }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.session) {
+          const code2 = (body.error && body.error.code) || "unknown";
+          const err = new BackendError(code2, (body.error && body.error.message) || "");
+          if (body.error && body.error.minutes) err.minutes = body.error.minutes;
+          throw err;
+        }
+        unwrap(await sb.auth.setSession({ access_token: body.session.access_token, refresh_token: body.session.refresh_token }));
+      },
+      async listChildren() {
+        const rows = unwrap(await sb.from("child_profiles")
+          .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+          .eq("parent_id", await uid()).order("created_at")) || [];
+        return rows.map(childRowOut);
+      },
+      async addChild({ name, birthYear, exams, pin, noticeVersion, report }) {
+        const res = await invoke("family", { action: "add-child", name, birth_year: birthYear, exams: exams || [], pin, notice_version: noticeVersion, report: report || "weekly", site_url: siteUrl() });
+        return childRowOut(res.child);
+      },
+      async updateChild({ id, name, exams, report }) {
+        unwrap(await sb.rpc("update_child", { p_child: id, p_name: name === undefined ? null : name, p_exams: exams === undefined ? null : exams, p_report: report === undefined ? null : report }));
+        return (await api.listChildren()).find(x => x.id === id) || null;
+      },
+      async resetChildPin({ id, pin }) {
+        unwrap(await sb.rpc("reset_child_pin", { p_child: id, p_pin: pin }));
+        return (await api.listChildren()).find(x => x.id === id) || null;
+      },
+      async removeChild({ id }) {
+        unwrap(await sb.rpc("remove_child", { p_child: id }));
+      },
+      async childProgress({ id }) {
+        const kid = (await api.listChildren()).find(x => x.id === id);
+        if (!kid) throw new BackendError("invalid", "invalid child");
+        return { rows: unwrap(await sb.from("progress").select("key,value,updated_at").eq("user_id", kid.userId)) || [] };
+      },
+      async requestExam(name) {
+        unwrap(await sb.rpc("request_exam", { p_name: String(name == null ? "" : name) }));
+        return true;
       },
       async setParentContacts(emails) {
         const res = await invoke("account", { action: "set-contacts", emails });
@@ -423,6 +524,17 @@
       },
     };
     return api;
+  }
+
+  // A child_profiles row as the app sees it (the mock's childOut has the same shape).
+  function childRowOut(r) {
+    const F = root.FAMILY_CORE;
+    return {
+      id: r.id, userId: r.user_id, name: r.display_name, birthYear: r.birth_year, code: F ? F.formatCode(r.code) : r.code,
+      exams: Array.isArray(r.exams) ? r.exams : [], report: r.report_frequency || "weekly",
+      failedAttempts: r.failed_attempts || 0, lockedUntil: r.locked_until && Date.parse(r.locked_until) > Date.now() ? r.locked_until : null,
+      consentMethod: r.consent_method || "email_plus", noticeVersion: r.consent_notice_version || null, createdAt: r.created_at || null,
+    };
   }
 
   // Same as contactStatus() in supabase/functions/_shared/contacts-core.js.
@@ -703,8 +815,49 @@
         contacts: (db.contacts[uid] || []).map(x => contactOut({ id: x.id, email: x.email, kind: x.kind, approval: x.approval, confirmed_at: x.confirmedAt, unsubscribed_at: x.unsubscribedAt })),
         parentEmailHint: u.parentEmail || null,
         mockAutologin: !!u.autologin,
+        // Family accounts (P3): student | parent | child; a child's name and parent.
+        role: u.role || "student",
+        displayName: u.role === "child" ? u.displayName : null,
+        exams: u.role === "child" && Array.isArray(u.exams) ? u.exams.slice() : null,
       };
     }
+
+    // ── Family accounts (platform P3; the schema's 20261116000001_family.sql) ──
+    // A child is a user of its own (role child, no email, no password) with
+    // its code, salted PIN hash (SHA-256 here; bcrypt on the server), failed
+    // attempts and lock, like child_profiles. Its id is both the profile's and
+    // the user's.
+    const F = () => root.FAMILY_CORE;
+    const childrenOf = (db, uid) => Object.values(db.users).filter(u => u.role === "child" && u.parentId === uid)
+      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+    function childOut(db, u) {
+      const p = db.profiles[u.id] || {};
+      return {
+        id: u.id, userId: u.id, name: u.displayName, birthYear: p.birthYear || null, code: F().formatCode(u.code),
+        exams: Array.isArray(u.exams) ? u.exams.slice() : [], report: u.report || "weekly",
+        failedAttempts: u.failed || 0, lockedUntil: u.lockedUntil && u.lockedUntil > Date.now() ? new Date(u.lockedUntil).toISOString() : null,
+        consentMethod: "email_plus", noticeVersion: u.noticeVersion || null, createdAt: u.createdAt,
+      };
+    }
+    function myChild(db, uid, id) {
+      const c = db.users[id];
+      if (!c || c.role !== "child" || c.parentId !== uid) throw new BackendError("invalid", "invalid child");
+      return c;
+    }
+    const EXAM_ID_RE = /^[a-z0-9][a-z0-9-]{1,19}$/;
+    function cleanExams(list) {
+      if (!Array.isArray(list)) return null;
+      const out = [...new Set(list.filter(x => typeof x === "string" && EXAM_ID_RE.test(x)))];
+      if (out.length > 20 || out.length !== new Set(list).size) throw new BackendError("invalid", "invalid exams");
+      return out;
+    }
+    function newChildCode(db) {
+      for (;;) {
+        const c = F().generateCode((n) => crypto.getRandomValues(new Uint8Array(n)));
+        if (!Object.values(db.users).some(u => u.code === c)) return c;
+      }
+    }
+    const ageBand = (birthYear) => { const a = new Date().getFullYear() - birthYear; return a <= 12 ? "under-13" : a <= 15 ? "13-15" : a <= 17 ? "16-17" : "18+"; };
 
     function newUser(db, email, extra) {
       const id = "mock-" + randomToken().slice(0, 16);
@@ -941,6 +1094,8 @@
 
     // Consent records stay, marked deleted (the schema's consent_records_on_delete).
     async function deleteUser(db, uid) {
+      // A parent's children go with them (child_profiles on delete cascade, then child_profile_removed).
+      for (const c of childrenOf(db, uid)) await deleteUser(db, c.id);
       const h = await subjectHash(uid);
       for (const r of db.consentRecords) if (r.subjectHash === h && !r.deletedAt) r.deletedAt = new Date().toISOString();
       delete db.users[uid]; delete db.profiles[uid]; delete db.progress[uid]; delete db.contacts[uid];
@@ -1107,7 +1262,8 @@
         net();
         return tx(async (db) => {
           const uid = await me(db);
-          if (!canSyncStatus(db.profiles[uid].consentStatus)) throw new BackendError("consent-required", "consent_required");
+          // A parent account holds no progress (can_sync() in the family migration).
+          if (!canSyncStatus(db.profiles[uid].consentStatus) || db.users[uid].role === "parent") throw new BackendError("consent-required", "consent_required");
           if (!progressKeyOk(key)) throw new BackendError("invalid", "invalid key"); // progress_key_ok()
           const rows = db.progress[uid] || (db.progress[uid] = {});
           const cur = rows[key];
@@ -1128,7 +1284,7 @@
         return tx(async (db) => {
           const uid = await me(db);
           const p = db.profiles[uid];
-          if (!canSyncStatus(p.consentStatus)) throw new BackendError("consent-required", "consent_required");
+          if (!canSyncStatus(p.consentStatus) || db.users[uid].role === "parent") throw new BackendError("consent-required", "consent_required");
           const pk = Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack) ? MOCK_PACKS[pack] : null;
           if (!pk || pk.status === "hidden") throw new BackendError("invalid", "invalid pack");
           if (!p.birthYear || new Date().getFullYear() - p.birthYear - 1 < pk.audienceMinAge) throw new BackendError("invalid", "invalid: this pack isn't offered at this age");
@@ -1205,13 +1361,175 @@
           parent_contacts: (db.contacts[uid] || []).map(c => ({ email: c.email, kind: c.kind, approval: c.approval || "none", approved_at: c.approvedAt || null, created_at: c.createdAt, confirmed_at: c.confirmedAt, unsubscribed_at: c.unsubscribedAt })),
           consents: db.consents.filter(x => x.uid === uid).map(x => ({ parent_email: x.parentEmail, method: x.method || "email_plus", notice_version: x.noticeVersion || null, share_allowed: x.shareAllowed === true, sent_at: x.sentAt, confirmed_at: x.confirmedAt, plus_sent_at: x.plusSentAt || null })),
           report_log: db.reportLog.filter(x => x.uid === uid).map(x => ({ report_day: x.day, status: x.status, created_at: x.at })),
+          // Family accounts (P3): a parent's children (no PIN, no PIN hash); a child's own profile.
+          role: u.role || "student",
+          children: u.role === "parent" ? childrenOf(db, uid).map(c => { const o = childOut(db, c); delete o.failedAttempts; delete o.lockedUntil; return o; }) : undefined,
+          child_profile: u.role === "child" ? (() => { const o = childOut(db, u); delete o.failedAttempts; delete o.lockedUntil; return o; })() : undefined,
         };
       },
       async deleteMyAccount() {
         net();
-        await tx(async (db) => deleteUser(db, await me(db)));
+        await tx(async (db) => {
+          const uid = await me(db);
+          // A child's profile is removed by their parent (remove_child).
+          if (db.users[uid].role === "child") throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
+          await deleteUser(db, uid);
+        });
         await api.signOut();
       },
+
+      // ── Family accounts (platform P3) ──
+      // A parent signs up with their own email (an adult: not under their
+      // country's consent age); like signUp, the email is confirmed by link.
+      async signUpParent({ email, password, birthYear, country }) {
+        net();
+        email = normEmail(email);
+        if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
+        if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
+        if (!root.CONSENT.isBirthYear(birthYear) || !root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Choose your birth year and country");
+        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        return tx(async (db) => {
+          const existing = findUser(db, email);
+          if (existing && existing.confirmed) return { needsVerification: true };
+          const id = existing ? existing.id : newUser(db, email);
+          const u = db.users[id];
+          u.salt = randomToken().slice(0, 8);
+          u.password = await hashPassword(password, u.salt);
+          u.role = "parent";
+          db.profiles[id].birthYear = null;
+          setProfile(db, id, { birthYear, country, grade: null, timezone: browserTimeZone() });
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          return { needsVerification: true };
+        });
+      },
+      // Code + PIN (child_signin_check() and the "family" Edge Function).
+      // Errors: invalid-credentials (unknown code or wrong PIN: the same),
+      // locked (err.minutes), rate-limited (too many unknown codes lately).
+      async childSignIn({ code, pin }) {
+        net();
+        const res = await tx(async (db) => {
+          const now = Date.now();
+          db.childMisses = (db.childMisses || []).filter(t => t > now - 10 * 60000);
+          if (db.childMisses.length > 300) return { state: "busy" };
+          const c = F().normalizeCode(code);
+          const u = c ? Object.values(db.users).find(x => x.role === "child" && x.code === c) : null;
+          if (!u) { if (c) db.childMisses.push(now); return { state: "invalid" }; }
+          if (u.lockedUntil && u.lockedUntil > now) return { state: "locked", minutes: Math.ceil((u.lockedUntil - now) / 60000) };
+          if (F().PIN_RE.test(String(pin || "")) && (await hashPassword(String(pin), u.pinSalt)) === u.pinHash) {
+            u.failed = 0; u.lockedUntil = 0;
+            if (db.profiles[u.id]) db.profiles[u.id].lastActiveAt = new Date().toISOString();
+            setSession(u.id);
+            return { state: "ok" };
+          }
+          u.failed = (u.failed || 0) + 1;
+          const m = F().lockMinutes(u.failed);
+          if (m) { u.lockedUntil = now + m * 60000; return { state: "locked", minutes: m }; }
+          return { state: "invalid" };
+        });
+        if (res.state === "ok") { emit("SIGNED_IN", getSession()); return; }
+        if (res.state === "locked") { const e = new BackendError("locked", "locked"); e.minutes = res.minutes; throw e; }
+        if (res.state === "busy") throw new BackendError("rate-limited", "Too many tries");
+        throw new BackendError("invalid-credentials", "That code and PIN don't match");
+      },
+      async listChildren() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        return childrenOf(db, uid).map(c => childOut(db, c));
+      },
+      // add_child_profile(): the parent's consent (notice version) comes with each child.
+      async addChild({ name, birthYear, exams, pin, noticeVersion, report }) {
+        net();
+        const n = F().cleanName(name);
+        const bad = F().nameProblem(n) || F().pinProblem(pin);
+        if (bad) throw new BackendError("invalid", bad);
+        if (noticeVersion !== root.CONSENT.CONSENT_NOTICE_VERSION) throw new BackendError("invalid", "Read and accept the consent notice first");
+        if (report !== undefined && !F().REPORT_FREQUENCIES.includes(report)) throw new BackendError("invalid", "invalid report setting");
+        const list = cleanExams(exams || []);
+        const t = await loadTemplates();
+        return tx(async (db) => {
+          const uid = await me(db);
+          const parent = db.users[uid], pp = db.profiles[uid];
+          if (parent.role !== "parent") throw new BackendError("invalid", "Only a parent account can add children");
+          if (childrenOf(db, uid).length >= F().MAX_CHILDREN) throw new BackendError("invalid", "You can add up to " + F().MAX_CHILDREN + " children");
+          if (!F().isChildBirthYear(birthYear, pp.country)) throw new BackendError("invalid", "Child profiles are for students under " + root.CONSENT.consentAge(pp.country) + "; older students sign up with their own email");
+          const id = "mock-" + randomToken().slice(0, 16);
+          const now = new Date().toISOString();
+          const salt = randomToken().slice(0, 8);
+          db.users[id] = { id, email: null, provider: "child", role: "child", parentId: uid, displayName: n, code: newChildCode(db), pinSalt: salt,
+            pinHash: await hashPassword(String(pin), salt), failed: 0, lockedUntil: 0, report: report || "weekly", exams: list, noticeVersion, createdAt: now, confirmed: true };
+          db.profiles[id] = { birthYear, country: pp.country, grade: null, consentStatus: "confirmed", consentMethod: "email_plus", shareAllowed: false, reportEnabled: true,
+            timezone: pp.timezone || browserTimeZone(), createdAt: now };
+          db.progress[id] = {};
+          db.contacts[id] = [];
+          db.consentRecords.push({ subjectHash: await subjectHash(id), country: pp.country, ageBand: ageBand(birthYear), method: "email_plus", noticeVersion,
+            shareAllowed: false, givenAt: now, withdrawnAt: null, deletedAt: null, family: true });
+          const code = F().formatCode(db.users[id].code);
+          const msg = t ? t.childAddedEmail({ childName: n, code, addedAt: now, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" })
+            : { subject: "You added " + n, text: code };
+          deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
+          return childOut(db, db.users[id]);
+        });
+      },
+      // update_child(): name, exams, report (undefined or null: keep).
+      async updateChild({ id, name, exams, report }) {
+        net();
+        let n = null;
+        if (name !== undefined && name !== null) { n = F().cleanName(name); const bad = F().nameProblem(n); if (bad) throw new BackendError("invalid", bad); }
+        if (report !== undefined && report !== null && !F().REPORT_FREQUENCIES.includes(report)) throw new BackendError("invalid", "invalid report setting");
+        const list = exams === undefined || exams === null ? null : cleanExams(exams);
+        return tx(async (db) => {
+          const c = myChild(db, await me(db), id);
+          if (n !== null) c.displayName = n;
+          if (list) c.exams = list;
+          if (report) c.report = report;
+          return childOut(db, c);
+        });
+      },
+      // reset_child_pin(): a new PIN also lifts a lock.
+      async resetChildPin({ id, pin }) {
+        net();
+        const bad = F().pinProblem(pin);
+        if (bad) throw new BackendError("invalid", bad);
+        return tx(async (db) => {
+          const c = myChild(db, await me(db), id);
+          c.pinSalt = randomToken().slice(0, 8);
+          c.pinHash = await hashPassword(String(pin), c.pinSalt);
+          c.failed = 0; c.lockedUntil = 0;
+          return childOut(db, c);
+        });
+      },
+      // remove_child(): the child's profile and every row of theirs go; the consent record stays, marked deleted.
+      async removeChild({ id }) {
+        net();
+        await tx(async (db) => {
+          const uid = await me(db);
+          myChild(db, uid, id);
+          await deleteUser(db, id);
+        });
+      },
+      // The parent's read-only view of a child's synced progress (progress_read_children).
+      async childProgress({ id }) {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        myChild(db, uid, id);
+        return { rows: JSON.parse(JSON.stringify(Object.entries(db.progress[id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })))) };
+      },
+      // request_exam(): a count per exam name, nothing about who asked.
+      async requestExam(name) {
+        net();
+        const v = String(name == null ? "" : name).trim().replace(/\s+/g, " ").toLowerCase();
+        if (!v || v.length > 80) throw new BackendError("invalid", "invalid exam name");
+        await tx(async (db) => {
+          const r = (db.examRequests || (db.examRequests = {}));
+          r[v] = Math.min((r[v] || 0) + 1, 1000000);
+        });
+        return true;
+      },
+      async mockExamRequests() { const db = await load(); return { ...(db.examRequests || {}) }; },
+      // Tests: a child's server-side record (lockout state), without the PIN hash.
+      async mockChild(id) { const db = await load(); const u = db.users[id]; if (!u) return null; const o = { ...u }; delete o.pinHash; delete o.pinSalt; return o; },
 
       async confirmLink(action, token, preview, opts) {
         net();
@@ -1482,6 +1800,28 @@
               sent++;
             }
           }
+          // Child profiles (P4): to their parent, daily or weekly (Mondays, for
+          // the week to Sunday; force: today) as the parent chose; never to anyone else.
+          for (const c of Object.values(db.users)) {
+            if (c.role !== "child" || !c.report || c.report === "off") continue;
+            const parent = db.users[c.parentId];
+            const p = db.profiles[c.id];
+            if (!parent || !parent.email || !p) continue;
+            const local = t.localParts(now, p.timezone);
+            if (!force && local.hour !== 7) continue;
+            const weekly = c.report === "weekly";
+            if (weekly && !force && new Date(local.day + "T12:00:00Z").getUTCDay() !== 1) continue;
+            const day = t.addDays(local.day, -1);
+            const digest = db.progress[c.id] && db.progress[c.id]._digest ? db.progress[c.id]._digest.value : null;
+            const s = weekly ? t.buildWeekSummary(digest, day) : t.buildSummary(digest, day);
+            if (!s.shouldSend) continue;
+            const logId = "child:" + c.id + (weekly ? ":w" : "");
+            if (db.reportLog.some(x => x.contactId === logId && x.day === day)) continue;
+            const msg = t.childReportEmail(s, { childName: c.displayName, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html", weekly });
+            deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
+            db.reportLog.push({ uid: c.id, contactId: logId, day, status: "sent", at: new Date().toISOString() });
+            sent++;
+          }
           return { sent };
         });
       },
@@ -1489,5 +1829,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

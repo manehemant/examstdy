@@ -1,0 +1,133 @@
+// Edge Function "family" (platform P3, family accounts; schema:
+// 20261116000001_family.sql). Deploy with --no-verify-jwt: "child-signin" is
+// called before anyone is signed in; "add-child" checks the parent's JWT itself.
+//
+//   { action: "add-child", name, birth_year, exams, pin, notice_version, report }
+//       a signed-in parent adds a child profile: creates the child's linked
+//       auth user (a made-up, undeliverable address, email_confirm true, no
+//       usable password: no child email is collected and none is ever sent
+//       there), then add_child_profile() (checks, code, bcrypt PIN hash,
+//       consent record), then emails the parent the confirmation with the
+//       child code (childAddedEmail: the second step of "email_plus").
+//       -> { child: child_profiles row without the PIN hash }
+//   { action: "child-signin", code, pin }
+//       child_signin_check() (lockout after repeated failures, a global brake
+//       on unknown codes) and, when it passes, a session for the child's auth
+//       user: an admin magic-link token for that user, exchanged here at once
+//       (verifyOtp), so nothing is emailed. -> { session: { access_token, refresh_token } }
+//       Errors: invalid-credentials (unknown code or wrong PIN: the same
+//       answer), locked (error.minutes), rate-limited.
+//
+// Child sign-in, the choice made (ops/backlog.md P3 asked for one): a linked
+// auth user per child rather than a custom-signed JWT. Every per-student table
+// references auth.users, so a custom JWT whose subject isn't an auth user
+// couldn't save progress; a linked user keeps save_progress(), RLS and the
+// sync exactly as for any student, and supabase-js refreshes the session
+// itself. The cost is one auth user per child, deleted with the profile.
+//
+// Rate limits: the database's lockout per child profile (5 wrong PINs in a
+// row: 15 minutes, doubling up to a day) and its global brake on unknown codes
+// are the real ones; this function adds a per-instance limit per caller
+// address (in memory only, never stored or logged).
+//
+// Verifiable parental consent (DPDP Rule 10): PENDING LEGAL; "email_plus" for
+// now (supabase/README.md, "Family accounts").
+import "../_shared/family-core.js";
+import "../_shared/brand.js";
+import { childAddedEmail, CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
+import { adminClient, corsHeaders, fail, json, sendEmail, siteUrl, userFromRequest } from "../_shared/util.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.117.2";
+
+// deno-lint-ignore no-explicit-any
+const F = (globalThis as any).FAMILY_CORE;
+
+// Per caller address, per instance: at most 20 sign-in attempts in 10 minutes.
+const WINDOW_MS = 10 * 60 * 1000;
+const PER_ADDRESS = 20;
+const seen = new Map<string, number[]>();
+function tooMany(req: Request): boolean {
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const now = Date.now();
+  const list = (seen.get(ip) || []).filter((t) => t > now - WINDOW_MS);
+  list.push(now);
+  seen.set(ip, list);
+  if (seen.size > 10000) seen.clear();
+  return list.length > PER_ADDRESS;
+}
+
+function randomPassword(): string {
+  const b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return fail(req, 405, "invalid", "POST only");
+  const admin = adminClient();
+  const body = await req.json().catch(() => ({}));
+
+  if (body.action === "child-signin") {
+    if (tooMany(req)) return fail(req, 429, "rate-limited", "Too many tries. Wait a few minutes.");
+    const { data: r, error } = await admin.rpc("child_signin_check", { p_code: String(body.code ?? ""), p_pin: String(body.pin ?? "") });
+    if (error || !r) return fail(req, 500, "unknown", "Couldn't check the code");
+    if (r.state === "busy") return fail(req, 429, "rate-limited", "Too many tries. Wait a few minutes.");
+    if (r.state === "locked") {
+      return new Response(JSON.stringify({ error: { code: "locked", message: "Too many tries", minutes: r.minutes } }),
+        { status: 423, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
+    }
+    if (r.state !== "ok") return fail(req, 401, "invalid-credentials", "That code and PIN don't match");
+    const { data: u, error: uErr } = await admin.auth.admin.getUserById(r.user_id);
+    if (uErr || !u?.user?.email) return fail(req, 500, "unknown", "Couldn't sign in");
+    const { data: link, error: lErr } = await admin.auth.admin.generateLink({ type: "magiclink", email: u.user.email });
+    const tokenHash = link?.properties?.hashed_token;
+    if (lErr || !tokenHash) return fail(req, 500, "unknown", "Couldn't sign in");
+    const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: v, error: vErr } = await anon.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+    if (vErr || !v?.session) return fail(req, 500, "unknown", "Couldn't sign in");
+    return json(req, { session: { access_token: v.session.access_token, refresh_token: v.session.refresh_token } });
+  }
+
+  if (body.action === "add-child") {
+    const parent = await userFromRequest(req, admin);
+    if (!parent || !parent.email) return fail(req, 401, "not-signed-in", "Sign in first");
+    const { data: pp } = await admin.from("profiles").select("role,country,timezone").eq("id", parent.id).single();
+    if (!pp || pp.role !== "parent") return fail(req, 403, "invalid", "Only a parent account can add children");
+    const name = F.cleanName(body.name);
+    const bad = F.nameProblem(name) || F.pinProblem(body.pin);
+    if (bad) return fail(req, 400, "invalid", bad);
+    if (body.notice_version !== CONSENT_NOTICE_VERSION) return fail(req, 400, "invalid", "Read and accept the consent notice first");
+    const birthYear = Number(body.birth_year);
+    // A made-up address on a reserved domain (.invalid never delivers): the
+    // child's sign-in name for Auth only. Never shown, never mailed.
+    const synthetic = `child-${crypto.randomUUID()}@children.invalid`;
+    const { data: created, error: cErr } = await admin.auth.admin.createUser({
+      email: synthetic, email_confirm: true, password: randomPassword(),
+      user_metadata: { birth_year: birthYear, country: pp.country, timezone: pp.timezone },
+    });
+    if (cErr || !created?.user) return fail(req, 500, "unknown", "Couldn't add the child");
+    const { data: res, error: aErr } = await admin.rpc("add_child_profile", {
+      p_parent: parent.id, p_user: created.user.id, p_name: name, p_birth_year: birthYear,
+      p_exams: Array.isArray(body.exams) ? body.exams.map(String) : [], p_pin: String(body.pin), p_notice_version: String(body.notice_version),
+      p_report: ["off", "daily", "weekly"].includes(body.report) ? body.report : "weekly",
+    });
+    if (aErr || !res || res.state !== "ok") {
+      await admin.auth.admin.deleteUser(created.user.id);
+      const why: Record<string, string> = {
+        "too-many": `You can add up to ${F.MAX_CHILDREN} children`, "birth-year": "Child profiles are for students under the age of consent; older students sign up with their own email",
+        name: "Use a name or nickname", pin: "Use a PIN of 4 to 6 digits, not 1111 or 1234",
+      };
+      return fail(req, 400, "invalid", why[res?.reason] ?? "Couldn't add the child");
+    }
+    const { data: row } = await admin.from("child_profiles")
+      .select("id,user_id,display_name,birth_year,code,exams,report_frequency,failed_attempts,locked_until,consent_method,consent_notice_version,created_at")
+      .eq("id", res.id).single();
+    // Links in emails always point at the configured site, never one the caller sends.
+    const site = siteUrl();
+    const msg = childAddedEmail({ childName: name, code: F.formatCode(res.code), addedAt: new Date().toISOString(), appUrl: site, privacyUrl: `${site}privacy.html` });
+    await sendEmail({ to: parent.email, ...msg });
+    return json(req, { child: row });
+  }
+
+  return fail(req, 400, "invalid", "Unknown action");
+});

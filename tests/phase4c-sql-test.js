@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 4 && files[3] === "20261113000001_platform.sql", "four migrations (the fourth: platform E1.7)", files);
+  check(files.length === 5 && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql", "five migrations (the fourth: platform E1.7; the fifth: family accounts, P3)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.

@@ -26,6 +26,27 @@
  * is noticed on the next load: its progress on this device is cleared, not set
  * aside (forgetDeletedAccount).
  *
+ * First-visit flow (platform P2, ops/backlog.md E1.9; FEATURES.firstVisit,
+ * on by default only in a demo deployment): a visitor with no account and no
+ * progress on this device doesn't get the sign-in screen first. The app's
+ * scripts load as a guest (startGuest: SATPREP_GUEST is set, body[data-guest],
+ * and the sync write guard drops every progress-key write, so nothing of
+ * theirs lands in localStorage's progress keys and nothing can leak into
+ * another account's data on a shared computer); the exam search shows
+ * (core/workspace.js), and each exam offers up to 10 questions without an
+ * account (core/runner.js keeps the answers in satprep:guest). "Sign up"
+ * asks for the birth year first ("age" panel); 18 or over (the country's
+ * consent age, consent.js; India 18) continues to the student's own sign-up,
+ * under it to "Ask a parent or guardian": the parent signs up with their own
+ * email ("parent-signup"), then adds children on their parent page (parent.js,
+ * P4), and each child signs in with a child code and PIN ("child-signin"; no
+ * child email). Signing in from guest mode reloads the page, so the account
+ * starts cleanly; the guest's answers and chosen exam then move into a
+ * student's or child's account (never a parent's: they wait on the device
+ * for the child who signs in here). A parent account never loads the app: it
+ * gets the parent dashboard (#parentMain, parent.js). With the flag off,
+ * everything is as before: a visitor gets the sign-in screen.
+ *
  * Signing out: progress already on the server is removed from the device
  * (it comes back on the next sign-in), so the next person on a shared
  * computer starts clean. Progress that isn't on the server yet (offline, or
@@ -46,6 +67,9 @@
 
   const authScreen = document.getElementById("authScreen");
   const appMain = document.getElementById("appMain");
+  const parentMain = document.getElementById("parentMain");
+  const FAM = self.FAMILY_CORE;
+  const firstVisitOn = () => !!(B.firstVisit && B.firstVisit());
   const panels = [...authScreen.querySelectorAll("[data-panel]")];
   const panel = (name) => authScreen.querySelector(`[data-panel="${name}"]`);
 
@@ -69,6 +93,9 @@
   let consentPoll = null;
   let entered = false;      // this tab has opened the app for `user`
   let locked = false;       // another tab changed the account: this tab stopped
+  let guestBooted = false;  // the app runs for a visitor without an account (P2)
+  let parentBooted = false; // the parent dashboard is on show (P4)
+  let ageStep = null;       // { birthYear, country } from the "age" panel (P2)
 
   const canSync = () => !!user && B.canSyncStatus(user.profile.consentStatus);
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
@@ -101,7 +128,12 @@
     for (const p of panels) p.hidden = p.dataset.panel !== name;
     authScreen.hidden = false;
     appMain.hidden = true;
+    if (parentMain) parentMain.hidden = true;
     document.body.dataset.screen = "auth";
+    // A guest (P2) can always go back to the exams; the first-visit links show with the flag.
+    const back = authScreen.querySelector("[data-act=guest-back]");
+    if (back) back.hidden = !guestBooted || name === "loading";
+    for (const el of authScreen.querySelectorAll("[data-first-visit-only]")) el.hidden = !firstVisitOn();
     const p = panel(name);
     const err = p.querySelector("[data-error]");
     if (err) err.hidden = true;
@@ -143,6 +175,7 @@
     if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
     if (code === "consent-required") return "This is available once a parent has confirmed your account.";
     if (code === "sharing-off") return e.message && e.message !== "sharing-off" ? e.message : "Your parent didn't allow sharing your progress with tutors or teachers, so only they get reports.";
+    if (code === "locked") return "Too many tries, so this profile is locked" + (e.minutes ? " for " + e.minutes + (e.minutes === 1 ? " minute" : " minutes") : " for now") + ". Your parent or guardian can set a new PIN, which unlocks it.";
     if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
     return "Something went wrong. Please try again.";
   }
@@ -190,6 +223,20 @@
     co.value = guessed;
   }
 
+  // The first-visit panels' own birth year and country lists (P2).
+  {
+    const year = new Date().getFullYear();
+    for (const by of authScreen.querySelectorAll("[data-year-select]")) {
+      by.add(new Option("Choose…", ""));
+      for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) by.add(new Option(String(y), String(y)));
+    }
+    for (const co of authScreen.querySelectorAll("[data-country-select]")) {
+      co.add(new Option("Choose…", ""));
+      for (const c of countryList) co.add(new Option(c.name, c.code));
+      co.value = guessed;
+    }
+  }
+
   function countryName(code) {
     const c = countryList.find(x => x.code === code);
     return c ? c.name : code;
@@ -232,7 +279,11 @@
   authScreen.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (go) {
-      const to = go.dataset.go;
+      let to = go.dataset.go;
+      // First-visit flow (P2): "Create an account" starts with the birth year.
+      if (to === "signup" && firstVisitOn() && !ageStep) to = "age";
+      if (to === "parent-signup") prefillParentSignup();
+      if (to === "signup") applyAgeStep();
       // Carry the typed email between sign-in, sign-up and reset.
       const from = go.closest("[data-panel]");
       const email = from && from.querySelector("[name=email]") ? from.querySelector("[name=email]").value : "";
@@ -267,6 +318,9 @@
       } catch (e) { showError("signin", errorText(e)); }
     },
     signout: () => signOut(),
+    // Back from the sign-in screens to the exams (guest mode, P2).
+    "guest-back": () => { if (guestBooted) hideAuth(); },
+    "age-change": () => { ageStep = null; showPanel("age"); },
     enter: () => user && enterApp(user),
     "practice-now": () => user && enterApp(user),
     "resend-consent": async () => {
@@ -310,6 +364,140 @@
     }
   });
 
+  // ── First-visit flow (P2): birth year first, then the student's own sign-up
+  // (18 or over) or a parent's (under it), and the child's code + PIN sign-in ──
+
+  // The signup form after the "age" panel: its birth year and country are the
+  // ones given there (shown, locked: "Change" goes back to the age panel).
+  function applyAgeStep() {
+    const f = panel("signup");
+    const line = f.querySelector("[data-age-line]");
+    const by = f.elements.birthYear, co = f.elements.country;
+    const lock = !!(ageStep && firstVisitOn());
+    for (const el of [by, co]) { const l = el.closest(".field"); if (l) l.hidden = lock; }
+    line.hidden = !lock;
+    if (!lock) return;
+    by.value = String(ageStep.birthYear);
+    co.value = ageStep.country;
+    line.innerHTML = "";
+    line.append("Born " + ageStep.birthYear + " · " + countryName(ageStep.country) + " ");
+    const ch = document.createElement("button");
+    ch.type = "button";
+    ch.className = "link-btn";
+    ch.dataset.act = "age-change";
+    ch.textContent = "Change";
+    line.append(ch);
+  }
+
+  panel("age").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const birthYear = parseInt(f.elements.birthYear.value, 10);
+    const country = f.elements.country.value;
+    if (!C.isBirthYear(birthYear)) { showError("age", "Choose your birth year."); return; }
+    if (!C.isCountry(country)) { showError("age", "Choose your country."); return; }
+    const prof = { birthYear, country };
+    // The age screen stays neutral (compliance F2): the same entry can't be
+    // changed to an older year on this device afterwards.
+    if (ageEntryRefused(prof)) { showError("age", AGE_REFUSED); return; }
+    rememberAgeEntry(prof);
+    ageStep = prof;
+    if (C.needsConsent(birthYear, country)) {
+      panel("parent-needed").querySelector("[data-parent-why]").textContent =
+        `In ${countryName(country)}, students under ${C.consentAge(country)} use ${BRAND.name} through a parent or guardian's account.`;
+      showPanel("parent-needed");
+      return;
+    }
+    applyAgeStep();
+    showPanel("signup");
+  });
+
+  // The consent notice for children (templates.js familyConsentNotice), shown
+  // on the parent's sign-up; the parent page (parent.js) shows it again for
+  // each child added.
+  let templatesLoad = null;
+  function loadTemplates() {
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    return templatesLoad;
+  }
+  function renderFamilyNotice(box, country) {
+    if (!box) return Promise.resolve();
+    return loadTemplates().then((t) => {
+      const items = t.familyConsentNotice({ countryName: country ? countryName(country) : "", consentAge: country ? C.consentAge(country) : null, privacyUrl: new URL("privacy.html", document.baseURI).href });
+      box.innerHTML = "";
+      for (const n of items) {
+        const p = document.createElement("p");
+        p.className = "auth-notice-item";
+        const b = document.createElement("b");
+        b.textContent = n.title + ". ";
+        p.append(b, n.text);
+        box.appendChild(p);
+      }
+    }).catch(() => { box.textContent = "The notice couldn't load. Check your connection; the privacy notice has the same information."; });
+  }
+  self.SATPREP_ACCOUNT.renderFamilyNotice = renderFamilyNotice;
+  function prefillParentSignup() {
+    const f = panel("parent-signup");
+    if (ageStep && C.isCountry(ageStep.country)) f.elements.country.value = ageStep.country;
+    for (const v of f.querySelectorAll("[data-notice-version]")) v.textContent = C.CONSENT_NOTICE_VERSION;
+    renderFamilyNotice(f.querySelector("[data-family-notice-body]"), f.elements.country.value);
+  }
+  panel("parent-signup").addEventListener("change", (e) => {
+    if (e.target.name === "country") renderFamilyNotice(panel("parent-signup").querySelector("[data-family-notice-body]"), e.target.value);
+  });
+
+  panel("parent-signup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
+    const birthYear = parseInt(f.elements.birthYear.value, 10), country = f.elements.country.value;
+    if (!C.isEmail(email)) { showError("parent-signup", "Enter a valid email."); return; }
+    if (password.length < 8) { showError("parent-signup", "Use a password of at least 8 characters."); return; }
+    if (!C.isBirthYear(birthYear)) { showError("parent-signup", "Choose your birth year."); return; }
+    if (!C.isCountry(country)) { showError("parent-signup", "Choose your country."); return; }
+    if (C.needsConsent(birthYear, country)) { showError("parent-signup", `A parent or guardian signing up must be an adult (in ${countryName(country)}: born in ${new Date().getFullYear() - C.consentAge(country) - 1} or earlier).`); return; }
+    if (!f.elements.agree.checked) { showError("parent-signup", "Tick the box to confirm you're the parent or guardian and have read the notice."); return; }
+    try {
+      const res = await busy(f, () => backend.signUpParent({ email, password, birthYear, country }));
+      f.elements.password.value = "";
+      if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email; then you can add your children.`, true);
+      else await resolve();
+    } catch (err) { showError("parent-signup", errorText(err)); }
+  });
+
+  // Child sign-in. The server counts failures and locks the profile; this tab
+  // also pauses for a minute after 5 failures in a row, so a typo loop doesn't
+  // reach the server.
+  let childFails = 0, childPauseUntil = 0;
+  panel("child-signin").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const code = FAM.normalizeCode(f.elements.code.value);
+    const pin = f.elements.pin.value.trim();
+    if (!code) { showError("child-signin", "Enter your child code: 8 letters and numbers, like ABCD-EFGH."); return; }
+    if (!FAM.PIN_RE.test(pin)) { showError("child-signin", "Enter your PIN: 4 to 6 digits."); return; }
+    if (Date.now() < childPauseUntil) { showError("child-signin", "Too many tries on this device. Wait a minute, then try again."); return; }
+    try {
+      await busy(f, () => backend.childSignIn({ code, pin }));
+      childFails = 0;
+      f.elements.pin.value = "";
+      await resolve();
+    } catch (err) {
+      f.elements.pin.value = "";
+      if (err.code === "invalid-credentials") {
+        childFails++;
+        if (childFails >= FAM.MAX_FAILS) { childPauseUntil = Date.now() + 60000; childFails = 0; }
+        showError("child-signin", "That code and PIN don't match. Check them with your parent or guardian.");
+      } else showError("child-signin", errorText(err));
+    }
+  });
+  panel("child-signin").addEventListener("input", (e) => {
+    // ABCDEFGH -> ABCD-EFGH as it's typed.
+    if (e.target.name !== "code") return;
+    const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    e.target.value = raw.length > 4 ? raw.slice(0, 4) + "-" + raw.slice(4) : raw;
+  });
+
   panel("signup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
@@ -318,6 +506,8 @@
     if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
     const prof = readProfileFields(f, "signup");
     if (!prof) return;
+    // First-visit flow: an under-18 never signs up themselves (the age panel sends them to a parent).
+    if (firstVisitOn() && C.needsConsent(prof.birthYear, prof.country)) { ageStep = null; showPanel("age"); showError("age", "Students under " + C.consentAge(prof.country) + " in " + countryName(prof.country) + " use a parent or guardian's account."); return; }
     if (ageEntryRefused(prof)) { showError("signup", AGE_REFUSED); return; }
     try {
       const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
@@ -336,6 +526,20 @@
     const prof = readProfileFields(f, "complete");
     if (!prof) return;
     if (ageEntryRefused(prof)) { showError("complete", AGE_REFUSED); return; }
+    // First-visit flow (P2): an under-18 who signed up with Google or an email
+    // link doesn't keep that account (it holds only an email so far): it is
+    // deleted and a parent or guardian sets the account up instead.
+    if (firstVisitOn() && C.needsConsent(prof.birthYear, prof.country)) {
+      rememberAgeEntry(prof);
+      ageStep = { birthYear: prof.birthYear, country: prof.country };
+      try { await busy(f, () => backend.deleteMyAccount()); } catch (_) { await backend.signOut().catch(() => {}); }
+      device.remove("account");
+      user = null;
+      panel("parent-needed").querySelector("[data-parent-why]").textContent =
+        `In ${countryName(prof.country)}, students under ${C.consentAge(prof.country)} use ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`;
+      showPanel("parent-needed");
+      return;
+    }
     try {
       await busy(f, () => backend.completeProfile(prof));
       rememberAgeEntry(prof);
@@ -458,6 +662,8 @@
           signingOut = true; // the app's writes stop without locking the tab
           forgetDeletedAccount(e.userId);
         });
+        // A parent's page shows their children's progress from the server: nothing to open offline.
+        if (cached.role === "parent") return notice({ icon: "📡", title: "You're offline", text: "Connect to the internet to see your children's progress.", primary: "Try again", onPrimary: () => resolve() });
         return enterApp(cached, { offline: true });
       }
       return notice({
@@ -474,8 +680,56 @@
       panel("signin").querySelector("[data-note]").textContent = "You were signed out. Sign in again to keep your progress syncing.";
       if (user.email) panel("signin").elements.email.value = user.email;
     }
+    // First-visit flow (P2): a new visitor on a device with nobody's progress
+    // gets the exam search and free questions first.
+    if (guestBooted) return showPanel("signin");
+    if (!appBooted && !parentBooted && firstVisitOn() && deviceIsFresh()) return startGuest();
     showPanel("signin");
   }
+
+  // Nobody's progress is on this device: no remembered account, no owner
+  // (or one who signed out), and no progress keys beyond the theme and layout.
+  // Anything else (an account from before, a device from before accounts with
+  // SAT progress) keeps the sign-in screen, so no one's data shows to a guest.
+  function deviceIsFresh() {
+    if (readJson("account")) return false;
+    const owner = ownerTag();
+    if (owner && owner !== SIGNED_OUT) return false;
+    return S.progressKeys(localStorage, true).length === 0;
+  }
+
+  // The app for a visitor without an account (P2): every progress-key write
+  // is dropped (they have no account to keep it for), the free questions keep
+  // their answers in satprep:guest, and the "Sign up" / "Sign in" buttons on
+  // the exam pages come here.
+  async function startGuest() {
+    guestBooted = true;
+    self.SATPREP_GUEST = {
+      signUp: () => {
+        if (!ageStep) return showPanel("age");
+        if (C.needsConsent(ageStep.birthYear, ageStep.country)) return showPanel("parent-needed");
+        applyAgeStep();
+        showPanel("signup");
+      },
+      signIn: () => showPanel("signin"),
+      child: () => showPanel("child-signin"),
+    };
+    document.body.dataset.guest = "1";
+    for (const el of document.querySelectorAll("[data-guest-only]")) el.hidden = false;
+    S.setWriteGuard(() => false);
+    hideAuth();
+    try {
+      await loadAppScripts();
+    } catch (e) {
+      notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest && e.target.closest("[data-guest-act]");
+    if (!g || !self.SATPREP_GUEST) return;
+    const act = { signup: "signUp", signin: "signIn", child: "child" }[g.dataset.guestAct];
+    if (act) self.SATPREP_GUEST[act]();
+  });
 
   async function route(u) {
     if (locked) return;
@@ -491,7 +745,12 @@
       location.replace(location.pathname);
       return;
     }
+    // Signed in from guest mode (P2): start again with the account, so the
+    // app boots with its progress, its write guard and its sync.
+    if (guestBooted) { cacheAccount(u); location.replace(location.pathname + location.hash); return; }
     user = u;
+    // A parent account (P4): their dashboard, never the app.
+    if (u.role === "parent") return enterParent(u);
     const status = u.profile.consentStatus;
     if (status === "incomplete") {
       const f = panel("complete");
@@ -525,8 +784,42 @@
   }
 
   function cacheAccount(u) {
-    device.set("account", JSON.stringify({ id: u.id, email: u.email, provider: u.provider, profile: u.profile, consent: u.consent, contacts: u.contacts, at: new Date().toISOString() }));
+    device.set("account", JSON.stringify({ id: u.id, email: u.email, provider: u.provider, profile: u.profile, consent: u.consent, contacts: u.contacts,
+      role: u.role || "student", displayName: u.displayName || null, at: new Date().toISOString() }));
   }
+
+  // ── The parent dashboard (P4) ──
+  // A parent has no progress of their own: nothing is synced or stashed for
+  // them, and the app's scripts never load. parent.js renders #parentMain.
+  async function enterParent(u) {
+    user = u;
+    cacheAccount(u);
+    clearTimeout(loadingTimer);
+    authScreen.hidden = true;
+    appMain.hidden = true;
+    parentMain.hidden = false;
+    document.body.dataset.screen = "parent";
+    document.getElementById("parentEmail").textContent = u.email || "";
+    if (!parentBooted) {
+      parentBooted = true;
+      const src = (document.querySelector("script[data-parent-src]") || {}).dataset;
+      try {
+        await new Promise((res, rej) => {
+          const s = document.createElement("script");
+          s.src = src.parentSrc;
+          s.onload = res;
+          s.onerror = () => rej(new Error("Couldn't load " + src.parentSrc));
+          document.body.appendChild(s);
+        });
+      } catch (e) {
+        parentBooted = false;
+        notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+        return;
+      }
+    }
+    if (self.PARENT_HOME) self.PARENT_HOME.start({ backend, user: u, brand: BRAND, mockInbox: () => self.SATPREP_ACCOUNT.openInbox && self.SATPREP_ACCOUNT.openInbox() });
+  }
+  document.getElementById("parentSignOut").addEventListener("click", () => signOut());
 
   // ── Starting the app ──
 
@@ -568,6 +861,24 @@
       if (first || restored) showPanel("loading", { focus: false });
       await withTimeout(engine.syncNow(), first ? 10000 : 4000);
     }
+    // A child's exams, as their parent chose them (P3), are their "My exams";
+    // the first opens when nothing else is chosen yet.
+    if (u.role === "child" && Array.isArray(u.exams) && u.exams.length && self.STORAGE_KEYS) {
+      try {
+        const K = self.STORAGE_KEYS;
+        K.writeMyExams(localStorage, K.readMyExams(localStorage).concat(u.exams.filter(x => !K.readMyExams(localStorage).includes(x))));
+        if (!K.readActiveExam(localStorage)) K.writeActiveExam(localStorage, u.exams[0]);
+      } catch (_) {}
+    }
+    // The exam a guest picked on this device (P2) opens for the account, unless it has one already.
+    const guestExam = readLocalString("satprep:guest-exam");
+    if (guestExam && self.STORAGE_KEYS) {
+      try {
+        if (!self.STORAGE_KEYS.readActiveExam(localStorage)) self.STORAGE_KEYS.writeActiveExam(localStorage, guestExam);
+        self.STORAGE_KEYS.addMyExam(localStorage, guestExam);
+      } catch (_) {}
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+    }
     hideAuth();
     try {
       await loadAppScripts();
@@ -578,6 +889,7 @@
     appBooted = true;
     engine.start();
     renderAccount();
+    carryGuestAnswers();
     if (offline) renderSyncStatus({ state: "offline", pending: engine.pending() });
     else engine.syncNow(); // the digest needs the app's scripts; also catches a timed-out first sync
     watchConsent();
@@ -587,6 +899,24 @@
 
   function readLocal(key) {
     try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; }
+  }
+  function readLocalString(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+
+  // The free questions answered before signing up (P2, core/runner.js
+  // satprep:guest) go into this account's progress, once; the workspace on
+  // show is redrawn so they appear at once.
+  function carryGuestAnswers() {
+    const R = self.RUNNER;
+    if (!R || !R.importGuest || !R.guestAnswers().length) return;
+    R.importGuest().then((n) => {
+      if (!n) return;
+      const W = self.WORKSPACE;
+      const cur = W && W.current();
+      if (cur && cur !== "sat" && document.getElementById("examHome") && !document.getElementById("examHome").hidden) W.openExam(cur);
+      toast("✅", "Your answers are saved", (n === 1 ? "The question" : "The " + n + " questions") + " you tried before signing up now count toward your progress.");
+    }).catch((err) => console.warn("Guest answers weren't carried over: " + (err && err.message || err)));
   }
 
   // The grade given at sign-up goes into the app's profile (once, if it has none).
@@ -771,8 +1101,20 @@
   function renderAccount() {
     if (!user) return;
     const p = user.profile;
-    acct.email.textContent = user.email;
-    acct.meta.textContent = [PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
+    const child = user.role === "child";
+    acct.email.textContent = child ? (user.displayName || "Child profile") : user.email;
+    acct.meta.textContent = [child ? "Signed in with a child code" : PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
+    // A child profile (P3): their parent manages reports and removes the
+    // profile from the parent page; no contacts or deletion here.
+    $("acctDelete").hidden = child;
+    acct.addForm.parentElement.hidden = child;
+    if (child) {
+      acct.error.hidden = true;
+      renderSyncStatus(engine ? engine.status() : null);
+      renderBanner();
+      renderReportSign();
+      return;
+    }
     const allowed = canSync();
     const list = user.contacts || [];
     acct.contacts.innerHTML = "";
@@ -830,6 +1172,12 @@
   function renderReportSign() {
     const el = $("reportSign");
     if (!el || !user) return;
+    if (user.role === "child") {
+      // A child profile (P3): their parent sees their progress and may get report emails.
+      el.hidden = false;
+      el.textContent = "📨 Your parent or guardian can see your progress on their parent page, and may get a progress email.";
+      return;
+    }
     const p = user.profile;
     const on = p.reportEnabled !== false;
     const gets = canSync() ? (user.contacts || []).filter(c => c.status === "active" && (c.kind === "parent" || on)) : [];

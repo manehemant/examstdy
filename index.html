@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -48,6 +48,8 @@
 
       <div class="auth-main">
         <p id="authDemo" class="auth-demo" hidden>Demo mode: accounts and emails stay in this browser.</p>
+        <!-- A visitor trying exams without an account (P2) goes back to them from here -->
+        <button type="button" class="link-btn auth-back" data-act="guest-back" hidden>← Back to the exams</button>
         <div class="auth-card">
           <div class="auth-panel auth-loading" data-panel="loading" hidden>
             <div class="spinner" aria-hidden="true"></div>
@@ -69,6 +71,7 @@
               <button type="button" class="link-btn" data-go="forgot">Forgot password?</button>
             </div>
             <p class="auth-switch">New to <span data-brand></span>? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
+            <p class="auth-switch" data-first-visit-only hidden><button type="button" class="link-btn" data-go="child-signin">I have a child code</button></p>
           </form>
 
           <!-- Sign up -->
@@ -77,6 +80,8 @@
             <p class="auth-sub">Save your practice and progress on every device.</p>
             <button type="button" class="btn btn-secondary btn-google" data-act="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Sign up with Google</span></button>
             <div class="auth-or"><span>or with email</span></div>
+            <!-- First-visit flow (P2): the birth year and country from the "age" panel, locked -->
+            <p class="auth-age-line" data-age-line hidden></p>
             <div class="auth-grid">
               <label class="field auth-wide"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
               <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
@@ -86,6 +91,66 @@
             <p class="auth-fine">We ask for your birth year and country to set up your account the way the law where you live requires. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
             <button type="submit" class="btn btn-primary auth-submit">Create account</button>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- FIRST-VISIT FLOW (platform P2, FEATURES.firstVisit; account.js): the birth
+               year decides the path. 18 or over (the country's consent age, India 18):
+               the student's own sign-up. Under it: a parent or guardian signs up and
+               adds the child, who signs in with a child code and a PIN. -->
+          <form class="auth-panel" data-panel="age" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Create your account</h1>
+            <p class="auth-sub">First, the year you were born and your country. They decide how we set up your account, as the law where you live requires.</p>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">Birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
+              <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button> · <button type="button" class="link-btn" data-go="child-signin">I have a child code</button></p>
+          </form>
+
+          <!-- Under the consent age: a parent or guardian sets the account up -->
+          <div class="auth-panel" data-panel="parent-needed" hidden>
+            <div class="auth-icon" aria-hidden="true">👪</div>
+            <h1 class="auth-title" tabindex="-1">Ask a parent or guardian</h1>
+            <p class="auth-sub" data-parent-why></p>
+            <p class="auth-note">Your parent signs up with their own email and adds you. You get a short child code, and they choose a PIN for you: that's how you sign in. We never ask for your email.</p>
+            <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-go="child-signin">I already have a child code</button>
+            </div>
+          </div>
+
+          <!-- The parent's own sign-up, with consent for the children they add -->
+          <form class="auth-panel" data-panel="parent-signup" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Parent or guardian sign-up</h1>
+            <p class="auth-sub">Your own account, with your email. After you confirm it, you add each child and choose their PIN.</p>
+            <div class="auth-grid">
+              <label class="field auth-wide"><span class="field-sub">Your email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
+              <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
+              <label class="field"><span class="field-sub">Your birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
+              <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
+            </div>
+            <details class="auth-notice" data-family-notice>
+              <summary>What you agree to for your children (notice <span data-notice-version></span>)</summary>
+              <div data-family-notice-body></div>
+            </details>
+            <label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm a parent or legal guardian, I'm 18 or older, and I've read the notice above. I'll consent for each child when I add them.</span></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="auth-fine">Verifiable parental consent is being reviewed with our lawyer; for now we confirm your email and email you each time you add a child. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+            <button type="submit" class="btn btn-primary auth-submit">Create parent account</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </form>
+
+          <!-- A child signs in: code + PIN (no email). Rate limited and locked after repeated failures. -->
+          <form class="auth-panel" data-panel="child-signin" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Sign in with your child code</h1>
+            <p class="auth-sub">Your parent or guardian has your code (like ABCD-EFGH) and your PIN.</p>
+            <label class="field"><span class="field-sub">Child code</span><input name="code" class="field-input auth-code" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="11" inputmode="text" /></label>
+            <label class="field"><span class="field-sub">PIN</span><input type="password" name="pin" class="field-input" autocomplete="current-password" inputmode="numeric" pattern="[0-9]*" maxlength="6" /></label>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Sign in</button>
+            <p class="auth-switch">Forgot your PIN? Your parent can set a new one on their parent page. · <button type="button" class="link-btn" data-go="signin">Sign in with email</button></p>
           </form>
 
           <!-- Finish setting up (after Google or an email link) -->
@@ -203,17 +268,40 @@
   </template>
 
   <main class="app" id="appMain" hidden>
-    <!-- EXAM PICKER (platform E1.8): the root for someone who hasn't picked an exam
-         yet (core/workspace.js renders the list from packs/registry.js) -->
+    <!-- EXAM PICKER (platform E1.8; exam search, P2/E1.9): the root for someone who
+         hasn't picked an exam yet, and the first page for a visitor who isn't signed in
+         (core/workspace.js renders the cards from packs/registry.js; core/exam-search.js
+         matches what is typed) -->
     <section id="examPicker" class="screen" hidden>
       <header class="app-header picker-header">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
         <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+        <div class="guest-head" data-guest-only hidden>
+          <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+          <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up</button>
+        </div>
       </header>
       <div class="picker">
         <h1 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h1>
         <p class="picker-sub" id="pickerSub">Pick one to open its workspace. You can change it later.</p>
+        <div class="exam-search" role="search">
+          <label for="examSearch" class="sr-only">Search for your exam</label>
+          <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, UPSC, MPSC…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
+          <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS, Rajyaseva) and Hindi or Marathi names work too.</p>
+        </div>
+        <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
+        <h2 id="examListTitle" class="exam-list-title">Popular exams</h2>
         <ul id="examList" class="exam-list" aria-labelledby="pickerTitle"></ul>
+        <div class="exam-request">
+          <button type="button" id="examRequestOpen" class="link-btn">Can't find your exam? Request it</button>
+          <form id="examRequestForm" class="exam-request-form" novalidate hidden>
+            <label class="field"><span class="field-sub">Which exam?</span><input id="examRequestName" class="field-input" maxlength="80" autocomplete="off" /></label>
+            <p class="field-note">We keep only the exam's name, to count which exams people ask for. No email and nothing about you.</p>
+            <p id="examRequestError" class="field-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-secondary">Request this exam</button>
+          </form>
+          <p id="examRequestDone" class="field-saved" role="status" hidden></p>
+        </div>
       </div>
       <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
     </section>
@@ -225,6 +313,10 @@
       <header class="app-header picker-header">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
         <button type="button" id="ehSettingsBtn" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+        <div class="guest-head" data-guest-only hidden>
+          <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+          <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up</button>
+        </div>
       </header>
       <div class="eh">
         <div class="eh-head">
@@ -291,6 +383,8 @@
         <p id="pfResNote" class="pf-res-note"></p>
         <p id="pfResEstimate" class="pf-res-note" hidden></p>
         <div id="pfResBreak" class="pf-res-break"></div>
+        <!-- A guest set (no account, P2): "Sign up to save your progress" -->
+        <div id="pfGuestPrompt" class="pf-guest-save pf-guest-prompt" hidden></div>
         <div class="result-actions">
           <button id="pfAgain" class="btn btn-primary" type="button">New set like this</button>
           <button id="pfHome" class="btn btn-secondary" type="button" title="Back (Esc)">Back to the exam</button>
@@ -846,6 +940,20 @@
     </section>
   </main>
 
+  <!-- PARENT DASHBOARD (platform P4; parent.js, loaded only for a parent account):
+       children cards, add a child, rename, reset a PIN, reports, remove, read-only child view -->
+  <main id="parentMain" class="parent-main" hidden>
+    <header class="app-header picker-header parent-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div class="parent-head-actions">
+        <span id="parentEmail" class="parent-email"></span>
+        <button type="button" id="parentSignOut" class="btn btn-secondary">Sign out</button>
+      </div>
+    </header>
+    <div id="parentHome" class="parent-home"></div>
+    <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+  </main>
+
   <!-- SETTINGS -->
   <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
     <form id="settingsForm" class="settings-form" novalidate>
@@ -913,6 +1021,12 @@
          changes the workspace, keeps the account and every exam's progress -->
     <section id="settingsExam" class="settings-exam" aria-labelledby="examSwitchTitle" hidden>
       <h3 id="examSwitchTitle" class="field-label">Exam</h3>
+      <!-- My exams (platform P2): the exams this student added; each keeps its own progress -->
+      <div class="my-exams-block">
+        <h4 class="field-sub" id="myExamsTitle">My exams</h4>
+        <ul id="myExams" class="my-exams" aria-labelledby="myExamsTitle"></ul>
+        <button type="button" id="myExamsAdd" class="btn btn-secondary">Add an exam</button>
+      </div>
       <label class="field">
         <span class="field-sub">Your workspace</span>
         <select id="examSwitch" class="field-input"></select>
@@ -1172,18 +1286,21 @@
   <script type="text/plain" data-app-src="core/qtypes.js?v=3"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/registry.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/exam-router.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=9"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=3"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/exam-search.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=10"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=4"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=29"></script>
-  <script src="config.js?v=4"></script>
-  <script src="consent.js?v=4"></script>
-  <script src="core/storage-keys.js?v=2"></script>
-  <script src="backend.js?v=12"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=1"></script>
+  <script src="config.js?v=5"></script>
+  <script src="consent.js?v=5"></script>
+  <script src="supabase/functions/_shared/family-core.js?v=1"></script>
+  <script src="core/storage-keys.js?v=3"></script>
+  <script src="backend.js?v=13"></script>
   <script src="sync.js?v=5"></script>
-  <script src="account.js?v=7"></script>
+  <script src="account.js?v=8"></script>
 </body>
 </html>

@@ -1,0 +1,433 @@
+/*
+ * The parent dashboard (platform P4, ops/backlog.md): a parent account's home
+ * after sign-in (account.js enterParent loads this file; the app's own scripts
+ * never load for a parent). Everything here goes through the backend adapter
+ * (backend.js: the mock in the demo, Supabase and the "family" Edge Function
+ * with real accounts); nothing of a child's is written to this device.
+ *
+ *   children cards  each child's name, child code, exams, streak, the last 7
+ *                   days (questions and minutes, from the platform-wide
+ *                   counters sat-prep-daily and sat-prep-study-time that every
+ *                   exam's practice writes), and per exam what has synced
+ *   add a child     name or nickname, birth year (under the consent age of the
+ *                   parent's country), exams, a PIN (4-6 digits, typed twice),
+ *                   reports, and the consent box with the notice
+ *                   (templates.js familyConsentNotice, version saved); the code
+ *                   is shown once added (and stays on the card)
+ *   per child       rename, reset the PIN (also unlocks), reports (off, daily,
+ *                   weekly; the parent-report email templates), exams, remove
+ *                   (a confirmation step on the page: it deletes the child's
+ *                   profile and all their progress), and "View as <name>": a
+ *                   read-only view of their progress
+ *   your account    download your data, delete your account (and with it
+ *                   every child profile), after the same kind of confirmation
+ *
+ * Verifiable parental consent: PENDING LEGAL (supabase/README.md, "Family
+ * accounts"); for now email_plus (confirmed email, the consent box per child,
+ * and a confirmation email each time a child is added).
+ *
+ * Child data is shown to their parent only; it is never used for marketing,
+ * and nothing on this page tracks anyone.
+ *
+ *   PARENT_HOME.start({ backend, user, brand, mockInbox })
+ */
+(function (root) {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const F = () => root.FAMILY_CORE;
+  const C = () => root.CONSENT;
+  const REGISTRY_SRC = "packs/registry.js?v=5";
+
+  let ctx = null;            // { backend, user, brand, mockInbox }
+  let kids = [];             // listChildren()
+  let progress = {};         // child id -> { key: value } (synced rows)
+  let viewing = null;        // child id in the read-only view, or null
+  let addOpen = false;
+  let justAdded = null;      // the child just added (its code shows prominently)
+  let editing = {};          // child id -> "rename" | "pin" | "exams" | "remove"
+  let notes = {};            // child id -> status text
+
+  // ── Exams (the pack registry: offered packs only, never hidden ones) ──
+  let registryLoad = null;
+  function loadRegistry() {
+    if (Array.isArray(root.EXAM_CATALOG)) return Promise.resolve();
+    if (!registryLoad) {
+      registryLoad = new Promise((res) => {
+        const s = document.createElement("script");
+        s.src = REGISTRY_SRC;
+        s.onload = res;
+        s.onerror = res; // exams then show by their ids
+        document.body.appendChild(s);
+      });
+    }
+    return registryLoad;
+  }
+  const OFFERED = ["live", "beta", "soon"];
+  const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status));
+  function examName(id) {
+    const e = (root.EXAM_CATALOG || []).find(x => x.id === id);
+    const name = e ? e.name : id;
+    return ctx.brand && ctx.brand.markTest ? ctx.brand.markTest(name) : name;
+  }
+
+  // ── Dates and counters ──
+  function dayStr(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function lastDays(n) {
+    const out = [];
+    const t = new Date();
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - i); out.push(dayStr(d)); }
+    return out;
+  }
+  const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  // sat-prep-daily: { day: { q, c, met } }; sat-prep-study-time: { day: seconds }.
+  function week(p) {
+    const daily = obj(p["sat-prep-daily"]), study = obj(p["sat-prep-study-time"]);
+    return lastDays(7).map(d => ({ day: d, q: Number(obj(daily[d]).q) || 0, c: Number(obj(daily[d]).c) || 0, mins: Math.round((Number(study[d]) || 0) / 60), met: !!obj(daily[d]).met }));
+  }
+  // Days in a row the daily goal was met, up to today (or yesterday, if today isn't met yet).
+  function streak(p) {
+    const daily = obj(p["sat-prep-daily"]);
+    const t = new Date();
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const d = dayStr(new Date(t.getFullYear(), t.getMonth(), t.getDate() - i));
+      if (obj(daily[d]).met) n++;
+      else if (i === 0) continue;
+      else break;
+    }
+    return n;
+  }
+  function scoresKey(id) { return id === "sat" ? "sat-prep-scores" : "xp." + id + ".scores"; }
+  function practiceKey(id) { return id === "sat" ? "sat-prep-practice" : "xp." + id + ".practice"; }
+  function examSummary(p, id) {
+    const days = Object.keys(obj(p[scoresKey(id)])).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    const chapters = obj(obj(p[practiceKey(id)]).chapters);
+    return { days, last: days.length ? days[days.length - 1] : null, chapters };
+  }
+  const fmtDay = (d) => { try { return new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); } catch (_) { return d; } };
+  const prettyChapter = (id) => String(id).split(".").pop().replace(/[-_]+/g, " ").replace(/^\w/, c => c.toUpperCase());
+
+  // ── Start ──
+  async function start(c) {
+    ctx = c;
+    $("parentHome").innerHTML = `<p class="parent-loading">Loading your children…</p>`;
+    await loadRegistry();
+    await refresh();
+  }
+  async function refresh() {
+    try {
+      kids = await ctx.backend.listChildren();
+    } catch (e) {
+      $("parentHome").innerHTML = `<section class="eh-card"><p class="field-error">${esc(errText(e))}</p><button type="button" class="btn btn-secondary" data-ph="retry">Try again</button></section>`;
+      return;
+    }
+    progress = {};
+    await Promise.all(kids.map(k => ctx.backend.childProgress({ id: k.id }).then(r => {
+      const m = {};
+      for (const row of (r && r.rows) || []) m[row.key] = row.value;
+      progress[k.id] = m;
+    }).catch(() => { progress[k.id] = {}; })));
+    if (!kids.length) addOpen = true;
+    render();
+  }
+  function errText(e) {
+    const code = e && e.code;
+    if (code === "network") return "You're offline or the server can't be reached. Check your connection and try again.";
+    if (code === "rate-limited") return "Too many tries for now. Wait a few minutes and try again.";
+    if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
+    return "Something went wrong. Please try again.";
+  }
+
+  // ── Rendering ──
+  function render() {
+    const home = $("parentHome");
+    if (viewing && kids.some(k => k.id === viewing)) { home.innerHTML = childViewHtml(kids.find(k => k.id === viewing)); focusFirst("#phViewTitle"); return; }
+    viewing = null;
+    const demo = ctx.backend.isMock ? `<p class="parent-demo">Demo: these accounts and emails stay in this browser. <button type="button" class="link-btn" data-ph="inbox">Open mock inbox</button></p>` : "";
+    home.innerHTML =
+      `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">Your children</h1>` +
+      `<p class="picker-sub">Add each child here. They sign in with their child code and the PIN you choose; you see their progress and choose their report emails.</p>${demo}</div>` +
+      (justAdded ? addedHtml(justAdded) : "") +
+      `<ul class="parent-kids" id="phKids">${kids.map(cardHtml).join("")}</ul>` +
+      (addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +
+      accountHtml();
+    if (addOpen) {
+      const box = home.querySelector("[data-family-notice-body]");
+      const acct = root.SATPREP_ACCOUNT;
+      if (box && acct && acct.renderFamilyNotice) acct.renderFamilyNotice(box, ctx.user.profile.country);
+    }
+  }
+  function focusFirst(sel) { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
+
+  function addedHtml(k) {
+    return `<section class="eh-card parent-added" role="status" aria-live="polite"><h2 class="eh-card-title">${esc(k.name)} is set up</h2>` +
+      `<p>Their child code is <b class="parent-code">${esc(k.code)}</b>. Give them this code and the PIN you chose: that's how they sign in, on “I have a child code”.</p>` +
+      `<p class="field-note">We've emailed you a confirmation with how to remove them. The code also stays on their card below.</p>` +
+      `<button type="button" class="link-btn" data-ph="added-ok">Done</button></section>`;
+  }
+
+  function cardHtml(k) {
+    const p = progress[k.id] || {};
+    const w = week(p);
+    const max = Math.max(1, ...w.map(x => x.q));
+    const totalQ = w.reduce((a, x) => a + x.q, 0), totalM = w.reduce((a, x) => a + x.mins, 0);
+    const s = streak(p);
+    const bars = w.map(x => `<li class="ph-bar" title="${esc(fmtDay(x.day))}: ${x.q} questions, ${x.mins} min"><span class="ph-bar-fill" style="height:${Math.round(100 * x.q / max)}%"></span><span class="ph-bar-day">${esc(fmtDay(x.day).slice(0, 2))}</span></li>`).join("");
+    const exams = k.exams.length ? k.exams.map(id => {
+      const e = examSummary(p, id);
+      return `<li class="ph-exam"><span class="ph-exam-name">${esc(examName(id))}</span><span class="ph-exam-meta">${e.last ? "Last practised " + esc(fmtDay(e.last)) + " · " + e.days.length + " practice day" + (e.days.length === 1 ? "" : "s") : "No synced practice yet"}</span></li>`;
+    }).join("") : `<li class="ph-exam ph-exam-none">No exams chosen yet.</li>`;
+    const locked = k.lockedUntil ? `<p class="ph-locked" role="status">Locked after too many wrong PINs, until ${esc(new Date(k.lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}. Setting a new PIN unlocks it.</p>` : "";
+    const mode = editing[k.id];
+    const note = notes[k.id] ? `<p class="field-saved" role="status">${esc(notes[k.id])}</p>` : "";
+    return `<li class="eh-card ph-kid" data-kid="${esc(k.id)}">` +
+      `<div class="ph-kid-head"><h2 class="eh-card-title ph-kid-name">${esc(k.name)}</h2><span class="ph-kid-meta">Born ${esc(k.birthYear)} · Code <b class="parent-code">${esc(k.code)}</b></span></div>` +
+      locked +
+      `<div class="ph-stats"><div class="ph-stat"><span class="ph-stat-n">${s}</span><span class="ph-stat-l">day streak</span></div>` +
+      `<div class="ph-stat"><span class="ph-stat-n">${totalQ}</span><span class="ph-stat-l">questions, 7 days</span></div>` +
+      `<div class="ph-stat"><span class="ph-stat-n">${totalM}</span><span class="ph-stat-l">minutes, 7 days</span></div></div>` +
+      `<ol class="ph-bars" aria-label="Questions per day, last 7 days">${bars}</ol>` +
+      `<h3 class="ph-sub">Exams</h3><ul class="ph-exams">${exams}</ul>` +
+      `<p class="field-note">Each exam's own practice details sync for SAT practice; for the other exams they stay on ${esc(k.name)}'s device for now. Questions, minutes and the streak count every exam.</p>` +
+      `<div class="ph-report"><label class="field ph-inline"><span class="field-sub">Progress emails to you</span>` +
+      `<select data-ph-report="${esc(k.id)}" class="field-input">${[["off", "None"], ["daily", "Daily"], ["weekly", "Weekly (Mondays)"]].map(([v, l]) => `<option value="${v}"${k.report === v ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>` +
+      note +
+      (mode ? editHtml(k, mode) : "") +
+      `<div class="ph-actions">` +
+      `<button type="button" class="btn btn-primary" data-ph="view" data-id="${esc(k.id)}">View as ${esc(k.name)}</button>` +
+      `<button type="button" class="btn btn-secondary" data-ph="rename" data-id="${esc(k.id)}">Rename</button>` +
+      `<button type="button" class="btn btn-secondary" data-ph="pin" data-id="${esc(k.id)}">Reset PIN</button>` +
+      `<button type="button" class="btn btn-secondary" data-ph="exams" data-id="${esc(k.id)}">Exams</button>` +
+      `<button type="button" class="btn btn-danger" data-ph="remove" data-id="${esc(k.id)}">Remove</button></div></li>`;
+  }
+
+  function examChecks(selected, name) {
+    return `<fieldset class="ph-exam-checks"><legend class="field-sub">Exams</legend>` + catalog().map(e =>
+      `<label class="auth-check"><input type="checkbox" name="${name}" value="${esc(e.id)}"${selected.includes(e.id) ? " checked" : ""} /> <span>${esc(examName(e.id))}</span></label>`).join("") + `</fieldset>`;
+  }
+
+  function editHtml(k, mode) {
+    const id = esc(k.id);
+    if (mode === "rename") {
+      return `<form class="ph-edit" data-ph-form="rename" data-id="${id}" novalidate><label class="field"><span class="field-sub">Name or nickname</span><input name="name" class="field-input" maxlength="30" value="${esc(k.name)}" autocomplete="off" /></label>` +
+        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Save name</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+    }
+    if (mode === "pin") {
+      return `<form class="ph-edit" data-ph-form="pin" data-id="${id}" novalidate><p class="field-note">A new PIN replaces the old one at once and unlocks the profile. ${esc(k.name)} keeps the same code.</p>` +
+        `<div class="auth-grid"><label class="field"><span class="field-sub">New PIN (4 to 6 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label>` +
+        `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label></div>` +
+        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set PIN</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+    }
+    if (mode === "exams") {
+      return `<form class="ph-edit" data-ph-form="exams" data-id="${id}" novalidate>${examChecks(k.exams, "exam")}` +
+        `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Save exams</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+    }
+    // remove: the confirmation step on the page.
+    return `<form class="ph-edit ph-remove" data-ph-form="remove" data-id="${id}" novalidate><h3 class="ph-sub">Remove ${esc(k.name)}?</h3>` +
+      `<p>This deletes ${esc(k.name)}'s profile, their child code and all their practice progress, on our servers and on every device the next time it opens. It withdraws your consent for them. It can't be undone.</p>` +
+      `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete ${esc(k.name)} and all their progress.</span></label>` +
+      `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Remove ${esc(k.name)}</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
+  }
+
+  function addFormHtml() {
+    const country = ctx.user.profile.country;
+    const age = C().consentAge(country);
+    const year = new Date().getFullYear();
+    const years = [];
+    for (let y = year - C().MIN_AGE; y >= year - age; y--) years.push(y);
+    const full = kids.length >= F().MAX_CHILDREN;
+    if (full) return `<section class="eh-card"><p>You've added ${F().MAX_CHILDREN} children, the most for one account.</p></section>`;
+    return `<form class="eh-card ph-add" id="phAdd" data-ph-form="add" novalidate aria-labelledby="phAddTitle"><h2 id="phAddTitle" class="eh-card-title">Add a child</h2>` +
+      `<p class="field-note">For students under ${age}. Older students sign up with their own email. We never ask for your child's email.</p>` +
+      `<div class="auth-grid"><label class="field"><span class="field-sub">Name or nickname</span><input name="name" class="field-input" maxlength="30" autocomplete="off" /></label>` +
+      `<label class="field"><span class="field-sub">Birth year</span><select name="birthYear" class="field-input"><option value="">Choose…</option>${years.map(y => `<option value="${y}">${y}</option>`).join("")}</select></label></div>` +
+      examChecks([], "exam") +
+      `<div class="auth-grid"><label class="field"><span class="field-sub">PIN for them (4 to 6 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label>` +
+      `<label class="field"><span class="field-sub">Type the PIN again</span><input name="pin2" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label></div>` +
+      `<label class="field ph-inline"><span class="field-sub">Progress emails to you</span><select name="report" class="field-input"><option value="weekly" selected>Weekly (Mondays)</option><option value="daily">Daily</option><option value="off">None</option></select></label>` +
+      `<details class="auth-notice" open><summary>What you agree to (notice ${esc(C().CONSENT_NOTICE_VERSION)})</summary><div data-family-notice-body></div></details>` +
+      `<label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm this child's parent or legal guardian, and I consent to ${esc(ctx.brand.name)} processing their data as the notice says.</span></label>` +
+      `<p class="field-error" data-error role="alert" hidden></p>` +
+      `<div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Add child</button>${kids.length ? `<button type="button" class="link-btn" data-ph="add-cancel">Cancel</button>` : ""}</div></form>`;
+  }
+
+  function accountHtml() {
+    return `<section class="eh-card ph-account" aria-labelledby="phAcctTitle"><h2 id="phAcctTitle" class="eh-card-title">Your account</h2>` +
+      `<p class="field-note">${esc(ctx.user.email || "")}. Children's data is shown to you only; we never use it for marketing.</p>` +
+      `<div class="ph-actions"><button type="button" class="btn btn-secondary" data-ph="export">Download my data</button>` +
+      `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
+      (editing._account === "delete"
+        ? `<form class="ph-edit ph-remove" data-ph-form="delete" novalidate><p>This deletes your account and every child profile on it, with all their progress. It can't be undone.</p>` +
+          `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete my account and my children's profiles.</span></label>` +
+          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-danger" disabled>Delete everything</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button></div></form>`
+        : "") +
+      `<p class="field-note"><a class="acct-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p></section>`;
+  }
+
+  // The read-only view of a child's progress.
+  function childViewHtml(k) {
+    const p = progress[k.id] || {};
+    const w = week(p);
+    const rows = w.map(x => `<tr><th scope="row">${esc(fmtDay(x.day))}</th><td>${x.q}</td><td>${x.q ? Math.round(100 * Math.min(x.c, x.q) / x.q) + "%" : "–"}</td><td>${x.mins}</td><td>${x.met ? "✓" : ""}</td></tr>`).join("");
+    const exams = k.exams.map(id => {
+      const e = examSummary(p, id);
+      const ch = Object.entries(e.chapters).filter(([, v]) => v && Number(v.n) > 0)
+        .map(([cid, v]) => ({ name: prettyChapter(cid), n: Number(v.n), pct: Math.round(100 * Math.min(Number(v.c) || 0, Number(v.n)) / Number(v.n)) }))
+        .sort((a, b) => a.pct - b.pct).slice(0, 8);
+      return `<section class="eh-card"><h2 class="eh-card-title">${esc(examName(id))}</h2>` +
+        (e.last ? `<p>Practised on ${e.days.length} day${e.days.length === 1 ? "" : "s"}, most recently ${esc(fmtDay(e.last))}.</p>` : `<p>No practice for this exam has synced yet.</p>`) +
+        (ch.length ? `<div class="eh-table-wrap"><table class="eh-table"><caption>Chapters, weakest first</caption><thead><tr><th scope="col">Chapter</th><th scope="col">Answered</th><th scope="col">Right</th></tr></thead><tbody>` +
+          ch.map(c => `<tr><th scope="row">${esc(c.name)}</th><td>${c.n}</td><td>${c.pct}%</td></tr>`).join("") + `</tbody></table></div>` : "") + `</section>`;
+    }).join("");
+    return `<div class="parent-intro"><p><button type="button" class="link-btn" data-ph="view-back">← Back to your children</button></p>` +
+      `<h1 id="phViewTitle" class="picker-title" tabindex="-1">${esc(k.name)}'s progress</h1>` +
+      `<p class="picker-sub">Read only: what ${esc(k.name)} sees in their own practice, summed up. You can't answer or change anything here.</p></div>` +
+      `<section class="eh-card"><h2 class="eh-card-title">The last 7 days, every exam</h2><p>Streak: <b>${streak(p)}</b> day${streak(p) === 1 ? "" : "s"} of meeting the daily goal.</p>` +
+      `<div class="eh-table-wrap"><table class="eh-table" id="phWeek"><thead><tr><th scope="col">Day</th><th scope="col">Questions</th><th scope="col">Right</th><th scope="col">Minutes</th><th scope="col">Goal met</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
+      (exams || `<section class="eh-card"><p>No exams chosen yet.</p></section>`);
+  }
+
+  // ── Actions ──
+  function formError(form, msg) { const el = form.querySelector("[data-error]"); el.textContent = msg; el.hidden = false; }
+  async function busy(form, fn) {
+    const bs = [...form.querySelectorAll("button")];
+    bs.forEach(b => { b.dataset.was = b.disabled ? "1" : ""; b.disabled = true; });
+    try { return await fn(); } finally { bs.forEach(b => { b.disabled = b.dataset.was === "1"; }); }
+  }
+  const pinsOf = (form) => {
+    const pin = form.elements.pin.value.trim(), pin2 = form.elements.pin2.value.trim();
+    const bad = F().pinProblem(pin);
+    if (bad) return { error: bad };
+    if (pin !== pin2) return { error: "The two PINs don't match." };
+    return { pin };
+  };
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("[data-ph]");
+    if (!b || !ctx || !$("parentMain") || $("parentMain").hidden) return;
+    const act = b.dataset.ph, id = b.dataset.id;
+    if (act === "retry") return refresh();
+    if (act === "inbox") return ctx.mockInbox && ctx.mockInbox();
+    if (act === "add-open") { addOpen = true; justAdded = null; render(); focusFirst("#phAdd input[name=name]"); return; }
+    if (act === "add-cancel") { addOpen = false; render(); return; }
+    if (act === "added-ok") { justAdded = null; render(); return; }
+    if (act === "view") { viewing = id; render(); window.scrollTo(0, 0); return; }
+    if (act === "view-back") { viewing = null; render(); focusFirst("#phTitle"); return; }
+    if (["rename", "pin", "exams", "remove"].includes(act)) {
+      editing = { [id]: act }; notes = {};
+      render();
+      const f = document.querySelector(`[data-ph-form="${act}"][data-id="${CSS.escape(id)}"]`);
+      const first = f && f.querySelector("input");
+      if (first) first.focus();
+      return;
+    }
+    if (act === "cancel") { editing = {}; render(); return; }
+    if (act === "delete-open") { editing = { _account: "delete" }; render(); return; }
+    if (act === "delete-cancel") { editing = {}; render(); return; }
+    if (act === "export") {
+      try {
+        const out = { exported_at: new Date().toISOString(), app: ctx.brand.name, server: await ctx.backend.exportMyData() };
+        const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = String(ctx.brand.name).toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-my-data.json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        root.PARENT_HOME.lastExport = out;
+      } catch (err) { alert(errText(err)); }
+    }
+  });
+
+  document.addEventListener("change", async (e) => {
+    if (!ctx) return;
+    const t = e.target;
+    if (t.dataset && t.dataset.phReport) {
+      const id = t.dataset.phReport;
+      try {
+        await ctx.backend.updateChild({ id, report: t.value });
+        const k = kids.find(x => x.id === id);
+        if (k) k.report = t.value;
+        notes = { [id]: t.value === "off" ? "Progress emails are off." : "Saved: " + t.value + " progress emails." };
+      } catch (err) { notes = { [id]: errText(err) }; }
+      render();
+      return;
+    }
+    // The remove and delete confirmations: the button works only once ticked.
+    const f = t.closest && t.closest("[data-ph-form=remove],[data-ph-form=delete]");
+    if (f && t.name === "sure") f.querySelector("button[type=submit]").disabled = !t.checked;
+  });
+
+  document.addEventListener("submit", async (e) => {
+    const f = e.target.closest && e.target.closest("[data-ph-form]");
+    if (!f || !ctx) return;
+    e.preventDefault();
+    const kind = f.dataset.phForm, id = f.dataset.id;
+    try {
+      if (kind === "add") {
+        const name = F().cleanName(f.elements.name.value);
+        const nameBad = F().nameProblem(name);
+        if (nameBad) return formError(f, nameBad);
+        const birthYear = parseInt(f.elements.birthYear.value, 10);
+        if (!birthYear) return formError(f, "Choose their birth year.");
+        const pins = pinsOf(f);
+        if (pins.error) return formError(f, pins.error);
+        if (!f.elements.agree.checked) return formError(f, "Tick the consent box to add your child.");
+        const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
+        const k = await busy(f, () => ctx.backend.addChild({ name, birthYear, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION }));
+        justAdded = k;
+        addOpen = false;
+        await refresh();
+        focusFirst(".parent-added");
+        return;
+      }
+      if (kind === "rename") {
+        const name = F().cleanName(f.elements.name.value);
+        const bad = F().nameProblem(name);
+        if (bad) return formError(f, bad);
+        await busy(f, () => ctx.backend.updateChild({ id, name }));
+        editing = {}; notes = { [id]: "Name saved." };
+        await refresh();
+        return;
+      }
+      if (kind === "pin") {
+        const pins = pinsOf(f);
+        if (pins.error) return formError(f, pins.error);
+        await busy(f, () => ctx.backend.resetChildPin({ id, pin: pins.pin }));
+        editing = {}; notes = { [id]: "New PIN set. Tell them the new PIN; their code stays the same." };
+        await refresh();
+        return;
+      }
+      if (kind === "exams") {
+        const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
+        await busy(f, () => ctx.backend.updateChild({ id, exams }));
+        editing = {}; notes = { [id]: "Exams saved." };
+        await refresh();
+        return;
+      }
+      if (kind === "remove") {
+        if (!f.elements.sure.checked) return formError(f, "Tick the box first.");
+        const k = kids.find(x => x.id === id);
+        await busy(f, () => ctx.backend.removeChild({ id }));
+        editing = {}; notes = {};
+        if (justAdded && justAdded.id === id) justAdded = null;
+        await refresh();
+        const live = document.createElement("p");
+        live.className = "field-saved";
+        live.setAttribute("role", "status");
+        live.textContent = (k ? k.name : "The child") + " was removed, with all their progress.";
+        $("parentHome").prepend(live);
+        return;
+      }
+      if (kind === "delete") {
+        if (!f.elements.sure.checked) return formError(f, "Tick the box first.");
+        await busy(f, () => ctx.backend.deleteMyAccount());
+        try { localStorage.removeItem("satprep:account"); } catch (_) {}
+        location.replace(location.pathname + "?deleted=1");
+      }
+    } catch (err) { formError(f, errText(err)); }
+  });
+
+  root.PARENT_HOME = { start, refresh, state: () => ({ kids, progress, viewing }) };
+})(typeof self !== "undefined" ? self : globalThis);

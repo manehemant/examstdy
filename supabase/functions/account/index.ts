@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const site = siteUrl();
 
-  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed").eq("id", user.id).single();
+  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed,role").eq("id", user.id).single();
   if (pErr || !profile) return fail(req, 500, "unknown", "Profile not found");
   const ownEmail = normEmail(user.email);
 
@@ -101,8 +101,13 @@ Deno.serve(async (req) => {
     return json(req, { contacts: contacts ?? [] });
   }
 
+  // A child profile (P3) has no consent request or contacts of its own, and
+  // only its parent removes it (remove_child()).
+  if (profile.role === "child") return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
+
   if (body.action === "delete-account") {
-    // Every table references auth.users with on delete cascade.
+    // Every table references auth.users with on delete cascade; a parent's
+    // child profiles go too (child_profiles.parent_id, then child_profile_removed()).
     const { error } = await admin.auth.admin.deleteUser(user.id);
     if (error) return fail(req, 500, "unknown", "Couldn't delete the account");
     return json(req, { deleted: true });

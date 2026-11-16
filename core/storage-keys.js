@@ -211,12 +211,35 @@
     try { storage.setItem(ACTIVE_EXAM.key, JSON.stringify({ ...enrol, [ACTIVE_EXAM.field]: id })); return true; } catch (_) { return false; }
   }
 
+  // "My exams" (platform P2): the exams a student added, the "exams" field of
+  // the same xp.pf.enrol object (an array of pack IDs, at most 20; lww, synced
+  // like activeExam, so no new key or SQL). Written when the student picks an
+  // exam on the picker, switches, or removes one from the list in Settings.
+  const MY_EXAMS_FIELD = "exams";
+  const MAX_MY_EXAMS = 20;
+  function readMyExams(storage) {
+    const v = readEnrol(storage)[MY_EXAMS_FIELD];
+    return Array.isArray(v) ? v.filter(id => typeof id === "string" && SCOPE_RE.test(id) && id !== PLATFORM_SCOPE).slice(0, MAX_MY_EXAMS) : [];
+  }
+  function writeMyExams(storage, ids) {
+    const enrol = readEnrol(storage);
+    const list = [...new Set((ids || []).filter(id => typeof id === "string" && SCOPE_RE.test(id) && id !== PLATFORM_SCOPE))].slice(0, MAX_MY_EXAMS);
+    if (JSON.stringify(enrol[MY_EXAMS_FIELD] || []) === JSON.stringify(list)) return true;
+    try { storage.setItem(ACTIVE_EXAM.key, JSON.stringify({ ...enrol, [MY_EXAMS_FIELD]: list })); return true; } catch (_) { return false; }
+  }
+  function addMyExam(storage, id) {
+    const list = readMyExams(storage);
+    return list.includes(id) ? true : writeMyExams(storage, list.concat(id));
+  }
+  function removeMyExam(storage, id) { return writeMyExams(storage, readMyExams(storage).filter(x => x !== id)); }
+
   const STORAGE_KEYS = {
     LEGACY_PREFIX, XP_PREFIX, PLATFORM_SCOPE, SCOPE_PATTERN, MERGE_CLASS, PACK_KINDS, BANK_KINDS, PLATFORM_KINDS,
     LEGACY, LEGACY_STRATEGY, LEGACY_LOCAL_ONLY, LEGACY_KEEP_ON_SIGN_OUT, LEGACY_ID_KEYS, PLATFORM_WIDE,
     SERVER_ONLY, LEGACY_SERVER_KEYS, XP_PACK_PATTERN, XP_BANK_PATTERN, XP_PLATFORM_KEYS, SCOPES,
     isManaged, describe, strategyFor, keyShapeOk, serverKeyOk, packKey, bankKey, platformKey,
     ACTIVE_EXAM, readActiveExam, writeActiveExam,
+    MY_EXAMS_FIELD, readMyExams, writeMyExams, addMyExam, removeMyExam,
   };
   root.STORAGE_KEYS = STORAGE_KEYS;
   if (typeof module !== "undefined" && module.exports) module.exports = STORAGE_KEYS;
