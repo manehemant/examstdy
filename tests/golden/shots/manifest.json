@@ -25,8 +25,8 @@
    "bytes": 237169
   },
   "360-dashboard": {
-   "sha256": "b1919870f5b1c61ad428f695f0f1c3ba6dceae15878e673be43fe5e321ecf236",
-   "bytes": 455656
+   "sha256": "26c4326e1195874e66db4226dc44c7e6f8d9b7f78c2b55dcfe18d2b21e685c40",
+   "bytes": 457358
   },
   "390-onboarding": {
    "sha256": "4eaee0f382c32b9be8491127e4ca7d568ede847d60e368826e94752499f8d84f",
@@ -53,8 +53,8 @@
    "bytes": 233171
   },
   "390-dashboard": {
-   "sha256": "3aa33c22760d04dfcd60a41e9273c4c1fc5e4200176c60b82b6cc2942773b924",
-   "bytes": 452287
+   "sha256": "39f9df3cd276cd9bae1296e6116e4dc6713afa22ab84fdd3c90a9b201a702cce",
+   "bytes": 453976
   },
   "1280-onboarding": {
    "sha256": "43d3402d272e0f97d344cad137cb1c7602c684433a3e44fe5e0652198d4c7c44",
@@ -69,8 +69,8 @@
    "bytes": 89748
   },
   "1280-settings": {
-   "sha256": "f94d2e9c83a67696232b67028de8d4e9851aef977c75b5f1d878142d214f9fae",
-   "bytes": 129669
+   "sha256": "cbd165f5a78ba88695e7b8313d04ac3dae4617b7f7c5520d9760824aa00623ff",
+   "bytes": 131112
   },
   "1280-test-module": {
    "sha256": "f91fa5b073ce49e4d47c7bcd949e8038f00b476b4a5f2f70ae8df644aed83239",
@@ -81,8 +81,8 @@
    "bytes": 238606
   },
   "1280-dashboard": {
-   "sha256": "9cf23f4dd0193cce8d0d3852dc54d62afd990986fd81e733a036829107fe298b",
-   "bytes": 298924
+   "sha256": "b658769ee3191d62f1395ef1eaa696a5abbbc4233b6c1ba0978dce6d3f44c3ea",
+   "bytes": 300909
   },
   "1920-onboarding": {
    "sha256": "104d1af63bea488bd4a1f1fbccb85a51cb6f3076f4f28a20f0bb1f60c6d7472b",
@@ -97,8 +97,8 @@
    "bytes": 96051
   },
   "1920-settings": {
-   "sha256": "645d1b1c6abd2c7d53901146e4e6953e415c8e64de2e833cd47752858890f79c",
-   "bytes": 223030
+   "sha256": "0fb498e98ee688536a78f3b68c3b58ae5ce2a7c4c6a2d7014ce8d248df8362e1",
+   "bytes": 224796
   },
   "1920-test-module": {
    "sha256": "f3a77921c603129d1782c25b2bfe3088138e6e0008ad6f2bcaf9d5290850f06b",
@@ -109,8 +109,8 @@
    "bytes": 250424
   },
   "1920-dashboard": {
-   "sha256": "35d666a06b20553933c5c513d515312c5352c66e6dd7e9c6ceb44ae7b5581d5f",
-   "bytes": 305582
+   "sha256": "051c0018649a98bc84b190563a317d82ffa5a36b33373614d1618cd188952ee3",
+   "bytes": 307258
   }
  },
  "env": {

@@ -33,7 +33,7 @@
   // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
   // pins a hash of the notice's text: change the text and that test fails until
   // this date (and the pinned hash) are updated, so "Last updated" stays true.
-  const PRIVACY_UPDATED = "2026-11-15";
+  const PRIVACY_UPDATED = "2026-11-16";
 
   // The tests' display names (script.js TESTS) with the College Board's
   // marks, as written on first use. Verify each mark against the College
@@ -64,7 +64,9 @@
     description: "Adaptive exam practice with instant feedback and timed practice tests.",
     // The site-level tagline (index.html sign-in screen, [data-tagline]),
     // with the marks as written on first use.
-    tagline: "Practice that adapts to you, for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests. JEE, NEET, UPSC, MPSC and GRE® General Test practice is coming soon.",
+    // (E2.5 compliance F8: early practice is open for the Indian exams; GRE®
+    // practice waits for its originality check, F1.)
+    tagline: "Practice that adapts to you, for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests, with early practice for JEE (Main), JEE (Advanced), NEET (UG), and the UPSC and MPSC Prelims. GRE® General Test practice is coming soon.",
     // What the app is for, with the marks (first use on a page or in an email).
     testsLine: "the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®",
     // The non-affiliation footnote on every page and email (wording to be

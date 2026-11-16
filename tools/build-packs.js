@@ -48,13 +48,18 @@ const NAMES_RE = block("names");
 // Fields of pack.json that are notes for us, not facts for the page:
 // published pack.js leaves them out (compliance F12, E1.8). trademark.rules
 // holds legal-process notes, trademark.source internal file paths.
-const INTERNAL = [["trademark", "rules"], ["trademark", "source"]];
+// contentHold (E2.5 compliance F1) holds the pack's questions back from the
+// build (tools/build-content.js); its reason is a note for us.
+const INTERNAL = [["trademark", "rules"], ["trademark", "source"], ["contentHold"]];
 // pack.json as published: as written when it has none of INTERNAL, else
 // without them (re-serialised, two-space indent).
 function published(text) {
   const data = JSON.parse(text);
   let cut = false;
-  for (const [a, b] of INTERNAL) if (data[a] && typeof data[a] === "object" && b in data[a]) { delete data[a][b]; cut = true; }
+  for (const [a, b] of INTERNAL) {
+    if (b === undefined) { if (a in data) { delete data[a]; cut = true; } }
+    else if (data[a] && typeof data[a] === "object" && b in data[a]) { delete data[a][b]; cut = true; }
+  }
   return cut ? JSON.stringify(data, null, 2) : text.trim();
 }
 
@@ -78,9 +83,16 @@ const TEMPLATE = (id, name) => `/*
   const NAMES = null;
   // END names
 
+  // BEGIN manifest.json (tools/build-content.js, tools/build-packs.js)
+  const MANIFEST = null;
+  // END manifest.json
+
   const HOOKS = { names: NAMES };
 
   root.EXAM_PACKS.register(PACK, HOOKS);
+  // The content manifest of the pack's approved questions (null until a bank
+  // ships): core/loader.js then finds and loads its chunks.
+  if (MANIFEST) root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);
 `;
 
@@ -150,15 +162,28 @@ function fill(src, re, ind0, decl) {
 
 // pack.js with its blocks filled from pack.json, manifest.json and the banks'
 // names (the text it should have). A missing pack.js starts from TEMPLATE.
-function built(id) {
+// opts.manifests ({ id: manifest object }): the content manifests to embed
+// instead of packs/<id>/manifest.json (tools/build-content.js --include-reviewed,
+// whose test pack.js files go to content-test/, never to packs/). A pack.js
+// with a manifest block and no manifest gets `const MANIFEST = null;`.
+function manifestJson(id, opts) {
+  // (SAT's manifest is always build-bank.js's packs/sat/manifest.json.)
+  if (opts && opts.manifests && id !== "sat") return opts.manifests[id] ? JSON.stringify(opts.manifests[id], null, 2) + "\n" : null;
+  const file = path.join(PACKS, id, "manifest.json");
+  return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+}
+
+function built(id, opts) {
   const dir = path.join(PACKS, id);
   const jsFile = path.join(dir, "pack.js");
   const packJson = readJson(path.join(dir, "pack.json"));
   let src = fs.existsSync(jsFile) ? fs.readFileSync(jsFile, "utf8") : TEMPLATE(id, enText(packJson.names) || id);
   for (const b of BLOCKS) {
-    const file = path.join(dir, b.file);
-    if (b.optional && !fs.existsSync(file)) continue;
-    const json = fs.readFileSync(file, "utf8");
+    const json = b.optional ? manifestJson(id, opts) : fs.readFileSync(path.join(dir, b.file), "utf8");
+    if (json === null) {
+      if (b.re.test(src)) src = fill(src, b.re, "", "const " + b.name + " = null");
+      continue;
+    }
     const data = JSON.parse(json);
     if (data[b.idField] !== id) throw new Error(`packs/${id}/${b.file}: ${b.idField} is ${JSON.stringify(data[b.idField])}, not ${JSON.stringify(id)}`);
     if (!b.re.test(src)) throw new Error(`packs/${id}/pack.js: no "// BEGIN ${b.file}" ... "// END ${b.file}" block`);
@@ -175,13 +200,29 @@ function packIds() {
   return ids.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
-function hasRunnableContent(id) {
+function hasRunnableContent(id, opts) {
   const js = path.join(PACKS, id, "pack.js");
-  return fs.existsSync(path.join(PACKS, id, "manifest.json")) && fs.existsSync(js) && BLOCKS[1].re.test(fs.readFileSync(js, "utf8"));
+  return manifestJson(id, opts) !== null && fs.existsSync(js) && BLOCKS[1].re.test(fs.readFileSync(js, "utf8"));
+}
+
+// { chapters, of }: the syllabus chapters that have questions for this pack in
+// its content manifest (manifest counts are per topic; a chunk is a chapter),
+// out of all the chapters its syllabus names.
+function coverageOf(id, pack, opts) {
+  const all = chaptersOf(pack);
+  const m = JSON.parse(manifestJson(id, opts));
+  const counts = m.counts || {};
+  let n = 0;
+  for (const c of m.chunks || []) {
+    if (!all.has(c.id)) continue;
+    const has = (c.topics || []).some(t => Object.values(counts[t] || {}).some(q => Object.values(q).some(k => k > 0)));
+    if (has) n++;
+  }
+  return { chapters: n, of: all.size };
 }
 
 // The picker's list (packs/registry.js).
-function catalog() {
+function catalog(opts) {
   return packIds().map(id => {
     const p = readJson(path.join(PACKS, id, "pack.json"));
     return {
@@ -191,14 +232,17 @@ function catalog() {
       status: p.status || "hidden",
       // Practice runs only from built, reviewed content that the page loads:
       // a content manifest embedded in pack.js (its manifest block).
-      practice: hasRunnableContent(id) ? "ready" : "soon",
+      practice: hasRunnableContent(id, opts) ? "ready" : "soon",
+      // Chapters with questions for this pack / chapters in its syllabus (the
+      // picker's "Practice so far covers n of K chapters", compliance F4).
+      ...(hasRunnableContent(id, opts) && id !== "sat" ? { coverage: coverageOf(id, p, opts) } : {}),
       // Its content hash: a changed pack is fetched again, not taken from the HTTP cache.
-      script: "packs/" + id + "/pack.js?v=" + require("crypto").createHash("sha256").update(built(id)).digest("hex").slice(0, 8),
+      script: "packs/" + id + "/pack.js?v=" + require("crypto").createHash("sha256").update(built(id, opts)).digest("hex").slice(0, 8),
     };
   });
 }
 
-function registrySource() {
+function registrySource(opts) {
   return `/*
  * The exam picker's list of every exam pack (platform E1.8), written by
  * \`node tools/build-packs.js\` from packs/<id>/pack.json: never edit by hand.
@@ -210,7 +254,7 @@ function registrySource() {
 (function (root) {
   "use strict";
   root.EXAM_CATALOG = [
-${catalog().map(e => "    " + JSON.stringify(e)).join(",\n")}
+${catalog(opts).map(e => "    " + JSON.stringify(e)).join(",\n")}
   ];
 })(typeof self !== "undefined" ? self : globalThis);
 `;
@@ -251,7 +295,7 @@ function validate(id) {
   return p;
 }
 
-module.exports = { built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, ORDER };
+module.exports = { built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, banksOf, ORDER };
 
 if (require.main === module) {
   const check = process.argv.includes("--check");

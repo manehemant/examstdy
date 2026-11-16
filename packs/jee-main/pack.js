@@ -2,7 +2,7 @@
  * The JEE Main exam pack (platform E1.8): registers packs/jee-main/pack.json with
  * core/exam-packs.js. Written by tools/build-packs.js from its template; the
  * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
- * hand): pack.json, and NAMES, the chapter and topic names of the content
+ * hand): pack.json, the content manifest (MANIFEST), and NAMES, the chapter and topic names of the content
  * banks the syllabus uses (content/<bank>/syllabus.json). Hooks for anything
  * pack.json can't say go in HOOKS. The page loads this file only when this
  * exam's workspace opens (core/exam-router.js).
@@ -14,7 +14,7 @@
   const PACK = {
     "id": "jee-main",
     "version": "2027.1",
-    "status": "soon",
+    "status": "beta",
     "names": {
       "en": "JEE Main",
       "long": {
@@ -1676,7 +1676,394 @@
   };
   // END names
 
+  // BEGIN manifest.json (tools/build-content.js, tools/build-packs.js)
+  const MANIFEST = {
+    "format": 1,
+    "pack": "jee-main",
+    "dataFormat": 4,
+    "release": 1,
+    "dir": "content-dist/",
+    "version": "31359fad70e1",
+    "generator": "tools/build-content.js",
+    "banks": {
+      "chem": {
+        "idPrefix": "chem:",
+        "ids": {
+          "file": "chem/ids.80f19f480a91.json",
+          "bytes": 945,
+          "sha256": "80f19f480a911fa34dc8b887f8d2ecd6a74d07295919ec2b08135e8c62845176"
+        }
+      },
+      "math-in": {
+        "idPrefix": "math-in:",
+        "ids": {
+          "file": "math-in/ids.720c166e9a01.json",
+          "bytes": 1136,
+          "sha256": "720c166e9a011d0f44e84f0d147598a28b992ca2ac0305f409bf76819cd6054d"
+        }
+      },
+      "phy": {
+        "idPrefix": "phy:",
+        "ids": {
+          "file": "phy/ids.59c5eea5b978.json",
+          "bytes": 1067,
+          "sha256": "59c5eea5b978927941d9c6394ffe5baf839cc73390fddccd68614e2e657a81d0"
+        }
+      }
+    },
+    "chunks": [
+      {
+        "id": "chem.basic-concepts",
+        "bank": "chem",
+        "idPrefix": "chem:",
+        "file": "chem/basic-concepts.c8d1168cbeb7.en.json",
+        "topics": [
+          "chem.basic-concepts.atomic-theory",
+          "chem.basic-concepts.mole-concept",
+          "chem.basic-concepts.formulae",
+          "chem.basic-concepts.stoichiometry"
+        ],
+        "count": 32,
+        "bytes": 34553,
+        "sha256": "c8d1168cbeb7e410293b9633077174c7b2bb72de314a28bd0ad347b99f43162b"
+      },
+      {
+        "id": "chem.chemical-bonding",
+        "bank": "chem",
+        "idPrefix": "chem:",
+        "file": "chem/chemical-bonding.8886b922232e.en.json",
+        "topics": [
+          "chem.chemical-bonding.ionic-bonding",
+          "chem.chemical-bonding.polarity",
+          "chem.chemical-bonding.vsepr",
+          "chem.chemical-bonding.vbt-hybridisation",
+          "chem.chemical-bonding.mot",
+          "chem.chemical-bonding.hydrogen-metallic-bonding"
+        ],
+        "count": 31,
+        "bytes": 33137,
+        "sha256": "8886b922232eda8d987980fcc98eca5c21c9d5bd059d54859f8dc5ae62be38cb"
+      },
+      {
+        "id": "math-in.quadratic-equations",
+        "bank": "math-in",
+        "idPrefix": "math-in:",
+        "file": "math-in/quadratic-equations.33dbf47ada35.en.json",
+        "topics": [
+          "math-in.quadratic-equations.roots",
+          "math-in.quadratic-equations.roots-coefficients",
+          "math-in.quadratic-equations.symmetric-functions"
+        ],
+        "count": 38,
+        "bytes": 34528,
+        "sha256": "33dbf47ada35b858ca9fa9fa09ca7d2bf6a102dbd60bc37eac60d2b279687ebf"
+      },
+      {
+        "id": "math-in.limits-continuity",
+        "bank": "math-in",
+        "idPrefix": "math-in:",
+        "file": "math-in/limits-continuity.5a2ed8fed766.en.json",
+        "topics": [
+          "math-in.limits-continuity.limits",
+          "math-in.limits-continuity.continuity-differentiability",
+          "math-in.limits-continuity.lhospital-ivp"
+        ],
+        "count": 37,
+        "bytes": 36710,
+        "sha256": "5a2ed8fed7664700473a654190b0ca0d434b341f64904f84b99325ea85c32deb"
+      },
+      {
+        "id": "phy.units-measurements",
+        "bank": "phy",
+        "idPrefix": "phy:",
+        "file": "phy/units-measurements.fc9e3864ebac.en.json",
+        "topics": [
+          "phy.units-measurements.si-units",
+          "phy.units-measurements.errors",
+          "phy.units-measurements.dimensions"
+        ],
+        "count": 1,
+        "bytes": 1979,
+        "sha256": "fc9e3864ebac6c969dcc6f85c485d081a622a1e9e0842b27039bceb9579d9a18"
+      },
+      {
+        "id": "phy.kinematics",
+        "bank": "phy",
+        "idPrefix": "phy:",
+        "file": "phy/kinematics.2c7424fd4890.en.json",
+        "topics": [
+          "phy.kinematics.motion-1d",
+          "phy.kinematics.vectors",
+          "phy.kinematics.relative-velocity",
+          "phy.kinematics.projectile",
+          "phy.kinematics.circular-motion"
+        ],
+        "count": 39,
+        "bytes": 42633,
+        "sha256": "2c7424fd48905260dd1bfc418e2767a26e146e69daecb076a2ed6a466843273d"
+      },
+      {
+        "id": "phy.laws-of-motion",
+        "bank": "phy",
+        "idPrefix": "phy:",
+        "file": "phy/laws-of-motion.932865c019f5.en.json",
+        "topics": [
+          "phy.laws-of-motion.newton-laws",
+          "phy.laws-of-motion.momentum-conservation",
+          "phy.laws-of-motion.friction",
+          "phy.laws-of-motion.circular-dynamics",
+          "phy.laws-of-motion.non-inertial-frames"
+        ],
+        "count": 31,
+        "bytes": 37544,
+        "sha256": "932865c019f5b8c44560e27fece52571c86cea3af91d83186a250a66d118b300"
+      }
+    ],
+    "counts": {
+      "chem.basic-concepts.atomic-theory": {
+        "easy": {
+          "assertion-reason": 1,
+          "mcq-single": 1,
+          "statement-count": 1
+        },
+        "medium": {
+          "numeric": 1
+        }
+      },
+      "chem.basic-concepts.formulae": {
+        "easy": {
+          "mcq-single": 1,
+          "numeric": 1
+        },
+        "medium": {
+          "numeric": 2
+        }
+      },
+      "chem.basic-concepts.mole-concept": {
+        "easy": {
+          "mcq-single": 5,
+          "numeric": 2
+        },
+        "medium": {
+          "match-list": 1
+        }
+      },
+      "chem.basic-concepts.stoichiometry": {
+        "easy": {
+          "assertion-reason": 1,
+          "match-list": 1,
+          "mcq-single": 3,
+          "numeric": 5
+        },
+        "medium": {
+          "numeric": 2
+        }
+      },
+      "chem.chemical-bonding.hydrogen-metallic-bonding": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "assertion-reason": 1,
+          "mcq-single": 1
+        }
+      },
+      "chem.chemical-bonding.ionic-bonding": {
+        "easy": {
+          "mcq-single": 4
+        }
+      },
+      "chem.chemical-bonding.mot": {
+        "easy": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "assertion-reason": 1,
+          "mcq-single": 1,
+          "statement-count": 1
+        }
+      },
+      "chem.chemical-bonding.polarity": {
+        "easy": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "assertion-reason": 1,
+          "mcq-single": 1
+        }
+      },
+      "chem.chemical-bonding.vbt-hybridisation": {
+        "easy": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 1,
+          "numeric": 1
+        }
+      },
+      "chem.chemical-bonding.vsepr": {
+        "easy": {
+          "assertion-reason": 1,
+          "mcq-single": 4
+        }
+      },
+      "math-in.limits-continuity.continuity-differentiability": {
+        "easy": {
+          "numeric": 1
+        },
+        "hard": {
+          "mcq-single": 1,
+          "numeric": 1
+        },
+        "medium": {
+          "mcq-single": 2,
+          "numeric": 2
+        },
+        "medium-hard": {
+          "numeric": 1
+        }
+      },
+      "math-in.limits-continuity.limits": {
+        "easy": {
+          "mcq-single": 10
+        },
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 4,
+          "numeric": 3
+        },
+        "medium-hard": {
+          "mcq-single": 3,
+          "numeric": 1
+        }
+      },
+      "math-in.quadratic-equations.roots": {
+        "easy": {
+          "mcq-single": 4,
+          "numeric": 3
+        },
+        "medium": {
+          "mcq-single": 5,
+          "numeric": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "numeric": 1
+        }
+      },
+      "math-in.quadratic-equations.roots-coefficients": {
+        "easy": {
+          "mcq-single": 5
+        },
+        "medium": {
+          "mcq-single": 7,
+          "numeric": 4
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "phy.kinematics.circular-motion": {
+        "easy": {
+          "assertion-reason": 1,
+          "mcq-single": 3
+        }
+      },
+      "phy.kinematics.motion-1d": {
+        "easy": {
+          "mcq-single": 5,
+          "numeric": 2
+        },
+        "medium": {
+          "mcq-single": 1,
+          "numeric": 1
+        }
+      },
+      "phy.kinematics.projectile": {
+        "easy": {
+          "mcq-single": 5,
+          "numeric": 1
+        },
+        "medium": {
+          "mcq-single": 2,
+          "numeric": 1
+        },
+        "medium-hard": {
+          "numeric": 1
+        }
+      },
+      "phy.kinematics.relative-velocity": {
+        "easy": {
+          "mcq-single": 2,
+          "numeric": 2
+        },
+        "medium": {
+          "mcq-single": 1,
+          "numeric": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "phy.laws-of-motion.circular-dynamics": {
+        "easy": {
+          "mcq-single": 1,
+          "numeric": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "phy.laws-of-motion.friction": {
+        "easy": {
+          "mcq-single": 2,
+          "numeric": 1
+        },
+        "medium": {
+          "mcq-single": 1,
+          "numeric": 3
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "phy.laws-of-motion.momentum-conservation": {
+        "easy": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 1,
+          "numeric": 1
+        }
+      },
+      "phy.laws-of-motion.newton-laws": {
+        "easy": {
+          "mcq-single": 5,
+          "numeric": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "phy.units-measurements.dimensions": {
+        "medium": {
+          "match-list": 1
+        }
+      }
+    },
+    "total": 172
+  };
+  // END manifest.json
+
   const HOOKS = { names: NAMES };
 
   root.EXAM_PACKS.register(PACK, HOOKS);
+  // The content manifest of the pack's approved questions (null until a bank
+  // ships): core/loader.js then finds and loads its chunks.
+  if (MANIFEST) root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);

@@ -1,98 +1,144 @@
-# Release test: E1.8 exam paths and exam picker (e18-exams @ 928fb3a)
+# Release test: E1.8 exam paths and exam picker (e18-exams)
 
-**PARTIAL: paused.** The coordinator stopped the run part-way through (the owner is switching accounts). There is no verdict yet. A resumed tester should continue from "Remaining checks" below.
-
-- Date: 2026-11-15, tester agent
-- Tree: a clean `git archive 928fb3a` export at `<scratchpad>/rel`. This is not the agent-ad36cf1e70a07c1c8 worktree. The export has no `.git` (this matters for phase3-test, see below).
-- Servers: the branch's `tests/route-server.js` (a Render-like build plus render.yaml's routes and headers).
-  - :5602 strict (no compat), used for my probe.
-  - :5601 `--compat --dir <same build>`, used for the suites (BASE_URL http://127.0.0.1:5601/).
-  - :5605 `--dir` on a copy of the build with `DEMO_MODE: true` in config.js only. It was reached as `demo.examstdy.test` through `--host-resolver-rules`.
-  - Port 5500 was not used. All servers are stopped now.
+- Final run: **2475a7a** (origin/e18-exams), 2026-11-16, tester agent. This replaces the "PARTIAL: paused" report written on 928fb3a on 2026-11-15.
+- Tree: a fresh `git clone` of the repo checked out at 2475a7a, in the scratchpad (`rel3`). It is a real clone, so phase3-test's git steps work. The developer's worktree was not used.
+- Servers, all `tests/route-server.js` (render.yaml's build, routes and headers):
+  - :5612 strict, used for the probe.
+  - :5611 `--compat --dir <same build>`, used for the suites (BASE_URL http://127.0.0.1:5611/).
+  - :5615 `--dir` on a copy of the build with `DEMO_MODE: true` in config.js only. Chrome reached it as `demo.examstdy.test` through `--host-resolver-rules`.
+  - :5616 the probe's own service-worker server, which it stops to go offline.
+  - :5618 a plain static server of the clone, used only for qtypes-e22's harness page (see below). It was never on port 5500.
 - Tools: SATPREP_TOOLS=/Users/anuppatil/Projects/SATPrep/tests, Chrome via puppeteer-core.
 
-## Passed so far
+## Verdict: PASS (app). The regression suite has one date-dependent defect to fix.
+
+Every product check passed on 2475a7a:
+- routes and the F1 404s
+- deep links and reloads
+- the picker, the switcher and activeExam
+- an existing SAT user landing at `/` with data unchanged
+- the service worker: offline use and the update banner
+- KaTeX loading only off-SAT
+- heights, keyboard access, layout in light and dark
+- demo mode and the tour
+- edge cases
+
+Bug 1 from the partial run is fixed. The "data loss" lead from the partial run was confirmed as my made-up seed (see Findings 1).
+
+Not clean:
+1. **exam-routing-test is red (162/4), and the probe's `satuser` scenario is 3 failures, for the same reason.** The new fixture `tests/fixtures/sat-profile-real.json` was captured on 2026-11-15. On any later day the app rebuilds `sat-prep-plan` for the new day, so the "byte for byte" checks fail. phase-4c does exactly the same with the same fixture. This is a test defect, not an app bug, but the suite will now fail every day until it is fixed. Severity: Medium (test gate), not blocking for the app.
+2. **qtypes-e22-test: 62/1.** At 360 px, KaTeX overflows on two math-in items. Students can't reach them in this release: no non-SAT pack offers practice yet. Severity: Low for this release; must be fixed before math-in practice opens.
+
+## Tested on 2475a7a
 
 | Check | Command / method | Result |
 |---|---|---|
-| Syntax | `node --check` on core/*.js, packs/registry.js, packs/*/pack.js, sw.js, script.js, config.js, account.js | all ok |
-| Server routes (curl, :5602) | `/sat`, `/gre` and `/jee-main` redirect 301 to the trailing-slash path. `/jee`, `/jee/x`, `/upsc` and `/mpsc` redirect 301 to the canonical path. All 7 exam paths and deep paths (`/sat/foo/bar`) return 200 with index.html. `/sw.js` and `/packs/gre/pack.js` return 200. `/satx`, `/nope` and `/hi/sat/` return 404 (the language prefix is reserved and not routed yet) | as designed |
-| exam-routing-test | `node tests/run-suites.js exam-routing-test` | **113 passed, 0 failed** |
-| browser-test | same run, BASE_URL :5601/ | **113 / 0** |
-| tour-test | same run | **89 / 0** |
-| p4a-test | same run | **105 / 0** |
-| phase3-test | same run | 240 / 4. All 4 failures are **environmental**: migration, resume2b, keepspots and oldclient run `git show 9664e89:...` / `git archive` inside the tree, and my export has no `.git`. They need a re-run from a real clone at 928fb3a. Not counted as bugs. |
-| Probe `routes` (new) | `ROUTES_URL=http://127.0.0.1:5602 node tests/e18-exams-release-probe.js routes` | **29 / 0**. Paths tested: `/`, `/index.html`, the 7 exam paths with and without the trailing slash, the 3 aliases with and without the slash, and the deep links `/sat/practice/deep?x=1#h`, `/gre/a/b/c`, `/neet/?utm=1`, `/jee-adv/paper/2`, `/upsc-pre/x/`, `/mpsc-pre/y`, `/jee-main/z.q`. Each opens the right screen (picker, SAT onboarding or the coming-soon workspace with its pack loaded) on load and on reload, at the canonical address, with no page errors, console errors, failed requests or 404s. |
-| Probe `satuser`, simple seeds | the same probe | Each of these seeds landed in SAT at `/` with source `sat-user`, the address stayed `/`, no activeExam was written and no existing key changed: only scores, only mistakes, only `sat-prep-tests` (lands on onboarding), only an onboarded profile. A settings-only profile gets the picker (it is not a SAT user). The full SAT seed's theme (dark) and text size (L) apply. |
-| Probe `picker` (partial) | the same probe | Every option is reachable with Tab, in catalogue order. A focused option shows a focus ring. Enter on GRE stores `activeExam: "gre"`, and that survives a reload at `/`. "Choose another exam" focuses the picker heading. Space on SAT stores `sat`. Double-clicking an option gives one workspace, one chart and a single pack script load. With the switcher on (hook flag), the picker text mentions Settings. The switcher at `/` changes UPSC to MPSC, keeps the address at `/`, closes Settings, and the choice survives a reload. Switching to SAT survives a reload. Opening the deep link `/gre/` and then `/` still gives SAT (visits write nothing). No errors. |
+| Syntax | `node --check` on core/*.js, packs/registry.js, packs/*/pack.js, sw.js, script.js, config.js, account.js, backend.js, brand.js, the probe | all ok |
+| Server routes (curl, :5612) | `/sat`, `/sat/`, `/gre`, `/gre/` | **404** (F1, no redirect) |
+| | `/jee` to `/jee-main/`, `/upsc/x` to `/upsc-pre/`, `/neet` to `/neet/` | 301 |
+| | `/neet/`, `/jee-adv/a/b` | 200 (index.html) |
+| exam-routing-test | `node tests/run-suites.js ...` (BASE_URL :5611/) | **162 / 4.** All 4 are "real SAT profile ... byte for byte", with `{"changed":["sat-prep-plan"]}`. See Findings 1. |
+| browser-test | same run | **113 / 0** |
+| desktop-retest-test | same run | **331 / 0** |
+| pwa-test | same run | **38 / 0** |
+| phase4c-test | same run | **187 / 0** |
+| phase3-test | same run, from the real clone | **263 / 0.** The 4 environmental failures from the partial run are gone. |
+| golden check at `/` | `"golden/golden check"` | **33 / 0** |
+| qtypes-e22-test | first in the batch against :5611 | It printed 36/0 and then exited 1. `tests/qtype-harness.html` is not in the Render build, so the route server answers 404 and the harness wait timed out (environmental). Re-run alone against a static server of the clone (`BASE_URL=http://127.0.0.1:5618/`): **62 / 1.** See Findings 2. |
+| Earlier on 928fb3a | partial run | tour-test 89/0 and p4a-test 105/0. 2475a7a doesn't touch core/tour.js or the SAT practice code, and browser-test, desktop-retest and golden pass on 2475a7a. |
+| Probe | `ROUTES_URL=http://127.0.0.1:5612 DEMO_URL=http://127.0.0.1:5615 SITE_DIR=<build> SW_PORT=5616 node tests/e18-exams-release-probe.js <all scenarios>` | **122 passed, 3 failed.** All 3 failures are the `satuser` fixture issue (Findings 1). By scenario: routes, picker 55/3 (failures in satuser), sw, katex, heights and keys 32/0, layout, demo and edge 35/0. |
+| Fixture cross-check | `scratchpad/plancmp.js`: load the same fixture at the root of phase-4c (8470d77, python server on 5617) and of 2475a7a, then diff `localStorage` | phase-4c: changed `[sat-prep-plan]`, added none. 2475a7a: changed `[sat-prep-plan]`, added none. **Identical.** |
 
-## Bugs and findings so far
+### What the probe covered (tests/e18-exams-release-probe.js; developer-adapted for F1, re-reviewed by me)
+I diffed the developer's adapted probe against mine. The changes are the F1 path moves (SAT and GRE are opened through the stored exam at `/`), the real fixture, and two new F6 checks. One check was softened: offline `/jee` became an info line. I verified that case by hand from the output: offline, `/jee` opens JEE Main at `/jee-main/` with the "couldn't load / try again" message, and there are no page errors.
 
-### Bug 1 (Low-Medium, accessibility): choosing an exam by keyboard drops focus to `<body>`
-- **Steps:** strict server, fresh profile, 1280x800. Open `/`, Tab to "GRE® General Test" and press Enter.
-- **Expected:** focus moves into the workspace, for example `#ehTitle`. That element has `tabindex="-1"`, and the picker gets the same treatment, since `showPicker()` focuses `#pickerTitle`.
-- **Actual:** `document.activeElement` is `BODY`. A keyboard or screen-reader user loses their place, and the next Tab starts from the top of the document.
-- **Cause (from reading the code):** `openExam()` in core/workspace.js calls `showScreen("examHome")` but never focuses `#ehTitle`, unlike `showPicker()`.
-- **Evidence:** probe output `info focus after choosing GRE: BODY` / `FAIL picker: after choosing by keyboard, focus moves to the workspace heading "BODY"`.
-- **Not yet checked:** whether the switcher in Settings has the same problem.
+- **Routes:**
+  - `/sat`, `/sat/`, `/sat/practice/deep`, `/gre`, `/gre/`, `/gre/a/b/c` and `/hi/sat/` return 404.
+  - These open the right screen on load and on reload, at the canonical address, with zero console errors, failed requests or 404s: `/`, `/index.html`, the 5 pathed exams with and without the slash, the 3 aliases with and without the slash, and the deep links `/neet/?utm=1`, `/jee-adv/paper/2`, `/upsc-pre/x/`, `/mpsc-pre/y`, `/jee-main/z.q`, `/neet/practice/deep?x=1#h`.
+- **Existing SAT user at `/`:**
+  - With the real profile, the user lands on the SAT dashboard (source `sat-user`), the address stays `/`, no activeExam is written, and their dark theme and L text size apply. The only key that changes is `sat-prep-plan`, which is the daily rebuild (Findings 1).
+  - The single-key profiles (scores, mistakes, tests, an onboarded profile) leave every existing key unchanged.
+  - A settings-only profile gets the picker.
+  - A corrupt `xp.pf.enrol` or an unknown activeExam falls back to SAT. `activeExam: "gre"` opens GRE.
+- **Picker and switcher:**
+  - Tab reaches all 7 options, and each shows a focus ring.
+  - Choosing by keyboard now moves focus to `#ehTitle` (**bug 1 fixed**).
+  - The choice persists over reload.
+  - Double-clicking an option opens one workspace and loads the pack once.
+  - The switcher at `/` works, persists over reload, and visiting `/neet/` doesn't change the stored exam. Esc and reopening Settings resets the switcher's selection.
+  - With the flag off, the picker's Settings show no switcher and hide the SAT goal fields.
+- **Service worker:**
+  - It registers at `/sw.js` with scope `/` from `/neet/`, and caches the shell, KaTeX and the opened pack.
+  - Offline: `/neet/` and `/neet/deep/link` show the full workspace. `/jee` opens `/jee-main/`, and `/jee-adv/` (never opened) shows the "couldn't load / try again" message. Both are reasonable for packs not yet cached. `/` shows the picker.
+  - Back online, `/jee-adv/` recovers.
+  - The update banner appears on `/neet/` and on the picker, and its Reload button activates the new version and stays on `/neet/`.
+  - Screenshots: `sw-update-banner-*.png`, `offline-*.png`.
+- **KaTeX:** none on the picker, the SAT dashboard or a SAT Math set. All 6 packs load math-render, KaTeX and mhchem. No CSP reports.
+- **Heights of the collapsed workspace,** content end in screens, light and dark identical. Targets are 1.5 screens or less at 390 and 1 screen or less at 1280; all met.
 
-### To confirm: an existing SAT user's history, mistakes and scores were rewritten on load (`satuser`, "full" seed)
-- **What I saw:** with my hand-made full seed, after landing on `/`:
-  - `sat-prep-history` was removed (value null).
-  - `sat-prep-mistakes` `{"math-q1":{"wrong":1,"right":0}}` became `{}`.
-  - Days in `sat-prep-scores` were padded with empty `reading`/`writing`/`irt.rw` arrays.
-  - The same happened with the corrupt-enrol, unknown-activeExam and activeExam-gre variants. So it happens whether the route is sat-user or profile, which points to existing SAT start-up code rather than the router.
-- **Probably a test-data artefact:** my seed shapes were invented. The history entry and the mistake ID `math-q1` are not the app's real schema, and the 1.5 s legacy-ID migration or normalisation likely dropped or reshaped them. The seeds made only of scores or only of mistakes changed nothing.
-- **To resume:** repeat the test with real SAT data. Play one set on master or phase-4c, capture `localStorage`, then load that capture on 928fb3a at `/`. Compare it with the same capture loaded on phase-4c at its root. Only a difference between the two would be a bug in this branch.
+  | Pack | 390x844 | 1280x800 |
+  |---|---|---|
+  | jee-main | 1.27 | 0.88 |
+  | jee-adv | 1.38 | 0.94 |
+  | neet | 1.36 | 0.94 |
+  | upsc-pre | 1.36 | 0.90 |
+  | mpsc-pre | 1.41 | 0.88 |
+  | gre | 1.13 | 0.84 |
 
-### To confirm: a `favicon.ico` 404 on the full-seed run
-- The console logged `Failed to load resource: 404` for `http://127.0.0.1:5602/favicon.ico`. It appeared once, in the satuser "full" run (dark theme, text size L). It did not appear in the 29 route loads. Check whether index.html declares an icon link in every theme state. Production would log the same 404 if Chrome requests /favicon.ico. Severity is Low (one console error) if it is confirmed.
+  At 360x640 the content runs 1.59 to 1.99 screens, for information only. With the site-wide trademark footer, the page is 1.56 to 1.84 screens at 390.
+- **details/summary keyboard (jee-adv, upsc-pre):** every summary is a Tab stop with a focus ring, opens with Enter and closes with Space.
+- **Layout,** light and dark at 360/390/768/1280/1920, for the picker, Settings with the switcher, and jee-adv/upsc-pre/neet collapsed and expanded: no horizontal overflow, clipped text, overlaps or errors. Contrast of the workspace text is at least 4.76 in light and 5.3 in dark (`.eh-tile dt` is the lowest). Wide pattern tables scroll inside their wrapper. Screenshots: `layout-*.png`. I looked at the 1280 and 360 dark ones, and they are clean.
+- **Demo mode (1280 and 390):**
+  - The picker shows first, with no tour over it, and its text mentions Settings.
+  - The GRE workspace has no tour and no sample chart (F6).
+  - The switcher is visible. Switching to SAT shows the dashboard with tour step 1, and step 2 highlights the chart after it moves back (`demo-390-sat-tour2.png`).
+  - A reload opens SAT with no second tour.
+  - A fresh visitor at `/neet/` gets its workspace with no tour and no sample chart.
+  - A fresh visitor who picks SAT gets the dashboard and the tour.
+  - No errors.
+- **Edge cases:**
+  - Corrupt, array, numeric and `"pf"` values of `xp.pf.enrol`, and corrupt SAT profile/scores: all load with no page errors, and choosing an exam replaces the bad enrol value.
+  - Picker, then JEE Advanced, then Back on an exam path returns to NEET.
+  - Rapid hopping between exam paths ends on the right workspace.
+  - Back in the middle of a set, from SAT at `/` to `/neet/`: see Note 1.
 
-### Probe issue (not an app bug)
-- The `picker` scenario crashed at "Esc after selecting another exam". My script clicked `#settingsBtn` while `/` showed SAT onboarding, where that button is hidden. Fix the probe, for example by skipping onboarding first, before resuming.
+## Findings
 
-## Remaining checks (not started or not finished)
-1. **Suites not run** (the batch was stopped after phase3-test): desktop-retest-test, pwa-test, phase4c-test, qtypes-e22-test. Also re-run phase3-test from a real git clone at 928fb3a, because the 4 failures above need `.git`. Then the golden check at /sat/: `BASE_URL=http://127.0.0.1:<compat port>/sat/ node tests/run-suites.js "golden/golden check"`. Suite logs so far: `/var/folders/sb/1rs4pr_91vv2ptpw_rvcqsw00000gn/T/satprep-runs-V4rzKc`.
-2. Probe `picker`: the rest after the crash. That covers Esc on the switcher, then the flag-off case: no switcher in the picker's Settings, and SAT goal fields hidden there.
-3. Probe `sw`: needs `SITE_DIR=<build public dir>`; it uses port 5606. It covers:
-   - registration at `/sw.js` with scope `/` from `/gre/`
-   - caching of the shell, KaTeX and the opened pack
-   - offline reloads of `/gre/`, `/gre/deep/link`, `/sat/`, `/jee` (expect `/jee-main/`), `/neet/` (never opened: expect the "couldn't load / try again" message) and `/`
-   - after coming back online, `/neet/` recovers
-   - the update banner on `/gre/` and on the picker, and the banner's Reload button
-4. Probe `katex`: nothing loads on the picker, the SAT dashboard or a SAT Math set; each of the 6 packs loads math-render, KaTeX and mhchem. exam-routing-test already passed its own KaTeX check for SAT and jee-main.
-5. Probe `heights`: the collapsed workspace of all 6 packs at 390x844 (target 1.5 screens or less) and 1280x800 (target 1 screen or less), plus 360 and 1920, light and dark. exam-routing-test asserted these targets in its own run and passed (113/0).
-6. Probe `keys`: details/summary keyboard access on jee-adv and upsc-pre. Every summary should be a Tab stop with a visible focus ring, open with Enter and close with Space, and expose a name to assistive technology.
-7. Probe `layout`: light and dark at 360/390/768/1280/1920, for the picker, Settings with the switcher, and jee-adv/upsc-pre/neet both collapsed and expanded. Check overflow, clipped text, overlaps, contrast and errors. The developer's suite skips 768.
-8. Probe `demo` (:5605, mapped host):
-   - the picker shows first with no tour over it, and the switcher is visible
-   - the GRE workspace shows no SAT tour
-   - switching to SAT gives the dashboard and tour step 1, and step 2 highlights the chart after it moves back
-   - a reload opens SAT with no second tour
-   - a fresh visitor at `/sat/` gets the dashboard and the tour
-   - picking SAT on the picker gives the dashboard and the tour
-9. Probe `edge`:
-   - corrupt or odd `xp.pf.enrol` values
-   - Back and Forward between `/gre/` and `/sat/` in the middle of a SAT set (does Back to `/gre/` leave the quiz without a confirm, and is the set lost?)
-   - whether the switcher can be reached during a set
-   - picker, then JEE Advanced, then Back on an exam path
-   - rapid navigation between exam paths
-10. Repeat the SAT-user data check with a real captured profile (see "To confirm" above).
+### 1. The real-profile fixture is date-dependent, so exam-routing-test and the probe's satuser fail from 2026-11-16. Severity: Medium (test gate, not app).
+- **Steps:** on any day after 2026-11-15, run `node tests/exam-routing-test.js` (or the probe's `satuser` scenario).
+- **Expected:** the "real SAT profile ... byte for byte" checks pass.
+- **Actual:** 4 failures (probe: 3), all `changed: ["sat-prep-plan"]`.
+- **Cause:** the fixture's plan has `"day":"2026-11-15"`. On a new day coach.js rebuilds the plan (the day moves to 2026-11-16, new tasks, and a log entry for the 15th). phase-4c does exactly the same with the same fixture (cross-check above), so this is not a branch change and no data is lost.
+- **Fix (tests only):** run these checks under a fake clock set to the capture date, or leave `sat-prep-plan` (and other day-keyed keys) out of the byte-for-byte comparison.
 
-## How to resume
-```
-cd <fresh clone or export of 928fb3a>   # a git clone if you want phase3-test to pass
-export SATPREP_TOOLS=/Users/anuppatil/Projects/SATPrep/tests
-node tests/route-server.js 5602 &                         # prints its build dir <P>
-node tests/route-server.js 5601 --compat --dir <P> &
-cp -R <P> <demo> && sed -i '' 's/DEMO_MODE: false/DEMO_MODE: true/' <demo>/config.js
-node tests/route-server.js 5605 --dir <demo> &
-BASE_URL=http://127.0.0.1:5601/ node tests/run-suites.js desktop-retest-test pwa-test phase4c-test qtypes-e22-test phase3-test
-BASE_URL=http://127.0.0.1:5601/sat/ node tests/run-suites.js "golden/golden check"
-cp /Users/anuppatil/Projects/SATPrep/tests/e18-exams-release-probe.js tests/
-ROUTES_URL=http://127.0.0.1:5602 DEMO_URL=http://127.0.0.1:5605 SITE_DIR=<P> node tests/e18-exams-release-probe.js picker sw katex heights keys layout demo edge
-```
+### 2. KaTeX overflows at 360 px on two math-in items (qtypes-e22 harness). Severity: Low for this release.
+- **Steps:** `BASE_URL=http://127.0.0.1:<static server of the repo>/ node tests/qtypes-e22-test.js`
+- **Actual:** `FAIL 360px: no horizontal overflow on any item ["math-in:lgz9okmzb0 katex","math-in:y2q6sjqebj katex"]`
+- **Impact:** none for students in this release, because every non-SAT pack is "coming soon" with no practice. It must be fixed, for example by letting display maths scroll inside its box or by rewording the items, before math-in practice opens. I did not check whether 928fb3a had the same failure, because the run was paused before this suite.
+
+### Notes (not bugs)
+1. **Browser Back in the middle of a SAT set drops the set without a confirm.**
+   - Steps: open `/neet/`, choose "Choose another exam", pick SAT (the address becomes `/`), start a set, answer one question, press browser Back.
+   - What happens: the NEET workspace opens and the set is gone. The in-app "← Menu" asks to confirm first.
+   - Why I don't call it a bug: `showScreen` stops the study and set timers cleanly, and full practice tests are paused and saved. Leaving the site in the middle of a set (closing the tab) has always dropped it without a prompt; the app has no beforeunload confirm.
+   - Severity if the owner wants it changed: Low.
+2. The summaries' accessible name includes the CSS `▸` glyph ("▸ See the full pattern"). The SAT screens' existing details use the same pattern. Cosmetic for screen readers, Low.
+3. qtypes-e22-test can't run its browser part against `tests/route-server.js`, because `tests/qtype-harness.html` isn't published, by design. It needs a static server of the repo tree. Worth a line in the suite header.
+
+## Partial run on 928fb3a (2026-11-15, superseded)
+- Bug 1, focus left on `<body>` after choosing an exam by keyboard: **fixed in 2475a7a**.
+- Possible SAT data loss with a made-up seed: **not a bug.** phase-4c's own migrations reshape invented data, as the developer said, and the real fixture shows only the daily plan rebuild.
+- The favicon.ico 404 came from my probe opening `/sw.js` as a document. It doesn't happen on the app's pages: zero 404s in every route load.
+
+## Not tested
+- Real phones, Safari and Firefox; everything ran in headless Chrome with emulated viewports.
+- A real screen reader. I checked roles, names and focus through the DOM and the accessibility snapshot only.
+- Demo mode on the real examstdy.com host over HTTPS. I simulated it with a mapped host and the secure-origin flag.
+- Render's own router. I relied on tests/route-server.js replicating render.yaml. Check on the deploy that `/sat` and `/gre` really return 404 and that `/neet/` deep links are rewritten.
+- The compliance content of F2 to F13 (wording, marks and weights). That is compliance's review. I checked only that the new text renders without overflow, clipping or errors.
+- tour-test and p4a-test were not re-run on 2475a7a (both passed on 928fb3a; this diff doesn't touch their code).
 
 ## Files
-- Probe (new, tester tool): /Users/anuppatil/Projects/SATPrep/tests/e18-exams-release-probe.js
-- Screenshots so far: /Users/anuppatil/Projects/SATPrep/tests/screenshots/e18-exams/ (satuser-full-1280.png)
+- Probe: /Users/anuppatil/Projects/SATPrep/tests/e18-exams-release-probe.js (the branch's adapted version, same as at 2475a7a)
+- Screenshots (83, gitignored): /Users/anuppatil/Projects/SATPrep/tests/screenshots/e18-exams/
+- Suite logs: /var/folders/sb/1rs4pr_91vv2ptpw_rvcqsw00000gn/T/satprep-runs-S7JrKv

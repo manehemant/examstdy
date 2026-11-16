@@ -121,10 +121,12 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
   - mcq-multi keys never at A;
   - the NaCl "leaving out the chlorine" slip;
   - the 7c2gynbvel label.
-- **E2.2 follow-ups (merged b153b8a):**
-  - Add the `select-sentence` qtype to content/SCHEMA.md and tools/content-schema.js. Proposed shape: the passage's sentences as `options` in passage order, `fixedOrder: true`, `key.correct [i]`.
-  - E2.3 wires each type's `guessFloor` into `SCORING.itemParams`, and discounts hinted answers (the response carries `hinted: true`; script.js still pushes `u: 1` for a hinted correct answer).
-  - E2.3 applies pack marking (+4/−1, partial marks) from the checkers' `{correct, partial}` results.
+- **E2.2 follow-ups (merged b153b8a):** done on branch `e25-practice` (2026-11-15): `select-sentence` in SCHEMA.md and content-schema.js (fixedOrder true required, `sentence` warning); `guessFloor` in `SCORING.itemParams`; hinted answers count as not mastered for platform packs (SAT unchanged); pack marking via `SCORING.marks`.
+- **E2.5 compliance fixes (`e25-compliance`, 2026-11-16; report reports/compliance/2026-11-16-e25-practice-release.md):** F1 GRE held back by `contentHold` in packs/gre/pack.json (remove it and rebuild once the originality search is in reports/content/; then set GRE to beta and add it back to the brand.js tagline), SE directions reworded (rev 2, no reset); F4 status beta, "Early practice" with "n of K chapters" (registry `coverage`); F5 rough-estimate wording on results, home and chart; F6 UPSC/MPSC `practice.coverageNote`; F7, F8 (tagline, privacy line, PRIVACY_UPDATED 2026-11-16), F10 noindex on /content-dist/*. Still open from the report: F2 (stock aptitude items, originality search before promotion), F9 conditions for the account launch.
+- **E2.5 practice engine (`e25-practice`, awaiting tester + compliance):** core/runner.js runs the six non-SAT packs from their approved content (content-dist/, manifests embedded in pack.js; `node tools/build-content.js` refreshes manifests, pack.js and registry.js). `--include-reviewed` is a dev/test build into content-test/ (never published). Tests: tests/platform-practice-test.js. Open:
+  - compliance: whether the new packs' xp keys (scores, level, plan, practice; bank seen, mistakes) should sync (they are device-only: not in STORAGE_KEYS.SCOPES or the SQL seed);
+  - full tests (form runner, OMR) and percentile bands are still to come; the chart value is expected marks on the series' paper sections at the set's ability estimate (b from the pack level, a = 1), to be recalibrated;
+  - sets of reviews ("Review weak spots" in the plan) use the same runner; there is no separate weak-spots card for these packs yet.
 - **math-in batch 2:** xb9rputx80 held in draft (two-way scaled share hub, see 2026-11-15-mathin-fix5-solve.md); redesign lim-factor. Every slip keeps the key's numerator or its denominator, so shared-part rules keep pointing back to the key. v5 still shows: the key is one of two denominator summands 72% of the time (in 22% of items); numerators all equal in 47% of items; a tied share-hub pair excludes the key about 85% of the time.
 
 ## E1.9 First-visit flow: search, try, sign up (owner decision, 2026-11-16)
@@ -138,3 +140,38 @@ Replaces the e18 picker grid as the first screen. Build after e18-exams and e25-
 4. **Several exams per student.** "My exams" list with progress kept per exam; "Switch exam" in the header or Settings, and "Add an exam".
 5. **Backend:** demo mode works on the mock backend. Real accounts need the owner's Supabase project (third-party dependency). New SQL tables: parent and child profiles, child credentials (hashed PIN), enrolments (exists). RLS so a parent sees only their children. Compliance and tester gates; privacy notice update (child profiles, PIN, requests); consent-version bump.
 - **Owner, 2026-11-16:** admin@examstdy.com is monitored (compliance C2, met). The F8.2 privacy sentence "we don't use your exam choice for marketing" is NOT to be added for now (owner: "not now"), so it stays a condition before accounts open.
+- **CSAT generators, batch 2:** `validate-content csat --strict --sweep` reports 18 pre-existing cue-rank errors (ratio-difference, avg-teacher, mixture-replacement, trains-crossing, work-leaves, ci-si-difference, markup-discount, lcm-bells, prob-two-draws) plus a frozen cue-structure warning. Their approved items stay; give the templates a straddle fix before any new CSAT generated items are drawn.
+- **Originality search is now a required approval step** (compliance E25 F1/F2): exact-phrase web searches by an agent that has WebSearch (xp-item-solver or xp-content-author), recorded per item, before content ships. Add it to content/SCHEMA.md's approval checklist.
+- **Blind-solve stripping:** also drop `review.log[].note` and `revisions[].note`, which can state the key (the singular `note` field was missed). Update the solver strip scripts and checklist.
+
+## Platform completion (owner, 2026-11-16): "focus on completing the platform; exams and questions plugged in later"
+Content work is paused, apart from what already ships. Build in this order:
+- **P1. Ship the practice engine (E2.5).** Tester and compliance re-check of phase-4c, then deploy. GRE stays held (contentHold).
+- **P2. First-visit flow (E1.9):**
+  - exam search with aliases and popular cards, plus "request an exam";
+  - 10 guest questions (RUNNER.start guest/cap) carried into the account;
+  - birth-year sign-up: 18+ use their own email; under-18 is parent-first, adding child profiles with a child code + PIN;
+  - several exams per student, with a switcher.
+- **P3. Account backend for P2:**
+  - Supabase SQL and RLS for parent and child profiles, child credentials (hashed PIN, sign-in through an Edge Function), enrolments, and xp.* sync allowlist decisions;
+  - mock-backend parity;
+  - ready to switch on when the owner adds Supabase keys.
+- **P4. Parent dashboard:** children list, per-exam progress, reports, PIN reset, add or remove a child.
+- **P5. Full mock tests per pack:** the paper pattern from pack.json (sections, timing, navigator/OMR, marking), results with sections and an estimate (labelled rough), review, and history.
+- **P6. i18n framework:** core/i18n.js, string extraction across pages, emails and the runner; locale switch; RTL-safe; ready for hi/mr catalogues.
+- **P7. Plans and payments:**
+  - plans per exam or bundle, and entitlements gating practice and mocks (free tier: daily cap);
+  - Razorpay checkout in test mode (server-side order plus webhook in an Edge Function);
+  - going live needs the owner's Razorpay account.
+- **P8. Operations:** "Report a problem" on every question (to content_reports), and an admin content-status page (reads build manifests and reports; owner-only).
+
+Gates for each: tester + compliance; golden master; no student data loss.
+- **E2.5 compliance re-check: PASS WITH CONDITIONS (2026-11-16).**
+  - C1 (content, before promotion or social links): run the exact-phrase search on all 123 approved bio and chem items and the csat generator families.
+  - C2: master/production keep DEMO_MODE true.
+  - C3 (before GRE opens):
+    - finish the 3 gre-q drafts (patch in ops/handoff/csat-markup-wip-2026-11-16.patch covers csat only);
+    - decide on gre-q:cfahrpift9 and gre-v:unzfg24a91;
+    - the gre-q search already covered all 69, so tell compliance;
+    - then a short re-check.
+  - C4 (before accounts): operator address and phone; DPDP verifiable parental consent; consent-version bump with the exam list and the "What we collect"/"Why" wording; parent/tutor report rows labelled "all exams", and the estimate row naming its exam; a privacy line that non-SAT practice stays on the device; the owner's no-marketing commitment.

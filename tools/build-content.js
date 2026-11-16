@@ -9,7 +9,20 @@
  *   node tools/build-content.js --include-drafts   also draft..reviewed and flagged items, for local
  *                                                  preview only -> content-preview/ (git-ignored;
  *                                                  the manifests say "preview": true)
- *   node tools/build-content.js --check            exit 1 if the output on disk is out of date
+ *   node tools/build-content.js --include-reviewed DEVELOPMENT AND TESTS ONLY: reviewed + approved items
+ *                                                  -> content-test/ (git-ignored, never published:
+ *                                                  render.yaml copies only content-dist/, and
+ *                                                  tests/platform-practice-test.js enforces it).
+ *                                                  Laid out like an approved build (manifest dir
+ *                                                  "content-dist/"; manifests say "test": true) plus
+ *                                                  content-test/packs/<id>/pack.js and registry.js,
+ *                                                  so a test server can serve it over the site.
+ *   Packs get only the banks their pack.json syllabus names (jee-main, jee-adv: phy, chem,
+ *   math-in; neet: phy, chem, bio; upsc-pre, mpsc-pre: gs, csat; gre: gre-v, gre-q).
+ *   After an approved build, every platform pack.js's manifest block is brought up to date
+ *   (tools/build-packs.js) and so is packs/registry.js: a pack with approved items flips to
+ *   "Practice ready".
+ *   node tools/build-content.js --check           exit 1 if the output on disk is out of date
  *   --strict                                       answer-cue warnings stop the build (validate --strict)
  *   --root <dir>                                   another checkout (tests)
  *
@@ -48,6 +61,10 @@ const V = require("./validate-content.js");
 const LOADER = require("../core/loader.js");
 
 const GENERATOR = "tools/build-content.js";
+// The dev/test build (--include-reviewed): never published (render.yaml copies
+// only content-dist/, and tests/platform-practice-test.js checks that).
+const TEST_ROOT = "content-test";
+const TEST_STATUSES = ["reviewed", "approved"];
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const sortKeys = (o) => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
 const posix = (p) => p.split(path.sep).join("/");
@@ -127,10 +144,39 @@ function questionRow(it, intern, setIndex) {
 }
 
 // Everything the build would write: { files: Map relPath -> Buffer, manifests: Map pack -> object }.
+// The banks a pack may draw on: the ones its pack.json syllabus names (the
+// pack/bank map: jee-main and jee-adv phy, chem, math-in; neet phy, chem, bio;
+// upsc-pre and mpsc-pre gs, csat (+ ca, mh-gs); gre gre-v, gre-q). An item
+// naming a pack whose syllabus doesn't use its bank isn't put in that pack.
+// null: no pack.json, or one without a syllabus (no restriction).
+// A pack.json with "contentHold" (E2.5 compliance F1: GRE until its
+// originality search is recorded) gets no banks: nothing of its ships, so its
+// pack.js has no manifest and its workspace says "coming soon". Delete the
+// field (or set it to false) and rebuild to ship it again. The hold is about
+// publishing: the local preview (--include-drafts) and the dev/test build
+// (--include-reviewed) still include the pack (hold false).
+function allowedBanks(root, id, cache, hold) {
+  if (cache.has(id)) return cache.get(id);
+  const file = path.join(root, "packs", id, "pack.json");
+  const json = fs.existsSync(file) ? V.readJson(file) : null;
+  const list = json && json.syllabus ? require("./build-packs.js").banksOf(json) : null;
+  const out = hold && json && json.contentHold ? new Set() : list && list.length ? new Set(list) : null;
+  cache.set(id, out);
+  return out;
+}
+
 function compile(root, opts) {
-  const statuses = opts.includeDrafts ? S.PREVIEW_STATUSES : S.SHIP_STATUSES;
-  const outRoot = opts.includeDrafts ? "content-preview" : "";
+  // Three outputs: approved items (what ships, content-dist/ and packs/<id>/manifest.json);
+  // --include-drafts, a local preview (content-preview/, manifests say preview);
+  // --include-reviewed, the dev/test build (content-test/, manifests say test):
+  // reviewed and approved items, laid out exactly as an approved build would be
+  // (manifest dir "content-dist/"), so a test server can serve content-test/ over
+  // the published site. render.yaml copies neither content-preview/ nor content-test/.
+  const statuses = opts.includeDrafts ? S.PREVIEW_STATUSES : opts.includeReviewed ? TEST_STATUSES : S.SHIP_STATUSES;
+  const outRoot = opts.includeDrafts ? "content-preview" : opts.includeReviewed ? TEST_ROOT : "";
   const distRel = posix(path.join(outRoot, "content-dist"));
+  const manifestDir = opts.includeReviewed ? "content-dist/" : distRel + "/";
+  const bankCache = new Map();
   const files = new Map();
   const packChunks = {};   // pack -> [chunk meta]
   const packCounts = {};   // pack -> topic -> level -> qtype -> n
@@ -158,10 +204,16 @@ function compile(root, opts) {
     });
     const idPrefix = bank + ":";
     const idIndex = { format: 4, kind: "ids", bank, chunks: {}, renames: {}, retired: [] };
+    let shipped = 0;
     for (const chapter of chapters) {
       // Items in shipped order: options (every language), why, blank choices
       // and keys permuted per item (content-schema.js shuffleItem).
       const list = shipping.filter(r => r.chapter === chapter).map(r => S.shuffleItem(r.item));
+      // The packs this chapter's chunk goes to; a chapter no pack takes (its
+      // packs are held back, contentHold) isn't written at all.
+      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache, !opts.includeDrafts && !opts.includeReviewed); return !b || b.has(bank); });
+      if (!packsHere.length) continue;
+      shipped++;
       const short = chapter.startsWith(bank + ".") ? chapter.slice(bank.length + 1) : chapter;
       // English chunk
       const { strings, intern } = interner();
@@ -214,7 +266,6 @@ function compile(root, opts) {
       if (Object.keys(langMeta).length) meta.langs = langMeta;
       idIndex.chunks[chapter] = list.map(it => it.id.slice(idPrefix.length));
       // Packs
-      const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort();
       for (const p of packsHere) {
         (packChunks[p] = packChunks[p] || []).push(meta);
         (packBanks[p] = packBanks[p] || new Set()).add(bank);
@@ -228,7 +279,7 @@ function compile(root, opts) {
         }
       }
     }
-    if (!chapters.length) continue;
+    if (!shipped) continue;
     for (const r of items) {
       for (const old of r.item.renamedFrom || []) idIndex.renames[old] = r.item.id;
       if (r.item.review.status === "retired") idIndex.retired.push(r.item.id);
@@ -251,8 +302,9 @@ function compile(root, opts) {
     let total = 0;
     for (const lv of Object.values(counts)) for (const q of Object.values(lv)) for (const n of Object.values(q)) total += n;
     const version = sha256(JSON.stringify([chunks.map(c => [c.file, c.langs ? Object.values(c.langs).map(l => l.file) : []]), Object.values(banks).map(b => b.ids.file)])).slice(0, 12);
-    const m = { format: 1, pack: p, dataFormat: 4, release: 1, dir: distRel + "/", version, generator: GENERATOR };
+    const m = { format: 1, pack: p, dataFormat: 4, release: 1, dir: manifestDir, version, generator: GENERATOR };
     if (opts.includeDrafts) { m.preview = true; m.statuses = statuses.slice(); }
+    if (opts.includeReviewed) { m.test = true; m.statuses = statuses.slice(); }
     Object.assign(m, { banks, chunks, counts, total });
     manifests.set(p, m);
   }
@@ -276,7 +328,9 @@ function listFiles(root, rel) {
 function staleFiles(root, built) {
   const stale = listFiles(root, built.distRel).filter(f => !built.files.has(f));
   const packsDir = path.join(root, built.outRoot, "packs");
-  if (fs.existsSync(packsDir)) {
+  // The test build owns everything under content-test/packs/.
+  if (built.outRoot === TEST_ROOT) stale.push(...listFiles(root, posix(path.join(TEST_ROOT, "packs"))).filter(f => !built.files.has(f)));
+  else if (fs.existsSync(packsDir)) {
     for (const id of fs.readdirSync(packsDir).sort()) {
       const rel = posix(path.join(built.outRoot, "packs", id, "manifest.json"));
       if (built.files.has(rel) || !fs.existsSync(path.join(root, rel))) continue;
@@ -293,6 +347,19 @@ function build(opts = {}) {
   const failed = built.reports.filter(r => r.errors);
   const result = { ...built, failed, written: [], removed: [], outOfDate: [] };
   if (failed.length) return result;
+  // The test build also writes what the page needs to run it: each pack's
+  // pack.js with its test manifest embedded, and the picker's registry with
+  // those packs "ready" (content-test/packs/...; tools/build-packs.js does the
+  // embedding exactly as for an approved build).
+  if (opts.includeReviewed && root === S.ROOT) {
+    const BP = require("./build-packs.js");
+    const manifests = Object.fromEntries(built.manifests);
+    for (const p of built.manifests.keys()) {
+      if (!fs.existsSync(path.join(root, "packs", p, "pack.json")) || p === "sat") continue;
+      built.files.set(posix(path.join(TEST_ROOT, "packs", p, "pack.js")), Buffer.from(BP.built(p, { manifests })));
+    }
+    built.files.set(posix(path.join(TEST_ROOT, "packs", "registry.js")), Buffer.from(BP.registrySource({ manifests })));
+  }
   for (const [rel, buf] of built.files) {
     const abs = path.join(root, rel);
     const same = fs.existsSync(abs) && fs.readFileSync(abs).equals(buf);
@@ -310,24 +377,27 @@ function build(opts = {}) {
     if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);   // a folder only the build's files were in
   }
   // Copy manifests into pack.js where the pack has a manifest block (not for previews).
-  if (!opts.includeDrafts && !opts.check && root === S.ROOT) {
+  if (!opts.includeDrafts && !opts.includeReviewed && !opts.check && root === S.ROOT) {
     const BP = require("./build-packs.js");
-    for (const p of built.manifests.keys()) {
+    // Every platform pack (not SAT, whose manifest is build-bank.js's): a pack
+    // whose content stopped shipping gets its manifest block emptied again.
+    for (const p of BP.packIds().filter(id => id !== "sat")) {
       const js = path.join(root, "packs", p, "pack.js");
-      if (fs.existsSync(js) && fs.existsSync(path.join(root, "packs", p, "pack.json")) && /\/\/ BEGIN manifest\.json/.test(fs.readFileSync(js, "utf8"))) {
+      if (fs.existsSync(js) && /\/\/ BEGIN manifest\.json/.test(fs.readFileSync(js, "utf8"))) {
         if (BP.update(p, false) === "written") result.written.push(posix(path.join("packs", p, "pack.js")));
       }
     }
+    if (BP.updateRegistry(false) === "written") result.written.push("packs/registry.js");
   }
   return result;
 }
 
-module.exports = { build, compile, questionRow, textRow, GENERATOR };
+module.exports = { build, compile, questionRow, textRow, GENERATOR, TEST_ROOT, TEST_STATUSES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const ri = args.indexOf("--root");
-  const opts = { includeDrafts: args.includes("--include-drafts"), check: args.includes("--check"), strict: args.includes("--strict"), root: ri >= 0 ? path.resolve(args[ri + 1]) : undefined };
+  const opts = { includeDrafts: args.includes("--include-drafts"), includeReviewed: args.includes("--include-reviewed"), check: args.includes("--check"), strict: args.includes("--strict"), root: ri >= 0 ? path.resolve(args[ri + 1]) : undefined };
   const r = build(opts);
   if (r.failed.length) {
     for (const rep of r.failed) console.log(V.format(rep, true));
@@ -335,7 +405,7 @@ if (require.main === module) {
     process.exit(1);
   }
   const banks = r.reports.map(x => x.bank);
-  console.log(`build-content: ${banks.length} bank(s) (${banks.join(", ") || "none"}), ${opts.includeDrafts ? "approved + drafts (PREVIEW, content-preview/)" : "approved only"}`);
+  console.log(`build-content: ${banks.length} bank(s) (${banks.join(", ") || "none"}), ${opts.includeDrafts ? "approved + drafts (PREVIEW, content-preview/)" : opts.includeReviewed ? "reviewed + approved (DEV/TEST ONLY, content-test/, never published)" : "approved only"}`);
   for (const [p, m] of r.manifests) console.log(`  pack ${p}: ${m.chunks.length} chunk(s), ${m.total} question(s), ${m.chunks.reduce((a, c) => a + c.bytes, 0)} bytes, version ${m.version}`);
   if (!r.manifests.size) console.log("  no items ship" + (opts.includeDrafts ? "" : " yet (none approved); try --include-drafts for a local preview"));
   if (opts.check) {

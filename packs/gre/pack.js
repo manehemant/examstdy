@@ -2,7 +2,7 @@
  * The GRE® General Test exam pack (platform E1.8): registers packs/gre/pack.json with
  * core/exam-packs.js. Written by tools/build-packs.js from its template; the
  * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
- * hand): pack.json, and NAMES, the chapter and topic names of the content
+ * hand): pack.json, the content manifest (MANIFEST), and NAMES, the chapter and topic names of the content
  * banks the syllabus uses (content/<bank>/syllabus.json). Hooks for anything
  * pack.json can't say go in HOOKS. The page loads this file only when this
  * exam's workspace opens (core/exam-router.js).
@@ -788,7 +788,14 @@
   };
   // END names
 
+  // BEGIN manifest.json (tools/build-content.js, tools/build-packs.js)
+  const MANIFEST = null;
+  // END manifest.json
+
   const HOOKS = { names: NAMES };
 
   root.EXAM_PACKS.register(PACK, HOOKS);
+  // The content manifest of the pack's approved questions (null until a bank
+  // ships): core/loader.js then finds and loads its chunks.
+  if (MANIFEST) root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);

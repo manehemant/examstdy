@@ -849,6 +849,55 @@ module.exports = { sample };
     }
   }
 
+  // ── select-sentence (GRE select-in-passage, E2.2 follow-up) ──
+  // Its own small bank (the shared fixture's counts stay as they are): a
+  // passage as a set, and a child whose options are its sentences in order.
+  {
+    const SENTS = ["The canal opened in 1825.", "Freight costs fell by nine tenths within a decade.", "Towns along its route grew quickly.", "Some historians doubt that the canal alone caused this growth."];
+    const setItem = () => item("s000000001", "set", { stimulus: SENTS.join(" ") }, null, { review: { status: "approved", log: clone(APPROVED_NOSOLVE) } });
+    const ssItem = (extra = {}) => item("s000000002", "select-sentence", { stem: "Select the sentence that qualifies the passage's account of the canal's effect.", options: SENTS.slice(), explanation: "The last sentence raises doubt about the canal as the only cause.", why: ["A date, not a qualification.", "Supports the effect.", "Supports the effect.", ""] }, { correct: [3] }, Object.assign({ set: "tst:s000000001", fixedOrder: true }, extra));
+    const bankOf = (child) => ({ "alpha.jsonl": [setItem(), child] });
+    const run = (child) => {
+      const root = tmpRoot("ss");
+      const files = bankOf(child);
+      writeBank(root, files, { lock: files["alpha.jsonl"].map(i => i.id) });
+      const r = V.validateBank("tst", { root });
+      return { r, root };
+    };
+    const errs = (r, code) => r.issues.filter(i => i.level === "error" && (!code || i.code === code));
+    const warnsOf = (r, code) => r.issues.filter(i => i.level === "warning" && i.code === code);
+    let { r, root } = run(ssItem());
+    check(errs(r).length === 0 && warnsOf(r, "sentence").length === 0 && warnsOf(r, "cue-longest").length === 0, "select-sentence: a valid item (sentences as options, fixedOrder true, one key) passes", errs(r).concat(warnsOf(r, "sentence")).slice(0, 4));
+    // The build ships it in passage order, key unmoved, and the loader reads it back.
+    const built = B.build({ root });
+    const m = built.manifests.get("pk-one");
+    const chunk = m && JSON.parse(fs.readFileSync(path.join(root, "content-dist", m.chunks[0].file), "utf8"));
+    const L4 = chunk && freshLoader(fsFetch(root)).register({ ...m, dir: "content-dist/" }).expand(m.chunks[0].id, chunk);
+    const q = L4 && L4.byId.get("tst:s000000002");
+    check(built.failed.length === 0 && q && q.qtype === "select-sentence" && JSON.stringify(q.options) === JSON.stringify(SENTS) && q.correct === 3 && q._set === "tst:s000000001",
+      "select-sentence: the build keeps the sentences in passage order with the key unmoved, and the loader reads it as select-sentence", q && { qtype: q.qtype, correct: q.correct });
+    fs.rmSync(root, { recursive: true, force: true });
+    ({ r, root } = run(ssItem({ fixedOrder: undefined }))); fs.rmSync(root, { recursive: true, force: true });
+    check(errs(r, "order").length > 0, "select-sentence: missing fixedOrder is an error [order]");
+    ({ r, root } = run(ssItem({ fixedOrder: false }))); fs.rmSync(root, { recursive: true, force: true });
+    check(errs(r, "order").length > 0, "select-sentence: fixedOrder false is an error [order]");
+    ({ r, root } = run(ssItem({ fixedOrder: "ascending" }))); fs.rmSync(root, { recursive: true, force: true });
+    check(errs(r, "order").length > 0, "select-sentence: fixedOrder \"ascending\" is an error [order]");
+    const two = ssItem(); two.key.correct = [1, 3];
+    ({ r, root } = run(two)); fs.rmSync(root, { recursive: true, force: true });
+    check(errs(r, "key").length > 0, "select-sentence: two keys is an error [key]");
+    const out = ssItem(); out.key.correct = [4];
+    ({ r, root } = run(out)); fs.rmSync(root, { recursive: true, force: true });
+    check(errs(r, "key").length > 0, "select-sentence: a key beyond the sentences is an error [key]");
+    const frag = ssItem(); frag.content.en.options[2] = "towns along its route";
+    ({ r, root } = run(frag)); fs.rmSync(root, { recursive: true, force: true });
+    check(warnsOf(r, "sentence").length === 1, "select-sentence: an option that isn't a whole sentence is a warning [sentence]", warnsOf(r, "sentence").map(i => i.msg));
+    const joined = ssItem(); joined.content.en.options[1] = "Freight costs fell. Towns grew.";
+    ({ r, root } = run(joined)); fs.rmSync(root, { recursive: true, force: true });
+    check(warnsOf(r, "sentence").length === 1, "select-sentence: an option holding two sentences is a warning [sentence]", warnsOf(r, "sentence").map(i => i.msg));
+    check(S.QTYPES["select-sentence"] && S.choiceKind("select-sentence") === "single" && S.optionOrder(ssItem()).mode === "fixed", "select-sentence: in the schema's qtypes, single key, fixed order");
+  }
+
   // ── Build: approved only, deterministic, --check, stale files ──
   const rootA = tmpRoot("bA"), rootB = tmpRoot("bB");
   for (const r of [rootA, rootB]) writeBank(r, fixture());

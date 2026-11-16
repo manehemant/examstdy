@@ -108,6 +108,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 | `match-list` | `listI`, `listII`, `options` | `correct: [i]`, optional `match` (List I index -> List II index); options written `A-IV, B-II, ...` are checked against it |
 | `quant-comparison` | `quantityA`, `quantityB` (stem optional; the 4 answers are fixed, in this order: A greater, B greater, equal, cannot be determined) | `correct: [i]`, i in 0-3 |
 | `multi-blank` | `blanks`: 1-3 lists of choices; the stem marks them `{{1}}`, `{{2}}`, ... | `correct: [i per blank]` |
+| `select-sentence` | `options`: the passage's sentences, one per option, in passage order (2-26); the stem asks the question ("Select the sentence that ..."); `fixedOrder: true` is required, so the build never moves them. Usually a child of a `set` whose stimulus is the passage. A `sentence` warning flags an option that doesn't end a sentence or holds two. No longest-key cue check (the lengths are the passage's). GRE select-in-passage. | `correct: [i]` |
 | `matrix-match` | `rows`, `cols` | `matrix: [[col indexes] per row]` |
 | `numeric` | none | `answers: ["125", "7/2"]` (each typeable: integer, decimal, fraction) and/or `range: [lo, hi]`; optional `tolerance` (absolute), `integer`, `decimals`, `unit`, `entry` (`"number"`, the default, or `"fraction"`: the GRE's numerator/denominator boxes; answers are then integers or `a/b`, no decimals or `range`) |
 | `set` | `stimulus` (no key, no difficulty needed; children point at it with `set`) | none |
@@ -134,6 +135,7 @@ What is not shuffled:
 | Choices | Order shipped |
 | --- | --- |
 | `quant-comparison` | the four fixed answers, always |
+| `select-sentence` | as written (passage order; `fixedOrder: true` is required) |
 | `assertion-reason`, `statement-count` | as written (their standard answer lists), unless `fixedOrder: false` |
 | every choice reads as a number or expression with the same unit (`$12$`, `$-\frac{3}{4}$`, `$2\sqrt{3}$ cm`, `35\%`, `\$1,200`, `$3{,}050\ \text{mL}$`) | ascending by value, whatever order they are written in, unless `fixedOrder: false` |
 | `fixedOrder: true` | as written: options in a table's row order, "Only I / Only II / Both / Neither" style lists, data-sufficiency's standard choices, anything whose order means something |

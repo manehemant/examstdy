@@ -94,6 +94,9 @@ const QTYPES = {
   "statement-count": { options: [2, 26], fields: { statements: "a" }, key: "single", stem: true, explanation: true },
   "match-list": { options: [2, 26], fields: { listI: "a", listII: "a" }, key: "single", stem: true, explanation: true },
   "quant-comparison": { options: null, fields: { quantityA: "s", quantityB: "s" }, key: "single", stem: false, explanation: true },
+  // GRE select-in-passage: the passage's sentences, in passage order, are the
+  // options (fixedOrder: true, so the build never moves them); one key.
+  "select-sentence": { options: [2, 26], fields: {}, key: "single", stem: true, explanation: true },
   "multi-blank": { options: null, fields: { blanks: "b" }, key: "blanks", stem: true, explanation: true },
   "matrix-match": { options: null, fields: { rows: "a", cols: "a" }, key: "matrix", stem: true, explanation: true },
   "numeric": { options: null, fields: {}, key: "numeric", stem: true, explanation: true },
@@ -240,7 +243,7 @@ const NUMERIC_ENTRY = ["number", "fraction"];
 // a warning (with at least `minItems` such items).
 const LONG_KEY = { margin: 0.3, minChars: 12, rate: 0.4, minItems: 5 };
 const CUE_CODES = ["cue-position", "cue-balance", "cue-count", "cue-rank", "cue-match", "cue-longest", "cue-letter", "cue-consensus", "cue-subset"];
-const ORDER_QTYPES = ["mcq-single", "mcq-multi", "select-two", "assertion-reason", "statement-count", "match-list", "multi-blank"];
+const ORDER_QTYPES = ["mcq-single", "mcq-multi", "select-two", "assertion-reason", "statement-count", "match-list", "multi-blank", "select-sentence"];
 
 // mulberry32 seeded from sha256(salt|seed): deterministic on every platform.
 function seededRandom(seed) {
@@ -780,11 +783,23 @@ function validateItem(item, ctx) {
   if (fo !== undefined && fo !== null) {
     if (fo !== true && fo !== false && fo !== "ascending") err("order", "fixedOrder", 'fixedOrder is true (keep the written order), "ascending" (sort by value) or false (always shuffle)');
     else if (item.qtype === "quant-comparison") { if (fo !== true) err("order", "fixedOrder", "quant-comparison's four answers are always in their fixed order (only fixedOrder: true is allowed)"); }
+    else if (item.qtype === "select-sentence") { if (fo !== true) err("order", "fixedOrder", "select-sentence's options are the passage's sentences in passage order (only fixedOrder: true is allowed)"); }
     else if (!ORDER_QTYPES.includes(item.qtype)) err("order", "fixedOrder", `${item.qtype} has no answer choices to order`);
     else if (fo === "ascending") {
       const lists = item.qtype === "multi-blank" ? (Array.isArray(en.blanks) ? en.blanks : []) : [en.options];
       lists.forEach((l, j) => { if (Array.isArray(l) && !numericChoices(l)) err("order", item.qtype === "multi-blank" ? "content.en.blanks[" + j + "]" : "content.en.options", 'fixedOrder "ascending" needs every choice to read as a number or expression with the same unit; write them in order and use fixedOrder: true instead'); });
     }
+  }
+  if (item.qtype === "select-sentence") {
+    if (fo === undefined || fo === null) err("order", "fixedOrder", "select-sentence needs fixedOrder: true (its options are the passage's sentences in passage order)");
+    // Each option is one sentence of the passage: it ends a sentence (. ? or !,
+    // perhaps before a closing quote or bracket) and has no sentence break inside.
+    if (Array.isArray(en.options)) en.options.forEach((o, i) => {
+      if (typeof o !== "string") return;
+      const t = o.trim();
+      if (!/[.?!]["'”’)\]]?$/.test(t)) warn("sentence", "content.en.options[" + i + "]", "a select-sentence option is one whole sentence of the passage, ending with . ? or !");
+      else if (/[a-z0-9)][.?!]["'”’]?\s+["'“‘]?[A-Z]/.test(t.slice(0, -1))) warn("sentence", "content.en.options[" + i + "]", "this option looks like more than one sentence; each option is a single sentence of the passage");
+    });
   }
   if (ORDER_QTYPES.includes(item.qtype) && (Array.isArray(en.options) || Array.isArray(en.blanks))) {
     const ord = optionOrder(item);
@@ -804,7 +819,8 @@ function validateItem(item, ctx) {
     }
   }
   // Key much longer than every distractor (single-answer, text options).
-  if (choiceKind(item.qtype) === "single" && Array.isArray(en.options) && isObj(key) && Array.isArray(key.correct) && isInt(key.correct[0], 0, en.options.length - 1) && !numericChoices(en.options)) {
+  // (Not select-sentence: its options are the passage's own sentences.)
+  if (choiceKind(item.qtype) === "single" && item.qtype !== "select-sentence" && Array.isArray(en.options) && isObj(key) && Array.isArray(key.correct) && isInt(key.correct[0], 0, en.options.length - 1) && !numericChoices(en.options)) {
     const len = en.options.map(visibleLength);
     const k = key.correct[0];
     const rest = len.filter((_, i) => i !== k);

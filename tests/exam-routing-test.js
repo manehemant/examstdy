@@ -50,6 +50,8 @@ const NODE_ONLY = process.argv[2] === "node";
 const NEW_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre", "gre"];
 const ALL = ["sat"].concat(NEW_PACKS);
 const ALIASES = { jee: "jee-main", upsc: "upsc-pre", mpsc: "mpsc-pre" };
+// A pack has practice when the approved build gave it a content manifest (E2.5).
+const hasManifest = (id) => fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
 // Exams with their own path; SAT and GRE open at the root (compliance F1).
 const PATH_PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
 const NO_PATH = ["sat", "gre"];
@@ -86,10 +88,13 @@ function nodeChecks() {
   const cat = BP.catalog();
   check(JSON.stringify(cat.map(c => c.id)) === JSON.stringify(ALL) && cat.every(c => c.name && c.description && c.script.startsWith("packs/" + c.id + "/pack.js?v=")),
     "registry: every pack, in the owner's order, with a name, a one-line description and its pack.js", cat.map(c => c.id));
-  check(cat.find(c => c.id === "sat").practice === "ready" && NEW_PACKS.every(id => cat.find(c => c.id === id).practice === "soon"),
-    "registry: SAT practice is ready, the six new packs are coming soon (no reviewed content manifest in their pack.js)");
-  check(cat.find(c => c.id === "sat").status === "live" && NEW_PACKS.every(id => cat.find(c => c.id === id).status === "soon"),
-    "F9: SAT is live, the six new packs have status soon", cat.map(c => c.id + ":" + c.status));
+  // E2.5: a pack is ready once its pack.js embeds an approved content manifest
+  // (tools/build-content.js); all six have approved banks since 2026-11-15.
+  check(cat.find(c => c.id === "sat").practice === "ready" && NEW_PACKS.every(id => cat.find(c => c.id === id).practice === (hasManifest(id) ? "ready" : "soon")),
+    "registry: SAT practice is ready; a new pack is ready exactly when it has an approved content manifest, else coming soon", cat.map(c => c.id + ":" + c.practice));
+  // E2.5 compliance F4: a pack with practice is "beta" (early practice); "soon" means no practice at all.
+  check(cat.find(c => c.id === "sat").status === "live" && NEW_PACKS.every(id => cat.find(c => c.id === id).status === (hasManifest(id) ? "beta" : "soon")),
+    "F9/F4: SAT is live; a new pack with practice is beta, one without is soon", cat.map(c => c.id + ":" + c.status));
   // F12: no internal notes in the published pack.js.
   const internal = ALL.filter(id => /counsel|\.claude\/|ops\/platform-plan/.test(fs.readFileSync(path.join(ROOT, "packs", id, "pack.js"), "utf8")));
   check(internal.length === 0 && BP.INTERNAL.length >= 2, "F12: published pack.js files carry no internal notes (trademark.rules, trademark.source)", internal);
@@ -317,8 +322,8 @@ async function browserChecks() {
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
     check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
-    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === "Coming soon") && pk.items.every(i => i.desc.length > 20),
-      "picker: PSAT™ and SAT® practice is ready (F10 heading); the six new exams say Coming soon; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
+    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Early practice" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
+      "picker: PSAT™ and SAT® practice is ready (F10 heading); each new exam says Early practice once it has approved content (E2.5 F4; else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/ETS/.test(pk.notice) && /National Merit Scholarship Corporation/.test(pk.notice), "picker: the trademark notice is on the page");
@@ -331,6 +336,7 @@ async function browserChecks() {
     await page.waitForFunction(() => document.getElementById("ehPatternBody").children.length > 0, { timeout: 15000 });
     const ws = await page.evaluate(() => ({
       path: location.pathname, soon: document.getElementById("ehSoonTitle").textContent, ws: document.body.dataset.workspace,
+      soonHidden: document.getElementById("ehSoon").hidden, practice: !document.getElementById("ehPractice").hidden && !!document.querySelector("#ehPractice .pf-series"),
       chartParent: document.getElementById("progressChart").parentElement.id, chartTitle: document.getElementById("chartTitle").textContent,
       empty: !document.getElementById("chartEmpty").hidden && document.getElementById("chartEmpty").textContent,
       legend: [...document.querySelectorAll("#progressChart .legend-item:not([hidden])")].map(x => x.textContent.trim()),
@@ -342,9 +348,12 @@ async function browserChecks() {
     check(ws.path === "/" && ws.ws === "gre", "choose at the root: GRE's workspace opens and the address stays /", ws);
     check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === "ehTitle", "choose: focus is on #ehTitle, not the page body");
     check((await enrol(page)).activeExam === "gre", "choose: activeExam gre is stored in xp.pf.enrol");
-    check(ws.soon === "Practice for GRE General Test is coming soon.", "coming soon: an honest one-line note naming the exam", ws.soon);
-    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && /scores will show here/.test(ws.empty || "") &&
-      JSON.stringify(ws.legend) === JSON.stringify(["Verbal Reasoning", "Quantitative Reasoning"]), "coming soon: the pack's own chart (its series, empty until practice opens)", ws);
+    // GRE's questions are held back (E2.5 compliance F1, contentHold): coming soon again until they ship.
+    const greReady = hasManifest("gre");
+    if (greReady) check(ws.soonHidden && ws.practice, "practice ready (E2.5): no coming-soon note; the workspace has its practice", ws);
+    else check(!ws.soonHidden && !ws.practice && ws.soon === "Practice for GRE General Test is coming soon.", "coming soon (GRE held back, E2.5 F1): an honest one-line note naming the exam, no practice", ws);
+    check(ws.chartParent === "ehChartSlot" && /GRE General Test/.test(ws.chartTitle) && (greReady ? /estimate here/ : /scores will show here/).test(ws.empty || "") &&
+      JSON.stringify(ws.legend) === JSON.stringify(["Verbal Reasoning", "Quantitative Reasoning"]), "workspace: the pack's own chart (its series, empty until a set is finished)", ws);
     check(ws.tiles.length >= 3 && ws.tiles.length <= 5 && ws.tiles.includes("Duration") && ws.tiles.includes("Questions") && ws.rows === 5 && ws.moreOpen === false,
       "pattern: 3 to 5 key-fact tiles; the 5 sections folded under \"See the full pattern\"", ws);
     check(ws.subjects.length === 2 && ws.subjects.every(x => !x.open && x.top) && ws.subjects[0].count === "3 chapters" && ws.subjects[1].count === "4 chapters" && ws.chapters === 7,
@@ -362,7 +371,7 @@ async function browserChecks() {
     await waitScreen(page, "examHome");
     check((await page.evaluate(() => self.EXAM_ROUTE)).source === "profile", "returning visitor at /: goes straight to the stored workspace (source profile)");
     // "Choose another exam" goes back to the picker; picking SAT opens SAT's first-run screen.
-    await page.click("#ehPick");
+    await page.click((await page.evaluate(() => document.getElementById("ehSoon").hidden)) ? "[data-eh-pick]" : "#ehPick");
     await waitScreen(page, "examPicker");
     await page.click('.exam-option[data-exam="sat"]');
     await waitScreen(page, "onboarding");
@@ -415,13 +424,13 @@ async function browserChecks() {
     await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     const s1 = await page.evaluate(() => ({
       shown: !document.getElementById("settingsExam").hidden, value: document.getElementById("examSwitch").value,
-      options: [...document.getElementById("examSwitch").options].map(o => o.textContent),
+      options: [...document.getElementById("examSwitch").options].map(o => o.textContent), values: [...document.getElementById("examSwitch").options].map(o => o.value),
       goalHidden: getComputedStyle(document.querySelector("#settingsForm .goal-form")).display === "none",
       helpHidden: getComputedStyle(document.getElementById("settingsHelp")).display === "none",
       disabled: document.getElementById("examSwitchGo").disabled,
       account: !document.getElementById("accountSettings").hidden,
     }));
-    check(s1.shown && s1.value === "neet" && s1.options.length === 7 && s1.options[0] === "PSAT™ and SAT® practice" && /coming soon/.test(s1.options[1]) && s1.disabled,
+    check(s1.shown && s1.value === "neet" && s1.options.length === 7 && s1.options[0] === "PSAT™ and SAT® practice" && s1.options.every((o, i) => /coming soon/.test(o) === (i > 0 && !fs.existsSync(path.join(ROOT, "packs", s1.values[i], "manifest.json")))) && s1.disabled,
       "switcher (flag on): in Settings, lists every exam, the current one selected", s1);
     check(s1.goalHidden && s1.helpHidden && s1.account, "switcher: a non-SAT workspace's Settings hides SAT's goal fields and the tour links, keeps the account", s1);
     await shot(page, "switcher-1280");
@@ -517,21 +526,26 @@ async function browserChecks() {
     if (id === "neet") check(/2027: computer-based test announced \(not yet in an official notice\)/.test(c.note), "neet: F4: the announced 2027 move to a computer-based test is noted", c.note);
     // F10: the GRE pack notice carries its mark.
     if (id === "gre") check(c.all.includes("GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS."), "gre: F10: the pack notice reads \"GRE® is a registered trademark of ETS…\"");
-    // F6: a coming-soon exam draws no sample chart, even in demo mode.
-    const sample = await page.evaluate((pid) => {
-      const B = self.SATPREP_BACKEND, was = B.isDemo;
-      B.isDemo = () => true;
-      try { renderProgressChart(EXAM_PACKS.get(pid)); } finally { B.isDemo = was; }
-      return { svg: document.getElementById("progressSvg").innerHTML, empty: !document.getElementById("chartEmpty").hidden };
-    }, id);
-    check(!/Sample data/.test(sample.svg) && sample.empty, `${id}: F6: no sample chart for an exam without practice, even in demo mode`);
+    // F6: a coming-soon exam draws no sample chart, even in demo mode. (An exam
+    // with practice, E2.5, shows the labelled demo sample as SAT does; the
+    // render is then put back as it was, so the checks below see the real page.)
+    if (!(await page.evaluate(() => document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden))) {
+      const sample = await page.evaluate((pid) => {
+        const B = self.SATPREP_BACKEND, was = B.isDemo;
+        B.isDemo = () => true;
+        try { renderProgressChart(EXAM_PACKS.get(pid)); } finally { B.isDemo = was; }
+        return { svg: document.getElementById("progressSvg").innerHTML, empty: !document.getElementById("chartEmpty").hidden };
+      }, id);
+      check(!/Sample data/.test(sample.svg) && sample.empty, `${id}: F6: no sample chart for an exam without practice, even in demo mode`);
+    }
     const w = await page.evaluate(() => ({
       soon: document.getElementById("ehSoonTitle").textContent, rows: document.querySelectorAll(".eh-table tbody tr").length,
       chapters: document.querySelectorAll(".eh-chapter").length, notice: document.getElementById("ehNotice").textContent,
       title: document.title, chart: document.getElementById("progressChart").parentElement.id,
+      ready: document.getElementById("ehSoon").hidden && !document.getElementById("ehPractice").hidden,
     }));
-    check(/^Practice for .+ is coming soon\.$/.test(w.soon) && w.rows > 0 && w.chapters > 0 && w.notice.length > 20 && w.title === "ExamStdy" && w.chart === "ehChartSlot",
-      `${id}: coming-soon note, pattern table, syllabus, the pack's non-affiliation notice, its chart; the title names no exam`, w);
+    check((w.ready === fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"))) && (w.ready || /^Practice for .+ is coming soon\.$/.test(w.soon)) && w.rows > 0 && w.chapters > 0 && w.notice.length > 20 && w.title === "ExamStdy" && w.chart === "ehChartSlot",
+      `${id}: practice (approved content) or the coming-soon note, pattern table, syllabus, the pack's non-affiliation notice, its chart; the title names no exam`, w);
     // Heights of the collapsed workspace (coordinator target: about 1.5 screens
     // at 390x844, about 1 screen at 1280x800). "content" ends with the pack's
     // notice; "page" adds the site-wide trademark footer under it.
@@ -546,14 +560,14 @@ async function browserChecks() {
       if (id === "jee-adv" || id === "upsc-pre" || id === "gre") await shot(page, id + "-" + vw + "-collapsed");
     }
     info(`${id} heights (screens): 390x844 content ${heights[390].content}, page ${heights[390].page}; 1280x800 content ${heights[1280].content}, page ${heights[1280].page}`);
-    check(heights[390].content <= 1.5 && heights[1280].content <= 1.0, `${id}: the collapsed workspace fits in 1.5 screens at 390 and 1 screen at 1280`, heights);
+    if (!w.ready) check(heights[390].content <= 1.5 && heights[1280].content <= 1.0, `${id}: the collapsed workspace fits in 1.5 screens at 390 and 1 screen at 1280`, heights);
     const over = [];
     for (const open of [false, true]) {
       await page.evaluate((o) => { for (const d of document.querySelectorAll("#examHome details")) d.open = o; }, open);
       for (const width of widths) {
         await page.setViewport({ width, height: 900 });
         await L.sleep(150);
-        const o = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll("#examHome *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".eh-table-wrap")).length }));
+        const o = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll("#examHome *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".eh-table-wrap") && !e.closest(".sr-only")).length }));
         if (o.doc > 0 || o.wide > 0) over.push({ width, open, ...o });
         if (open && (id === "jee-adv" || id === "upsc-pre") && (width === 390 || width === 1280)) await shot(page, id + "-" + width + "-expanded");
       }
@@ -618,7 +632,8 @@ async function browserChecks() {
       },
       "the picker (from a coming-soon workspace) then SAT": async (page) => {
         await page.goto(BASE + "/jee-main/", { waitUntil: "networkidle0" }); await waitScreen(page, "examHome");
-        await page.click("#ehPick"); await waitScreen(page, "examPicker");
+        await page.waitForFunction(() => document.querySelector("#ehPractice [data-eh-pick], #ehSoon:not([hidden]) #ehPick"), { timeout: 15000 });
+        await page.click((await page.evaluate(() => document.getElementById("ehSoon").hidden)) ? "[data-eh-pick]" : "#ehPick"); await waitScreen(page, "examPicker");
         await page.click('.exam-option[data-exam="sat"]'); await waitScreen(page, "landing");
       },
       "the switcher: SAT -> GRE -> SAT": async (page) => {

@@ -1,6 +1,6 @@
 /*
  * Exam workspaces (platform E1.8): the exam picker, the switcher in Settings,
- * and the workspace of an exam whose practice isn't ready yet. Which exam a
+ * and the non-SAT exam workspaces. Which exam a
  * visit opens is core/exam-router.js's; script.js runs the SAT workspace as it
  * always has and asks this file at start-up (WORKSPACE.start).
  *
@@ -12,12 +12,15 @@
  *                its marks, brand.js markTest), one-line description and a
  *                "coming soon" badge when its practice isn't ready. Picking one
  *                stores it as the active exam and opens it.
- *   workspace    #examHome, for an exam without runnable practice: a
- *                "Practice for <exam> is coming soon" note, the pack's own
- *                progress chart (the dashboard's #progressChart, moved here
- *                while it shows and drawn from the pack, platform E1.6; empty
- *                until there is practice, a labelled sample in demo mode), the
- *                exam pattern and the syllabus from pack.json.
+ *   workspace    #examHome, for every non-SAT exam: the pack's own progress
+ *                chart (the dashboard's #progressChart, moved here while it
+ *                shows and drawn from the pack, platform E1.6; a labelled
+ *                sample in demo mode until there is practice), the exam
+ *                pattern and the syllabus from pack.json. An exam whose pack
+ *                has approved questions (a content manifest in its pack.js)
+ *                also gets its practice, #ehPractice (core/runner.js: today's
+ *                plan, levels, sets; E2.5); one without shows a "Practice for
+ *                <exam> is coming soon" note instead.
  *   switcher     #settingsExam (FEATURES.examSwitcher): changes the workspace
  *                without signing out; every exam's progress stays saved.
  * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
@@ -102,14 +105,30 @@
       ? "Pick one to open its workspace. You can switch exams later in Settings."
       : "Pick one to open its workspace.";
     list.innerHTML = R().catalog().map(e => {
-      const soon = e.practice !== "ready";
-      return `<li><button type="button" class="exam-option${soon ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
-        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` +
-        (soon ? `<span class="exam-badge">Coming soon</span>` : `<span class="exam-badge exam-badge-ready">Practice ready</span>`) +
+      const stage = practiceStage(e);
+      const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
+        : stage === "early" ? `<span class="exam-badge exam-badge-beta">Early practice</span>` : `<span class="exam-badge">Coming soon</span>`;
+      const note = stage === "soon" ? "Practice questions are still being written and reviewed. The exam pattern and syllabus are here now."
+        : stage === "early" ? coverageText(e) : "";
+      return `<li><button type="button" class="exam-option${stage === "soon" ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
+        `<span class="exam-option-name">${esc(markedName(e.name))}</span>` + badge +
         `<span class="exam-option-desc">${esc(e.description)}</span>` +
-        (soon ? `<span class="exam-option-note">Practice questions are still being written and reviewed. The exam pattern and syllabus are here now.</span>` : "") +
+        (note ? `<span class="exam-option-note">${esc(note)}</span>` : "") +
         `</button></li>`;
     }).join("");
+  }
+
+  // How far an exam's practice is (compliance F4, E2.5): "ready" only for a
+  // live pack with practice; "early" for a beta pack with practice (it covers
+  // some chapters so far); else "soon".
+  function practiceStage(e) {
+    if (!e || e.practice !== "ready") return "soon";
+    return e.status === "live" ? "ready" : "early";
+  }
+  function coverageText(e) {
+    const c = e && e.coverage;
+    return c && c.of > 0 ? `Practice so far covers ${c.chapters} of ${c.of} chapters; more are being added. The full exam pattern and syllabus are here.`
+      : "Practice so far covers some chapters; more are being added. The full exam pattern and syllabus are here.";
   }
 
   // Picks an exam: stored as the active exam, then its workspace opens. A page
@@ -142,6 +161,7 @@
     syncSwitcher();
     $("ehTitle").textContent = markedName(examName(id));
     $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
+    $("ehSoon").hidden = isReady(id);
     $("ehPatternBody").innerHTML = "";
     $("ehSyllabusBody").innerHTML = "";
     $("ehSyllabusNote").textContent = "";
@@ -172,6 +192,16 @@
     $("ehSyllabusNote").textContent = weightNotes(syl);
     const notice = J.trademark && T(J.trademark.notice);
     $("ehNotice").textContent = notice || "";
+    // Practice (core/runner.js) when the pack has approved questions: its
+    // content manifest is in pack.js (tools/build-packs.js). Otherwise the
+    // coming-soon note stays.
+    const ready = !!(root.RUNNER && root.RUNNER.hasContent(pack.id));
+    $("ehSoon").hidden = ready;
+    $("ehPractice").hidden = !ready;
+    if (ready) {
+      $("chartEmpty").textContent = "Finish a set to start tracking your " + plainName(pack.id) + " estimate here.";
+      root.RUNNER.renderHome(pack);
+    } else $("ehPractice").innerHTML = "";
   }
 
   // The dashboard chart, moved into the workspace and drawn from the pack.
@@ -185,7 +215,9 @@
     $("ehChartSlot").appendChild(chart);
     const name = plainName(pack.id);
     const series = (pack.json.dashboard && pack.json.dashboard.series) || [];
-    $("chartTitle").textContent = "Daily progress · " + name + " estimate";
+    // A rough practice estimate, never a predicted score (compliance F5, E2.5).
+    $("chartTitle").textContent = "Daily progress · " + name + " practice estimate (rough)";
+    if (root.RUNNER && root.RUNNER.caveatFor) $("chartTitle").title = root.RUNNER.caveatFor(pack);
     chart.querySelector(".chart-note").textContent = "Best score per " + (series.length > 1 ? "paper or subject" : "paper") + " per day";
     $("chartEmpty").textContent = "Your " + name + " scores will show here once its practice opens.";
     root.renderProgressChart(pack);
@@ -197,6 +229,7 @@
     chartHome.parent.insertBefore(chart, chartHome.next);
     if (chartSaved) {
       $("chartTitle").textContent = chartSaved.title;
+      $("chartTitle").removeAttribute("title");
       chart.querySelector(".chart-note").textContent = chartSaved.note;
       $("chartEmpty").innerHTML = chartSaved.empty;
     }
@@ -396,7 +429,7 @@
     box.hidden = !on;
     if (!on) return;
     const sel = $("examSwitch");
-    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${e.practice === "ready" ? "" : " (coming soon)"}</option>`).join("");
+    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${{ ready: "", early: " (early practice)", soon: " (coming soon)" }[practiceStage(e)]}</option>`).join("");
     sel.value = current || "";
     syncSwitchButton();
   }
@@ -415,7 +448,7 @@
     const opt = e.target.closest && e.target.closest(".exam-option[data-exam]");
     if (opt) { choose(opt.dataset.exam); return; }
     if (e.target.closest && e.target.closest("[data-open-settings]")) { const b = $("settingsBtn"); if (b) b.click(); return; }
-    if (e.target.id === "ehPick") { showPicker(); return; }
+    if (e.target.id === "ehPick" || (e.target.closest && e.target.closest("[data-eh-pick]"))) { showPicker(); return; }
     if (e.target.closest && e.target.closest("[data-eh-retry]") && current) { openExam(current); return; }
     if (e.target.id === "examSwitchGo") {
       const id = $("examSwitch").value;

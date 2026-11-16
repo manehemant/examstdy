@@ -288,6 +288,9 @@ const FAMILIES = {
       if (rng() < 0.5) {
         const m = pick(rng, [20, 25, 30, 40, 50, 60]);
         const d = pick(rng, [10, 15, 20, 25]);
+        // 30% markup with a 20% discount (4% profit) is a stock coaching item
+        // (reports/content/2026-11-16-originality-search.md): never draw it.
+        if (m === 30 && d === 20) return null;
         const p = m - d - m * d / 100;
         if (p <= 0) return null;
         const pool = [

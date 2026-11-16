@@ -1,0 +1,2 @@
+{"id":"csat:uwz23z734l","answer":"8","key":"8 (index 2)","verdict":"agree","reason":"8^43 -> 2 (43 mod 4 = 3), 7^66 -> 9 (66 mod 4 = 2), 2x9=18 -> 8; verified by direct big-integer computation; unique answer."}
+{"id":"csat:szd2fq67i3","answer":"102","key":"102 (index 2)","verdict":"agree","reason":"Differences 2,5,10,17,26 = n^2+1 (second differences 3,5,7,9); next diff 37 -> 102. Cubic fit gives the same; no other option fits a natural rule."}
