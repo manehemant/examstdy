@@ -9,6 +9,10 @@
  *    Desmos calculator and the results, Settings, the full-test intro, the
  *    sign-in screen, confirm.html, privacy.html and checkout.html (P7) are opened; the browser
  *    must report no violation and log no CSP error.
+ *  - "Continue with Google" (Google Identity Services): only the app's pages
+ *    allow accounts.google.com/gsi/ (script, style, frame, connect); the
+ *    others keep frame-src 'none'. (tests/adults-first-test.js gis loads the
+ *    pages under this CSP with Google's script stubbed.)
  *  - T1: after sign-in, the dashboard badge, the results title and the
  *    full-test intro carry the marks, and each of those screens shows the
  *    non-affiliation footnote.
@@ -56,6 +60,27 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       `${f}: connect-src allows the Supabase project; framing, plugins, <base> and form targets are locked down`, csp);
     if (f === "index.html") check(/https:\/\/www\.desmos\.com/.test(scriptSrc) && /'unsafe-eval'/.test(scriptSrc), "index.html: Desmos and the 'unsafe-eval' its calculator needs, nothing else from outside", scriptSrc);
     else check(!/desmos|unsafe-eval/.test(csp), `${f}: no Desmos and no unsafe-eval`, csp);
+  }
+  // "Continue with Google" through Google Identity Services (account.js gisMount): the
+  // app's pages (they show the sign-in and sign-up panels, the exam paths too) allow its
+  // script, stylesheet, button frame and calls, at accounts.google.com/gsi/ only; every
+  // other page keeps frame-src 'none' (checkout.html: Razorpay's frames) and no Google.
+  {
+    const cspPaths = [...new Set(headers.filter(h => h.name === "Content-Security-Policy").map(h => h.path))];
+    const appPaths = cspPaths.filter(p => p === "/" || p === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(p));
+    const gisOk = (csp) => dir(csp, "script-src").split(" ").includes("https://accounts.google.com/gsi/client") &&
+      dir(csp, "style-src").split(" ").includes("https://accounts.google.com/gsi/style") &&
+      dir(csp, "connect-src").split(" ").includes("https://accounts.google.com/gsi/") &&
+      dir(csp, "frame-src") === "https://accounts.google.com/gsi/" &&
+      (csp.match(/accounts\.google\.com[^\s;]*/g) || []).every(u => /^accounts\.google\.com\/gsi\/(client|style)?$/.test(u));
+    const badApp = appPaths.filter(p => !gisOk(cspOf(p)));
+    check(appPaths.length === 7 && badApp.length === 0, "GIS: the app's pages (/, /index.html, the 5 exam paths) allow Google Identity Services at accounts.google.com/gsi/ only (script, style, frame, connect)", { appPaths, badApp });
+    const others = cspPaths.filter(p => !appPaths.includes(p));
+    const badOther = others.filter(p => /accounts\.google\.com/.test(cspOf(p)) || (p !== "/checkout.html" && dir(cspOf(p), "frame-src") !== "'none'"));
+    check(others.length >= 5 && badOther.length === 0, "GIS: the other pages (confirm, privacy, admin, trademarks, checkout) allow nothing from Google, and keep frame-src 'none' (checkout: Razorpay only)", { others, badOther });
+    const cc = require(path.join(ROOT, "tools", "csp-connect.js"));
+    check(cc.problems().length === 0 && cc.rewrite(fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), "https://abcdefgh.supabase.co").match(/connect-src [^;"]+/g).filter(l => l.includes("https://accounts.google.com/gsi/")).length === appPaths.length,
+      "GIS: tools/csp-connect.js keeps accounts.google.com/gsi/ in the app's connect-src when it rewrites the Supabase host", cc.problems());
   }
 
   const { browser } = await L.launch();

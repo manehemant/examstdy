@@ -37,6 +37,15 @@
     // Stripe script is loaded on our pages and this may stay empty; it is here
     // for a later embedded checkout. The secret key and the webhook secret are
     // Supabase secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET), never here.
+    // Google OAuth client ID (Google Cloud, "examstdy" web client) for "Continue
+    // with Google" through Google Identity Services (account.js): Google's own
+    // button, loaded from accounts.google.com only on the sign-in and sign-up
+    // screens, so Google's dialog names examstdy.com instead of the Supabase
+    // project. Public by design, like the anon key; the client secret lives in
+    // Supabase Auth's Google provider, never here. Empty: the button redirects
+    // through Supabase's OAuth flow instead. The site's address must be one of
+    // the client's Authorized JavaScript origins.
+    GOOGLE_CLIENT_ID: "992537074928-2i678i6q5l9acdau1to6l8n6r97krsou.apps.googleusercontent.com",
     STRIPE_PUBLISHABLE_KEY: "",
     // Razorpay key id (rzp_test_... in test mode, rzp_live_... once the owner
     // goes live) for plans and payments (platform P7, supabase/README.md
@@ -101,6 +110,8 @@
     SUPABASE_URL: "https://gdxzhhdagixpdydhqqtz.supabase.co",
     SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkeHpoaGRhZ2l4cGR5ZGhxcXR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NDE5MTYsImV4cCI6MjExMDQxNzkxNn0.LxttaL9ceZA_T3yhDsiGniu6hSnnRdw06aao9XSNSW8",
     SITE_URL: "",
+    // The same Google client (http://localhost:5500 must be one of its origins).
+    GOOGLE_CLIENT_ID: "992537074928-2i678i6q5l9acdau1to6l8n6r97krsou.apps.googleusercontent.com",
     STRIPE_PUBLISHABLE_KEY: "",
     // Razorpay test key id for the development project (empty: no payments).
     RAZORPAY_KEY_ID: "",
@@ -125,8 +136,9 @@
   // the live project: with no Supabase address they run the in-browser mock
   // (backend.js choose()), so no local run can sign up, sync or send email on
   // examstdy-prod. Live end-to-end checks run against https://examstdy.com.
+  // No Google client either: Google's script never loads there.
   var testHost = host === "127.0.0.1" || host === "[::1]" || host === "::1";
   self.SATPREP_CONFIG = host === "localhost" ? DEVELOPMENT
-    : testHost ? Object.assign({}, PRODUCTION, { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" })
+    : testHost ? Object.assign({}, PRODUCTION, { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", GOOGLE_CLIENT_ID: "" })
     : PRODUCTION;
 })();

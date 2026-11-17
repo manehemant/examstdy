@@ -16,7 +16,7 @@
       document.documentElement.setAttribute("data-font-size", "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=34" />
   <style>
     .policy { max-width: 46rem; margin: 0 auto; line-height: 1.6; }
     .policy h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; }
@@ -74,7 +74,7 @@
         <tr><td>Practice before signing up: up to 10 answers (which question, whether it was right) and the exam you picked, kept only in your browser (under the names satprep:guest and satprep:guest-exam), and, if you use them, the exam names you request (satprep:exam-requests) and the problem reports you send (xp.pf.reports). None of these holds anything about you.</td><td>To let you try an exam first. If you then sign up on the same browser, the answers and the exam become part of your account's progress. Requests and reports stay in the browser (a request is also counted by name on our server).</td></tr>
         <tr><td>Practising without an account (under 18): your practice progress, mock tests and settings, as in the rows above, and a note that this browser is used without an account (satprep:device-guest), kept only in your browser</td><td>So you can practise every exam without an account. None of it is sent to us. If someone with an account then signs in on the same browser, it is set aside on the device, never added to their account, and comes back when you practise here without an account again. In Settings you can download it or remove it from the browser; clearing the site's data in the browser removes it too.</td></tr>
       </table></div>
-      <p>We don't collect your name, address, phone number, school, photos, precise location or contacts (also not from Google: see above; when you pay for a plan, Razorpay asks for your phone number and email on its own checkout), and we don't build advertising profiles. The app works without cookies; your device stores your progress in the browser's local storage so the app also works offline.</p>
+      <p>We don't collect your name, address, phone number, school, photos, precise location or contacts (also not from Google: see above; when you pay for a plan, Razorpay asks for your phone number and email on its own checkout), and we don't build advertising profiles. The app itself works without cookies (Google's sign-in button, on the sign-in and sign-up screens, uses Google's own cookies; see above); your device stores your progress in the browser's local storage so the app also works offline.</p>
 
       <h2>Under 18</h2>
       <p>Accounts are for students aged 18 and over. Because we ask only for the birth year, we treat you as under 18 in the year you turn 18 (you may not have had your birthday yet).</p>
@@ -91,7 +91,7 @@
       <ul>
         <li><b>Supabase</b> (database and sign-in), in Mumbai, India.</li>
         <li><b>Resend</b> (sending emails), through its Tokyo, Japan region. Resend keeps a log of the emails it sends (address, subject, delivery status) for <b>30 days</b>. Our emails come from no-reply@examstdy.com (sign-in emails) and reports@examstdy.com (reports and notices).</li>
-        <li><b>Google</b>, only if you choose "Continue with Google".</li>
+        <li><b>Google</b> (sign-in with a Google account). When you open the sign-in or sign-up screen, the page loads Google's sign-in button from accounts.google.com, which sees your IP address and browser details and can read its own cookies on that screen, so it may recognise you if you are signed in to Google. It doesn't load for someone this browser knows is under 18. Only if you choose "Continue with Google" does Google send us your email address, to sign you in (and your name and picture, which our database removes as they arrive; see above).</li>
         <li><b>Render</b> (hosting the website). It sees technical data such as IP addresses and the addresses of the pages you open in its logs, as any web host does. The sign-in library is served from our own site, not from a third-party CDN.</li>
         <li><b>Desmos</b> (the graphing calculator on math questions), only when you open the calculator: your browser loads it from desmos.com, which sees your IP address and browser details.</li>
         <li><b>Razorpay</b> (payments for plans, India; plans are not on sale yet), only when you buy a plan: our checkout page loads Razorpay's checkout from checkout.razorpay.com and api.razorpay.com, which see your IP address and browser details, and Razorpay's checkout sends device and usage details of that checkout to its own service at lumberjack.razorpay.com (Razorpay may use device details to check for fraud).</li>

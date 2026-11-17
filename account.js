@@ -91,23 +91,25 @@
   // provider on (GET /auth/v1/settings, external.google), so the button never
   // leads to Supabase's "provider is not enabled" page (live, 2026-11-17).
   // Hidden until the answer comes; the mock backend keeps it (tests use it).
-  // It appears by itself once Google is set up in Supabase Auth.
+  // It appears by itself once Google is set up in Supabase Auth. With
+  // GOOGLE_CLIENT_ID set (config.js), Google's own button takes its place on
+  // the sign-in and sign-up panels (Google Identity Services, see gisMount).
+  let googleOn = false;
   (function googleButtons() {
     if (backend.isMock) return;
-    const set = (on) => {
-      document.querySelectorAll('#authScreen [data-act="google"]').forEach((b) => {
-        b.hidden = !on;
-        const or = b.nextElementSibling;
-        if (or && or.classList.contains("auth-or")) or.hidden = !on;
-      });
-    };
     const ready = document.readyState === "loading" ? new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true })) : Promise.resolve();
-    ready.then(() => set(false));
+    ready.then(() => googleUi());
     const c = self.SATPREP_CONFIG || {};
     if (backend.kind !== "supabase" || !c.SUPABASE_URL) return;
     fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })
       .then((r) => (r.ok ? r.json() : null))
-      .then((st) => ready.then(() => set(!!(st && st.external && st.external.google))))
+      .then((st) => ready.then(() => {
+        googleOn = !!(st && st.external && st.external.google);
+        googleUi();
+        // A sign-in or sign-up panel already open gets Google's button now.
+        const open = authScreen && !authScreen.hidden && panels.find((p) => !p.hidden);
+        if (open) gisMount(open.dataset.panel);
+      }))
       .catch(() => {});
   })();
   self.SATPREP_ACCOUNT = { backend };
@@ -208,6 +210,7 @@
     const saved = p.querySelector("[data-saved]");
     if (saved) saved.hidden = true;
     window.scrollTo(0, 0);
+    gisMount(name);
     if (focus) {
       // Desktop: straight into the first field. Touch: the heading, so no keyboard pops up.
       const field = [...p.querySelectorAll("input, select")].find(el => el.getClientRects().length > 0 && !el.disabled);
@@ -232,6 +235,145 @@
     const el = panel(name).querySelector("[data-saved]");
     el.textContent = msg;
     el.hidden = false;
+  }
+
+  // ── "Continue with Google" through Google Identity Services (GIS) ──
+  // Google's own button, so Google's dialog names our site (examstdy.com), not
+  // the Supabase project. Only with the Supabase backend, Google on in the
+  // project (googleButtons above) and config.js GOOGLE_CLIENT_ID set; Google's
+  // script (accounts.google.com/gsi/client) is loaded only when the sign-in or
+  // sign-up panel shows, never on the exam search or in the app. Each time one
+  // of them shows, GIS is set up again with a fresh nonce (Google puts its
+  // SHA-256 in the ID token; Supabase checks it against the raw one) and the
+  // button is drawn in that panel. A popup, no One Tap (no prompt()). The ID
+  // token goes to Supabase (backend.signInWithIdToken); then the page reloads,
+  // so boot() takes the new session as it does after the OAuth redirect (the
+  // "complete" panel and its birth year, adults first, for a new account). If
+  // the script can't load (blocked, offline) or GIS fails, our own button
+  // stays: the OAuth redirect through Supabase, as before.
+  const GIS_SRC = "https://accounts.google.com/gsi/client";
+  const GIS_PANELS = new Set(["signin", "signup"]);
+  const GIS_LOAD_MS = 10000;
+  let gisLoad = null;    // Promise of google.accounts.id, or null if it can't load
+  let gisFailed = false; // fall back to our own button for the rest of this page
+  let gisNonce = "";     // the raw nonce of the last initialize()
+  let gisMountSeq = 0;
+
+  const gisClientId = () => String((self.SATPREP_CONFIG || {}).GOOGLE_CLIENT_ID || "").trim();
+  // A visitor this device knows is under 18 (practising without an account,
+  // or an under-18 birth year entered here, AGE_KEY) never gets Google's
+  // script: nothing from accounts.google.com loads for a known minor
+  // (compliance, 2026-11-17). Our own button stays; Google is reached only if
+  // they click it.
+  const knownMinor = () => device.get("device-guest") === "1" || !!readJson(AGE_KEY) ||
+    !!(ageStep && C.isUnder18(ageStep.birthYear));
+  const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
+    !knownMinor() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
+
+  // Shows Google's button or ours (and the "or" line under them) on every panel that has one.
+  function googleUi() {
+    if (backend.isMock) return;
+    const gis = gisWanted();
+    document.querySelectorAll('#authScreen [data-act="google"]').forEach((b) => {
+      b.hidden = !googleOn || gis;
+      const box = b.parentNode.querySelector("[data-gis]");
+      if (box) box.hidden = !gis;
+      const or = b.nextElementSibling;
+      if (or && or.classList.contains("auth-or")) or.hidden = !googleOn;
+    });
+  }
+  function gisFail() {
+    gisFailed = true;
+    googleUi();
+  }
+  function loadGis() {
+    if (gisLoad) return gisLoad;
+    gisLoad = new Promise((res) => {
+      const api = () => (self.google && google.accounts && google.accounts.id) || null;
+      if (api()) { res(api()); return; }
+      const s = document.createElement("script");
+      s.src = GIS_SRC;
+      s.async = true;
+      const t = setTimeout(() => res(null), GIS_LOAD_MS);
+      s.onload = () => { clearTimeout(t); res(api()); };
+      s.onerror = () => { clearTimeout(t); res(null); };
+      document.head.appendChild(s);
+    });
+    return gisLoad;
+  }
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  async function freshNonce() {
+    const raw = hex(crypto.getRandomValues(new Uint8Array(32)));
+    return { raw, hashed: hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))) };
+  }
+  // Draws Google's button in a sign-in or sign-up panel (name), if it should be there.
+  async function gisMount(name) {
+    if (!GIS_PANELS.has(name) || !gisWanted()) return;
+    const p = panel(name);
+    const ours = p && p.querySelector('[data-act="google"]');
+    if (!ours) return;
+    let box = p.querySelector("[data-gis]");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "gis-btn";
+      box.dataset.gis = "";
+      ours.before(box);
+    }
+    googleUi();
+    const seq = ++gisMountSeq;
+    try {
+      const id = await loadGis();
+      if (!id) throw new Error("gis-unavailable");
+      const nonce = await freshNonce();
+      // Another panel showed meanwhile: that one's mount draws the button.
+      if (seq !== gisMountSeq || p.hidden || authScreen.hidden) return;
+      id.initialize({
+        client_id: gisClientId(), callback: gisCallback, nonce: nonce.hashed,
+        ux_mode: "popup", use_fedcm_for_button: true, auto_select: false, cancel_on_tap_outside: true, context: "signin",
+      });
+      gisNonce = nonce.raw;
+      gisDraw(id, box);
+    } catch (_) {
+      gisFail();
+    }
+  }
+  // The button, as wide as the panel's own buttons (Google allows 200 to 400
+  // px); drawn again when that width changes (a phone turned, a window resized).
+  let gisDrawn = null;
+  function gisDraw(id, box) {
+    const width = Math.max(200, Math.min(400, Math.round(box.getBoundingClientRect().width || 320)));
+    box.textContent = "";
+    id.renderButton(box, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "rectangular", width });
+    gisDrawn = { id, box, width };
+  }
+  let gisResizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(gisResizeTimer);
+    gisResizeTimer = setTimeout(() => {
+      const d = gisDrawn;
+      if (!d || gisFailed || !d.box.isConnected || d.box.closest("[hidden]") || authScreen.hidden) return;
+      const w = Math.max(200, Math.min(400, Math.round(d.box.getBoundingClientRect().width)));
+      if (w !== d.width) { try { gisDraw(d.id, d.box); } catch (_) { gisFail(); } }
+    }, 200);
+  });
+  // Google's answer: its ID token, signed in with the raw nonce of this setup.
+  async function gisCallback(response) {
+    const open = panels.find((p) => !p.hidden);
+    const name = open && GIS_PANELS.has(open.dataset.panel) ? open.dataset.panel : "signin";
+    const nonce = gisNonce;
+    if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
+    try {
+      await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
+    } catch (e) {
+      const code = e && e.code;
+      showError(name, code === "network" || code === "rate-limited" || code === "adults-only"
+        ? errorText(e) : "Google sign-in didn't work. Please try again, or use your email.");
+      // A nonce is good for one try: set GIS up again with a new one.
+      gisMount(name);
+      return;
+    }
+    showPanel("loading", { focus: false });
+    location.reload();
   }
 
   function errorText(e) {
