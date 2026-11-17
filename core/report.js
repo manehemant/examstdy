@@ -119,6 +119,8 @@
     try { if (B && typeof B.isDemo === "function" && B.isDemo()) return "demo"; } catch (_) {}
     // A visitor without an account (P2 guest mode): this browser's queue, like signed out.
     if (root.SATPREP_GUEST) return "device";
+    // An under-18 practising without an account (adults first, account.js): the same.
+    if (root.SATPREP_DEVICE_GUEST) return "device";
     const be = backend();
     return be && (be.kind === "supabase" || be.kind === "mock") ? "server" : "device";
   }

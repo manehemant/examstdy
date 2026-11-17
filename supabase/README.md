@@ -85,6 +85,22 @@ or by pasting each file, in order, into **SQL Editor → New query → Run**.
 `20261012000003_schedule.sql` enables `pg_cron` and `pg_net`. If it fails with a
 permissions message, enable both under **Database → Extensions** and run it again.
 
+**Adults first (`20261118000001_adults_first.sql`, ops/launch-adults-first.md).**
+Accounts are for students aged 18 and over until parent verification is settled.
+The one-row `app_settings.minor_accounts` is `false` after this migration: the
+database refuses under-18 birth years at sign-up and on every birth-year change,
+`consent_status_for()` says `not_allowed` for them, `can_sync()` holds any
+under-18 or child account made before, the family functions refuse, and the
+`family` Edge Function answers `feature-off` to every action. Parent and child
+accounts come back with both switches, together:
+
+```sql
+update public.app_settings set minor_accounts = true, updated_at = now();
+```
+
+and `FEATURES.minorAccounts: true` in config.js. Everything below about
+parental consent, the card check and family accounts applies only then.
+
 **The admin role (admin.html, the content-status page).** After you have signed
 up in the app with the account you'll use as admin, give it the role in the SQL
 Editor (it runs as the service role; no app screen can do this):

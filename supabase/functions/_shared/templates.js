@@ -55,7 +55,12 @@ const PRIVACY_CONTACT = B.operator.privacyEmail;
 // limits apply in some exams once plans are available, a plan is the child's record of what was bought for them, only
 // the parent buys (Razorpay handles the parent's payment; nothing about the
 // child goes to it), and plan offers go only to the parent, never the child.
-export const CONSENT_NOTICE_VERSION = "2026-11-c";
+// 2026-11-d (adults-first launch, ops/launch-adults-first.md): accounts are
+// for adults (config.js FEATURES.minorAccounts off); the privacy notice drops
+// its parent and child sections (parked in docs/parked/privacy-minor-accounts.html).
+// Both notices here are parked with them, their text unchanged; nothing sends
+// or shows them while minor accounts are off.
+export const CONSENT_NOTICE_VERSION = "2026-11-d";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");

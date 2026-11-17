@@ -128,6 +128,8 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql")).sort()) {
     await db.exec(fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   }
+  // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
+  await require("./lib").minorAccountsOn(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["account", "links", "daily-report", "stripe-webhook"]) await load(n);
   check(Object.keys(handlers).filter(k => k !== "current").every(k => typeof handlers[k] === "function"), "all four Edge Functions load (TypeScript stripped, Deno and supabase-js stand-ins)");

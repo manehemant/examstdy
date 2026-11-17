@@ -12,6 +12,13 @@
 //                                                monthly plan it pays for is cancelled at
 //                                                Razorpay first, at once; P7)
 // Errors: { error: { code, message } } with codes the app understands (backend.js).
+//
+// Adults-first launch (ops/launch-adults-first.md; 20261118000001_adults_first.sql):
+// while app_settings.minor_accounts is off (the default), consent requests are
+// refused (only under-18s need one), an under-18's or a child's contacts can't
+// change (adults-only), and a child profile, whose parent page is switched off,
+// may delete itself. Deleting and the data export (read through Row Level
+// Security, backend.js) stay open to every account.
 import { contactApprovalEmail, contactInviteEmail, consentRequestEmail } from "../_shared/templates.js";
 import { planContacts } from "../_shared/contacts-core.js";
 import {
@@ -30,11 +37,18 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const site = siteUrl();
 
-  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed,role").eq("id", user.id).single();
+  const { data: profile, error: pErr } = await admin.from("profiles").select("consent_status,consent_method,country,share_allowed,role,birth_year").eq("id", user.id).single();
   if (pErr || !profile) return fail(req, 500, "unknown", "Profile not found");
   const ownEmail = normEmail(user.email);
+  // The adults-first switch (see the top); an error reading it counts as off.
+  const { data: minorOn, error: minorErr } = await admin.rpc("minor_accounts_enabled");
+  const minorAccounts = !minorErr && minorOn === true;
+  const { data: under18 } = profile.birth_year == null ? { data: false } : await admin.rpc("is_minor_year", { p_birth_year: profile.birth_year });
+  const held = !minorAccounts && (profile.role === "child" || under18 === true);
 
   if (body.action === "request-consent") {
+    // Only under-18s ever need a parent's consent: none is asked for while minor accounts are off.
+    if (!minorAccounts) return fail(req, 403, "adults-only", "Accounts are for students aged 18 and over");
     if (profile.consent_status !== "pending") return fail(req, 400, "invalid", "This account doesn't need a parent's consent");
     const to = normEmail(body.parent_email);
     if (!isEmail(to)) return fail(req, 400, "invalid", "Enter a valid email");
@@ -69,6 +83,7 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "set-contacts") {
+    if (held) return fail(req, 403, "adults-only", "Accounts are for students aged 18 and over");
     const { data: existing } = await admin.from("parent_contacts").select("id,email,kind,approval").eq("user_id", user.id);
     const plan = planContacts({
       existing: existing ?? [], want: body.emails, ownEmail, consentStatus: profile.consent_status,
@@ -106,7 +121,8 @@ Deno.serve(async (req) => {
 
   // A child profile (P3) has no consent request or contacts of its own, and
   // only its parent removes it (remove_child()).
-  if (profile.role === "child") return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
+  // (Minor accounts off: the parent page is switched off, so a child may delete their own profile.)
+  if (profile.role === "child" && minorAccounts) return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
 
   if (body.action === "delete-account") {
     // Plans (P7, compliance F2): every monthly plan this account pays for (a

@@ -1,0 +1,516 @@
+#!/usr/bin/env node
+/*
+ * Adults-first launch (ops/launch-adults-first.md L1): with minor accounts off
+ * (config.js FEATURES.minorAccounts and app_settings.minor_accounts, both
+ * false by default), accounts are for students aged 18 and over only.
+ *
+ *   node tests/adults-first-test.js [part ...]
+ *
+ * Parts (all by default):
+ *   unit     the flag's defaults (both config.js profiles, backend.js,
+ *            core/exam-router.js), consent.js isUnder18 at the 18 boundary,
+ *            the notice version, the privacy notice (no parent or child
+ *            sections; the parked copy keeps them), SHELL_VERSION
+ *   mock     the in-browser mock backend driven from Node: a 17-year-old (and
+ *            one turning 18 this year) can't sign up or finish a profile;
+ *            every family call is feature-off; no consent request; an
+ *            under-18 account made before doesn't sync but exports and
+ *            deletes; an adult signs up, syncs, exports and deletes; the flag
+ *            on restores the consent flow
+ *   sql      the migrations in PGlite: sign-up and birth-year changes refuse
+ *            under-18s, consent_status_for says not_allowed, can_sync refuses
+ *            held accounts, the family functions refuse, a parent sign-up is
+ *            an ordinary student, the setting is private; turning it on
+ *            restores each rule
+ *   edge     the "family" and "account" Edge Functions in Node against PGlite:
+ *            family answers feature-off to every action; account refuses
+ *            consent requests and an under-18's contacts, still deletes
+ *   browser  a Render-like build (tests/route-server.js, 127.0.0.1 only,
+ *            ADULTS_PORT, default 5651; never 5500 or localhost): the age
+ *            panel and the sign-up form send a 17-year-old to the neutral
+ *            "adult-only" panel and never create an account; practising
+ *            without an account (full practice, a mock, no cap, no plan
+ *            offers) keeps progress on the device only, comes back on
+ *            reload, and is set aside (never synced) when an adult signs in
+ *            here; an adult signs up, syncs, exports and deletes; an under-18
+ *            account made before is held (export, delete); parent and child
+ *            entry points are hidden; no horizontal scroll at 360 and 1280 px
+ */
+const path = require("path");
+const fs = require("fs");
+const { spawnSync } = require("child_process");
+
+if (!process.execArgv.includes("--experimental-strip-types")) {
+  const r = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", __filename, ...process.argv.slice(2)], { stdio: "inherit" });
+  process.exit(r.status === null ? 1 : r.status);
+}
+
+const { pathToFileURL } = require("url");
+const L = require("./lib");
+const { check, info, summary, sleep, pgliteDir } = L;
+const ROOT = path.resolve(__dirname, "..");
+const MIG = path.join(ROOT, "supabase", "migrations");
+const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dirname, "phase4c-sql-test.js"), "utf8"))[1];
+const WANT = process.argv.slice(2);
+const want = (s) => !WANT.length || WANT.includes(s);
+const Y = new Date().getFullYear();
+// The build is served with config.js as committed (minor accounts off).
+delete process.env.SATPREP_MINOR_ACCOUNTS;
+
+async function pglite() {
+  const { PGlite } = await import(pathToFileURL(path.join(pgliteDir(), "dist", "index.js")).href);
+  const { pgcrypto } = await import(pathToFileURL(path.join(pgliteDir(), "dist", "contrib", "pgcrypto.js")).href);
+  const db = new PGlite({ extensions: { pgcrypto } });
+  await db.exec(STUBS);
+  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) {
+    await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
+  }
+  return db;
+}
+const setMinor = (db, on) => db.exec(`update public.app_settings set minor_accounts = ${on ? "true" : "false"}`);
+
+// ── unit ──
+function unit() {
+  const C = require(path.join(ROOT, "consent.js"));
+  check(C.ADULT_AGE === 18 && C.isUnder18(Y - 17) && C.isUnder18(Y - 18) && !C.isUnder18(Y - 19) && C.isUnder18(2010, 2026) && C.isUnder18(2008, 2026) && !C.isUnder18(2007, 2026),
+    "consent.js isUnder18: 17, and 18 this year (birthday maybe not yet), are under 18; 19 this year isn't (the needsConsent rule)");
+  // Both profiles of config.js.
+  const prof = (host) => { const self = { location: { hostname: host } }; Function("self", fs.readFileSync(path.join(ROOT, "config.js"), "utf8"))(self); return self.SATPREP_CONFIG; };
+  const prod = prof("examstdy.com"), dev = prof("localhost");
+  check(prod.FEATURES.minorAccounts === false && dev.FEATURES.minorAccounts === false, "config.js: FEATURES.minorAccounts is false in PRODUCTION and DEVELOPMENT");
+  check(prod.DEMO_MODE === true && dev.DEMO_MODE === false, "config.js: the demo (PRODUCTION, DEMO_MODE true) is unchanged");
+  const T = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
+  check(C.CONSENT_NOTICE_VERSION === "2026-11-d" && /export const CONSENT_NOTICE_VERSION = "2026-11-d";/.test(T), "notice version 2026-11-d in consent.js and templates.js");
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  const parked = fs.readFileSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html"), "utf8");
+  check(/<h2>Under 18<\/h2>/.test(priv) && /Accounts are for students aged 18 and over/.test(priv) && /without an account/.test(priv) && !/child profile|Children and parental consent|Parents and child profiles|card check|Stripe/i.test(priv),
+    "privacy.html: accounts are for 18+, under-18s use the site without an account; no parent, child, consent or card-check sections");
+  check(/<h2>Children and parental consent<\/h2>/.test(parked) && /<h2>Parents and child profiles<\/h2>/.test(parked) && /PARKED/.test(parked),
+    "docs/parked/privacy-minor-accounts.html keeps the parent and child text for later");
+  const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+  check(!/docs\//.test(/buildCommand: >-([\s\S]*?)staticPublishPath/.exec(ry)[1]), "the parked notice isn't published (render.yaml copies no docs/)");
+  const sw = /const SHELL_VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"));
+  check(sw && Number(sw[1]) > 44, "sw.js SHELL_VERSION is above 44", sw && sw[1]);
+  // The exam router's and the backend's defaults (no FEATURES at all: off).
+  const g = { location: { protocol: "file:", hostname: "", search: "", pathname: "/", origin: "file://" } };
+  const R = Function("self", "globalThis", "module", fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8") + "; return self.EXAM_ROUTER;")(g, g, undefined);
+  check(R.features().minorAccounts === false, "exam-router features(): minorAccounts defaults to false");
+  g.SATPREP_TEST_HOOK = { features: { minorAccounts: true } };
+  check(R.features().minorAccounts === true, "exam-router features(): a test hook can turn it on");
+}
+
+// ── mock (Node) ──
+async function mock() {
+  global.location = { protocol: "file:", hostname: "", origin: "file://", pathname: ROOT + "/index.html", search: "", hash: "" };
+  global.CONSENT = require(path.join(ROOT, "consent.js"));
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+  require(path.join(ROOT, "core", "storage-keys.js"));
+  require(path.join(ROOT, "supabase", "functions", "_shared", "family-core.js"));
+  require(path.join(ROOT, "backend.js"));
+  const B = globalThis.SATPREP_BACKEND;
+  check(B.minorAccounts() === false, "backend.js minorAccounts(): off by default");
+  const be = B.create();
+  await be.init();
+  const code = async (fn) => { try { await fn(); return "ok"; } catch (e) { return e.code || String(e); } };
+  check(await code(() => be.signUp({ email: "kid17@example.com", password: "kid-pass-1", birthYear: Y - 17, country: "IN" })) === "adults-only", "mock: a 17-year-old can't sign up (adults-only)");
+  check(await code(() => be.signUp({ email: "kid18@example.com", password: "kid-pass-1", birthYear: Y - 18, country: "US" })) === "adults-only", "mock: someone turning 18 this year can't either (in the US too: 18 everywhere)");
+  check((await be.outbox()).every(m => !/kid1[78]@/.test(m.to)), "mock: no email went out for them");
+  await be.signInWithGoogle({ email: "gkid@example.com" });
+  check(await code(() => be.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "adults-only", "mock: finishing a Google sign-up with an under-18 birth year is refused");
+  check((await be.currentUser()).profile.birthYear === null, "mock: that account keeps no birth year (the page deletes it)");
+  await be.deleteMyAccount();
+  for (const [name, fn] of [["signUpParent", () => be.signUpParent({ email: "p@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "IN" })],
+    ["childSignIn", () => be.childSignIn({ code: "ABCD-EFGH", pin: "2580" })], ["listChildren", () => be.listChildren()],
+    ["addChild", () => be.addChild({ name: "Kid", birthYear: Y - 10, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION })],
+    ["updateChild", () => be.updateChild({ id: "x", name: "Y" })], ["resetChildPin", () => be.resetChildPin({ id: "x", pin: "2580" })],
+    ["removeChild", () => be.removeChild({ id: "x" })], ["childProgress", () => be.childProgress({ id: "x" })]]) {
+    check(await code(fn) === "feature-off", "mock: " + name + " is feature-off");
+  }
+  // An adult, end to end.
+  await be.signInWithGoogle({ email: "adult@example.com" });
+  await be.completeProfile({ birthYear: Y - 25, country: "IN", grade: 12 });
+  const me = await be.currentUser();
+  check(me.profile.consentStatus === "not_required" && me.role === "student", "mock: a 25-year-old's account (not_required, student)", me.profile);
+  check(await code(() => be.requestConsent("mum@example.com")) === "adults-only", "mock: no consent request while minor accounts are off");
+  const saved = await be.saveProgress({ key: "sat-prep-stats", value: { total: 3 }, baseRev: 0 });
+  check(saved.ok && (await be.loadProgress()).rows.some(r => r.key === "sat-prep-stats"), "mock: an adult's progress syncs");
+  const ex = await be.exportMyData();
+  check(ex && ex.account && ex.account.email === "adult@example.com" && ex.server_progress.some(r => r.key === "sat-prep-stats"), "mock: an adult exports their data");
+  await be.deleteMyAccount();
+  check((await be.currentUser()) === null, "mock: an adult deletes their account");
+  // An under-18 account made before the switch (the test hook makes a 14-year-old in India, pending).
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", consent: "pending" };
+  const be2 = B.create();
+  await be2.init();
+  const kid = await be2.currentUser();
+  check(kid && CONSENT.isUnder18(kid.profile.birthYear), "mock: an under-18 account from before the switch", kid && kid.profile);
+  check(await code(() => be2.saveProgress({ key: "sat-prep-stats", value: { total: 1 }, baseRev: 0 })) === "consent-required", "mock: it doesn't sync (held read-only)");
+  check(await code(() => be2.setParentContacts(["tutor@example.com"])) === "adults-only", "mock: its contacts don't change");
+  const kex = await be2.exportMyData();
+  check(kex && kex.profile && kex.profile.birthYear === kid.profile.birthYear, "mock: it can still export its data");
+  check(await code(() => be2.deleteMyAccount()) === "ok" && (await be2.currentUser()) === null, "mock: it can still be deleted");
+  // The flag on: the consent flow as before.
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true } };
+  const be3 = B.create();
+  await be3.init();
+  await be3.signInWithGoogle({ email: "teen@example.com" });
+  check(await code(() => be3.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "ok" && (await be3.currentUser()).profile.consentStatus === "pending", "mock, flag on: a 15-year-old's account waits for consent, as before");
+  check(await code(() => be3.requestConsent("mum@example.com")) === "ok", "mock, flag on: the consent request goes out");
+  check(await code(() => be3.listChildren()) === "ok", "mock, flag on: the family calls answer");
+}
+
+// ── sql ──
+async function sql() {
+  const db = await pglite();
+  const q = async (s, p) => { try { return { rows: (await db.query(s, p)).rows }; } catch (e) { return { error: e.message }; } };
+  const mk = (email, meta) => q("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})]);
+  const as = async (role, uid, fn) => {
+    await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid || ""}', false);`);
+    try { return await fn(); } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
+  };
+  check((await q("select public.minor_accounts_enabled() v")).rows[0].v === false, "sql: minor accounts are off by default (app_settings)");
+  const st = async (by, c) => (await q("select public.consent_status_for($1, $2) s", [by, c])).rows[0].s;
+  check(await st(Y - 17, "IN") === "not_allowed" && await st(Y - 18, "US") === "not_allowed" && await st(Y - 15, "US") === "not_allowed" && await st(Y - 19, "IN") === "not_required" && await st(Y - 40, "GB") === "not_required",
+    "sql: consent_status_for says not_allowed for every under-18 (18 this year included, any country), not_required for adults");
+  const k17 = await mk("kid17@example.com", { birth_year: Y - 17, country: "IN" });
+  check(!!k17.error && /adults_only/.test(k17.error), "sql: signing up with a 17-year-old's birth year fails (no account)", k17.error);
+  check((await q("select count(*)::int n from auth.users where email = 'kid17@example.com'")).rows[0].n === 0, "sql: the 17-year-old's auth user wasn't kept");
+  const k18 = await mk("kid18@example.com", { birth_year: Y - 18, country: "US" });
+  check(!!k18.error, "sql: nor one turning 18 this year");
+  const adult = (await mk("adult@example.com", { birth_year: Y - 30, country: "IN" })).rows[0].id;
+  const asParent = (await mk("p@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" })).rows[0].id;
+  const prof = async (id) => (await q("select role, consent_status, birth_year from public.profiles where id = $1", [id])).rows[0];
+  check((await prof(adult)).consent_status === "not_required" && (await prof(adult)).role === "student", "sql: an adult signs up (student, not_required)");
+  check((await prof(asParent)).role === "student", "sql: a parent sign-up becomes an ordinary student account while minor accounts are off");
+  // Google / email link: the profile is finished later.
+  const g = (await mk("g@example.com", {})).rows[0].id;
+  const cp = await as("authenticated", g, () => q("select public.complete_profile($1, 'IN', 9, null, null) s", [Y - 16]));
+  check(!!cp.error && /adults_only/.test(cp.error) && (await prof(g)).birth_year === null, "sql: complete_profile refuses an under-18 birth year", cp.error);
+  const cpOk = await as("authenticated", g, () => q("select public.complete_profile($1, 'IN', 12, null, null) s", [Y - 20]));
+  check(cpOk.rows && cpOk.rows[0].s === "not_required", "sql: complete_profile accepts an adult");
+  check(!!(await q("update public.profiles set birth_year = $1 where id = $2", [Y - 12, adult])).error, "sql: a birth-year change to under 18 is refused (profiles_adults_only)");
+  // Sync.
+  const sync = async (id) => (await q("select public.can_sync($1) v", [id])).rows[0].v;
+  check(await sync(adult) === true, "sql: can_sync is true for an adult");
+  const save = await as("authenticated", adult, () => q("select public.save_progress('sat-prep-stats', '{\"total\":1}'::jsonb, '{}'::jsonb, 0) r"));
+  check(save.rows && save.rows[0].r.ok === true, "sql: an adult's save_progress works", save);
+  // Accounts from before the switch: made with it on, then held.
+  await setMinor(db, true);
+  const teen = (await mk("teen@example.com", { birth_year: Y - 15, country: "GB" })).rows[0].id; // GB 13: not_required before
+  const kidIN = (await mk("kidin@example.com", { birth_year: Y - 15, country: "IN" })).rows[0].id;
+  const par = (await mk("realparent@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" })).rows[0].id;
+  check((await prof(par)).role === "parent" && await sync(teen) === true && await st(Y - 15, "IN") === "pending", "sql, on: parent role, a 15-year-old in the UK syncs, consent pending in India, as before");
+  const childUser = (await mk(null, { birth_year: Y - 10, country: "IN" })).rows[0].id;
+  const add = (await q("select public.add_child_profile($1, $2, 'Asha', $3, '{neet}', '2580', '2026-11-d', 'weekly') r", [par, childUser, Y - 10])).rows[0].r;
+  check(add.state === "ok", "sql, on: add_child_profile works", add);
+  await setMinor(db, false);
+  check(await sync(teen) === false && await sync(childUser) === false && await sync(kidIN) === false, "sql, off: can_sync refuses the under-18 and the child made before (held)");
+  const tSave = await as("authenticated", teen, () => q("select public.save_progress('sat-prep-stats', '{\"total\":1}'::jsonb, '{}'::jsonb, 0) r"));
+  check(!!tSave.error && /consent_required/.test(tSave.error), "sql, off: their save_progress is refused", tSave);
+  check((await q("select count(*)::int n from public.profiles where id = any($1)", [[teen, kidIN, childUser, par]])).rows[0].n === 4, "sql, off: nothing of theirs was deleted or changed");
+  const childUser2 = (await (async () => { await setMinor(db, true); const r = await mk(null, { birth_year: Y - 9, country: "IN" }); await setMinor(db, false); return r; })()).rows[0].id;
+  const add2 = (await q("select public.add_child_profile($1, $2, 'Ravi', $3, '{}', '2580', '2026-11-d', 'weekly') r", [par, childUser2, Y - 9])).rows[0].r;
+  check(add2.state === "invalid" && add2.reason === "feature-off", "sql, off: add_child_profile refuses (feature-off)", add2);
+  const si = (await q("select public.child_signin_check($1, '2580') r", [add.code])).rows[0].r;
+  check(si.state === "feature-off", "sql, off: child_signin_check refuses (feature-off), even with the right code and PIN", si);
+  const upd = await as("authenticated", par, () => q("select public.update_child($1, 'New')", [add.id]));
+  const pin = await as("authenticated", par, () => q("select public.reset_child_pin($1, '4826')", [add.id]));
+  check(!!upd.error && !!pin.error && /feature-off/.test(upd.error + pin.error), "sql, off: update_child and reset_child_pin refuse", [upd.error, pin.error]);
+  // The setting is private.
+  for (const role of ["anon", "authenticated"]) {
+    const r = await as(role, role === "anon" ? null : adult, () => q("select * from public.app_settings"));
+    const w = await as(role, role === "anon" ? null : adult, () => q("update public.app_settings set minor_accounts = true"));
+    const f = await as(role, role === "anon" ? null : adult, () => q("select public.minor_accounts_enabled()"));
+    check(!!r.error && !!w.error && !!f.error, "sql: " + role + " can't read or change the setting, or call minor_accounts_enabled()");
+  }
+  check((await q("select public.minor_accounts_enabled() v")).rows[0].v === false, "sql: the setting is still off");
+  // On again: everything back.
+  await setMinor(db, true);
+  check(await sync(teen) === true && await sync(childUser) === true && (await q("select public.child_signin_check($1, '2580') r", [add.code])).rows[0].r.state === "ok", "sql, on again: the held accounts sync and the child signs in, as before");
+}
+
+// ── edge ──
+async function edge() {
+  require("node:module").register(pathToFileURL(path.join(__dirname, "edge", "hooks.mjs")).href);
+  const ENV = { SITE_URL: "https://app.test/", SITE_ORIGINS: "https://app.test", SUPABASE_URL: "https://proj.test", SUPABASE_SERVICE_ROLE_KEY: "service", SUPABASE_ANON_KEY: "anon",
+    RESEND_API_KEY: "re_test", EMAIL_FROM: "App <reports@mail.test>", CRON_SECRET: "cron-secret", TOKEN_SECRET: "token-secret-test", RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "" };
+  const handlers = {};
+  globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.current = h; } };
+  const mails = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    if (String(url) === "https://api.resend.com/emails") { mails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: "em" }), { status: 200 }); }
+    return realFetch(url, init);
+  };
+  const db = await pglite();
+  globalThis.__EDGE_DB = db;
+  for (const n of ["family", "account"]) { handlers.current = null; await import(pathToFileURL(path.join(ROOT, "supabase", "functions", n, "index.ts")).href); handlers[n] = handlers.current; }
+  check(typeof handlers.family === "function" && typeof handlers.account === "function", "edge: the family and account functions load");
+  const post = async (name, body, uid) => {
+    const res = await handlers[name](new Request("https://proj.test/functions/v1/" + name, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://app.test", ...(uid ? { Authorization: "Bearer " + uid } : {}) }, body: JSON.stringify(body) }));
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta)])).rows[0].id;
+  // Accounts from before the switch.
+  await setMinor(db, true);
+  const par = await mk("parent@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
+  const kid = await mk("kid@example.com", { birth_year: Y - 15, country: "IN" });
+  await setMinor(db, false);
+  const adult = await mk("adult@example.com", { birth_year: Y - 30, country: "IN" });
+  for (const action of ["child-signin", "add-child", "remove-child", "anything"]) {
+    const r = await post("family", { action, code: "ABCDEFGH", pin: "2580", name: "Kid", birth_year: Y - 10, pin2: "", notice_version: "2026-11-d" }, action === "child-signin" ? null : par);
+    check(r.status === 403 && r.body && r.body.error && r.body.error.code === "feature-off", "edge: family " + action + " answers 403 feature-off", r);
+  }
+  check((await db.query("select count(*)::int n from public.child_profiles")).rows[0].n === 0 && (await db.query("select count(*)::int n from auth.users where email like 'child-%'")).rows[0].n === 0, "edge: nothing was added (no child auth user, no child profile)");
+  const rc = await post("account", { action: "request-consent", parent_email: "mum@example.com" }, kid);
+  check(rc.status === 403 && rc.body.error.code === "adults-only" && mails.length === 0, "edge: account request-consent is refused for an under-18 (no email)", rc);
+  const sc = await post("account", { action: "set-contacts", emails: ["tutor@example.com"] }, kid);
+  check(sc.status === 403 && sc.body.error.code === "adults-only", "edge: an under-18's contacts can't change", sc);
+  const ac = await post("account", { action: "set-contacts", emails: ["tutor@example.com"] }, adult);
+  check(ac.status === 200 && (ac.body.contacts || []).some(c => c.email === "tutor@example.com"), "edge: an adult adds a tutor as before", ac);
+  const del = await post("account", { action: "delete-account" }, kid);
+  check(del.status === 200 && (await db.query("select count(*)::int n from auth.users where id = $1", [kid])).rows[0].n === 0, "edge: an under-18 account from before can still be deleted", del);
+  await setMinor(db, true);
+  const on = await post("family", { action: "child-signin", code: "ABCDEFGH", pin: "2580" });
+  check(on.status === 401 && on.body.error.code === "invalid-credentials", "edge, on: family child-signin answers as before (unknown code)", on);
+}
+
+// ── browser ──
+async function browser() {
+  const RS = require("./route-server");
+  const PORT = Number(process.env.ADULTS_PORT || 5651);
+  const { server } = await RS.start({ port: PORT });
+  const BASE = `http://127.0.0.1:${PORT}/`;
+  const opened = [];
+  async function open(hook, viewport) {
+    const { browser } = await L.launch({ autologin: false, exam: null, viewport });
+    opened.push(browser);
+    const page = await browser.newPage();
+    const log = L.instrument(page);
+    page.on("dialog", d => d.accept());
+    if (hook) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, hook);
+    return { browser, page, log };
+  }
+  const panelOf = (page) => page.evaluate(() => {
+    if (document.getElementById("authScreen").hidden) return "app";
+    const p = [...document.querySelectorAll("#authScreen [data-panel]")].find(x => !x.hidden);
+    return p ? p.dataset.panel : null;
+  });
+  const waitPanel = (page, n, timeout = 15000) => page.waitForFunction((n) => {
+    const auth = document.getElementById("authScreen");
+    if (n === "app") return auth.hidden && !document.getElementById("appMain").hidden && typeof showScreen === "function";
+    const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
+    return !auth.hidden && p && !p.hidden;
+  }, { timeout }, n).then(() => true).catch(() => false);
+  const fill = async (page, panel, values) => {
+    for (const [name, v] of Object.entries(values)) {
+      await page.$eval(`[data-panel="${panel}"] [name="${name}"]`, (el, val) => { el.value = val; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(v));
+    }
+  };
+  const submit = (page, panel) => page.click(`[data-panel="${panel}"] button[type=submit]`);
+  const mockDb = (page) => page.evaluate(() => new Promise((res) => {
+    const r = indexedDB.open("satprep-mock", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("db"); t.onsuccess = () => { const d = t.result || {}; res({ users: Object.entries(d.users || {}).map(([id, u]) => ({ id, email: u.email, role: u.role || "student" })), progress: d.progress || {} }); }; t.onerror = () => res(null); };
+    r.onerror = () => res(null);
+  }));
+  const visibleText = (page, sel) => page.$eval(sel, el => el.innerText);
+  const noScroll = async (page, label) => {
+    for (const w of [360, 1280]) {
+      await page.setViewport({ width: w, height: 800 });
+      await sleep(250);
+      const o = await L.overflowReport(page);
+      check(o.scrollWidth <= o.vw && o.offenders.length === 0, `layout ${w}px: no horizontal scroll (${label})`, { sw: o.scrollWidth, vw: o.vw, off: o.offenders.slice(0, 5) });
+    }
+    await page.setViewport({ width: 1280, height: 800 });
+  };
+  const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email/.test(c)));
+
+  try {
+    // 1. First-visit flow: a 17-year-old never reaches sign-up.
+    const FV = { backend: "mock", features: { firstVisit: true } };
+    const a = await open(FV);
+    await a.page.goto(BASE, { waitUntil: "networkidle0" });
+    await L.waitScreen(a.page, "examPicker");
+    await a.page.click('.exam-option[data-exam="neet"]');
+    await L.waitScreen(a.page, "examHome");
+    await a.page.waitForSelector("#pfGuest", { timeout: 20000 });
+    const offer = await visibleText(a.page, "#pfGuest");
+    check(!/child code|parent or guardian signs up/i.test(offer) && /18 and over/.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
+    await a.page.click('#pfGuest [data-guest-act="signup"]');
+    check(await waitPanel(a.page, "age"), "guest: Sign up asks for the birth year first");
+    check(await a.page.$eval('[data-panel="age"] [data-minor-only]', el => getComputedStyle(el).display === "none"), "age panel: 'I have a child code' is hidden");
+    await fill(a.page, "age", { birthYear: Y - 17, country: "IN" });
+    await submit(a.page, "age");
+    check(await waitPanel(a.page, "adult-only"), "age 17: the adult-only panel, not sign-up");
+    const ao = await visibleText(a.page, '[data-panel="adult-only"]');
+    check(ao.includes("Accounts are for students aged 18 and over. You can keep practising here; your progress stays on this device."), "adult-only: the neutral copy", ao);
+    check(!/parent|guardian|plan|₹|price/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] input')), "adult-only: no 'ask a parent', no email field, no plan offers", ao);
+    await noScroll(a.page, "adult-only panel");
+    check((await mockDb(a.page)).users.length === 0, "age 17: no account exists on the (mock) server");
+    // Back to the exams and Sign up again; then Keep practising: a device-only guest.
+    await a.page.evaluate(() => document.querySelector('[data-act="guest-back"]').click());
+    await a.page.evaluate(() => SATPREP_GUEST.signUp());
+    check(await waitPanel(a.page, "adult-only"), "guest: Sign up again goes straight back to the adult-only panel");
+    await Promise.all([a.page.waitForNavigation({ waitUntil: "networkidle0" }), a.page.click('[data-panel="adult-only"] [data-act="device-guest"]')]);
+    check(await waitPanel(a.page, "app", 20000), "Keep practising: the app opens without an account");
+    const dg = await a.page.evaluate(() => ({ dg: document.body.dataset.deviceGuest, guest: document.body.dataset.guest || null, owner: localStorage.getItem("satprep:owner"), marker: localStorage.getItem("satprep:device-guest"), user: SATPREP_ACCOUNT.user() }));
+    check(dg.dg === "1" && !dg.guest && dg.owner === "~device" && dg.marker === "1" && dg.user === null, "device guest: no account, progress owned by this device only", dg);
+    await L.waitScreen(a.page, "examHome");
+    await a.page.waitForSelector("#ehPractice:not([hidden]) [data-pf-auto]", { timeout: 20000 });
+    check(!(await a.page.$("#pfGuest")), "device guest: the full practice home, no 10-question offer");
+    await a.page.click("[data-pf-auto]");
+    await L.waitScreen(a.page, "pfQuiz");
+    const set0 = await a.page.evaluate(() => ({ n: RUNNER.state().questions.length, guest: !!(RUNNER.state().spec && RUNNER.state().spec.guest) }));
+    const n = set0.n;
+    check(n > 0 && !set0.guest, "device guest: an ordinary set (not a capped guest set)", set0);
+    for (let i = 0; i < n; i++) {
+      await a.page.waitForFunction(() => RUNNER.state() && !RUNNER.state().states[RUNNER.state().index].answer, { timeout: 20000 });
+      await a.page.evaluate(() => {
+        const st = RUNNER.state(), q = st.questions[st.index], t = QTYPES.of(q), box = document.getElementById("pfOptions");
+        if (t.typed) { const inp = box.querySelector("#sprInput"); inp.value = String((q.answers || [1])[0]); inp.dispatchEvent(new Event("input", { bubbles: true })); }
+        else (box.querySelectorAll(".option")[0]).click();
+      });
+      await a.page.waitForFunction(() => !document.getElementById("pfSubmit").disabled, { timeout: 10000 });
+      await a.page.evaluate(() => document.getElementById("pfSubmit").click());
+      await a.page.waitForFunction(() => !document.getElementById("pfNext").hidden, { timeout: 10000 });
+      await a.page.click("#pfNext");
+    }
+    await L.waitScreen(a.page, "pfResults", 20000);
+    const local = await a.page.evaluate(() => {
+      const pr = JSON.parse(localStorage.getItem("xp.neet.practice") || "{}");
+      return { n: Object.values(pr.chapters || {}).reduce((s, c) => s + c.n, 0), keys: Object.keys(localStorage).filter(k => k.startsWith("xp.") || k.startsWith("sat-prep-")) };
+    });
+    check(local.n === n, "device guest: the set is recorded in this browser (xp.neet.practice)", local);
+    const srv = await mockDb(a.page);
+    check(srv.users.length === 0 && Object.keys(srv.progress).length === 0, "device guest: nothing reached the (mock) server: no account, no progress", srv);
+    // A mock test.
+    await a.page.click("#pfHome").catch(() => {});
+    await L.waitScreen(a.page, "examHome");
+    const mk = await a.page.waitForSelector("[data-mk-open]", { timeout: 20000 }).then(() => true).catch(() => false);
+    if (mk) {
+      await a.page.click("[data-mk-open]");
+      const intro = await a.page.waitForFunction(() => !document.getElementById("mkIntro").hidden, { timeout: 15000 }).then(() => true).catch(() => false);
+      check(intro, "device guest: a full mock test opens (guests can't take mocks)");
+      await a.page.click("#mkIntroBack").catch(() => {});
+    } else check(false, "device guest: the mock tests are offered");
+    // Settings: what's kept where; no plan offers.
+    await a.page.evaluate(() => document.getElementById("settingsBtn").click());
+    await a.page.waitForSelector("#acctDeviceGuest:not([hidden])", { timeout: 10000 });
+    const set = await a.page.evaluate(() => ({ text: document.getElementById("acctDeviceGuest").innerText, acctHidden: [...document.querySelectorAll("#accountSettings [data-account-only]")].every(e => e.hidden), billing: document.getElementById("acctBilling").hidden,
+      plans: [...document.querySelectorAll("[data-plans-only]")].every(e => e.hidden) }));
+    check(/never sent to us/.test(set.text) && set.acctHidden && set.billing && set.plans, "device guest Settings: progress in this browser only; no account controls, no plan and billing", set);
+    await noScroll(a.page, "device guest Settings");
+    await a.page.evaluate(() => document.getElementById("dgExport").click());
+    const dex = await a.page.evaluate(() => SATPREP_ACCOUNT.lastExport);
+    check(dex && dex.server === null && dex.device && dex.device["xp.neet.practice"], "device guest: Download my progress (device only; our servers hold nothing)");
+    await a.page.keyboard.press("Escape");
+    // Reload: still a device guest, with the progress.
+    await a.page.reload({ waitUntil: "networkidle0" });
+    check(await waitPanel(a.page, "app", 20000) && await a.page.evaluate(() => document.body.dataset.deviceGuest === "1" && !!localStorage.getItem("xp.neet.practice")), "device guest: comes back on reload, with their progress");
+    // An adult signs in on the same browser: the device guest's progress is set aside, never synced.
+    await a.page.evaluate(async () => {
+      const be = SATPREP_ACCOUNT.backend;
+      await be.signUp({ email: "parent-adult@example.com", password: "adult-pass-1", birthYear: new Date().getFullYear() - 45, country: "IN" });
+    });
+    const vm = await a.page.evaluate(async () => (await SATPREP_ACCOUNT.backend.outbox()).find(m => m.to === "parent-adult@example.com"));
+    await a.page.goto(vm.links[0].url, { waitUntil: "networkidle0" });
+    check(await waitPanel(a.page, "app", 25000), "an adult signs in on the same browser");
+    await sleep(1500);
+    const after = await a.page.evaluate(() => ({ owner: localStorage.getItem("satprep:owner"), stash: JSON.parse(localStorage.getItem("satprep:stash:~device") || "null"), practice: localStorage.getItem("xp.neet.practice"), marker: localStorage.getItem("satprep:device-guest"), id: SATPREP_ACCOUNT.user().id }));
+    const srv2 = await mockDb(a.page);
+    const theirs = srv2.progress[after.id] || {};
+    check(after.owner === after.id && after.stash && after.stash.keys["xp.neet.practice"] && !after.practice && !theirs["xp.neet.practice"] && after.marker === null,
+      "the device guest's progress is set aside on the device (stash:~device), not taken into the adult's account or synced", { owner: after.owner, stash: !!after.stash, practice: after.practice, serverKeys: Object.keys(theirs) });
+    check(errs(a.log).length === 0, "no console errors (first-visit and device guest)", errs(a.log).slice(0, 5));
+
+    // 2. Sign-up form (first-visit flow off): a 17-year-old; then an adult end to end.
+    const OFF = { backend: "mock", features: { firstVisit: false } };
+    const b = await open(OFF);
+    await b.page.goto(BASE, { waitUntil: "networkidle0" });
+    check(await waitPanel(b.page, "signin"), "first-visit off: the sign-in screen");
+    check(await b.page.$eval('[data-panel="signin"] [data-minor-only]', el => getComputedStyle(el).display === "none"), "sign-in: no child code link");
+    await b.page.evaluate(() => document.querySelector('[data-panel="signin"] [data-go="signup"]').click());
+    check(await waitPanel(b.page, "signup"), "Create an account: the sign-up form");
+    await fill(b.page, "signup", { email: "kid@example.com", password: "kid-pass-12", birthYear: Y - 17, country: "IN" });
+    await submit(b.page, "signup");
+    check(await waitPanel(b.page, "adult-only"), "sign-up form, 17: the adult-only panel");
+    const db0 = await mockDb(b.page);
+    check(db0.users.length === 0 && (await b.page.evaluate(async () => (await SATPREP_ACCOUNT.backend.outbox()).length)) === 0, "sign-up form, 17: no account and no email", db0);
+    // The parked panels don't open.
+    await b.page.evaluate(() => { const x = document.createElement("button"); x.dataset.go = "child-signin"; document.querySelector('[data-panel="adult-only"]').append(x); x.click(); });
+    check(await panelOf(b.page) !== "child-signin", "the child sign-in panel can't be opened");
+    await b.page.evaluate(() => { const x = document.createElement("button"); x.dataset.go = "parent-signup"; document.querySelector('[data-panel="signin"]').append(x); x.click(); });
+    check(await panelOf(b.page) !== "parent-signup", "the parent sign-up panel can't be opened");
+    check(await b.page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.signUpParent({ email: "p@example.com", password: "parent-pass-1", birthYear: 1980, country: "IN" }); return "ok"; } catch (e) { return e.code; } }) === "feature-off", "the backend refuses a parent sign-up (feature-off)");
+    const c = await open(OFF);
+    await c.page.goto(BASE, { waitUntil: "networkidle0" });
+    await waitPanel(c.page, "signin");
+    await c.page.evaluate(() => document.querySelector('[data-panel="signin"] [data-go="signup"]').click());
+    await waitPanel(c.page, "signup");
+    await fill(c.page, "signup", { email: "adult2@example.com", password: "adult-pass-12", birthYear: Y - 22, country: "IN", grade: "12" });
+    await submit(c.page, "signup");
+    check(await waitPanel(c.page, "check-email"), "adult (22): sign-up goes on to the confirmation email");
+    const cm = await c.page.evaluate(async () => (await SATPREP_ACCOUNT.backend.outbox()).find(m => m.to === "adult2@example.com"));
+    await c.page.goto(cm.links[0].url, { waitUntil: "networkidle0" });
+    check(await waitPanel(c.page, "app", 25000), "adult: signed in, the app opens");
+    await c.page.evaluate(() => localStorage.setItem("sat-prep-stats", JSON.stringify({ total: 7 })));
+    await c.page.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
+    await sleep(800);
+    const cdb = await mockDb(c.page);
+    const cid = await c.page.evaluate(() => SATPREP_ACCOUNT.user().id);
+    check(cdb.progress[cid] && cdb.progress[cid]["sat-prep-stats"], "adult: progress syncs to the (mock) server", Object.keys(cdb.progress[cid] || {}));
+    await c.page.evaluate(() => document.getElementById("settingsBtn").click());
+    await c.page.waitForSelector("#acctExport", { visible: true });
+    await c.page.evaluate(() => document.getElementById("acctExport").click());
+    await sleep(500);
+    const cex = await c.page.evaluate(() => SATPREP_ACCOUNT.lastExport);
+    check(cex && cex.server && cex.server.account.email === "adult2@example.com", "adult: Download my data includes the server's copy");
+    await c.page.evaluate(() => document.getElementById("acctDelete").click());
+    await c.page.evaluate(() => { const s = document.getElementById("deleteSure"); s.checked = true; s.dispatchEvent(new Event("change")); });
+    await Promise.all([c.page.waitForNavigation({ waitUntil: "networkidle0" }), c.page.evaluate(() => document.getElementById("deleteConfirm").click())]);
+    check((await mockDb(c.page)).users.length === 0, "adult: Delete my account removes it");
+
+    // 3. An under-18 account from before the switch: held.
+    const d = await open({ backend: "mock", autologin: "9", consent: "pending", persist: true });
+    await d.page.goto(BASE, { waitUntil: "networkidle0" });
+    check(await waitPanel(d.page, "hold", 20000), "an under-18 account from before: the hold panel, not the app");
+    const hold = await visibleText(d.page, '[data-panel="hold"]');
+    check(/18 and over/.test(hold) && /Download my data/.test(hold) && /Delete my account/.test(hold) && !/email my parent/i.test(hold), "hold: why, Download my data, Delete my account; no consent request", hold);
+    await noScroll(d.page, "hold panel");
+    await d.page.click('[data-panel="hold"] [data-act="hold-export"]');
+    await sleep(500);
+    const hex = await d.page.evaluate(() => SATPREP_ACCOUNT.lastExport);
+    check(hex && hex.server && hex.server.profile, "hold: the export includes the server's copy");
+    const heldId = await d.page.evaluate(() => SATPREP_ACCOUNT.user().id);
+    // The test hook's account comes back on the next load (autologin), as a new account: record what the page did.
+    await d.page.evaluate(() => { const be = SATPREP_ACCOUNT.backend, del = be.deleteMyAccount.bind(be); be.deleteMyAccount = async () => { await del(); sessionStorage.setItem("held-deleted", "1"); }; });
+    await d.page.click('[data-panel="hold"] [data-act="hold-delete"]');
+    await d.page.evaluate(() => { const s = document.getElementById("deleteSure"); s.checked = true; s.dispatchEvent(new Event("change")); });
+    await Promise.all([d.page.waitForNavigation({ waitUntil: "networkidle0" }), d.page.evaluate(() => document.getElementById("deleteConfirm").click())]);
+    const gone = { flag: await d.page.evaluate(() => sessionStorage.getItem("held-deleted")), ids: (await mockDb(d.page)).users.map(u => u.id) };
+    check(gone.flag === "1" && !gone.ids.includes(heldId), "hold: Delete my account deletes it", gone);
+
+    // 4. The flag on (test hook): the family flow as before.
+    const e = await open({ backend: "mock", features: { firstVisit: true, minorAccounts: true } });
+    await e.page.goto(BASE, { waitUntil: "networkidle0" });
+    await L.waitScreen(e.page, "examPicker");
+    await e.page.evaluate(() => SATPREP_GUEST.signUp());
+    await waitPanel(e.page, "age");
+    await fill(e.page, "age", { birthYear: Y - 15, country: "IN" });
+    await submit(e.page, "age");
+    check(await waitPanel(e.page, "parent-needed"), "flag on: a 15-year-old in India is sent to a parent, as before");
+  } finally {
+    for (const b of opened) await b.close().catch(() => {});
+    server.close();
+  }
+}
+
+(async () => {
+  if (want("unit")) unit();
+  if (want("mock")) await mock();
+  if (want("sql")) await sql();
+  if (want("edge")) await edge();
+  if (want("browser")) await browser();
+  process.exit(summary() ? 1 : 0);
+})().catch((e) => { check(false, "crashed", String(e && e.stack || e).slice(0, 800)); summary(); process.exit(1); });

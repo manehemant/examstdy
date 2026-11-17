@@ -50,7 +50,7 @@
  *   EXAM_ROUTER.activeExam(storage) / setActiveExam(storage, id)
  *   EXAM_ROUTER.loadPack(id)        Promise of the registered pack (loads its pack.js once)
  *   EXAM_ROUTER.loadMath()          Promise of MATH_RENDER with KaTeX loaded (non-SAT workspaces only)
- *   EXAM_ROUTER.features()          { examSwitcher }: FEATURES, see below
+ *   EXAM_ROUTER.features()          { examSwitcher, firstVisit, minorAccounts }: FEATURES, see below
  *   EXAM_ROUTER.replaceCanonical()  an alias path in the address bar -> the canonical one
  */
 (function (root) {
@@ -156,14 +156,17 @@
   // SATPREP_TEST_HOOK.features. examSwitcher (the exam section in Settings,
   // with "My exams") and firstVisit (P2: exam search before sign-in, guest
   // questions, family sign-up; account.js reads the same flag): true or false
-  // as set, else on only in a demo deployment.
+  // as set, else on only in a demo deployment. minorAccounts (accounts for
+  // under-18s: parents, child profiles, parental consent; backend.js
+  // minorAccounts() and account.js read the same flag): true or false as set,
+  // else off (adults first, ops/launch-adults-first.md).
   function features() {
     const cfg = (root.SATPREP_CONFIG && root.SATPREP_CONFIG.FEATURES) || {};
     const hook = (root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.features) || {};
     const B = root.SATPREP_BACKEND;
     const demo = !!(B && B.isDemo && B.isDemo());
     const pick = (k, dflt) => (typeof hook[k] === "boolean" ? hook[k] : typeof cfg[k] === "boolean" ? cfg[k] : dflt);
-    return { examSwitcher: pick("examSwitcher", demo), firstVisit: pick("firstVisit", demo) };
+    return { examSwitcher: pick("examSwitcher", demo), firstVisit: pick("firstVisit", demo), minorAccounts: pick("minorAccounts", false) };
   }
 
   // /jee/... in the address bar becomes /jee-main/... (query and hash kept).

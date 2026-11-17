@@ -42,6 +42,11 @@
 //
 // Verifiable parental consent (DPDP Rule 10): PENDING LEGAL; "email_plus" for
 // now (supabase/README.md, "Family accounts").
+//
+// Adults-first launch (ops/launch-adults-first.md; 20261118000001_adults_first.sql):
+// while app_settings.minor_accounts is off (the default), every action answers
+// 403 feature-off before anything else is read or written. The database
+// refuses the same calls on its own (add_child_profile, child_signin_check).
 import "../_shared/family-core.js";
 import "../_shared/brand.js";
 import { CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
@@ -98,6 +103,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return fail(req, 405, "invalid", "POST only");
   const admin = adminClient();
   const body = await req.json().catch(() => ({}));
+  // Parent and child accounts switched off (see the top): no action runs. An
+  // error reading the setting counts as off.
+  const { data: minorOn, error: minorErr } = await admin.rpc("minor_accounts_enabled");
+  if (minorErr || minorOn !== true) return fail(req, 403, "feature-off", "Parent and child accounts are switched off");
 
   if (body.action === "child-signin") {
     if (tooMany(req)) return fail(req, 429, "rate-limited", "Too many tries. Wait a few minutes.");

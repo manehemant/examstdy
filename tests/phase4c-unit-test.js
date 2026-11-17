@@ -443,7 +443,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
 
   // ── The mock backend, driven from node (memory only) ──
   global.location = { protocol: "file:", hostname: "", origin: "file://", pathname: ROOT + "/index.html", search: "", hash: "" };
-  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+  // Parental consent is what the mock tests below exercise: minor accounts on (FEATURES.minorAccounts; adults-first-test.js covers off).
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true } };
   require(path.join(ROOT, "backend.js"));
   const be = globalThis.SATPREP_BACKEND.create();
   await be.init();
@@ -701,7 +702,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "d22b30ba88ab75e693f21c7876bfe3732900802bd841fb011768db291b20e8aa" }; // compliance P2: children-only marketing line, every exam syncs, guest browser keys named + P7 payments rows (Razorpay, free plan counts; F13 wording; N2 paying accounts kept)
+    const PRIVACY_PIN = { date: "2026-11-16", sha256: "b20145b39254e384fe31b1854b04d7fc03d549d000511a8102cad0ae0fd1f660" }; // adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),
