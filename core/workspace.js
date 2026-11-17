@@ -252,6 +252,7 @@
     // The previous exam's practice (or guest offer) doesn't linger while this pack loads.
     if (root.RUNNER && root.RUNNER.pack && root.RUNNER.pack() && root.RUNNER.pack().id !== id) { $("ehPractice").innerHTML = ""; $("ehPractice").hidden = true; }
     $("ehTitle").textContent = markedName(examName(id));
+    $("ehMeta").textContent = "";
     $("ehSoonTitle").textContent = "Practice for " + plainName(id) + " is coming soon.";
     $("ehSoon").hidden = isReady(id);
     $("ehPatternBody").innerHTML = "";
@@ -277,6 +278,10 @@
   function renderExam(pack) {
     const J = pack.json;
     $("ehTitle").textContent = markedName(T(J.names));
+    // The paper it practises (names.long, when it says more) and how far practice is.
+    const long = J.names && J.names.long ? T(J.names.long) : "";
+    const stage = { ready: "Practice ready", early: "Early practice", soon: "Practice coming soon" }[practiceStage(R().entry(pack.id))];
+    $("ehMeta").textContent = [long !== T(J.names) ? long : "", stage].filter(Boolean).join(" · ");
     moveChart(pack);
     $("ehPatternBody").innerHTML = patternHtml(J);
     const syl = P().syllabus(pack.id);
@@ -301,6 +306,7 @@
       $("chartEmpty").textContent = "Finish a set to start tracking your " + plainName(pack.id) + " estimate here.";
       root.RUNNER.renderHome(pack);
     } else $("ehPractice").innerHTML = "";
+    syncShell();
   }
 
   // SAT for a guest: SAT practice runs in script.js, which saves as it goes,
@@ -310,6 +316,7 @@
     restoreChart();
     document.body.dataset.workspace = "sat-guest";
     $("ehTitle").textContent = markedName(examName("sat"));
+    $("ehMeta").textContent = "";
     $("ehSoon").hidden = true;
     $("ehPattern").hidden = true;
     $("ehSyllabus").hidden = true;
@@ -607,6 +614,112 @@
       : (isReady(sel.value) ? "" : "Practice for this exam is coming soon; its pattern and syllabus are ready. ") + "Your progress in every exam stays saved.";
   }
 
+  // ── App shell (web layout): #appNav ──
+  // For someone signed in, on an exam's home (#examHome: body[data-shell="exam"],
+  // a sidebar from 1024px) or the SAT dashboard (#landing: "sat"; its two-column
+  // dashboard keeps the full width on desktop, so there the nav shows only as
+  // the tab bar below 1024px, styles.css). Each item scrolls to a section of
+  // the dashboard on show; an item whose section isn't there is hidden
+  // (Review mistakes: SAT's weak spots only; Practice tests: an exam with mock
+  // tests). The exam switcher is Settings' (FEATURES.examSwitcher): a select of
+  // My exams; with the switcher off, the exam's name (and, for an exam other
+  // than SAT, "Choose another exam", as on its page).
+  const NAV_TARGETS = {
+    sat: { home: "landing", practice: ".practice-block", tests: "#fullTest", progress: "#progressChart", review: "#mistakeBank" },
+    exam: { home: "examHome", practice: "#pfPracticeCard", tests: "#mkHome", progress: "#progressChart", review: null },
+  };
+  function shellKind() {
+    if (guest()) return null;
+    const scr = document.body.dataset.screen;
+    if (scr === "landing") return "sat";
+    if (scr === "examHome" && current && current !== "sat" && document.body.dataset.workspace === current) return "exam";
+    return null;
+  }
+  function navTarget(kind, item) {
+    const t = NAV_TARGETS[kind] && NAV_TARGETS[kind][item];
+    if (!t) return null;
+    const el = t.charAt(0) === "#" || t.charAt(0) === "." ? document.querySelector(t) : $(t);
+    return el && !el.hidden && !el.closest("[hidden]") ? el : null;
+  }
+  let shellFor = null;   // the screen and exam the nav was last set up for
+  function syncShell() {
+    const nav = $("appNav");
+    if (!nav) return;
+    const kind = shellKind();
+    if (kind) document.body.dataset.shell = kind; else delete document.body.dataset.shell;
+    nav.hidden = !kind;
+    if (!kind) { shellFor = null; return; }
+    for (const b of nav.querySelectorAll("[data-nav]")) {
+      const item = b.dataset.nav;
+      b.parentNode.hidden = item !== "home" && item !== "settings" && !navTarget(kind, item);
+    }
+    // A new screen or exam starts at Home.
+    const key = kind + ":" + current;
+    if (shellFor !== key) { shellFor = key; setNavCurrent("home"); }
+    renderNavExam(kind);
+    const who = $("navWho");
+    const A = root.SATPREP_ACCOUNT, u = A && typeof A.user === "function" ? A.user() : null;
+    who.hidden = !(u && u.email);
+    if (u && u.email) { who.innerHTML = ""; who.append("Signed in as", document.createElement("br")); const b = document.createElement("span"); b.className = "app-nav-email"; b.textContent = u.email; who.append(b); }
+  }
+  function setNavCurrent(item) {
+    for (const b of document.querySelectorAll("#appNav [data-nav]")) {
+      if (b.dataset.nav === item) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    }
+  }
+  function renderNavExam(kind) {
+    const box = $("navExam");
+    const id = kind === "sat" ? "sat" : current;
+    if (R().features().examSwitcher) {
+      const ids = myExams();
+      if (!ids.includes(id)) ids.unshift(id);
+      box.innerHTML = `<label class="app-nav-exam-label" for="navExamSelect">Your exam</label><select id="navExamSelect" class="field-input">` +
+        ids.map(x => `<option value="${esc(x)}"${x === id ? " selected" : ""}>${esc(markedName(R().entry(x).name))}</option>`).join("") +
+        `<option value="+add">Add another exam…</option></select>`;
+    } else {
+      box.innerHTML = `<span class="app-nav-exam-label">Your exam</span><span class="app-nav-exam-name">${esc(markedName(examName(id)))}</span>` +
+        (kind === "exam" ? `<button type="button" class="link-btn app-nav-pick" data-nav-pick>Choose another exam</button>` : "");
+    }
+  }
+  function goNav(item) {
+    const kind = shellKind();
+    if (!kind) return;
+    if (item === "settings") { const b = $("settingsBtn"); if (b) b.click(); return; }
+    setNavCurrent(item);
+    const reduce = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (item === "home") {
+      root.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      const h = kind === "exam" ? $("ehTitle") : null;
+      if (h) h.focus({ preventScroll: true });
+      return;
+    }
+    const el = navTarget(kind, item);
+    if (!el) return;
+    el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    // Keyboard and screen-reader users land on the section's heading.
+    const h = el.querySelector("h2");
+    if (h) { if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("#appNav [data-nav], #appNav [data-nav-pick]");
+    if (!b) return;
+    if (b.hasAttribute("data-nav-pick")) { showPicker(); return; }
+    goNav(b.dataset.nav);
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "navExamSelect") return;
+    const v = e.target.value;
+    if (v === "+add") { showPicker(); return; }
+    if (v && v !== (shellKind() === "sat" ? "sat" : current)) choose(v);
+  });
+  // The screen on show (script.js showScreen sets body[data-screen]), the
+  // workspace and SAT's weak spots appearing or going decide what the nav shows.
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(() => syncShell()).observe(document.body, { attributes: true, attributeFilter: ["data-screen", "data-workspace", "data-guest"] });
+    const mb = $("mistakeBank"), pc = $("progressChart");
+    for (const el of [mb, pc]) if (el) new MutationObserver(() => syncShell()).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
   // ── Wiring ──
 
   document.addEventListener("click", (e) => {
@@ -719,5 +832,5 @@
     else if (r.exam) openExam(r.exam);
   });
 
-  root.WORKSPACE = { start, showPicker, choose, openExam, openSat, current: () => current, syncSwitcher };
+  root.WORKSPACE = { start, showPicker, choose, openExam, openSat, current: () => current, syncSwitcher, syncShell };
 })(typeof self !== "undefined" ? self : globalThis);

@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=44" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -298,6 +298,24 @@
   </template>
 
   <main class="app" id="appMain" hidden>
+    <!-- APP SHELL (web layout, core/workspace.js syncShell): for someone signed in, on an
+         exam's home (body[data-shell="exam"]: a sidebar from 1024px) or the SAT dashboard
+         (body[data-shell="sat"]: below 1024px only); below 1024px it is a bottom tab bar.
+         Each item goes to a section of the dashboard on show; one with nothing to go to
+         is hidden. -->
+    <nav id="appNav" class="app-nav" aria-label="App" hidden>
+      <div class="brand app-nav-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div id="navExam" class="app-nav-exam"></div>
+      <ul class="app-nav-list">
+        <li><button type="button" class="app-nav-item" data-nav="home" aria-current="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Home</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="practice"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM8 7h8M8 11h6"/></svg><span>Practice</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="tests"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg><span class="nav-long">Practice tests</span><span class="nav-short" aria-hidden="true">Tests</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Progress</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="review"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="nav-long">Review mistakes</span><span class="nav-short" aria-hidden="true">Review</span></button></li>
+        <li><button type="button" class="app-nav-item" data-nav="settings" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></button></li>
+      </ul>
+      <p id="navWho" class="app-nav-who" hidden></p>
+    </nav>
     <!-- EXAM PICKER (platform E1.8; exam search, P2/E1.9): the root for someone who
          hasn't picked an exam yet, and the first page for a visitor who isn't signed in
          (core/workspace.js renders the cards from packs/registry.js; core/exam-search.js
@@ -450,6 +468,7 @@
       <div class="eh">
         <div class="eh-head">
           <h1 id="ehTitle" class="eh-title" tabindex="-1"></h1>
+          <p id="ehMeta" class="eh-meta"></p>
           <p id="ehSoon" class="eh-soon"><span id="ehSoonTitle"></span> <button type="button" id="ehPick" class="link-btn">Choose another exam</button></p>
         </div>
         <!-- Practice for an exam whose pack has approved questions (core/runner.js): today's plan, levels, sets -->
@@ -1517,8 +1536,8 @@
   <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=14"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=11"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=15"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=12"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=8"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>

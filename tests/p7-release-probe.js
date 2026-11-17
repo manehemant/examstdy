@@ -109,6 +109,8 @@ async function gate() {
     const chapterBtn = await page.$("[data-pf-start]");
     if (chapterBtn) {
       await page.click('#plUpgrade [data-pl="dismiss"]');
+      // Web layout: the chapter row opens from "Choose chapter" first.
+      const chooseBtn = await page.$("[data-pf-choose]"); if (chooseBtn) await chooseBtn.click();
       await chapterBtn.click(); await page.waitForSelector("#plUpgrade", { timeout: 15000 });
       check(await page.evaluate(() => document.getElementById("pfQuiz").hidden), "cap: a chapter set (data-pf-start) gets the card too");
     }

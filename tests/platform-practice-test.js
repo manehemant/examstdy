@@ -347,6 +347,8 @@ async function browserChecks() {
       const goalLine = await page.$eval("#pfTodayGoal", e => e.textContent).catch(() => "");
       check(/^Today across all your exams: \d+ of \d+ (questions|minutes)/.test(goalLine), `${id}: the workspace shows the one daily goal and streak, saying it counts all your exams`, goalLine);
       await page.select("#pfLength", "5");
+      // Web layout: the chapter and difficulty choices open under the subject's row.
+      await page.click(`[data-pf-choose="${first}"]`);
       await page.select(`[data-pf-diff="${first}"]`, "mixed");
       const keysBefore = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
       await page.click(`[data-pf-start="${first}"]`);
