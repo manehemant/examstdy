@@ -298,7 +298,7 @@ async function openPack(page, id) {
   await home(page, id);
 }
 async function toPicker(page) {
-  await page.click("[data-eh-pick]");
+  await L.clickVisible(page, "[data-eh-pick], #ehPick");
   await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
 }
 // The question on screen, for answering by keys.

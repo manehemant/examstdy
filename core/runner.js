@@ -855,6 +855,26 @@
       label: "Plan · " + (chapters.length ? chapters.map(c => C.chapter[c].name).join(", ") : "Mixed") + " · " + (DIFF_NAMES[diff] || diff) });
   }
 
+  // The stat tiles at the top of the exam's home (web layout): today's goal
+  // and the streak (across all exams, as the plan says), and this exam's
+  // accuracy and questions answered from its chapter record (.practice
+  // chapters: n answered, c right without a hint).
+  function statsHtml(C) {
+    const goal = root.loadGoal();
+    const prog = root.COACH.goalProgress(goal, root.loadDaily()[today()], root.todayStudySeconds());
+    const info = root.streakNow();
+    const ch = practiceStore().chapters || {};
+    let n = 0, c = 0;
+    for (const v of Object.values(ch)) if (v && Number.isInteger(v.n) && v.n > 0) { n += v.n; c += Number.isInteger(v.c) ? Math.min(v.c, v.n) : 0; }
+    const name = esc(examName());
+    const tile = (label, value, note) => `<div class="pf-stat"><dt>${label}</dt><dd class="pf-stat-value">${value}</dd><dd class="pf-stat-note">${note}</dd></div>`;
+    return `<dl class="pf-stats" id="pfStats" aria-label="Your practice at a glance">` +
+      tile("Today", `${prog.done} of ${prog.target}`, `${goal.type === "minutes" ? "minutes" : "questions"} across your exams${prog.met ? " · goal met" : ""}`) +
+      tile("Streak", `${info.current} day${info.current === 1 ? "" : "s"}`, info.current > 0 ? "across your exams" : "practise today to start one") +
+      tile("Accuracy", n ? Math.round(100 * c / n) + "%" : `<span aria-hidden="true">–</span><span class="sr-only">none yet</span>`, n ? "right without a hint, in " + name : "after your first set") +
+      tile("Questions answered", String(n), "in " + name + " practice") + `</dl>`;
+  }
+
   function renderHome(p) {
     pack = p;
     const box = $("ehPractice");
@@ -875,40 +895,48 @@
       return `<li class="pf-task${done ? " is-done" : ""}"><div class="pf-task-text"><span class="pf-task-label">${done ? "✓ " : ""}${esc(t.label)}</span>${t.why ? `<span class="pf-task-why">${esc(t.why)}</span>` : ""}</div>` +
         (done ? `<span class="pf-task-done">Done</span>` : `<button type="button" class="btn btn-primary pf-task-go" data-pf-task="${esc(t.id)}">Start</button>`) + `</li>`;
     }).join("");
-    const lvl = C.series.map(s => {
-      const l = lv[s.key];
-      return l ? `<span class="skill-item"><span class="skill-name">${esc(s.label)} level:</span> <b>${esc(l.label)}</b></span>` : "";
-    }).join("");
-    const tiles = C.series.map(s => {
+    // Practice by subject: one row per score series (subject or paper) with
+    // its level, questions and "k of K chapters" (compliance F4), and Choose
+    // chapter (opens the chapter and difficulty row under it) / Auto set.
+    const rows = C.series.map(s => {
       const n = s.chapters.reduce((a, c) => a + C.chapter[c].count, 0);
-      // "k of K chapters": the chapters with questions out of the syllabus's (compliance F4).
-      if (!n) return `<div class="pf-series" data-series="${esc(s.key)}"><div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">0 of ${s.total} chapters so far</span></div></div>`;
+      const l = lv[s.key];
+      const level = l ? `<span class="pf-level">${esc(l.label)}</span>` : `<span class="pf-level is-none">Not yet<span class="sr-only"> (after your first set)</span></span>`;
+      const head = `<th scope="row" class="pf-series-name">${esc(s.label)}</th><td class="pf-series-level"><span class="pf-cell-label">Your level: </span>${level}</td>`;
+      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters so far</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
       const id = "pf-" + s.key;
-      return `<div class="pf-series" data-series="${esc(s.key)}">` +
-        `<div class="pf-series-head"><h3 class="pf-series-name">${esc(s.label)}</h3><span class="pf-series-count">${n} question${n === 1 ? "" : "s"} · ${s.chapters.length} of ${s.total} chapters</span></div>` +
-        `<button type="button" class="btn btn-primary pf-auto" data-pf-auto="${esc(s.key)}">Auto set <span class="pf-auto-note">at your level</span></button>` +
-        `<div class="pf-choose">` +
+      return `<tr class="pf-series" data-series="${esc(s.key)}">${head}` +
+        `<td class="pf-series-q">${n} question${n === 1 ? "" : "s"}</td><td class="pf-series-count">${s.chapters.length} of ${s.total} chapters</td>` +
+        `<td class="pf-series-act"><button type="button" class="btn btn-secondary pf-choose-btn" data-pf-choose="${esc(s.key)}" aria-expanded="false" aria-controls="${id}-row">Choose chapter<span class="sr-only"> in ${esc(s.label)}</span></button>` +
+        `<button type="button" class="btn btn-primary pf-auto" data-pf-auto="${esc(s.key)}">Auto set<span class="sr-only"> in ${esc(s.label)} at your level</span></button></td></tr>` +
+        `<tr class="pf-choose-row" id="${id}-row" hidden><td colspan="5"><div class="pf-choose">` +
         `<label class="pf-field" for="${id}-ch"><span>Chapter</span><select id="${id}-ch" data-pf-chapter="${esc(s.key)}"><option value="">All chapters</option>` +
         s.chapters.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)} (${C.chapter[c].count})</option>`).join("") + `</select></label>` +
         `<label class="pf-field" for="${id}-df"><span>Difficulty</span><select id="${id}-df" data-pf-diff="${esc(s.key)}">` +
         diffs.filter(d => d !== "auto").map(d => `<option value="${esc(d)}">${esc(DIFF_NAMES[d] || d)}</option>`).join("") + `</select></label>` +
-        `<button type="button" class="btn btn-secondary pf-start" data-pf-start="${esc(s.key)}">Start set</button></div></div>`;
+        `<button type="button" class="btn btn-secondary pf-start" data-pf-start="${esc(s.key)}">Start set</button></div></td></tr>`;
     }).join("");
+    // The first plan task not done yet: "Start today's practice" starts it.
+    const next = store.tasks.find(t => !(store.done || []).includes(t.id));
     box.innerHTML =
-      `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      `<section class="eh-card pf-today" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
+      `<div class="pf-top"><p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
+      `<div class="pf-top-actions"><button type="button" class="btn btn-secondary" data-pf-jump="pfPracticeCard">Choose a chapter</button>` +
+      (next ? `<button type="button" class="btn btn-primary" data-pf-task="${esc(next.id)}">Start today's practice</button>` : "") + `</div></div>` +
+      `<p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
+      statsHtml(C) +
+      `<section class="eh-card pf-today" id="pfTodayCard" aria-labelledby="pfTodayTitle"><h2 id="pfTodayTitle" class="eh-card-title">Today's plan</h2>` +
       `<p class="pf-today-goal" id="pfTodayGoal">${todayAcrossHtml()}</p>` +
       (est.length
         ? `<p class="plan-level" id="pfPlanLevel" aria-describedby="pfEstimateNote" title="${esc(estimateCaveat(C))}">Practice estimate (rough) ${est.join(" · ")}</p>` +
           `<p class="pf-caveat" id="pfEstimateNote">${esc(estimateCaveat(C))}</p>`
         : `<p class="plan-level" id="pfPlanLevel">Finish a set and a rough practice estimate shows here.</p>`) +
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
-      `<section class="eh-card pf-practice" aria-labelledby="pfPracticeTitle"><h2 id="pfPracticeTitle" class="eh-card-title">Practice</h2>` +
-      `<p class="skill-level" id="pfSkill">${lvl}</p>` +
+      `<section class="eh-card pf-practice" id="pfPracticeCard" aria-labelledby="pfPracticeTitle"><div class="pf-practice-head"><h2 id="pfPracticeTitle" class="eh-card-title" tabindex="-1">Practice by subject</h2>` +
+      `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
       // What practice covers so far, when the pack says (compliance F6: UPSC, MPSC).
       (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
-      `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
-      `<div class="pf-series-list">${tiles}</div>` +
+      `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col">Chapters ready</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
+      `<tbody>${rows}</tbody></table>` +
       `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
       // Full mock tests per paper (core/mock.js, P5).
       (root.MOCK ? root.MOCK.homeHtml(p) : "");
@@ -920,9 +948,26 @@
 
   // ── Wiring ──
   document.addEventListener("click", (e) => {
-    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],[data-pf-guest-try],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
+    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],[data-pf-guest-try],[data-pf-choose],[data-pf-jump],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
     if (!el || !pack) return;
     if (el.hasAttribute("data-pf-guest-try")) { startGuest(); return; }
+    // Choose chapter: shows (or hides) the subject's chapter and difficulty row.
+    if (el.dataset.pfChoose) {
+      const row = $(el.getAttribute("aria-controls"));
+      if (!row) return;
+      row.hidden = !row.hidden;
+      el.setAttribute("aria-expanded", row.hidden ? "false" : "true");
+      if (!row.hidden) { const sel = row.querySelector("select"); if (sel) sel.focus(); }
+      return;
+    }
+    if (el.dataset.pfJump) {
+      const sec = $(el.dataset.pfJump);
+      if (!sec) return;
+      sec.scrollIntoView({ block: "start", behavior: root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const h = sec.querySelector("h2[tabindex]");
+      if (h) h.focus({ preventScroll: true });
+      return;
+    }
     const C = ctx(pack);
     if (el.dataset.pfAuto) {
       const s = C.series.find(x => x.key === el.dataset.pfAuto);

@@ -402,7 +402,17 @@ async function noTyped(page) {
   });
 }
 
-module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
+// Clicks the first match of sel that is on screen (web layout: an exam's
+// "Choose another exam" and Settings are in the page on phones and in the
+// sidebar from 1024px, so the same control has a visible copy at each width).
+async function clickVisible(page, sel) {
+  const h = await page.evaluateHandle((s) => [...document.querySelectorAll(s)].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden") || null, sel);
+  const el = h.asElement();
+  if (!el) throw new Error("No visible element matches " + sel);
+  await el.click();
+}
+
+module.exports = { clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
   minorAccountsMode, minorAccountsOn, configWithMinorAccounts, configAsDemo };
