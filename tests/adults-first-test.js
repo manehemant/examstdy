@@ -87,7 +87,7 @@ function unit() {
   const prof = (host) => { const self = { location: { hostname: host } }; Function("self", fs.readFileSync(path.join(ROOT, "config.js"), "utf8"))(self); return self.SATPREP_CONFIG; };
   const prod = prof("examstdy.com"), dev = prof("localhost");
   check(prod.FEATURES.minorAccounts === false && dev.FEATURES.minorAccounts === false, "config.js: FEATURES.minorAccounts is false in PRODUCTION and DEVELOPMENT");
-  check(prod.DEMO_MODE === true && dev.DEMO_MODE === false, "config.js: the demo (PRODUCTION, DEMO_MODE true) is unchanged");
+  check(prod.DEMO_MODE === false && dev.DEMO_MODE === false && /oegcdncigoicbfofmocl/.test(prod.SUPABASE_URL) && prof("127.0.0.1").SUPABASE_URL === "", "config.js: launch (2026-11-17): PRODUCTION is live on examstdy-prod (DEMO_MODE false); test hosts get no Supabase address");
   const T = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
   check(C.CONSENT_NOTICE_VERSION === "2026-11-d" && /export const CONSENT_NOTICE_VERSION = "2026-11-d";/.test(T), "notice version 2026-11-d in consent.js and templates.js");
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");

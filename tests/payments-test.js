@@ -106,8 +106,8 @@ function nodeChecks() {
     const vm = require("vm");
     const prof = (host) => { const box = { self: { location: { hostname: host } } }; vm.runInNewContext(cfg, box); return box.self.SATPREP_CONFIG; };
     const prod = prof("examstdy.com"), dev = prof("localhost");
-    check(prod.RAZORPAY_KEY_ID === "" && dev.RAZORPAY_KEY_ID === "" && prod.FEATURES.plans === false && prod.FEATURES.paywall === null && dev.FEATURES.plans === null && dev.FEATURES.paywall === null && prod.DEMO_MODE === true,
-      "config.js: no Razorpay key in either profile; PRODUCTION has Plans off until prices are set (compliance F15), paywall at its default; PRODUCTION keeps DEMO_MODE", { prod: prod.FEATURES, dev: dev.FEATURES });
+    check(prod.RAZORPAY_KEY_ID === "" && dev.RAZORPAY_KEY_ID === "" && prod.FEATURES.plans === false && prod.FEATURES.paywall === null && dev.FEATURES.plans === null && dev.FEATURES.paywall === null && prod.DEMO_MODE === false,
+      "config.js: no Razorpay key in either profile; PRODUCTION has Plans off until prices are set (compliance F15), paywall at its default; PRODUCTION is live (DEMO_MODE false, launch 2026-11-17)", { prod: prod.FEATURES, dev: dev.FEATURES });
   }
   // Compliance F12: the limits need a live key AND every price set.
   const live = JSON.parse(JSON.stringify(PLANS)); live.plans.forEach(p => { if (p.kind !== "free") p.placeholder = false; });

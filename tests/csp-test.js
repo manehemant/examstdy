@@ -150,6 +150,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       const log2 = L.instrument(p2);
       p2.on("console", m => { if (/Content Security Policy/i.test(m.text())) cspConsole.push(p2.url() + " :: " + m.text()); });
       await p2.goto(BASE, { waitUntil: "networkidle0" });
+      // With the first-visit flow on (PRODUCTION, launch 2026-11-17) a visitor starts at the exam search; open sign-in from there.
+      await p2.evaluate(() => { if (document.getElementById("authScreen").hidden && window.SATPREP_GUEST && SATPREP_GUEST.signIn) SATPREP_GUEST.signIn(); }).catch(() => {});
       await p2.waitForFunction(() => !document.getElementById("authScreen").hidden, { timeout: 15000 }).catch(() => {});
       check(await p2.evaluate(() => !document.getElementById("authScreen").hidden), "the sign-in screen shows under the CSP");
       check(log2.errors.length === 0, "sign-in: no page errors", log2.errors);

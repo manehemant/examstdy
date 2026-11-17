@@ -85,7 +85,7 @@
     //                 switch (app_settings.minor_accounts, supabase/migrations/
     //                 20261118000001_adults_first.sql); turn both on together.
     FEATURES: {
-      examSwitcher: true,
+      examSwitcher: null,
       // The exam search stays the start page for visitors (owner, 2026-11-17).
       firstVisit: true,
       // Off in production until the owner sets prices (compliance P7 F15:
