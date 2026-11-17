@@ -6,7 +6,7 @@ ExamStdy needs both of these before real accounts open. Resend is **required**: 
 - Never send a key or secret through chat, email, WhatsApp, a commit, or a screenshot. "Handing over secrets" at the end explains how to hand them over.
 - Test emails go only to addresses you own, or to `@example.com`. Never send them to students or anyone outside the team.
 - Use these accounts:
-  - **Resend:** create it with `admin@examstdy.com`, the company Google Workspace mailbox. Don't use a personal email. Anup can add you as a team member.
+  - **Resend:** create it with `admin@examstdy.com`, the company Google Workspace mailbox. Don't use a personal email. the owner can add you as a team member.
   - **Google Cloud:** create the project while signed in as `admin@examstdy.com`.
 
 ---
@@ -19,9 +19,9 @@ ExamStdy needs both of these before real accounts open. Resend is **required**: 
    - an `MX` record at `send`, pointing to `feedback-smtp.ap-northeast-1.amazonses.com` (priority 10);
    - a `TXT` record at `send` with value `v=spf1 include:amazonses.com ~all`;
    - possibly a DMARC record (see the warning below).
-3. **Send the record list to Anup.** Copy the exact names and values from Resend. These are public values, not secrets, so chat is fine for them.
-   - Anup adds them in Hostinger: DNS / Nameservers → Manage DNS records → Add record.
-   - Hostinger signs in through Anup's social login, so only Anup can do this.
+3. **Send the record list to the owner.** Copy the exact names and values from Resend. These are public values, not secrets, so chat is fine for them.
+   - The owner adds them in Hostinger: DNS / Nameservers → Manage DNS records → Add record.
+   - Hostinger signs in through the owner's social login, so only the owner can do this.
    - Claude then checks the records with `dig`.
 
    Don't touch the existing records:
@@ -85,8 +85,8 @@ Claude will then:
 ## Handing over secrets (Resend key, Google client secret)
 
 Choose one of these:
-- **A one-time secret link:** for example Bitwarden Send or 1Password's "Share item", set to expire after 1 view or 1 day. Send Anup the link. Anup opens it on the MacBook, and Claude stores the secret in the macOS Keychain without printing it.
-- **Share it in person** with Anup at the MacBook.
+- **A one-time secret link:** for example Bitwarden Send or 1Password's "Share item", set to expire after 1 view or 1 day. Send the owner the link. the owner opens it on the MacBook, and Claude stores the secret in the macOS Keychain without printing it.
+- **Share it in person** with the owner at the MacBook.
 
 Don't use email, chat, a Google Doc, or anything in the repo.
 
