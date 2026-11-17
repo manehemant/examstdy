@@ -427,7 +427,7 @@
 
   const tpl = document.getElementById("profileFieldsTpl");
   const countryList = C.countryOptions(navigator.language);
-  const guessed = C.guessCountry(navigator.languages || [navigator.language]);
+  const guessed = C.guessCountry(navigator.languages || [navigator.language], B.browserTimeZone());
   for (const holder of authScreen.querySelectorAll("[data-profile-fields]")) {
     holder.appendChild(tpl.content.cloneNode(true));
     const year = new Date().getFullYear();

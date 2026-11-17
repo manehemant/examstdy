@@ -14,6 +14,10 @@ noWebLocks(); // simulated devices share this process (see lib.js)
 
 const ROOT = path.resolve(__dirname, "..");
 const C = require(path.join(ROOT, "consent.js"));
+  // Default country (2026-11-17): the browser's time zone first, then its language tag.
+  check(C.guessCountry(["en-US"], "Asia/Kolkata") === "IN" && C.guessCountry(["en-US"], "Asia/Calcutta") === "IN" && C.guessCountry(["en-US"], "America/Chicago") === "US" &&
+    C.guessCountry(["en-GB"], "UTC") === "GB" && C.guessCountry(["mr-IN"]) === "IN" && C.guessCountry(["en"], "Mars/Base") === "" && C.guessCountry(["en"], "Asia/Dubai") === "AE",
+    "consent.js guessCountry: time zone first (an English (US) browser in India defaults to India), then the language tag, else none");
 const S = require(path.join(ROOT, "sync.js"));
 const COACH = require(path.join(ROOT, "coach.js"));
 
