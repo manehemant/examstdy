@@ -3491,6 +3491,9 @@ body.has-update-banner .float-dock { display: none !important; }
 .auth-hold-actions { display: flex; flex-direction: column; gap: 0.6rem; }
 .btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; }
 .g-logo { width: 18px; height: 18px; flex-shrink: 0; }
+/* Google's own button (Google Identity Services, account.js gisMount): room for
+   it while it loads (its "large" size is 40px tall), centred in the panel. */
+.gis-btn { display: flex; justify-content: center; min-height: 40px; max-width: 100%; overflow: hidden; color-scheme: light; }
 .auth-or { display: flex; align-items: center; gap: 0.75rem; color: var(--ink-muted); font-size: 0.8rem; font-weight: 600; }
 .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; margin: -0.35rem -0.4rem; }

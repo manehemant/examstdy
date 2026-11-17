@@ -44,6 +44,23 @@
  *            an under-18 birth year after a Google sign-in deletes that
  *            account, retrying a failed deletion (three tries, then signed
  *            out: the server's purge removes it)
+ *   gis      "Continue with Google" through Google Identity Services (account.js
+ *            gisMount), on a Render-like build (GIS_PORT, default 5652):
+ *            with the mock (127.0.0.1) Google's script never loads and our own
+ *            button stays; on the supabase profile (the page opened as
+ *            http://examstdy.test:<port>, mapped to 127.0.0.1 with
+ *            --host-resolver-rules, so it gets the real PRODUCTION config) every
+ *            request to Supabase is answered or refused here (nothing reaches
+ *            the live project: /auth/v1/settings says Google is on, the rest
+ *            is aborted, the ID-token call gets an error) and Google's script is
+ *            a stub served in its place: not loaded on the exam search, loaded
+ *            when sign-in shows; initialize() gets the client id, a SHA-256
+ *            nonce, popup mode, FedCM, no auto-select, and prompt() is never
+ *            called; the official button is drawn on sign-in and sign-up (also
+ *            at 360 px); the callback sends the ID token with the raw nonce
+ *            (an error shows in the panel and sets GIS up with a new nonce;
+ *            success reloads the page); a blocked script or a throwing
+ *            initialize() leaves our own button
  */
 const path = require("path");
 const fs = require("fs");
@@ -609,11 +626,196 @@ async function browser() {
   }
 }
 
+// ── gis ──
+async function gis() {
+  const crypto = require("crypto");
+  const RS = require("./route-server");
+  const PORT = Number(process.env.GIS_PORT || 5652);
+  const { server } = await RS.start({ port: PORT });
+  const LOCAL = `http://127.0.0.1:${PORT}/`;
+  const HOST = `http://examstdy.test:${PORT}`;
+  const ARGS = ["--host-resolver-rules=MAP examstdy.test 127.0.0.1", `--unsafely-treat-insecure-origin-as-secure=${HOST}`];
+  const box = { exports: {} };
+  new Function("self", fs.readFileSync(path.join(ROOT, "config.js"), "utf8"))(Object.assign(box, { location: { hostname: "examstdy.com" } }));
+  const CLIENT_ID = box.SATPREP_CONFIG.GOOGLE_CLIENT_ID;
+  // Google's script, stubbed: records initialize(), renderButton() and prompt().
+  const STUB = `window.__gis = { init: [], render: [], prompt: 0 };
+    window.google = { accounts: { id: {
+      initialize: function (c) { if (window.__gisThrow) throw new Error("stub"); __gis.init.push(c); },
+      renderButton: function (el, o) { var p = el.closest("[data-panel]"); __gis.render.push({ o: o, panel: p && p.dataset.panel });
+        el.innerHTML = '<div role="button" data-gis-stub style="height:40px;box-sizing:border-box;border:1px solid #888;width:' + o.width + 'px">Continue with Google</div>'; },
+      prompt: function () { __gis.prompt++; } } } };`;
+  const opened = [];
+  // mode: stub | block | throw (initialize throws)
+  async function open({ supa, mode = "stub", viewport } = {}) {
+    const { browser } = await L.launch({ autologin: false, exam: null, viewport, args: supa ? ARGS : [] });
+    opened.push(browser);
+    const page = await browser.newPage();
+    await page.setBypassServiceWorker(true);
+    const log = L.instrument(page);
+    const seen = { gsi: [], supabase: [], idToken: [], outside: [] };
+    await page.setRequestInterception(true);
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.host === "accounts.google.com") {
+        seen.gsi.push(u.pathname);
+        if (u.pathname === "/gsi/client" && mode !== "block") return r.respond({ status: 200, contentType: "text/javascript", body: STUB });
+        return r.abort();
+      }
+      if (/\.supabase\.co$/.test(u.host)) {
+        seen.supabase.push(r.method() + " " + u.pathname + u.search);
+        if (r.method() === "OPTIONS") return r.respond({ status: 200, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-client-info, x-supabase-api-version, x-retry-count", "Access-Control-Allow-Methods": "GET,POST" } });
+        if (u.pathname === "/auth/v1/settings") return r.respond({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ external: { google: true, email: true } }) });
+        if (u.pathname === "/auth/v1/token" && u.searchParams.get("grant_type") === "id_token") {
+          seen.idToken.push(JSON.parse(r.postData() || "{}"));
+          return r.respond({ status: 400, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ code: 400, error_code: "bad_jwt", msg: "Bad ID token" }) });
+        }
+        return r.abort();
+      }
+      if (u.hostname !== "127.0.0.1" && u.hostname !== "examstdy.test") { seen.outside.push(r.url()); return r.abort(); }
+      r.continue();
+    });
+    if (mode === "throw") await page.evaluateOnNewDocument(() => { window.__gisThrow = true; });
+    return { page, log, seen };
+  }
+  const panelShown = (page, n, timeout = 15000) => page.waitForFunction((n) => {
+    const a = document.getElementById("authScreen"), p = document.querySelector(`#authScreen [data-panel="${n}"]`);
+    return !!a && !a.hidden && !!p && !p.hidden;
+  }, { timeout }, n).then(() => true).catch(() => false);
+  const buttons = (page, n) => page.evaluate((n) => {
+    const p = document.querySelector(`[data-panel="${n}"]`), ours = p.querySelector('[data-act="google"]'), gisBox = p.querySelector("[data-gis]");
+    const shown = (el) => !!el && !el.closest("[hidden]") && el.getClientRects().length > 0;
+    return { ours: shown(ours), gis: shown(gisBox), stub: shown(p.querySelector("[data-gis-stub]")), or: shown(p.querySelector(".auth-or")),
+      boxW: gisBox ? Math.round(gisBox.getBoundingClientRect().width) : 0, sw: document.documentElement.scrollWidth, vw: innerWidth };
+  }, n);
+  // Errors other than the requests this test refuses on purpose.
+  const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|Failed to load resource|ERR_FAILED/.test(c)));
+  const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
+  try {
+    // 1. The mock (127.0.0.1): no Google script, our own button.
+    {
+      const m = await open({});
+      await m.page.goto(LOCAL, { waitUntil: "networkidle0" });
+      await L.waitScreen(m.page, "examPicker");
+      await m.page.evaluate(() => SATPREP_GUEST.signIn());
+      await panelShown(m.page, "signin");
+      await sleep(500);
+      const b = await buttons(m.page, "signin");
+      const kind = await m.page.evaluate(() => SATPREP_ACCOUNT.backend.kind + " " + JSON.stringify((self.SATPREP_CONFIG || {}).GOOGLE_CLIENT_ID));
+      check(kind === 'mock ""' && m.seen.gsi.length === 0 && b.ours && !b.gis, "GIS, mock: no Google script on the exam search or sign-in, no client id on 127.0.0.1, our own button (google-mock) stays", { kind, gsi: m.seen.gsi, b });
+      check(errs(m.log).length === 0, "GIS, mock: no console errors", errs(m.log));
+    }
+
+    // 2. The supabase profile: the exam search loads nothing from Google; sign-in draws the official button.
+    {
+      const g = await open({ supa: true });
+      await g.page.goto(HOST + "/", { waitUntil: "networkidle0" });
+      await L.waitScreen(g.page, "examPicker");
+      await sleep(800);
+      const kind = await g.page.evaluate(() => SATPREP_ACCOUNT.backend.kind);
+      check(kind === "supabase" && g.seen.gsi.length === 0 && g.seen.supabase.some(x => /\/auth\/v1\/settings/.test(x)), "GIS, supabase profile: the exam search doesn't load Google's script", { kind, gsi: g.seen.gsi, supabase: g.seen.supabase });
+      await g.page.evaluate(() => SATPREP_GUEST.signIn());
+      await panelShown(g.page, "signin");
+      await g.page.waitForFunction(() => window.__gis && __gis.render.length > 0, { timeout: 10000 }).catch(() => {});
+      const st = await g.page.evaluate(() => ({ init: __gis.init.map(c => ({ ...c, callback: typeof c.callback })), render: __gis.render, prompt: __gis.prompt }));
+      const c = st.init[st.init.length - 1] || {};
+      check(g.seen.gsi.filter(p => p === "/gsi/client").length === 1 && c.client_id === CLIENT_ID && /^[0-9a-f]{64}$/.test(c.nonce || "") && c.ux_mode === "popup" && c.use_fedcm_for_button === true &&
+        c.auto_select === false && c.cancel_on_tap_outside === true && c.context === "signin" && c.callback === "function" && st.prompt === 0,
+        "GIS: sign-in loads Google's script once; initialize() has the client id, a SHA-256 hex nonce, popup, FedCM, no auto-select; no One Tap", { gsi: g.seen.gsi, c, prompt: st.prompt });
+      const r = st.render[st.render.length - 1] || {};
+      const b = await buttons(g.page, "signin");
+      check(r.panel === "signin" && r.o.type === "standard" && r.o.theme === "outline" && r.o.size === "large" && r.o.text === "continue_with" && r.o.shape === "rectangular" &&
+        r.o.width >= 200 && r.o.width <= 400 && Math.abs(r.o.width - Math.min(400, b.boxW)) <= 1 && b.stub && !b.ours && b.or,
+        "GIS: the official button is drawn on sign-in, as wide as the panel (200-400 px), in place of ours", { r, b });
+
+      // The callback, an error from Supabase: the raw nonce was sent; the error shows; a new nonce is set up.
+      await g.page.evaluate((c) => __gis.init[__gis.init.length - 1].callback({ credential: "header.payload.sig", select_by: "btn" }), c);
+      await g.page.waitForFunction(() => { const e = document.querySelector('[data-panel="signin"] [data-error]'); return e && !e.hidden; }, { timeout: 10000 }).catch(() => {});
+      await g.page.waitForFunction((n) => __gis.init.length > n, { timeout: 10000 }, st.init.length).catch(() => {});
+      const sent = g.seen.idToken[0] || {};
+      const after = await g.page.evaluate(() => ({ err: document.querySelector('[data-panel="signin"] [data-error]').textContent, nonces: __gis.init.map(c => c.nonce), panel: [...document.querySelectorAll("#authScreen [data-panel]")].find(p => !p.hidden).dataset.panel }));
+      check(sent.provider === "google" && sent.id_token === "header.payload.sig" && /^[0-9a-f]{64}$/.test(sent.nonce || "") && sha(sent.nonce) === c.nonce,
+        "GIS callback: signInWithIdToken sends Google's ID token and the raw nonce (its SHA-256 is the nonce given to initialize)", { sent: { ...sent, nonce: sent.nonce }, hashed: c.nonce });
+      check(/Google sign-in didn't work/.test(after.err) && after.panel === "signin" && after.nonces.length === st.init.length + 1 && after.nonces[after.nonces.length - 1] !== c.nonce,
+        "GIS callback: a refused token shows in the panel's error, and GIS is set up again with a new nonce", after);
+
+      // Sign-up (after the birth year) draws it there too.
+      await g.page.click('[data-panel="signin"] [data-go="signup"]').catch(() => {});
+      if (await panelShown(g.page, "age", 5000)) {
+        await g.page.$eval('[data-panel="age"] [name="birthYear"]', (el, v) => { el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(Y - 25));
+        await g.page.$eval('[data-panel="age"] [name="country"]', (el) => { el.value = "IN"; el.dispatchEvent(new Event("change", { bubbles: true })); });
+        await g.page.click('[data-panel="age"] button[type=submit]');
+      }
+      const onSignup = await panelShown(g.page, "signup");
+      await g.page.waitForFunction(() => __gis.render.some(r => r.panel === "signup"), { timeout: 10000 }).catch(() => {});
+      const bs = await buttons(g.page, "signup");
+      check(onSignup && bs.stub && !bs.ours && g.seen.gsi.filter(p => p === "/gsi/client").length === 1, "GIS: the sign-up panel gets the official button too (the script isn't loaded again)", { onSignup, bs, gsi: g.seen.gsi });
+
+      // Success: signInWithIdToken resolves, and the page reloads (boot() takes the session from there).
+      const init = await g.page.evaluate(() => {
+        const be = SATPREP_ACCOUNT.backend;
+        be.signInWithIdToken = async (a) => { sessionStorage.setItem("gis-args", JSON.stringify(a)); };
+        return __gis.init[__gis.init.length - 1].nonce;
+      });
+      await Promise.all([
+        g.page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => null),
+        g.page.evaluate(() => { __gis.init[__gis.init.length - 1].callback({ credential: "header.payload.ok" }); }),
+      ]);
+      const args = JSON.parse(await g.page.evaluate(() => sessionStorage.getItem("gis-args")) || "{}");
+      check(args.token === "header.payload.ok" && sha(args.nonce || "") === init, "GIS callback: on success the page reloads, after signInWithIdToken({ token, nonce: raw })", { args, init });
+      check(g.seen.outside.length === 0 && g.seen.supabase.every(x => /\/auth\/v1\/(settings|token\?grant_type=id_token)/.test(x)), "GIS, supabase profile: nothing but the stubbed settings and ID-token calls went to Supabase; nothing else left the machine", { supabase: g.seen.supabase, outside: g.seen.outside });
+      check(errs(g.log).length === 0, "GIS, supabase profile: no console errors", errs(g.log));
+    }
+
+    // 3. At 360 px: the button fits the panel; no horizontal scroll.
+    {
+      const n = await open({ supa: true, viewport: { width: 360, height: 740 } });
+      await n.page.goto(HOST + "/", { waitUntil: "networkidle0" });
+      await L.waitScreen(n.page, "examPicker");
+      await n.page.evaluate(() => SATPREP_GUEST.signIn());
+      await panelShown(n.page, "signin");
+      await n.page.waitForFunction(() => window.__gis && __gis.render.length > 0, { timeout: 10000 }).catch(() => {});
+      const b = await buttons(n.page, "signin");
+      const w = await n.page.evaluate(() => __gis.render[__gis.render.length - 1].o.width);
+      check(b.stub && w >= 200 && w <= b.boxW + 1 && b.sw <= b.vw, "GIS at 360 px: the official button fits the panel, no horizontal scroll", { b, w });
+      // Wider, then back: the button is drawn again at the panel's new width.
+      await n.page.setViewport({ width: 1280, height: 800 });
+      await sleep(600);
+      const wide = { b: await buttons(n.page, "signin"), w: await n.page.evaluate(() => __gis.render[__gis.render.length - 1].o.width) };
+      await n.page.setViewport({ width: 360, height: 740 });
+      await sleep(600);
+      const narrow = { b: await buttons(n.page, "signin"), w: await n.page.evaluate(() => __gis.render[__gis.render.length - 1].o.width), inits: await n.page.evaluate(() => __gis.init.length) };
+      check(wide.w === Math.min(400, wide.b.boxW) && narrow.w === w && narrow.b.sw <= narrow.b.vw && narrow.inits === 1, "GIS: a resized window redraws the button at the panel's width (no new initialize())", { wide, narrow });
+    }
+
+    // 4. Fallback: Google's script blocked, or initialize() throwing: our own button (the OAuth redirect).
+    for (const mode of ["block", "throw"]) {
+      const f = await open({ supa: true, mode });
+      await f.page.goto(HOST + "/", { waitUntil: "networkidle0" });
+      await L.waitScreen(f.page, "examPicker");
+      await f.page.evaluate(() => SATPREP_GUEST.signIn());
+      await panelShown(f.page, "signin");
+      await f.page.waitForFunction(() => { const b = document.querySelector('[data-panel="signin"] [data-act="google"]'); return b && !b.hidden; }, { timeout: 15000 }).catch(() => {});
+      const b = await buttons(f.page, "signin");
+      check(f.seen.gsi.includes("/gsi/client") && b.ours && !b.gis && b.or, `GIS fallback (${mode === "block" ? "script blocked" : "initialize() throws"}): our own "Continue with Google" button shows`, { gsi: f.seen.gsi, b });
+      // Ours still starts the OAuth redirect (refused here, so it stays on the page).
+      await f.page.evaluate(() => { const be = SATPREP_ACCOUNT.backend; be.signInWithGoogle = async () => { window.__oauth = 1; return { redirected: true }; }; });
+      await f.page.click('[data-panel="signin"] [data-act="google"]');
+      await sleep(300);
+      check(await f.page.evaluate(() => window.__oauth === 1), `GIS fallback (${mode}): our button starts the OAuth redirect (signInWithGoogle)`);
+    }
+  } finally {
+    for (const b of opened) await b.close().catch(() => {});
+    server.close();
+  }
+}
+
 (async () => {
   if (want("unit")) unit();
   if (want("mock")) await mock();
   if (want("sql")) await sql();
   if (want("edge")) await edge();
   if (want("browser")) await browser();
+  if (want("gis")) await gis();
   process.exit(summary() ? 1 : 0);
 })().catch((e) => { check(false, "crashed", String(e && e.stack || e).slice(0, 800)); summary(); process.exit(1); });

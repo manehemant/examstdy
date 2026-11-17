@@ -31,7 +31,9 @@
  * account-deleted (currentUser: the saved session's account no longer exists;
  * err.userId says which), unknown):
  *   auth   init, signUp, signInWithPassword, signInWithMagicLink,
- *          signInWithGoogle, requestPasswordReset, updatePassword,
+ *          signInWithGoogle, signInWithIdToken (Supabase only: Google
+ *          Identity Services' ID token and its raw nonce, account.js),
+ *          requestPasswordReset, updatePassword,
  *          resendVerification, signOut, onAuthChange (sync), currentUser,
  *          sessionUserId (no network), storedUserId (synchronous: the saved
  *          session's user, which another tab may have changed), completeProfile,
@@ -391,6 +393,12 @@
       async signInWithGoogle() {
         unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl() } }));
         return { redirected: true };
+      },
+      // Google's own button (Google Identity Services, account.js): its ID
+      // token, and the raw nonce whose SHA-256 the token carries. No redirect;
+      // the session is saved like any other sign-in.
+      async signInWithIdToken({ token, nonce }) {
+        unwrap(await sb.auth.signInWithIdToken({ provider: "google", token, nonce }));
       },
       async requestPasswordReset(email) {
         unwrap(await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() }));
