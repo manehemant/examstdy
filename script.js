@@ -5527,7 +5527,7 @@ function maybeStartTour() {
   // Marked at the start: a reload or a closed tab doesn't bring it back.
   saveProfile({ ...loadProfile(), tourSeen: TOUR.VERSION });
   // After the dashboard has drawn (and showScreen's scroll to the top began).
-  requestAnimationFrame(() => { if (!landing.hidden) TOUR.start({ since: seen, fallback: ["#settingsBtn"] }); });
+  requestAnimationFrame(() => { if (!landing.hidden) TOUR.start({ since: seen, fallback: ['#settingsBtn, #appNav [data-nav="settings"]'] }); });
 }
 
 if (TOUR_ON) {
@@ -5545,7 +5545,7 @@ if (TOUR_ON) {
     closeSettings();
     if (landing.hidden) showScreen("landing");
     if ((loadProfile().tourSeen || 0) < TOUR.VERSION) saveProfile({ ...loadProfile(), tourSeen: TOUR.VERSION });
-    requestAnimationFrame(() => TOUR.start({ fallback: ["#settingsBtn"] }));
+    requestAnimationFrame(() => TOUR.start({ fallback: ['#settingsBtn, #appNav [data-nav="settings"]'] }));
   });
   document.getElementById("helpFind").addEventListener("click", () => TOUR.openFind());
 }

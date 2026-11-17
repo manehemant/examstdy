@@ -23,6 +23,9 @@
  */
 (function (root) {
   "use strict";
+  // Settings: the dashboard header's button, or, on a phone where the header
+  // doesn't repeat it, the bottom tab bar's (web layout). find() takes the one on screen.
+  const SETTINGS = '#settingsBtn, #appNav [data-nav="settings"]';
 
   const VERSION = 1;
 
@@ -72,7 +75,7 @@
     { target: "#todayCard", textKey: "tour.today", placement: "left", since: 1 },
     { target: "#progressChart", textKey: "tour.chart", placement: "bottom", since: 1 },
     { target: "#fullTest", textKey: "tour.mock", placement: "top", since: 1 },
-    { target: "#settingsBtn", textKey: "tour.menu", placement: "bottom", since: 1 },
+    { target: SETTINGS, textKey: "tour.menu", placement: "bottom", since: 1 },
     { target: "#planTasks .task-start", textKey: "tour.start", placement: "bottom", since: 1, optional: true, primaryKey: "tour.startBtn", action: "startPractice" },
   ];
 
@@ -217,6 +220,8 @@
     const target = state.el;
     const sheet = isSheet();
     card.classList.toggle("is-sheet", sheet);
+    // On a phone the card is a bottom sheet; for a target in the bottom tab bar it sits at the top instead.
+    card.classList.toggle("is-sheet-top", sheet && !!(target && target.closest("#appNav")));
     dlg.classList.toggle("no-target", !target);
     if (!target) {
       spot.hidden = true;
@@ -279,7 +284,8 @@
     next.textContent = state.single ? t("tour.gotIt") : last ? t(step.primaryKey || "tour.gotIt") : t("tour.next");
     // Keep focus inside the step: on Next, or on Back's neighbour when Back just got disabled.
     if (!dlg.contains(document.activeElement) || document.activeElement.disabled) next.focus();
-    if (state.el) scrollToTarget(state.el, isSheet() ? dlg.querySelector(".tour-card").offsetHeight : 0);
+    // A target in the tab bar (fixed at the bottom) needs no scrolling.
+    if (state.el && !state.el.closest("#appNav")) scrollToTarget(state.el, isSheet() ? dlg.querySelector(".tour-card").offsetHeight : 0);
     layout();
   }
 
@@ -324,7 +330,7 @@
     if (typeof dlg.close === "function" && dlg.open) dlg.close(); else dlg.removeAttribute("open");
     const acted = reason === "done" && step && step.action;
     if (!acted && reason !== "replaced") {
-      const back = s.back.map(f => (typeof f === "string" ? document.querySelector(f) : f))
+      const back = s.back.map(f => (typeof f === "string" ? find(f) : f))
         .find(e => e && e !== document.body && shown(e) && !e.closest("dialog:not([open])"));
       if (back) back.focus();
     }
@@ -427,7 +433,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const target = find(f.target);
       const focusable = target && target.matches("a[href], button, input, select, textarea, [tabindex]") ? target : null;
-      highlight(f.target, t(f.key + "Where"), { titleKey: f.key, focus: focusable ? [focusable] : [], fallback: [opener, "#settingsBtn"].filter(Boolean) });
+      highlight(f.target, t(f.key + "Where"), { titleKey: f.key, focus: focusable ? [focusable] : [], fallback: [opener, SETTINGS].filter(Boolean) });
     }));
   }
 

@@ -136,7 +136,7 @@ scenarios.esc = async () => {
   check(!(await tourState(page)).open, "Esc closes the tour");
   check(await page.evaluate(() => !document.querySelector("dialog.tour").contains(document.activeElement)), "focus left the closed tour");
   // Replay
-  await page.click("#settingsBtn");
+  await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
   await sleep(200);
   check(await L.visible(page, "#helpTour") && await L.visible(page, "#helpFind"), "Settings shows Take the tour and Where do I find…?");
   await page.click("#helpTour");
@@ -194,8 +194,9 @@ scenarios.overflow = async () => {
         const inView = s.card.l >= -0.5 && s.card.r <= s.vw + 0.5 && s.card.t >= -0.5 && s.card.b <= s.vh + 0.5;
         if (s.scrollW > s.vw || !inView) bad.push({ step: i, scrollW: s.scrollW, vw: s.vw, card: s.card });
         if (w < 1024 && s.side !== "sheet") bad.push({ step: i, side: s.side });
-        // Phones: the target's top is above the sheet.
-        if (w < 1024 && s.spot && s.spot.t + 6 > s.card.t) bad.push({ step: i, spotTop: s.spot.t, sheetTop: s.card.t });
+        // Phones: the sheet doesn't cover the target: a bottom sheet below it, or
+        // (web layout) a top sheet above a target in the bottom tab bar.
+        if (w < 1024 && s.spot && s.spot.t + 6 > s.card.t && s.spot.t + 6 < s.card.b) bad.push({ step: i, spotTop: s.spot.t, sheetTop: s.card.t, sheetBottom: s.card.b });
         if (theme === "light" && (i === 1 || i === 3)) await L.shot(page, `tour-${w}-step${i}`, false);
         if (theme === "dark" && i === 2) await L.shot(page, `tour-${w}-dark-step${i}`, false);
         if (i < 5) { await page.click("dialog.tour .tour-next"); await settle(); }
@@ -214,7 +215,7 @@ scenarios.showme = async () => {
     await skipOnboarding(page);
     await page.keyboard.press("Escape");
     await sleep(200);
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     await sleep(200);
     await page.click("#helpFind");
     await sleep(200);
@@ -235,7 +236,7 @@ scenarios.showme = async () => {
     await page.click("dialog.tour .tour-next");
     await sleep(200);
     // A task inside Settings
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     await sleep(200);
     await page.click("#helpFind");
     await sleep(200);

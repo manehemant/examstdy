@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=45" />
+  <link rel="stylesheet" href="styles.css?v=46" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -359,6 +359,8 @@
               <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS) and Hindi or Marathi names work too.</p>
             </form>
             <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
+            <!-- No match, or a family we don't offer: the request form moves here (core/workspace.js placeRequest) -->
+            <div id="examRequestSlot" class="exam-request-slot"></div>
           </div>
           <!-- Popular exams: one tap opens an exam's free questions (core/workspace.js renderQuick) -->
           <section class="home-quick home-guest" aria-labelledby="homeQuickTitle">
@@ -378,14 +380,14 @@
           <button type="button" id="examRequestOpen" class="link-btn exam-request-open">Can't find your exam? Request it</button>
         </div>
         <ul id="examList" class="exam-list" aria-labelledby="examListTitle"></ul>
-        <div class="exam-request">
+        <div class="exam-request" id="examRequest">
           <form id="examRequestForm" class="exam-request-form" novalidate hidden>
             <label class="field"><span class="field-sub">Which exam?</span><input id="examRequestName" class="field-input" maxlength="80" autocomplete="off" /></label>
             <p class="field-note">We keep only the exam's name, to count which exams people ask for. No email and nothing about you.</p>
             <p id="examRequestError" class="field-error" role="alert" hidden></p>
             <button type="submit" class="btn btn-secondary">Request this exam</button>
           </form>
-          <p id="examRequestDone" class="field-saved" role="status" hidden></p>
+          <p id="examRequestDone" class="field-saved" role="status" tabindex="-1" hidden></p>
         </div>
       </section>
 
@@ -1532,18 +1534,18 @@
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
+  <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
-  <script type="text/plain" data-app-src="core/exam-search.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=16"></script>
+  <script type="text/plain" data-app-src="core/exam-search.js?v=3"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=17"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=12"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=8"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
   <script type="text/plain" data-app-src="core/report.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
-  <script type="text/plain" data-app-src="script.js?v=32"></script>
+  <script type="text/plain" data-app-src="script.js?v=33"></script>
   <script type="text/plain" data-parent-src="parent.js?v=7"></script>
   <script src="config.js?v=11"></script>
   <script src="consent.js?v=9"></script>

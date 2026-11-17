@@ -19,6 +19,8 @@
  *   EXAM_SEARCH.normalize(s)            lower case, no punctuation, Devanagari kept
  *   EXAM_SEARCH.distance(a, b)          edit distance (a swap of two letters counts 1)
  *   EXAM_SEARCH.ALIASES                 the extra names per pack id
+ *   EXAM_SEARCH.family(query)           a known exam family ExamStdy doesn't offer
+ *                                       (FAMILIES: the Olympiads), or null
  *   EXAM_SEARCH.saveRequest(name, storage) / requests(storage)
  */
 (function (root) {
@@ -46,6 +48,25 @@
     gre: ["gre", "gre general", "graduate record examination", "ms abroad", "masters abroad", "ms in us",
       "जीआरई"],
   });
+
+  // Exam families people look for that ExamStdy doesn't offer (no pack, no
+  // card, no dates promised): the picker says so and offers the request form
+  // pre-filled with the family's name, so the request is counted under one
+  // name. aliases: whole names (an exact match, a near miss, or the name as
+  // words inside the query); stems: a word of the query that starts with one
+  // ("olympiads"), is a near miss of one ("olympaid"), or is its first five
+  // letters or more ("olymp"). Codes of three or four letters only match
+  // exactly ("imo" isn't "ias"). English, then Hindi, then Marathi.
+  const FAMILIES = Object.freeze([
+    Object.freeze({
+      id: "olympiads",
+      name: "Olympiads",
+      aliases: Object.freeze(["olympiad", "olympiads", "science olympiad", "maths olympiad", "math olympiad", "mathematics olympiad",
+        "nso", "imo", "ieo", "nsep", "nsec", "nsejs", "inmo", "ioqm",
+        "ओलंपियाड", "ओलिंपियाड", "ऑलिंपियाड", "ऑलिम्पियाड"]),
+      stems: Object.freeze(["olympiad", "ओलंपियाड", "ओलिंपियाड", "ऑलिंपियाड", "ऑलिम्पियाड"]),
+    }),
+  ]);
 
   // Lower case, accents off Latin letters, punctuation to spaces. Devanagari
   // vowel signs and the virama are marks (\p{M}), so they stay; the joiners
@@ -154,6 +175,22 @@
     return out.filter(r => top < 100 || r.score >= 60).map(({ id, score, via }) => ({ id, score, via }));
   }
 
+  // The family the query names (FAMILIES above), or null.
+  function family(query) {
+    const q = normalize(query);
+    if (!q) return null;
+    const words = q.split(" ");
+    for (const f of FAMILIES) {
+      const byName = f.aliases.some(a => {
+        const n = normalize(a);
+        return n === q || (" " + q + " ").includes(" " + n + " ") || (Array.from(n).length > 4 && nearMiss(q, n) >= 0);
+      });
+      const byStem = words.some(w => f.stems.some(st => w.startsWith(st) || (Array.from(w).length >= 5 && st.startsWith(w)) || nearMiss(w, st) >= 0));
+      if (byName || byStem) return { id: f.id, name: f.name };
+    }
+    return null;
+  }
+
   // ── Requests for an exam that isn't here (device only) ──
   const REQUESTS_KEY = "satprep:exam-requests";
   const MAX_REQUESTS = 20;
@@ -185,7 +222,7 @@
     return { name: n };
   }
 
-  const EXAM_SEARCH = { ALIASES, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
+  const EXAM_SEARCH = { ALIASES, FAMILIES, family, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
   root.EXAM_SEARCH = EXAM_SEARCH;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_SEARCH;
 })(typeof self !== "undefined" ? self : globalThis);

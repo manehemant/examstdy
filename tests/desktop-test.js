@@ -75,7 +75,7 @@ scenarios.overflow = async () => {
       if (o.scrollWidth > o.vw || o.bodyScrollWidth > o.vw || o.offenders.length) bad.push(`${tag} ${name}: ${o.scrollWidth}/${o.vw} ${o.offenders.slice(0, 3).join("; ")}`);
     };
     await audit("landing");
-    await page.click("#settingsBtn"); await audit("settings"); await page.keyboard.press("Escape");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]"); await audit("settings"); await page.keyboard.press("Escape");
     await page.click('[data-options-for="math"]'); await sleep(300); await audit("practice-options"); await page.keyboard.press("Escape");
     await page.click(".section-card[data-section=rw]"); await L.waitScreen(page, "quiz", 60000);
     await longPassage(page); await audit("quiz-rw");

@@ -113,7 +113,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     }));
     check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /not affiliated with any exam body\. SAT®.*PSAT\/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation.*this product\. Trademarks and disclaimers →/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
     check(!/SAT|NMSQT|®|™/.test(land.meta), "C2: the meta description names no College Board mark", land.meta);
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     await sleep(300);
     const opt = await page.$$eval("#settingsTest option", os => os.map(o => o.textContent));
     check(opt.join("|") === "PSAT™ 8/9|PSAT/NMSQT® & PSAT™ 10|SAT®", "T1: the test picker names the tests with their marks", opt);
