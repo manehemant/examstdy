@@ -230,9 +230,9 @@ scen.picker = async () => {
     // Esc needs the SAT dashboard's Settings button: skip SAT's goal screen first.
     if (await page.evaluate(() => !document.getElementById("onboarding").hidden)) { await page.click("#onboardSkip"); await waitAny(page, ["landing"]); }
     // Esc/Cancel path: select another exam but close Settings without switching
-    await page.click("#settingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     await page.select("#examSwitch", "gre"); await page.keyboard.press("Escape"); await sleep(300);
-    await page.click("#settingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     const v = await page.evaluate(() => ({ val: document.getElementById("examSwitch").value, dis: document.getElementById("examSwitchGo").disabled }));
     check(v.val === "sat" && v.dis, "switcher: reopening Settings after Esc shows the current exam again, Switch disabled", v);
     check(errs(log).length === 0, "switcher: no errors", errs(log));
@@ -242,7 +242,7 @@ scen.picker = async () => {
   {
     const { ctx, page } = await fresh(browser);
     await page.goto(R + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examPicker"]);
-    await page.click("#examPicker [data-open-settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#examPicker [data-open-settings], #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     const s = await page.evaluate(() => ({ hidden: document.getElementById("settingsExam").hidden, goal: getComputedStyle(document.querySelector("#settingsForm .goal-form")).display }));
     check(s.hidden && s.goal === "none", "flag off: no switcher in Settings from the picker; SAT goal fields hidden there", s);
     await shot(page, "picker-settings-flagoff-1280", false);
@@ -458,7 +458,7 @@ scen.layout = async () => {
     await page.goto(R + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examPicker"]); await sleep(200);
     await measure(page, "picker", w, theme);
     await shot(page, `layout-picker-${w}-${theme}`);
-    await page.click("#examPicker [data-open-settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open); await sleep(200);
+    await L.clickVisible(page, "#examPicker [data-open-settings], #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open); await sleep(200);
     const sd = await page.evaluate(() => { const d = document.getElementById("settingsDialog"); const s = document.getElementById("settingsExam"); const r = s.getBoundingClientRect(); return { sw: d.scrollWidth, cw: d.clientWidth, right: r.right, vw: innerWidth }; });
     if (sd.sw > sd.cw + 1 || sd.right > sd.vw) bad.push({ what: "settings (switcher)", w, theme, ...sd });
     await page.evaluate(() => document.getElementById("settingsExam").scrollIntoView());

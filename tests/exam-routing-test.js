@@ -412,7 +412,7 @@ async function browserChecks() {
     await waitScreen(page, "onboarding");
     await page.click("#onboardSkip");
     await waitScreen(page, "landing");
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     check(await page.evaluate(() => document.getElementById("settingsExam").hidden), "switcher: hidden by default (FEATURES.examSwitcher off outside demo)");
     await ctx.close();
   }
@@ -442,7 +442,7 @@ async function browserChecks() {
     check((await enrol(page)).activeExam === "sat", "switch: activeExam sat");
     await page.click("#onboardSkip");
     await waitScreen(page, "landing");
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     const s3 = await page.evaluate(() => ({ shown: !document.getElementById("settingsExam").hidden, value: document.getElementById("examSwitch").value,
       goal: getComputedStyle(document.querySelector("#settingsForm .goal-form")).display !== "none" }));
     check(s3.shown && s3.value === "sat" && s3.goal, "switcher in SAT's Settings: current SAT, goal fields shown", s3);
@@ -590,7 +590,7 @@ async function browserChecks() {
       await shot(page, "picker-" + width);
     }
     await page.setViewport({ width: 360, height: 800 });
-    await page.click("#examPicker [data-open-settings]");
+    await L.clickVisible(page, "#examPicker [data-open-settings], #appNav [data-nav=settings]");
     await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     const so = await page.evaluate(() => { const d = document.getElementById("settingsDialog"); return d.scrollWidth - d.clientWidth; });
     if (so > 0) over.push({ settings360: so });
@@ -638,7 +638,7 @@ async function browserChecks() {
       },
       "the switcher: SAT -> GRE -> SAT": async (page) => {
         await page.goto(BASE + "/", { waitUntil: "networkidle0" }); await waitScreen(page, "landing");
-        await page.click("#settingsBtn"); await page.select("#examSwitch", "gre"); await page.click("#examSwitchGo");
+        await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]"); await page.select("#examSwitch", "gre"); await page.click("#examSwitchGo");
         await waitScreen(page, "examHome");
         await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]"); await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
         await waitScreen(page, "landing");

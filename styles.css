@@ -3752,6 +3752,10 @@ body.has-update-banner .float-dock { display: none !important; }
   left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; max-width: 100%; transform: none;
   border-radius: 16px 16px 0 0; border-bottom: 0; padding: 1rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
+.tour-card.is-sheet.is-sheet-top {
+  top: 0 !important; bottom: auto; border-radius: 0 0 16px 16px; border-bottom: 1px solid var(--border); border-top: 0;
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem 0.75rem;
+}
 .tour-count { font-size: 0.78rem; font-weight: 700; color: var(--ink-muted); margin: 0 0 0.3rem; }
 .tour-count[hidden] { display: none; }
 .tour-text { font-size: 1rem; line-height: 1.45; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
@@ -4597,8 +4601,8 @@ body[data-workspace] #settingsHelp { display: none; }
 }
 
 /* ── App shell (web layout, core/workspace.js syncShell): #appNav ──
-   A bottom tab bar on phones and tablets, a sidebar on an exam's home from
-   1024px. SAT's dashboard (body[data-shell="sat"]) keeps its full-width
+   A bottom tab bar on phones and tablets, a sidebar on an exam's home and on
+   the signed-in exam picker from 1024px. SAT's dashboard (body[data-shell="sat"]) keeps its full-width
    two-column layout on desktop, so there the nav is the tab bar only. */
 .app-nav { display: none; }
 body[data-shell] .app-nav:not([hidden]) { display: flex; }
@@ -4624,37 +4628,40 @@ body[data-shell] .app-nav:not([hidden]) { display: flex; }
 .app-nav-item .nav-short { display: inline; }
 body[data-shell] .app { padding-bottom: calc(4rem + 58px + env(safe-area-inset-bottom)); }
 body[data-shell] .update-banner { bottom: calc(66px + env(safe-area-inset-bottom)); }
-/* The tab bar (and from 1024px the sidebar) has Settings: the exam home's header doesn't repeat it. */
-body[data-shell="exam"] #ehSettingsBtn { display: none; }
+/* The tab bar (and from 1024px the sidebar) has Settings: the page's header doesn't repeat it
+   (the exam home, the signed-in exam picker, and SAT's dashboard while it has the tab bar). */
+body[data-shell="exam"] #ehSettingsBtn,
+body[data-shell="picker"] .home-top [data-open-settings] { display: none; }
+@media (max-width: 1023.98px) { body[data-shell="sat"] #settingsBtn { display: none; } }
 
 @media (min-width: 1024px) {
   body[data-shell="sat"] .app-nav { display: none !important; }
   body[data-shell="sat"] .app { padding-bottom: 4rem; }
   body[data-shell="sat"] .update-banner { bottom: max(1rem, env(safe-area-inset-bottom)); }
 
-  body[data-shell="exam"] .app-nav {
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav {
     top: 0; bottom: 0; right: auto; width: var(--nav-w); flex-direction: column; gap: 1.25rem;
     padding: 1.25rem 1rem; border-top: 0; border-right: 1px solid var(--border); box-shadow: none; overflow-y: auto;
   }
-  body[data-shell="exam"] .app-nav-brand { display: flex; padding: 0.25rem 0.5rem; }
-  body[data-shell="exam"] .app-nav-exam { display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; padding: 0 0.5rem; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-brand { display: flex; padding: 0.25rem 0.5rem; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-exam { display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; padding: 0 0.5rem; }
   .app-nav-exam-label { font-size: 0.8rem; font-weight: 600; color: var(--ink-muted); }
   .app-nav-exam select { min-height: 44px; font-weight: 600; font-size: 0.95rem; }
   .app-nav-exam-name { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
   .app-nav-pick { align-self: flex-start; min-height: 44px; padding: 0; font-size: 0.88rem; }
-  body[data-shell="exam"] .app-nav-who:not([hidden]) { display: block; margin: auto 0 0; padding: 0.75rem 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-who:not([hidden]) { display: block; margin: auto 0 0; padding: 0.75rem 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--ink-muted); overflow-wrap: anywhere; }
   .app-nav-email { color: var(--ink); font-weight: 600; }
-  body[data-shell="exam"] .app-nav-list { flex-direction: column; gap: 2px; }
-  body[data-shell="exam"] .app-nav-list > li { flex: none; }
-  body[data-shell="exam"] .app-nav-item {
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-list { flex-direction: column; gap: 2px; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-list > li { flex: none; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-item {
     flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px;
     border-radius: 10px; font-size: 1rem; font-weight: 500; text-align: left;
   }
-  body[data-shell="exam"] .app-nav-item .ico { width: 18px; height: 18px; }
-  body[data-shell="exam"] .app-nav-item:hover { background: var(--surface-2); }
-  body[data-shell="exam"] .app-nav-item[aria-current="true"] { background: var(--nav-active-bg); color: var(--nav-active-ink); font-weight: 700; box-shadow: none; }
-  body[data-shell="exam"] .app-nav-item .nav-long { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  body[data-shell="exam"] .app-nav-item .nav-short { display: none; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-item .ico { width: 18px; height: 18px; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-item:hover { background: var(--surface-2); }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-item[aria-current="true"] { background: var(--nav-active-bg); color: var(--nav-active-ink); font-weight: 700; box-shadow: none; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-item .nav-long { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  body:is([data-shell="exam"], [data-shell="picker"]) .app-nav-item .nav-short { display: none; }
 
   body[data-shell="exam"] .app { margin-left: var(--nav-w); max-width: none; padding: 2.5rem 2.5rem 3rem; }
   body[data-shell="exam"] .eh { max-width: 1120px; }
@@ -4663,4 +4670,10 @@ body[data-shell="exam"] #ehSettingsBtn { display: none; }
   body[data-shell="exam"] .eh .pf-switch,
   body[data-shell="exam"] #ehPick { display: none; }
   body[data-shell="exam"] #examHome > .app-foot { max-width: 1120px; margin-left: auto; margin-right: auto; }
+
+  /* The signed-in exam picker beside the sidebar: its heading, search and the
+     grid (3 columns) at full width; the sidebar has the logo and Settings. */
+  body[data-shell="picker"] .app { margin-left: var(--nav-w); max-width: none; padding: 0; }
+  body[data-shell="picker"] .home-top { display: none; }
+  body[data-shell="picker"] .home .exam-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

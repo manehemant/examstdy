@@ -136,19 +136,24 @@
     const all = R().catalog();
     const S = root.EXAM_SEARCH;
     const hits = S && q.trim() ? S.search(q, all) : null;
-    const shown = hits ? hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
+    // A family we know but don't offer (EXAM_SEARCH.family: the Olympiads)
+    // wins over weaker matches ("maths olympiad" isn't JEE). No match, or such
+    // a family: say so, the request form right under the message, and every
+    // exam below as "All exams", so the page is never an empty band.
+    const fam = hits && S.family ? S.family(q) : null;
+    const miss = !!hits && (!!fam || !hits.length);
+    pickable = !!hits && !miss;
+    const shown = hits && !miss ? hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
     const title = $("examListTitle");
-    if (title) title.textContent = hits ? (shown.length ? "Matching exams" : "") : "Choose your exam";
-    if (title) title.hidden = !!hits && !shown.length;
+    if (title) { title.textContent = miss ? "All exams" : hits ? "Matching exams" : "Choose your exam"; title.hidden = false; }
     const status = $("examSearchStatus");
+    const brand = (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "ExamStdy";
     if (status) {
-      status.textContent = !hits ? "" : shown.length
-        ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”."
-        : "No exam matches “" + q.trim() + "” yet. You can request it below.";
+      status.textContent = fam ? fam.name + " are not on " + brand + " yet. Request them and we'll count your vote."
+        : miss ? "No exam matches “" + q.trim() + "” yet."
+        : hits ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”." : "";
     }
-    // An open request form follows the search box until the visitor edits it.
-    const req = $("examRequestName");
-    if (req && req.dataset.auto === "1") req.value = q.trim().slice(0, S ? S.REQUEST_MAX_LEN : 80);
+    placeRequest(miss, fam ? fam.name : q.trim(), S ? S.normalize(q) : q);
     list.innerHTML = shown.map(e => {
       const stage = practiceStage(e);
       const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
@@ -162,6 +167,40 @@
         `<span class="exam-option-go" aria-hidden="true">${stage === "soon" ? "See the pattern and syllabus" : "Start practising"} →</span>` +
         `</button></li>`;
     }).join("");
+  }
+
+  // The request form ("Can't find your exam? Request it", #examRequest): under
+  // the grid, opened by its button; on a miss, inline under the search's
+  // message, open and pre-filled (the family's name, or what was typed: it
+  // follows the box until the visitor edits it), with the button hidden.
+  // After a request for this search, its thanks shows instead of the form.
+  let pickable = false;   // Enter opens the best match only when there are matches
+  function placeRequest(miss, want, qKey) {
+    const block = $("examRequest"), slot = $("examRequestSlot"), home = $("exams");
+    const form = $("examRequestForm"), done = $("examRequestDone"), name = $("examRequestName"), open = $("examRequestOpen");
+    if (!block || !slot || !form) return;
+    const S = root.EXAM_SEARCH;
+    if (miss) {
+      if (block.parentNode !== slot) slot.appendChild(block);
+      block.dataset.inline = "1";
+      const thanked = !done.hidden && done.dataset.q === qKey;
+      form.hidden = thanked;
+      if (!thanked) done.hidden = true;
+      if (name.dataset.auto !== "") { name.value = String(want).slice(0, S ? S.REQUEST_MAX_LEN : 80); name.dataset.auto = "1"; }
+      if (open) open.hidden = true;
+      return;
+    }
+    if (open) open.hidden = false;
+    if (block.dataset.inline === "1") {
+      home.appendChild(block);
+      block.dataset.inline = "";
+      form.hidden = true;
+      done.hidden = true;
+      name.dataset.auto = "1";
+    } else if (name.dataset.auto === "1") {
+      // An open request form follows the search box until the visitor edits it.
+      name.value = ($("examSearch").value || "").trim().slice(0, S ? S.REQUEST_MAX_LEN : 80);
+    }
   }
 
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
@@ -633,7 +672,16 @@
     const scr = document.body.dataset.screen;
     if (scr === "landing") return "sat";
     if (scr === "examHome" && current && current !== "sat" && document.body.dataset.workspace === current) return "exam";
+    // The exam picker, signed in ("Choose another exam", "Add an exam", or no
+    // exam yet): Home (back to the exam chosen, when there is one) and Settings.
+    if (scr === "examPicker") return "picker";
     return null;
+  }
+  // The exam a signed-in student has chosen (the picker's Home goes back to it), or null.
+  function chosenExam() {
+    const a = R().activeExam(localStorage);
+    if (a && R().entry(a)) return a;
+    return typeof root.isSatUser === "function" && root.isSatUser() ? "sat" : null;
   }
   function navTarget(kind, item) {
     const t = NAV_TARGETS[kind] && NAV_TARGETS[kind][item];
@@ -651,11 +699,12 @@
     if (!kind) { shellFor = null; return; }
     for (const b of nav.querySelectorAll("[data-nav]")) {
       const item = b.dataset.nav;
-      b.parentNode.hidden = item !== "home" && item !== "settings" && !navTarget(kind, item);
+      b.parentNode.hidden = kind === "picker" ? !(item === "settings" || (item === "home" && chosenExam()))
+        : item !== "home" && item !== "settings" && !navTarget(kind, item);
     }
-    // A new screen or exam starts at Home.
+    // A new screen or exam starts at Home (the picker is none of the items).
     const key = kind + ":" + current;
-    if (shellFor !== key) { shellFor = key; setNavCurrent("home"); }
+    if (shellFor !== key) { shellFor = key; setNavCurrent(kind === "picker" ? null : "home"); }
     renderNavExam(kind);
     const who = $("navWho");
     const A = root.SATPREP_ACCOUNT, u = A && typeof A.user === "function" ? A.user() : null;
@@ -669,7 +718,8 @@
   }
   function renderNavExam(kind) {
     const box = $("navExam");
-    const id = kind === "sat" ? "sat" : current;
+    const id = kind === "sat" ? "sat" : kind === "picker" ? chosenExam() : current;
+    if (!id) { box.innerHTML = ""; return; }
     if (R().features().examSwitcher) {
       const ids = myExams();
       if (!ids.includes(id)) ids.unshift(id);
@@ -686,6 +736,7 @@
     const kind = shellKind();
     if (!kind) return;
     if (item === "settings") { const b = $("settingsBtn"); if (b) b.click(); return; }
+    if (kind === "picker") { const id = chosenExam(); if (item === "home" && id) choose(id); return; }
     setNavCurrent(item);
     const reduce = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (item === "home") {
@@ -758,12 +809,16 @@
     const q = e.target.closest && e.target.closest("[data-quick-exam]");
     if (q && R().entry(q.dataset.quickExam)) { e.preventDefault(); choose(q.dataset.quickExam); }
   });
-  // "Find my exam": the matching cards are in the grid under the hero.
+  // "Find my exam": the matching cards are in the grid under the hero; with
+  // no match, the request form right under the message.
   document.addEventListener("submit", (e) => {
     if (e.target.id !== "examSearchForm") return;
     e.preventDefault();
     renderPicker();
-    jump("exams");
+    const inline = $("examRequest") && $("examRequest").dataset.inline === "1";
+    if (!inline) { jump("exams"); return; }
+    const go = $("examRequestForm").hidden ? $("examRequestDone") : $("examRequestForm").querySelector("button[type=submit]");
+    if (go) go.focus();
   });
 
   // The search box filters the cards as the visitor types; Enter opens the best match.
@@ -772,7 +827,7 @@
     if (e.target.id !== "examSearch" || e.key !== "Enter" || e.isComposing) return;
     e.preventDefault();
     const first = document.querySelector("#examList .exam-option[data-exam]");
-    if (first && e.target.value.trim()) choose(first.dataset.exam);
+    if (first && e.target.value.trim() && pickable) choose(first.dataset.exam);
   });
   // "Can't find your exam? Request it": only the exam's name is kept (core/exam-search.js).
   document.addEventListener("click", (e) => {
@@ -802,11 +857,13 @@
     if (acct && acct.backend && typeof acct.backend.requestExam === "function") acct.backend.requestExam(saved.name).catch(() => {});
     $("examRequestForm").hidden = true;
     name.value = "";
-    name.dataset.auto = "";
+    name.dataset.auto = "1";   // the next search's miss fills it in again
     const done = $("examRequestDone");
     done.textContent = "Thanks: we've noted “" + saved.name + "”. We count requests to decide which exams to add next.";
+    done.dataset.q = S.normalize($("examSearch").value || "");
     done.hidden = false;
-    $("examRequestOpen").focus();
+    const open = $("examRequestOpen");
+    if (open && !open.hidden) open.focus(); else done.focus();
   });
   // Settings opened: the switcher shows the workspace on show.
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#settingsBtn")) syncSwitcher(); }, true);

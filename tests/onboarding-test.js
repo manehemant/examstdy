@@ -351,9 +351,9 @@ scenarios.guest = async () => {
   await page.$eval("#examSearch", el => { el.value = "नीट"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   check((await page.$$eval(".exam-option", b => b.map(x => x.dataset.exam))).join() === "neet", "guest search: नीट shows NEET");
   await page.$eval("#examSearch", el => { el.value = "Bank PO"; el.dispatchEvent(new Event("input", { bubbles: true })); });
-  const none = await page.evaluate(() => ({ n: document.querySelectorAll(".exam-option").length, status: document.getElementById("examSearchStatus").textContent }));
-  check(none.n === 0 && /No exam matches/.test(none.status), "guest search: an exam that isn't here says so", none);
-  await page.click("#examRequestOpen");
+  const none = await page.evaluate(() => ({ n: document.querySelectorAll(".exam-option").length, status: document.getElementById("examSearchStatus").textContent,
+    title: document.getElementById("examListTitle").textContent, form: !document.getElementById("examRequestForm").hidden && !!document.getElementById("examRequestForm").closest("#examRequestSlot") }));
+  check(none.n === 7 && none.title === "All exams" && none.form && /No exam matches/.test(none.status), "guest search: an exam that isn't here says so, with the request form under the message and all exams below", none);
   check((await page.$eval("#examRequestName", el => el.value)) === "Bank PO", "request: the form opens with what was typed");
   await page.$eval("#examRequestName", el => { el.value = "mail me at kid@example.com"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.click("#examRequestForm button[type=submit]");
@@ -492,7 +492,7 @@ scenarios.adult = async () => {
   check(my1.length === 1 && /NEET/.test(my1[0]) && /On screen/.test(my1[0]), "My exams: NEET, on screen", my1);
   await page.click("#myExamsAdd");
   await L.waitScreen(page, "examPicker");
-  check(!(await page.evaluate(() => document.body.dataset.guest)) && await page.evaluate(() => getComputedStyle(document.querySelector("#examPicker [data-open-settings]")).display !== "none"), "signed in: the search page has Settings, not the guest buttons");
+  check(!(await page.evaluate(() => document.body.dataset.guest)) && await page.evaluate(() => [...document.querySelectorAll("#examPicker [data-open-settings], #appNav [data-nav=settings]")].some(e => e.getClientRects().length) && !document.querySelector("#examPicker .guest-head").getClientRects().length), "signed in: the search page has Settings (in the header or the app nav), not the guest buttons");
   await page.click('.exam-option[data-exam="jee-main"]');
   await L.waitScreen(page, "examHome");
   await page.waitForSelector("#ehPractice:not([hidden]) .pf-series", { timeout: 20000 });

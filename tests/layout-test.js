@@ -106,7 +106,7 @@ async function audit(page, tag, screenName, results) {
     await audit(page, tag, "landing", results);
 
     // settings dialog
-    await page.click("#settingsBtn");
+    await L.clickVisible(page, "#settingsBtn, #appNav [data-nav=settings]");
     await audit(page, tag, "settings", results);
     const dlg = await page.evaluate(() => { const r = document.getElementById("settingsDialog").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight, scrollH: document.getElementById("settingsDialog").scrollHeight, clientH: document.getElementById("settingsDialog").clientHeight }; });
     if (dlg.bottom > dlg.h + 1 || dlg.top < -1) check(false, `${tag}: settings dialog fits viewport`, dlg);
