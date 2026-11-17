@@ -772,7 +772,8 @@ scenarios.child = async () => {
 
 // ── flag off ──
 scenarios.flagoff = async () => {
-  const { browser, page, log } = await open({ backend: "mock" });
+  // Both flags off through the hook (the repo's production profile has firstVisit on).
+  const { browser, page, log } = await open({ backend: "mock", features: { firstVisit: false, examSwitcher: false } });
   await page.goto(BASE, { waitUntil: "networkidle0" });
   check(await waitPanel(page, "signin"), "flag off: a visitor gets the sign-in screen, as before");
   check(!(await L.visible(page, '[data-panel="signin"] [data-go="child-signin"]')) && !(await page.evaluate(() => document.body.dataset.guest)), "flag off: no child-code link, no guest mode");
@@ -792,12 +793,14 @@ scenarios.flagoff = async () => {
 
 // ── demo ──
 scenarios.demo = async () => {
-  // A copy of this tree's build with DEMO_MODE on, reached under a non-local host name.
+  // A copy of this tree's build made a demo deployment (tests/lib.js
+  // configAsDemo: the mock, DEMO_MODE on, firstVisit at its demo default),
+  // reached under a non-local host name.
   const src = await RS.build();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-demo-"));
   fs.cpSync(src, dir, { recursive: true });
   const cfg = path.join(dir, "config.js");
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace("DEMO_MODE: false", "DEMO_MODE: true"));
+  fs.writeFileSync(cfg, L.configAsDemo(fs.readFileSync(cfg, "utf8")));
   const { server } = await RS.start({ port: DEMO_PORT, dir });
   const pptr = L.requireTool("puppeteer-core");
   const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-")),

@@ -160,6 +160,17 @@ async function minorAccountsOn(db) {
 function configWithMinorAccounts(text, on) {
   return text.replace(/(\n\s*minorAccounts:\s*)(true|false|null)(\s*,)/g, "$1" + (on ? "true" : "false") + "$3");
 }
+// config.js text for a demo deployment (a built copy served under a non-local
+// host name, as the old public demo was): whatever the repo's production
+// profile says, the page ends up with no Supabase address (the in-browser mock,
+// never the live project), DEMO_MODE on and FEATURES.firstVisit and
+// examSwitcher unset (their demo defaults, on). Other FEATURES stay as set.
+function configAsDemo(text) {
+  return text + `
+self.SATPREP_CONFIG = Object.assign({}, self.SATPREP_CONFIG, { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", DEMO_MODE: true,
+  FEATURES: Object.assign({}, self.SATPREP_CONFIG.FEATURES, { firstVisit: null, examSwitcher: null }) });
+`;
+}
 
 // Node 24 has the browser's Web Locks API (navigator.locks); earlier Node has
 // none. sync.js runs a sync under navigator.locks when it exists. The Node
@@ -392,4 +403,4 @@ async function noTyped(page) {
 module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
-  minorAccountsMode, minorAccountsOn, configWithMinorAccounts };
+  minorAccountsMode, minorAccountsOn, configWithMinorAccounts, configAsDemo };

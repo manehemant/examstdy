@@ -159,44 +159,44 @@ services:
       # tests/csp-test.js runs the pages under these headers in Chrome.
       - path: /
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /index.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # Exam paths serve index.html (routes above): the same headers as the app.
       - path: /jee-main/*
         name: Cache-Control
         value: no-cache
       - path: /jee-main/*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /jee-adv/*
         name: Cache-Control
         value: no-cache
       - path: /jee-adv/*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /neet/*
         name: Cache-Control
         value: no-cache
       - path: /neet/*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /upsc-pre/*
         name: Cache-Control
         value: no-cache
       - path: /upsc-pre/*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /mpsc-pre/*
         name: Cache-Control
         value: no-cache
       - path: /mpsc-pre/*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co wss://oegcdncigoicbfofmocl.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-KLkKcVehEHLMR3s3g4HCxJEpBpmeupaxnc90UtNSjwk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-KLkKcVehEHLMR3s3g4HCxJEpBpmeupaxnc90UtNSjwk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # The admin content-status page (P8): never indexed or cached, no
       # referrer, and a CSP like privacy.html's with no inline script at all.
       - path: /admin.html
@@ -213,7 +213,7 @@ services:
         value: noindex
       - path: /admin.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # Checkout (P7): the only page that loads Razorpay Checkout. Razorpay's
       # script, its checkout frame and its API and telemetry calls are allowed
       # here and nowhere else; no inline script (checkout.js). Never cached or
@@ -231,15 +231,15 @@ services:
         value: no-referrer
       - path: /checkout.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com; font-src 'self' data:; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /privacy.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # The trademarks page (owner, 2026-11-17: the full notice, linked from every
       # footer): privacy.html's CSP (its inline theme script is the same, byte for byte).
       - path: /trademarks/
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /trademarks/index.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://oegcdncigoicbfofmocl.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

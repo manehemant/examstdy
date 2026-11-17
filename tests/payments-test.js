@@ -106,8 +106,8 @@ function nodeChecks() {
     const vm = require("vm");
     const prof = (host) => { const box = { self: { location: { hostname: host } } }; vm.runInNewContext(cfg, box); return box.self.SATPREP_CONFIG; };
     const prod = prof("examstdy.com"), dev = prof("localhost");
-    check(prod.RAZORPAY_KEY_ID === "" && dev.RAZORPAY_KEY_ID === "" && prod.FEATURES.plans === false && prod.FEATURES.paywall === null && dev.FEATURES.plans === null && dev.FEATURES.paywall === null && prod.DEMO_MODE === true,
-      "config.js: no Razorpay key in either profile; PRODUCTION has Plans off until prices are set (compliance F15), paywall at its default; PRODUCTION keeps DEMO_MODE", { prod: prod.FEATURES, dev: dev.FEATURES });
+    check(prod.RAZORPAY_KEY_ID === "" && dev.RAZORPAY_KEY_ID === "" && prod.FEATURES.plans === false && prod.FEATURES.paywall === null && dev.FEATURES.plans === null && dev.FEATURES.paywall === null && prod.DEMO_MODE === false,
+      "config.js: no Razorpay key in either profile; PRODUCTION has Plans off until prices are set (compliance F15), paywall at its default; PRODUCTION is live (DEMO_MODE false, launch 2026-11-17)", { prod: prod.FEATURES, dev: dev.FEATURES });
   }
   // Compliance F12: the limits need a live key AND every price set.
   const live = JSON.parse(JSON.stringify(PLANS)); live.plans.forEach(p => { if (p.kind !== "free") p.placeholder = false; });
@@ -500,7 +500,8 @@ async function demo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-p7demo-"));
   fs.cpSync(src, dir, { recursive: true });
   const cfg = path.join(dir, "config.js");
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace("DEMO_MODE: false", "DEMO_MODE: true"));
+  // A demo deployment (tests/lib.js configAsDemo: the mock, never the live project; Plans as in PRODUCTION).
+  fs.writeFileSync(cfg, L.configAsDemo(fs.readFileSync(cfg, "utf8")));
   const { server } = await RS.start({ port: DEMO_PORT, dir });
   const pptr = L.requireTool("puppeteer-core");
   const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-")),

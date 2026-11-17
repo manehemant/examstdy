@@ -596,6 +596,28 @@
     } catch (err) { showError("signup", errorText(err)); }
   });
 
+  // Deletes the sign-in an under-18 started with Google or an email link (it
+  // holds only an email so far). Three tries, a second and then two apart; if
+  // all fail it is signed out here, and the server deletes the unfinished
+  // sign-up after a day (purge_unfinished_signups(), run hourly by the
+  // daily-report function; supabase/migrations/20261118000003). Tests read
+  // SATPREP_ACCOUNT.lastDropTries.
+  async function dropUnfinished(f) {
+    let tries = 0;
+    const ok = await busy(f, async () => {
+      for (;;) {
+        tries++;
+        try { await backend.deleteMyAccount(); return true; } catch (_) {
+          if (tries >= 3) return false;
+          await new Promise(r => setTimeout(r, 1000 * tries));
+        }
+      }
+    });
+    self.SATPREP_ACCOUNT.lastDropTries = { tries, deleted: ok };
+    if (!ok) await backend.signOut().catch(() => {});
+    return ok;
+  }
+
   panel("complete").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
@@ -607,7 +629,7 @@
     // deleted, whatever the first-visit flag (see the top).
     if (!minorOn() && C.isUnder18(prof.birthYear)) {
       rememberAgeEntry(prof);
-      try { await busy(f, () => backend.deleteMyAccount()); } catch (_) { await backend.signOut().catch(() => {}); }
+      await dropUnfinished(f);
       device.remove("account");
       user = null;
       showAdultOnly({ started: true });
@@ -619,7 +641,7 @@
     if (firstVisitOn() && C.needsConsent(prof.birthYear, prof.country)) {
       rememberAgeEntry(prof);
       ageStep = { birthYear: prof.birthYear, country: prof.country };
-      try { await busy(f, () => backend.deleteMyAccount()); } catch (_) { await backend.signOut().catch(() => {}); }
+      await dropUnfinished(f);
       device.remove("account");
       user = null;
       panel("parent-needed").querySelector("[data-parent-why]").textContent =

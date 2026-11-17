@@ -141,7 +141,11 @@ scenarios.devices = async () => {
   info("A after 4 math answers: total " + aStats1.total + ", weak spots " + ids(aMist1).length);
 
   // B had been used before accounts existed: its own progress, already migrated.
+  // It's on the device before the app loads (written from privacy.html, which
+  // has no app scripts): a page already open on a fresh device is in guest mode
+  // (first-visit flow), whose write guard drops progress writes.
   const own = READING.slice(0, 4).map(q => q.id);
+  await B.page.goto(BASE + "privacy.html", { waitUntil: "load" });
   await B.page.evaluate((o, t) => {
     localStorage.setItem("sat-prep-schema", "6");
     localStorage.setItem("sat-prep-profile", JSON.stringify({ onboarded: true, test: "psat89", grade: 8 }));
@@ -152,6 +156,9 @@ scenarios.devices = async () => {
     localStorage.setItem("sat-prep-mistakes-copy", JSON.stringify(m));
   }, own, READING[0].t);
   await setDb(B.page, await getDb(A.page));
+  // A device with someone's progress never starts guest mode: the sign-in screen.
+  await B.page.goto(BASE, { waitUntil: "networkidle0" });
+  check(await waitPanel(B.page, "signin") && !(await B.page.evaluate(() => document.body.dataset.guest)), "[devices] B (progress from before accounts): the sign-in screen, not guest mode");
   await B.page.evaluate(async (e) => { await SATPREP_ACCOUNT.backend.signInWithGoogle({ email: e }); }, email);
   check(await enter(B.page), "[devices] B: same account signs in on a device that already had progress");
   await sleep(1000);
@@ -445,7 +452,7 @@ scenarios.consent = async () => {
     // Fix round 3: time zone and the parent's email in "What we collect"; sharing only with the card check (R1).
     const needs = ["What we collect", "birth year, country, grade and time zone", "practice answers and scores", "study time", "Why",
       ...(card ? ["only the tutors or teachers you approve", "without allowing any sharing"] : ["Only you", "can't share their progress with anyone else"]),
-      "review, download or delete", "withdraw your consent", "admin@examstdy.com"];
+      "review, download or delete", "withdraw your consent", "privacy@examstdy.com"];
     check(needs.every(x => page0.notice.includes(x)), `[consent] ${k.tag}: consent page shows the full notice (B3)`, needs.filter(x => !page0.notice.includes(x)));
     check(card ? page0.share && !page0.shareOn : !page0.share, `[consent] ${k.tag}: ${card ? "sharing opt-in shown and unticked by default" : "no sharing opt-in (email plus can't allow sharing)"}`, page0);
     check(card ? /card check/i.test(page0.go) : /I agree/.test(page0.go), `[consent] ${k.tag}: ${card ? "card check" : "email plus"} button`, page0.go);
@@ -666,8 +673,19 @@ scenarios.corrupt = async () => {
   check(T.log.errors.length === 0, "[corrupt] no page errors", T.log.errors);
   // Double-click "Create account".
   await p.click("#settingsBtn"); await p.click("#acctSignOut");
-  await waitPanel(p, "signin");
-  await p.click('[data-panel="signin"] [data-go="signup"]');
+  // Signed out on a device with nobody's progress left: with the first-visit
+  // flow on (production) the exam search, where Sign up asks the age first;
+  // with it off, the sign-in screen and its "Create an account".
+  await p.waitForFunction(() => window.SATPREP_GUEST || (!document.getElementById("authScreen").hidden && !document.querySelector('#authScreen [data-panel="signin"]').hidden), { timeout: 20000 });
+  if (await p.evaluate(() => !!window.SATPREP_GUEST)) {
+    await p.evaluate(() => SATPREP_GUEST.signUp());
+    await waitPanel(p, "age");
+    await fill(p, "age", { birthYear: YEAR - 30, country: "US" });
+    await p.click('[data-panel="age"] button[type=submit]');
+  } else {
+    await p.click('[data-panel="signin"] [data-go="signup"]');
+  }
+  check(await waitPanel(p, "signup"), "[corrupt] signed out: the sign-up form opens");
   await fill(p, "signup", { email: "dbl@example.com", password: "correct-horse-1", birthYear: YEAR - 30, country: "US" });
   await p.click('[data-panel="signup"] .auth-submit', { clickCount: 2 });
   await waitPanel(p, "check-email");

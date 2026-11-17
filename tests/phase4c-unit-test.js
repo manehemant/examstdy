@@ -390,7 +390,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
         ? { approvedOnly: /only the tutors or teachers you approve/, consentWithoutSharing: /agree to the account without allowing any sharing/, sharingOffLater: /turn it off again later/ }
         : { onlyParent: /Only you: we email you/, noSharing: /can't share their progress with anyone else/ }),
       accessLink: /confirm\.html\?a=parent/, confirmationEmail: /in the confirmation email we send you after you confirm and in every daily report/,
-      review: /review, download or delete/, withdraw: /withdraw your consent at any time/, contact: /admin@examstdy\.com/,
+      review: /review, download or delete/, withdraw: /withdraw your consent at any time/, contact: /privacy@examstdy\.com/,
       noConsentNoCollection: /won't collect, use or share anything more/,
       method: method === "card" ? /USD 0\.50 .*refund.*never see or store card details/ : /email you again to say consent was given and how to withdraw/,
     };
@@ -696,13 +696,13 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(lines.length === appCsps + 6 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
-  check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "admin@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
+  check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "privacy@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
     "B4: the operator's name and privacy email are set in one place (brand.js); address and phone are empty (left out of the pages) or placeholders");
   {
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-17", sha256: "125e1c90146f7ce47b9aaa9d648fd3a601b74160b6b4fa9b3fb9485ccc943534" }; // 2026-11-17 L1 compliance: under-18 lines say progress (not "nothing about you") stays off our servers; date set. Earlier: footer line linking /trademarks/ (2026-11-17, not a change in substance: date kept) + adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
+    const PRIVACY_PIN = { date: "2026-11-17", sha256: "2d78ab7b597f652a31512738c86aaa1a3b7a8c3ae2a9b33d87ff755921429689" }; // launch: draft banner removed, operator, Grievance Officer, processor regions (Mumbai, Tokyo), Resend 30-day logs, no backups, DPDP basis. Earlier: 2026-11-17 L2 hold fixes: an under-18's half-made Google/email-link sign-in the page couldn't delete is deleted by the server after a day; unfinished sign-ups kept 1 day. Earlier 2026-11-17 L1 compliance: under-18 lines say progress (not "nothing about you") stays off our servers; date set. Earlier: footer line linking /trademarks/ (2026-11-17, not a change in substance: date kept) + adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),

@@ -1,0 +1,64 @@
+# ExamStdy: what is live on social (record), 2026-11-15
+
+Status: profiles LIVE (created by the owner 2026-11-15). No posts published.
+
+**Compliance 2026-11-15 (reports/compliance/2026-11-15-social-profiles.md): BLOCK.** The live bios and cover below were taken from an older draft of setup-checklist.md and must be replaced (M1 to M3). Replacements: bios = the no-marks pre-launch text below; cover = assets/fb-cover-coming-soon-1702x630.png; pinned image = assets/pinned-post-prelaunch-1080x1350.png (M4); pinned caption = M6 below. Do not boost any post naming GRE® or SAT® (S1).
+
+**Replacement bio (FB and IG, 97 chars, no marks):** `Daily exam practice, coming soon. Follow for a daily question. Not affiliated with any exam body.`
+
+## Accounts
+
+| Channel | Handle / link | Owner / login | Notes |
+|---|---|---|---|
+| Meta Business portfolio | "ExamStdy" (separate from InstantJyotish Web) | owner's personal FB profile; business email social@examstdy.com | No ad account, Pixel or payment method set up |
+| Facebook Page | facebook.com/examstdy (Page "ExamStdy") | owned by the ExamStdy portfolio | Category: Education website |
+| Instagram | instagram.com/examstdy | own Meta account on social@examstdy.com | Business account, category "Education website" shown, contact email support@examstdy.com shown; linked to the Page; DMs in Business Suite inbox |
+| YouTube | @examstdy (not yet created) | admin@examstdy.com (Google Workspace) | Blocked by Google's new-Workspace-account hold; retry in a few days |
+| Telegram | t.me/examstdy (not yet claimed) | | |
+| WhatsApp channel | not created | needs a dedicated number | |
+
+## Live copy
+
+**Facebook Page bio (intro):**
+> Daily exam practice for JEE, NEET, UPSC, MPSC, GRE® and SAT®, with progress parents can see.
+
+**Facebook About / additional info (intended; owner to confirm it was pasted):** the full trademark notice from setup-checklist.md.
+
+**Instagram name:** `ExamStdy · Daily Exam Practice`
+
+**Instagram bio:**
+> Daily adaptive practice for JEE, NEET, UPSC, MPSC, GRE® & SAT®. A question a day, explained. Independent: not affiliated with any exam body.
+
+**Images:** assets/profile-*.png (white "E" on ink, gradient arc), assets/fb-cover-1702x630.png ("Daily practice for the exam you're preparing for", pills JEE · NEET · UPSC · MPSC · GRE® · SAT®, "examstdy.com").
+
+No website link on either profile. Checked 2026-11-17: examstdy.com shows ExamStdy with early practice at /jee, /neet, /upsc; /gre is 404 (GRE held); privacy.html still has placeholders ("Last updated:" blank, operator name, privacy email), so the link gate in setup-checklist.md is still closed.
+
+## Pinned post: CURRENT draft (fixes M4 to M6; not posted; owner yes needed; never boost)
+
+Image: assets/pinned-post-prelaunch-1080x1350.png ("ExamStdy is coming." / "Daily exam practice. One question a day, explained." / pills JEE · NEET · UPSC · MPSC / "Follow for a daily question" / full pre-launch notice printed at the foot).
+
+Caption (Instagram and Facebook):
+> ExamStdy is coming: daily practice for JEE, NEET, and UPSC and MPSC Prelims, plus GRE® General Test and SAT® exam practice.
+>
+> One question a day, with a clear explanation, written for ExamStdy and reviewed before it's published.
+>
+> Follow to get the first question when we start.
+>
+> ExamStdy is an independent exam-practice platform, coming soon. It is not affiliated with, endorsed by or approved by the National Testing Agency (NTA), the Ministry of Education, the National Medical Commission, the IITs or the Joint Admission Board, the Union Public Service Commission (UPSC) or the Maharashtra Public Service Commission (MPSC). GRE is a registered trademark of ETS. This product is not endorsed or approved by ETS. SAT® is a trademark registered by the College Board, which is not affiliated with, and does not endorse, this product.
+>
+> #examstdy #examprep #studyplan
+
+## Pinned post: SUPERSEDED draft (blocked; see M4 to M6 in the compliance report)
+
+Image: assets/pinned-post-1080x1350.png ("ExamStdy is coming." / "Daily practice for the exam you're preparing for. One question a day, explained." / pills JEE · NEET · UPSC · MPSC · GRE® · SAT® / "Follow for a daily question").
+
+Caption (Instagram and Facebook):
+> ExamStdy is coming: daily practice for JEE, NEET, UPSC and MPSC Prelims, GRE® and SAT®.
+>
+> One question a day, with a clear explanation, written for ExamStdy and reviewed before it's published. No past papers.
+>
+> Follow to get the first question when we start.
+>
+> Independent practice; not affiliated with NTA, UPSC or MPSC. GRE is a registered trademark of ETS. This product is not endorsed or approved by ETS. SAT® is a trademark registered by the College Board, which is not affiliated with, and does not endorse, this product.
+>
+> #examstdy #examprep #studyplan

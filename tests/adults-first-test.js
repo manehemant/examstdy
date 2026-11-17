@@ -21,10 +21,16 @@
  *            under-18s, consent_status_for says not_allowed, can_sync refuses
  *            held accounts, the family functions refuse, a parent sign-up is
  *            an ordinary student, the setting is private; turning it on
- *            restores each rule
+ *            restores each rule; account_held() (no daily reports for held
+ *            accounts, 20261118000002) and purge_unfinished_signups() (an
+ *            unfinished Google or email-link sign-up is deleted after a day,
+ *            20261118000003)
  *   edge     the "family" and "account" Edge Functions in Node against PGlite:
  *            family answers feature-off to every action; account refuses
- *            consent requests and an under-18's contacts, still deletes
+ *            consent requests and an under-18's contacts, still deletes;
+ *            daily-report sends nothing for held accounts (an under-18, a
+ *            parent, a child profile) but does for an adult, and deletes
+ *            unfinished sign-ups older than a day
  *   browser  a Render-like build (tests/route-server.js, 127.0.0.1 only,
  *            ADULTS_PORT, default 5651; never 5500 or localhost): the age
  *            panel and the sign-up form send a 17-year-old to the neutral
@@ -34,7 +40,10 @@
  *            reload, and is set aside (never synced) when an adult signs in
  *            here; an adult signs up, syncs, exports and deletes; an under-18
  *            account made before is held (export, delete); parent and child
- *            entry points are hidden; no horizontal scroll at 360 and 1280 px
+ *            entry points are hidden; no horizontal scroll at 360 and 1280 px;
+ *            an under-18 birth year after a Google sign-in deletes that
+ *            account, retrying a failed deletion (three tries, then signed
+ *            out: the server's purge removes it)
  */
 const path = require("path");
 const fs = require("fs");
@@ -78,7 +87,7 @@ function unit() {
   const prof = (host) => { const self = { location: { hostname: host } }; Function("self", fs.readFileSync(path.join(ROOT, "config.js"), "utf8"))(self); return self.SATPREP_CONFIG; };
   const prod = prof("examstdy.com"), dev = prof("localhost");
   check(prod.FEATURES.minorAccounts === false && dev.FEATURES.minorAccounts === false, "config.js: FEATURES.minorAccounts is false in PRODUCTION and DEVELOPMENT");
-  check(prod.DEMO_MODE === true && dev.DEMO_MODE === false, "config.js: the demo (PRODUCTION, DEMO_MODE true) is unchanged");
+  check(prod.DEMO_MODE === false && dev.DEMO_MODE === false && /oegcdncigoicbfofmocl/.test(prod.SUPABASE_URL) && prof("127.0.0.1").SUPABASE_URL === "", "config.js: launch (2026-11-17): PRODUCTION is live on examstdy-prod (DEMO_MODE false); test hosts get no Supabase address");
   const T = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
   check(C.CONSENT_NOTICE_VERSION === "2026-11-d" && /export const CONSENT_NOTICE_VERSION = "2026-11-d";/.test(T), "notice version 2026-11-d in consent.js and templates.js");
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
@@ -216,17 +225,32 @@ async function sql() {
   const upd = await as("authenticated", par, () => q("select public.update_child($1, 'New')", [add.id]));
   const pin = await as("authenticated", par, () => q("select public.reset_child_pin($1, '4826')", [add.id]));
   check(!!upd.error && !!pin.error && /feature-off/.test(upd.error + pin.error), "sql, off: update_child and reset_child_pin refuse", [upd.error, pin.error]);
+  // Daily reports (20261118000002): held accounts get none.
+  const heldOf = async (id) => (await q("select public.account_held($1) v", [id])).rows[0].v;
+  check(await heldOf(adult) === false && await heldOf(g) === false && await heldOf(teen) === true && await heldOf(kidIN) === true && await heldOf(childUser) === true && await heldOf(par) === true,
+    "sql, off: account_held is true for the under-18s, the child and the parent made before (no daily reports), false for adults");
+  // Unfinished Google / email-link sign-ups (20261118000003): deleted after a day.
+  const unOld = (await mk("unfinished-old@example.com", {})).rows[0].id, unNew = (await mk("unfinished-new@example.com", {})).rows[0].id;
+  await q("update public.profiles set created_at = now() - interval '25 hours' where id = any($1)", [[unOld, g, adult]]);
+  const purged = await q("select public.purge_unfinished_signups() n");
+  const left = (await q("select id from auth.users where id = any($1)", [[unOld, unNew, g, adult, teen]])).rows.map(r => r.id);
+  check(purged.rows && purged.rows[0].n === 1 && !left.includes(unOld) && [unNew, g, adult, teen].every(id => left.includes(id)),
+    "sql: purge_unfinished_signups deletes an unfinished sign-up older than a day, not a newer one or a finished account", { purged, left: left.length });
   // The setting is private.
   for (const role of ["anon", "authenticated"]) {
     const r = await as(role, role === "anon" ? null : adult, () => q("select * from public.app_settings"));
     const w = await as(role, role === "anon" ? null : adult, () => q("update public.app_settings set minor_accounts = true"));
     const f = await as(role, role === "anon" ? null : adult, () => q("select public.minor_accounts_enabled()"));
     check(!!r.error && !!w.error && !!f.error, "sql: " + role + " can't read or change the setting, or call minor_accounts_enabled()");
+    const h = await as(role, role === "anon" ? null : adult, () => q("select public.account_held($1)", [adult]));
+    const pu = await as(role, role === "anon" ? null : adult, () => q("select public.purge_unfinished_signups()"));
+    check(!!h.error && !!pu.error, "sql: " + role + " can't call account_held() or purge_unfinished_signups()", [h.error, pu.error]);
   }
   check((await q("select public.minor_accounts_enabled() v")).rows[0].v === false, "sql: the setting is still off");
   // On again: everything back.
   await setMinor(db, true);
   check(await sync(teen) === true && await sync(childUser) === true && (await q("select public.child_signin_check($1, '2580') r", [add.code])).rows[0].r.state === "ok", "sql, on again: the held accounts sync and the child signs in, as before");
+  check(await heldOf(teen) === false && await heldOf(childUser) === false && await heldOf(par) === false, "sql, on again: account_held is false for them (reports as before)");
 }
 
 // ── edge ──
@@ -244,7 +268,7 @@ async function edge() {
   };
   const db = await pglite();
   globalThis.__EDGE_DB = db;
-  for (const n of ["family", "account"]) { handlers.current = null; await import(pathToFileURL(path.join(ROOT, "supabase", "functions", n, "index.ts")).href); handlers[n] = handlers.current; }
+  for (const n of ["family", "account", "daily-report"]) { handlers.current = null; await import(pathToFileURL(path.join(ROOT, "supabase", "functions", n, "index.ts")).href); handlers[n] = handlers.current; }
   check(typeof handlers.family === "function" && typeof handlers.account === "function", "edge: the family and account functions load");
   const post = async (name, body, uid) => {
     const res = await handlers[name](new Request("https://proj.test/functions/v1/" + name, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://app.test", ...(uid ? { Authorization: "Bearer " + uid } : {}) }, body: JSON.stringify(body) }));
@@ -268,6 +292,42 @@ async function edge() {
   check(sc.status === 403 && sc.body.error.code === "adults-only", "edge: an under-18's contacts can't change", sc);
   const ac = await post("account", { action: "set-contacts", emails: ["tutor@example.com"] }, adult);
   check(ac.status === 200 && (ac.body.contacts || []).some(c => c.email === "tutor@example.com"), "edge: an adult adds a tutor as before", ac);
+  // Daily reports (20261118000002): none for held accounts.
+  await setMinor(db, true);
+  const teenGB = await mk("teen-gb@example.com", { birth_year: Y - 15, country: "GB" }); // not_required in the UK before the switch
+  const childUser = await mk(null, { birth_year: Y - 10, country: "IN" });
+  const addC = (await db.query("select public.add_child_profile($1, $2, 'Asha', $3, '{neet}', '2580', '2026-11-d', 'daily') r", [par, childUser, Y - 10])).rows[0].r;
+  await setMinor(db, false);
+  check(addC.state === "ok", "edge: a child profile from before the switch", addC);
+  await db.query("update public.parent_contacts set confirmed_at = now() where user_id = $1", [adult]);
+  for (const [uid, email] of [[teenGB, "teen-tutor@example.com"], [par, "par-tutor@example.com"]]) {
+    await db.query("insert into public.parent_contacts (user_id, email, confirmed_at) values ($1, $2, now())", [uid, email]);
+  }
+  const days = {}; for (let i = -3; i <= 1; i++) days[new Date(Date.now() + i * 86400000).toISOString().slice(0, 10)] = { q: 5, c: 3, secs: 600, rw: [2, 1], math: [3, 2], est: { rw: 400, math: 420 } };
+  for (const uid of [adult, teenGB, par, childUser]) {
+    await db.query("insert into public.progress (user_id, key, value) values ($1, '_digest', $2) on conflict (user_id, key) do update set value = excluded.value", [uid, JSON.stringify({ v: 1, test: { key: "psat89", name: "PSAT 8/9", min: 120, max: 720 }, days })]);
+  }
+  const unOld = await mk("unfinished@example.com", {});
+  await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [unOld]);
+  const report = async () => {
+    const res = await handlers["daily-report"](new Request("https://proj.test/functions/v1/daily-report?force=1", { method: "POST", headers: { "x-cron-secret": ENV.CRON_SECRET } }));
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  let m0 = mails.length;
+  const rep1 = await report();
+  const to1 = mails.slice(m0).map(m => [].concat(m.to)[0]);
+  check(rep1.status === 200 && to1.includes("tutor@example.com") && !to1.includes("teen-tutor@example.com") && !to1.includes("par-tutor@example.com") && !to1.includes("parent@example.com"),
+    "edge: daily-report, off: the adult's tutor gets a report; nothing for the held under-18, the parent account or the child profile", { to1, body: rep1.body });
+  check(rep1.body.held === 3 && rep1.body.childReports.held === 1, "edge: daily-report counts the held accounts it skipped (the under-18, the parent and the child as students; the child once more for the parent's report)", rep1.body);
+  check(rep1.body.unfinishedSignups === 1 && (await db.query("select count(*)::int n from auth.users where id = $1", [unOld])).rows[0].n === 0,
+    "edge: daily-report deletes an unfinished sign-up older than a day (purge_unfinished_signups)", rep1.body);
+  await setMinor(db, true);
+  m0 = mails.length;
+  const rep2 = await report();
+  const to2 = mails.slice(m0).map(m => [].concat(m.to)[0]);
+  check(to2.includes("teen-tutor@example.com") && to2.includes("parent@example.com") && rep2.body.held === 0 && rep2.body.childReports.held === 0,
+    "edge: daily-report, on: the under-18's and the child's reports go out as before", { to2, body: rep2.body });
+  await setMinor(db, false);
   const del = await post("account", { action: "delete-account" }, kid);
   check(del.status === 200 && (await db.query("select count(*)::int n from auth.users where id = $1", [kid])).rows[0].n === 0, "edge: an under-18 account from before can still be deleted", del);
   await setMinor(db, true);
@@ -298,6 +358,9 @@ async function browser() {
   });
   const waitPanel = (page, n, timeout = 15000) => page.waitForFunction((n) => {
     const auth = document.getElementById("authScreen");
+    // Not there yet: the page is reloading (a sign-in from guest mode starts it
+    // again), and this check runs in the new document before its body is parsed.
+    if (!auth) return false;
     if (n === "app") return auth.hidden && !document.getElementById("appMain").hidden && typeof showScreen === "function";
     const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
     return !auth.hidden && p && !p.hidden;
@@ -501,6 +564,35 @@ async function browser() {
     await Promise.all([d.page.waitForNavigation({ waitUntil: "networkidle0" }), d.page.evaluate(() => document.getElementById("deleteConfirm").click())]);
     const gone = { flag: await d.page.evaluate(() => sessionStorage.getItem("held-deleted")), ids: (await mockDb(d.page)).users.map(u => u.id) };
     check(gone.flag === "1" && !gone.ids.includes(heldId), "hold: Delete my account deletes it", gone);
+
+    // 5. An under-18 birth year after a Google sign-in (mock): that account
+    // is deleted; a failed deletion is tried three times, then the page signs
+    // out (the server's purge_unfinished_signups() removes it after a day).
+    for (const [fails, want] of [[2, true], [99, false]]) {
+      const gp = await open(FV);
+      await gp.page.goto(BASE, { waitUntil: "networkidle0" });
+      await L.waitScreen(gp.page, "examPicker");
+      await gp.page.evaluate(() => SATPREP_GUEST.signIn());
+      await waitPanel(gp.page, "signin");
+      await gp.page.click('[data-panel="signin"] [data-act="google"]');
+      await waitPanel(gp.page, "google-mock");
+      await fill(gp.page, "google-mock", { email: `gteen${fails}@example.com` });
+      await submit(gp.page, "google-mock");
+      check(await waitPanel(gp.page, "complete"), `Google sign-in (deletion fails ${fails}x): asks for the birth year`);
+      await gp.page.evaluate((n) => {
+        const be = SATPREP_ACCOUNT.backend, del = be.deleteMyAccount.bind(be);
+        let left = n; window.__delCalls = 0;
+        be.deleteMyAccount = async () => { window.__delCalls++; if (left-- > 0) throw new Error("offline"); return del(); };
+      }, fails);
+      await fill(gp.page, "complete", { birthYear: Y - 16, country: "IN", grade: 11 });
+      await submit(gp.page, "complete");
+      check(await waitPanel(gp.page, "adult-only", 20000), `Google sign-in, under 18 (deletion fails ${fails}x): the adult-only panel`);
+      const r = await gp.page.evaluate(async () => ({ drop: SATPREP_ACCOUNT.lastDropTries, calls: window.__delCalls, signedIn: !!(await SATPREP_ACCOUNT.backend.currentUser().catch(() => null)) }));
+      const users = (await mockDb(gp.page)).users.map(u => u.email);
+      if (want) check(r.calls === 3 && r.drop.deleted === true && !r.signedIn && !users.includes(`gteen${fails}@example.com`), "Google sign-in, under 18: two failed deletions are retried; the third deletes the account", { r, users });
+      else check(r.calls === 3 && r.drop.deleted === false && !r.signedIn && users.includes(`gteen${fails}@example.com`), "Google sign-in, under 18: after three failed deletions the page signs out (the account is left for the server's purge)", { r, users });
+      check(errs(gp.log).length === 0, `Google sign-in, under 18 (deletion fails ${fails}x): no console errors`, errs(gp.log));
+    }
 
     // 4. The flag on (test hook): the family flow as before.
     const e = await open({ backend: "mock", features: { firstVisit: true, minorAccounts: true } });
