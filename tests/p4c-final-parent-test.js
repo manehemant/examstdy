@@ -461,7 +461,7 @@ async function privacyAndSignin(engine, browser, bag) {
   await ctx.addInitScript(VIOLATION_HOOK);
   const p = await ctx.newPage(); attach(p, bag, tag);
   await p.goto(BASE + "privacy.html", { waitUntil: "load" }); await sleep(500);
-  check(await p.evaluate(() => !!document.querySelector("[data-tm-notice]") && document.querySelector("[data-tm-notice]").textContent.length > 20), `${tag} privacy.html renders (brand + footnote)`);
+  check(await p.evaluate(() => !!document.querySelector("[data-tm-short]") && document.querySelector("[data-tm-short]").textContent.length > 20), `${tag} privacy.html renders (brand + footnote)`);
   await p.goto(BASE + "confirm.html?a=manage&backend=mock#t=" + "ab".repeat(24), { waitUntil: "load" }); await sleep(800);
   check(/doesn't work/.test(await title(p)), `${tag} confirm.html with an unknown manage token: doesn't work`, await title(p));
   await p.goto(BASE + "confirm.html", { waitUntil: "load" }); await sleep(500);

@@ -56,9 +56,12 @@ product name", use that name, never "SAT Prep".
 
 College Board marks are written with their symbol on first use (`SAT®`,
 `PSAT/NMSQT®`, `PSAT™ 10`, `PSAT™ 8/9`; `brand.js` `MARKS`, `testsLine`) and every
-page and email ends with the non-affiliation notice (`trademarkNotice`). Have the
+page and email ends with one line (`trademarkLine`: an independent practice site,
+not affiliated with any exam body) linking to the full non-affiliation notice
+(`trademarkNotice`) on its own page, `/trademarks/` (owner, 2026-11-17). Have the
 lawyer confirm each symbol and the notice's wording against the College Board's
-current trademark list.
+current trademark list, and whether the College Board's required PSAT/NMSQT®
+sentence may live on that page rather than next to each use of the mark.
 
 ## 1. Create the Supabase project
 

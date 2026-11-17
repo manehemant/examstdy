@@ -318,7 +318,7 @@ async function browserChecks() {
       focus: document.activeElement && document.activeElement.id,
       title: document.title,
       metas: [...document.querySelectorAll("meta")].map(m => m.getAttribute("content") || "").filter(c => /\b(SAT|PSAT|NMSQT|GRE|JEE|NEET|UPSC|MPSC)\b|®|™/.test(c)),
-      notice: (document.querySelector("#examPicker [data-tm-notice]") || {}).textContent || "",
+      notice: (document.querySelector("#examPicker [data-tm-short]") || {}).textContent || "", tmHref: (document.querySelector("#examPicker [data-tm-short] a") || {}).getAttribute ? document.querySelector("#examPicker [data-tm-short] a").getAttribute("href") : "",
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
     check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
@@ -326,7 +326,7 @@ async function browserChecks() {
       "picker: PSAT™ and SAT® practice is ready (F10 heading); each new exam says Early practice once it has approved content (E2.5 F4; else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
-    check(/ETS/.test(pk.notice) && /National Merit Scholarship Corporation/.test(pk.notice), "picker: the trademark notice is on the page");
+    check(/not affiliated with any exam body/.test(pk.notice) && pk.tmHref === "/trademarks/", "picker: the trademark line and its link to the full notice (/trademarks/) are on the page", pk);
     check(pk.focus === "pickerTitle" && !/Settings/.test(pk.switcherHint), "picker: focus on its heading; no mention of a switcher while the flag is off");
     check((await enrol(page)) === null, "picker: nothing is stored before a choice");
     await shot(page, "picker-1280");

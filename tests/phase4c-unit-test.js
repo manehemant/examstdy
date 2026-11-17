@@ -673,7 +673,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // N3: render.yaml's Content-Security-Policy allows each page's inline scripts by hash.
     const hdrs = require("./csp-server").renderHeaders();
     const bad = [];
-    for (const [f, p] of [["index.html", "/"], ["index.html", "/index.html"], ["confirm.html", "/confirm.html"], ["privacy.html", "/privacy.html"]]) {
+    for (const [f, p] of [["index.html", "/"], ["index.html", "/index.html"], ["confirm.html", "/confirm.html"], ["privacy.html", "/privacy.html"], ["trademarks/index.html", "/trademarks/"], ["trademarks/index.html", "/trademarks/index.html"]]) {
       const csp = (hdrs.find(h => h.name === "Content-Security-Policy" && h.path === p) || {}).value || "";
       const html = fs.readFileSync(path.join(ROOT, f), "utf8");
       for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
@@ -692,8 +692,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
     // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
     const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
-    // + confirm.html, privacy.html, admin.html (P8) and checkout.html (P7).
-    check(lines.length === appCsps + 4 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
+    // + confirm.html, privacy.html, admin.html (P8), checkout.html (P7) and the trademarks page (/trademarks/ and /trademarks/index.html).
+    check(lines.length === appCsps + 6 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
   check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "admin@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
@@ -702,11 +702,22 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "b20145b39254e384fe31b1854b04d7fc03d549d000511a8102cad0ae0fd1f660" }; // adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
+    const PRIVACY_PIN = { date: "2026-11-16", sha256: "9240987c7363b65378b3b980dd9e15df4b2bf237232748dea465dda739cb28c0" }; // footer line linking /trademarks/ (2026-11-17, not a change in substance: date kept) + adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),
       "Privacy notice: 'Last updated' (brand.js PRIVACY_UPDATED) matches the pinned text; if privacy.html changed, set PRIVACY_UPDATED to today and update PRIVACY_PIN", { sha, pinned: PRIVACY_PIN, privacyUpdated: BR.privacyUpdated });
+  }
+  {
+    // Owner 2026-11-17: the full notice moves to /trademarks/; every page footer has one line linking there.
+    const tm = fs.readFileSync(path.join(ROOT, "trademarks", "index.html"), "utf8");
+    const pages = ["index.html", "privacy.html", "confirm.html", "checkout.html"].map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")]);
+    const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
+    check(/data-tm-notice/.test(tm) && /<h1>Trademarks and disclaimers<\/h1>/.test(tm) && /data-trademarks-updated/.test(tm) && /href="\/"/.test(tm) && BR.trademarksPath === "/trademarks/" && BR.trademarksUrl === "https://examstdy.com/trademarks/",
+      "trademarks page: the full notice (brand.js trademarkNotice), a heading, Last updated, a link back to the app");
+    check(pages.every(([, t]) => !/data-tm-notice/.test(t) && /data-tm-short><span data-tm-line><\/span> <a class="tm-link" href="\/trademarks\/"[^>]*>Trademarks and disclaimers →<\/a>/.test(t)) && BR.trademarkLine === BR.name + " is an independent practice site, not affiliated with any exam body.",
+      "every page footer: one line and a link to /trademarks/ instead of the long notice", pages.filter(([, t]) => /data-tm-notice/.test(t)).map(([f]) => f));
+    check(/mkdir -p public\/trademarks && cp trademarks\/index.html public\/trademarks\//.test(ry), "render.yaml copies trademarks/index.html into the build");
   }
   const allMails = {
     request: tpl.consentRequestEmail({ studentEmail: "kid@example.com", confirmUrl: "https://app/c", privacyUrl: "https://app/privacy.html", consentAge: 13, countryName: "United States", method: "card" }),
@@ -717,7 +728,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
     access: tpl.parentAccessEmail({ accounts: [{ studentEmail: "kid@example.com", manageUrl: "https://app/confirm.html?a=manage&t=r", revokeUrl: "https://app/confirm.html?a=revoke&t=r" }], privacyUrl: "https://app/privacy.html" }),
     report: mail,
   };
-  const noTm = Object.entries(allMails).filter(([, m]) => !m.text.includes(BR.trademarkNotice) || !m.html.includes(esc(BR.trademarkNotice))).map(([k]) => k);
+  // Owner 2026-11-17: emails end with the one-line note and the address of the full notice (/trademarks/).
+  const noTm = Object.entries(allMails).filter(([, m]) => !BR.trademarkEmailLines.every(l => m.text.includes(l)) || !m.html.includes(esc(BR.trademarkLine)) || !m.html.includes('href="' + BR.trademarksUrl + '"')).map(([k]) => k);
   check(noTm.length === 0, "B6: every email (text and HTML) ends with the non-affiliation notice", noTm);
   check(allMails.request.text.includes("PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®"), "B6: the consent request marks the tests on first use");
   check(/Estimated PSAT™ 8\/9 score|Estimated SAT® score/.test(mail.text), "B6: the report's estimate row carries the test's mark", mail.text.match(/Estimated[^:]*/));

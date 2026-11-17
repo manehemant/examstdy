@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=8"></script>
+  <script src="supabase/functions/_shared/brand.js?v=9"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=41" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -270,7 +270,7 @@
           </div>
         </div>
         <p class="auth-foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-        <p class="tm-notice auth-tm" data-tm-notice></p>
+        <p class="tm-notice auth-tm" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
       </div>
     </div>
   </section>
@@ -333,7 +333,7 @@
           <p id="examRequestDone" class="field-saved" role="status" hidden></p>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
@@ -367,7 +367,7 @@
         </section>
         <p id="ehNotice" class="eh-notice"></p>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- PLATFORM PRACTICE SET (core/runner.js): a question at a time, any question type -->
@@ -424,7 +424,7 @@
           <ol id="pfReview" class="pf-review"></ol>
         </section>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- PLATFORM MOCK TEST (core/mock.js, P5): the start screen of a paper -->
@@ -437,7 +437,7 @@
           <button id="mkIntroBack" class="btn btn-secondary" type="button">Back to the exam</button>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- PLATFORM MOCK TEST (core/mock.js): the paper, computer-based-test style: timer, section
@@ -500,7 +500,7 @@
           <div id="mkReview" class="mk-review"></div>
         </section>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- ONBOARDING (first run only) -->
@@ -546,7 +546,7 @@
           </div>
         </form>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- LANDING: header, then a dashboard (status and weak spots in the side column on desktop) -->
@@ -725,7 +725,7 @@
           </section>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- LOADING (question data is fetched per section on first use) -->
@@ -913,7 +913,7 @@
         </div>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- FULL TEST: before each module -->
@@ -941,7 +941,7 @@
           <p class="test-saved-note">Your test is saved on this device. Leave anytime and resume it from the menu.</p>
         </aside>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- FULL TEST: break between the sections -->
@@ -1042,7 +1042,7 @@
         </div>
         <div id="trReview" data-filter="all"></div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
   </main>
 
@@ -1057,7 +1057,7 @@
       </div>
     </header>
     <div id="parentHome" class="parent-home"></div>
-    <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
   </main>
 
   <!-- SETTINGS -->

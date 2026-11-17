@@ -327,6 +327,17 @@ async function browser() {
   const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email/.test(c)));
 
   try {
+    // 0. The trademarks page (owner, 2026-11-17) is served the way Render serves it.
+    {
+      const r = await fetch(BASE + "trademarks/");
+      const r2 = await fetch(BASE + "trademarks", { redirect: "manual" });
+      check(r.status === 200 && /script-src 'self' 'sha256-/.test(r.headers.get("content-security-policy") || "") && r2.status === 301, "/trademarks/ is served (200, its CSP) and /trademarks redirects to it", { s: r.status, s2: r2.status });
+      const t = await open(null);
+      await t.page.goto(BASE + "trademarks/", { waitUntil: "networkidle0" });
+      check(/National Merit Scholarship Corporation/.test(await t.page.$eval("[data-tm-notice]", e => e.textContent)), "/trademarks/ shows the full notice");
+      await noScroll(t.page, "trademarks page");
+      check(errs(t.log).length === 0, "/trademarks/: no console errors", errs(t.log));
+    }
     // 1. First-visit flow: a 17-year-old never reaches sign-up.
     const FV = { backend: "mock", features: { firstVisit: true } };
     const a = await open(FV);

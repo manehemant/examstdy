@@ -3688,6 +3688,8 @@ body.has-update-banner .float-dock { display: none !important; }
 @media (min-width: 768px) { .auth-tm { max-width: 34rem; } }
 .app-foot { margin-top: var(--sp-5); padding: 0.75rem 0 1rem; border-top: 1px solid var(--border); }
 .app-foot .tm-notice { max-width: 48rem; }
+/* The footer line's link to /trademarks/ (the full notice). */
+.tm-notice .tm-link { color: inherit; font-weight: 600; text-decoration: underline; white-space: nowrap; }
 
 /* Dashboard: who gets this student's daily report (account.js) */
 .report-sign { margin: 0 0 var(--sp-5); padding: 0.55rem 0.85rem; font-size: 0.85rem; line-height: 1.45; color: var(--ink-soft); background: var(--tint); border: 1px solid var(--tint-border); border-radius: var(--radius); overflow-wrap: anywhere; }
