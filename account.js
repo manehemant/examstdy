@@ -260,8 +260,15 @@
   let gisMountSeq = 0;
 
   const gisClientId = () => String((self.SATPREP_CONFIG || {}).GOOGLE_CLIENT_ID || "").trim();
+  // A visitor this device knows is under 18 (practising without an account,
+  // or an under-18 birth year entered here, AGE_KEY) never gets Google's
+  // script: nothing from accounts.google.com loads for a known minor
+  // (compliance, 2026-11-17). Our own button stays; Google is reached only if
+  // they click it.
+  const knownMinor = () => device.get("device-guest") === "1" || !!readJson(AGE_KEY) ||
+    !!(ageStep && C.isUnder18(ageStep.birthYear));
   const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
-    !!(self.crypto && crypto.subtle && crypto.getRandomValues);
+    !knownMinor() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
 
   // Shows Google's button or ours (and the "or" line under them) on every panel that has one.
   function googleUi() {

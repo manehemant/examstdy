@@ -23,7 +23,7 @@ const ROOT = path.resolve(__dirname, "..");
 const RENDER = path.join(ROOT, "render.yaml");
 // checkout.html (P7) also connects to Razorpay (its API and telemetry); the
 // app's pages to Google Identity Services ("Continue with Google", account.js).
-const NOT_SUPABASE = new Set(["'self'", "https://www.desmos.com", "https://api.razorpay.com", "https://lumberjack.razorpay.com", "https://accounts.google.com", "https://accounts.google.com/gsi/"]);
+const NOT_SUPABASE = new Set(["'self'", "https://www.desmos.com", "https://api.razorpay.com", "https://lumberjack.razorpay.com", "https://accounts.google.com/gsi/"]);
 
 function supabaseUrl() {
   const box = { self: {} };
