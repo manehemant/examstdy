@@ -9,3 +9,7 @@ Made from visual-assets-brief.md (palette from styles.css). Re-render: `INTER_CS
 | fb-cover-1702x630.png | Facebook Page cover (text inside the central 1230 px safe area) |
 | pinned-post-1080x1350.png | First pinned "coming soon" post, IG + FB (no site link until the rename ships) |
 | ig-highlight-*.png | Instagram highlight covers: start, jee, neet, upsc, mpsc, gre, tips |
+| fb-cover-coming-soon-1702x630.png | **Use this** Facebook cover (compliance M3: no exam names, no URL). Replaces fb-cover-1702x630.png |
+| pinned-post-prelaunch-1080x1350.png | **Use this** pinned image (compliance M4: no GRE/SAT pills, pre-launch notice on the card). Replaces pinned-post-1080x1350.png |
+
+render-prelaunch.js renders the two pre-launch images.
