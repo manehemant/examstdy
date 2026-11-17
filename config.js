@@ -26,8 +26,8 @@
  */
 (function () {
   var PRODUCTION = {
-    SUPABASE_URL: "",
-    SUPABASE_ANON_KEY: "",
+    SUPABASE_URL: "https://oegcdncigoicbfofmocl.supabase.co",
+    SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9lZ2NkbmNpZ29pY2Jmb2Ztb2NsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NzM5NzcsImV4cCI6MjExMDQ0OTk3N30.V94fNsmq8TbQLU6eQL4wFjD6RFnFHPGRlSLOGwTe5ZE",
     // Where email links send people back to (sign-in, consent, unsubscribe).
     // Empty: the address the page was loaded from.
     SITE_URL: "",
@@ -50,7 +50,7 @@
     // backend under a "Demo" banner instead of the "not set up" screen. For
     // showing the app only; never with real students. Set false when the
     // production project is filled in above.
-    DEMO_MODE: true,
+    DEMO_MODE: false,
     // Features still behind a flag (core/exam-router.js features()). Each is
     // true or false, or null for its default.
     //   examSwitcher  the Exam section in Settings that changes the exam
@@ -85,8 +85,9 @@
     //                 switch (app_settings.minor_accounts, supabase/migrations/
     //                 20261118000001_adults_first.sql); turn both on together.
     FEATURES: {
-      examSwitcher: null,
-      firstVisit: null,
+      examSwitcher: true,
+      // The exam search stays the start page for visitors (owner, 2026-11-17).
+      firstVisit: true,
       // Off in production until the owner sets prices (compliance P7 F15:
       // the public demo doesn't show plans that can't be bought, at "₹—").
       plans: false,
