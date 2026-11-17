@@ -227,7 +227,7 @@ async function student(browser, BASE) {
   check(f.plans && f.paywall && !f.demo, "flags: the test turns plans and the paywall on (a local copy has them off by default)", f);
 
   // ── Plans dialog and billing ──
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForFunction(() => { const b = document.getElementById("acctBilling"); return b && !b.hidden && /Current plan/.test(b.textContent); }, { timeout: 15000 });
   const bill = await page.$eval("#acctBilling", e => e.innerText);
   check(/Current plan: Free \(20 questions a day/.test(bill) && /No payments yet/.test(bill), "Settings: Plan and billing says Free (the free tier's limits) and no payments yet", bill.slice(0, 200));
@@ -338,7 +338,7 @@ async function student(browser, BASE) {
   await page.click("[data-pf-auto]");
   await page.waitForSelector("#plUpgrade", { timeout: 15000 });
   check(true, "after paying for NEET: UPSC is still on the free tier (upgrade card at the cap)");
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForFunction(() => /One exam, yearly · NEET-UG/.test(document.getElementById("acctBilling").textContent) && document.getElementById("plInvoices").tagName === "UL", { timeout: 15000 });
   const bill2 = await page.$eval("#acctBilling", e => e.innerText);
   check(/Access until/.test(bill2) && /pay_mock/.test(bill2), "billing: the current plan with its end date, and the payment in the list", bill2.slice(0, 300));
@@ -351,7 +351,7 @@ async function student(browser, BASE) {
     await PLANS.refresh();
     return o.subscription_id;
   });
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector('#acctBilling [data-pl="cancel"]', { timeout: 15000 });
   check(/Renews on/.test(await page.$eval("#acctBilling", e => e.innerText)), "billing: a monthly plan shows its renewal date and a Cancel button");
   await page.click('#acctBilling [data-pl="cancel"]');

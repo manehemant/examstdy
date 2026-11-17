@@ -622,8 +622,8 @@
   // the dashboard on show; an item whose section isn't there is hidden
   // (Review mistakes: SAT's weak spots only; Practice tests: an exam with mock
   // tests). The exam switcher is Settings' (FEATURES.examSwitcher): a select of
-  // My exams; with the switcher off, the exam's name (and, for an exam other
-  // than SAT, "Choose another exam", as on its page).
+  // My exams; with the switcher off, the exam's name. An exam other than SAT
+  // also gets "Choose another exam" here, which its page hides from 1024px.
   const NAV_TARGETS = {
     sat: { home: "landing", practice: ".practice-block", tests: "#fullTest", progress: "#progressChart", review: "#mistakeBank" },
     exam: { home: "examHome", practice: "#pfPracticeCard", tests: "#mkHome", progress: "#progressChart", review: null },
@@ -675,10 +675,11 @@
       if (!ids.includes(id)) ids.unshift(id);
       box.innerHTML = `<label class="app-nav-exam-label" for="navExamSelect">Your exam</label><select id="navExamSelect" class="field-input">` +
         ids.map(x => `<option value="${esc(x)}"${x === id ? " selected" : ""}>${esc(markedName(R().entry(x).name))}</option>`).join("") +
-        `<option value="+add">Add another exam…</option></select>`;
+        `<option value="+add">Add another exam…</option></select>` +
+        (kind === "exam" ? `<button type="button" class="link-btn app-nav-pick" data-eh-pick>Choose another exam</button>` : "");
     } else {
       box.innerHTML = `<span class="app-nav-exam-label">Your exam</span><span class="app-nav-exam-name">${esc(markedName(examName(id)))}</span>` +
-        (kind === "exam" ? `<button type="button" class="link-btn app-nav-pick" data-nav-pick>Choose another exam</button>` : "");
+        (kind === "exam" ? `<button type="button" class="link-btn app-nav-pick" data-eh-pick>Choose another exam</button>` : "");
     }
   }
   function goNav(item) {
@@ -701,10 +702,9 @@
     if (h) { if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
   document.addEventListener("click", (e) => {
-    const b = e.target.closest && e.target.closest("#appNav [data-nav], #appNav [data-nav-pick]");
-    if (!b) return;
-    if (b.hasAttribute("data-nav-pick")) { showPicker(); return; }
-    goNav(b.dataset.nav);
+    // (The sidebar's "Choose another exam" is [data-eh-pick], handled below.)
+    const b = e.target.closest && e.target.closest("#appNav [data-nav]");
+    if (b) goNav(b.dataset.nav);
   });
   document.addEventListener("change", (e) => {
     if (e.target.id !== "navExamSelect") return;

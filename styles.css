@@ -4624,6 +4624,8 @@ body[data-shell] .app-nav:not([hidden]) { display: flex; }
 .app-nav-item .nav-short { display: inline; }
 body[data-shell] .app { padding-bottom: calc(4rem + 58px + env(safe-area-inset-bottom)); }
 body[data-shell] .update-banner { bottom: calc(66px + env(safe-area-inset-bottom)); }
+/* The tab bar (and from 1024px the sidebar) has Settings: the exam home's header doesn't repeat it. */
+body[data-shell="exam"] #ehSettingsBtn { display: none; }
 
 @media (min-width: 1024px) {
   body[data-shell="sat"] .app-nav { display: none !important; }
@@ -4654,9 +4656,11 @@ body[data-shell] .update-banner { bottom: calc(66px + env(safe-area-inset-bottom
   body[data-shell="exam"] .app-nav-item .nav-long { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   body[data-shell="exam"] .app-nav-item .nav-short { display: none; }
 
-  body[data-shell="exam"] .app { margin-left: var(--nav-w); max-width: none; padding: 1.5rem 2.5rem 3rem; }
+  body[data-shell="exam"] .app { margin-left: var(--nav-w); max-width: none; padding: 2.5rem 2.5rem 3rem; }
   body[data-shell="exam"] .eh { max-width: 1120px; }
-  body[data-shell="exam"] #examHome > .app-header { max-width: 1120px; margin: 0 auto 0.5rem; padding-bottom: 0; border-bottom: 0; }
-  body[data-shell="exam"] #examHome > .app-header .brand { visibility: hidden; }
+  /* The sidebar has the logo, Settings and "Choose another exam": the page's header and links don't repeat them. */
+  body[data-shell="exam"] #examHome > .app-header,
+  body[data-shell="exam"] .eh .pf-switch,
+  body[data-shell="exam"] #ehPick { display: none; }
   body[data-shell="exam"] #examHome > .app-foot { max-width: 1120px; margin-left: auto; margin-right: auto; }
 }

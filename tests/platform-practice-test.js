@@ -434,7 +434,7 @@ async function browserChecks() {
       const pts = await page.evaluate(() => document.querySelectorAll("#progressSvg circle, #progressSvg path").length);
       check(JSON.stringify(before) === JSON.stringify(after) && before[0] && pts > 0, `${id}: a reload reopens the workspace with its progress and chart`);
       // Switch to the next exam through the picker.
-      await page.click("[data-eh-pick]");
+      await L.clickVisible(page, "[data-eh-pick], #ehPick");
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }
     const negs = allMarks.filter(x => x.got.marks < 0).map(x => x.id);
@@ -446,7 +446,7 @@ async function browserChecks() {
       const held = await page.evaluate(() => ({ soon: !document.getElementById("ehSoon").hidden && document.getElementById("ehSoonTitle").textContent, practice: !document.getElementById("ehPractice").hidden,
         fetched: performance.getEntriesByType("resource").filter(e => /content-dist\/gre-/.test(e.name)).length }));
       check(/is coming soon\.$/.test(held.soon || "") && !held.practice && held.fetched === 0, `F1: ${id}'s workspace says coming soon, offers no practice and fetches no questions`, held);
-      await page.click("#ehPick");
+      await L.clickVisible(page, "[data-eh-pick], #ehPick");
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }
 
@@ -487,7 +487,7 @@ async function browserChecks() {
           await page.click("#pfHome");
           await home(page, id);
         }
-        await page.click("[data-eh-pick]");
+        await L.clickVisible(page, "[data-eh-pick], #ehPick");
         await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
       }
     }
@@ -540,7 +540,7 @@ async function browserChecks() {
       await L.sleep(6000);
       const s6 = await secs();
       check(!sw.state && !sw.quiz && s6 === s5, "study clock: switching exams mid-set ends the set (RUNNER.state() cleared) and stops the clock", { ...sw, after: s6 - s5 });
-      await page.click("[data-eh-pick]");
+      await L.clickVisible(page, "[data-eh-pick], #ehPick");
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }
 
@@ -560,7 +560,7 @@ async function browserChecks() {
       check(held === 3, "guest session (P2): its 3 answers are held only in satprep:guest, for the account a guest signs up for", held);
       await page.click("#pfHome");
       await home(page, "neet");
-      await page.click("[data-eh-pick]");
+      await L.clickVisible(page, "[data-eh-pick], #ehPick");
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }
 

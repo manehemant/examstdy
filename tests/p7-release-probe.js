@@ -333,7 +333,7 @@ async function wording() {
     check(!t.buy && NEUTRAL.test(t.text) && !/plan|parent|guardian|₹/i.test(t.text), "wording, under-18: the neutral limit message only (no See plans, no prices, no ask-your-parent)", t.text);
     await L.shot(page, "p7r-card-under18-1280", false);
     // Under-18 billing in Settings.
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.waitForFunction(() => { const b = document.getElementById("acctBilling"); return b && !b.hidden && /Current plan/.test(b.textContent); }, { timeout: 15000 });
     const tb = await page.$eval("#acctBilling", e => ({ text: e.innerText, seePlans: !!e.querySelector('[data-pl="pricing"]') }));
     info("under-18 billing: " + tb.text.replace(/\n+/g, " | "));
@@ -416,7 +416,7 @@ async function keys() {
     check(!gone.card, "keys: 'Not now' removes the card");
     check(!/^BODY/.test(gone.active), "keys: after 'Not now' focus isn't dropped to <body>", gone.active);
     // Settings dialog -> See plans -> Esc: back to Settings.
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.waitForSelector('#acctBilling [data-pl="pricing"]', { timeout: 15000 });
     await page.focus('#acctBilling [data-pl="pricing"]');
     await page.keyboard.press("Enter");
@@ -463,7 +463,7 @@ async function layout() {
       await L.shot(page, `p7r-plans-${w}-bottom`, false);
       await page.keyboard.press("Escape");
       // Billing in Settings.
-      await page.click("#ehSettingsBtn");
+      await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
       await page.waitForFunction(() => /Current plan/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
       await page.evaluate(() => document.getElementById("acctBilling").scrollIntoView());
       const b = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, el: [...document.querySelectorAll("#acctBilling *")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length }));
@@ -508,7 +508,7 @@ async function demo() {
     check(await page.evaluate(() => !document.getElementById("mkIntro").hidden), "demo: mock past the cap opens");
     await page.goto(U, { waitUntil: "load" });
     await openExam(page, "neet");
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await sleep(800);
     check(await page.evaluate(() => document.getElementById("acctBilling").hidden), "demo: no Plan and billing section (Plans off in PRODUCTION)");
     await page.evaluate(() => document.getElementById("settingsDialog").close());
@@ -654,7 +654,7 @@ async function signout() {
     await page.goto(BASE, { waitUntil: "load" });
     await openExam(page, "neet");
     await setUsage(page, { day: today(), q: 20, mocks: { neet: { month: today().slice(0, 7), n: 1 } } });
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.waitForSelector("#acctSignOut", { visible: true, timeout: 15000 });
     await page.click("#acctSignOut");
     await sleep(2500);

@@ -371,7 +371,7 @@ async function browserChecks() {
     await waitScreen(page, "examHome");
     check((await page.evaluate(() => self.EXAM_ROUTE)).source === "profile", "returning visitor at /: goes straight to the stored workspace (source profile)");
     // "Choose another exam" goes back to the picker; picking SAT opens SAT's first-run screen.
-    await page.click((await page.evaluate(() => document.getElementById("ehSoon").hidden)) ? "[data-eh-pick]" : "#ehPick");
+    await L.clickVisible(page, "[data-eh-pick], #ehPick");
     await waitScreen(page, "examPicker");
     await page.click('.exam-option[data-exam="sat"]');
     await waitScreen(page, "onboarding");
@@ -420,7 +420,7 @@ async function browserChecks() {
     const { ctx, page, log } = await fresh({ hook: { features: { examSwitcher: true } } });
     await page.goto(BASE + "/neet/", { waitUntil: "networkidle0" });
     await waitScreen(page, "examHome");
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     const s1 = await page.evaluate(() => ({
       shown: !document.getElementById("settingsExam").hidden, value: document.getElementById("examSwitch").value,
@@ -452,7 +452,7 @@ async function browserChecks() {
     await page.waitForFunction(() => document.getElementById("ehSyllabusBody").children.length > 0);
     check(await page.evaluate(() => location.pathname === "/" && document.body.dataset.workspace === "gre" && document.activeElement.id === "ehTitle"),
       "switch SAT -> GRE: still /, GRE's workspace, focus on its heading");
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.select("#examSwitch", "jee-adv");
     await page.click("#examSwitchGo");
     await waitScreen(page, "examHome");
@@ -460,7 +460,7 @@ async function browserChecks() {
     check(await page.evaluate(() => location.pathname === "/" && document.body.dataset.workspace === "jee-adv"), "switch GRE -> JEE Advanced at the root: the address stays /");
     await page.goto(BASE + "/neet/", { waitUntil: "networkidle0" });
     await waitScreen(page, "examHome");
-    await page.click("#ehSettingsBtn");
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.select("#examSwitch", "sat");
     await page.click("#examSwitchGo");
     await waitScreen(page, "landing");
@@ -633,14 +633,14 @@ async function browserChecks() {
       "the picker (from a coming-soon workspace) then SAT": async (page) => {
         await page.goto(BASE + "/jee-main/", { waitUntil: "networkidle0" }); await waitScreen(page, "examHome");
         await page.waitForFunction(() => document.querySelector("#ehPractice [data-eh-pick], #ehSoon:not([hidden]) #ehPick"), { timeout: 15000 });
-        await page.click((await page.evaluate(() => document.getElementById("ehSoon").hidden)) ? "[data-eh-pick]" : "#ehPick"); await waitScreen(page, "examPicker");
+        await L.clickVisible(page, "[data-eh-pick], #ehPick"); await waitScreen(page, "examPicker");
         await page.click('.exam-option[data-exam="sat"]'); await waitScreen(page, "landing");
       },
       "the switcher: SAT -> GRE -> SAT": async (page) => {
         await page.goto(BASE + "/", { waitUntil: "networkidle0" }); await waitScreen(page, "landing");
         await page.click("#settingsBtn"); await page.select("#examSwitch", "gre"); await page.click("#examSwitchGo");
         await waitScreen(page, "examHome");
-        await page.click("#ehSettingsBtn"); await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
+        await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]"); await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
         await waitScreen(page, "landing");
       },
     };

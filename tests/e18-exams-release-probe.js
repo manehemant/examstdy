@@ -183,7 +183,7 @@ scen.picker = async () => {
     await page.reload({ waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]);
     check((await page.evaluate(() => self.EXAM_ROUTE.exam)) === "gre", "picker: GRE persists across reload at /");
     // Choose another exam -> picker; keyboard Space on SAT
-    await page.click("#ehPick"); await waitAny(page, ["examPicker"]);
+    await L.clickVisible(page, "[data-eh-pick], #ehPick"); await waitAny(page, ["examPicker"]);
     const pf = await page.evaluate(() => document.activeElement.id);
     check(pf === "pickerTitle", "Choose another exam: focus on the picker heading", pf);
     await page.focus('.exam-option[data-exam="sat"]'); await page.keyboard.press("Space");
@@ -208,7 +208,7 @@ scen.picker = async () => {
     await page.goto(R + "/", { waitUntil: "networkidle0" }); await waitAny(page, ["examPicker"]);
     check(/Settings/.test(await page.$eval("#pickerSub", e => e.textContent)), "picker (switcher on) mentions Settings");
     await page.click('.exam-option[data-exam="upsc-pre"]'); await waitAny(page, ["examHome"]); await waitPack(page);
-    await page.click("#ehSettingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     await page.select("#examSwitch", "mpsc-pre");
     const note = await page.$eval("#examSwitchNote", e => e.textContent);
     await page.click("#examSwitchGo"); await waitAny(page, ["examHome"]);
@@ -218,7 +218,7 @@ scen.picker = async () => {
     await page.reload({ waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
     check((await page.evaluate(() => document.body.dataset.workspace)) === "mpsc-pre", "switcher: MPSC persists across reload");
     // Open SAT through switcher, play nothing, reload -> SAT
-    await page.click("#ehSettingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
     await waitAny(page, ["onboarding"]);
     await page.reload({ waitUntil: "networkidle0" }); await waitAny(page, ["onboarding", "landing"]);
@@ -524,7 +524,7 @@ scen.demo = async () => {
     check(!g.sample && g.empty, `demo ${w}: no sample chart on GRE, which has no practice yet (F6)`, g);
     await shot(page, `demo-${w}-gre`, false);
     // Switch to SAT via Settings: dashboard + tour step 1
-    await page.click("#ehSettingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     const sw = await page.evaluate(() => !document.getElementById("settingsExam").hidden);
     check(sw, `demo ${w}: switcher shown in Settings`);
     await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
@@ -594,7 +594,7 @@ scen.edge = async () => {
     const { ctx, page, log } = await fresh(browser, { hook: { features: { examSwitcher: true } } });
     page._dialogAction = "accept";
     await page.goto(R + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
-    await page.click("#ehSettingsBtn"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]"); await page.waitForFunction(() => document.getElementById("settingsDialog").open);
     await page.select("#examSwitch", "sat"); await page.click("#examSwitchGo");
     await waitAny(page, ["onboarding"]); await page.click("#onboardSkip"); await waitAny(page, ["landing"]);
     await page.click(".section-card[data-section=math]"); await waitAny(page, ["quiz"]);
@@ -631,7 +631,7 @@ scen.edge = async () => {
   {
     const { ctx, page, log } = await fresh(browser);
     await page.goto(R + "/neet/", { waitUntil: "networkidle0" }); await waitAny(page, ["examHome"]); await waitPack(page);
-    await page.click("#ehPick"); await waitAny(page, ["examPicker"]);
+    await L.clickVisible(page, "[data-eh-pick], #ehPick"); await waitAny(page, ["examPicker"]);
     const p1 = await page.evaluate(() => location.pathname);
     await page.click('.exam-option[data-exam="jee-adv"]'); await waitAny(page, ["examHome"]); await waitPack(page);
     const p2 = await page.evaluate(() => ({ path: location.pathname, ws: document.body.dataset.workspace }));

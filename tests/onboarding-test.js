@@ -417,18 +417,18 @@ scenarios.guest = async () => {
   check(!(await page.$("[data-pf-guest-try]")) && /tried all 10/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest cap: no more free questions after 10 (on any exam)");
   check((await managedKeys(page)).length === 0, "guest: still nothing in the progress keys (no xp, sat-prep, streak or stats)", await managedKeys(page));
   // Another exam: also capped (device-wide).
-  await page.click("[data-eh-pick]");
+  await L.clickVisible(page, "[data-eh-pick], #ehPick");
   await L.waitScreen(page, "examPicker");
   await page.$eval("#examSearch", el => { el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.click('.exam-option[data-exam="jee-main"]');
   await page.waitForFunction(() => /JEE Main/.test((document.getElementById("pfGuestTitle") || {}).textContent || ""), { timeout: 20000 });
   check(!(await page.$("[data-pf-guest-try]")), "guest cap: 10 per device, across exams");
   // GRE (coming soon) and SAT: sign-up offers.
-  await page.click("[data-eh-pick]"); await L.waitScreen(page, "examPicker");
+  await L.clickVisible(page, "[data-eh-pick], #ehPick"); await L.waitScreen(page, "examPicker");
   await page.click('.exam-option[data-exam="gre"]');
   await page.waitForFunction(() => /GRE/.test((document.getElementById("pfGuestTitle") || {}).textContent || ""), { timeout: 20000 });
   check(/coming soon/.test(await page.$eval("#pfGuest", e => e.textContent)) && !!(await page.$('#pfGuest [data-guest-act="signup"]')), "guest: a coming-soon exam offers sign-up");
-  await page.click("[data-eh-pick]"); await L.waitScreen(page, "examPicker");
+  await L.clickVisible(page, "[data-eh-pick], #ehPick"); await L.waitScreen(page, "examPicker");
   await page.click('.exam-option[data-exam="sat"]');
   await L.waitScreen(page, "examHome");
   const sat = await page.evaluate(() => ({ landing: !document.getElementById("landing").hidden, card: document.getElementById("pfGuest").textContent, pattern: document.getElementById("ehPattern").hidden, ws: document.body.dataset.workspace }));
@@ -486,7 +486,7 @@ scenarios.adult = async () => {
   check(carried.enrol.activeExam === "neet" && (carried.enrol.exams || []).includes("neet") && carried.ws === "neet", "carry-over: the guest's exam (NEET) opens and is in My exams", carried.enrol);
   check(carried.daily === 0 && carried.length === undefined, "carry-over: guest answers don't count toward today's goal or change the set length");
   // My exams: add JEE Main, switch, remove.
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector("#myExams li");
   const my1 = await page.$$eval("#myExams li", lis => lis.map(l => l.textContent));
   check(my1.length === 1 && /NEET/.test(my1[0]) && /On screen/.test(my1[0]), "My exams: NEET, on screen", my1);
@@ -504,13 +504,13 @@ scenarios.adult = async () => {
   check(both.enrol.activeExam === "jee-main" && both.enrol.exams.join() === "neet,jee-main" && both.jee >= 1 && Object.keys(both.neetPr.chapters || {}).length >= 1, "multiple exams: JEE Main added and practised; NEET's progress is kept", both);
   await page.click("#pfHome");
   await L.waitScreen(page, "examHome");
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector('[data-my-exam="neet"]');
   await page.click('[data-my-exam="neet"]');
   await L.waitScreen(page, "examHome");
   await page.waitForFunction(() => WORKSPACE.current() === "neet");
   check((await page.evaluate(() => JSON.parse(localStorage.getItem("xp.pf.enrol")).activeExam)) === "neet", "switch: Open on NEET switches the workspace and the active exam");
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector('[data-my-exam-remove="jee-main"]');
   await page.click('[data-my-exam-remove="jee-main"]');
   await sleep(200);
@@ -724,7 +724,7 @@ scenarios.child = async () => {
   check(ch.user.role === "child" && ch.user.email === null && ch.user.name === "Asha", "child: signed in as Asha (role child, no email)", ch.user);
   check(ch.ws === "neet" && ch.enrol.activeExam === "neet" && ch.enrol.exams.slice().sort().join() === "jee-main,neet", "child: the exams her parent chose are her exams; NEET opens", ch.enrol);
   check(ch.carried && ch.guest === null, "child: the guest answers given on this device before signing in are hers now");
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector("#acctEmail");
   const acct = await page.evaluate(() => ({ who: document.getElementById("acctEmail").textContent, meta: document.getElementById("acctMeta").textContent, del: document.getElementById("acctDelete").hidden, contacts: document.getElementById("acctAddForm").parentElement.hidden }));
   check(acct.who === "Asha" && /child code/.test(acct.meta) && acct.del && acct.contacts, "child settings: her name, signed in with a child code; no delete or contacts (her parent manages them)", acct);
@@ -752,7 +752,7 @@ scenarios.child = async () => {
   // Sign the child out, parent in: counters show on the card.
   await page.click("#pfHome");
   await L.waitScreen(page, "examHome");
-  await page.click("#ehSettingsBtn");
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.click("#acctSignOut");
   await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
   await L.waitScreen(page, "examPicker");

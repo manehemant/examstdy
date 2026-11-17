@@ -274,8 +274,8 @@ async function del() {
     await page.waitForFunction(() => window.PLANS && SATPREP_ACCOUNT.user && SATPREP_ACCOUNT.user() && window.WORKSPACE, { timeout: 30000 });
     await page.waitForFunction(() => ["examPicker", "examHome", "landing", "onboarding"].some(x => !document.getElementById(x).hidden), { timeout: 30000 });
     await page.evaluate(() => WORKSPACE.openExam("neet"));
-    await page.waitForSelector("#ehSettingsBtn", { visible: true, timeout: 20000 });
-    await page.click("#ehSettingsBtn");
+    await page.waitForFunction(() => [...document.querySelectorAll("#ehSettingsBtn, #appNav [data-nav=settings]")].some(e => e.getClientRects().length), { timeout: 20000 });
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.waitForFunction(() => /Current plan/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
     const bill = await page.$eval("#acctBilling", e => ({ t: e.innerText, cancel: e.querySelectorAll('[data-pl="cancel"]').length }));
     check(bill.cancel === 1, "delete: the adult's own monthly plan has a Cancel in Settings", bill);
@@ -382,7 +382,7 @@ async function minors() {
       // openPricing does nothing; Settings has no See plans, no prices.
       await page.evaluate(() => PLANS.openPricing({ pack: "neet" })); await sleep(800);
       check(!(await page.evaluate(() => { const d = document.getElementById("plansDialog"); return !!d && d.open; })), `${label}: PLANS.openPricing() doesn't open for them`);
-      await page.click("#ehSettingsBtn");
+      await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
       await page.waitForFunction(() => /Current plan/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
       const bill = await page.$eval("#acctBilling", e => ({ t: e.innerText, seePlans: !!e.querySelector('[data-pl="pricing"]') }));
       info(label + " billing: " + bill.t.replace(/\n+/g, " | "));
@@ -551,8 +551,8 @@ async function childsignin() {
     // A child with a parent-bought yearly plan sees it in Settings, no price.
     await page.waitForFunction(() => window.WORKSPACE && typeof window.showScreen === "function" && window.RUNNER, { timeout: 30000 });
     await page.evaluate(() => WORKSPACE.openExam("neet"));
-    await page.waitForSelector("#ehSettingsBtn", { visible: true, timeout: 20000 });
-    await page.click("#ehSettingsBtn");
+    await page.waitForFunction(() => [...document.querySelectorAll("#ehSettingsBtn, #appNav [data-nav=settings]")].some(e => e.getClientRects().length), { timeout: 20000 });
+    await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
     await page.waitForFunction(() => /Current plan/.test((document.getElementById("acctBilling") || {}).textContent || ""), { timeout: 15000 });
     const bill = await page.$eval("#acctBilling", e => e.innerText);
     info("child billing: " + bill.replace(/\n+/g, " | "));
