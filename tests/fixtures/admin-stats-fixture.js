@@ -1,0 +1,118 @@
+/*
+ * Made-up numbers for the admin dashboard's tests and screenshots
+ * (tests/admin-dashboard-test.js): ADMIN_FIXTURE(name, { from, to, includeOwn })
+ * returns what the RPC of that tab returns (admin_traffic_stats,
+ * admin_learning_stats, admin_account_stats, admin_content_stats,
+ * admin_money_stats; 20261119000001_site_stats.sql), for any dates, the same
+ * every time (seeded by the day). tests/site-stats-test.js checks that the
+ * real functions answer with the same keys. A few values carry markup, as a
+ * visitor could send it, to check the page shows it as text.
+ */
+(function (root) {
+  "use strict";
+  const DAY = 864e5;
+  function days(from, to) {
+    const out = [];
+    for (let t = Date.parse(from + "T00:00:00Z"); t <= Date.parse(to + "T00:00:00Z"); t += DAY) out.push(new Date(t).toISOString().slice(0, 10));
+    return out;
+  }
+  // A number from the day and a salt, 0 to 1.
+  function rnd(day, salt) {
+    let h = 2166136261;
+    for (const c of day + ":" + salt) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 10000) / 10000;
+  }
+  const sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
+  const XSS = "/<img src=x onerror=alert(1)>";
+
+  function traffic(a) {
+    const ds = days(a.from, a.to);
+    const rows = ds.map((d, i) => {
+      const sessions = Math.round(180 + 120 * rnd(d, "s") + i * 3 + (a.includeOwn ? 6 : 0));
+      const returning = Math.round(sessions * (0.22 + 0.1 * rnd(d, "r")));
+      return { day: d, sessions, page_views: Math.round(sessions * (1.6 + 0.5 * rnd(d, "p"))), new: sessions - returning, returning,
+        engaged_seconds: Math.round(sessions * (95 + 60 * rnd(d, "e"))), signups: Math.round(sessions * (0.03 + 0.02 * rnd(d, "u"))) };
+    });
+    const S = sum(rows, r => r.sessions), PV = sum(rows, r => r.page_views), E = sum(rows, r => r.engaged_seconds);
+    const share = (k, list) => list.map(([key, f, extra]) => Object.assign({ key, sessions: Math.round(S * f), events: Math.round(PV * f), value: Math.round(S * f * 0.04) }, extra || {}));
+    const funnel = [["landing", 1], ["exam_picked", 0.62], ["first_question", 0.41], ["free_limit_reached", 0.12], ["signup_started", 0.09], ["signup_completed", 0.045], ["set_completed", 0.2]]
+      .map(([step, f]) => ({ step, sessions: Math.round(S * f) }));
+    return {
+      range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, hidden_own: a.includeOwn ? 0 : 6 * ds.length,
+      totals: { sessions: S, page_views: PV, new_sessions: sum(rows, r => r.new), returning_sessions: sum(rows, r => r.returning), engaged_seconds: E,
+        engaged_sessions: Math.round(S * 0.71), engaged_avg_seconds: Math.round(E / S * 10) / 10, engaged_median_seconds: 60, median_days: Math.min(ds.length, 90) },
+      days: rows,
+      top: {
+        page: share("page", [["/", 0.42], ["/upsc-pre/", 0.21], ["/neet/", 0.14], ["/jee-main/", 0.11], ["/mpsc-pre/", 0.07], ["/privacy.html", 0.01], [XSS, 0.002]]),
+        exam: share("exam", [["upsc-pre", 0.34], ["mpsc-pre", 0.22], ["neet", 0.16], ["jee-main", 0.12], ["sat", 0.06], ["jee-adv", 0.03]]),
+        mock: [{ key: "upsc-pre", events: 31, sessions: 29, value: 0 }, { key: "neet", events: 12, sessions: 11, value: 0 }, { key: "sat", events: 4, sessions: 4, value: 0 }],
+        source: share("source", [["facebook", 0.38], ["(direct)", 0.27], ["instagram", 0.18], ["google.com", 0.11], ["(continued)", 0.02], ["<b>bold</b>", 0.004]]),
+        medium: share("medium", [["paid", 0.52], ["social", 0.06]]),
+        campaign: share("campaign", [["in-launch-upsc-2612", 0.33], ["in-launch-mpsc-2612", 0.21], ["test-neet", 0.02]]),
+        content: share("content", [["a-v1", 0.29], ["a-v2", 0.25], ["b-v1", 0.12]]),
+        ref: share("ref", [["google.com", 0.11], ["bing.com", 0.01], ["t.co", 0.005]]),
+        device: share("device", [["mobile", 0.71], ["desktop", 0.24], ["tablet", 0.05]]),
+        lang: share("lang", [["en", 0.83], ["hi", 0.09], ["mr", 0.06], ["(unknown)", 0.02]]),
+        country: share("country", [["IN", 0.93], ["AE", 0.03], ["US", 0.02], ["(unknown)", 0.02]]),
+        engaged: [["0s", 0.29], ["30s", 0.17], ["1m", 0.21], ["3m", 0.18], ["10m", 0.11], ["30m", 0.04]].map(([key, f]) => ({ key, sessions: Math.round(S * f), events: 0, value: Math.round(S * f * 120) })),
+      },
+      events: { page_view: { events: PV, sessions: S }, exam_picked: { events: Math.round(S * 0.8), sessions: Math.round(S * 0.62) }, signup_completed: { events: funnel[5].sessions, sessions: funnel[5].sessions } },
+      funnel,
+    };
+  }
+
+  function learning(a) {
+    const ds = days(a.from, a.to);
+    const rows = ds.map((d, i) => {
+      const learners = Math.round(25 + 20 * rnd(d, "l") + i * 0.8);
+      return { day: d, learners, questions: Math.round(learners * (28 + 14 * rnd(d, "q"))), sets: Math.round(learners * (1.4 + rnd(d, "z"))), minutes: Math.round(learners * (18 + 10 * rnd(d, "m"))) };
+    });
+    return {
+      range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn,
+      totals: { learners: Math.round(sum(rows, r => r.learners) * 0.35), questions: sum(rows, r => r.questions), sets: sum(rows, r => r.sets), sat_full_tests: 4, minutes: sum(rows, r => r.minutes) },
+      active: { daily_avg: Math.round(sum(rows, r => r.learners) / rows.length * 10) / 10, last_day: rows[rows.length - 1].learners, weekly: 96, monthly: 241 },
+      days: rows,
+      by_exam: [{ exam: "upsc-pre", learners: 88, sets: 412, sat_full_tests: 0 }, { exam: "mpsc-pre", learners: 51, sets: 230, sat_full_tests: 0 },
+        { exam: "neet", learners: 34, sets: 150, sat_full_tests: 0 }, { exam: "sat", learners: 9, sets: 40, sat_full_tests: 4 }],
+    };
+  }
+
+  function accounts(a) {
+    const ds = days(a.from, a.to);
+    const rows = ds.map(d => ({ day: d, email: Math.round(3 + 5 * rnd(d, "em")), google: Math.round(2 + 4 * rnd(d, "go")), other: 0, deleted: rnd(d, "del") > 0.8 ? 1 : 0, under18_stopped: rnd(d, "u18") > 0.85 ? 1 : 0 }));
+    const email = sum(rows, r => r.email), google = sum(rows, r => r.google);
+    return {
+      range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn,
+      totals: { signups: email + google, email, google, other: 0, deleted: sum(rows, r => r.deleted), under18_stopped: sum(rows, r => r.under18_stopped) },
+      days: rows,
+      now: { accounts: 612, students: 612, held: 3, unfinished: 2, active_30d: 241, staff: 1 },
+    };
+  }
+
+  function content(a) {
+    const ds = days(a.from, a.to);
+    return {
+      reports: { open: 9, triaged: 2, fixed: 14 }, items: { open: 6, triaged: 1, fixed: 11 },
+      reasons: { "wrong-answer": 4, unclear: 3, typo: 2, explanation: 1, other: 1 },
+      days: ds.map(d => ({ day: d, reports: rnd(d, "rep") > 0.7 ? 1 : 0 })),
+      top_open: [{ item: "gs:pol-0042", open: 3, reports: 3 }, { item: "csat:rc-0107", open: 2, reports: 2 }, { item: "bio:cell-0011", open: 1, reports: 2 }],
+      build_queue: { by_status: { queued: 3, building: 1, review: 1 }, requests: 57,
+        top: [{ name: "CAT", status: "queued", requests: 21, since: a.from }, { name: "GATE <script>", status: "building", requests: 18, since: a.from }, { name: "SSC CGL", status: "review", requests: 9, since: a.from }] },
+    };
+  }
+
+  function money(a) {
+    const ds = days(a.from, a.to);
+    return {
+      range: { from: a.from, to: a.to, days: ds.length },
+      costs: { total: 0, by_category: {}, by_month: [], entries: [], entries_all_time: 0 },
+      revenue: { verified_inr: 0, payments: 0, refunded: 0, by_month: [], recorded_all_time: 0 },
+      signups: accounts(a).totals.signups, learners: learning(a).totals.learners, cost_per_signup: null, cost_per_learner: null,
+    };
+  }
+
+  const BY = { traffic, learning, accounts, content, money };
+  function ADMIN_FIXTURE(name, args) { return BY[name] ? BY[name](args || {}) : null; }
+  root.ADMIN_FIXTURE = ADMIN_FIXTURE;
+  if (typeof module !== "undefined" && module.exports) module.exports = ADMIN_FIXTURE;
+})(typeof self !== "undefined" ? self : globalThis);

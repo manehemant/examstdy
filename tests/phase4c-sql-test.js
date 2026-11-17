@@ -603,7 +603,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   }
 
   const jobs = (await db.query("select name, schedule from cron.jobs order by name")).rows;
-  check(jobs.length === 3 && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention") && jobs.some(j => j.name === "satprep-content-reports-retention"),
-    "cron: hourly report and daily retention jobs (and P8's content-report retention)", jobs);
+  check(jobs.length === 4 && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention") && jobs.some(j => j.name === "satprep-content-reports-retention") && jobs.some(j => j.name === "examstdy-site-stats" && j.schedule === "50 3 * * *"),
+    "cron: hourly report and daily retention jobs (and P8's content-report retention, and the admin dashboard's daily rollup and retention of the visit counts)", jobs);
   process.exit(summary() ? 1 : 0);
 })();

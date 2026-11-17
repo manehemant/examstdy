@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy notice</title>
-  <script src="supabase/functions/_shared/brand.js?v=10"></script>
+  <script src="supabase/functions/_shared/brand.js?v=11"></script>
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <script>
@@ -49,7 +49,7 @@
       <ul>
         <li>Accounts are for students aged 18 and over.</li>
         <li>We collect only what the app needs to work: your account, your practice progress and, if you choose, a parent's or tutor's email for daily reports.</li>
-        <li>No ads, no third-party trackers or analytics, and we never sell your data.</li>
+        <li>No ads in the app and no third-party analytics or trackers, and we never sell your data. We count visits ourselves, anonymously, without cookies (see "Visit counts").</li>
         <li>If you're under 18, you can use <span data-brand></span> without an account: your progress stays on your device and isn't sent to us.</li>
         <li>You can try up to 10 practice questions without an account; those answers stay in your browser.</li>
         <li>You can download all your data or delete your account at any time in Settings.</li>
@@ -76,6 +76,17 @@
       </table></div>
       <p>We don't collect your name, address, phone number, school, photos, precise location or contacts (also not from Google: see above; when you pay for a plan, Razorpay asks for your phone number and email on its own checkout), and we don't build advertising profiles. The app itself works without cookies (Google's sign-in button, on the sign-in and sign-up screens, uses Google's own cookies; see above); your device stores your progress in the browser's local storage so the app also works offline.</p>
 
+      <h2>Visit counts</h2>
+      <p>To see how the site is used (which pages and exams people open, where they stop, and whether our links and ads bring people who practise), the pages count visits themselves, anonymously, and send the counts only to our own database (Supabase, in Mumbai, India). No analytics company or ad network is involved.</p>
+      <ul>
+        <li><b>What is counted:</b> opening a page (its address, without anything after "?" except our campaign tags), picking an exam, the first question answered, reaching the free-question limit, starting and finishing a sign-up, signing in, finishing a practice set or a mock test, and the time a tab is open and in front (a signal every 30 seconds, for at most two hours per tab).</li>
+        <li><b>With each count:</b> the exam, if any; the kind of device (phone, tablet or computer); the browser's language; a country guessed from the browser's time zone; whether this browser has visited before (yes or no); and, on the first page of a visit only, the name of the website you came from (such as google.com) and the campaign tags in our links (utm_source, utm_medium, utm_campaign and utm_content).</li>
+        <li><b>A visit is one browser tab.</b> While it is open, the tab keeps a random number (in the browser's session storage, as examstdy.tab) that groups its counts; it is gone when the tab closes, and every new tab gets a new one. The browser also keeps a yes-or-no note that it has visited before (examstdy.visited, in local storage). That's all: no cookies, no advertising or device ID, nothing that follows you from one visit to the next, and nothing linked to your account.</li>
+        <li><b>No IP address.</b> Our counting doesn't read, log or store your IP address or your browser's details; a browser that says it is a bot or a crawler isn't counted. As with any request on the web, our providers see technical data in their own logs (see "Who processes the data for us").</li>
+        <li><b>Not counted:</b> nothing is sent from a browser we know is used by someone under 18 (practising without an account, an under-18 birth year entered on this device, or an under-18 account signed in), or when your browser sends Do Not Track or Global Privacy Control.</li>
+        <li><b>Kept:</b> each count for <b>90 days</b>; daily totals, which don't include the tabs' random numbers, for <b>25 months</b>. Only our admin account can see them, as totals.</li>
+      </ul>
+
       <h2>Under 18</h2>
       <p>Accounts are for students aged 18 and over. Because we ask only for the birth year, we treat you as under 18 in the year you turn 18 (you may not have had your birthday yet).</p>
       <ul>
@@ -83,13 +94,14 @@
         <li>If a birth year under 18 is entered when signing up, we don't create an account. If the sign-up was started with Google or an email link, that sign-in is deleted straight away; if that fails (for example, the connection drops), our server deletes it after a day.</li>
         <li>Once a birth year under 18 has been entered on a device, that device remembers the year and country (not who entered them, and nothing is sent to us), and a later sign-up on it can't use an older birth year. This stays in the browser after sign-out; clearing the site's data in the browser removes it.</li>
         <li>An account made earlier for someone under 18 is on hold: nothing new is saved to it, and after signing in you can download its data or delete it.</li>
+        <li>Visits aren't counted for a browser we know is used by someone under 18 (see "Visit counts").</li>
       </ul>
 
       <h2>Daily progress reports</h2>
       <p>If you add a parent's or tutor's email, we first email them to ask if they want reports. Invitations that aren't confirmed within 14 days are deleted. Only after they confirm do they get one short email a day about the day before: questions answered, accuracy by section, minutes studied, estimated score and its trend, and your streak. Every report has a one-click link to stop. Reports pause after a week without practice and start again when practice does.</p>
       <h2>Who processes the data for us</h2>
       <ul>
-        <li><b>Supabase</b> (database and sign-in), in Mumbai, India.</li>
+        <li><b>Supabase</b> (database, sign-in and our anonymous visit counts), in Mumbai, India.</li>
         <li><b>Resend</b> (sending emails), through its Tokyo, Japan region. Resend keeps a log of the emails it sends (address, subject, delivery status) for <b>30 days</b>. Our emails come from no-reply@examstdy.com (sign-in emails) and reports@examstdy.com (reports and notices).</li>
         <li><b>Google</b> (sign-in with a Google account). When you open the sign-in or sign-up screen, the page loads Google's sign-in button from accounts.google.com, which sees your IP address and browser details and can read its own cookies on that screen, so it may recognise you if you are signed in to Google. It doesn't load for someone this browser knows is under 18. Only if you choose "Continue with Google" does Google send us your email address, to sign you in (and your name and picture, which our database removes as they arrive; see above).</li>
         <li><b>Render</b> (hosting the website). It sees technical data such as IP addresses and the addresses of the pages you open in its logs, as any web host does. The sign-in library is served from our own site, not from a third-party CDN.</li>
@@ -104,6 +116,7 @@
         <li>Your account and progress: while you use <span data-brand></span>. We delete accounts that have been inactive for <b>24 months</b>, but not while a paid plan is in force for the account.</li>
         <li>Exam requests: kept as counts per exam name, which identify no one.</li>
         <li>Report logs: <b>90 days</b>.</li>
+        <li>Visit counts: each count <b>90 days</b>; daily totals <b>25 months</b> (see "Visit counts").</li>
         <li>Tutor and teacher requests not approved, and invitations not confirmed: <b>14 days</b>.</li>
         <li>A sign-up started with Google or an email link but never finished (no birth year given): deleted after <b>1 day</b>.</li>
         <li>Reports of a problem with a question: <b>90 days</b> after the question is fixed, and never more than <b>12 months</b>; deleted at once with your account. Reports kept in your browser stay until you clear its data (they are in your data download).</li>
@@ -116,7 +129,7 @@
       <p>Depending on where you live, you can ask to access, download, correct or delete your data, to restrict or object to how we use it, and to withdraw consent. In Settings you can download all your data as a file and delete your account yourself. For anything else, email <span data-operator="privacyEmail"></span>; we reply within 30 days. You can also complain to your data protection authority (for example the ICO in the UK, your national authority in the EU, or the Data Protection Board of India).</p>
 
       <h2>Legal bases</h2>
-      <p>Under India's Digital Personal Data Protection Act, we use your data with the consent you give when you sign up, and only for the purposes in this notice; you can withdraw it at any time by deleting your account in Settings. Where other laws such as the GDPR apply, we use it to provide the service you signed up for (contract), and with your consent for daily reports.</p>
+      <p>Under India's Digital Personal Data Protection Act, we use your data with the consent you give when you sign up, and only for the purposes in this notice; you can withdraw it at any time by deleting your account in Settings. Where other laws such as the GDPR apply, we use it to provide the service you signed up for (contract), and with your consent for daily reports. Visit counts are anonymous; where the GDPR applies, we keep them under our legitimate interest in running and improving the site, and Do Not Track or Global Privacy Control turns them off.</p>
 
       <h2>Security</h2>
       <p>Data is encrypted in transit (HTTPS). Each student can only read and change their own records, which our database enforces with row-level security. Passwords are handled by our sign-in provider and never stored in plain text.</p>

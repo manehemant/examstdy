@@ -1,0 +1,433 @@
+#!/usr/bin/env node
+/*
+ * The owner's admin dashboard, server side (20261119000001_site_stats.sql in
+ * PGlite with the Supabase stand-ins of phase4c-sql-test.js), the "track"
+ * Edge Function (run in Node as tests/payments-edge-test.js runs the payment
+ * functions: TypeScript stripped, Deno and supabase-js stand-ins) and
+ * track.js's rules for when nothing is sent (in a VM):
+ *   - access: every admin_* function refuses anon and a signed-in non-admin;
+ *     the tables are closed to anon and authenticated (RLS, no grants); only
+ *     the service role records events and runs the job;
+ *   - track_event(): unknown types, bad session ids and bad heartbeats are
+ *     refused; optional fields that don't fit (an email or a phone number in
+ *     a utm tag, a bad path, country, language) are dropped, not the event;
+ *     no column for an IP address or a user agent; the limits per tab
+ *     session (300 events and 240 heartbeats a day, 30 a minute);
+ *   - the stats: visits, page views, new and returning, engaged time
+ *     (average, median), sources from the first page view, (continued),
+ *     the funnel, own traffic left out unless asked; the same numbers before
+ *     and after the daily rollup; retention (events 90 days, daily totals 25
+ *     months, limits 2 days); the cron job;
+ *   - learning from synced progress (staff left out), sign-ups by method and
+ *     deletions (the auth.users triggers; under-18 sign-ups stopped at the
+ *     birth year), accounts held; content reports and the build queue only
+ *     once its table exists; the cost ledger (validation, totals by month
+ *     and category, per sign-up and per learner) and verified revenue only;
+ *   - the Edge Function: 204 always; other sites' pages, bots, empty user
+ *     agents, oversized bodies and TRACK_ENABLED=0 record nothing; it never
+ *     reads the caller's address; the events it passes on are recorded;
+ *   - track.js: nothing sent (and nothing stored) with Do Not Track, Global
+ *     Privacy Control, a known minor (device guest, age entry,
+ *     SATPREP_ACCOUNT.minorHere()), on 127.0.0.1 / localhost, with the mock
+ *     backend or under automation; the test sink lifts only the host,
+ *     backend and automation rules.
+ *   node tests/site-stats-test.js   (PGlite: PGLITE_DIR, tests/node_modules or SATPREP_TOOLS)
+ */
+const path = require("path");
+const fs = require("fs");
+const vm = require("vm");
+const { spawnSync } = require("child_process");
+
+if (!process.execArgv.includes("--experimental-strip-types")) {
+  const r = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", __filename, ...process.argv.slice(2)], { stdio: "inherit" });
+  process.exit(r.status === null ? 1 : r.status);
+}
+
+const { check, info, summary, pgliteDir } = require("./lib");
+const { pathToFileURL } = require("url");
+require("node:module").register(pathToFileURL(path.join(__dirname, "edge", "hooks.mjs")).href);
+
+const ROOT = path.resolve(__dirname, "..");
+const MIG = path.join(ROOT, "supabase", "migrations");
+const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dirname, "phase4c-sql-test.js"), "utf8"))[1];
+const ENV = { SITE_URL: "https://app.test/", SITE_ORIGINS: "https://app.test", SUPABASE_URL: "https://proj.test", SUPABASE_SERVICE_ROLE_KEY: "service" };
+const handlers = {};
+globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.current = h; } };
+
+const SESSION = (n) => n.toString(16).padStart(32, "0");
+
+(async () => {
+  let PGlite, pgcrypto;
+  try {
+    ({ PGlite } = await import(pathToFileURL(path.join(pgliteDir(), "dist", "index.js")).href));
+    ({ pgcrypto } = await import(pathToFileURL(path.join(pgliteDir(), "dist", "contrib", "pgcrypto.js")).href));
+  } catch (e) {
+    console.log("PGlite not found. Install it: cd tests && npm i --no-save @electric-sql/pglite");
+    process.exit(2);
+  }
+  const db = new PGlite({ extensions: { pgcrypto } });
+  await db.exec(STUBS);
+  // Auth fills raw_app_meta_data (its provider); the shared stand-in has no such column.
+  await db.exec("alter table auth.users add column raw_app_meta_data jsonb default '{}'::jsonb");
+  const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
+  for (const f of files) {
+    try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
+    catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
+  }
+  check(files.includes("20261119000001_site_stats.sql"), "every migration runs, 20261119000001_site_stats.sql among them", files.slice(-3));
+
+  const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
+  const one = async (sql, params) => (await db.query(sql, params)).rows[0];
+  const as = async (role, uid, fn) => {
+    await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid || ""}', false);`);
+    try { return await fn(); } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
+  };
+  const Y = new Date().getFullYear();
+  const mk = async (email, meta, provider) => (await db.query("insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3) returning id",
+    [email, JSON.stringify(meta || {}), JSON.stringify(provider ? { provider } : {})])).rows[0].id;
+  const today = (await one("select public.ist_today()::text d")).d;
+  const day = (n) => (await_day(n));
+  function await_day(n) { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+
+  const ADMIN = await mk("owner@example.com", { birth_year: Y - 40, country: "IN" }, "email");
+  const S1 = await mk("s1@example.com", { birth_year: Y - 25, country: "IN" }, "email");
+  const S2 = await mk("s2@example.com", { birth_year: Y - 30, country: "IN" }, "google");
+  await db.query("insert into public.staff (user_id) values ($1)", [ADMIN]);
+
+  // ── Access ──
+  const calls = [
+    ["admin_traffic_stats", "$1::date, $1::date, false"], ["admin_learning_stats", "$1::date, $1::date, false"],
+    ["admin_account_stats", "$1::date, $1::date, false"], ["admin_content_stats", "$1::date, $1::date"],
+    ["admin_money_stats", "$1::date, $1::date, false"], ["admin_add_cost", "$1::date, 'ads', 10, '', ''"], ["admin_delete_cost", "1"],
+  ];
+  for (const [fn, args] of calls) {
+    const params = args.includes("$1") ? [today] : [];
+    const anon = await as("anon", null, () => q(`select public.${fn}(${args}) r`, params));
+    const student = await as("authenticated", S1, () => q(`select public.${fn}(${args}) r`, params));
+    check(/permission denied/.test(anon.error || "") && /not_admin/.test(student.error || ""), fn + ": anon has no execute; a signed-in student gets not_admin", { anon: anon.error, student: student.error });
+  }
+  const adm = (sql, params) => as("authenticated", ADMIN, () => q(sql, params));
+  const traffic = async (from, to, own) => (await adm("select public.admin_traffic_stats($1::date, $2::date, $3) r", [from, to, !!own])).rows[0].r;
+  check(!(await adm("select public.admin_traffic_stats($1::date, $1::date, false) r", [today])).error, "admin_traffic_stats: the admin role gets the numbers");
+  const badRange = await adm("select public.admin_traffic_stats($1::date, $2::date, false) r", [today, day(-1)]);
+  const tooLong = await adm("select public.admin_traffic_stats($1::date, $2::date, false) r", [day(-900), today]);
+  check(/invalid range/.test(badRange.error || "") && /invalid range/.test(tooLong.error || ""), "admin stats: a range that ends before it starts, or longer than 25 months, is refused", [badRange.error, tooLong.error]);
+  for (const t of ["site_events", "site_event_limits", "site_daily", "site_rollup_days", "account_daily", "cost_entries"]) {
+    const rA = await as("anon", null, () => q(`select * from public.${t}`));
+    const rS = await as("authenticated", ADMIN, () => q(`select * from public.${t}`));
+    const iS = await as("authenticated", ADMIN, () => q(t === "cost_entries" ? "insert into public.cost_entries (day, category, amount_inr) values (current_date, 'ads', 1)" : t === "site_events" ? `insert into public.site_events (type, session) values ('page_view', '${SESSION(1)}')` : `delete from public.${t}`));
+    check(!!rA.error && !!rS.error && !!iS.error, t + ": no read or write for anon or a signed-in user (even the admin: only through the functions)", { rA: rA.error, rS: rS.error, iS: iS.error });
+  }
+  for (const fn of ["track_event('{}'::jsonb)", "site_stats_maintain()", "site_rows(current_date, current_date)", "site_rollup_rows(current_date, current_date, false)", "ist_today()"]) {
+    const r1 = await as("anon", null, () => q("select public." + fn));
+    const r2 = await as("authenticated", ADMIN, () => q("select public." + fn));
+    check(/permission denied/.test(r1.error || "") && /permission denied/.test(r2.error || ""), fn.split("(")[0] + ": not callable by anon or authenticated (service role and the functions only)", [r1.error, r2.error]);
+  }
+  const cols = (await db.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'site_events'")).rows.map(r => r.column_name);
+  check(!cols.some(c => /ip|addr|agent|user_id|email|cookie/.test(c)) && cols.includes("session") && cols.includes("is_returning"), "site_events: no column for an IP address, user agent, account or email", cols);
+  check(!!(await one("select command from cron.jobs where name = 'examstdy-site-stats'")) && /site_stats_maintain/.test((await one("select command from cron.jobs where name = 'examstdy-site-stats'")).command), "cron: the daily rollup and retention job is scheduled");
+
+  // ── track_event(): validation and limits ──
+  const track = async (ev) => (await one("select public.track_event($1::jsonb) r", [JSON.stringify(ev)])).r;
+  const base = (n, extra) => Object.assign({ type: "page_view", session: SESSION(n), path: "/neet/", device: "desktop", lang: "en", country: "IN", returning: false }, extra || {});
+  check(await track({ type: "nope", session: SESSION(1) }) === "invalid" && await track({ type: "page_view", session: "abc" }) === "invalid" &&
+    await track({ type: "page_view" }) === "invalid" && await track({ type: "heartbeat", session: SESSION(1) }) === "invalid" &&
+    await track({ type: "heartbeat", session: SESSION(1), value: 300 }) === "invalid" && await track({ type: "heartbeat", session: SESSION(1), value: "30" }) === "invalid",
+  "track_event: an unknown type, a bad or missing session id, a heartbeat without 1-60 seconds: refused");
+  check((await one("select public.track_event('[]'::jsonb) r")).r === "invalid" && (await one("select public.track_event(null) r")).r === "invalid", "track_event: not an object: refused");
+  await track(base(900, { path: "/NEET/<script>", exam: "NEET", ref: "WWW.Google.com", utm_source: "me@mail.com", utm_medium: "9876543210", utm_campaign: "in-launch-upsc-2612", utm_content: "a-v1",
+    device: "phablet", lang: "EN", country: "in", own: "yes", returning: true, value: 99999, extra: "x" }));
+  const r900 = await one("select * from public.site_events where session = $1", [SESSION(900)]);
+  check(r900 && r900.path === null && r900.exam === "neet" && r900.ref_host === "google.com" && r900.utm_source === null && r900.utm_medium === null &&
+    r900.utm_campaign === "in-launch-upsc-2612" && r900.utm_content === "a-v1" && r900.device === null && r900.lang === "en" && r900.country === "IN" && r900.own === false && r900.is_returning === true && r900.value === 10000,
+  "track_event: fields that don't fit are dropped (a bad path, an email or phone number in a tag, an unknown device), the rest normalised (www. off, lower and upper case); own only for true; value capped", r900);
+  check(new Date(r900.ts).getUTCSeconds() === 0, "track_event: the time is kept to the minute only");
+  // 30 a minute.
+  const burst = [];
+  for (let i = 0; i < 31; i++) burst.push(await track(base(901, { type: "exam_picked" })));
+  check(burst.slice(0, 30).every(x => x === "ok") && burst[30] === "limited", "track_event: at most 30 events a minute per session", burst.slice(-2));
+  // 300 events and 240 heartbeats a day (the counters set near the limit; the minute moved on).
+  await track(base(902));
+  await db.query("update public.site_event_limits set n = 299, hb = 239, minute = minute - interval '5 minutes' where session = $1", [SESSION(902)]);
+  const d1 = await track(base(902)), d2 = await track(base(902));
+  const h1 = await track(base(902, { type: "heartbeat", value: 30 })), h2 = await track(base(902, { type: "heartbeat", value: 30 }));
+  check(d1 === "ok" && d2 === "limited" && h1 === "ok" && h2 === "limited", "track_event: at most 300 events and 240 heartbeats (two hours) a day per session", [d1, d2, h1, h2]);
+  await db.exec("delete from public.site_events; delete from public.site_event_limits;");
+
+  // ── Traffic: a small known day, then several ──
+  // Insert as the database would, with chosen days and times.
+  const ins = async (n, type, d, extra) => {
+    const e = Object.assign({ path: "/", exam: null, ref_host: null, utm_source: null, utm_medium: null, utm_campaign: null, utm_content: null, device: "desktop", lang: "en", country: "IN", is_returning: false, own: false, value: 0, minute: 0 }, extra || {});
+    await db.query(`insert into public.site_events (ts, day, type, path, exam, ref_host, utm_source, utm_medium, utm_campaign, utm_content, session, device, lang, country, is_returning, own, value)
+      values (($2::date + time '06:00') + make_interval(mins => $17::int), $2::date, $1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+    [type, d, e.path, e.exam, e.ref_host, e.utm_source, e.utm_medium, e.utm_campaign, e.utm_content, SESSION(n), e.device, e.lang, e.country, e.is_returning, e.own, e.value, e.minute]);
+  };
+  const D = day(-2);
+  // Visit 1: from Instagram (utm), picks NEET, answers, finishes a set, signs up; 90 s engaged.
+  await ins(1, "page_view", D, { path: "/neet/", exam: "neet", utm_source: "instagram", utm_medium: "paid", utm_campaign: "launch", utm_content: "a-v1", device: "mobile" });
+  await ins(1, "page_view", D, { path: "/", minute: 1, device: "mobile" });
+  await ins(1, "exam_picked", D, { exam: "neet", minute: 1, device: "mobile" });
+  await ins(1, "first_question", D, { exam: "neet", minute: 2, device: "mobile" });
+  await ins(1, "set_completed", D, { exam: "neet", value: 10, minute: 5, device: "mobile" });
+  await ins(1, "signup_started", D, { minute: 6, device: "mobile" });
+  await ins(1, "signup_completed", D, { minute: 7, device: "mobile" });
+  for (let i = 0; i < 3; i++) await ins(1, "heartbeat", D, { value: 30, minute: 2 + i, device: "mobile" });
+  // Visit 2: from google.com, returning, hits the free limit; 30 s engaged.
+  await ins(2, "page_view", D, { path: "/upsc-pre/", exam: "upsc-pre", ref_host: "google.com", is_returning: true, lang: "hi" });
+  await ins(2, "free_limit_reached", D, { exam: "upsc-pre", minute: 9 });
+  await ins(2, "heartbeat", D, { value: 30, minute: 3 });
+  // Visit 3: direct, bounces. Visit 4: our own admin browser.
+  await ins(3, "page_view", D, { path: "/", country: "US" });
+  await ins(4, "page_view", D, { path: "/admin-test/", own: true });
+  await ins(4, "heartbeat", D, { value: 30, own: true });
+  // Visit 5: a tab from the day before that goes on past midnight (no landing today) and finishes a mock.
+  await ins(5, "heartbeat", D, { value: 30 });
+  await ins(5, "mock_completed", D, { exam: "neet", value: 50 });
+
+  let t = await traffic(D, D);
+  const tot = t.totals;
+  const topKey = (k) => Object.fromEntries((t.top[k] || []).map(x => [x.key, x]));
+  check(tot.sessions === 4 && tot.page_views === 4 && tot.new_sessions === 3 && tot.returning_sessions === 1 && t.hidden_own === 1, "traffic: 4 visits (tabs), 4 page views, 3 new and 1 returning; our own visit left out and counted as hidden", { tot, hidden: t.hidden_own });
+  check(tot.engaged_seconds === 150 && Number(tot.engaged_avg_seconds) === 37.5 && Number(tot.engaged_median_seconds) === 30 && tot.engaged_sessions === 3, "traffic: engaged time in total (150 s), average (37.5 s) and median (30 s) per visit", tot);
+  const src = topKey("source");
+  check(src.instagram && src.instagram.sessions === 1 && src.instagram.value === 1 && src["google.com"] && src["(direct)"] && src["(continued)"] && !src["(none)"],
+    "traffic: the source from the first page view (utm_source, else the referring site, else direct; a tab from the day before is '(continued)'); sign-ups per source", src);
+  check(topKey("campaign").launch && topKey("content")["a-v1"] && topKey("medium").paid && topKey("ref")["google.com"], "traffic: campaigns, ads (utm_content), medium and referring sites");
+  const pages = topKey("page"), exams = topKey("exam");
+  check(pages["/neet/"].events === 1 && pages["/"].events === 2 && !pages["/admin-test/"] && exams.neet.value === 1 && exams.neet.events === 2 && topKey("mock").neet.events === 1,
+    "traffic: top pages, exams viewed (views and picks, sets finished) and mocks finished, without our own pages", { pages, exams });
+  check(topKey("device").mobile.sessions === 1 && topKey("lang").hi.sessions === 1 && topKey("country").US.sessions === 1, "traffic: device, language and country (per visit)");
+  const f = Object.fromEntries(t.funnel.map(x => [x.step, x.sessions]));
+  check(t.funnel.map(x => x.step).join() === "landing,exam_picked,first_question,free_limit_reached,signup_started,signup_completed,set_completed" &&
+    f.landing === 3 && f.exam_picked === 1 && f.first_question === 1 && f.free_limit_reached === 1 && f.signup_started === 1 && f.signup_completed === 1 && f.set_completed === 1,
+  "funnel: landing → exam picked → first question → free limit → sign-up started → completed → first set, as visits that reached each step", f);
+  check(t.events.signup_completed.events === 1 && t.days.length === 1 && t.days[0].sessions === 4 && t.days[0].signups === 1, "traffic: events by type and the daily trend");
+  const own = await traffic(D, D, true);
+  check(own.totals.sessions === 5 && own.hidden_own === 0 && own.include_own === true && (own.top.page || []).some(x => x.key === "/admin-test/"), "traffic: include_own counts our own browser's visits too");
+
+  // More days, then the rollup gives the same numbers.
+  await ins(6, "page_view", day(-1), { path: "/jee-main/", exam: "jee-main", utm_source: "facebook" });
+  await ins(7, "page_view", day(-5), { path: "/" });
+  await ins(8, "page_view", today, { path: "/" });
+  const before = await traffic(day(-6), today);
+  const m1 = (await one("select public.site_stats_maintain() r")).r;
+  const after = await traffic(day(-6), today);
+  const rolled = (await db.query("select day::text from public.site_rollup_days order by day")).rows.map(r => r.day);
+  check(m1.rolled_days === 3 && rolled.join() === [day(-5), D, day(-1)].join() && !rolled.includes(today), "rollup: every finished India day with events is rolled once (not today)", { m1, rolled });
+  const strip = (x) => JSON.stringify(Object.assign({}, x, { totals: Object.assign({}, x.totals, { engaged_median_seconds: 0, median_days: 0 }) }));
+  check(strip(before) === strip(after), "rollup: the stats are the same before and after the days are rolled up", { before: before.totals, after: after.totals });
+  check((await one("select public.site_stats_maintain() r")).r.rolled_days === 0, "rollup: a second run rolls nothing again");
+  // Retention: events after 90 days, daily totals after 25 months, limits after 2 days.
+  await ins(9, "page_view", day(-90), {});
+  await ins(10, "page_view", day(-89), {});
+  await db.query("insert into public.site_daily (day, own, metric, key, events, sessions, value) values ($1, false, 'total', '', 1, 1, 0), ($2, false, 'total', '', 1, 1, 0)", [day(-800), day(-700)]);
+  await db.query("insert into public.site_rollup_days (day) values ($1), ($2)", [day(-800), day(-700)]);
+  await db.query("insert into public.site_event_limits (session, day) values ($1, $2), ($3, $4)", [SESSION(11), day(-2), SESSION(12), day(-1)]);
+  await db.query("insert into public.account_daily (day, metric, n) values ($1, 'deleted', 1)", [day(-800)]);
+  const m2 = (await one("select public.site_stats_maintain() r")).r;
+  const left = (await one("select (select count(*) from public.site_events where day = $1)::int a, (select count(*) from public.site_events where day = $2)::int b, (select count(*) from public.site_daily where day = $3)::int c, (select count(*) from public.site_daily where day = $4)::int d, (select count(*) from public.site_event_limits)::int e, (select count(*) from public.account_daily where day = $3)::int f",
+    [day(-90), day(-89), day(-800), day(-700)]));
+  check(left.a === 0 && left.b === 1 && left.c === 0 && left.d > 0 && left.e === 1 && left.f === 0, "retention: events 90 days (today and the 89 days before), daily totals 25 months, limits 2 days", { m2, left });
+  const old = await traffic(day(-700), day(-700));
+  check(old.totals.sessions === 1, "rolled-up days answer after their events are gone");
+
+  // ── Learning (synced progress; staff left out) ──
+  const prog = async (u, key, value) => db.query("insert into public.progress (user_id, key, value) values ($1, $2, $3) on conflict (user_id, key) do update set value = excluded.value", [u, key, JSON.stringify(value)]);
+  await prog(S1, "sat-prep-daily", { [D]: { q: 20, c: 15 }, [day(-1)]: { q: 5, c: 3 }, "bad-key": { q: 99 }, [day(-40)]: { q: 7 } });
+  await prog(S1, "sat-prep-study-time", { [D]: 1200, [day(-1)]: 300, [day(-3)]: "x" });
+  await prog(S1, "sat-prep-scores", { [D]: { reading: [], irt: { rw: [0.5], math: [0.6, 0.7] } } });
+  await prog(S1, "sat-prep-tests", [{ date: D, v: 2 }, { date: day(-60), v: 2 }]);
+  await prog(S2, "xp.neet.scores", { [day(-1)]: { irt: { bio: [0.4], phy: [0.5] } } });
+  await prog(S2, "sat-prep-daily", { [day(-1)]: { q: 10 } });
+  await prog(ADMIN, "sat-prep-daily", { [D]: { q: 1000 } });
+  const learn = async (own) => (await adm("select public.admin_learning_stats($1::date, $2::date, $3) r", [day(-6), today, !!own])).rows[0].r;
+  const ln = await learn(false);
+  const byExam = Object.fromEntries(ln.by_exam.map(x => [x.exam, x]));
+  check(ln.totals.questions === 35 && ln.totals.learners === 2 && ln.totals.sets === 5 && ln.totals.minutes === 25 && ln.totals.sat_full_tests === 1,
+    "learning: questions (35), learners (2), scored sets (5), minutes (25) and SAT full tests (1) in the dates; bad keys and values ignored; staff left out", ln.totals);
+  check(byExam.sat && byExam.sat.learners === 1 && byExam.sat.sets === 3 && byExam.sat.sat_full_tests === 1 && byExam.neet && byExam.neet.sets === 2, "learning: by exam (SAT and NEET)", ln.by_exam);
+  check(ln.active.weekly === 2 && ln.active.monthly === 2 && ln.active.last_day === 0 && ln.days.length === 7 && ln.days.find(x => x.day === D).questions === 20, "learning: active learners weekly, monthly and on the last day; by day", ln.active);
+  check((await learn(true)).totals.questions === 1035, "learning: include_own counts staff accounts too");
+
+  // ── Accounts: sign-ups by method, deletions, held ──
+  let ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
+  check(ac.totals.email === 2 && ac.totals.google === 1 && ac.totals.signups === 3, "accounts: sign-ups today by method (Auth's provider: 2 email, 1 Google)", ac.totals);
+  const kid = await mk("kid-google@example.com", {}, "google");   // a Google sign-up, no birth year yet
+  await db.query("delete from auth.users where id = $1", [kid]);
+  const gone = await mk("gone@example.com", { birth_year: Y - 33, country: "IN" }, "email");
+  await db.query("delete from auth.users where id = $1", [gone]);
+  const oldUnfinished = await mk("old@example.com", {}, "email");
+  await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [oldUnfinished]);
+  await db.query("select public.purge_unfinished_signups()");
+  ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
+  check(ac.totals.under18_stopped === 1 && ac.totals.deleted === 2 && ac.totals.signups === 6, "accounts: a Google sign-up deleted the same day with no birth year counts as an under-18 stopped at the birth year; other deletions (and the day-old purge) as deleted", ac.totals);
+  const fail = await q("insert into auth.users (email, raw_user_meta_data) values ('teen@example.com', $1) returning id", [JSON.stringify({ birth_year: Y - 15, country: "IN" })]);
+  check(!!fail.error && ac.now.staff === 1 && ac.now.accounts === 2, "accounts: an under-18 birth year makes no account (adults first) and no count; accounts now leave staff out", { err: fail.error, now: ac.now });
+  await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 30]);
+  await db.exec("alter table public.profiles disable trigger profiles_adults_only");
+  await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 16]);
+  await db.exec("alter table public.profiles enable trigger profiles_adults_only");
+  ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
+  check(ac.now.held === 1, "accounts: an under-18 account made before the switch counts as held", ac.now);
+
+  // ── Content: reports and the build queue ──
+  await db.exec("alter table public.content_reports disable trigger content_report_limit");
+  await db.query("insert into public.content_reports (user_id, item_id, item_rev, pack, reason, app_version, status) values ($1, 'neet:q1', 1, 'neet', 'typo', 'web-1', 'open'), ($1, 'neet:q1', 1, 'neet', 'unclear', 'web-1', 'open'), ($1, 'neet:q2', 1, 'neet', 'typo', 'web-1', 'open')", [S1]);
+  await db.query("update public.content_reports set status = 'fixed' where item_id = 'neet:q2'");
+  await db.exec("alter table public.content_reports enable trigger content_report_limit");
+  let ct = (await adm("select public.admin_content_stats($1::date, $1::date) r", [today])).rows[0].r;
+  check(ct.items.open === 1 && ct.items.fixed === 1 && ct.reports.open === 2 && ct.reasons.typo === 1 && ct.top_open[0].item === "neet:q1" && ct.build_queue === null,
+    "content: open and fixed items and reports, open reports by reason, the top open items; no build queue without its table", ct);
+  await db.exec(`create table public.exam_build_requests (id uuid primary key default gen_random_uuid(), name_norm text unique, display_name text, status text, request_count int, created_at timestamptz default now());
+    insert into public.exam_build_requests (name_norm, display_name, status, request_count) values ('cat', 'CAT <b>', 'queued', 5), ('gate', 'GATE', 'building', 2), ('x', 'X', 'rejected', 9);`);
+  ct = (await adm("select public.admin_content_stats($1::date, $1::date) r", [today])).rows[0].r;
+  check(ct.build_queue && ct.build_queue.requests === 7 && ct.build_queue.by_status.queued === 1 && ct.build_queue.top.length === 2 && ct.build_queue.top[0].name === "CAT <b>",
+    "content: the exam build queue appears once public.exam_build_requests exists (to_regclass), rejected and live left out", ct.build_queue);
+
+  // ── Money: the cost ledger and verified revenue ──
+  const add = (d, cat, amt, src, note) => adm("select public.admin_add_cost($1::date, $2, $3::numeric, $4, $5) r", [d, cat, amt, src || "", note || ""]);
+  const bad = [await add(today, "travel", 10), await add(today, "ads", 0), await add(today, "ads", -5), await add(today, "ads", "1.234"), await add(day(40), "ads", 10),
+    await add(today, "ads", 10, "x".repeat(81)), await add(today, "ads", 10, "", "y".repeat(301))];
+  check(bad.every(r => /invalid/.test(r.error || "")), "costs: an unknown category, 0 or less, more than 2 decimals, a day over a month ahead, a long source or note: refused", bad.map(r => r.error));
+  const stu = await as("authenticated", S1, () => q("select public.admin_add_cost(current_date, 'ads', 10, '', '') r"));
+  check(/not_admin/.test(stu.error || ""), "costs: a student can't add one");
+  const id1 = (await add(D, "ads", "1500.50", "Meta Ads", "launch test")).rows[0].r;
+  await add(D, "ai", 300, "Anthropic");
+  await add(day(-40), "hosting", 700, "Render");
+  const row1 = await one("select * from public.cost_entries where id = $1", [id1]);
+  check(row1.created_by === ADMIN && Number(row1.amount_inr) === 1500.5 && row1.source === "Meta Ads", "costs: added by the admin (created_by), amount and source kept", row1);
+  const money = async (from, to) => (await adm("select public.admin_money_stats($1::date, $2::date, false) r", [from, to])).rows[0].r;
+  let mn = await money(day(-6), today);
+  check(Number(mn.costs.total) === 1800.5 && Number(mn.costs.by_category.ads) === 1500.5 && mn.costs.entries.length === 2 && mn.costs.by_month.length >= 1 && mn.costs.entries_all_time === 3,
+    "money: costs in the dates, by category and month, and the entries", mn.costs);
+  check(mn.signups === 6 && Number(mn.cost_per_signup) === Number((1800.5 / 6).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
+  check(Number(mn.revenue.verified_inr) === 0 && mn.revenue.payments === 0 && mn.revenue.recorded_all_time === 0, "money: no payments, no revenue");
+  await db.query(`insert into public.payments (payer_id, beneficiary_id, plan, pack_id, billing, period, rzp_order_id, amount_paise, currency, status, paid_at) values
+    ($1, $1, 'exam-yearly', 'neet', 'order', 'year', 'order_A1', 99900, 'INR', 'paid', now()),
+    ($1, $1, 'exam-yearly', 'neet', 'order', 'year', 'order_A2', 99900, 'INR', 'created', null),
+    ($1, $1, 'exam-yearly', 'neet', 'order', 'year', 'order_A3', 50000, 'INR', 'refunded', now())`, [S1]);
+  mn = await money(day(-6), today);
+  check(Number(mn.revenue.verified_inr) === 999 && mn.revenue.payments === 1 && mn.revenue.refunded === 1 && mn.revenue.recorded_all_time === 3, "money: revenue is payments the server verified (paid) only: not created, not refunded", mn.revenue);
+  const del = await adm("select public.admin_delete_cost($1) r", [id1]);
+  check(del.rows[0].r === 1 && Number((await money(day(-6), today)).costs.total) === 300, "costs: the admin removes one entered by mistake");
+
+  // The dashboard's test data (tests/fixtures/admin-stats-fixture.js) has the functions' shape.
+  const FIX = require(path.join(__dirname, "fixtures", "admin-stats-fixture.js"));
+  const real = {
+    traffic: await traffic(day(-6), today), learning: await learn(false), accounts: (await adm("select public.admin_account_stats($1::date, $2::date, false) r", [day(-6), today])).rows[0].r,
+    content: (await adm("select public.admin_content_stats($1::date, $2::date) r", [day(-6), today])).rows[0].r, money: await money(day(-6), today),
+  };
+  const keys = (o) => Object.keys(o || {}).sort().join();
+  const diff = [];
+  for (const [name, r] of Object.entries(real)) {
+    const fx = FIX(name, { from: day(-6), to: today });
+    if (keys(fx) !== keys(r)) diff.push(name + ": " + keys(fx) + " vs " + keys(r));
+    for (const k of ["totals", "active", "now", "reports", "items", "costs", "revenue", "range"]) if (r[k] && typeof r[k] === "object" && keys(fx[k]) !== keys(r[k])) diff.push(name + "." + k + ": " + keys(fx[k]) + " vs " + keys(r[k]));
+    if (Array.isArray(r.days) && r.days[0] && keys(fx.days[0]) !== keys(r.days[0])) diff.push(name + ".days[]: " + keys(fx.days[0]) + " vs " + keys(r.days[0]));
+  }
+  check(diff.length === 0, "the dashboard's test data has the same keys as admin_traffic/learning/account/content/money_stats()", diff);
+
+  // ── The "track" Edge Function ──
+  globalThis.__EDGE_DB = db;
+  handlers.current = null;
+  await import(pathToFileURL(path.join(ROOT, "supabase", "functions", "track", "index.ts")).href);
+  const fn = handlers.current;
+  check(typeof fn === "function", "track: the Edge Function loads (TypeScript stripped; Deno and supabase-js stand-ins)");
+  const src2 = fs.readFileSync(path.join(ROOT, "supabase", "functions", "track", "index.ts"), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  check(!/x-forwarded-for|cf-connecting-ip|x-real-ip|remoteAddr|console\./i.test(src2), "track: the code never reads the caller's address and logs nothing");
+  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+  const post = async (body, headers) => {
+    const raw = typeof body === "string" ? body : JSON.stringify(body);
+    const res = await fn(new Request("https://proj.test/functions/v1/track", { method: "POST", body: raw,
+      headers: Object.assign({ "Content-Type": "text/plain", Origin: "https://app.test", "User-Agent": UA, "Content-Length": String(Buffer.byteLength(raw)) }, headers || {}) }));
+    return res.status;
+  };
+  const count = async (s) => (await one("select count(*)::int n from public.site_events where session = $1", [s])).n;
+  const ev = (n, extra) => Object.assign({ type: "page_view", session: SESSION(n), path: "/", device: "desktop", lang: "en", country: "IN", returning: false, own: false }, extra || {});
+  const statuses = [await post(ev(100)), await post(ev(101), { Origin: "https://evil.test" }), await post(ev(102), { Origin: "" }),
+    await post(ev(103), { "User-Agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" }), await post(ev(104), { "User-Agent": "" }),
+    await post(ev(105), { "User-Agent": "Mozilla/5.0 HeadlessChrome/131.0" }), await post(ev(106, { path: "/" + "x".repeat(2100) })), await post("not json"), await post(ev(107), { "User-Agent": "facebookexternalhit/1.1" })];
+  check(statuses.every(s => s === 204), "track: always 204, whatever happens to the event", statuses);
+  check(await count(SESSION(100)) === 1, "track: an event from our own pages is recorded");
+  check((await Promise.all([101, 102, 103, 104, 105, 106, 107].map(n => count(SESSION(n))))).every(n => n === 0),
+    "track: nothing from another site's page, no Origin, a bot (Googlebot, a headless browser, a link preview), an empty user agent or a body over 2 KB");
+  await post(ev(108, { type: "heartbeat", value: 30, ip: "1.2.3.4", user_agent: UA }));
+  const r108 = await one("select * from public.site_events where session = $1", [SESSION(108)]);
+  check(r108 && r108.value === 30 && !JSON.stringify(r108).includes("1.2.3.4"), "track: a heartbeat is recorded with its seconds; extra fields (an address someone sent) go nowhere", r108);
+  const many = [];
+  for (let i = 0; i < 45; i++) many.push(await post(ev(109, { type: "exam_picked" })));
+  check(await count(SESSION(109)) === 30, "track: the per-session limits hold through the function (30 a minute)", await count(SESSION(109)));
+  ENV.TRACK_ENABLED = "0";
+  await post(ev(110));
+  delete ENV.TRACK_ENABLED;
+  const opt = await fn(new Request("https://proj.test/functions/v1/track", { method: "OPTIONS", headers: { Origin: "https://app.test" } }));
+  check(await count(SESSION(110)) === 0 && opt.status === 204 && opt.headers.get("Access-Control-Allow-Origin") === "https://app.test", "track: TRACK_ENABLED=0 records nothing; OPTIONS answers our origin only");
+
+  // ── track.js: when nothing is sent ──
+  const code = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
+  const consent = require(path.join(ROOT, "consent.js"));
+  function page(opts) {
+    const o = opts || {};
+    const store = (init) => { const m = new Map(Object.entries(init || {})); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };
+    const fetched = [];
+    const sunk = [];
+    const w = {
+      location: { protocol: "https:", hostname: o.host || "examstdy.com", host: o.host || "examstdy.com", pathname: o.path || "/neet/", search: o.search || "" },
+      navigator: Object.assign({ language: "en-IN", webdriver: false }, o.nav || {}),
+      localStorage: store(o.local), sessionStorage: store(o.session),
+      SATPREP_CONFIG: { SUPABASE_URL: "https://proj.supabase.co" },
+      SATPREP_BACKEND: { choose: () => ({ kind: o.backend || "supabase" }) },
+      SATPREP_ACCOUNT: o.account,
+      SATPREP_TEST_HOOK: o.sink ? { track: { sink: (e) => sunk.push(e) } } : undefined,
+      CONSENT: consent,
+      crypto: require("crypto").webcrypto,
+      fetch: (url, init) => { fetched.push({ url, init }); return Promise.resolve({}); },
+      matchMedia: () => ({ matches: false }), innerWidth: 1440, innerHeight: 900,
+      Intl, URL, URLSearchParams, Blob, Math, JSON, Date, Array, Object, String, Number, isFinite, Uint8Array, setTimeout, clearTimeout, setInterval: () => 0,
+      document: { referrer: o.referrer || "", readyState: "complete", visibilityState: "visible", hasFocus: () => true, body: { dataset: {} }, addEventListener() {} },
+      addEventListener() {},
+    };
+    w.self = w;
+    vm.runInNewContext(code, w);
+    return { w, fetched, sunk, T: w.TRACK };
+  }
+  let p = page({ search: "?utm_source=instagram&utm_campaign=launch", referrer: "https://www.google.com/search?q=x" });
+  check(p.T.blocked() === null && p.T.event("page_view") && p.fetched.length === 1, "track.js: on the live site with the real backend, an event is sent");
+  const sent = JSON.parse(p.fetched[0].init.body);
+  check(p.fetched[0].url === "https://proj.supabase.co/functions/v1/track" && p.fetched[0].init.credentials === "omit" && p.fetched[0].init.keepalive === true && p.fetched[0].init.referrerPolicy === "origin" &&
+    /^[0-9a-f]{32}$/.test(sent.session) && sent.utm_source === "instagram" && sent.utm_campaign === "launch" && sent.ref === "www.google.com" && sent.exam === undefined && sent.path === "/neet/" &&
+    sent.country === consent.guessCountry([], Intl.DateTimeFormat().resolvedOptions().timeZone) && sent.lang === "en" && sent.device === "desktop" && sent.returning === false, "track.js: to our own track function, no credentials, keepalive, only our origin as referrer; a per-tab random session, the landing tags and referring host", { url: p.fetched[0].url, sent });
+  check(p.w.sessionStorage.getItem("examstdy.tab") && p.w.localStorage.getItem("examstdy.visited") === "1" && [...p.w.localStorage._m.keys()].join() === "examstdy.visited", "track.js: the session id is in sessionStorage only; localStorage gets only the visited yes/no", [...p.w.localStorage._m.keys()]);
+  p.T.event("page_view");
+  const second = JSON.parse(p.fetched[1].init.body);
+  check(second.session === sent.session && !second.utm_source && !second.ref, "track.js: later page views in the tab carry no tags or referrer");
+  check(p.T.once("first_question") && !p.T.once("first_question") && p.fetched.length === 3, "track.js: once() sends a type once per tab");
+  const rules = [
+    ["Do Not Track", { nav: { doNotTrack: "1" } }, "dnt"], ["Global Privacy Control", { nav: { globalPrivacyControl: true } }, "dnt"],
+    ["a device guest (under 18, no account)", { local: { "satprep:device-guest": "1" } }, "minor"], ["an under-18 birth year entered here", { local: { "satprep:age-entry": "{\"y\":2012,\"c\":\"IN\"}" } }, "minor"],
+    ["account.js says a minor is here", { account: { minorHere: () => true } }, "minor"], ["127.0.0.1", { host: "127.0.0.1" }, "test-host"], ["localhost", { host: "localhost" }, "test-host"],
+    ["the mock backend", { backend: "mock" }, "backend"], ["automation (webdriver)", { nav: { webdriver: true } }, "automated"],
+  ];
+  for (const [name, o, why] of rules) {
+    const x = page(o);
+    const okSend = x.T.event("page_view") || x.T.once("first_question");
+    check(x.T.blocked() === why && !okSend && x.fetched.length === 0 && x.w.sessionStorage.getItem("examstdy.tab") === null && x.w.localStorage.getItem("examstdy.visited") === null,
+      "track.js: nothing sent and nothing stored with " + name, { blocked: x.T.blocked(), fetched: x.fetched.length });
+  }
+  const sinkLocal = page({ host: "127.0.0.1", backend: "mock", nav: { webdriver: true }, sink: true });
+  check(sinkLocal.T.blocked() === null && sinkLocal.T.event("page_view") && sinkLocal.sunk.length === 1 && sinkLocal.fetched.length === 0, "track.js: the test sink lifts the host, backend and automation rules (events go to the sink, not the network)");
+  const sinkMinor = page({ host: "127.0.0.1", sink: true, nav: { doNotTrack: "1" } });
+  const sinkKid = page({ host: "127.0.0.1", sink: true, local: { "satprep:device-guest": "1" } });
+  check(sinkMinor.T.blocked() === "dnt" && sinkKid.T.blocked() === "minor" && !sinkMinor.T.event("page_view") && !sinkKid.T.event("page_view") && sinkMinor.sunk.length + sinkKid.sunk.length === 0,
+    "track.js: even with the test sink, Do Not Track and a known minor send nothing");
+  const ownTab = page({ local: { "examstdy.own": "1" } });
+  ownTab.T.event("heartbeat", { value: 30 });
+  const ownEv = JSON.parse(ownTab.fetched[0].init.body);
+  check(ownEv.own === true && ownEv.value === 30 && ownEv.type === "heartbeat", "track.js: our admin browser's events are tagged own; a heartbeat carries its 30 seconds");
+  const ret = page({ local: { "examstdy.visited": "1" } });
+  ret.T.event("page_view");
+  check(JSON.parse(ret.fetched[0].init.body).returning === true, "track.js: a browser that visited before says returning (a yes/no only)");
+
+  info("events kept in this run: " + (await one("select count(*)::int n from public.site_events")).n);
+  process.exit(summary() ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

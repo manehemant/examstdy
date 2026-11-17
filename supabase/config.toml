@@ -36,3 +36,8 @@ verify_jwt = true
 # Razorpay calls it; it checks the X-Razorpay-Signature header instead.
 [functions.razorpay-webhook]
 verify_jwt = false
+
+# Anonymous visit counts from the pages (track.js; 20261119000001_site_stats.sql):
+# visitors aren't signed in. It drops other sites' pages and bots itself.
+[functions.track]
+verify_jwt = false

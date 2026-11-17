@@ -1,21 +1,34 @@
 <!DOCTYPE html>
+<!--
+  The owner's admin dashboard (admin.js): Overview, Traffic, Learning,
+  Accounts, Money and Content (the content status of this build and the
+  reported problems). Not linked from anywhere, noindex, not cached by the
+  service worker, its own CSP (render.yaml). With the real project the page
+  signs in on its own, with a session kept in this tab only (sessionStorage),
+  and shows anything only to an account with the admin role (public.staff).
+  No inline script: everything visitors could have typed is inserted as text.
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
-  <title>Content status</title>
+  <title>Admin</title>
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=35" />
+  <link rel="stylesheet" href="styles.css?v=46" />
   <style>
-    .adm { max-width: 64rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
-    .adm h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0; }
-    .adm h2 { font-size: 1.1rem; font-weight: 800; margin: 0; }
-    .adm h3 { font-size: 0.95rem; font-weight: 800; margin: 0.6rem 0 0; }
-    .adm p { color: var(--ink-soft); font-size: 0.92rem; line-height: 1.5; margin: 0; }
+    .adm { width: 100%; max-width: 1600px; margin: 0 auto; padding: 1rem clamp(0.75rem, 2.5vw, 2rem) 3rem; display: flex; flex-direction: column; gap: 1rem; box-sizing: border-box; }
+    .adm h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+    .adm h2 { font-size: 1.05rem; font-weight: 800; margin: 0; }
+    .adm h3 { font-size: 0.92rem; font-weight: 800; margin: 0.6rem 0 0; }
+    .adm p { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.5; margin: 0; }
+    .adm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+    .adm-head-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.85rem; color: var(--ink-soft); }
     .adm-note { background: var(--medium-bg); color: var(--medium-ink); border: 1px solid var(--medium-border); border-radius: 10px; padding: 0.6rem 0.9rem; font-weight: 600; }
+    .adm-msg { background: var(--bad-bg); color: var(--bad-ink); border: 1px solid var(--bad-border); border-radius: 10px; padding: 0.6rem 0.9rem; font-weight: 600; }
+    .adm-info { background: var(--tint); color: var(--ink); border: 1px solid var(--tint-border); border-radius: 10px; padding: 0.6rem 0.9rem; }
     .adm-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
     .adm-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.85rem; color: var(--ink-soft); }
     .adm-meta b { color: var(--ink); }
@@ -27,16 +40,284 @@
     .adm-status select { min-height: 44px; font: inherit; }
     .adm td.num, .adm th.num { text-align: right; font-variant-numeric: tabular-nums; }
     #admBody:not([hidden]) { display: flex; flex-direction: column; gap: 1rem; }
+    #admBody > [role="tabpanel"]:not([hidden]) { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
     .adm .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-ink); font-weight: 600; }
+    .adm-btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .adm .btn { min-height: 40px; padding: 0.45rem 1rem; }
+    .adm .btn-small { min-height: 36px; padding: 0.3rem 0.75rem; font-size: 0.82rem; }
+    /* Sign in */
+    .adm-signin { max-width: 26rem; }
+    .adm-signin label, .adm-cost-form label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
+    .adm input, .adm select { font: inherit; font-size: 0.92rem; min-height: 40px; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); min-width: 0; box-sizing: border-box; }
+    /* Tabs */
+    .adm-tabs { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+    .adm-tabs button { font: inherit; font-weight: 700; font-size: 0.92rem; color: var(--ink-soft); background: none; border: 0; border-bottom: 3px solid transparent; padding: 0.6rem 0.9rem; min-height: 44px; cursor: pointer; white-space: nowrap; }
+    .adm-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-solid); }
+    .adm-tabs button:focus-visible, .adm-chip:focus-visible, .adm th button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    /* Controls */
+    .adm-controls { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+    .adm-presets { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .adm-chip { font: inherit; font-size: 0.85rem; font-weight: 700; min-height: 36px; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+    .adm-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+    .adm-custom { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-end; }
+    .adm-custom label { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--ink-muted); }
+    .adm-toggles { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; font-size: 0.85rem; }
+    .adm-check { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; cursor: pointer; }
+    .adm-check input { width: 18px; height: 18px; min-height: 0; accent-color: var(--accent-solid); }
+    .adm-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.8rem; color: var(--ink-muted); width: 100%; }
+    /* KPI tiles */
+    .adm-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.6rem; }
+    .adm-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.8rem; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+    .adm-kpi-label { font-size: 0.75rem; color: var(--ink-muted); font-weight: 600; line-height: 1.3; }
+    .adm-kpi-value { font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .adm-kpi-note { font-size: 0.72rem; color: var(--ink-muted); }
+    .adm-delta { align-self: flex-start; font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 0 0.45rem; background: var(--border-soft); color: var(--ink-soft); }
+    .adm-delta.up { background: var(--ok-bg); color: var(--ok-ink); }
+    .adm-delta.down { background: var(--bad-bg); color: var(--bad-ink); }
+    /* Layout of cards */
+    .adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; align-items: start; }
+    .adm-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; align-items: start; }
+    /* Charts */
+    .adm-chart { width: 100%; min-height: 12rem; }
+    .adm-chart svg { display: block; width: 100%; height: auto; }
+    .adm-chart text { font-family: inherit; font-size: 11px; fill: var(--chart-axis); }
+    .adm-chart .grid { stroke: var(--chart-grid); }
+    .adm-chart polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .adm-chart .s1 { stroke: var(--accent-solid); fill: var(--accent-solid); }
+    .adm-chart .s2 { stroke: var(--chart-math); fill: var(--chart-math); }
+    .adm-chart .s3 { stroke: var(--chart-rw); fill: var(--chart-rw); }
+    .adm-chart .s4 { stroke: var(--yellow); fill: var(--yellow); }
+    .adm-chart .s5 { stroke: var(--sky); fill: var(--sky); }
+    .adm-chart .s6 { stroke: var(--ink-muted); fill: var(--ink-muted); }
+    .adm-chart polyline.s1, .adm-chart polyline.s2, .adm-chart polyline.s3 { fill: none; }
+    .adm-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.8rem; color: var(--ink-soft); }
+    .adm-key { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 0.35rem; vertical-align: middle; }
+    .adm-key.s1 { background: var(--accent-solid); } .adm-key.s2 { background: var(--chart-math); } .adm-key.s3 { background: var(--chart-rw); }
+    .adm-key.s4 { background: var(--yellow); } .adm-key.s5 { background: var(--sky); } .adm-key.s6 { background: var(--ink-muted); }
+    /* Bars and the funnel */
+    .adm-bars { display: flex; flex-direction: column; gap: 0.35rem; }
+    .adm-bar { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
+    .adm-bar-label { overflow-wrap: anywhere; min-width: 0; }
+    .adm-bar-track { background: var(--track); border-radius: 999px; height: 10px; overflow: hidden; min-width: 2rem; }
+    .adm-bar-fill { display: block; height: 100%; background: var(--accent-solid); border-radius: 999px; min-width: 2px; }
+    .adm-bar-value { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
+    .adm-funnel .adm-bar { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) minmax(7rem, auto); }
+    .adm-empty { color: var(--ink-muted); font-size: 0.88rem; padding: 0.8rem 0; }
+    /* Tables */
+    .adm-table-wrap { overflow-x: auto; max-width: 100%; }
+    .adm-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .adm-table caption { text-align: left; font-weight: 700; font-size: 0.85rem; padding: 0.3rem 0; }
+    .adm-table th, .adm-table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+    .adm-table td:first-child, .adm-table th:first-child { overflow-wrap: anywhere; min-width: 7rem; }
+    .adm-table thead th { white-space: nowrap; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.3px; color: var(--ink-muted); }
+    .adm-table th button { font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0.2rem 0; min-height: 32px; cursor: pointer; }
+    .adm-table th[aria-sort="ascending"] button::after { content: " ▲"; }
+    .adm-table th[aria-sort="descending"] button::after { content: " ▼"; }
+    .adm-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* Costs */
+    .adm-cost-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.6rem; align-items: end; }
+    .adm-cost-form .adm-wide { grid-column: 1 / -1; }
+    .adm-foot { font-size: 0.8rem; color: var(--ink-muted); display: flex; flex-direction: column; gap: 0.3rem; }
+    .adm-foot p { font-size: 0.8rem; color: var(--ink-muted); }
+    @media (max-width: 600px) {
+      .adm-bar { grid-template-columns: minmax(0, 1fr) auto; }
+      .adm-bar .adm-bar-track { grid-column: 1 / -1; grid-row: 2; }
+      .adm-funnel .adm-bar { grid-template-columns: minmax(0, 1fr) auto; }
+      .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-kpi-value { font-size: 1.15rem; }
+    }
   </style>
 </head>
 <body>
-  <main class="app">
-    <article class="adm" id="adm">
-      <a class="back" href="./">← Back to the app</a>
-      <h1>Content status</h1>
-      <p id="admGate" class="adm-note" role="status">Checking access…</p>
-      <div id="admBody" hidden>
+  <main class="adm" id="adm">
+    <div class="adm-head">
+      <div>
+        <a class="back" href="./">← Back to the app</a>
+        <h1><span data-brand>ExamStdy</span> admin</h1>
+      </div>
+      <div class="adm-head-right">
+        <span id="admWho"></span>
+        <button type="button" class="btn btn-secondary btn-small" id="admSignOut" hidden>Sign out</button>
+      </div>
+    </div>
+    <p id="admGate" class="adm-note" role="status">Checking access…</p>
+
+    <section class="adm-card adm-signin" id="admSignIn" aria-labelledby="admSignInTitle" hidden>
+      <h2 id="admSignInTitle">Sign in</h2>
+      <p>Sign in with the admin account. This page keeps its sign-in in this tab only, until you close it or sign out; it doesn't use or change the app's own sign-in.</p>
+      <form id="admSignInForm" novalidate>
+        <label>Email <input type="email" name="email" autocomplete="username" required /></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
+        <p id="admSignInMsg" class="adm-msg" role="alert" hidden></p>
+        <div class="adm-btn-row"><button type="submit" class="btn btn-primary">Sign in</button></div>
+      </form>
+    </section>
+
+    <div id="admBody" hidden>
+      <nav class="adm-tabs" role="tablist" aria-label="Dashboard" id="admTabs">
+        <button type="button" role="tab" id="tab-overview" data-view="overview" aria-controls="view-overview" aria-selected="true" data-stats>Overview</button>
+        <button type="button" role="tab" id="tab-traffic" data-view="traffic" aria-controls="view-traffic" aria-selected="false" data-stats>Traffic</button>
+        <button type="button" role="tab" id="tab-learning" data-view="learning" aria-controls="view-learning" aria-selected="false" data-stats>Learning</button>
+        <button type="button" role="tab" id="tab-accounts" data-view="accounts" aria-controls="view-accounts" aria-selected="false" data-stats>Accounts</button>
+        <button type="button" role="tab" id="tab-money" data-view="money" aria-controls="view-money" aria-selected="false" data-stats>Money</button>
+        <button type="button" role="tab" id="tab-content" data-view="content" aria-controls="view-content" aria-selected="false">Content</button>
+      </nav>
+
+      <section class="adm-card adm-controls" id="admControls" aria-label="Dates and filters" data-stats>
+        <div class="adm-presets" role="group" aria-label="Dates">
+          <button type="button" class="adm-chip" data-range="today" aria-pressed="false">Today</button>
+          <button type="button" class="adm-chip" data-range="7" aria-pressed="true">7 days</button>
+          <button type="button" class="adm-chip" data-range="30" aria-pressed="false">30 days</button>
+          <button type="button" class="adm-chip" data-range="90" aria-pressed="false">90 days</button>
+          <button type="button" class="adm-chip" data-range="custom" aria-pressed="false">Custom</button>
+        </div>
+        <div class="adm-custom" id="admCustom" hidden>
+          <label>From <input type="date" id="admFrom" /></label>
+          <label>To <input type="date" id="admTo" /></label>
+          <button type="button" class="btn btn-secondary btn-small" id="admApply">Apply</button>
+        </div>
+        <div class="adm-toggles">
+          <label class="adm-check"><input type="checkbox" id="admIncOwn" /> Include our own visits and staff accounts</label>
+          <span id="admHidden" aria-live="polite"></span>
+        </div>
+        <div class="adm-status-row">
+          <span id="admRangeLabel"></span>
+          <span id="admUpdated" aria-live="polite"></span>
+          <button type="button" class="btn btn-secondary btn-small" id="admRefresh">Refresh</button>
+          <span id="admOwnFlag"></span>
+          <button type="button" class="btn btn-secondary btn-small" id="admOwnToggle"></button>
+        </div>
+      </section>
+      <p id="admMsg" class="adm-msg" role="alert" hidden></p>
+
+      <div id="view-overview" role="tabpanel" aria-labelledby="tab-overview" data-stats>
+        <div class="adm-kpis" id="ovKpis"></div>
+        <div class="adm-grid">
+          <section class="adm-card" aria-labelledby="ovTrendTitle">
+            <h2 id="ovTrendTitle">Visits, sign-ups and learners per day</h2>
+            <div class="adm-legend"><span><span class="adm-key s1"></span>Visits (tabs)</span><span><span class="adm-key s2"></span>Active learners</span><span><span class="adm-key s3"></span>Sign-ups</span></div>
+            <div class="adm-chart" id="ovTrend"></div>
+          </section>
+          <section class="adm-card" aria-labelledby="ovFunnelTitle">
+            <h2 id="ovFunnelTitle">From landing to the first set</h2>
+            <p>Visits (tabs) that reached each step. A step doesn't need the one before it: most people sign up before the free questions run out.</p>
+            <div class="adm-bars adm-funnel" id="ovFunnel"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="view-traffic" role="tabpanel" aria-labelledby="tab-traffic" data-stats hidden>
+        <div class="adm-kpis" id="trKpis"></div>
+        <section class="adm-card" aria-labelledby="trTrendTitle">
+          <h2 id="trTrendTitle">Visits per day</h2>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Visits (tabs)</span><span><span class="adm-key s2"></span>Page views</span><span><span class="adm-key s3"></span>Returning visits</span></div>
+          <div class="adm-chart" id="trTrend"></div>
+        </section>
+        <div class="adm-grid">
+          <section class="adm-card" aria-labelledby="trFunnelTitle">
+            <h2 id="trFunnelTitle">Funnel</h2>
+            <div class="adm-bars adm-funnel" id="trFunnel"></div>
+          </section>
+          <section class="adm-card" aria-labelledby="trEngagedTitle">
+            <h2 id="trEngagedTitle">Engaged time per visit</h2>
+            <p>Time the tab was open and in front, counted in 30-second steps (at most two hours per tab).</p>
+            <div class="adm-bars" id="trEngaged"></div>
+          </section>
+        </div>
+        <section class="adm-card" aria-labelledby="trSourcesTitle">
+          <h2 id="trSourcesTitle">Where visits come from</h2>
+          <p>From each visit's first page: the utm_source tag, else the referring site, else direct. Sign-ups are visits (tabs) that finished a sign-up.</p>
+          <div class="adm-grid">
+            <div><h3>Sources</h3><div id="trSources"></div></div>
+            <div><h3>Campaigns (utm_campaign)</h3><div id="trCampaigns"></div></div>
+            <div><h3>Ads (utm_content)</h3><div id="trContents"></div></div>
+            <div><h3>Medium (utm_medium)</h3><div id="trMediums"></div></div>
+            <div><h3>Referring sites</h3><div id="trRefs"></div></div>
+          </div>
+        </section>
+        <div class="adm-grid">
+          <section class="adm-card" aria-labelledby="trPagesTitle"><h2 id="trPagesTitle">Top pages</h2><div id="trPages"></div></section>
+          <section class="adm-card" aria-labelledby="trExamsTitle"><h2 id="trExamsTitle">Exams viewed</h2><div id="trExams"></div></section>
+        </div>
+        <div class="adm-grid-3">
+          <section class="adm-card" aria-labelledby="trDeviceTitle"><h2 id="trDeviceTitle">Device</h2><div class="adm-bars" id="trDevice"></div></section>
+          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language</h2><div class="adm-bars" id="trLang"></div></section>
+          <section class="adm-card" aria-labelledby="trCountryTitle"><h2 id="trCountryTitle">Country (from the time zone)</h2><div class="adm-bars" id="trCountry"></div></section>
+        </div>
+      </div>
+
+      <div id="view-learning" role="tabpanel" aria-labelledby="tab-learning" data-stats hidden>
+        <div class="adm-kpis" id="lnKpis"></div>
+        <section class="adm-card" aria-labelledby="lnTrendTitle">
+          <h2 id="lnTrendTitle">Practice per day</h2>
+          <p>From the progress signed-in students sync (their own calendar days). Students practising without an account aren't in these numbers.</p>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Active learners</span><span><span class="adm-key s2"></span>Questions answered</span><span><span class="adm-key s3"></span>Practice minutes</span></div>
+          <div class="adm-chart" id="lnTrend"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="lnExamsTitle">
+          <h2 id="lnExamsTitle">By exam</h2>
+          <p>Learners and scored sets from synced progress; sets and mocks finished from the visit counts (everyone, with or without an account). Mocks of exams other than the SAT stay on the device, so only the visit counts have them.</p>
+          <div id="lnExams"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="lnDaysTitle"><h2 id="lnDaysTitle">Day by day</h2><div id="lnDays"></div></section>
+      </div>
+
+      <div id="view-accounts" role="tabpanel" aria-labelledby="tab-accounts" data-stats hidden>
+        <div class="adm-kpis" id="acKpis"></div>
+        <section class="adm-card" aria-labelledby="acTrendTitle">
+          <h2 id="acTrendTitle">Sign-ups per day</h2>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Email</span><span><span class="adm-key s2"></span>Google</span><span><span class="adm-key s3"></span>Deleted</span></div>
+          <div class="adm-chart" id="acTrend"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="acDaysTitle">
+          <h2 id="acDaysTitle">Day by day</h2>
+          <p id="acNote"></p>
+          <div id="acDays"></div>
+        </section>
+      </div>
+
+      <div id="view-money" role="tabpanel" aria-labelledby="tab-money" data-stats hidden>
+        <p id="mnPayments" class="adm-info" hidden></p>
+        <div class="adm-kpis" id="mnKpis"></div>
+        <div class="adm-grid">
+          <section class="adm-card" aria-labelledby="mnMonthsTitle">
+            <h2 id="mnMonthsTitle">Costs by month</h2>
+            <div class="adm-legend" id="mnLegend"></div>
+            <div class="adm-chart" id="mnChart"></div>
+            <div id="mnMonths"></div>
+          </section>
+          <section class="adm-card" aria-labelledby="mnAddTitle">
+            <h2 id="mnAddTitle">Add a cost</h2>
+            <p>What you paid, in rupees, on the day you paid it. Only the admin account can add or remove costs.</p>
+            <form id="mnForm" class="adm-cost-form" novalidate>
+              <label>Day <input type="date" name="day" required /></label>
+              <label>Category
+                <select name="category" required>
+                  <option value="ai">AI</option><option value="ads">Ads</option><option value="hosting">Hosting</option>
+                  <option value="email">Email</option><option value="domain">Domain</option><option value="other">Other</option>
+                </select>
+              </label>
+              <label>Amount (₹) <input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required /></label>
+              <label>Source <input type="text" name="source" maxlength="80" placeholder="Meta Ads, Anthropic, Render…" /></label>
+              <label class="adm-wide">Note <input type="text" name="note" maxlength="300" /></label>
+              <div class="adm-btn-row adm-wide"><button type="submit" class="btn btn-primary">Add the cost</button><span id="mnFormMsg" role="status"></span></div>
+            </form>
+          </section>
+        </div>
+        <section class="adm-card" aria-labelledby="mnEntriesTitle"><h2 id="mnEntriesTitle">Costs in these dates</h2><div id="mnEntries"></div></section>
+      </div>
+
+      <div id="view-content" role="tabpanel" aria-labelledby="tab-content" hidden>
+        <div class="adm-kpis" id="ctKpis" data-stats></div>
+        <div class="adm-grid" data-stats>
+          <section class="adm-card" aria-labelledby="ctReasonsTitle"><h2 id="ctReasonsTitle">Open reports by reason</h2><div class="adm-bars" id="ctReasons"></div></section>
+          <section class="adm-card" aria-labelledby="ctTopTitle"><h2 id="ctTopTitle">Open items with the most reports</h2><div id="ctTop"></div></section>
+        </div>
+        <section class="adm-card" aria-labelledby="ctQueueTitle" id="ctQueueCard" data-stats hidden>
+          <h2 id="ctQueueTitle">Exam build queue</h2>
+          <div class="adm-meta" id="ctQueueMeta"></div>
+          <div id="ctQueue"></div>
+        </section>
         <section class="adm-card" aria-labelledby="admBuildTitle">
           <h2 id="admBuildTitle">This build</h2>
           <div id="admBuild"></div>
@@ -56,17 +337,22 @@
           <p id="admReportsStatus" role="status" hidden></p>
         </section>
       </div>
-    </article>
+
+      <footer class="adm-foot" data-stats>
+        <p>Visit counts are first-party and anonymous: a visit is one browser tab (a random number kept by that tab only), with no cookie, IP address or lasting id. Nothing is counted for a browser known to be an under-18's, or with Do Not Track or Global Privacy Control on. Our own admin browsers are tagged and left out unless included above.</p>
+        <p>Learning and account numbers come from the accounts' synced progress and sign-ups, as totals only. Revenue is payments the server verified with Razorpay. Days are India days.</p>
+      </footer>
+    </div>
   </main>
-  <script src="config.js?v=7"></script>
-  <script src="supabase/functions/_shared/brand.js?v=10"></script>
-  <script src="consent.js?v=8"></script>
-  <script src="core/storage-keys.js?v=7"></script>
-  <script src="backend.js?v=18"></script>
+  <script src="config.js?v=11"></script>
+  <script src="supabase/functions/_shared/brand.js?v=11"></script>
+  <script src="consent.js?v=9"></script>
+  <script src="core/storage-keys.js?v=8"></script>
+  <script src="backend.js?v=24"></script>
   <script src="core/exam-packs.js?v=3"></script>
   <script src="core/loader.js?v=2"></script>
   <script src="packs/registry.js?v=6"></script>
-  <script src="core/report.js?v=2"></script>
-  <script src="admin.js?v=1"></script>
+  <script src="core/report.js?v=3"></script>
+  <script src="admin.js?v=2"></script>
 </body>
 </html>

@@ -267,6 +267,15 @@
   // they click it.
   const knownMinor = () => device.get("device-guest") === "1" || !!readJson(AGE_KEY) ||
     !!(ageStep && C.isUnder18(ageStep.birthYear));
+  // The visit counts (track.js) send nothing for a known minor: the above,
+  // practising without an account in this tab, or an under-18 or child
+  // account signed in (held with minor accounts off).
+  self.SATPREP_ACCOUNT.minorHere = () => knownMinor() || deviceGuest ||
+    (!!user && (user.role === "child" || (!!user.profile && Number.isInteger(user.profile.birthYear) && C.isUnder18(user.profile.birthYear))));
+  // One visit-count event (track.js; it checks the rules above again). value:
+  // how the sign-in or sign-up went (1 email and password, 2 Google or an
+  // email link).
+  const track = (type, opts) => { try { if (self.TRACK) self.TRACK.event(type, opts); } catch (_) {} };
   const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
     !knownMinor() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
 
@@ -364,6 +373,7 @@
     if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
     try {
       await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
+      track(name === "signup" ? "signup_started" : "sign_in", { value: 2 });
     } catch (e) {
       const code = e && e.code;
       showError(name, code === "network" || code === "rate-limited" || code === "adults-only"
@@ -535,6 +545,7 @@
         showPanel("google-mock");
         return;
       }
+      track(from === "signup" ? "signup_started" : "sign_in", { value: 2 });
       try { await busy(panel(from), () => backend.signInWithGoogle()); } catch (e) { showError(from, errorText(e)); }
     },
     magic: async () => {
@@ -592,6 +603,7 @@
     try {
       await busy(f, () => backend.signInWithPassword({ email, password }));
       f.elements.password.value = "";
+      track("sign_in", { value: 1 });
       await resolve();
     } catch (err) {
       if (err.code === "email-not-confirmed") checkEmail(email, `Confirm your email to finish signing up: open the link we sent to ${email}.`, true);
@@ -750,8 +762,10 @@
     // First-visit flow: an under-18 never signs up themselves (the age panel sends them to a parent).
     if (firstVisitOn() && C.needsConsent(prof.birthYear, prof.country)) { ageStep = null; showPanel("age"); showError("age", "Students under " + C.consentAge(prof.country) + " in " + countryName(prof.country) + " use a parent or guardian's account."); return; }
     if (ageEntryRefused(prof)) { showError("signup", ageRefusedText()); return; }
+    track("signup_started", { value: 1 });
     try {
       const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
+      track("signup_completed", { value: 1 });
       rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
@@ -816,6 +830,7 @@
     }
     try {
       await busy(f, () => backend.completeProfile(prof));
+      track("signup_completed", { value: 2 });
       rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";

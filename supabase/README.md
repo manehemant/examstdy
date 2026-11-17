@@ -13,6 +13,8 @@ is the server side:
 | `migrations/20261113000001_platform.sql` | Platform E1.7: `packs`, `banks`, `enrolments` (`my_enrolments()`, `set_enrolment()`), `entitlements`, `profiles.locale` / `active_pack`, the progress allowlist as a pattern, 200-key cap |
 | `migrations/20261116000002_content_reports.sql` | Platform P8: `content_reports` ("Report a problem": insert by a signed-in student for themselves, 20 a day and 3 a day per item; read and triaged only by the admin role, never with the sender's id), `staff` (who has the admin role), `is_content_admin()`, `admin_content_reports()`, `admin_set_report_status()`, daily retention |
 | `migrations/20261117000001_payments.sql` | Platform P7, plans and payments: `payments` (Razorpay order, payment and subscription ids, plan, exam, amount, status; never card data), `payment_events` (webhook deliveries handled), entitlements read own / parent reads child, `purchase_check()` (no under-18 buys), `create_payment()`, `record_payment()` (idempotent grant), `end_subscription()`, `refund_payment()`. See "Payments (Razorpay)" |
+| `migrations/20261119000001_site_stats.sql` | The owner's admin dashboard (admin.html): `site_events` (first-party, anonymous visit counts; no IP, user agent, cookie or lasting id; 90 days), `site_daily` (daily rollup, 25 months), `account_daily` (sign-ups by method, deletions, under-18 sign-ups stopped at the birth year; triggers on auth.users), `cost_entries` (the cost ledger), `track_event()` (service role), `site_stats_maintain()` (pg_cron `examstdy-site-stats`, daily 03:50 UTC), `admin_traffic_stats()`, `admin_learning_stats()`, `admin_account_stats()`, `admin_content_stats()`, `admin_money_stats()`, `admin_add_cost()`, `admin_delete_cost()` (admin role only) |
+| `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
 | `functions/daily-report` | Hourly job: sends due consent confirmation emails, retries failed card-check refunds, then each student's report via Resend |
@@ -121,8 +123,19 @@ insert into public.staff (user_id)
 select id from auth.users where email = 'admin@examstdy.com';
 ```
 
-Then open `/admin.html` while signed in to the app (it isn't linked anywhere).
-Anyone without the role sees "This page isn't available."
+Then open `/admin.html` (it isn't linked anywhere) and sign in there with that
+account's email and password: the dashboard keeps its own sign-in in that tab
+only (sessionStorage), not the app's. An account that signed up with Google
+sets a password first (the app's "Forgot password?"). Anyone without the role
+sees "This page isn't available."
+
+**The dashboard's visit counts (`20261119000001_site_stats.sql`, `functions/track`).**
+The pages (track.js) send anonymous events to the `track` function, which
+needs `SITE_ORIGINS` (or `SITE_URL`) to list the site's origin, e.g.
+`https://examstdy.com` (and `https://www.examstdy.com` if that serves the
+site). The migration schedules `site_stats_maintain()` daily with pg_cron (no
+Vault secret: it runs in the database). Costs are entered on the dashboard's
+Money tab; nothing is seeded.
 
 ## 3. Store the two Vault secrets the schedule uses
 
@@ -238,6 +251,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt
 supabase functions deploy family --no-verify-jwt
 supabase functions deploy payments
 supabase functions deploy razorpay-webhook --no-verify-jwt
+supabase functions deploy track --no-verify-jwt
 ```
 
 `links` has no user (parents aren't signed in), `daily-report` checks

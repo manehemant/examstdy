@@ -881,6 +881,8 @@
     // The daily goal's counts, seen lists and weak spots, as a practice set's.
     const answered = r.questions.map((q, i) => ({ q, kind: entry.items[i][4] })).filter(x => x.kind !== "b");
     if (root.RUNNER && root.RUNNER.recordMock) root.RUNNER.recordMock(answered.map(x => ({ q: x.q, correct: x.kind === "c" })));
+    // The visit counts (track.js): a mock finished.
+    if (root.TRACK) root.TRACK.event("mock_completed", { exam: p.id, value: answered.length });
     const byId = new Map(r.questions.map(q => [q._id, q]));
     showResults(p, entry, byId);
   }
