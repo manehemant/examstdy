@@ -342,8 +342,8 @@ scenarios.guest = async () => {
     focus: document.activeElement && document.activeElement.id, cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam),
     listTitle: document.getElementById("examListTitle").textContent, sub: document.getElementById("pickerSub").textContent,
   }));
-  check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Which exam are you preparing for?" && head.focus === "pickerTitle", "guest: the exam search is the first page; Sign in / Sign up instead of Settings", head);
-  check(head.cards.length === 7 && head.listTitle === "Popular exams" && /try up to 10/.test(head.sub), "guest: every offered exam as a card under the box", head);
+  check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Practice that adapts to your level, in your exam's real pattern." && head.focus === "pickerTitle", "guest: the home page with the exam search is the first page; Sign in / Sign up instead of Settings", head);
+  check(head.cards.length === 7 && head.listTitle === "Choose your exam" && /try up to 10/.test(head.sub), "guest: every offered exam as a card under the box", head);
   check((await managedKeys(page)).length === 0, "guest: nothing in the progress keys on arrival");
   await page.type("#examSearch", "IIT");
   const s1 = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam), status: document.getElementById("examSearchStatus").textContent }));

@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -302,28 +302,65 @@
          hasn't picked an exam yet, and the first page for a visitor who isn't signed in
          (core/workspace.js renders the cards from packs/registry.js; core/exam-search.js
          matches what is typed) -->
-    <section id="examPicker" class="screen" hidden>
-      <header class="app-header picker-header">
-        <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
-        <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
-        <div class="guest-head" data-guest-only hidden>
-          <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
-          <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up</button>
+    <!-- The visitor home page (web layout, 2026-11-17): a top bar, the hero with the
+         search, the exam grid, "How it works", "Built for focused practice", a closing
+         call to action and the footer. Someone signed in (no exam yet, or "Choose
+         another exam") gets the same page without the visitor-only parts (.home-guest:
+         the top links, the popular-exams card and the three sales bands). The in-page
+         links ([data-home-jump]) scroll here: <base href="/"> would send a plain
+         href="#exams" to the root from an exam path. -->
+    <section id="examPicker" class="screen home" hidden>
+      <header class="home-top">
+        <div class="home-wrap home-top-row">
+          <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+          <nav class="home-nav home-guest" aria-label="Home page">
+            <a href="#exams" class="home-nav-link" data-home-jump="exams">Exams</a>
+            <a href="#how" class="home-nav-link" data-home-jump="how">How it works</a>
+            <a href="#why" class="home-nav-link" data-home-jump="why"><span>Why <span data-brand></span></span></a>
+          </nav>
+          <button type="button" class="icon-btn" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span>Settings</span></button>
+          <div class="guest-head" data-guest-only hidden>
+            <button type="button" class="link-btn guest-head-link" data-guest-act="signin">Sign in</button>
+            <button type="button" class="btn btn-primary guest-head-btn" data-guest-act="signup">Sign up free</button>
+          </div>
         </div>
       </header>
-      <div class="picker">
-        <h1 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h1>
-        <p class="picker-sub" id="pickerSub">Pick one to open its workspace. You can change it later.</p>
-        <div class="exam-search" role="search">
-          <label for="examSearch" class="sr-only">Search for your exam</label>
-          <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, UPSC, MPSC…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
-          <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS, Rajyaseva) and Hindi or Marathi names work too.</p>
+
+      <div class="home-hero">
+        <div class="home-wrap home-hero-row">
+          <div class="home-hero-main">
+            <p class="home-eyebrow home-guest">Free practice for India's entrance and civil-services exams, and the SAT®</p>
+            <h1 id="pickerTitle" class="picker-title" tabindex="-1">Which exam are you preparing for?</h1>
+            <p class="picker-sub" id="pickerSub">Pick one to open its workspace. You can change it later.</p>
+            <form id="examSearchForm" class="exam-search" role="search" novalidate>
+              <label for="examSearch" class="sr-only">Search for your exam</label>
+              <div class="exam-search-row">
+                <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, UPSC, MPSC, SAT…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
+                <button type="submit" class="btn btn-primary exam-search-go">Find my exam</button>
+              </div>
+              <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS) and Hindi or Marathi names work too.</p>
+            </form>
+            <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
+          </div>
+          <!-- Popular exams: one tap opens an exam's free questions (core/workspace.js renderQuick) -->
+          <section class="home-quick home-guest" aria-labelledby="homeQuickTitle">
+            <h2 id="homeQuickTitle" class="home-quick-title">Popular exams</h2>
+            <ul id="homeQuick" class="home-quick-list"></ul>
+            <a href="#exams" class="home-quick-all" data-home-jump="exams">See all exams →</a>
+          </section>
         </div>
-        <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
-        <h2 id="examListTitle" class="exam-list-title">Popular exams</h2>
-        <ul id="examList" class="exam-list" aria-labelledby="pickerTitle"></ul>
+      </div>
+
+      <section id="exams" class="home-wrap home-exams" aria-labelledby="examListTitle">
+        <div class="home-exams-head">
+          <div>
+            <h2 id="examListTitle" class="home-h2" tabindex="-1">Choose your exam</h2>
+            <p class="home-lead">Each exam has its own syllabus and paper pattern, with timed practice tests once its practice is open.</p>
+          </div>
+          <button type="button" id="examRequestOpen" class="link-btn exam-request-open">Can't find your exam? Request it</button>
+        </div>
+        <ul id="examList" class="exam-list" aria-labelledby="examListTitle"></ul>
         <div class="exam-request">
-          <button type="button" id="examRequestOpen" class="link-btn">Can't find your exam? Request it</button>
           <form id="examRequestForm" class="exam-request-form" novalidate hidden>
             <label class="field"><span class="field-sub">Which exam?</span><input id="examRequestName" class="field-input" maxlength="80" autocomplete="off" /></label>
             <p class="field-note">We keep only the exam's name, to count which exams people ask for. No email and nothing about you.</p>
@@ -332,8 +369,70 @@
           </form>
           <p id="examRequestDone" class="field-saved" role="status" hidden></p>
         </div>
-      </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
+      </section>
+
+      <section id="how" class="home-wrap home-how home-guest" aria-labelledby="howTitle">
+        <h2 id="howTitle" class="home-h2" tabindex="-1">How it works</h2>
+        <ol class="home-steps">
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">1</span><h3 class="home-h3">Pick your exam</h3><p>Search for it. For JEE, NEET, UPSC and MPSC, try up to 10 questions without an account.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">2</span><h3 class="home-h3">Practise at your level</h3><p>Each set mixes easier and harder questions to suit how you're doing in each subject.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">3</span><h3 class="home-h3">Test yourself, see progress</h3><p>Take timed tests in the exam's pattern and review your mistakes. Your progress saves to every device.</p></li>
+        </ol>
+      </section>
+
+      <section id="why" class="home-why home-guest" aria-labelledby="whyTitle">
+        <div class="home-wrap home-why-row">
+          <div class="home-why-intro">
+            <h2 id="whyTitle" class="home-h2" tabindex="-1">Built for focused practice</h2>
+            <p>Questions are written for <span data-brand></span> and checked before they go live. Spot a problem? Report it from any question.</p>
+          </div>
+          <ul class="home-why-list">
+            <li><h3 class="home-h3">Adaptive sets</h3><p>Your level per subject decides what comes next.</p></li>
+            <li><h3 class="home-h3">Real exam patterns</h3><p>Timed tests follow each exam's sections, timing and marking.</p></li>
+            <li><h3 class="home-h3">Free to start</h3><p>No card needed. No ads and no third-party trackers.</p></li>
+            <li><h3 class="home-h3">Works offline</h3><p>Keep practising without a connection; it syncs when you're back.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="home-wrap home-cta home-guest" aria-labelledby="ctaTitle">
+        <h2 id="ctaTitle" class="home-h2">Start practising free</h2>
+        <p class="home-lead" id="homeCtaNote">Sign up when you're ready to save your progress. Accounts are for students aged 18 and over.</p>
+        <a href="#exams" class="btn btn-primary home-cta-btn" data-home-jump="exams">Choose your exam</a>
+      </section>
+
+      <footer class="home-foot">
+        <div class="home-wrap">
+          <div class="home-foot-cols">
+            <div class="home-foot-about">
+              <div class="brand home-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+              <p>Adaptive exam practice with instant feedback and timed practice tests.</p>
+            </div>
+            <nav class="home-foot-col" aria-labelledby="footExamsTitle">
+              <h2 id="footExamsTitle" class="home-foot-title">Exams</h2>
+              <a href="jee-main/" data-quick-exam="jee-main">JEE Main</a>
+              <a href="jee-adv/" data-quick-exam="jee-adv">JEE Advanced</a>
+              <a href="neet/" data-quick-exam="neet">NEET-UG</a>
+              <a href="upsc-pre/" data-quick-exam="upsc-pre">UPSC Prelims</a>
+              <a href="mpsc-pre/" data-quick-exam="mpsc-pre">MPSC Prelims</a>
+              <a href="#exams" data-quick-exam="sat">PSAT™ and SAT®</a>
+            </nav>
+            <nav class="home-foot-col" aria-labelledby="footSiteTitle">
+              <h2 id="footSiteTitle" class="home-foot-title"><span data-brand></span></h2>
+              <a href="#how" class="home-guest" data-home-jump="how">How it works</a>
+              <a href="#exams" data-home-jump="request">Request an exam</a>
+              <button type="button" class="link-btn home-guest" data-guest-act="signin">Sign in</button>
+            </nav>
+            <nav class="home-foot-col" aria-labelledby="footLegalTitle">
+              <h2 id="footLegalTitle" class="home-foot-title">Legal and help</h2>
+              <a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a>
+              <a href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers</a>
+              <a href="mailto:privacy@examstdy.com" data-operator="privacyEmail">privacy@examstdy.com</a>
+            </nav>
+          </div>
+          <p class="tm-notice home-tm" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+        </div>
+      </footer>
     </section>
 
     <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
@@ -1418,7 +1517,7 @@
   <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=13"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=14"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=11"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=8"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>

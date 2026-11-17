@@ -23,6 +23,11 @@
  *                <exam> is coming soon" note instead.
  *   switcher     #settingsExam (FEATURES.examSwitcher): changes the workspace
  *                without signing out; every exam's progress stays saved.
+ *   home         #examPicker is also the site's home page for a visitor
+ *                (web layout): the hero (headline, search, "Popular exams"),
+ *                the exam grid, "How it works", the dark "Built for focused
+ *                practice" band, a closing call to action and the footer; the
+ *                visitor-only parts are .home-guest (styles.css).
  * body[data-workspace] names the open non-SAT workspace (or "picker"); Settings
  * then hides the SAT-only goal fields and the tour links (styles.css). It is
  * absent in the SAT workspace, so SAT's pages are exactly as before.
@@ -108,14 +113,24 @@
     if (h) h.focus({ preventScroll: true });
   }
 
+  // The home page's headline for a visitor; someone signed in gets the question.
+  const GUEST_TITLE = "Practice that adapts to your level, in your exam's real pattern.";
+  const PICK_TITLE = "Which exam are you preparing for?";
+
   function renderPicker() {
     const list = $("examList");
     if (!list) return;
+    const cap = root.RUNNER ? root.RUNNER.GUEST_CAP : 10;
+    $("pickerTitle").textContent = guest() ? GUEST_TITLE : PICK_TITLE;
+    // Only the five Indian exams have free questions without an account: SAT's
+    // practice saves as it goes, so it starts with an account (openGuestSat),
+    // and GRE's practice isn't open yet.
     $("pickerSub").textContent = guest()
-      ? "Find your exam, try up to " + (root.RUNNER ? root.RUNNER.GUEST_CAP : 10) + " practice questions free, and sign up when you're ready."
+      ? "Pick your exam and start practising free: try up to " + cap + " JEE, NEET, UPSC or MPSC questions without an account. Every set adjusts to how you're doing, and with an account your progress follows you to every device."
       : R().features().examSwitcher
         ? "Pick one to open its workspace. You can switch exams later in Settings."
         : "Pick one to open its workspace.";
+    renderQuick();
     const box = $("examSearch");
     const q = box ? box.value : "";
     const all = R().catalog();
@@ -123,7 +138,7 @@
     const hits = S && q.trim() ? S.search(q, all) : null;
     const shown = hits ? hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
     const title = $("examListTitle");
-    if (title) title.textContent = hits ? (shown.length ? "Matching exams" : "") : "Popular exams";
+    if (title) title.textContent = hits ? (shown.length ? "Matching exams" : "") : "Choose your exam";
     if (title) title.hidden = !!hits && !shown.length;
     const status = $("examSearchStatus");
     if (status) {
@@ -144,9 +159,48 @@
         `<span class="exam-option-name">${esc(markedName(e.name))}</span>` + badge +
         `<span class="exam-option-desc">${esc(e.description)}</span>` +
         (note ? `<span class="exam-option-note">${esc(note)}</span>` : "") +
+        `<span class="exam-option-go" aria-hidden="true">${stage === "soon" ? "See the pattern and syllabus" : "Start practising"} →</span>` +
         `</button></li>`;
     }).join("");
   }
+
+  // "Popular exams" (the hero's card, visitors only): every exam whose practice
+  // is open, in the registry's order, with its stage. One tap opens it as a
+  // card does (choose): the free questions, or SAT's sign-up offer.
+  const SHORT = { sat: "PSAT™ and SAT®", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", neet: "NEET-UG", "upsc-pre": "UPSC Prelims", "mpsc-pre": "MPSC Prelims" };
+  function renderQuick() {
+    const ul = $("homeQuick");
+    if (!ul) return;
+    ul.innerHTML = R().catalog().filter(e => practiceStage(e) !== "soon").map(e => {
+      const stage = practiceStage(e);
+      const c = e.coverage;
+      const meta = stage === "ready" ? "Practice ready" : "Early practice" + (c && c.of > 0 ? " · " + c.chapters + " of " + c.of + " chapters" : "");
+      return `<li><button type="button" class="home-quick-btn" data-quick-exam="${esc(e.id)}">` +
+        `<span class="home-quick-name">${esc(SHORT[e.id] || markedName(e.name))}</span><span class="home-quick-meta">${esc(meta)}</span>` +
+        `<span class="home-quick-arrow" aria-hidden="true">→</span></button></li>`;
+    }).join("");
+    const note = $("homeCtaNote");
+    if (note) note.textContent = R().features().minorAccounts
+      ? "Sign up when you're ready to save your progress. Under 18? A parent or guardian signs up and adds you."
+      : "Sign up when you're ready to save your progress. Accounts are for students aged 18 and over.";
+  }
+
+  // In-page links on the home page ([data-home-jump]): scroll to the section
+  // and move focus to its heading, without touching the URL (the page's
+  // <base href="/"> would turn href="#how" into a visit to the root).
+  function jump(where) {
+    if (where === "request") {
+      const open = $("examRequestOpen");
+      if (open) { open.scrollIntoView({ block: "center", behavior: smooth() }); open.click(); }
+      return;
+    }
+    const sec = $(where);
+    if (!sec) return;
+    sec.scrollIntoView({ block: "start", behavior: smooth() });
+    const h = sec.querySelector("h2[tabindex]");
+    if (h) h.focus({ preventScroll: true });
+  }
+  const smooth = () => (root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
   // How far an exam's practice is (compliance F4, E2.5): "ready" only for a
   // live pack with practice; "early" for a beta pack with practice (it covers
@@ -582,6 +636,22 @@
     }
   });
   document.addEventListener("change", (e) => { if (e.target.id === "examSwitch") syncSwitchButton(); });
+
+  // Home page: in-page links, the popular exams and the footer's exam links
+  // (each opens its exam as its card does; the href is the fallback).
+  document.addEventListener("click", (e) => {
+    const j = e.target.closest && e.target.closest("[data-home-jump]");
+    if (j) { e.preventDefault(); jump(j.dataset.homeJump); return; }
+    const q = e.target.closest && e.target.closest("[data-quick-exam]");
+    if (q && R().entry(q.dataset.quickExam)) { e.preventDefault(); choose(q.dataset.quickExam); }
+  });
+  // "Find my exam": the matching cards are in the grid under the hero.
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "examSearchForm") return;
+    e.preventDefault();
+    renderPicker();
+    jump("exams");
+  });
 
   // The search box filters the cards as the visitor types; Enter opens the best match.
   document.addEventListener("input", (e) => { if (e.target.id === "examSearch") renderPicker(); });
