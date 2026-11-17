@@ -118,8 +118,9 @@
     }
     return cache;
   }
-  // No plan offers for this account (a child profile or an under-18).
-  const minor = () => { const u = me(); return !!u && PC().noOffers({ role: u.role, birthYear: u.profile && u.profile.birthYear }); };
+  // No plan offers for this account (a child profile or an under-18), nor for
+  // an under-18 practising without an account (adults first, account.js).
+  const minor = () => { if (root.SATPREP_DEVICE_GUEST) return true; const u = me(); return !!u && PC().noOffers({ role: u.role, birthYear: u.profile && u.profile.birthYear }); };
   const myRows = (rows) => { const u = me(); return (rows || []).filter(r => !u || !r.user_id || r.user_id === u.id); };
 
   // ── The free tier's counts on this device (xp.pf.usage) ──
@@ -130,9 +131,10 @@
   function writeUsage(u) { try { localStorage.setItem(USAGE_KEY, JSON.stringify(u)); } catch (_) {} }
 
   // Never capped: a visitor's own 10 questions (core/runner.js guest mode),
-  // the SAT, and a paid plan's exam.
+  // an under-18 practising without an account (adults first), the SAT, and a
+  // paid plan's exam.
   async function freeFor(pack) {
-    if (!active() || root.SATPREP_GUEST) return null;
+    if (!active() || root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST) return null;
     let c;
     try { c = await ready(); } catch (e) { console.warn("plans didn't load: " + e); return null; }
     if (PC().isFreePack(c.P, pack) || PC().entitledTo(myRows(c.rows), pack)) return null;

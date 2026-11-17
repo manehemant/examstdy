@@ -141,6 +141,26 @@ function renderBuild(dir) {
   return path.join(dir, "public");
 }
 
+// The adults-first switch (ops/launch-adults-first.md L1): config.js
+// FEATURES.minorAccounts and, on the server, app_settings.minor_accounts
+// (supabase/migrations/20261118000001_adults_first.sql), both off by default.
+// SATPREP_MINOR_ACCOUNTS=on|off sets it for a run: tests/route-server.js
+// writes it into the built config.js (unset: config.js as committed), and the
+// SQL and Edge suites written for parent and child accounts and parental
+// consent turn the server setting on after the migrations (minorAccountsOn)
+// unless it is "off". tests/adults-first-test.js covers the switch itself.
+const minorAccountsMode = () => (process.env.SATPREP_MINOR_ACCOUNTS === "on" ? true : process.env.SATPREP_MINOR_ACCOUNTS === "off" ? false : null);
+// db: a PGlite with the migrations run. Resolves to whether it turned them on.
+async function minorAccountsOn(db) {
+  if (minorAccountsMode() === false) return false;
+  await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
+  return true;
+}
+// config.js text with FEATURES.minorAccounts set to on (true/false) in both profiles.
+function configWithMinorAccounts(text, on) {
+  return text.replace(/(\n\s*minorAccounts:\s*)(true|false|null)(\s*,)/g, "$1" + (on ? "true" : "false") + "$3");
+}
+
 // Node 24 has the browser's Web Locks API (navigator.locks); earlier Node has
 // none. sync.js runs a sync under navigator.locks when it exists. The Node
 // suites simulate several devices (one user) in one process, where all of them
@@ -371,4 +391,5 @@ async function noTyped(page) {
 
 module.exports = { launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
-  gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks };
+  gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
+  minorAccountsMode, minorAccountsOn, configWithMinorAccounts };

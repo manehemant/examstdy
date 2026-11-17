@@ -99,6 +99,7 @@ services:
       for d in jee-main jee-adv neet upsc-pre mpsc-pre; do mkdir -p "public/$d" && cp public/index.html "public/$d/index.html"; done &&
       cp -R redirects/. public/ &&
       cp admin.html admin.js public/ &&
+      mkdir -p public/trademarks && cp trademarks/index.html public/trademarks/ &&
       V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/runner.js public/core/mock.js public/core/report.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* public/core/exam-search.js public/parent.js public/supabase/functions/_shared/family-core.js public/supabase/functions/_shared/plans-core.js public/supabase/functions/_shared/plans.json public/core/plans.js public/supabase/functions/_shared/templates.js | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
@@ -195,7 +196,7 @@ services:
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-yEKE7kZYQxafpKoRbAg/o8ptJVFdgPVk+I+pCCyOalA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-KLkKcVehEHLMR3s3g4HCxJEpBpmeupaxnc90UtNSjwk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # The admin content-status page (P8): never indexed or cached, no
       # referrer, and a CSP like privacy.html's with no inline script at all.
       - path: /admin.html
@@ -232,5 +233,13 @@ services:
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /privacy.html
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      # The trademarks page (owner, 2026-11-17: the full notice, linked from every
+      # footer): privacy.html's CSP (its inline theme script is the same, byte for byte).
+      - path: /trademarks/
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /trademarks/index.html
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'sha256-Ofl4NJMICkPl2AuFrmEoJFHZqUmq4BRlH35kE7XBGNY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

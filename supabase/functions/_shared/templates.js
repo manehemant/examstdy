@@ -7,8 +7,9 @@
  *
  * Each function returns { subject, text, html }. HTML uses inline styles only
  * (mail clients drop <style>), no images, no tracking pixels and no link
- * tracking: links go straight to the app. Every email ends with the College
- * Board non-affiliation notice (brand.js).
+ * tracking: links go straight to the app. Every email ends with the one-line
+ * non-affiliation note and the address of the full notice, /trademarks/
+ * (brand.js trademarkEmailLines; owner, 2026-11-17).
  *
  * Links a consenting parent gets (fresh ones in every email; each works once
  * and for 7 days, used up only when the parent presses the page's button:
@@ -26,7 +27,7 @@
 import "./brand.js";
 
 // Set by brand.js (imported above for that side effect).
-const B = /** @type {{ name: string, mark: string, testsLine: string, trademarkNotice: string, operator: { privacyEmail: string }, markTest: (n: string) => string }} */ (
+const B = /** @type {{ name: string, mark: string, testsLine: string, trademarkNotice: string, trademarkLine: string, trademarkEmailLines: string[], trademarksUrl: string, operator: { privacyEmail: string }, markTest: (n: string) => string }} */ (
   /** @type {any} */ (globalThis).SATPREP_BRAND);
 
 /** @param {unknown} s */
@@ -55,7 +56,12 @@ const PRIVACY_CONTACT = B.operator.privacyEmail;
 // limits apply in some exams once plans are available, a plan is the child's record of what was bought for them, only
 // the parent buys (Razorpay handles the parent's payment; nothing about the
 // child goes to it), and plan offers go only to the parent, never the child.
-export const CONSENT_NOTICE_VERSION = "2026-11-c";
+// 2026-11-d (adults-first launch, ops/launch-adults-first.md): accounts are
+// for adults (config.js FEATURES.minorAccounts off); the privacy notice drops
+// its parent and child sections (parked in docs/parked/privacy-minor-accounts.html).
+// Both notices here are parked with them, their text unchanged; nothing sends
+// or shows them while minor accounts are off.
+export const CONSENT_NOTICE_VERSION = "2026-11-d";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");
@@ -69,7 +75,7 @@ function layout(p) {
   const btn = p.button
     ? `<p style="margin:24px 0"><a href="${esc(p.button.url)}" style="display:inline-block;background:#1e1b3a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">${esc(p.button.label)}</a></p>`
     : "";
-  const footer = p.footer.concat([esc(B.trademarkNotice)]);
+  const footer = p.footer.concat([esc(B.trademarkLine) + " Trademarks and disclaimers: " + footLink(B.trademarksUrl, B.trademarksUrl)]);
   return `<!doctype html><html><body style="margin:0;background:#fafafd;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e1b3a">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px">
 <div style="font-weight:800;font-size:15px;margin-bottom:16px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background:#1e1b3a;color:#fff;margin-right:8px">${esc(B.mark)}</span>${esc(BRAND)}</div>
@@ -83,7 +89,7 @@ ${btn}
 </div></body></html>`;
 }
 // The plain-text version's last lines.
-const textEnd = () => ["", B.trademarkNotice];
+const textEnd = () => ["", ...B.trademarkEmailLines];
 
 /**
  * The notice a parent reads before consenting (COPPA 312.4(c)(1); GDPR Art.

@@ -33,6 +33,8 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); check(true, "migration runs: " + f); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
+  // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
+  await require("./lib").minorAccountsOn(db);
   const year = new Date().getFullYear();
   const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})])).rows[0].id;
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };

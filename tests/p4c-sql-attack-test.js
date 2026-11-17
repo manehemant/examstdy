@@ -28,6 +28,8 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) {
     await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   }
+  // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
+  await require("./lib").minorAccountsOn(db);
   const year = new Date().getFullYear();
   const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta)])).rows[0].id;
   const A = await mk("a@example.com", { birth_year: year - 30, country: "US" });

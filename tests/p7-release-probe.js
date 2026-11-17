@@ -11,7 +11,9 @@
  * bug 1), "New set like this" shows the card on the results screen (bug 2),
  * and "Not now" returns focus (bug 3).
  *
- * BASE_URL must be a tests/route-server.js build of this tree on 127.0.0.1
+ * BASE_URL must be a tests/route-server.js build of this tree on 127.0.0.1,
+ * built with SATPREP_MINOR_ACCOUNTS=on (parent and child flows are tested;
+ * adults first: FEATURES.minorAccounts is off in the committed config.js)
  * (never localhost: config.js's DEVELOPMENT profile is a real Supabase
  * project). The demo part maps demo.examstdy.test to 127.0.0.1 (the build's
  * PRODUCTION profile has DEMO_MODE: true). Every page is watched for requests

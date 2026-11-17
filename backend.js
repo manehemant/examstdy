@@ -47,6 +47,12 @@
  *          childProgress (a parent's read-only view), requestExam (no personal
  *          data). currentUser() also says role (student | parent | child),
  *          and a child's displayName and exams; a child has no email.
+ *          With FEATURES.minorAccounts off (config.js, the adults-first
+ *          launch, the default) every family call fails with feature-off,
+ *          a sign-up or profile with an under-18 birth year with adults-only,
+ *          a consent request with adults-only, and an under-18's or a child's
+ *          progress doesn't sync (consent-required), as the server does
+ *          (20261118000001_adults_first.sql). SATPREP_BACKEND.minorAccounts().
  *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
  *          Function) loadEntitlements (own, and a parent's children's),
  *          loadPayments (the payer's), createOrder({ plan, pack, child })
@@ -143,6 +149,9 @@
     if (/email not confirmed/i.test(msg)) return new BackendError("email-not-confirmed", msg);
     if (/password should be|weak password|password is too/i.test(msg) || (e && e.code === "weak_password")) return new BackendError("weak-password", msg);
     if (/consent_required/i.test(msg)) return new BackendError("consent-required", msg);
+    // The adults-first switch (20261118000001_adults_first.sql).
+    if (/adults[_-]only/i.test(msg)) return new BackendError("adults-only", msg);
+    if (/feature[_-]off/i.test(msg)) return new BackendError("feature-off", msg);
     if (/rate limit|too many|over_email_send_rate_limit|rate_limited/i.test(msg) || (e && e.status === 429)) return new BackendError("rate-limited", msg);
     if (/invalid|validation|must be|locked/i.test(msg)) return new BackendError("invalid", msg);
     return new BackendError(fallback || "unknown", msg);
@@ -207,6 +216,21 @@
     const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
     return firstVisitFlag(hook, cfg(), choose().demo);
   }
+  // FEATURES.minorAccounts (config.js; a test may set SATPREP_TEST_HOOK.features):
+  // accounts for under-18s (parents, child profiles, parental consent). true
+  // or false as set, else false: adults first (ops/launch-adults-first.md).
+  // account.js, core/exam-router.js features() and the mock below read it.
+  function minorAccounts() {
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    const h = hook.features || {};
+    const f = cfg().FEATURES || {};
+    return typeof h.minorAccounts === "boolean" ? h.minorAccounts : typeof f.minorAccounts === "boolean" ? f.minorAccounts : false;
+  }
+  const featureOff = () => new BackendError("feature-off", "Parent and child accounts are switched off");
+  const adultsOnly = () => new BackendError("adults-only", "Accounts are for students aged 18 and over");
+  // An under-18 birth year while minor accounts are off (is_minor_year() on the server).
+  const refusedYear = (birthYear) => !minorAccounts() && Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
+
   // This browser is signed in to the demo's one guest account (the mock's
   // autologin user; account.js remembers the account as "satprep:account").
   function demoGuestHere() {
@@ -350,6 +374,8 @@
       },
 
       async signUp({ email, password, birthYear, country, grade, parentEmail }) {
+        // The server refuses it too (profiles_adults_only): no account is made.
+        if (refusedYear(birthYear)) throw adultsOnly();
         const data = unwrap(await sb.auth.signUp({
           email, password,
           options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null } },
@@ -455,6 +481,7 @@
       },
 
       async completeProfile({ birthYear, country, grade, parentEmail }) {
+        if (refusedYear(birthYear)) throw adultsOnly();
         unwrap(await sb.rpc("complete_profile", { p_birth_year: birthYear, p_country: country, p_grade: grade || null, p_timezone: browserTimeZone(), p_parent_email: parentEmail || null }));
       },
       async setTimezone(tz) {
@@ -491,6 +518,8 @@
       // ── Family accounts (platform P3; 20261116000001_family.sql and the
       // "family" Edge Function). Same shapes as the mock's. ──
       async signUpParent({ email, password, birthYear, country }) {
+        // Switched off: the server would make an ordinary student account of it.
+        if (!minorAccounts()) throw featureOff();
         if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
         const data = unwrap(await sb.auth.signUp({
           email, password,
@@ -502,6 +531,7 @@
       // and rate limits are server-side) and returns a session for the
       // child's linked auth user, which supabase-js then keeps like any other.
       async childSignIn({ code, pin }) {
+        if (!minorAccounts()) throw featureOff();
         let res;
         try {
           res = await fetch(c.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/family", {
@@ -869,7 +899,7 @@
         const base = siteUrl();
         templates = Promise.all([
           // ?v=: bumped with each consent notice version (templates.js has the notices).
-          import(new URL("supabase/functions/_shared/templates.js?v=3", base).href),
+          import(new URL("supabase/functions/_shared/templates.js?v=4", base).href),
           import(new URL("supabase/functions/_shared/report-core.js", base).href),
           import(new URL("supabase/functions/_shared/contacts-core.js", base).href),
         ]).then(([t, r, k]) => ({ ...t, ...r, ...k })).catch(() => null);
@@ -1028,12 +1058,21 @@
       return id;
     }
     const findUser = (db, email) => Object.values(db.users).find(u => u.email === normEmail(email)) || null;
+    // can_sync(): consent given or not needed, never a parent, and (minor
+    // accounts off, 20261118000001) never a child profile or an under-18.
+    function syncAllowed(db, uid) {
+      const p = db.profiles[uid], role = db.users[uid].role;
+      if (!canSyncStatus(p.consentStatus) || role === "parent") return false;
+      return minorAccounts() || (role !== "child" && Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear));
+    }
 
     function setProfile(db, uid, { birthYear, country, grade, timezone }) {
       const p = db.profiles[uid];
       if (p.birthYear) throw new BackendError("invalid", "Birth year and country are locked once set");
       if (!root.CONSENT.isBirthYear(birthYear)) throw new BackendError("invalid", "Invalid birth year");
       if (!root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Invalid country");
+      // profiles_adults_only (20261118000001): no under-18 birth year while minor accounts are off.
+      if (refusedYear(birthYear)) throw adultsOnly();
       p.birthYear = birthYear; p.country = country; p.grade = grade || null;
       if (timezone) p.timezone = timezone;
       p.consentStatus = computeConsent(p);
@@ -1360,6 +1399,8 @@
         email = normEmail(email);
         if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
         if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
+        // Minor accounts off: refused before anything is stored (as Auth's sign-up fails on profiles_adults_only).
+        if (refusedYear(birthYear)) throw adultsOnly();
         return tx(async (db) => {
           const existing = findUser(db, email);
           // Like Supabase: the same answer whether or not the email is taken.
@@ -1483,7 +1524,7 @@
         return tx(async (db) => {
           const uid = await me(db);
           // A parent account holds no progress (can_sync() in the family migration).
-          if (!canSyncStatus(db.profiles[uid].consentStatus) || db.users[uid].role === "parent") throw new BackendError("consent-required", "consent_required");
+          if (!syncAllowed(db, uid)) throw new BackendError("consent-required", "consent_required");
           if (!progressKeyOk(key)) throw new BackendError("invalid", "invalid key"); // progress_key_ok()
           const rows = db.progress[uid] || (db.progress[uid] = {});
           const cur = rows[key];
@@ -1504,7 +1545,7 @@
         return tx(async (db) => {
           const uid = await me(db);
           const p = db.profiles[uid];
-          if (!canSyncStatus(p.consentStatus) || db.users[uid].role === "parent") throw new BackendError("consent-required", "consent_required");
+          if (!syncAllowed(db, uid)) throw new BackendError("consent-required", "consent_required");
           const pk = Object.prototype.hasOwnProperty.call(MOCK_PACKS, pack) ? MOCK_PACKS[pack] : null;
           if (!pk || pk.status === "hidden") throw new BackendError("invalid", "invalid pack");
           if (!p.birthYear || new Date().getFullYear() - p.birthYear - 1 < pk.audienceMinAge) throw new BackendError("invalid", "invalid: this pack isn't offered at this age");
@@ -1548,7 +1589,7 @@
         const row = reportFields(report);
         return tx(async (db) => {
           const uid = await me(db);
-          if (!canSyncStatus(db.profiles[uid].consentStatus)) throw new BackendError("consent-required", "consent_required");
+          if (!syncAllowed(db, uid)) throw new BackendError("consent-required", "consent_required");
           const list = db.contentReports || (db.contentReports = []);
           const now = Date.now();
           const mine = list.filter(x => x.uid === uid && now - Date.parse(x.created_at) < 86400000);
@@ -1587,6 +1628,8 @@
         return tx(async (db) => {
           const uid = await me(db);
           const p = db.profiles[uid];
+          // The account function: an under-18's or a child's contacts don't change while minor accounts are off.
+          if (!minorAccounts() && (db.users[uid].role === "child" || (Number.isInteger(p.birthYear) && root.CONSENT.isUnder18(p.birthYear)))) throw adultsOnly();
           const existing = db.contacts[uid] || [];
           // The same rules as the account Edge Function (contacts-core.js).
           const plan = t.planContacts({ existing, want: emails, ownEmail: db.users[uid].email, consentStatus: p.consentStatus, consentMethod: p.consentMethod || null, shareAllowed: p.shareAllowed === true });
@@ -1602,6 +1645,8 @@
       },
       async requestConsent(parentEmail) {
         net();
+        // Only under-18s need consent: none is asked for while minor accounts are off.
+        if (!minorAccounts()) throw adultsOnly();
         return tx(async (db) => sendConsent(db, await me(db), parentEmail));
       },
       async exportMyData() {
@@ -1636,8 +1681,9 @@
         net();
         await tx(async (db) => {
           const uid = await me(db);
-          // A child's profile is removed by their parent (remove_child).
-          if (db.users[uid].role === "child") throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
+          // A child's profile is removed by their parent (remove_child); with
+          // minor accounts off (no parent page) the child may delete it.
+          if (db.users[uid].role === "child" && minorAccounts()) throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
           mockCancelForRemoval(db, uid, null);
           await deleteUser(db, uid);
         });
@@ -1649,6 +1695,7 @@
       // country's consent age); like signUp, the email is confirmed by link.
       async signUpParent({ email, password, birthYear, country }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         email = normEmail(email);
         if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
         if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
@@ -1673,6 +1720,7 @@
       // locked (err.minutes), rate-limited (too many unknown codes lately).
       async childSignIn({ code, pin }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         const res = await tx(async (db) => {
           const now = Date.now();
           // The guessed-code brake per code prefix, as child_signin_check()
@@ -1705,6 +1753,7 @@
       },
       async listChildren() {
         net();
+        if (!minorAccounts()) throw featureOff();
         const db = await load();
         const uid = await me(db);
         return childrenOf(db, uid).map(c => childOut(db, c));
@@ -1712,6 +1761,7 @@
       // add_child_profile(): the parent's consent (notice version) comes with each child.
       async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         const n = F().cleanName(name);
         const bad = F().nameProblem(n) || F().pinProblem(pin);
         if (bad) throw new BackendError("invalid", bad);
@@ -1757,6 +1807,7 @@
       // update_child(): name, exams, report (undefined or null: keep).
       async updateChild({ id, name, exams, report }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         let n = null;
         if (name !== undefined && name !== null) { n = F().cleanName(name); const bad = F().nameProblem(n); if (bad) throw new BackendError("invalid", bad); }
         if (report !== undefined && report !== null && !F().REPORT_FREQUENCIES.includes(report)) throw new BackendError("invalid", "invalid report setting");
@@ -1772,6 +1823,7 @@
       // reset_child_pin(): a new PIN also lifts a lock.
       async resetChildPin({ id, pin }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         const bad = F().pinProblem(pin);
         if (bad) throw new BackendError("invalid", bad);
         return tx(async (db) => {
@@ -1785,6 +1837,7 @@
       // remove_child(): the child's profile and every row of theirs go; the consent record stays, marked deleted.
       async removeChild({ id }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         await tx(async (db) => {
           const uid = await me(db);
           myChild(db, uid, id);
@@ -1795,6 +1848,7 @@
       // The parent's read-only view of a child's synced progress (progress_read_children).
       async childProgress({ id }) {
         net();
+        if (!minorAccounts()) throw featureOff();
         const db = await load();
         const uid = await me(db);
         myChild(db, uid, id);
@@ -2229,5 +2283,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

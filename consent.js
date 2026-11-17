@@ -21,8 +21,17 @@
   // supabase/functions/_shared/templates.js consentNotice()). Saved with every
   // consent (consent_records.notice_version). Change it whenever the notice's
   // wording changes; templates.js has the same constant and the unit test
-  // checks they agree.
-  const CONSENT_NOTICE_VERSION = "2026-11-c";
+  // checks they agree. 2026-11-d: the adults-first launch (the privacy notice
+  // is for adults' accounts; the parental notices are parked, unchanged,
+  // behind FEATURES.minorAccounts).
+  const CONSENT_NOTICE_VERSION = "2026-11-d";
+
+  // Adults first (ops/launch-adults-first.md): with FEATURES.minorAccounts off
+  // (config.js), accounts are for students aged 18 and over, in every country.
+  // The same birth-year rule as needsConsent(): someone born in the year that
+  // makes them 18 may not have had their birthday yet, so counts as under 18.
+  // The database's is_minor_year() is the same rule.
+  const ADULT_AGE = 18;
 
   // COPPA covers the United States and its territories (16 CFR 312.2,
   // "operator"), so these count as the US everywhere: the consent age, the
@@ -135,6 +144,12 @@
     return now - birthYear <= consentAge(country);
   }
 
+  // True when someone born in birthYear may be under 18 (see ADULT_AGE).
+  function isUnder18(birthYear, year) {
+    const now = year || new Date().getFullYear();
+    return now - birthYear <= ADULT_AGE;
+  }
+
   // "parent@example.com" -> "pa•••@example.com", for screens that show where a link went.
   function maskEmail(email) {
     const s = String(email || "");
@@ -167,9 +182,9 @@
   }
 
   const CONSENT = {
-    DEFAULT_AGE, CONSENT_AGES, COUNTRY_CODES, MIN_AGE, MAX_AGE,
+    DEFAULT_AGE, CONSENT_AGES, COUNTRY_CODES, MIN_AGE, MAX_AGE, ADULT_AGE,
     CONSENT_NOTICE_VERSION, CONSENT_METHODS, EMAIL_PLUS_DELAY_HOURS, US_TERRITORIES,
-    isCountry, consentAge, consentMethod, sharingAllowedFor, isBirthYear, needsConsent, maskEmail, isEmail, countryOptions, guessCountry,
+    isCountry, consentAge, consentMethod, sharingAllowedFor, isBirthYear, needsConsent, isUnder18, maskEmail, isEmail, countryOptions, guessCountry,
   };
   root.CONSENT = CONSENT;
   if (typeof module !== "undefined" && module.exports) module.exports = CONSENT;

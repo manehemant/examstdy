@@ -52,6 +52,12 @@ const matches = (pattern, p) => (pattern.endsWith("/*") ? p.startsWith(pattern.s
 function build() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-routes-"));
   L.copyTree(L.ROOT, dir, [".git", "node_modules", "public", "reports", "marketing", "screenshots", "content", "ops"]);
+  // SATPREP_MINOR_ACCOUNTS=on|off (tests/lib.js): FEATURES.minorAccounts in the built config.js.
+  const minor = L.minorAccountsMode();
+  if (minor !== null) {
+    const cfg = path.join(dir, "config.js");
+    fs.writeFileSync(cfg, L.configWithMinorAccounts(fs.readFileSync(cfg, "utf8"), minor));
+  }
   return L.renderBuild(dir);
 }
 

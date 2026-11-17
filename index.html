@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=8"></script>
+  <script src="supabase/functions/_shared/brand.js?v=9"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=39" />
+  <link rel="stylesheet" href="styles.css?v=41" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -71,7 +71,7 @@
               <button type="button" class="link-btn" data-go="forgot">Forgot password?</button>
             </div>
             <p class="auth-switch">New to <span data-brand></span>? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
-            <p class="auth-switch" data-first-visit-only hidden><button type="button" class="link-btn" data-go="child-signin">I have a child code</button></p>
+            <p class="auth-switch" data-first-visit-only data-minor-only hidden><button type="button" class="link-btn" data-go="child-signin">I have a child code</button></p>
           </form>
 
           <!-- Sign up -->
@@ -106,7 +106,7 @@
             </div>
             <p class="field-error" data-error role="alert" hidden></p>
             <button type="submit" class="btn btn-primary auth-submit">Continue</button>
-            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button> · <button type="button" class="link-btn" data-go="child-signin">I have a child code</button></p>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button><span data-minor-only hidden> · <button type="button" class="link-btn" data-go="child-signin">I have a child code</button></span></p>
           </form>
 
           <!-- Under the consent age: a parent or guardian sets the account up -->
@@ -119,6 +119,35 @@
             <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
             <div class="auth-links">
               <button type="button" class="link-btn" data-go="child-signin">I already have a child code</button>
+            </div>
+          </div>
+
+          <!-- ADULTS FIRST (FEATURES.minorAccounts off; account.js): an under-18 birth
+               year never makes an account. Neutral: no parent, no email, no plans. -->
+          <div class="auth-panel" data-panel="adult-only" hidden>
+            <div class="auth-icon" aria-hidden="true">📚</div>
+            <h1 class="auth-title" tabindex="-1">Practise without an account</h1>
+            <p class="auth-sub">Accounts are for students aged 18 and over. You can keep practising here; your progress stays on this device.</p>
+            <p class="auth-note" data-adult-only-started hidden>We haven't kept the sign-in you started.</p>
+            <button type="button" class="btn btn-primary auth-submit" data-act="device-guest">Keep practising</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
+          </div>
+
+          <!-- ADULTS FIRST: an account made before for an under-18, a child profile or a
+               parent account is held read-only (account.js showHold) -->
+          <div class="auth-panel" data-panel="hold" hidden>
+            <div class="auth-icon" aria-hidden="true">⏸️</div>
+            <h1 class="auth-title" tabindex="-1">This account is on hold</h1>
+            <p class="auth-sub" data-hold-why></p>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <div class="auth-hold-actions">
+              <button type="button" class="btn btn-secondary auth-submit" data-act="hold-export">Download my data</button>
+              <button type="button" class="btn btn-danger auth-submit" data-act="hold-delete">Delete my account</button>
+            </div>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="hold-practise" data-hold-practise>Practise without an account</button>
+              <button type="button" class="link-btn" data-act="signout">Sign out</button>
             </div>
           </div>
 
@@ -241,7 +270,7 @@
           </div>
         </div>
         <p class="auth-foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-        <p class="tm-notice auth-tm" data-tm-notice></p>
+        <p class="tm-notice auth-tm" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
       </div>
     </div>
   </section>
@@ -304,7 +333,7 @@
           <p id="examRequestDone" class="field-saved" role="status" hidden></p>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- EXAM WORKSPACE for an exam whose practice isn't ready yet (core/workspace.js):
@@ -338,7 +367,7 @@
         </section>
         <p id="ehNotice" class="eh-notice"></p>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- PLATFORM PRACTICE SET (core/runner.js): a question at a time, any question type -->
@@ -395,7 +424,7 @@
           <ol id="pfReview" class="pf-review"></ol>
         </section>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- PLATFORM MOCK TEST (core/mock.js, P5): the start screen of a paper -->
@@ -408,7 +437,7 @@
           <button id="mkIntroBack" class="btn btn-secondary" type="button">Back to the exam</button>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- PLATFORM MOCK TEST (core/mock.js): the paper, computer-based-test style: timer, section
@@ -471,7 +500,7 @@
           <div id="mkReview" class="mk-review"></div>
         </section>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- ONBOARDING (first run only) -->
@@ -517,7 +546,7 @@
           </div>
         </form>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- LANDING: header, then a dashboard (status and weak spots in the side column on desktop) -->
@@ -696,7 +725,7 @@
           </section>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- LOADING (question data is fetched per section on first use) -->
@@ -884,7 +913,7 @@
         </div>
         </div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- FULL TEST: before each module -->
@@ -912,7 +941,7 @@
           <p class="test-saved-note">Your test is saved on this device. Leave anytime and resume it from the menu.</p>
         </aside>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
     <!-- FULL TEST: break between the sections -->
@@ -1013,7 +1042,7 @@
         </div>
         <div id="trReview" data-filter="all"></div>
       </div>
-      <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+      <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
   </main>
 
@@ -1028,7 +1057,7 @@
       </div>
     </header>
     <div id="parentHome" class="parent-home"></div>
-    <footer class="app-foot"><p class="tm-notice" data-tm-notice></p></footer>
+    <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
   </main>
 
   <!-- SETTINGS -->
@@ -1124,16 +1153,27 @@
     <!-- Account (account.js): sync, parent/tutor reports, data export, sign out, delete -->
     <section id="accountSettings" class="settings-account" aria-labelledby="accountTitle">
       <h3 id="accountTitle" class="field-label">Account</h3>
-      <div class="acct-who">
+      <!-- Practising without an account (adults first; account.js renderDeviceGuest) -->
+      <div class="acct-block acct-device" id="acctDeviceGuest" hidden>
+        <p class="acct-email">Practising without an account</p>
+        <p class="field-note">Accounts are for students aged 18 and over. Your progress is saved in this browser only and is never sent to us.</p>
+        <div class="acct-actions">
+          <button type="button" id="dgExport" class="btn btn-secondary">Download my progress</button>
+          <button type="button" id="dgSignIn" class="btn btn-secondary">Sign in to an account</button>
+          <button type="button" id="dgClear" class="btn btn-danger">Remove my progress from this browser</button>
+        </div>
+        <p id="dgError" class="field-error" role="alert" hidden></p>
+      </div>
+      <div class="acct-who" data-account-only>
         <p class="acct-email" id="acctEmail"></p>
         <p class="acct-meta" id="acctMeta"></p>
       </div>
-      <div class="acct-sync">
+      <div class="acct-sync" data-account-only>
         <p id="acctSync" class="acct-sync-text" role="status"></p>
         <button type="button" id="acctSyncNow" class="btn btn-secondary">Sync now</button>
       </div>
 
-      <div class="acct-block">
+      <div class="acct-block" data-account-only>
         <h4 class="field-sub">Parent or tutor emails</h4>
         <p class="field-note" id="acctContactsNote">Up to 3. Each person confirms first, then gets a short daily progress email.</p>
         <ul id="acctContacts" class="acct-contacts"></ul>
@@ -1150,7 +1190,7 @@
       <!-- Plan and billing (core/plans.js, platform P7; hidden unless FEATURES.plans is on) -->
       <div class="acct-block acct-billing" id="acctBilling" hidden></div>
 
-      <div class="acct-actions">
+      <div class="acct-actions" data-account-only>
         <button type="button" id="acctExport" class="btn btn-secondary">Download my data</button>
         <button type="button" id="acctSignOut" class="btn btn-secondary">Sign out</button>
         <button type="button" id="acctDelete" class="btn btn-danger">Delete my account</button>
@@ -1376,25 +1416,25 @@
   <script type="text/plain" data-app-src="core/qtypes.js?v=3"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
-  <script type="text/plain" data-app-src="core/exam-router.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=12"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=10"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=13"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=11"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=8"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/report.js?v=2"></script>
+  <script type="text/plain" data-app-src="core/report.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=32"></script>
   <script type="text/plain" data-parent-src="parent.js?v=7"></script>
-  <script src="config.js?v=8"></script>
-  <script src="consent.js?v=7"></script>
+  <script src="config.js?v=9"></script>
+  <script src="consent.js?v=8"></script>
   <script src="supabase/functions/_shared/family-core.js?v=1"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=21"></script>
-  <script src="core/plans.js?v=4"></script>
+  <script src="backend.js?v=22"></script>
+  <script src="core/plans.js?v=5"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=14"></script>
+  <script src="account.js?v=15"></script>
 </body>
 </html>

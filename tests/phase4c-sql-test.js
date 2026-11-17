@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 9 && files[8] === "20261117000002_family_requests.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "nine migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments and the family request fixes)", files);
+  check(files.length === 10 && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "ten migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes and the adults-first switch)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -87,6 +87,8 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
     try { await db.exec(sql); check(true, "migration runs: " + f); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
+  // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
+  await require("./lib").minorAccountsOn(db);
   // The generated consent rows match consent.js.
   const C = require(path.join(ROOT, "consent.js"));
   const ages = (await db.query("select country, age from public.consent_ages order by country")).rows;

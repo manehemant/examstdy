@@ -73,6 +73,17 @@
     //                 real accounts and RAZORPAY_KEY_ID set, never in demo mode
     //                 (everything stays unlocked there). Preview it in any copy
     //                 with ?paywall=preview in the address (?paywall=off ends it).
+    //   minorAccounts accounts for under-18s: parent sign-up, the parent page,
+    //                 child profiles, child code + PIN sign-in and the parental
+    //                 consent request (adults-first launch, owner 2026-11-16,
+    //                 ops/launch-adults-first.md). false (and the default):
+    //                 accounts are for students aged 18 and over; a younger
+    //                 student keeps practising without one, with their progress
+    //                 on their device only, and an under-18 account made before
+    //                 is held read-only (export and delete). true: the family
+    //                 and consent flows exactly as before. The server has its own
+    //                 switch (app_settings.minor_accounts, supabase/migrations/
+    //                 20261118000001_adults_first.sql); turn both on together.
     FEATURES: {
       examSwitcher: null,
       firstVisit: null,
@@ -80,6 +91,8 @@
       // the public demo doesn't show plans that can't be bought, at "₹—").
       plans: false,
       paywall: null,
+      // Adults first: off until parent verification is settled.
+      minorAccounts: false,
     },
   };
 
@@ -100,6 +113,9 @@
       // waits for RAZORPAY_KEY_ID).
       plans: null,
       paywall: null,
+      // Adults first, as in production (the development project's
+      // app_settings.minor_accounts is off too).
+      minorAccounts: false,
     },
   };
 

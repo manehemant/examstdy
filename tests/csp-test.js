@@ -76,17 +76,17 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     await L.waitScreen(page, "onboarding");
     const ob = await page.evaluate(() => ({
       opts: [...document.querySelectorAll("#onboardTest option")].map(o => o.textContent).join("|"),
-      footShown: !!document.querySelector("#onboarding [data-tm-notice]") && document.querySelector("#onboarding [data-tm-notice]").getClientRects().length > 0,
+      footShown: !!document.querySelector("#onboarding [data-tm-short]") && document.querySelector("#onboarding [data-tm-short]").getClientRects().length > 0,
     }));
     check(ob.opts === "PSAT™ 8/9|PSAT/NMSQT® & PSAT™ 10|SAT®" && ob.footShown, "T1: onboarding names the tests with their marks and shows the footnote", ob);
     await page.click("#onboardSkip");
     await L.waitScreen(page, "landing");
     const land = await page.evaluate(() => ({
       badge: document.getElementById("heroBadge").textContent,
-      foot: !!document.querySelector("#landing [data-tm-notice]") && document.querySelector("#landing [data-tm-notice]").textContent,
+      foot: !!document.querySelector("#landing [data-tm-short]") && document.querySelector("#landing [data-tm-short]").textContent,
       meta: document.querySelector('meta[name="description"]').content,
     }));
-    check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /National Merit Scholarship Corporation, which are not affiliated/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
+    check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /not affiliated with any exam body\. SAT®.*PSAT\/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation.*this product\. Trademarks and disclaimers →/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
     check(!/SAT|NMSQT|®|™/.test(land.meta), "C2: the meta description names no College Board mark", land.meta);
     await page.click("#settingsBtn");
     await sleep(300);
@@ -116,11 +116,11 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     await L.waitScreen(page, "results");
     const res = await page.evaluate(() => ({
       title: document.getElementById("psatTitle").textContent,
-      foot: (document.querySelector("#results [data-tm-notice]") || {}).textContent || "",
-      footShown: !!document.querySelector("#results [data-tm-notice]") && document.querySelector("#results [data-tm-notice]").getClientRects().length > 0,
+      foot: (document.querySelector("#results [data-tm-short]") || {}).textContent || "",
+      footShown: !!document.querySelector("#results [data-tm-short]") && document.querySelector("#results [data-tm-short]").getClientRects().length > 0,
       how: (document.querySelector("#results .score-how p") || {}).textContent || "",
     }));
-    check(/PSAT™ 8\/9 Math score estimate/.test(res.title) && res.footShown && /does not endorse/.test(res.foot), "T1: the results title carries the mark and the results screen shows the footnote", res);
+    check(/PSAT™ 8\/9 Math score estimate/.test(res.title) && res.footShown && /not affiliated with any exam body/.test(res.foot), "T1: the results title carries the mark and the results screen shows the footnote", res);
     check(/digital SAT®, PSAT\/NMSQT®, PSAT™ 10 and PSAT™ 8\/9 tests are scored/.test(res.how), "T2: \"how scoring works\" names each test in full, as an adjective", res.how);
     await page.click("#menuBtn");
     await L.waitScreen(page, "landing");
@@ -130,7 +130,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     await L.waitScreen(page, "testIntro");
     const ti = await page.evaluate(() => ({
       label: document.getElementById("tiLabel").textContent,
-      footShown: !!document.querySelector("#testIntro [data-tm-notice]") && document.querySelector("#testIntro [data-tm-notice]").getClientRects().length > 0,
+      footShown: !!document.querySelector("#testIntro [data-tm-short]") && document.querySelector("#testIntro [data-tm-short]").getClientRects().length > 0,
     }));
     check(ti.label === "PSAT™ 8/9 practice test" && ti.footShown, "T1: the full-test intro carries the mark and shows the footnote", ti);
     for (const w of [360, 1280]) {
@@ -170,6 +170,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       };
       const { page: cp, log: clog } = await open3(BASE + "confirm.html?a=parent&backend=mock");
       const links = await cp.evaluate(async () => {
+        // A consent request needs minor accounts on (adults first: FEATURES.minorAccounts is off by default).
+        window.SATPREP_TEST_HOOK = { features: { minorAccounts: true } };
         const be = SATPREP_BACKEND.create();
         await be.init();
         await be.signInWithGoogle({ email: "csp-kid@example.com" });
@@ -224,11 +226,17 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       await cp.waitForFunction(() => /Check your email/.test(document.getElementById("cfTitle").textContent), { timeout: 10000 }).catch(() => {});
       check(/Check your email/.test(await cp.$eval("#cfTitle", e => e.textContent)), "confirm.html?a=parent works under the CSP");
       await cp.goto(BASE + "privacy.html", { waitUntil: "networkidle0" });
-      check(await cp.evaluate(() => document.title.length > 0 && !!document.querySelector("[data-tm-notice]").textContent), "privacy.html works under the CSP (brand and footnote filled in)");
+      check(await cp.evaluate(() => document.title.length > 0 && !!document.querySelector("[data-tm-short]").textContent), "privacy.html works under the CSP (brand and footnote filled in)");
+      // The full trademark notice's page (owner, 2026-11-17), linked from every footer.
+      await cp.goto(BASE + "trademarks/", { waitUntil: "networkidle0" });
+      const tmp = await cp.evaluate(() => ({ title: document.title, notice: (document.querySelector("[data-tm-notice]") || {}).textContent || "", updated: (document.querySelector("[data-trademarks-updated]") || {}).textContent || "",
+        theme: document.documentElement.getAttribute("data-theme"), back: (document.querySelector("a.back") || {}).getAttribute ? document.querySelector("a.back").getAttribute("href") : "" }));
+      check(/Trademarks and disclaimers/.test(tmp.title) && tmp.notice.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product.") &&
+        /National Medical Commission/.test(tmp.notice) && /^\d{4}-\d{2}-\d{2}$/.test(tmp.updated) && !!tmp.theme && tmp.back === "/", "/trademarks/ works under its CSP: the full notice, Last updated, the theme script, a link back", tmp);
       // P7: checkout.html under its own CSP (signed out here: it asks to sign in; Razorpay isn't loaded locally).
       await cp.goto(BASE + "checkout.html?plan=exam-yearly&pack=neet&backend=mock", { waitUntil: "networkidle0" });
       await cp.waitForFunction(() => document.getElementById("coTitle").textContent !== "Checkout" || !/Loading/.test(document.getElementById("coText").textContent), { timeout: 10000 }).catch(() => {});
-      check(await cp.evaluate(() => /Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-notice]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
+      check(await cp.evaluate(() => /Sign in to continue/.test(document.getElementById("coTitle").textContent) && !!document.querySelector("[data-tm-short]").textContent), "checkout.html works under its CSP (brand, footnote, its script runs)");
       check(clog.errors.length === 0, "confirm.html, privacy.html and checkout.html: no page errors", clog.errors);
       await b3.browser.close();
     }

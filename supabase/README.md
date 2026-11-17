@@ -56,9 +56,12 @@ product name", use that name, never "SAT Prep".
 
 College Board marks are written with their symbol on first use (`SAT®`,
 `PSAT/NMSQT®`, `PSAT™ 10`, `PSAT™ 8/9`; `brand.js` `MARKS`, `testsLine`) and every
-page and email ends with the non-affiliation notice (`trademarkNotice`). Have the
+page and email ends with one line (`trademarkLine`: an independent practice site,
+not affiliated with any exam body) linking to the full non-affiliation notice
+(`trademarkNotice`) on its own page, `/trademarks/` (owner, 2026-11-17). Have the
 lawyer confirm each symbol and the notice's wording against the College Board's
-current trademark list.
+current trademark list, and whether the College Board's required PSAT/NMSQT®
+sentence may live on that page rather than next to each use of the mark.
 
 ## 1. Create the Supabase project
 
@@ -84,6 +87,22 @@ or by pasting each file, in order, into **SQL Editor → New query → Run**.
 
 `20261012000003_schedule.sql` enables `pg_cron` and `pg_net`. If it fails with a
 permissions message, enable both under **Database → Extensions** and run it again.
+
+**Adults first (`20261118000001_adults_first.sql`, ops/launch-adults-first.md).**
+Accounts are for students aged 18 and over until parent verification is settled.
+The one-row `app_settings.minor_accounts` is `false` after this migration: the
+database refuses under-18 birth years at sign-up and on every birth-year change,
+`consent_status_for()` says `not_allowed` for them, `can_sync()` holds any
+under-18 or child account made before, the family functions refuse, and the
+`family` Edge Function answers `feature-off` to every action. Parent and child
+accounts come back with both switches, together:
+
+```sql
+update public.app_settings set minor_accounts = true, updated_at = now();
+```
+
+and `FEATURES.minorAccounts: true` in config.js. Everything below about
+parental consent, the card check and family accounts applies only then.
 
 **The admin role (admin.html, the content-status page).** After you have signed
 up in the app with the account you'll use as admin, give it the role in the SQL
