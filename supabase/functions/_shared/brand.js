@@ -34,7 +34,7 @@
     name: "ExamStdy",
     address: "",
     phone: "",
-    privacyEmail: "admin@examstdy.com",
+    privacyEmail: "privacy@examstdy.com",
   };
   // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
   // pins a hash of the notice's text: change the text and that test fails until
