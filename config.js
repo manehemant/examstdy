@@ -121,5 +121,12 @@
   };
 
   var host = (self.location && self.location.hostname) || "";
-  self.SATPREP_CONFIG = host === "localhost" ? DEVELOPMENT : PRODUCTION;
+  // 127.0.0.1 and [::1] (the test servers) get PRODUCTION's settings but never
+  // the live project: with no Supabase address they run the in-browser mock
+  // (backend.js choose()), so no local run can sign up, sync or send email on
+  // examstdy-prod. Live end-to-end checks run against https://examstdy.com.
+  var testHost = host === "127.0.0.1" || host === "[::1]" || host === "::1";
+  self.SATPREP_CONFIG = host === "localhost" ? DEVELOPMENT
+    : testHost ? Object.assign({}, PRODUCTION, { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" })
+    : PRODUCTION;
 })();
