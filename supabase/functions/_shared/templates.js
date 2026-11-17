@@ -209,6 +209,28 @@ export function paymentReceiptEmail(p) {
 }
 
 /**
+ * "Your exam is ready" (the exam builder, 20261118000004_exam_builder.sql):
+ * sent once to a signed-in adult who asked to be emailed when the practice
+ * for an exam they searched for and requested went live. The hourly
+ * daily-report run sends it (_shared/exam-build-mail.ts), then deletes the
+ * link between the account and the request, so this is the only email about it.
+ * @param {{ examName: string, examUrl: string, privacyUrl: string }} p
+ */
+export function examReadyEmail(p) {
+  const subject = `${p.examName} practice is ready on ${BRAND}`;
+  const intro = `You asked us to email you when practice for ${p.examName} was ready on ${BRAND}. It is: its syllabus, exam pattern and practice questions are open now.`;
+  const once = `This is the only email about your request. We've now removed the link between your account and it.`;
+  const text = [intro, "", `Open ${p.examName}: ${p.examUrl}`, "", once, "", `Privacy notice: ${p.privacyUrl}`, `Questions: ${PRIVACY_CONTACT}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: `${p.examName} is ready`,
+    paragraphs: [esc(intro), esc(once)],
+    button: { label: `Open ${p.examName}`, url: p.examUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
  * A child profile's report to their parent (platform P4), daily or weekly as
  * the parent chose on their parent page, where it can be changed or stopped.
  * daily: the same report as dailyReportEmail(); weekly: the week from

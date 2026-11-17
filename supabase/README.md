@@ -551,10 +551,28 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
   `daily-report` run sends them after the students' reports (`childReports` in its
   answer; one per child, day and frequency in `child_report_log`); the mock's
   `runDailyReport` does the same.
-- **Exam requests.** `request_exam(name)` (anon and signed in) counts per name in
-  `exam_requests`; nothing about who asked. Names that look like contact details
-  (an "@", a web address, 6 or more digits) are refused, and at most 2,000 distinct
-  names are kept (20261116000003). The owner reads the table in the SQL editor.
+- **Exam requests (the exam builder, 20261118000004_exam_builder.sql).** A search
+  with no match offers "Request <exam>". `request_exam_build(name, notify)` (anon
+  and signed in) counts per name in `exam_build_requests` (status `queued`,
+  `checking`, `rejected`, `building`, `review`, `live`); names are 2 to 80 letters
+  (Latin or Devanagari), digits, spaces and `& ( ) - .`, never contact details, at
+  most 2,000 names, at most 5 requests a day per account and per IP address (kept
+  only as a code keyed with a random daily key, 2 days). With `notify` a signed-in
+  adult whose account isn't held gets a row in `exam_build_waiters`; nobody else
+  does. `my_exam_requests()` and `stop_exam_request(id)` are Settings' "Exams you
+  asked for". The owner, in the SQL editor (service role):
+  `select * from public.list_exam_build_queue();` and
+  `select public.set_exam_build_status('<id>', 'live', '<pack id>', null, '<curated exam name>');`
+  (the "ready" email shows that name, never the visitor's text; or
+  `'rejected', null, '<reason shown to those waiting>'`). Rejected requests are
+  deleted 30 days after rejection and requests never acted on after 180 days.
+  Names that look like contact details or a message about a person are refused. The hourly `daily-report`
+  run emails each adult waiting on a live request once (`examReadyEmail`,
+  `_shared/exam-build-mail.ts`), deletes the waiter, and deletes waiters 180 days
+  old (`purge_exam_build_waiters()`). The earlier `request_exam(name)` and its
+  `exam_requests` counts were migrated into `exam_build_requests`;
+  `request_exam()` stays as a name-only wrapper for cached pages. Checking that a
+  name is a real public exam before building is phase 2.
 - **Verifiable parental consent: PENDING LEGAL.** DPDP Rule 10 asks for consent
   from a parent who is an identifiable adult. For now a child is added with
   `email_plus`: the parent's own email confirmed at sign-up, the consent box with the

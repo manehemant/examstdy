@@ -4,7 +4,7 @@
 // so the real function code is exercised against the real migrations.
 // Covers only what the functions use: from().select/insert/update/delete/upsert
 // with eq, neq, is, not(is), in, lte, gte, order, range, limit, single,
-// maybeSingle; rpc(); auth.getUser(jwt) (the jwt is the user id here) and
+// maybeSingle; rpc() (a set-returning function answers with its rows); auth.getUser(jwt) (the jwt is the user id here) and
 // auth.admin.getUserById / createUser / deleteUser / updateUserById.
 const db = () => globalThis.__EDGE_DB;
 const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error("bad identifier " + s); return '"' + s + '"'; };
@@ -76,7 +76,11 @@ async function rpc(name, args = {}) {
   if (!/^[a-z_]+$/.test(name)) throw new Error("bad function");
   const keys = Object.keys(args);
   try {
-    const res = await db().query(`select public.${name}(${keys.map((k, i) => ident(k) + " => $" + (i + 1)).join(", ")}) as r`, keys.map(k => args[k]));
+    const call = `public.${name}(${keys.map((k, i) => ident(k) + " => $" + (i + 1)).join(", ")})`;
+    // A function returning a table answers with its rows, as PostgREST does.
+    const set = (await db().query("select bool_or(proretset) s from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [name])).rows[0].s;
+    if (set) return { data: (await db().query(`select * from ${call}`, keys.map(k => args[k]))).rows.map(plain), error: null };
+    const res = await db().query(`select ${call} as r`, keys.map(k => args[k]));
     const r = res.rows[0].r;
     return { data: r instanceof Date ? r.toISOString() : r, error: null };
   } catch (e) {
