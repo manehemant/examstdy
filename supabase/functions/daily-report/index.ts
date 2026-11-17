@@ -23,6 +23,11 @@
 // It also deletes sign-ups never finished within a day (no birth year given;
 // purge_unfinished_signups(), 20261118000003_purge_unfinished_signups.sql).
 //
+// And it sends the exam builder's "ready" emails: once to each adult who asked
+// to be emailed about an exam the owner has set live, then removes that link
+// (_shared/exam-build-mail.ts; waiters older than 180 days go too,
+// 20261118000004_exam_builder.sql). "examBuilds" in the answer counts them.
+//
 // Testing: POST ?force=1 ignores the hour; &user=<uuid> limits it to one
 // student; &dry=1 returns the summaries without sending or logging.
 import { buildSummary, buildWeekSummary, addDays, localParts } from "../_shared/report-core.js";
@@ -32,6 +37,7 @@ import { adminClient, json, mintLink, parentLinks, sendEmail, siteUrl, sleep } f
 import { sendConsentMails } from "../_shared/consent-mail.ts";
 import { alertStuckRefunds, retryRefunds } from "../_shared/stripe.ts";
 import { retryChildConfirmations } from "../_shared/family-mail.ts";
+import { notifyExamBuilds } from "../_shared/exam-build-mail.ts";
 
 const PAGE = 500;
 const SEND_GAP_MS = 550; // Resend's default limit is 2 requests per second
@@ -65,6 +71,9 @@ Deno.serve(async (req) => {
     // them an under-18's whose deletion from the page failed.
     const { data: unfinished } = await admin.rpc("purge_unfinished_signups").then((r) => r, () => ({ data: null }));
     (out as Record<string, unknown>).unfinishedSignups = unfinished ?? 0;
+    // Exams that went live: one email to each adult waiting for it, then the waiter goes.
+    (out as Record<string, unknown>).examBuilds = await notifyExamBuilds(admin, { gapMs: SEND_GAP_MS })
+      .catch((e) => ({ error: String(e) }));
   }
 
   for (let from = 0; ; from += PAGE) {

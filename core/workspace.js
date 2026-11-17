@@ -95,7 +95,9 @@
   // "Which exam are you preparing for?": one search box (core/exam-search.js:
   // aliases, Hindi and Marathi names, typos), the exams as cards under it
   // (every offered pack, in the registry's order; the matches, best first,
-  // while something is typed), and "Can't find your exam? Request it". The
+  // while something is typed). With no match, #examBuild (renderBuild): "Did
+  // you mean" for a typo, or "Request <exam>" for one we don't have (the exam
+  // builder: we check it's a public exam and build its practice). The
   // rest of this file only calls showPicker() to show it and choose(id) when
   // an exam is picked; #examPicker in index.html is its only markup. A visitor
   // who isn't signed in (body[data-guest], account.js) gets the same screen
@@ -135,25 +137,27 @@
     const q = box ? box.value : "";
     const all = R().catalog();
     const S = root.EXAM_SEARCH;
-    const hits = S && q.trim() ? S.search(q, all) : null;
-    // A family we know but don't offer (EXAM_SEARCH.family: the Olympiads)
-    // wins over weaker matches ("maths olympiad" isn't JEE). No match, or such
-    // a family: say so, the request form right under the message, and every
-    // exam below as "All exams", so the page is never an empty band.
-    const fam = hits && S.family ? S.family(q) : null;
-    const miss = !!hits && (!!fam || !hits.length);
-    pickable = !!hits && !miss;
-    const shown = hits && !miss ? hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
+    // EXAM_SEARCH.classify: "match" shows the matching cards; "typo" (no name
+    // as typed, some close), "family" (one we know but don't offer: the
+    // Olympiads, which wins over weaker matches) and "unknown" show #examBuild
+    // and every exam below as "All exams", so the page is never an empty band.
+    const view = S && S.classify && q.trim() ? S.classify(q, all) : null;
+    const miss = !!view && view.kind !== "match";
+    // Enter opens the best match, or the first "Did you mean".
+    pickable = !!view && (view.kind === "match" || view.kind === "typo");
+    const shown = view && !miss ? view.hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
     const title = $("examListTitle");
-    if (title) { title.textContent = miss ? "All exams" : hits ? "Matching exams" : "Choose your exam"; title.hidden = false; }
+    if (title) { title.textContent = miss ? "All exams" : view ? "Matching exams" : "Choose your exam"; title.hidden = false; }
     const status = $("examSearchStatus");
-    const brand = (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "ExamStdy";
     if (status) {
-      status.textContent = fam ? fam.name + " are not on " + brand + " yet. Request them and we'll count your vote."
-        : miss ? "No exam matches “" + q.trim() + "” yet."
-        : hits ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”." : "";
+      // On a miss #examBuild says it on screen; the status says it for screen readers only.
+      status.classList.toggle("sr-only", miss);
+      status.textContent = !view ? ""
+        : view.kind === "match" ? shown.length + (shown.length === 1 ? " exam matches" : " exams match") + " “" + q.trim() + "”."
+        : view.kind === "typo" ? "No exam is called “" + q.trim() + "”. Did you mean " + view.suggestions.map(plainName).join(" or ") + "?"
+        : "We don't have " + buildLabel(view) + " yet. You can request it.";
     }
-    placeRequest(miss, fam ? fam.name : q.trim(), S ? S.normalize(q) : q);
+    renderBuild(view);
     list.innerHTML = shown.map(e => {
       const stage = practiceStage(e);
       const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
@@ -169,38 +173,134 @@
     }).join("");
   }
 
-  // The request form ("Can't find your exam? Request it", #examRequest): under
-  // the grid, opened by its button; on a miss, inline under the search's
-  // message, open and pre-filled (the family's name, or what was typed: it
-  // follows the box until the visitor edits it), with the button hidden.
-  // After a request for this search, its thanks shows instead of the form.
+  // ── No match: the exam builder (#examBuild) ──
+  // typo     "Did you mean" chips for the closest exams, and "Not what you're
+  //          looking for? Request “<query>”", which opens the request card.
+  // family   (the Olympiads) and unknown: the request card, "We don't have
+  //          <exam> yet", with "Request <exam>"; a family's related exams
+  //          ("Meanwhile, these practise similar subjects", EXAM_SEARCH.RELATED).
+  // Every state ends with a link to all exams. Who is asking decides the card
+  // (SATPREP_ACCOUNT.examRequester): a signed-in adult gets "Email me at
+  // <masked> when it's ready", never ticked until they tick it; a visitor
+  // who isn't signed in, after requesting, "Sign in to get an email when
+  // it's ready"; an under-18 this device knows of, and an account that can't
+  // be emailed, only the name-only request. After a request the card turns
+  // into its green confirmation, kept while the search names the same exam.
   let pickable = false;   // Enter opens the best match only when there are matches
-  function placeRequest(miss, want, qKey) {
-    const block = $("examRequest"), slot = $("examRequestSlot"), home = $("exams");
-    const form = $("examRequestForm"), done = $("examRequestDone"), name = $("examRequestName"), open = $("examRequestOpen");
-    if (!block || !slot || !form) return;
-    const S = root.EXAM_SEARCH;
-    if (miss) {
-      if (block.parentNode !== slot) slot.appendChild(block);
-      block.dataset.inline = "1";
-      const thanked = !done.hidden && done.dataset.q === qKey;
-      form.hidden = thanked;
-      if (!thanked) done.hidden = true;
-      if (name.dataset.auto !== "") { name.value = String(want).slice(0, S ? S.REQUEST_MAX_LEN : 80); name.dataset.auto = "1"; }
-      if (open) open.hidden = true;
+  let build = { sig: "", open: false, done: null };   // what #examBuild shows; done: the confirmation's { key, notify, who }
+  const buildLabel = (view) => (view.kind === "family" ? view.family.name : "“" + view.name + "”");
+  const buildKey = (view) => (view.kind === "family" ? "family:" + view.family.id : "name:" + root.EXAM_SEARCH.normalize(view.name));
+  const requester = () => {
+    const a = root.SATPREP_ACCOUNT;
+    const r = a && typeof a.examRequester === "function" ? a.examRequester() : null;
+    return r && r.kind ? r : { kind: guest() ? "guest" : "held" };
+  };
+  const ICON_MEDAL = `<svg class="xb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M8.2 13.2 7 22l5-3 5 3-1.2-8.8"/></svg>`;
+  const ICON_SEARCH = `<svg class="xb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+  const ICON_OK = `<svg class="xb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>`;
+
+  function renderBuild(view) {
+    const host = $("examBuild");
+    if (!host) return;
+    if (!view || view.kind === "match" || view.kind === "empty") {
+      host.hidden = true;
+      host.innerHTML = "";
+      build = { sig: "", open: false, done: build.done };
       return;
     }
-    if (open) open.hidden = false;
-    if (block.dataset.inline === "1") {
-      home.appendChild(block);
-      block.dataset.inline = "";
-      form.hidden = true;
-      done.hidden = true;
-      name.dataset.auto = "1";
-    } else if (name.dataset.auto === "1") {
-      // An open request form follows the search box until the visitor edits it.
-      name.value = ($("examSearch").value || "").trim().slice(0, S ? S.REQUEST_MAX_LEN : 80);
+    const key = buildKey(view);
+    const who = requester();
+    const done = build.done && build.done.key === key ? build.done : null;
+    const open = view.kind !== "typo" || (build.open && build.sig.startsWith(key + "|"));
+    const sig = [key, view.kind, who.kind, who.email || "", open ? 1 : 0, done ? 1 : 0, view.suggestions.join(), view.related.map(r => r.id).join()].join("|");
+    host.hidden = false;
+    if (sig === build.sig) return;   // the same card: keep its checkbox as the visitor left it
+    build = { sig, open, done: build.done };
+    let html = "";
+    if (view.kind === "typo") {
+      html += `<p class="xb-dym-title">Did you mean</p><ul class="xb-chips">` +
+        view.suggestions.map(id => `<li><button type="button" class="xb-chip" data-build-exam="${esc(id)}">${esc(SHORT[id] || plainName(id))} <span aria-hidden="true">→</span></button></li>`).join("") + `</ul>`;
+      if (!open) html += `<p class="xb-more">Not what you're looking for? <button type="button" class="link-btn xb-more-btn" data-build-show>Request “${esc(view.name)}”</button></p>`;
     }
+    if (open) html += done ? doneCard(view, done) : requestCard(view, who);
+    if (view.related.length) {
+      html += `<p class="xb-related-title" id="xbRelatedTitle">Meanwhile, these practise similar subjects</p><ul class="xb-related" aria-labelledby="xbRelatedTitle">` +
+        view.related.map(r => `<li><button type="button" class="xb-rel" data-build-exam="${esc(r.id)}"><span class="xb-rel-name">${esc(SHORT[r.id] || plainName(r.id))}</span><span class="xb-rel-sub">${esc(r.subjects)}</span></button></li>`).join("") + `</ul>`;
+    }
+    html += `<p class="xb-all"><a href="#exams" data-home-jump="exams">See all exams <span aria-hidden="true">↓</span></a></p>`;
+    host.innerHTML = html;
+  }
+
+  function requestCard(view, who) {
+    const S = root.EXAM_SEARCH;
+    const label = buildLabel(view);
+    const problem = view.kind === "family" ? null : S.requestProblem(view.name);
+    const ask = view.kind === "family" ? view.family.name : view.name;
+    return `<div class="xb-card" data-build-card>` + (view.kind === "family" ? ICON_MEDAL : ICON_SEARCH) +
+      `<div class="xb-body"><p class="xb-title">We don't have ${esc(label)} yet</p>` +
+      `<p class="xb-text">We'll check it's a public exam with an official syllabus and start building practice for it.</p>` +
+      (who.kind === "adult" && !problem ? `<label class="xb-check"><input type="checkbox" id="examBuildNotify" /> <span>Email me at ${esc(who.email)} when it's ready</span></label>` : "") +
+      (problem ? `<p class="field-error xb-error" role="alert">${esc(problem)}</p>` : `<p class="field-error xb-error" id="examBuildError" role="alert" hidden></p>`) +
+      `</div>` +
+      (problem ? "" : `<button type="button" class="btn btn-primary xb-go" id="examBuildGo" data-build-name="${esc(ask)}">Request ${esc(ask)}</button>`) +
+      `</div>`;
+  }
+
+  function doneCard(view, done) {
+    const name = view.kind === "family" ? view.family.name : view.name;
+    const eta = root.EXAM_SEARCH.etaDays();
+    const text = done.notify
+      ? `If ${esc(name)} is a public exam we can build, we'll email you when its practice is ready (usually within ${eta} days).`
+      : "";
+    const signIn = done.who === "guest"
+      ? `<p class="xb-text">Sign in to get an email when it's ready. <button type="button" class="link-btn xb-signin" data-guest-act="signin">Sign in</button></p>` : "";
+    return `<div class="xb-card xb-done" id="examBuildDone" role="status" tabindex="-1">${ICON_OK}<div class="xb-body">` +
+      `<p class="xb-title">Request received</p>` + (text ? `<p class="xb-text">${text}</p>` : "") + signIn + `</div></div>`;
+  }
+
+  // "Request <exam>": the name (and, for an adult who ticked it, the email)
+  // goes to the server; a copy of the name stays on this device.
+  async function submitBuild(btn) {
+    const S = root.EXAM_SEARCH;
+    const name = btn.dataset.buildName || "";
+    const err = $("examBuildError");
+    const problem = S.requestProblem(name);
+    if (problem) { if (err) { err.textContent = problem; err.hidden = false; } return; }
+    const who = requester();
+    const tick = $("examBuildNotify");
+    const notify = who.kind === "adult" && !!tick && tick.checked;
+    const acct = root.SATPREP_ACCOUNT;
+    const be = acct && acct.backend;
+    btn.disabled = true;
+    let res = null;
+    try {
+      if (be && typeof be.requestExamBuild === "function") res = await be.requestExamBuild(name, notify);
+      else if (be && typeof be.requestExam === "function") res = { state: (await be.requestExam(name)) ? "ok" : "invalid", notify: false };
+      else res = { state: "ok", notify: false };   // no server at all: the device copy only
+    } catch (e) {
+      res = { state: "error" };
+    }
+    btn.disabled = false;
+    if (res.state !== "ok") {
+      if (err) {
+        err.textContent = res.state === "limited" ? "You've sent 5 exam requests today. Please try again tomorrow."
+          : res.state === "invalid" ? "Type just the exam's name, with no email, web address or phone number."
+          : "Couldn't send your request. Check your connection and try again.";
+        err.hidden = false;
+      }
+      return;
+    }
+    S.saveRequest(name, localStorage);
+    const view = S.classify($("examSearch").value || "", R().catalog());
+    build.done = { key: buildKey(view), notify: notify && res.notify === true, who: who.kind };
+    build.sig = buildKey(view) + "|";   // re-render, keeping a "Did you mean" card open
+    build.open = true;
+    renderBuild(view);
+    const box = $("examSearchStatus");
+    if (box) box.textContent = "Request received.";
+    const d = $("examBuildDone");
+    if (d) d.focus();
+    if (notify && acct && typeof acct.renderExamRequests === "function") acct.renderExamRequests();
   }
 
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
@@ -228,9 +328,10 @@
   // and move focus to its heading, without touching the URL (the page's
   // <base href="/"> would turn href="#how" into a visit to the root).
   function jump(where) {
+    // "Request an exam", "Can't find your exam?": requests start from the search box.
     if (where === "request") {
-      const open = $("examRequestOpen");
-      if (open) { open.scrollIntoView({ block: "center", behavior: smooth() }); open.click(); }
+      const box = $("examSearch");
+      if (box) { box.scrollIntoView({ block: "center", behavior: smooth() }); box.focus({ preventScroll: true }); }
       return;
     }
     const sec = $(where);
@@ -809,61 +910,41 @@
     const q = e.target.closest && e.target.closest("[data-quick-exam]");
     if (q && R().entry(q.dataset.quickExam)) { e.preventDefault(); choose(q.dataset.quickExam); }
   });
-  // "Find my exam": the matching cards are in the grid under the hero; with
-  // no match, the request form right under the message.
+  // The search box filters the cards as the visitor types (no "Find" button);
+  // Enter opens the best match, or the first "Did you mean". The form's
+  // submit (a browser without the keydown) does the same.
+  function openBest() {
+    const box = $("examSearch");
+    if (!box || !box.value.trim() || !pickable) return;
+    const first = document.querySelector("#examBuild [data-build-exam], #examList .exam-option[data-exam]");
+    if (first) choose(first.dataset.buildExam || first.dataset.exam);
+  }
   document.addEventListener("submit", (e) => {
     if (e.target.id !== "examSearchForm") return;
     e.preventDefault();
     renderPicker();
-    const inline = $("examRequest") && $("examRequest").dataset.inline === "1";
-    if (!inline) { jump("exams"); return; }
-    const go = $("examRequestForm").hidden ? $("examRequestDone") : $("examRequestForm").querySelector("button[type=submit]");
-    if (go) go.focus();
+    openBest();
   });
-
-  // The search box filters the cards as the visitor types; Enter opens the best match.
   document.addEventListener("input", (e) => { if (e.target.id === "examSearch") renderPicker(); });
   document.addEventListener("keydown", (e) => {
     if (e.target.id !== "examSearch" || e.key !== "Enter" || e.isComposing) return;
     e.preventDefault();
-    const first = document.querySelector("#examList .exam-option[data-exam]");
-    if (first && e.target.value.trim() && pickable) choose(first.dataset.exam);
+    openBest();
   });
-  // "Can't find your exam? Request it": only the exam's name is kept (core/exam-search.js).
+  // #examBuild: a suggested or related exam, "Request “<query>”" (opens the
+  // card) and "Request <exam>".
   document.addEventListener("click", (e) => {
-    if (e.target.id !== "examRequestOpen") return;
-    const f = $("examRequestForm");
-    f.hidden = false;
-    $("examRequestDone").hidden = true;
-    const name = $("examRequestName");
-    if (!name.value || name.dataset.auto === "1") { name.value = ($("examSearch").value || "").trim().slice(0, root.EXAM_SEARCH.REQUEST_MAX_LEN); name.dataset.auto = "1"; }
-    name.focus();
-  });
-  document.addEventListener("input", (e) => { if (e.target.id === "examRequestName") e.target.dataset.auto = ""; });
-  document.addEventListener("submit", (e) => {
-    if (e.target.id !== "examRequestForm") return;
-    e.preventDefault();
+    const t = e.target.closest && e.target.closest("#examBuild [data-build-exam], #examBuild [data-build-show], #examBuildGo");
+    if (!t) return;
+    if (t.dataset.buildExam) { choose(t.dataset.buildExam); return; }
+    if (t.id === "examBuildGo") { submitBuild(t); return; }
     const S = root.EXAM_SEARCH;
-    const name = $("examRequestName");
-    const err = $("examRequestError");
-    const problem = S.requestProblem(name.value);
-    if (problem) { err.textContent = problem; err.hidden = false; return; }
-    const saved = S.saveRequest(name.value, localStorage);
-    if (!saved) return;
-    err.hidden = true;
-    // With a real server, the name is also counted there (no personal data);
-    // the demo keeps it on this device only.
-    const acct = root.SATPREP_ACCOUNT;
-    if (acct && acct.backend && typeof acct.backend.requestExam === "function") acct.backend.requestExam(saved.name).catch(() => {});
-    $("examRequestForm").hidden = true;
-    name.value = "";
-    name.dataset.auto = "1";   // the next search's miss fills it in again
-    const done = $("examRequestDone");
-    done.textContent = "Thanks: we've noted “" + saved.name + "”. We count requests to decide which exams to add next.";
-    done.dataset.q = S.normalize($("examSearch").value || "");
-    done.hidden = false;
-    const open = $("examRequestOpen");
-    if (open && !open.hidden) open.focus(); else done.focus();
+    const view = S.classify($("examSearch").value || "", R().catalog());
+    build.sig = buildKey(view) + "|";   // keeps it open for this name
+    build.open = true;
+    renderBuild(view);
+    const go = $("examBuildNotify") || $("examBuildGo");
+    if (go) go.focus();
   });
   // Settings opened: the switcher shows the workspace on show.
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#settingsBtn")) syncSwitcher(); }, true);

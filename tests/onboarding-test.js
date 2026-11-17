@@ -350,21 +350,22 @@ scenarios.guest = async () => {
   check(s1.cards.join() === "jee-main,jee-adv" && /2 exams match/.test(s1.status), "guest search: IIT shows JEE Main, then JEE Advanced", s1);
   await page.$eval("#examSearch", el => { el.value = "नीट"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   check((await page.$$eval(".exam-option", b => b.map(x => x.dataset.exam))).join() === "neet", "guest search: नीट shows NEET");
+  // No match (the exam builder, 20261118000004): "We don't have it yet" with "Request <exam>"; no second text box.
+  await page.$eval("#examSearch", el => { el.value = "mail me at kid@example.com"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const bad = await page.evaluate(() => ({ err: (document.querySelector("#examBuild .xb-error") || {}).textContent || "", go: !!document.getElementById("examBuildGo") }));
+  check(/no email/.test(bad.err) && !bad.go && (await page.evaluate(() => localStorage.getItem("satprep:exam-requests"))) === null,
+    "request (P2 F5): something that looks like an email can't be requested (no button) and isn't kept", bad);
   await page.$eval("#examSearch", el => { el.value = "Bank PO"; el.dispatchEvent(new Event("input", { bubbles: true })); });
-  const none = await page.evaluate(() => ({ n: document.querySelectorAll(".exam-option").length, status: document.getElementById("examSearchStatus").textContent,
-    title: document.getElementById("examListTitle").textContent, form: !document.getElementById("examRequestForm").hidden && !!document.getElementById("examRequestForm").closest("#examRequestSlot") }));
-  check(none.n === 7 && none.title === "All exams" && none.form && /No exam matches/.test(none.status), "guest search: an exam that isn't here says so, with the request form under the message and all exams below", none);
-  check((await page.$eval("#examRequestName", el => el.value)) === "Bank PO", "request: the form opens with what was typed");
-  await page.$eval("#examRequestName", el => { el.value = "mail me at kid@example.com"; el.dispatchEvent(new Event("input", { bubbles: true })); });
-  await page.click("#examRequestForm button[type=submit]");
-  check(/no email/.test(await page.$eval("#examRequestError", e => (e.hidden ? "" : e.textContent))) && (await page.evaluate(() => localStorage.getItem("satprep:exam-requests"))) === null,
-    "request (P2 F5): something that looks like an email isn't kept");
-  await page.$eval("#examRequestName", el => { el.value = "Bank PO"; });
-  await page.click("#examRequestForm button[type=submit]");
+  const none = await page.evaluate(() => ({ n: document.querySelectorAll(".exam-option").length, title: document.getElementById("examListTitle").textContent,
+    card: (document.querySelector("#examBuild [data-build-card]") || {}).textContent || "", go: (document.getElementById("examBuildGo") || {}).textContent,
+    box: document.querySelectorAll("#examPicker input:not(#examSearch):not([type=checkbox])").length, tick: !!document.getElementById("examBuildNotify") }));
+  check(none.n === 7 && none.title === "All exams" && /We don't have “Bank PO” yet/.test(none.card) && none.go === "Request Bank PO" && none.box === 0 && !none.tick,
+    "guest search: an exam that isn't here says so, with \"Request Bank PO\" (no second text box, no email option signed out) and all exams below", none);
+  await page.click("#examBuildGo");
   await sleep(300);
-  const req = await page.evaluate(async () => ({ local: JSON.parse(localStorage.getItem("satprep:exam-requests") || "[]"), mock: await SATPREP_ACCOUNT.backend.mockExamRequests(), done: document.getElementById("examRequestDone").textContent }));
-  check(req.local.length === 1 && req.local[0].name === "Bank PO" && Object.keys(req.local[0]).sort().join() === "at,name" && req.mock["bank po"] === 1 && /noted/.test(req.done),
-    "request: kept on this device (name and time only) and counted by name in the demo's mock, nothing about the visitor", req);
+  const req = await page.evaluate(async () => ({ local: JSON.parse(localStorage.getItem("satprep:exam-requests") || "[]"), mock: await SATPREP_ACCOUNT.backend.mockExamRequests(), done: (document.getElementById("examBuildDone") || {}).textContent || "" }));
+  check(req.local.length === 1 && req.local[0].name === "Bank PO" && Object.keys(req.local[0]).sort().join() === "at,name" && req.mock["bank po"] === 1 && /Request received/.test(req.done) && /Sign in to get an email when it's ready/.test(req.done),
+    "request: kept on this device (name and time only) and counted by name in the demo's mock, nothing about the visitor; signed out: \"Sign in to get an email\"", req);
   // Enter opens the best match.
   await page.$eval("#examSearch", el => { el.value = "medical"; el.dispatchEvent(new Event("input", { bubbles: true })); el.focus(); });
   await page.keyboard.press("Enter");

@@ -267,6 +267,18 @@
   // they click it.
   const knownMinor = () => device.get("device-guest") === "1" || !!readJson(AGE_KEY) ||
     !!(ageStep && C.isUnder18(ageStep.birthYear));
+  // Who may ask to be emailed when a requested exam is ready (the exam
+  // builder, core/workspace.js): only a signed-in adult whose account may sync
+  // (not held: no parent, child or under-18 account) on a device that doesn't
+  // know of an under-18 (knownMinor). "minor": nothing about email at all;
+  // "held": a signed-in account that can't be emailed; "guest": not signed in.
+  self.SATPREP_ACCOUNT.examRequester = () => {
+    if (deviceGuest || knownMinor()) return { kind: "minor" };
+    if (!user) return { kind: "guest" };
+    const p = user.profile || {};
+    if (!canSync() || (user.role && user.role !== "student") || !Number.isInteger(p.birthYear) || C.isUnder18(p.birthYear) || !user.email) return { kind: "held" };
+    return { kind: "adult", email: C.maskEmail(user.email) };
+  };
   const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
     !knownMinor() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
 
@@ -654,7 +666,7 @@
   // each child added.
   let templatesLoad = null;
   function loadTemplates() {
-    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=4", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=5", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
     return templatesLoad;
   }
   function renderFamilyNotice(box, country) {
@@ -1525,7 +1537,52 @@
     renderSyncStatus(engine ? engine.status() : null);
     renderBanner();
     renderReportSign();
+    renderExamRequests();
   }
+
+  // "Exams you asked for" (the exam builder, 20261118000004_exam_builder.sql
+  // my_exam_requests()): each exam this account asked to be emailed about,
+  // with its status, and "Stop emails for this" (stop_exam_request()). Hidden
+  // when there are none, or when the list can't be read (offline).
+  const EXAM_STATUS = { queued: "Requested", checking: "Checking it's a public exam", building: "Practice being written",
+    review: "Practice being reviewed", live: "Ready: we'll email you shortly", rejected: "We can't build practice for it" };
+  let examReqSeq = 0;
+  async function renderExamRequests() {
+    const box = $("acctExamRequests"), ul = $("acctExamReqList"), err = $("acctExamReqError");
+    if (!box || !ul) return;
+    const seq = ++examReqSeq;
+    if (!user || user.role === "child" || typeof backend.myExamRequests !== "function") { box.hidden = true; return; }
+    let list;
+    try { list = await backend.myExamRequests(); } catch (_) { list = null; }
+    if (seq !== examReqSeq) return;
+    if (!Array.isArray(list)) { box.hidden = true; return; }
+    box.hidden = list.length === 0;
+    if (err) err.hidden = true;
+    ul.innerHTML = "";
+    for (const r of list) {
+      const li = document.createElement("li");
+      li.className = "acct-contact acct-exam-req";
+      li.innerHTML = `<span class="acct-contact-email"></span><span class="acct-contact-status"></span><button type="button" class="link-btn">Stop emails for this</button>`;
+      li.querySelector(".acct-contact-email").textContent = r.name;
+      li.querySelector(".acct-contact-status").textContent = (EXAM_STATUS[r.status] || EXAM_STATUS.queued) + (r.status === "rejected" && r.reason ? ": " + r.reason : "");
+      const stop = li.querySelector("button");
+      stop.setAttribute("aria-label", "Stop emails for " + r.name);
+      stop.addEventListener("click", async () => {
+        stop.disabled = true;
+        try {
+          await backend.stopExamRequest(r.id);
+          await renderExamRequests();
+          const h = $("acctExamReqTitle");
+          if (h && !box.hidden) h.focus(); else if ($("accountTitle")) $("accountTitle").focus();
+        } catch (e) {
+          stop.disabled = false;
+          if (err) { err.textContent = errorText(e); err.hidden = false; }
+        }
+      });
+      ul.appendChild(li);
+    }
+  }
+  self.SATPREP_ACCOUNT.renderExamRequests = () => renderExamRequests();
 
   // On the dashboard: who gets this student's daily report, so they always
   // know their progress is being shared (UK Children's Code, monitoring).

@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 10 && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "ten migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes and the adults-first switch)", files);
+  check(files.length === 13 && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[10] === "20261118000002_reports_skip_held.sql" && files[11] === "20261118000003_purge_unfinished_signups.sql" && files[12] === "20261118000004_exam_builder.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "thirteen migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes, the adults-first switch, held accounts' reports, unfinished sign-ups and the exam builder)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.

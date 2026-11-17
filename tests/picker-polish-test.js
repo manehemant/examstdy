@@ -4,11 +4,12 @@
  *   unit      EXAM_SEARCH.family: every Olympiad alias (English, codes, Hindi and
  *             Marathi) is the "olympiads" family; offered exams and near words
  *             ("maths", "science", "ias", "olive") are not.
- *   nomatch   signed out, "xyz": "No exam matches", the request form inline
- *             under it, pre-filled, sent in one click (counted by name), the
- *             floating "Request it" link gone, and "All exams" with every card.
- *   olympiad  signed in, "Olympiad": the not-offered message, the form pre-filled
- *             "Olympiads", every card; Enter opens no exam.
+ *   nomatch   signed out, "xyz": the exam builder's card ("We don't have “xyz”
+ *             yet", "Request xyz") right under the search, sent in one click
+ *             (counted by name), and "All exams" with every card.
+ *   olympiad  signed in, "Olympiad": "We don't have Olympiads yet", "Request
+ *             Olympiads", every card; Enter opens no exam.
+ *   (the exam builder's other states: tests/exam-builder-test.js)
  *   shell     signed in: the picker has the sidebar at 1440 and the bottom tab
  *             bar at 390 (Settings only: no exam is chosen yet), 3 columns at
  *             1440, no horizontal scroll at 360; the SAT dashboard at 390 has
@@ -43,18 +44,19 @@ async function signedInPicker(viewport) {
 const search = (page, q) => page.$eval("#examSearch", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }, q);
 const pickerState = (page) => page.evaluate(() => {
   const vis = (el) => !!el && el.getClientRects().length > 0;
-  const form = document.getElementById("examRequestForm");
+  const card = document.querySelector("#examBuild [data-build-card]");
   return {
     status: document.getElementById("examSearchStatus").textContent,
     title: document.getElementById("examListTitle").textContent,
     titleShown: vis(document.getElementById("examListTitle")),
     cards: document.querySelectorAll("#examList .exam-option").length,
-    formShown: vis(form), formInline: !!form.closest("#examRequestSlot"),
-    // The form sits right under the message.
-    formUnderStatus: form.getBoundingClientRect().top >= document.getElementById("examSearchStatus").getBoundingClientRect().bottom - 1
-      && form.getBoundingClientRect().top < document.getElementById("examList").getBoundingClientRect().top,
-    name: document.getElementById("examRequestName").value,
-    openLink: vis(document.getElementById("examRequestOpen")),
+    card: card ? card.querySelector(".xb-title").textContent : "", cardShown: vis(card),
+    // The card sits right under the search box, above the grid.
+    cardUnderSearch: !!card && card.getBoundingClientRect().top >= document.getElementById("examSearch").getBoundingClientRect().bottom - 1
+      && card.getBoundingClientRect().top < document.getElementById("examList").getBoundingClientRect().top,
+    go: (document.getElementById("examBuildGo") || {}).textContent || "",
+    findBtn: !!document.querySelector(".exam-search-go"),
+    vote: /vote/i.test(document.getElementById("examPicker").textContent),
   };
 });
 const realErrors = (log) => [...log.errors, ...log.console.filter(c => /^error/.test(c) && !/desmos|favicon/i.test(c))];
@@ -79,21 +81,20 @@ scenarios.nomatch = async () => {
   const { browser, page, log } = await guestPage({ width: 1280, height: 800 });
   await search(page, "xyz");
   const s = await pickerState(page);
-  check(/^No exam matches “xyz” yet\.$/.test(s.status), "no match: the message", s.status);
-  check(s.formShown && s.formInline && s.formUnderStatus && s.name === "xyz", "no match: the request form inline right under the message, pre-filled", s);
-  check(!s.openLink, "no match: no floating \"Can't find your exam? Request it\"", s);
+  check(s.card === "We don't have “xyz” yet" && s.cardShown && s.cardUnderSearch && s.go === "Request xyz", "no match: the request card right under the search, \"Request xyz\"", s);
+  check(!s.findBtn && !s.vote, "no match: no \"Find my exam\" button (results update as you type) and no vote wording", s);
   check(s.titleShown && s.title === "All exams" && s.cards === 7, "no match: \"All exams\" with every card, never an empty band", s);
   // One click sends it; counted by name only (mock server) and kept on the device.
-  await page.click("#examRequestForm button[type=submit]");
+  await page.click("#examBuildGo");
   await sleep(300);
   const after = await page.evaluate(async () => ({ local: JSON.parse(localStorage.getItem("satprep:exam-requests") || "[]").map(r => r.name),
-    mock: await SATPREP_ACCOUNT.backend.mockExamRequests(), done: document.getElementById("examRequestDone").textContent, focus: document.activeElement.id }));
-  check(after.local.includes("xyz") && JSON.stringify(after.mock).includes("xyz") && /noted “xyz”/.test(after.done) && after.focus === "examRequestDone",
-    "no match: one click sends the request (on the device and counted on the server), the thanks gets focus", after);
-  // A match again: the form goes back under the grid, closed, and the link returns.
+    mock: await SATPREP_ACCOUNT.backend.mockExamRequests(), done: (document.getElementById("examBuildDone") || {}).textContent || "", focus: document.activeElement.id }));
+  check(after.local.includes("xyz") && JSON.stringify(after.mock).includes("xyz") && /Request received/.test(after.done) && after.focus === "examBuildDone",
+    "no match: one click sends the request (on the device and counted on the server), the confirmation gets focus", after);
+  // A match again: the card goes.
   await search(page, "neet");
   const back = await pickerState(page);
-  check(!back.formShown && !back.formInline && back.openLink && back.cards === 1 && back.title === "Matching exams", "a match again: the form goes back under the grid and the link returns", back);
+  check(!back.cardShown && back.cards === 1 && back.title === "Matching exams", "a match again: the card goes, the matching card shows", back);
   await page.screenshot({ path: path.join(L.SHOTS, "picker-polish-nomatch-1280.png") });
   check(realErrors(log).length === 0, "no match: no console errors", realErrors(log));
   await browser.close();
@@ -104,8 +105,8 @@ scenarios.olympiad = async () => {
   for (const q of ["Olympiad", "ओलंपियाड", "IOQM"]) {
     await search(page, q);
     const s = await pickerState(page);
-    check(s.status === "Olympiads are not on ExamStdy yet. Request them and we'll count your vote." && s.formShown && s.formInline && s.name === "Olympiads" && s.title === "All exams" && s.cards === 7 && !s.openLink,
-      `signed in, "${q}": not offered yet, the form pre-filled "Olympiads", all exams`, s);
+    check(s.card === "We don't have Olympiads yet" && s.go === "Request Olympiads" && s.title === "All exams" && s.cards === 7 && !s.vote,
+      `signed in, "${q}": not offered yet, "Request Olympiads", all exams`, s);
   }
   await search(page, "Olympiad");
   await page.focus("#examSearch");

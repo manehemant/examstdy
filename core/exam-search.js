@@ -8,12 +8,15 @@
  * hidden packs are never in it, so they can't be found), so tests run it in
  * Node too.
  *
- * "Can't find your exam? Request it": the request is just the exam's name as
- * typed (no email, nothing about the visitor). It is kept on this device
- * (satprep:exam-requests, outside the progress keys, so it never syncs) and,
- * with a real server, counted per name in public.exam_requests (no personal
- * data; supabase/migrations/20261116000001_family.sql). In the demo it stays
- * on the device.
+ * A search with no match (the exam builder, owner 2026-11-17): a typo gets
+ * "Did you mean" (classify: the closest registry exams); an unknown name or a
+ * family we don't offer (the Olympiads) gets "Request <exam>": we check it's
+ * a public exam and build its practice. The request is the exam's name; a
+ * signed-in adult may also ask to be emailed when it's ready (core/workspace.js,
+ * supabase/migrations/20261118000004_exam_builder.sql request_exam_build). A
+ * copy of the name is kept on this device (satprep:exam-requests, outside the
+ * progress keys, so it never syncs). In the demo it stays on the device and
+ * in the mock server.
  *
  *   EXAM_SEARCH.search(query, catalog)  [{ id, score, via }] best first ([] for an empty query)
  *   EXAM_SEARCH.normalize(s)            lower case, no punctuation, Devanagari kept
@@ -21,6 +24,12 @@
  *   EXAM_SEARCH.ALIASES                 the extra names per pack id
  *   EXAM_SEARCH.family(query)           a known exam family ExamStdy doesn't offer
  *                                       (FAMILIES: the Olympiads), or null
+ *   EXAM_SEARCH.classify(query, catalog) what the picker shows for a query:
+ *                                       { kind: "empty" | "match" | "typo" | "family" | "unknown",
+ *                                         hits, suggestions (typo: up to 3 ids), family,
+ *                                         related ([{ id, subjects }]), name (to request) }
+ *   EXAM_SEARCH.RELATED                 a family's exams that practise similar subjects
+ *   EXAM_SEARCH.etaDays()               config.js EXAM_BUILD_ETA_DAYS (default 7)
  *   EXAM_SEARCH.saveRequest(name, storage) / requests(storage)
  */
 (function (root) {
@@ -67,6 +76,17 @@
       stems: Object.freeze(["olympiad", "ओलंपियाड", "ओलिंपियाड", "ऑलिंपियाड", "ऑलिम्पियाड"]),
     }),
   ]);
+
+  // "Meanwhile, these practise similar subjects": for a family we don't offer,
+  // the exams that share its subjects (a short, hand-made list; none for an
+  // unknown name). subjects is the card's second line.
+  const RELATED = Object.freeze({
+    olympiads: Object.freeze([
+      Object.freeze({ id: "jee-main", subjects: "Physics, Chemistry, Maths" }),
+      Object.freeze({ id: "jee-adv", subjects: "Physics, Chemistry, Maths" }),
+      Object.freeze({ id: "neet", subjects: "Physics, Chemistry, Biology" }),
+    ]),
+  });
 
   // Lower case, accents off Latin letters, punctuation to spaces. Devanagari
   // vowel signs and the virama are marks (\p{M}), so they stay; the joiners
@@ -191,7 +211,43 @@
     return null;
   }
 
-  // ── Requests for an exam that isn't here (device only) ──
+  // What the picker shows for a query. "match": the cards (an exact name, the
+  // start of one, a name inside the query, a subject); "typo": no name
+  // matched as typed, but some are close ("jee mian" -> JEE Main): "Did you
+  // mean"; "family": a family we don't offer (it wins over weaker matches:
+  // "maths olympiad" isn't JEE); "unknown": nothing close. name is what a
+  // request would be for: the family's name, else the query as typed.
+  function classify(query, catalog) {
+    const q = normalize(query);
+    const out = { kind: "empty", hits: [], suggestions: [], family: null, related: [], name: cleanRequest(query) };
+    if (!q) return out;
+    out.hits = search(query, catalog);
+    const fam = family(query);
+    if (fam) {
+      const have = new Set((catalog || []).map(e => e && e.id));
+      return Object.assign(out, { kind: "family", family: fam, name: fam.name, related: (RELATED[fam.id] || []).filter(r => have.has(r.id)) });
+    }
+    if (!out.hits.length) return Object.assign(out, { kind: "unknown" });
+    const top = out.hits[0];
+    const whole = top.via && top.via !== "description" && (" " + q + " ").includes(" " + normalize(top.via) + " ");
+    if (top.score >= 80 || top.via === "description" || whole) return Object.assign(out, { kind: "match" });
+    // The close ones, then the exams whose name starts with the query's first
+    // word ("jee mian": JEE Main, then JEE Advanced).
+    const ids = out.hits.map(h => h.id);
+    const first = q.split(" ")[0];
+    if (Array.from(first).length >= 3) {
+      for (const e of catalog || []) if (e && e.id && !ids.includes(e.id) && normalize(e.name).split(" ")[0] === first) ids.push(e.id);
+    }
+    return Object.assign(out, { kind: "typo", suggestions: ids.slice(0, 3) });
+  }
+
+  // "usually within N days": config.js EXAM_BUILD_ETA_DAYS, else 7.
+  function etaDays() {
+    const n = Number(root.SATPREP_CONFIG && root.SATPREP_CONFIG.EXAM_BUILD_ETA_DAYS);
+    return Number.isInteger(n) && n > 0 ? n : 7;
+  }
+
+  // ── Requests for an exam that isn't here (a copy on this device) ──
   const REQUESTS_KEY = "satprep:exam-requests";
   const MAX_REQUESTS = 20;
   const REQUEST_MAX_LEN = 80;
@@ -204,11 +260,17 @@
   }
   // Why a name can't be kept, or null: only an exam's name, never something
   // that looks like contact details (an "@", a web address, 6 or more digits),
-  // as the server's request_exam() refuses too (compliance P2 F5).
+  // as the server refuses too (compliance P2 F5): the rules of
+  // exam_build_clean() (20261118000004_exam_builder.sql): 2 to 80 letters
+  // (Latin or Devanagari), digits, spaces and & ( ) - . with a letter.
+  const NAME_OK = /^[A-Za-z0-9\u00C0-\u024F\u0900-\u097F &().\-]+$/;
+  const HAS_LETTER = /[A-Za-z\u00C0-\u024F\u0900-\u097F]/;
   function requestProblem(name) {
-    const n = cleanRequest(name);
+    const n = cleanRequest(String(name == null ? "" : name).normalize("NFC").replace(/[\u200C\u200D]/g, ""));
     if (!n) return "Type the exam's name first.";
-    if (/@|https?:|www\./i.test(n) || (n.match(/\d/g) || []).length >= 6) return "Type just the exam's name, with no email, web address or phone number.";
+    if (/@|https?:|www\./i.test(n) || /[a-z0-9]\.(com|in|org|net|co|io|edu|gov)(\.|\s|$)/i.test(n) || (n.match(/\d/g) || []).length >= 6) return "Type just the exam's name, with no email, web address or phone number.";
+    if (Array.from(n).length < 2 || !HAS_LETTER.test(n)) return "Type the exam's name, at least two letters.";
+    if (!NAME_OK.test(n)) return "Use only letters, numbers, spaces and & ( ) - . in the exam's name.";
     return null;
   }
   // Returns the saved request, or null for a name that can't be kept
@@ -222,7 +284,7 @@
     return { name: n };
   }
 
-  const EXAM_SEARCH = { ALIASES, FAMILIES, family, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
+  const EXAM_SEARCH = { ALIASES, FAMILIES, RELATED, family, classify, etaDays, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
   root.EXAM_SEARCH = EXAM_SEARCH;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_SEARCH;
 })(typeof self !== "undefined" ? self : globalThis);

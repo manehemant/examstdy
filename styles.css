@@ -3885,7 +3885,6 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .home .exam-search { max-width: 40rem; display: flex; flex-direction: column; gap: 0.6rem; margin: 0.5rem 0 0; }
 .exam-search-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .home .exam-search-input { flex: 1 1 15rem; min-width: 0; min-height: 56px; font-size: 1rem; border-width: 1.5px; border-radius: 12px; padding: 0 1.1rem; }
-.exam-search-go { min-height: 56px; padding: 0 1.75rem; border-radius: 12px; flex: 0 0 auto; }
 .home .exam-search-hint { margin: 0; font-size: 0.88rem; color: var(--ink-muted); }
 .home .exam-search-status { margin: 0; max-width: 40rem; }
 .home .exam-search-status:empty { display: none; }
@@ -3918,8 +3917,50 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .home .exam-option-note { align-self: end; font-size: 0.82rem; }
 .exam-option-go { grid-area: go; font-size: 0.9rem; font-weight: 600; color: var(--accent-ink); }
 .home .exam-badge { font-size: 0.75rem; padding: 0.2rem 0.65rem; }
-.home .exam-request:has(> [hidden] + [hidden]) { display: none; }
-.home .exam-request-form { max-width: 32rem; }
+
+/* No match (core/workspace.js renderBuild): "Did you mean", the request card
+   (the exam builder), related exams and the link to all exams. */
+.exam-build { max-width: 48rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.xb-dym-title, .xb-related-title { margin: 0.25rem 0 0; font-size: 1rem; font-weight: 700; }
+.xb-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.xb-chip {
+  min-height: 44px; font: inherit; font-weight: 600; color: var(--ink); background: var(--card);
+  border: 1.5px solid var(--border); border-radius: 999px; padding: 0.45rem 1.1rem; cursor: pointer; transition: border-color 0.15s ease;
+}
+.xb-chip:hover, .xb-rel:hover { border-color: var(--accent-ink); }
+.xb-chip:focus-visible, .xb-rel:focus-visible, .xb-go:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+.xb-more { margin: 0; font-size: 0.92rem; color: var(--ink-soft); }
+.xb-more-btn { font-size: 0.92rem; font-weight: 600; min-height: 44px; overflow-wrap: anywhere; text-align: left; }
+.xb-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem;
+  background: var(--tint); border: 1px solid var(--tint-border); border-radius: 14px; padding: 1.1rem 1.25rem;
+}
+.xb-icon { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.xb-body { flex: 1 1 18rem; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.xb-title { margin: 0; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+.xb-text { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.xb-check { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.25rem; font-size: 0.92rem; cursor: pointer; overflow-wrap: anywhere; }
+.xb-check input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.12rem 0 0; accent-color: var(--accent-solid); }
+.xb-error { margin: 0.25rem 0 0; }
+.xb-go { flex: none; min-height: 48px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.xb-done { background: var(--ok-bg); border-color: var(--ok-border); }
+.xb-done .xb-icon { stroke: var(--ok-text); stroke-width: 2.4; }
+.xb-done .xb-title { color: var(--ok-ink); }
+.xb-done .xb-text { color: var(--ok-ink); }
+.xb-done:focus { outline: none; }
+.xb-done:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+.xb-signin { font-size: 0.9rem; font-weight: 600; }
+.xb-related { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; }
+.xb-rel {
+  width: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
+  font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.xb-rel-name { font-weight: 700; font-size: 1rem; }
+.xb-rel-sub { font-size: 0.82rem; color: var(--ink-muted); }
+.xb-all { margin: 0; font-size: 0.92rem; }
+.xb-all a { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; font-weight: 600; color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { .xb-chip, .xb-rel { transition: none; } }
 
 .home-how { padding-top: 2.5rem; padding-bottom: 2.5rem; }
 .home-how .home-h2 { margin-bottom: 1.25rem; }
