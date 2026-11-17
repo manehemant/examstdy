@@ -87,6 +87,29 @@
   const BRAND = self.SATPREP_BRAND || { name: "The app", apply() {} };
   BRAND.apply(document); // before any panel shows (brand.js also does it on DOMContentLoaded)
   const backend = B.create();
+  // "Continue with Google" shows only when the Supabase project has the Google
+  // provider on (GET /auth/v1/settings, external.google), so the button never
+  // leads to Supabase's "provider is not enabled" page (live, 2026-11-17).
+  // Hidden until the answer comes; the mock backend keeps it (tests use it).
+  // It appears by itself once Google is set up in Supabase Auth.
+  (function googleButtons() {
+    if (backend.isMock) return;
+    const set = (on) => {
+      document.querySelectorAll('#authScreen [data-act="google"]').forEach((b) => {
+        b.hidden = !on;
+        const or = b.nextElementSibling;
+        if (or && or.classList.contains("auth-or")) or.hidden = !on;
+      });
+    };
+    const ready = document.readyState === "loading" ? new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true })) : Promise.resolve();
+    ready.then(() => set(false));
+    const c = self.SATPREP_CONFIG || {};
+    if (backend.kind !== "supabase" || !c.SUPABASE_URL) return;
+    fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((st) => ready.then(() => set(!!(st && st.external && st.external.google))))
+      .catch(() => {});
+  })();
   self.SATPREP_ACCOUNT = { backend };
 
   const authScreen = document.getElementById("authScreen");
