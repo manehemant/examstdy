@@ -3,12 +3,14 @@
 // x-cron-secret: <CRON_SECRET>.
 //
 // For every student whose local time is now REPORT_LOCAL_HOUR (default 7), whose
-// account may sync (adult, or a parent confirmed), and who practised in the
-// last 7 days: builds the summary of their previous local day from their
-// "_digest" progress row and emails it to each recipient (contacts-core.js
-// reportRecipients: confirmed and subscribed; the student's report switch
-// covers the other adults, never the consenting parent). One report per
-// contact per day (report_log). The parent's report lists who else gets it.
+// account may sync (adult, or a parent confirmed), whose account isn't held
+// (account_held(), 20261118000002_reports_skip_held.sql: while minor accounts
+// are off, no report for an under-18, a child profile or a parent account),
+// and who practised in the last 7 days: builds the summary of their previous
+// local day from their "_digest" progress row and emails it to each recipient
+// (contacts-core.js reportRecipients: confirmed and subscribed; the student's
+// report switch covers the other adults, never the consenting parent). One
+// report per contact per day (report_log). The parent's report lists who else gets it.
 //
 // Each run first sends the consent confirmation emails that are due
 // (consents.plus_due_at; _shared/consent-mail.ts): for email plus the
@@ -17,6 +19,9 @@
 // once. Then it retries card-check refunds that failed (_shared/stripe.ts);
 // "refunds.stuck" in the answer means one needs the owner, and any refund
 // that failed 3 times or more is emailed to OPS_ALERT_EMAIL ("refundAlert").
+//
+// It also deletes sign-ups never finished within a day (no birth year given;
+// purge_unfinished_signups(), 20261118000003_purge_unfinished_signups.sql).
 //
 // Testing: POST ?force=1 ignores the hour; &user=<uuid> limits it to one
 // student; &dry=1 returns the summaries without sending or logging.
@@ -43,7 +48,7 @@ Deno.serve(async (req) => {
   const fnBase = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "") + "/functions/v1/links";
   const admin = adminClient();
   const now = new Date();
-  const out = { students: 0, sent: 0, failed: 0, skipped: 0, followUps: 0, refunds: { retried: 0, refunded: 0, stuck: 0 },
+  const out = { students: 0, sent: 0, failed: 0, skipped: 0, held: 0, followUps: 0, refunds: { retried: 0, refunded: 0, stuck: 0 },
     refundAlert: { due: 0, alerted: 0 } as { due: number; alerted: number; error?: string }, dry: [] as unknown[] };
 
   if (!dry) {
@@ -56,6 +61,10 @@ Deno.serve(async (req) => {
     // add-child request ids older than a day (20261117000002_family_requests.sql).
     (out as Record<string, unknown>).childConfirmations = await retryChildConfirmations(admin, { now });
     await admin.rpc("purge_child_add_requests").then(() => null, () => null);
+    // Google or email-link sign-ups with no birth year after a day: among
+    // them an under-18's whose deletion from the page failed.
+    const { data: unfinished } = await admin.rpc("purge_unfinished_signups").then((r) => r, () => ({ data: null }));
+    (out as Record<string, unknown>).unfinishedSignups = unfinished ?? 0;
   }
 
   for (let from = 0; ; from += PAGE) {
@@ -68,6 +77,9 @@ Deno.serve(async (req) => {
     for (const p of profiles ?? []) {
       const local = localParts(now, p.timezone);
       if (!force && local.hour !== hour) continue;
+      // Held (minor accounts off): no report. An error counts as held.
+      const { data: held, error: heldErr } = await admin.rpc("account_held", { p_user: p.id });
+      if (heldErr || held !== false) { out.held++; continue; }
       const day = addDays(local.day, -1);
       const { data: rows } = await admin.from("parent_contacts").select("id,email,kind,approval,confirmed_at,unsubscribed_at")
         .eq("user_id", p.id);
@@ -130,7 +142,7 @@ Deno.serve(async (req) => {
   // (Mondays, the week to Sunday) as the parent chose on their parent page,
   // where it is changed or stopped (no emailed unsubscribe link: the parent
   // is signed in there). One per child, day and frequency (child_report_log).
-  const childOut = { children: 0, sent: 0, failed: 0, skipped: 0 };
+  const childOut = { children: 0, sent: 0, failed: 0, skipped: 0, held: 0 };
   for (let from = 0; ; from += PAGE) {
     let q = admin.from("child_profiles").select("id,user_id,parent_id,display_name,report_frequency")
       .neq("report_frequency", "off").order("id").range(from, from + PAGE - 1);
@@ -143,6 +155,9 @@ Deno.serve(async (req) => {
       if (!force && local.hour !== hour) continue;
       const weekly = k.report_frequency === "weekly";
       if (weekly && !force && new Date(local.day + "T12:00:00Z").getUTCDay() !== 1) continue;
+      // Every child profile is held while minor accounts are off: no report to the parent.
+      const { data: held, error: heldErr } = await admin.rpc("account_held", { p_user: k.user_id });
+      if (heldErr || held !== false) { childOut.held++; continue; }
       const day = addDays(local.day, -1);
       const { data: digestRow } = await admin.from("progress").select("value").eq("user_id", k.user_id).eq("key", "_digest").maybeSingle();
       const s = weekly ? buildWeekSummary(digestRow?.value ?? null, day) : buildSummary(digestRow?.value ?? null, day);

@@ -80,7 +80,7 @@
       <p>Accounts are for students aged 18 and over. Because we ask only for the birth year, we treat you as under 18 in the year you turn 18 (you may not have had your birthday yet).</p>
       <ul>
         <li>If you're under 18, you can use <span data-brand></span> without an account: every exam's practice and mock tests work, and your progress stays <b>only in your browser</b>. We don't ask for your email, and your progress isn't stored on our servers.</li>
-        <li>If a birth year under 18 is entered when signing up, we don't create an account. If the sign-up was started with Google or an email link, that sign-in is deleted straight away.</li>
+        <li>If a birth year under 18 is entered when signing up, we don't create an account. If the sign-up was started with Google or an email link, that sign-in is deleted straight away; if that fails (for example, the connection drops), our server deletes it after a day.</li>
         <li>Once a birth year under 18 has been entered on a device, that device remembers the year and country (not who entered them, and nothing is sent to us), and a later sign-up on it can't use an older birth year. This stays in the browser after sign-out; clearing the site's data in the browser removes it.</li>
         <li>An account made earlier for someone under 18 is on hold: nothing new is saved to it, and after signing in you can download its data or delete it.</li>
       </ul>
@@ -105,6 +105,7 @@
         <li>Exam requests: kept as counts per exam name, which identify no one.</li>
         <li>Report logs: <b>90 days</b>.</li>
         <li>Tutor and teacher requests not approved, and invitations not confirmed: <b>14 days</b>.</li>
+        <li>A sign-up started with Google or an email link but never finished (no birth year given): deleted after <b>1 day</b>.</li>
         <li>Reports of a problem with a question: <b>90 days</b> after the question is fixed, and never more than <b>12 months</b>; deleted at once with your account. Reports kept in your browser stay until you clear its data (they are in your data download).</li>
         <li>Payments and plans: as long as the payer's account exists, then deleted with it. [Legal review: how long payment records must be kept for tax law (GST) and accounting, which may be longer.] Records of Razorpay's notifications (a reference and its type, nothing personal): 30 days.</li>
         <li>The links in our emails (stored only as a one-way code): deleted a day after they stop working (7 days after sending; 14 for a tutor's or teacher's confirmation link, 60 for the "stop these emails" link).</li>

@@ -104,6 +104,14 @@ update public.app_settings set minor_accounts = true, updated_at = now();
 and `FEATURES.minorAccounts: true` in config.js. Everything below about
 parental consent, the card check and family accounts applies only then.
 
+`20261118000002_reports_skip_held.sql` adds `account_held()`: while the setting
+is off, the `daily-report` function sends nothing for a held account (an
+under-18, a child profile, a parent account). `20261118000003_purge_unfinished_signups.sql`
+adds `purge_unfinished_signups()`, which `daily-report` runs every hour: a
+Google or email-link sign-up with no birth year after a day is deleted (among
+them an under-18's whose deletion from the page failed). Deploy `daily-report`
+after these two migrations, not before.
+
 **The admin role (admin.html, the content-status page).** After you have signed
 up in the app with the account you'll use as admin, give it the role in the SQL
 Editor (it runs as the service role; no app screen can do this):
