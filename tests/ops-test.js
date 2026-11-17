@@ -73,7 +73,7 @@ function nodeChecks(pub) {
   const get = (n) => (h.find(x => x.name === n) || {}).value || "";
   const csp = get("Content-Security-Policy");
   check(/noindex/.test(get("X-Robots-Tag")) && get("Cache-Control") === "no-cache" && get("Referrer-Policy") === "no-referrer", "render.yaml: admin.html is noindex, no-cache, no-referrer", h);
-  check(/script-src 'self';/.test(csp) && !/unsafe/.test(/script-src[^;]*/.exec(csp)[0]) && /frame-ancestors 'none'/.test(csp) && /default-src 'self'/.test(csp) && /connect-src 'self' https:\/\/\*\.supabase\.co/.test(csp),
+  check(/script-src 'self';/.test(csp) && !/unsafe/.test(/script-src[^;]*/.exec(csp)[0]) && /frame-ancestors 'none'/.test(csp) && /default-src 'self'/.test(csp) && /connect-src 'self' https:\/\/(\*|[a-z0-9]+)\.supabase\.co[ ;]/.test(csp),
     "render.yaml: admin.html's CSP allows only our scripts (no inline, no eval) and the Supabase project", csp);
   const html = fs.readFileSync(path.join(ROOT, "admin.html"), "utf8");
   check(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && /<meta name="robots" content="noindex/.test(html), "admin.html: no inline script; a robots noindex meta too");
@@ -287,11 +287,12 @@ async function accountsScenario() {
 }
 
 async function demoScenario() {
-  // A copy of this build with DEMO_MODE on, served as a non-local host.
+  // A copy of this build made a demo deployment (tests/lib.js configAsDemo:
+  // the mock, never the live project), served as a non-local host.
   const dir = path.join(SCRATCH, "demo");
   L.copyTree(PUB, dir);
   const cfg = path.join(dir, "config.js");
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace("DEMO_MODE: false", "DEMO_MODE: true"));
+  fs.writeFileSync(cfg, L.configAsDemo(fs.readFileSync(cfg, "utf8")));
   const { server } = await RS.start({ port: DEMO_PORT, dir });
   const host = "demo.examstdy.test";
   const url = `http://${host}:${DEMO_PORT}/`;

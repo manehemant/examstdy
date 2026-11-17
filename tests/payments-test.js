@@ -500,7 +500,8 @@ async function demo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-p7demo-"));
   fs.cpSync(src, dir, { recursive: true });
   const cfg = path.join(dir, "config.js");
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace("DEMO_MODE: false", "DEMO_MODE: true"));
+  // A demo deployment (tests/lib.js configAsDemo: the mock, never the live project; Plans as in PRODUCTION).
+  fs.writeFileSync(cfg, L.configAsDemo(fs.readFileSync(cfg, "utf8")));
   const { server } = await RS.start({ port: DEMO_PORT, dir });
   const pptr = L.requireTool("puppeteer-core");
   const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-")),

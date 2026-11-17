@@ -358,6 +358,9 @@ async function browser() {
   });
   const waitPanel = (page, n, timeout = 15000) => page.waitForFunction((n) => {
     const auth = document.getElementById("authScreen");
+    // Not there yet: the page is reloading (a sign-in from guest mode starts it
+    // again), and this check runs in the new document before its body is parsed.
+    if (!auth) return false;
     if (n === "app") return auth.hidden && !document.getElementById("appMain").hidden && typeof showScreen === "function";
     const p = document.querySelector(`#authScreen [data-panel="${n}"]`);
     return !auth.hidden && p && !p.hidden;
