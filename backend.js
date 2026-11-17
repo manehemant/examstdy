@@ -1949,7 +1949,7 @@
         const byId = Object.fromEntries(Object.values(db.examBuilds || {}).map(r => [r.id, r]));
         return (db.examWaiters || []).filter(w => w.uid === uid && !w.notifiedAt && byId[w.rid])
           .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
-          .map(w => { const r = byId[w.rid]; return examRequestOut({ id: r.id, name: r.name, status: r.status, reason: r.status === "rejected" ? r.reason : null, pack_id: r.status === "live" ? r.packId : null, requested_at: w.createdAt }); });
+          .map(w => { const r = byId[w.rid]; return examRequestOut({ id: r.id, name: r.status === "live" ? r.liveName : r.name, status: r.status, reason: r.status === "rejected" ? r.reason : null, pack_id: r.status === "live" ? r.packId : null, requested_at: w.createdAt }); });
       },
       async stopExamRequest(id) {
         net();
@@ -1965,14 +1965,17 @@
       async mockExamBuilds() { const db = await load(); return JSON.parse(JSON.stringify({ requests: db.examBuilds || {}, waiters: db.examWaiters || [] })); },
       // The owner's set_exam_build_status() and the hourly "ready" emails
       // (_shared/exam-build-mail.ts), for the demo and tests: live needs a
-      // pack, rejected a reason; mockNotifyExamBuilds() emails each adult
+      // pack and a curated display name, rejected a reason; mockNotifyExamBuilds() emails each adult
       // waiting on a live request once (into the mock inbox), then removes them.
-      async mockSetExamBuildStatus(name, status, packId, reason) {
+      async mockSetExamBuildStatus(name, status, packId, reason, displayName) {
         return tx(async (db) => {
           const r = (db.examBuilds || {})[String(name || "").toLowerCase()];
           if (!r) throw new BackendError("invalid", "no such request");
           if (!["queued", "checking", "rejected", "building", "review", "live"].includes(status)) throw new BackendError("invalid", "invalid status");
           if (status === "live" && !ENROL_ID_RE.test(String(packId || ""))) throw new BackendError("invalid", "live needs a pack id");
+          const live = String(displayName || "").replace(/\s+/g, " ").trim();
+          if (status === "live" && (live.length < 2 || live.length > 80)) throw new BackendError("invalid", "live needs a display name");
+          if (live) r.liveName = live;
           if (status === "rejected" && !String(reason || "").trim()) throw new BackendError("invalid", "rejected needs a reason");
           r.status = status;
           if (packId) r.packId = packId;
@@ -1991,9 +1994,12 @@
             const r = byId[w.rid];
             if (!r || r.status !== "live" || !r.packId || !db.users[w.uid] || !examBuildAdult(db, w.uid)) return true;
             const url = site + (["sat", "gre"].includes(r.packId) ? "" : r.packId + "/");
-            const msg = T && T.examReadyEmail ? T.examReadyEmail({ examName: r.name, examUrl: url, privacyUrl: site + "privacy.html" })
-              : { subject: r.name + " practice is ready on " + brandName(), text: url };
-            deliver(db, db.users[w.uid].email, msg, [{ label: "Open " + r.name, url }]);
+            // The curated name, else the pack's registry name: never the visitor's text.
+            const reg = (root.EXAM_CATALOG || []).find(e => e && e.id === r.packId);
+            const name = r.liveName || (reg && reg.name) || r.packId;
+            const msg = T && T.examReadyEmail ? T.examReadyEmail({ examName: name, examUrl: url, privacyUrl: site + "privacy.html" })
+              : { subject: name + " practice is ready on " + brandName(), text: url };
+            deliver(db, db.users[w.uid].email, msg, [{ label: "Open " + name, url }]);
             sent++;
             return false;
           });

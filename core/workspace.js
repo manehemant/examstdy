@@ -238,8 +238,10 @@
     const ask = view.kind === "family" ? view.family.name : view.name;
     return `<div class="xb-card" data-build-card>` + (view.kind === "family" ? ICON_MEDAL : ICON_SEARCH) +
       `<div class="xb-body"><p class="xb-title">We don't have ${esc(label)} yet</p>` +
-      `<p class="xb-text">We'll check it's a public exam with an official syllabus and start building practice for it.</p>` +
-      (who.kind === "adult" && !problem ? `<label class="xb-check"><input type="checkbox" id="examBuildNotify" /> <span>Email me at ${esc(who.email)} when it's ready</span></label>` : "") +
+      `<p class="xb-text">We'll review the request, and if it's a public exam with an official syllabus, we'll build practice for it.</p>` +
+      // The notice sits next to the consent it explains (compliance, 2026-11-18).
+      (who.kind === "adult" && !problem ? `<div class="xb-consent"><label class="xb-check"><input type="checkbox" id="examBuildNotify" /> <span>Email me at ${esc(who.email)} when it's ready</span></label>` +
+        `<a class="xb-privacy" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></div>` : "") +
       (problem ? `<p class="field-error xb-error" role="alert">${esc(problem)}</p>` : `<p class="field-error xb-error" id="examBuildError" role="alert" hidden></p>`) +
       `</div>` +
       (problem ? "" : `<button type="button" class="btn btn-primary xb-go" id="examBuildGo" data-build-name="${esc(ask)}">Request ${esc(ask)}</button>`) +
@@ -248,14 +250,14 @@
 
   function doneCard(view, done) {
     const name = view.kind === "family" ? view.family.name : view.name;
-    const eta = root.EXAM_SEARCH.etaDays();
+    // No day is promised: building and the owner's review take as long as they take.
     const text = done.notify
-      ? `If ${esc(name)} is a public exam we can build, we'll email you when its practice is ready (usually within ${eta} days).`
-      : "";
+      ? `If we can build practice for ${esc(name)}, we'll email you once when it's ready. This can take several weeks. If it isn't ready within 180 days, we'll drop the request.`
+      : "If we can build it, it will appear here.";
     const signIn = done.who === "guest"
       ? `<p class="xb-text">Sign in to get an email when it's ready. <button type="button" class="link-btn xb-signin" data-guest-act="signin">Sign in</button></p>` : "";
     return `<div class="xb-card xb-done" id="examBuildDone" role="status" tabindex="-1">${ICON_OK}<div class="xb-body">` +
-      `<p class="xb-title">Request received</p>` + (text ? `<p class="xb-text">${text}</p>` : "") + signIn + `</div></div>`;
+      `<p class="xb-title">Request received.</p><p class="xb-text">${text}</p>` + signIn + `</div></div>`;
   }
 
   // "Request <exam>": the name (and, for an adult who ticked it, the email)

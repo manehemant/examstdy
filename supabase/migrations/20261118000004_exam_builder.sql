@@ -10,8 +10,12 @@
 -- owner (service role) moves it on with set_exam_build_status().
 --
 --   exam_build_requests  one row per exam name (normalized, unique), with its
---                        status, a count and, once live, the pack it became.
---                        Nothing about who asked.
+--                        status, a count and, once live, the pack it became
+--                        and its curated name (live_name, set by the owner:
+--                        the "ready" email never shows a visitor's raw text).
+--                        Nothing about who asked. A rejected request is
+--                        deleted 30 days after it was rejected, one still
+--                        queued 180 days after it was made (with its waiters).
 --   exam_build_waiters   (request, account) for the adults who asked to be
 --                        emailed. Deleted with the account (on delete
 --                        cascade), once the email is sent, or 180 days after
@@ -34,7 +38,8 @@
 --   exam_build_due(), exam_build_claim(request, user)
 --                                     service role: the hourly "ready" emails
 --                                     (supabase/functions/_shared/exam-build-mail.ts)
---   purge_exam_build_waiters()        service role: the retention above
+--   purge_exam_build_waiters()        service role: the retention above (waiters,
+--                                     old requests, rate counts, IP keys)
 --
 -- The earlier exam-request counter (exam_requests and request_exam(),
 -- 20261116000001 and 20261116000003) is migrated into exam_build_requests:
@@ -47,7 +52,7 @@
 -- table from 20261116000001 again (the counts can be copied back from
 -- exam_build_requests first), then
 --   drop function if exists public.request_exam_build(text, boolean), public.my_exam_requests(), public.stop_exam_request(uuid),
---     public.list_exam_build_queue(), public.set_exam_build_status(uuid, text, text, text), public.exam_build_due(int),
+--     public.list_exam_build_queue(), public.set_exam_build_status(uuid, text, text, text, text), public.exam_build_due(int),
 --     public.exam_build_claim(uuid, uuid), public.purge_exam_build_waiters(), public.exam_build_clean(text),
 --     public.exam_build_adult(uuid), public.exam_build_caller_ip();
 --   drop table if exists public.exam_build_waiters, public.exam_build_rate, public.exam_build_salt, public.exam_build_requests;
@@ -62,9 +67,11 @@ create table if not exists public.exam_build_requests (
   request_count int not null default 1 check (request_count between 1 and 1000000),
   pack_id text check (pack_id is null or pack_id ~ '^[a-z0-9][a-z0-9-]{0,31}$'),
   reason text check (reason is null or char_length(reason) between 1 and 500),
+  live_name text check (live_name is null or char_length(live_name) between 2 and 80),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint exam_build_live_has_pack check (status <> 'live' or pack_id is not null),
+  status_at timestamptz not null default now(),   -- when the status last changed (set_exam_build_status)
+  constraint exam_build_live_has_pack check (status <> 'live' or (pack_id is not null and live_name is not null)),
   constraint exam_build_rejected_has_reason check (status <> 'rejected' or reason is not null)
 );
 
@@ -107,7 +114,11 @@ revoke all on public.exam_build_requests, public.exam_build_waiters, public.exam
 -- characters of letters (Latin, accented Latin, Devanagari), digits, spaces
 -- and & ( ) - . with at least one letter; nothing that looks like contact
 -- details (as request_exam() refused: a web address, 6 or more digits; "@"
--- and ":" aren't allowed at all). name_norm is its lower case.
+-- and ":" aren't allowed at all), and nothing that looks like a message
+-- about a person (EXAM_SEARCH.requestProblem has the same words: a title
+-- such as Mr or Mrs, "my name", "call me", phone, WhatsApp, email and the
+-- like). Names are free text all the same, so old requests are deleted too
+-- (purge_exam_build_waiters). name_norm is its lower case.
 create or replace function public.exam_build_clean(p_name text)
 returns text language plpgsql immutable set search_path = '' as $$
 declare
@@ -119,6 +130,7 @@ begin
   if v !~ '[A-Za-zÀ-ɏऀ-ॿ]' then return null; end if;
   if v ~* '(^|[^a-z])www\.' or v ~* '[a-z0-9]\.(com|in|org|net|co|io|edu|gov)(\.|\s|$)' then return null; end if;
   if char_length(regexp_replace(v, '[^0-9]', '', 'g')) >= 6 then return null; end if;
+  if lower(v) ~ '(^|[^a-z])(mr|mrs|miss|shri|smt|my name|i am|call me|call|contact|phone|mobile|whatsapp|telegram|instagram|insta|email|e-mail|gmail|yahoo|hotmail|address)([^a-z]|$)' then return null; end if;
   return v;
 end $$;
 
@@ -215,12 +227,13 @@ begin
 end $$;
 
 -- The caller's waiting requests (Settings, "Exams you asked for"): newest
--- first, with their statuses; the reason only for a rejected one, the pack
--- only for a live one.
+-- first, with their statuses; the name as requested until it is live, then
+-- its curated name; the reason only for a rejected one, the pack only for a
+-- live one.
 create or replace function public.my_exam_requests()
 returns table (id uuid, name text, status text, reason text, pack_id text, requested_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select r.id, r.display_name, r.status,
+  select r.id, case when r.status = 'live' then r.live_name else r.display_name end, r.status,
          case when r.status = 'rejected' then r.reason end,
          case when r.status = 'live' then r.pack_id end,
          w.created_at
@@ -242,23 +255,26 @@ end $$;
 
 create or replace function public.list_exam_build_queue()
 returns table (id uuid, name_norm text, display_name text, status text, request_count int, waiters int,
-               pack_id text, reason text, created_at timestamptz, updated_at timestamptz)
+               pack_id text, live_name text, reason text, created_at timestamptz, updated_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select r.id, r.name_norm, r.display_name, r.status, r.request_count,
          (select count(*)::int from public.exam_build_waiters w where w.request_id = r.id and w.notified_at is null),
-         r.pack_id, r.reason, r.created_at, r.updated_at
+         r.pack_id, r.live_name, r.reason, r.created_at, r.updated_at
     from public.exam_build_requests r
    order by array_position(array['review', 'building', 'checking', 'queued', 'live', 'rejected'], r.status), r.request_count desc, r.created_at
 $$;
 
 -- Moves a request on. 'live' needs the pack it became (its id in
--- packs/registry.js: the email links to its path); 'rejected' needs a reason
+-- packs/registry.js: the email links to its path) and the name to show for
+-- it (p_display_name: curated by the owner, never the visitor's text; the
+-- "ready" email's subject and body use it); 'rejected' needs a reason
 -- (shown to those waiting, in Settings). Raises on anything else.
-create or replace function public.set_exam_build_status(p_id uuid, p_status text, p_pack_id text default null, p_reason text default null)
+create or replace function public.set_exam_build_status(p_id uuid, p_status text, p_pack_id text default null, p_reason text default null, p_display_name text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v public.exam_build_requests;
   v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+  v_name text := nullif(btrim(regexp_replace(coalesce(p_display_name, ''), '\s+', ' ', 'g')), '');
 begin
   if p_status is null or p_status not in ('queued', 'checking', 'rejected', 'building', 'review', 'live') then
     raise exception 'invalid status' using errcode = '22023';
@@ -266,11 +282,16 @@ begin
   if p_status = 'live' and (p_pack_id is null or p_pack_id !~ '^[a-z0-9][a-z0-9-]{0,31}$') then
     raise exception 'live needs a pack id' using errcode = '22023';
   end if;
+  if p_status = 'live' and (v_name is null or char_length(v_name) not between 2 and 80) then
+    raise exception 'live needs a display name' using errcode = '22023';
+  end if;
   if p_status = 'rejected' and v_reason is null then raise exception 'rejected needs a reason' using errcode = '22023'; end if;
   update public.exam_build_requests
      set status = p_status,
          pack_id = case when p_status = 'live' then p_pack_id else coalesce(p_pack_id, pack_id) end,
+         live_name = case when p_status = 'live' then v_name else coalesce(v_name, live_name) end,
          reason = case when p_status = 'rejected' then left(v_reason, 500) else null end,
+         status_at = case when status is distinct from p_status then now() else status_at end,
          updated_at = now()
    where id = p_id
   returning * into v;
@@ -280,13 +301,14 @@ end $$;
 
 -- ── The "ready" emails (service role; _shared/exam-build-mail.ts) ──
 
--- Waiters of live requests still to be emailed: never emailed, or claimed
+-- Waiters of live requests still to be emailed (display_name: the curated
+-- live_name, never the visitor's text): never emailed, or claimed
 -- over an hour ago by a run that didn't finish. Only accounts that may be
 -- emailed (exam_build_adult): a held or under-18 account never is.
 create or replace function public.exam_build_due(p_limit int default 200)
 returns table (request_id uuid, user_id uuid, display_name text, pack_id text)
 language sql stable security definer set search_path = '' as $$
-  select w.request_id, w.user_id, r.display_name, r.pack_id
+  select w.request_id, w.user_id, r.live_name, r.pack_id
     from public.exam_build_waiters w join public.exam_build_requests r on r.id = w.request_id
    where r.status = 'live' and r.pack_id is not null
      and (w.notified_at is null or w.notified_at < now() - interval '1 hour')
@@ -307,8 +329,10 @@ begin
 end $$;
 
 -- Retention: a waiter goes 180 days after it was made (also one whose email
--- was claimed over a day ago and never confirmed); rate counts and the IP
--- code's keys after 2 days. Returns how many waiters went.
+-- was claimed over a day ago and never confirmed); a rejected request 30
+-- days after it was rejected, and one still queued (never acted on) 180
+-- days after it was made, with their waiters (on delete cascade); rate
+-- counts and the IP code's keys after 2 days. Returns how many waiters went.
 create or replace function public.purge_exam_build_waiters()
 returns int language plpgsql security definer set search_path = '' as $$
 declare
@@ -317,6 +341,9 @@ begin
   delete from public.exam_build_waiters
    where created_at < now() - interval '180 days' or notified_at < now() - interval '1 day';
   get diagnostics n = row_count;
+  delete from public.exam_build_requests
+   where (status = 'rejected' and status_at < now() - interval '30 days')
+      or (status = 'queued' and created_at < now() - interval '180 days');
   delete from public.exam_build_rate where day < current_date - 1;
   delete from public.exam_build_salt where day < current_date - 1;
   return n;
@@ -348,7 +375,7 @@ revoke execute on function public.request_exam(text) from public;
 revoke execute on function public.my_exam_requests() from public, anon;
 revoke execute on function public.stop_exam_request(uuid) from public, anon;
 revoke execute on function public.list_exam_build_queue() from public, anon, authenticated;
-revoke execute on function public.set_exam_build_status(uuid, text, text, text) from public, anon, authenticated;
+revoke execute on function public.set_exam_build_status(uuid, text, text, text, text) from public, anon, authenticated;
 revoke execute on function public.exam_build_due(int) from public, anon, authenticated;
 revoke execute on function public.exam_build_claim(uuid, uuid) from public, anon, authenticated;
 revoke execute on function public.purge_exam_build_waiters() from public, anon, authenticated;
@@ -357,5 +384,5 @@ grant execute on function public.request_exam(text) to anon, authenticated;
 grant execute on function public.my_exam_requests() to authenticated;
 grant execute on function public.stop_exam_request(uuid) to authenticated;
 grant execute on function public.exam_build_clean(text), public.exam_build_adult(uuid), public.list_exam_build_queue(),
-  public.set_exam_build_status(uuid, text, text, text), public.exam_build_due(int), public.exam_build_claim(uuid, uuid),
+  public.set_exam_build_status(uuid, text, text, text, text), public.exam_build_due(int), public.exam_build_claim(uuid, uuid),
   public.purge_exam_build_waiters() to service_role;

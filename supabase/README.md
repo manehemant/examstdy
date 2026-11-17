@@ -562,8 +562,11 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
   does. `my_exam_requests()` and `stop_exam_request(id)` are Settings' "Exams you
   asked for". The owner, in the SQL editor (service role):
   `select * from public.list_exam_build_queue();` and
-  `select public.set_exam_build_status('<id>', 'live', '<pack id>');` (or
-  `'rejected', null, '<reason shown to those waiting>'`). The hourly `daily-report`
+  `select public.set_exam_build_status('<id>', 'live', '<pack id>', null, '<curated exam name>');`
+  (the "ready" email shows that name, never the visitor's text; or
+  `'rejected', null, '<reason shown to those waiting>'`). Rejected requests are
+  deleted 30 days after rejection and requests never acted on after 180 days.
+  Names that look like contact details or a message about a person are refused. The hourly `daily-report`
   run emails each adult waiting on a live request once (`examReadyEmail`,
   `_shared/exam-build-mail.ts`), deletes the waiter, and deletes waiters 180 days
   old (`purge_exam_build_waiters()`). The earlier `request_exam(name)` and its

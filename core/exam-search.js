@@ -29,7 +29,6 @@
  *                                         hits, suggestions (typo: up to 3 ids), family,
  *                                         related ([{ id, subjects }]), name (to request) }
  *   EXAM_SEARCH.RELATED                 a family's exams that practise similar subjects
- *   EXAM_SEARCH.etaDays()               config.js EXAM_BUILD_ETA_DAYS (default 7)
  *   EXAM_SEARCH.saveRequest(name, storage) / requests(storage)
  */
 (function (root) {
@@ -241,12 +240,6 @@
     return Object.assign(out, { kind: "typo", suggestions: ids.slice(0, 3) });
   }
 
-  // "usually within N days": config.js EXAM_BUILD_ETA_DAYS, else 7.
-  function etaDays() {
-    const n = Number(root.SATPREP_CONFIG && root.SATPREP_CONFIG.EXAM_BUILD_ETA_DAYS);
-    return Number.isInteger(n) && n > 0 ? n : 7;
-  }
-
   // ── Requests for an exam that isn't here (a copy on this device) ──
   const REQUESTS_KEY = "satprep:exam-requests";
   const MAX_REQUESTS = 20;
@@ -262,15 +255,19 @@
   // that looks like contact details (an "@", a web address, 6 or more digits),
   // as the server refuses too (compliance P2 F5): the rules of
   // exam_build_clean() (20261118000004_exam_builder.sql): 2 to 80 letters
-  // (Latin or Devanagari), digits, spaces and & ( ) - . with a letter.
+  // (Latin or Devanagari), digits, spaces and & ( ) - . with a letter, and
+  // nothing that looks like a message about a person (PERSONAL: a title, "my
+  // name", "call me", phone, WhatsApp, email and the like).
   const NAME_OK = /^[A-Za-z0-9\u00C0-\u024F\u0900-\u097F &().\-]+$/;
   const HAS_LETTER = /[A-Za-z\u00C0-\u024F\u0900-\u097F]/;
+  const PERSONAL = /(^|[^a-z])(mr|mrs|miss|shri|smt|my name|i am|call me|call|contact|phone|mobile|whatsapp|telegram|instagram|insta|email|e-mail|gmail|yahoo|hotmail|address)([^a-z]|$)/;
   function requestProblem(name) {
     const n = cleanRequest(String(name == null ? "" : name).normalize("NFC").replace(/[\u200C\u200D]/g, ""));
     if (!n) return "Type the exam's name first.";
     if (/@|https?:|www\./i.test(n) || /[a-z0-9]\.(com|in|org|net|co|io|edu|gov)(\.|\s|$)/i.test(n) || (n.match(/\d/g) || []).length >= 6) return "Type just the exam's name, with no email, web address or phone number.";
     if (Array.from(n).length < 2 || !HAS_LETTER.test(n)) return "Type the exam's name, at least two letters.";
     if (!NAME_OK.test(n)) return "Use only letters, numbers, spaces and & ( ) - . in the exam's name.";
+    if (PERSONAL.test(n.toLowerCase())) return "Type just the exam's name, with nothing about you or anyone else.";
     return null;
   }
   // Returns the saved request, or null for a name that can't be kept
@@ -284,7 +281,7 @@
     return { name: n };
   }
 
-  const EXAM_SEARCH = { ALIASES, FAMILIES, RELATED, family, classify, etaDays, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
+  const EXAM_SEARCH = { ALIASES, FAMILIES, RELATED, family, classify, REQUESTS_KEY, REQUEST_MAX_LEN, normalize, distance, scoreName, search, requests, saveRequest, cleanRequest, requestProblem };
   root.EXAM_SEARCH = EXAM_SEARCH;
   if (typeof module !== "undefined" && module.exports) module.exports = EXAM_SEARCH;
 })(typeof self !== "undefined" ? self : globalThis);

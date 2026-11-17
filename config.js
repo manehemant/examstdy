@@ -60,10 +60,6 @@
     // showing the app only; never with real students. Set false when the
     // production project is filled in above.
     DEMO_MODE: false,
-    // The exam builder (core/workspace.js): "usually within N days" in the
-    // confirmation after someone asks to be emailed about an exam we don't
-    // have yet. The owner's estimate; change it here.
-    EXAM_BUILD_ETA_DAYS: 7,
     // Features still behind a flag (core/exam-router.js features()). Each is
     // true or false, or null for its default.
     //   examSwitcher  the Exam section in Settings that changes the exam
@@ -120,7 +116,6 @@
     // Razorpay test key id for the development project (empty: no payments).
     RAZORPAY_KEY_ID: "",
     DEMO_MODE: false,
-    EXAM_BUILD_ETA_DAYS: 7,
     // Development: the new account flows are on, so they can be tried
     // against the development project.
     FEATURES: {

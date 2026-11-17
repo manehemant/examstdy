@@ -3,7 +3,9 @@
 // on a request the owner set live (exam_build_due(): never a held or under-18
 // account), it claims the email (exam_build_claim sets notified_at, so two
 // runs at once never send it twice), sends it to the account's address
-// through Resend (examReadyEmail, with the brand footer and trademark lines),
+// through Resend (examReadyEmail, with the brand footer and trademark lines;
+// the exam's name is the owner's curated live_name, which set_exam_build_status
+// requires for 'live', never the visitor's text),
 // then deletes the waiter. A send that fails is released (notified_at back
 // to null) and tried again next hour. Then purge_exam_build_waiters() applies
 // the retention: waiters 180 days after they were made, rate counts after 2 days.
@@ -28,7 +30,8 @@ export async function notifyExamBuilds(admin: SupabaseClient, opts: { gapMs?: nu
     if (claimed !== true) continue;
     const { data: u } = await admin.auth.admin.getUserById(d.user_id);
     const to = u?.user?.email ?? null;
-    const msg = examReadyEmail({ examName: d.display_name, examUrl: examUrl(site, d.pack_id), privacyUrl: `${site}privacy.html` });
+    // exam_build_due's display_name is live_name (required for live); the pack id only if a row predates that rule.
+    const msg = examReadyEmail({ examName: d.display_name || d.pack_id, examUrl: examUrl(site, d.pack_id), privacyUrl: `${site}privacy.html` });
     const sent = to ? await sendEmail({ to, ...msg }) : { error: "no email address" };
     if (sent.error) {
       await admin.from("exam_build_waiters").update({ notified_at: null }).eq("request_id", d.request_id).eq("user_id", d.user_id);

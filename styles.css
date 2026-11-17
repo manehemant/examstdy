@@ -3941,6 +3941,9 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .xb-text { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
 .xb-check { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.25rem; font-size: 0.92rem; cursor: pointer; overflow-wrap: anywhere; }
 .xb-check input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.12rem 0 0; accent-color: var(--accent-solid); }
+.xb-consent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.9rem; margin-top: 0.25rem; }
+.xb-consent .xb-check { margin-top: 0; }
+.xb-privacy { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.88rem; font-weight: 600; color: var(--accent-ink); }
 .xb-error { margin: 0.25rem 0 0; }
 .xb-go { flex: none; min-height: 48px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .xb-done { background: var(--ok-bg); border-color: var(--ok-border); }
