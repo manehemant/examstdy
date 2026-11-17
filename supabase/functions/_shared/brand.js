@@ -39,7 +39,7 @@
   // The date privacy.html last changed in substance. tests/phase4c-unit-test.js
   // pins a hash of the notice's text: change the text and that test fails until
   // this date (and the pinned hash) are updated, so "Last updated" stays true.
-  const PRIVACY_UPDATED = "2026-11-16";
+  const PRIVACY_UPDATED = "2026-11-17";
   // The date trademarks/index.html (the full notice below) last changed.
   const TRADEMARKS_UPDATED = "2026-11-17";
 
@@ -62,6 +62,17 @@
   const TRADEMARKS_PATH = "/trademarks/";
   const SITE = "https://examstdy.com";
   const TM_LINE = NAME + " is an independent practice site, not affiliated with any exam body.";
+  // The College Board's notice. Its guidelines want it at the foot of every
+  // page (and email) that shows its marks, and say a separate legal page
+  // does not count; the PSAT/NMSQT® sentence is required word for word,
+  // "without exception" (compliance C1, 2026-10-25; L1 review, 2026-11-17).
+  // So footers carry it after the short line; the other exam bodies'
+  // notices stay on /trademarks/.
+  const CB_NOTICE = "SAT®, PSAT™ 10 and PSAT™ 8/9 are trademarks registered or owned by the College Board, " +
+    "which is not affiliated with, and does not endorse, this product. " +
+    "PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, " +
+    "which are not affiliated with, and do not endorse, this product.";
+  const FOOT_LINE = TM_LINE + " " + CB_NOTICE;
 
   const BRAND = Object.freeze({
     name: NAME,
@@ -87,21 +98,19 @@
     // the second sentence, word for word, "without exception" wherever
     // PSAT/NMSQT® is used (compliance C1, 2026-10-25). The rest covers the
     // other exam names, used only descriptively (rename, 2026-11-15).
-    trademarkNotice: "SAT®, PSAT™ 10 and PSAT™ 8/9 are trademarks registered or owned by the College Board, " +
-      "which is not affiliated with, and does not endorse, this product. " +
-      "PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, " +
-      "which are not affiliated with, and do not endorse, this product. " +
+    trademarkNotice: CB_NOTICE + " " +
       "GRE® is a registered trademark of ETS. This product is not endorsed or approved by ETS. " +
       "JEE (Main) and NEET (UG) are conducted by the National Testing Agency (NTA), and JEE (Advanced) by the Indian Institutes of Technology under the Joint Admission Board; " +
       "UPSC and MPSC are the Union and Maharashtra Public Service Commissions. " +
       NAME + " is not affiliated with, endorsed by or approved by any of these bodies, or by the National Medical Commission; their names are used only to describe the exams the practice is for.",
-    // What page footers say instead, linking to TRADEMARKS_PATH (the link
-    // text, "Trademarks and disclaimers →", is in each page's markup).
-    trademarkLine: TM_LINE,
+    // What page footers say, linking to TRADEMARKS_PATH (the link text,
+    // "Trademarks and disclaimers →", is in each page's markup): the short
+    // line, then the College Board's notice (CB_NOTICE above).
+    trademarkLine: FOOT_LINE,
     trademarksPath: TRADEMARKS_PATH,
     trademarksUrl: SITE + TRADEMARKS_PATH,
     // The emails' footnote: the line and the page's full address (plain text).
-    trademarkEmailLines: Object.freeze([TM_LINE, "Trademarks and disclaimers: " + SITE + TRADEMARKS_PATH]),
+    trademarkEmailLines: Object.freeze([FOOT_LINE, "Trademarks and disclaimers: " + SITE + TRADEMARKS_PATH]),
     operator: Object.freeze(OPERATOR),
     privacyUpdated: PRIVACY_UPDATED,
     trademarksUpdated: TRADEMARKS_UPDATED,

@@ -1019,7 +1019,7 @@
     `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
     (minorOn() ? `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button>` : "") + `</div>`;
   const under18Line = () => (minorOn() ? "Under 18? A parent or guardian signs up and adds you."
-    : "Accounts are for students aged 18 and over. Under 18? Choose “Sign up free” and enter your birth year: you can keep practising on this device without an account.");
+    : "Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.");
   // #ehPractice for a visitor without an account.
   function renderGuest(p) {
     pack = p;

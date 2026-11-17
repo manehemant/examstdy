@@ -196,7 +196,7 @@ services:
         value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-rGNek1Ax7Dp/Ajbix++ssjNB95RRuvKLmsGam0U9qMA=' https://www.desmos.com; style-src 'self' 'unsafe-inline' https://www.desmos.com; img-src 'self' data: blob: https://www.desmos.com; font-src 'self' data: https://www.desmos.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.desmos.com; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /confirm.html
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-yEKE7kZYQxafpKoRbAg/o8ptJVFdgPVk+I+pCCyOalA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self' 'sha256-/CvEV3wTrDi0TMgkeEC+xZpyXccoT3hZXoCIL4TwasY=' 'sha256-KLkKcVehEHLMR3s3g4HCxJEpBpmeupaxnc90UtNSjwk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       # The admin content-status page (P8): never indexed or cached, no
       # referrer, and a CSP like privacy.html's with no inline script at all.
       - path: /admin.html

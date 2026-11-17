@@ -880,7 +880,7 @@
     const parent = u.role === "parent";
     const p = panel("hold");
     p.querySelector("[data-hold-why]").textContent = parent
-      ? "Parent and child accounts are switched off for now, so this account is on hold and nothing new is saved to it. You can download your data, including your children's, or delete the account, which also deletes your children's profiles and progress."
+      ? "Parent and child accounts are switched off for now, so this account is on hold and nothing new is saved to it. You can download your data or delete the account, which also deletes your children's profiles and progress."
       : "Accounts are for students aged 18 and over, so this account is on hold and nothing new is saved to it. You can download your data or delete the account. You can also keep practising here without an account; your progress stays on this device.";
     p.querySelector("[data-hold-practise]").hidden = parent;
     showPanel("hold");

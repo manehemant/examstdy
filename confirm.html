@@ -47,7 +47,7 @@
         <button type="button" class="btn btn-primary" id="cfGo" hidden></button>
         <button type="button" class="btn btn-secondary" id="cfAlt" hidden></button>
       </div>
-      <p class="field-note"><a href="privacy.html">Privacy notice</a> · <a href="confirm.html?a=parent" id="cfParentLink">Parents: get your links again</a></p>
+      <p class="field-note"><a href="privacy.html">Privacy notice</a></p>
       <p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
     </div>
   </main>
@@ -108,7 +108,7 @@
         history.replaceState(null, "", location.pathname + "?" + params.toString());
       }
       window.addEventListener("hashchange", function () { location.reload(); });
-      if (backend.isMock) $("cfParentLink").href = page("parent");
+      if (backend.isMock && $("cfParentLink")) $("cfParentLink").href = page("parent");
 
       // R5-1. The parent's links (manage, withdraw, approve, decline, remove)
       // are spent only by a button press, so a link loaded but not pressed

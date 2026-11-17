@@ -86,7 +86,7 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       foot: !!document.querySelector("#landing [data-tm-short]") && document.querySelector("#landing [data-tm-short]").textContent,
       meta: document.querySelector('meta[name="description"]').content,
     }));
-    check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /not affiliated with any exam body\. Trademarks and disclaimers →/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
+    check(/™|®/.test(land.badge) && / practice$/.test(land.badge) && /not affiliated with any exam body\. SAT®.*PSAT\/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation.*this product\. Trademarks and disclaimers →/.test(land.foot || ""), "T1: the dashboard badge carries the mark (adjective: \"… practice\") and the footnote is on the dashboard", land);
     check(!/SAT|NMSQT|®|™/.test(land.meta), "C2: the meta description names no College Board mark", land.meta);
     await page.click("#settingsBtn");
     await sleep(300);

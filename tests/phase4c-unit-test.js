@@ -702,7 +702,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     // "Last updated" must be true: a change to privacy.html's text (ignoring
     // cache-busting versions and whitespace) fails here until brand.js
     // PRIVACY_UPDATED is set to the day of the change and this pin is updated.
-    const PRIVACY_PIN = { date: "2026-11-16", sha256: "9240987c7363b65378b3b980dd9e15df4b2bf237232748dea465dda739cb28c0" }; // footer line linking /trademarks/ (2026-11-17, not a change in substance: date kept) + adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
+    const PRIVACY_PIN = { date: "2026-11-17", sha256: "125e1c90146f7ce47b9aaa9d648fd3a601b74160b6b4fa9b3fb9485ccc943534" }; // 2026-11-17 L1 compliance: under-18 lines say progress (not "nothing about you") stays off our servers; date set. Earlier: footer line linking /trademarks/ (2026-11-17, not a change in substance: date kept) + adults-first launch (L1): accounts 18+, "Under 18" section, practising without an account; parent, child, consent and card-check text parked in docs/parked/privacy-minor-accounts.html
     const text = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").replace(/\?v=\d+/g, "").replace(/\s+/g, " ");
     const sha = require("crypto").createHash("sha256").update(text).digest("hex");
     check(sha === PRIVACY_PIN.sha256 && BR.privacyUpdated === PRIVACY_PIN.date && /data-privacy-updated/.test(text) && !/Last updated: \[date\]/.test(text),
@@ -715,7 +715,7 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
     check(/data-tm-notice/.test(tm) && /<h1>Trademarks and disclaimers<\/h1>/.test(tm) && /data-trademarks-updated/.test(tm) && /href="\/"/.test(tm) && BR.trademarksPath === "/trademarks/" && BR.trademarksUrl === "https://examstdy.com/trademarks/",
       "trademarks page: the full notice (brand.js trademarkNotice), a heading, Last updated, a link back to the app");
-    check(pages.every(([, t]) => !/data-tm-notice/.test(t) && /data-tm-short><span data-tm-line><\/span> <a class="tm-link" href="\/trademarks\/"[^>]*>Trademarks and disclaimers →<\/a>/.test(t)) && BR.trademarkLine === BR.name + " is an independent practice site, not affiliated with any exam body.",
+    check(pages.every(([, t]) => !/data-tm-notice/.test(t) && /data-tm-short><span data-tm-line><\/span> <a class="tm-link" href="\/trademarks\/"[^>]*>Trademarks and disclaimers →<\/a>/.test(t)) && BR.trademarkLine.startsWith(BR.name + " is an independent practice site, not affiliated with any exam body. ") && BR.trademarkLine.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product."),
       "every page footer: one line and a link to /trademarks/ instead of the long notice", pages.filter(([, t]) => /data-tm-notice/.test(t)).map(([f]) => f));
     check(/mkdir -p public\/trademarks && cp trademarks\/index.html public\/trademarks\//.test(ry), "render.yaml copies trademarks/index.html into the build");
   }
