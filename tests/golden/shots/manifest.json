@@ -1,8 +1,8 @@
 {
  "files": {
   "360-onboarding": {
-   "sha256": "d4e9a8f0b1d1abd547c80f88619719557f53ff8e93bddbdde32fab1af73593bc",
-   "bytes": 58664
+   "sha256": "2fb3e591b76b19742b0460e125acb4ddaad091fe18f83c652af4747bbaa915f1",
+   "bytes": 50877
   },
   "360-practice-question": {
    "sha256": "2d93f04a684d485463205626b1a1e20169b66ff39327e6fd75b30ef31e665716",
@@ -21,16 +21,16 @@
    "bytes": 40314
   },
   "360-score-report": {
-   "sha256": "4cf40f14a631a35f363e84c3b82e733fa526974038a1dcdd7e5bab0c5ba3eacf",
-   "bytes": 237169
+   "sha256": "375987dd5b96bce9485721faaaf1408ff7250f89664d31bc83682625e2276097",
+   "bytes": 198259
   },
   "360-dashboard": {
-   "sha256": "26c4326e1195874e66db4226dc44c7e6f8d9b7f78c2b55dcfe18d2b21e685c40",
-   "bytes": 457358
+   "sha256": "dcd27e41d9e703609b9ddb57cfd71755ca12d0e262013bc6cccf6263b6bf57ad",
+   "bytes": 418408
   },
   "390-onboarding": {
-   "sha256": "4eaee0f382c32b9be8491127e4ca7d568ede847d60e368826e94752499f8d84f",
-   "bytes": 68710
+   "sha256": "31ac9c4b3ab1279d752cbd98d499adc1576731f2e3a51071aad117fdc9897f92",
+   "bytes": 52660
   },
   "390-practice-question": {
    "sha256": "c9d829666666e8706c425b34381f1a77060b74b8a2a03f3527633d1284553232",
@@ -49,16 +49,16 @@
    "bytes": 40385
   },
   "390-score-report": {
-   "sha256": "e1cc4768ee8036ab573ea7f160c10423d586c517b5a43601bfe34f1cc9fb6418",
-   "bytes": 233171
+   "sha256": "6995e96ae2a2d4db41d170cecb293a3da13df3619eb2c36210b8932d852eae48",
+   "bytes": 196054
   },
   "390-dashboard": {
-   "sha256": "39f9df3cd276cd9bae1296e6116e4dc6713afa22ab84fdd3c90a9b201a702cce",
-   "bytes": 453976
+   "sha256": "37689e97a37f1391f1e7bb05cead62094e0aecbd2bba39958354c63c52a28f9f",
+   "bytes": 417067
   },
   "1280-onboarding": {
-   "sha256": "43d3402d272e0f97d344cad137cb1c7602c684433a3e44fe5e0652198d4c7c44",
-   "bytes": 89792
+   "sha256": "2dabc29b2c419d1d22e69c6beb45e8b098ba1f823c5575ecf41d50a213534f99",
+   "bytes": 53065
   },
   "1280-practice-question": {
    "sha256": "cd33cf72ae952a1815d7ad1f4d654cf41619345650c92948e3792bbe8853c098",
@@ -77,16 +77,16 @@
    "bytes": 50017
   },
   "1280-score-report": {
-   "sha256": "a6644d82c97a7a9448d97a4cc2b6a1b1b7df2710f83984113ddaff0aae8f8af2",
-   "bytes": 238606
+   "sha256": "52b7446615a0aa78bd1a6502c4d9dc560f547b569277640c8222806fffb0e392",
+   "bytes": 201757
   },
   "1280-dashboard": {
-   "sha256": "b658769ee3191d62f1395ef1eaa696a5abbbc4233b6c1ba0978dce6d3f44c3ea",
-   "bytes": 300909
+   "sha256": "4552a21ce254300eea5cfa5bbba11987ff5c6df578f338258980e6693ee77e0c",
+   "bytes": 264156
   },
   "1920-onboarding": {
-   "sha256": "104d1af63bea488bd4a1f1fbccb85a51cb6f3076f4f28a20f0bb1f60c6d7472b",
-   "bytes": 96945
+   "sha256": "45f2d78952a0476998febc2b5cf2dcc51b00d070ff9d703be160595b6e0452a0",
+   "bytes": 58201
   },
   "1920-practice-question": {
    "sha256": "7f97e8d2f3be9000831708465c754b77a278cf03b29d6162e8ffe68d897f3cb8",
@@ -105,16 +105,16 @@
    "bytes": 54787
   },
   "1920-score-report": {
-   "sha256": "6b5190b22dbdd12290aec5e608dcc434d5f34d6ff00663e17fdbb752e1f48246",
-   "bytes": 250424
+   "sha256": "a999bdebd55c94c89c3b4b614dbd7a9647eed784cae3e4b79e72c9ca838acac4",
+   "bytes": 211497
   },
   "1920-dashboard": {
-   "sha256": "051c0018649a98bc84b190563a317d82ffa5a36b33373614d1618cd188952ee3",
-   "bytes": 307258
+   "sha256": "bd26f1d4234a75c92640cca8235029f1eacf35a5f6416aefb0812691e86e91d2",
+   "bytes": 268801
   }
  },
  "env": {
-  "chrome": "Chrome/157.0.8103.78",
+  "chrome": "Chrome/157.0.8103.79",
   "platform": "darwin-arm64",
   "node": "v22.22.0"
  },
