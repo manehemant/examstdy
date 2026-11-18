@@ -122,12 +122,12 @@
       { source: "facebook", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 12 * k, activated: 7 * k },
       { source: "instagram", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 9 * k, activated: 3 * k },
       { source: "facebook", campaign: "in-starter-upsc-2612", content: XSS, signups: 1, activated: 0 },
-      { source: null, campaign: null, content: null, signups: 20 * k, activated: 11 * k },
+      { source: null, campaign: null, content: null, signups: 20 * k, activated: null },
     ];
     const tagged = rows.filter(r => r.source || r.campaign || r.content);
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, rows,
-      totals: { signups: sum(rows, r => r.signups), activated: sum(rows, r => r.activated), tagged_signups: sum(tagged, r => r.signups), tagged_activated: sum(tagged, r => r.activated) },
+      totals: { signups: sum(rows, r => r.signups), tagged_signups: sum(tagged, r => r.signups), tagged_activated: sum(tagged, r => r.activated) },
     };
   }
 

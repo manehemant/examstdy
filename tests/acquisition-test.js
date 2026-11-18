@@ -148,8 +148,23 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const g2 = await mk(adult(), "google");
   check(await save(g2, "twitter", "BAD", "") === false && (await acqOf(g2)).acq_source === null, "save_acquisition: nothing that passes the whitelist: nothing saved (and the slot stays free)");
   const g3 = await mk(adult(), "google");
-  await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [g3]);
-  check(await save(g3, "fb", "x", "y") === false, "save_acquisition: an account made more than a day ago: refused (sign-ups only)");
+  await db.query("update public.profiles set created_at = now() - interval '61 minutes' where id = $1", [g3]);
+  check(await save(g3, "fb", "x", "y") === false, "save_acquisition: an account made more than an hour ago: refused (new sign-ups only; tester note)");
+  const g4 = await mk(adult(), "google");
+  await db.query("update public.profiles set created_at = now() - interval '50 minutes' where id = $1", [g4]);
+  check(await save(g4, "fb", "x", "y") === true, "save_acquisition: within the hour: saved");
+  // The tester's adversarial cases (tests/m0-sql-adversarial.js, adapted).
+  await db.exec(`select set_config('examstdy.acq', '{"id":"00000000-0000-0000-0000-000000000000","source":"fb"}', false)`);
+  const leak = await mk(adult());
+  check((await acqOf(leak)).acq_source === null, "a session-level examstdy.acq for another id isn't applied to a new sign-up", await acqOf(leak));
+  await db.exec("select set_config('examstdy.acq', '', false)");
+  const odd = await mk(adult({ acq_source: { x: "fb" }, acq_campaign: ["a"], acq_content: 12345678 }));
+  check(JSON.stringify(await acqOf(odd)) === JSON.stringify({ acq_source: null, acq_campaign: null, acq_content: null }), "metadata values that are objects, arrays or a 7-digit number: nothing saved", await acqOf(odd));
+  const part = await mk(adult(), "google");
+  check(await save(part, "junk", "in-launch-upsc-2612", null) === true && await save(part, "fb", "other", "a-v2") === false && (await acqOf(part)).acq_campaign === "in-launch-upsc-2612" && (await acqOf(part)).acq_source === null,
+    "write once: a partial first save holds the slot");
+  const mixed = await as("authenticated", part, () => q("update public.profiles set timezone = 'Asia/Kolkata', acq_source = 'facebook' where id = $1", [part]));
+  check(/permission denied/.test(mixed.error || ""), "a student's update mixing an allowed column with acq_source: refused", mixed.error);
   check(await save(null, "fb", "x", "y") === false && await save("00000000-0000-0000-0000-000000000000", "fb", "x", "y") === false, "save_acquisition: no user or an unknown one: nothing");
 
   // ── Access ──
@@ -200,10 +215,14 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const row = (s, c, a) => st.rows.find(r => r.source === s && r.campaign === c && r.content === a);
   check(row("facebook", "in-launch-upsc-2612", "a-v1").signups === 3 && row("facebook", "in-launch-upsc-2612", "a-v1").activated === 1 &&
     row("instagram", "in-launch-upsc-2612", "a-v1").signups === 1 && row("instagram", "in-launch-upsc-2612", "a-v1").activated === 1 &&
-    row(null, null, null).signups === 1 && row(null, null, null).activated === 1 && st.rows.length === 3,
-  "admin_acquisition_stats: sign-ups and activated per source x campaign x ad (a set by the day after counts; three days later or an empty set doesn't); untagged apart; staff left out", st.rows);
-  check(st.totals.signups === 5 && st.totals.activated === 3 && st.totals.tagged_signups === 4 && st.totals.tagged_activated === 2 && st.rows[st.rows.length - 1].source === null,
-    "admin_acquisition_stats: totals, tagged totals; the untagged row last", st.totals);
+    row(null, null, null).signups === 1 && row(null, null, null).activated === null && st.rows.length === 3,
+  "admin_acquisition_stats: sign-ups and activated per source x campaign x ad (a set by the day after counts; three days later or an empty set doesn't); the untagged row is sign-ups only (activated null: its practice isn't read); staff left out", st.rows);
+  check(st.totals.signups === 5 && st.totals.tagged_signups === 4 && st.totals.tagged_activated === 2 && !("activated" in st.totals) && st.rows[st.rows.length - 1].source === null,
+    "admin_acquisition_stats: totals (all sign-ups; tagged sign-ups and their activations only); the untagged row last", st.totals);
+  // The untagged account's practice isn't read: a scored set changes nothing.
+  await prog(N1, "sat-prep-scores", { [await dayIn(N1)]: { irt: { rw: [0.9] } } });
+  const st2 = (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, false) r", [today]))).rows[0].r;
+  check(JSON.stringify(st2) === JSON.stringify(st), "admin_acquisition_stats: untagged accounts' practice makes no difference to the numbers");
   const FX = require(path.join(__dirname, "fixtures", "admin-stats-fixture.js"))("acquisition", { from: today, to: today });
   const keys = (o) => Object.keys(o || {}).sort().join();
   check(keys(FX) === keys(st) && keys(FX.totals) === keys(st.totals) && keys(FX.range) === keys(st.range) && keys(FX.rows[0]) === keys(st.rows[0]),
@@ -220,7 +239,29 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   await db.exec(`select set_config('request.jwt.claims', '{"aal":"aal2"}', false)`);
   const aal2 = await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, false) r", [today]));
   check(!aal2.error, "admin_acquisition_stats: an aal2 session gets the numbers", aal2.error);
+  // Compliance finding 5: no aal claim (claims without it, or none at all) fails closed.
+  const noAal = [];
+  for (const c of ['{"role":"authenticated"}', "", "not json"]) {
+    await db.query("select set_config('request.jwt.claims', $1, false)", [c]);
+    noAal.push((await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, false) r", [today]))).error || "");
+    noAal.push((await as("authenticated", ADMIN, () => q("select public.admin_traffic_stats($1::date, $1::date, false) r", [today]))).error || "");
+  }
+  const aalOk = (await one("select public.admin_aal_ok() v")).v;
+  check(noAal.every(e => /aal2_required/.test(e)), "admin gate: with a verified factor and no aal claim (or no claims), every admin function is refused (fails closed)", noAal);
+  check(aalOk === true || aalOk === false, "admin_aal_ok(): always true or false, never null", aalOk);
   await db.exec("drop table auth.mfa_factors; select set_config('request.jwt.claims', '', false);");
+
+  // ── Retention: cleared 90 days after sign-up ──
+  const old1 = await mk(adult(TAGS)), old2 = await mk(adult(TAGS));
+  await db.query("update public.profiles set created_at = now() - interval '91 days' where id = $1", [old1]);
+  await db.query("update public.profiles set created_at = now() - interval '89 days' where id = $1", [old2]);
+  const purged = (await one("select public.purge_acquisition() n")).n;
+  check(purged >= 1 && (await acqOf(old1)).acq_source === null && (await acqOf(old1)).acq_campaign === null && (await acqOf(old2)).acq_source === "facebook" && !!(await one("select 1 x from public.profiles where id = $1", [old1])),
+    "purge_acquisition(): tags cleared 90 days after sign-up (the account stays); younger ones kept", { purged });
+  const job = await one("select schedule, command from cron.jobs where name = 'examstdy-acquisition-retention'");
+  check(!!job && job.schedule === "55 3 * * *" && /purge_acquisition/.test(job.command), "cron: the daily 90-day clearing is scheduled", job);
+  const userPurge = await as("authenticated", old2, () => q("select public.purge_acquisition()"));
+  check(/permission denied/.test(userPurge.error || ""), "purge_acquisition(): not callable by a signed-in user", userPurge.error);
 
   // ── The "account" Edge Function ──
   globalThis.__EDGE_DB = db;
@@ -258,8 +299,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   // ── backend.js, Supabase client (fake supabase-js in a VM) ──
   const consentSrc = fs.readFileSync(path.join(ROOT, "consent.js"), "utf8");
   const backendSrc = fs.readFileSync(path.join(ROOT, "backend.js"), "utf8");
-  function supaPage(search) {
-    const calls = { signUp: [], invoke: [], selects: [] };
+  function supaPage(search, track) {
+    const calls = { signUp: [], invoke: [], selects: [], oauth: [], otp: [] };
     const chain = (table) => {
       const c = { select(cols) { calls.selects.push([table, cols]); return c; }, eq() { return c; }, order() { return c; }, limit() { return c; }, in() { return c; },
         maybeSingle() { return Promise.resolve({ data: { role: "student" }, error: null }); }, then(ok) { return Promise.resolve({ data: [], error: null }).then(ok); } };
@@ -267,6 +308,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     };
     const fake = { createClient: () => ({
       auth: { onAuthStateChange() {}, signUp: async (a) => { calls.signUp.push(a); return { data: { session: null }, error: null }; },
+        signInWithOAuth: async (a) => { calls.oauth.push(a); return { data: {}, error: null }; }, signInWithOtp: async (a) => { calls.otp.push(a); return { data: {}, error: null }; },
         getSession: async () => ({ data: { session: { user: { id: "u1" } } }, error: null }), getUser: async () => ({ data: { user: { id: "u1", email: "a@b.c", app_metadata: {}, user_metadata: {} } } }) },
       functions: { invoke: async (name, { body }) => { calls.invoke.push([name, body]); return { data: { saved: true }, error: null }; } },
       from: chain, rpc: async () => ({ data: [], error: null }),
@@ -275,6 +317,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       location: { protocol: "https:", hostname: "examstdy.com", host: "examstdy.com", origin: "https://examstdy.com", pathname: "/upsc-pre/", search, hash: "" },
       SATPREP_CONFIG: { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon", SITE_URL: "https://examstdy.com/" }, supabase: fake,
       localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: { getItem: () => null, setItem() { throw new Error("sessionStorage written"); }, removeItem() {} } };
+    // track.js's opt-out rule (TRACK.declined()); "none": track.js not loaded.
+    if (track !== "none") ctx.TRACK = { declined: () => track === "declined" };
     ctx.self = ctx;
     vm.createContext(ctx);
     vm.runInContext(consentSrc, ctx);
@@ -297,6 +341,20 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     await be.exportMyData().catch(() => {});
     const profSel = calls.selects.find(([t, c]) => t === "profiles" && /last_active_at/.test(c));
     check(!!profSel && /acq_source/.test(profSel[1]) && /acq_campaign/.test(profSel[1]) && /acq_content/.test(profSel[1]), "client: the data export reads the tags with the profile", profSel);
+    await be.signInWithGoogle();
+    await be.signInWithMagicLink({ email: "a@b.c" });
+    const back = "https://examstdy.com/?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1";
+    check(calls.oauth[0].options.redirectTo === back && calls.otp[0].options.emailRedirectTo === back,
+      "client: the Google redirect and the email sign-in link come back to the site with the three tags (on the site's own host; nothing else of the query)", [calls.oauth[0].options.redirectTo, calls.otp[0].options.emailRedirectTo]);
+  }
+  for (const [mode, label] of [["declined", "Do Not Track, GPC or \"Don't count my visits\" (TRACK.declined())"], ["none", "track.js not loaded (the opt-outs can't be checked)"]]) {
+    const { be, calls } = supaPage("?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1", mode);
+    await be.init();
+    await be.signUp({ email: "a@b.c", password: "longenough", birthYear: Y - 25, country: "IN" });
+    const r = await be.recordAcquisition();
+    await be.signInWithGoogle();
+    check(!Object.keys(calls.signUp[0].options.data).some(k => /^acq_/.test(k)) && r.saved === false && calls.invoke.length === 0 && calls.oauth[0].options.redirectTo === "https://examstdy.com/",
+      "client: " + label + ": no tags sent with the sign-up, to the function or in the redirect", { data: calls.signUp[0].options.data, invoke: calls.invoke, redirect: calls.oauth[0].options.redirectTo });
   }
   {
     const { be, calls } = supaPage("?ref=x");
@@ -310,7 +368,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   {
     const ctx = { console, URL, URLSearchParams, TextEncoder, setTimeout, clearTimeout, setInterval, clearInterval, Intl, crypto: globalThis.crypto, structuredClone,
       location: { protocol: "file:", hostname: "", host: "", origin: "file://", pathname: ROOT + "/index.html", search: "?utm_source=fb&utm_campaign=in-launch-upsc-2612&utm_content=a-v1", hash: "" },
-      SATPREP_TEST_HOOK: { backend: "mock", autologin: "9" } };
+      SATPREP_TEST_HOOK: { backend: "mock", autologin: "9" }, TRACK: { declined: () => false } };
     ctx.self = ctx;
     vm.createContext(ctx);
     vm.runInContext(consentSrc, ctx);
@@ -348,6 +406,17 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     const storage = (acc + be).split("\n").filter(l => /(session|local)Storage\.setItem|device\.set\(/.test(l) && /utm|acq/i.test(l));
     check(storage.length === 0, "nothing about the tags is written to browser storage (no sessionStorage key)", storage);
     check(/if \(adultEntered\) backend\.recordAcquisition\(\)/.test(acc), "account.js: recordAcquisition() only after an adult birth year finished a Google or email-link sign-up");
+    // Tester bug 1: the restart after signing in keeps the utm tags (only those).
+    const kt = /function keptTags\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
+    const keep = (search) => vm.runInNewContext(kt + "; keptTags();", { URLSearchParams, location: { search } });
+    check(keep("?utm_source=ig&utm_medium=paid&deleted=1&mocklink=x&utm_campaign=in-launch-upsc-2612&utm_content=a-v1&backend=mock") === "?utm_source=ig&utm_medium=paid&utm_campaign=in-launch-upsc-2612&utm_content=a-v1" && keep("?deleted=1") === "" && keep("") === "",
+      "keptTags(): the utm_ parameters only (one-time parameters such as deleted, mocklink and backend dropped)");
+    check(/cacheAccount\(u\); location\.replace\(location\.pathname \+ keptTags\(\) \+ location\.hash\)/.test(acc) && /location\.replace\(location\.pathname \+ keptTags\(\)\);/.test(acc),
+      "account.js: both sign-in restarts (from guest mode, and another account signing in on this tab) keep the tags");
+    const dg = /async function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
+    check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
+    const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
+    check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
   }
 
   process.exit(summary() ? 1 : 0);

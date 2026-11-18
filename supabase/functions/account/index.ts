@@ -16,7 +16,7 @@
 //                                                sign-up has its birth year. Saved only by
 //                                                save_acquisition(), which whitelists the
 //                                                values and checks the age, role, account age
-//                                                (a day) and write-once itself; { saved }.
+//                                                (an hour) and write-once itself; { saved }.
 //                                                Nothing for under-18s; nothing sent on.
 //   { action: "delete-account" }                 delete the account and all its data (any
 //                                                monthly plan it pays for is cancelled at

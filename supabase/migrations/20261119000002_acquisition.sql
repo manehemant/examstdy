@@ -27,22 +27,34 @@
 --
 -- save_acquisition() is the only writer, and checks everything itself: an
 -- adult student (birth year given, not is_minor_year(), consent status
--- not_required, role student), an account made in the last day, nothing saved
--- before (write once); source fb|ig|facebook|instagram -> facebook/instagram,
+-- not_required, role student), an account made in the last hour (a new
+-- sign-up: the email path saves in the same transaction, the Google path
+-- right after the birth year), nothing saved before (write once); source fb|ig|facebook|instagram -> facebook/instagram,
 -- campaign and ad name ^[a-z0-9-]{1,40}$; anything else becomes null.
 -- The columns go with the profile when the account is deleted (on delete
--- cascade) and are in the data export (students may read them, not change them).
+-- cascade) and are in the data export (students may read them, not change
+-- them). purge_acquisition() (pg_cron, daily) clears them 90 days after
+-- sign-up (compliance 2026-11-18 finding 3).
 --
--- admin_acquisition_stats(): per source x campaign x ad, adult sign-ups and
--- activated sign-ups (a practice set finished by the end of the day 24 hours
--- after sign-up; see the function). Admin role, two-step session if set up.
+-- admin_acquisition_stats(): per source x campaign x ad, adult sign-ups, and
+-- for TAGGED sign-ups only, activated ones (a practice set finished by the end
+-- of the day 24 hours after sign-up; see the function). Untagged accounts'
+-- practice is never read here (compliance finding 2). Admin role, two-step
+-- session if set up.
+--
+-- Also (compliance finding 5): admin_aal_ok() and admin_require() of
+-- 20261119000001_site_stats.sql again, failing closed when the JWT has no
+-- aal claim (that migration is applied, so it isn't edited).
 --
 -- Reverting:
+--   select cron.unschedule('examstdy-acquisition-retention');
+--   (admin_aal_ok() and admin_require(): re-run their definitions from 20261119000001_site_stats.sql)
 --   drop trigger if exists auth_users_take_acq on auth.users;
 --   drop trigger if exists profiles_acq_from_signup on public.profiles;
 --   drop function if exists public.admin_acquisition_stats(date, date, boolean),
 --     public.save_acquisition(uuid, text, text, text), public.acq_source_clean(text),
---     public.acq_tag_clean(text), public.auth_users_take_acq(), public.profiles_acq_from_signup();
+--     public.acq_tag_clean(text), public.auth_users_take_acq(), public.profiles_acq_from_signup(),
+--     public.purge_acquisition();
 --   alter table public.profiles drop column if exists acq_source, drop column if exists acq_campaign,
 --     drop column if exists acq_content;
 
@@ -92,7 +104,7 @@ begin
      and p.birth_year is not null
      and not public.is_minor_year(p.birth_year)
      and p.consent_status = 'not_required'
-     and p.created_at > now() - interval '1 day'
+     and p.created_at > now() - interval '1 hour'
      and p.acq_source is null and p.acq_campaign is null and p.acq_content is null;
   get diagnostics n = row_count;
   return n > 0;
@@ -146,8 +158,9 @@ create trigger profiles_acq_from_signup after insert on public.profiles
 -- ── The dashboard ────────────────────────────────────────────
 
 -- Adult student accounts made in [p_from, p_to] (India days), per source x
--- campaign x ad (all three null: no tag), with how many were activated: a
--- practice set finished (a scored set in sat-prep-scores or xp.<exam>.scores,
+-- campaign x ad (all three null: no tag, a count of sign-ups only), and for
+-- the tagged ones how many were activated (activated is null for the untagged
+-- row: their practice isn't read): a practice set finished (a scored set in sat-prep-scores or xp.<exam>.scores,
 -- as admin_learning_stats counts sets) on the sign-up day or by the day 24
 -- hours after sign-up, in the student's own time zone. Progress keeps days,
 -- not times, so this is "within 24 hours" rounded out to whole days (at most
@@ -170,7 +183,8 @@ begin
        and (coalesce(p_include_own, false) or not exists (select 1 from public.staff s where s.user_id = p.id))
   ),
   win as (
-    select acc.*, (created_at at time zone tz)::date as d0, ((created_at + interval '24 hours') at time zone tz)::date as d1 from acc
+    select acc.*, (created_at at time zone tz)::date as d0, ((created_at + interval '24 hours') at time zone tz)::date as d1,
+           (acq_source is not null or acq_campaign is not null or acq_content is not null) as tagged from acc
   ),
   act as (
     select w.id, exists (
@@ -181,12 +195,12 @@ begin
          and public.site_day(e.key) between w.d0 and w.d1
          and (select coalesce(sum(case when jsonb_typeof(s.value) = 'array' then jsonb_array_length(s.value) else 0 end), 0)
                 from jsonb_each(case when jsonb_typeof(e.value -> 'irt') = 'object' then e.value -> 'irt' else '{}'::jsonb end) s) > 0
-    ) as activated from win w
+    ) as activated from win w where w.tagged
   ),
   grp as (
     select w.acq_source as source, w.acq_campaign as campaign, w.acq_content as content,
-           count(*) as signups, count(*) filter (where a.activated) as activated
-      from win w join act a on a.id = w.id
+           count(*) as signups, case when bool_or(w.tagged) then count(*) filter (where a.activated) end as activated
+      from win w left join act a on a.id = w.id
      group by 1, 2, 3
   )
   select jsonb_build_object(
@@ -194,13 +208,54 @@ begin
     'include_own', coalesce(p_include_own, false),
     'totals', jsonb_build_object(
       'signups', (select coalesce(sum(signups), 0) from grp),
-      'activated', (select coalesce(sum(activated), 0) from grp),
       'tagged_signups', (select coalesce(sum(signups), 0) from grp where source is not null or campaign is not null or content is not null),
       'tagged_activated', (select coalesce(sum(activated), 0) from grp where source is not null or campaign is not null or content is not null)),
     'rows', coalesce((select jsonb_agg(jsonb_build_object('source', source, 'campaign', campaign, 'content', content, 'signups', signups, 'activated', activated)
                                        order by (source is null and campaign is null and content is null), signups desc, source, campaign, content) from grp), '[]'::jsonb)
   ) into out;
   return out;
+end $$;
+
+-- ── Retention: 90 days ───────────────────────────────────────
+
+-- Daily (pg_cron, below): the three columns are cleared 90 days after the
+-- account was made. The account itself stays. Returns how many were cleared.
+create or replace function public.purge_acquisition()
+returns int language plpgsql security definer set search_path = '' as $$
+declare
+  n int;
+begin
+  update public.profiles
+     set acq_source = null, acq_campaign = null, acq_content = null
+   where created_at < now() - interval '90 days'
+     and (acq_source is not null or acq_campaign is not null or acq_content is not null);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- ── The admin gate, failing closed (compliance finding 5) ────
+
+-- As in 20261119000001_site_stats.sql, except: no aal claim (or no claims)
+-- with a verified factor is false, not null.
+create or replace function public.admin_aal_ok()
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  has_factor boolean := false;
+  aal text;
+begin
+  if to_regclass('auth.mfa_factors') is not null then
+    execute 'select exists (select 1 from auth.mfa_factors where user_id = $1 and status::text = ''verified'')' into has_factor using auth.uid();
+  end if;
+  if not coalesce(has_factor, false) then return true; end if;
+  begin aal := nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'aal'; exception when others then aal := null; end;
+  return coalesce(aal = 'aal2', false);
+end $$;
+
+create or replace function public.admin_require()
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not coalesce(public.is_content_admin(), false) then raise exception 'not_admin' using errcode = '42501'; end if;
+  if not coalesce(public.admin_aal_ok(), false) then raise exception 'aal2_required: sign in with your two-step code' using errcode = '42501'; end if;
 end $$;
 
 -- ── Grants ───────────────────────────────────────────────────
@@ -211,5 +266,12 @@ revoke execute on function public.save_acquisition(uuid, text, text, text) from 
 revoke execute on function public.auth_users_take_acq() from public, anon, authenticated;
 revoke execute on function public.profiles_acq_from_signup() from public, anon, authenticated;
 grant execute on function public.save_acquisition(uuid, text, text, text) to service_role;
+revoke execute on function public.purge_acquisition() from public, anon, authenticated;
+grant execute on function public.purge_acquisition() to service_role;
+revoke execute on function public.admin_aal_ok() from public, anon, authenticated;
+revoke execute on function public.admin_require() from public, anon, authenticated;
 revoke execute on function public.admin_acquisition_stats(date, date, boolean) from public, anon;
 grant execute on function public.admin_acquisition_stats(date, date, boolean) to authenticated;
+
+-- Daily at 03:55 UTC, after the other retention jobs (03:30, 03:40, 03:50).
+select cron.schedule('examstdy-acquisition-retention', '55 3 * * *', $cron$ select public.purge_acquisition(); $cron$);

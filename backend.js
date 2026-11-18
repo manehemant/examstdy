@@ -256,14 +256,31 @@
   // own address at sign-up and never kept in the browser (fbclid is never
   // read). The server (save_acquisition()) decides what is kept: an adult's
   // new account only, whitelisted values only. The mock mirrors it (acqSave).
+  // Nothing with Do Not Track, Global Privacy Control or "Don't count my
+  // visits" (track.js TRACK.declined(), the visit counts' own rule); nothing
+  // either if track.js isn't loaded, so the rule can't be missed.
   const ACQ_PARAMS = { source: "utm_source", campaign: "utm_campaign", content: "utm_content" };
+  function acqDeclined() {
+    const T = root.TRACK;
+    try { return !(T && typeof T.declined === "function") || T.declined() === true; } catch (_) { return true; }
+  }
   function acqFromUrl() {
     const out = {};
+    if (acqDeclined()) return out;
     try {
       const q = new URLSearchParams(location.search);
       for (const [k, name] of Object.entries(ACQ_PARAMS)) { const v = q.get(name); if (v) out[k] = v.slice(0, 100); }
     } catch (_) {}
     return out;
+  }
+  // The tags as a query for a page Auth sends the visitor back to (the Google
+  // redirect, an email sign-in link), so a sign-up finished there still has
+  // them ("" if none). Auth accepts any address on the site's own host.
+  function acqQuery() {
+    const a = acqFromUrl(), q = new URLSearchParams();
+    for (const [k, name] of Object.entries(ACQ_PARAMS)) if (a[k]) q.set(name, a[k]);
+    const s = q.toString();
+    return s ? "?" + s : "";
   }
   // As acq_source_clean() and acq_tag_clean() in the migration.
   const acqTag = (v) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) && !/[0-9]{7,}/.test(v) ? v : null);
@@ -521,10 +538,11 @@
         unwrap(await sb.auth.signInWithPassword({ email, password }));
       },
       async signInWithMagicLink({ email }) {
-        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: siteUrl(), shouldCreateUser: true } }));
+        // M0: the link's tags come back with the sign-in link (a new account finishes there).
+        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: siteUrl() + acqQuery(), shouldCreateUser: true } }));
       },
       async signInWithGoogle() {
-        unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl() } }));
+        unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl() + acqQuery() } }));
         return { redirected: true };
       },
       // Google's own button (Google Identity Services, account.js): its ID
@@ -1240,7 +1258,7 @@
     function acqSave(db, uid, a) {
       const u = db.users[uid], p = db.profiles[uid];
       if (!u || !p || (u.role && u.role !== "student") || !Number.isInteger(p.birthYear) || root.CONSENT.isUnder18(p.birthYear) || p.consentStatus !== "not_required") return false;
-      if (Date.now() - Date.parse(p.createdAt || 0) > 86400000 || p.acqSource || p.acqCampaign || p.acqContent) return false;
+      if (Date.now() - Date.parse(p.createdAt || 0) > 3600000 || p.acqSource || p.acqCampaign || p.acqContent) return false;
       const c = acqClean(a);
       if (!c.source && !c.campaign && !c.content) return false;
       p.acqSource = c.source; p.acqCampaign = c.campaign; p.acqContent = c.content;

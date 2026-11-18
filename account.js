@@ -1114,6 +1114,21 @@
     showPanel("hold");
   }
 
+  // M0: the address's utm_ tags, and nothing else of its query (the other
+  // parameters are one-time: ?deleted=1, mock links, test switches), as a
+  // query for a restart after signing in, so a sign-up that began on one of
+  // our links still has them when the birth year is given (backend.js reads
+  // them there and checks the opt-outs). Not used when starting to practise
+  // without an account (startDeviceGuest): that path is for under-18s.
+  function keptTags() {
+    try {
+      const q = new URLSearchParams(location.search), out = new URLSearchParams();
+      for (const [k, v] of q) if (/^utm_[a-z]+$/.test(k)) out.append(k, v);
+      const s = out.toString();
+      return s ? "?" + s : "";
+    } catch (_) { return ""; }
+  }
+
   async function route(u) {
     if (locked) return;
     if (appBooted && user && u.id !== user.id) {
@@ -1125,13 +1140,14 @@
       if (engine) engine.stop();
       putAside(user.id);
       cacheAccount(u);
-      location.replace(location.pathname);
+      location.replace(location.pathname + keptTags());
       return;
     }
     // Signed in from guest mode (P2): start again with the account, so the
     // app boots with its progress, its write guard and its sync.
     // (Or from practising without an account: their progress is set aside, see the top.)
-    if (guestBooted || deviceGuest) { cacheAccount(u); location.replace(location.pathname + location.hash); return; }
+    // The ad tags stay in the address (keptTags), for the birth-year step after a Google sign-up.
+    if (guestBooted || deviceGuest) { cacheAccount(u); location.replace(location.pathname + keptTags() + location.hash); return; }
     user = u;
     // Adults first: an under-18's, a child's or a parent's account is held (see the top).
     if (held(u)) return showHold(u);

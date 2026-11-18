@@ -725,22 +725,23 @@
   }
 
   // M0: adult sign-ups per source x campaign x ad (our links' utm tags, saved
-  // on adults' new accounts), and how many finished a practice set by the
-  // day after (admin_acquisition_stats). Values are textContent, as elsewhere.
+  // on adults' new accounts), and for the tagged ones how many finished a
+  // practice set by the day after (admin_acquisition_stats; untagged: sign-ups
+  // only, activated null). Values are textContent, as elsewhere.
   function renderAcquisition(q) {
     const box = $("acAcq");
     if (!box) return;
     if (!q) { clear(box); box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
     const t = T(q);
     $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through a tagged link; " + int(t.tagged_activated) + " of them activated. " +
-      "Activated: finished a practice set on the sign-up day or by the day 24 hours after it (progress keeps days, not times, so up to just under 48 hours). Accounts deleted since aren't counted. (none): no tag.";
+      "Activated (tagged sign-ups only): finished a practice set on the sign-up day or by the day 24 hours after it (progress keeps days, not times, so up to just under 48 hours). Accounts deleted since aren't counted; tags are cleared 90 days after sign-up, so older sign-ups show as (none). (none): no tag, sign-ups only.";
     table(box, "acAcqTable", [
       { key: "source", label: "Source", fmt: v => label(v) },
       { key: "campaign", label: "Campaign", fmt: v => label(v) },
       { key: "content", label: "Ad", fmt: v => label(v) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => int(v) },
-      { key: "activated", label: "Activated", num: true, fmt: v => int(v) },
-      { key: "rate", label: "Rate", num: true, sortValue: r => ratio(r.activated, r.signups), fmt: (v, r) => pct(ratio(r.activated, r.signups)) }],
+      { key: "activated", label: "Activated", num: true, fmt: v => (v == null ? "–" : int(v)) },
+      { key: "rate", label: "Rate", num: true, sortValue: r => (r.activated == null ? -1 : ratio(r.activated, r.signups)), fmt: (v, r) => (r.activated == null ? "–" : pct(ratio(r.activated, r.signups))) }],
       Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, empty: "No adult sign-ups in these dates." });
   }
 
