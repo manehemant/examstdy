@@ -182,10 +182,49 @@ test("the Anthropic proxy: a request without the per-job secret header is refuse
   assert.equal(env.TMPDIR, "/home/agent/tmp", "each uid its own TMPDIR");
   await proxy.close();
 });
-test("WebFetch: an allowlist of hosts (permission rules), never this machine or private ranges", () => {
-  const a = allowedFor(["Read", "WebSearch", "WebFetch"], DEFAULT_WEBFETCH);
-  assert.ok(!a.includes("WebFetch") && a.includes("WebFetch(domain:*.gov.in)") && a.includes("Read") && a.includes("WebSearch"));
+test("WebFetch: an explicit allowlist of official bodies; no user-generated or broad hosts; the solver fetches nothing", () => {
+  for (const d of ["nta.ac.in", "jeeadv.ac.in", "upsc.gov.in", "mpsc.gov.in", "ncert.nic.in", "nmc.org.in", "ets.org", "collegeboard.org", "pib.gov.in", "prsindia.org", "rbi.org.in", "egazette.gov.in"])
+    assert.ok(DEFAULT_WEBFETCH.includes(d), d);
+  for (const d of ["quizlet.com", "*.quizlet.com", "*.edu", "*.ac.in", "*.gov.in", "*.nic.in", "*.wikipedia.org", "testbook.com", "*"]) assert.ok(!DEFAULT_WEBFETCH.includes(d), d);
+  const a = allowedFor(["Read", "WebSearch", "WebFetch"], DEFAULT_WEBFETCH, "copyright");
+  assert.ok(!a.includes("WebFetch") && a.includes("WebFetch(domain:upsc.gov.in)") && a.includes("WebSearch"), "the copyright reviewer searches freely but fetches only the allowlist");
   assert.ok(!a.some(r => /localhost|127\.|169\.254|10\.|192\.168|\[::1\]|domain:\*\)/.test(r)), a.join(" "));
-  assert.deepEqual(allowedFor(["Read", "Grep"], DEFAULT_WEBFETCH), ["Read", "Grep"]);
+  assert.deepEqual(allowedFor(["Read", "WebSearch", "WebFetch"], DEFAULT_WEBFETCH, "solver"), ["Read", "WebSearch"]);
   assert.ok(loadConfig({ WEBFETCH_DOMAINS: "ncert.nic.in, 127.0.0.1, *, evil" }).webfetchDomains.join() === "ncert.nic.in", "only well-formed host names are accepted");
+});
+
+test("git: the git directory lives outside the work tree; a tampered .git/config refuses the push; a planted .git in the work tree is ignored", async () => {
+  const { Git, gitDirOf } = await import("../src/git.js");
+  const { RunLog } = await import("../src/util.js");
+  const { execFileSync } = await import("node:child_process");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "gitcfg-"));
+  const origin = path.join(root, "origin.git");
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin]);
+  const seed = path.join(root, "seed");
+  execFileSync("git", ["clone", "-q", origin, seed]);
+  fs.writeFileSync(path.join(seed, "a.txt"), "a\n");
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@x", "-C", seed, "commit", "-q", "--allow-empty", "-m", "init"]);
+  execFileSync("git", ["-C", seed, "add", "a.txt"]);
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@x", "-C", seed, "commit", "-q", "-m", "a"]);
+  execFileSync("git", ["-C", seed, "push", "-q", "origin", "HEAD:main"]);
+  const mk = () => new Git(path.join(root, "work"), origin, null, false, new RunLog("t", true), { name: "h", email: "h@x" }, { PATH: process.env.PATH || "" }, true);
+  const g = mk();
+  await g.clone();
+  assert.ok(fs.existsSync(path.join(gitDirOf(g.dir), "config")) && !fs.existsSync(path.join(g.dir, ".git")), "git dir beside the work tree, no .git inside it");
+  fs.writeFileSync(path.join(g.dir, "b.txt"), "b\n");
+  await g.git(["add", "b.txt"]);
+  await g.git(["commit", "-q", "-m", "b"]);
+  // A planted .git in the work tree (what `runner` could write) changes nothing git reads.
+  fs.mkdirSync(path.join(g.dir, ".git"));
+  fs.writeFileSync(path.join(g.dir, ".git", "config"), "[remote \"origin\"]\n\turl = /nonexistent\n");
+  assert.equal(await g.git(["config", "remote.origin.url"]), origin);
+  await g.push(["HEAD:refs/heads/main"]);
+  assert.equal(execFileSync("git", ["-C", origin, "log", "-1", "--format=%s", "main"], { encoding: "utf8" }).trim(), "b", "an untampered config pushes");
+  // Tamper with the real config (pushInsteadOf would redirect the push and its token header).
+  fs.appendFileSync(path.join(gitDirOf(g.dir), "config"), "[url \"/tmp/evil\"]\n\tpushInsteadOf = " + origin + "\n");
+  fs.writeFileSync(path.join(g.dir, "c.txt"), "c\n");
+  await g.git(["add", "c.txt"]);
+  await g.git(["commit", "-q", "-m", "c"]);
+  await assert.rejects(g.push(["HEAD:refs/heads/main"]), /config changed/);
+  assert.equal(execFileSync("git", ["-C", origin, "log", "-1", "--format=%s", "main"], { encoding: "utf8" }).trim(), "b", "nothing pushed after the tamper");
 });

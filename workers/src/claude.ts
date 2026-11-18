@@ -49,8 +49,9 @@ export const safeTools = (tools: string[]) => tools.filter(t => SAFE_TOOLS.inclu
 // allowedTools for a step: its tools, with WebFetch pre-approved only for the
 // allowlisted hosts ("Configure permissions": WebFetch(domain:...) rules; in
 // dontAsk mode a fetch to any other host is denied).
-export function allowedFor(tools: string[], domains: string[]): string[] {
-  return tools.filter(t => t !== "WebFetch").concat(tools.includes("WebFetch") ? domains.map(d => `WebFetch(domain:${d})`) : []);
+export function allowedFor(tools: string[], domains: string[], label = ""): string[] {
+  const hosts = label === "solver" ? [] : domains;          // the blind solver fetches nothing
+  return tools.filter(t => t !== "WebFetch").concat(tools.includes("WebFetch") ? hosts.map(d => `WebFetch(domain:${d})`) : []);
 }
 
 export interface Step {
@@ -112,7 +113,7 @@ export class SdkClaude implements ClaudeRunner {
           agents,
           settingSources: [],
           tools,
-          allowedTools: allowedFor(tools, this.o.webfetchDomains),
+          allowedTools: allowedFor(tools, this.o.webfetchDomains, step.label),
           disallowedTools: DENY_RULES,
           permissionMode: "dontAsk",
           maxBudgetUsd: step.maxBudgetUsd,

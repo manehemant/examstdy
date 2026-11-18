@@ -57,15 +57,17 @@ export interface Config {
 }
 
 // WebFetch may reach only these hosts (permission rules WebFetch(domain:...)
-// in allowedTools; in dontAsk mode every other fetch is denied): official and
-// reference sources, and the prep sites the copyright reviewer must check.
+// in allowedTools; in dontAsk mode every other fetch is denied): the official
+// exam bodies, boards, regulators and government sources, listed explicitly
+// (third review: no user-generated sites, no broad *.edu / *.ac.in). The
+// copyright reviewer compares against WebSearch results (search runs on
+// Anthropic's side) and fetches only from this list; the blind solver
+// fetches nothing (claude.ts allowedFor).
 export const DEFAULT_WEBFETCH = [
-  "*.gov.in", "*.nic.in", "*.ac.in", "*.edu", "ets.org", "*.ets.org", "*.wikipedia.org", "openstax.org", "*.openstax.org", "prsindia.org", "*.prsindia.org",
-  "*.rbi.org.in", "rbi.org.in", "*.who.int", "*.un.org", "*.britannica.com",
-  "testbook.com", "*.testbook.com", "adda247.com", "*.adda247.com", "indiabix.com", "*.indiabix.com", "unacademy.com", "*.unacademy.com", "byjus.com", "*.byjus.com",
-  "vedantu.com", "*.vedantu.com", "doubtnut.com", "*.doubtnut.com", "magoosh.com", "*.magoosh.com", "manhattanprep.com", "*.manhattanprep.com", "kaptest.com", "*.kaptest.com",
-  "princetonreview.com", "*.princetonreview.com", "gregmat.com", "*.gregmat.com", "gmatclub.com", "*.gmatclub.com", "prepscholar.com", "*.prepscholar.com",
-  "quizlet.com", "*.quizlet.com", "vaia.com", "*.vaia.com", "aakash.ac.in", "allen.ac.in", "pw.live", "*.pw.live",
+  "nta.ac.in", "*.nta.ac.in", "nta.nic.in", "*.nta.nic.in", "jeeadv.ac.in", "*.jeeadv.ac.in", "upsc.gov.in", "*.upsc.gov.in", "mpsc.gov.in", "*.mpsc.gov.in",
+  "ncert.nic.in", "*.ncert.nic.in", "nios.ac.in", "*.nios.ac.in", "nmc.org.in", "*.nmc.org.in", "ets.org", "*.ets.org", "collegeboard.org", "*.collegeboard.org",
+  "pib.gov.in", "prsindia.org", "*.prsindia.org", "rbi.org.in", "*.rbi.org.in", "egazette.gov.in", "egazette.nic.in", "education.gov.in", "cbse.gov.in", "*.cbse.gov.in",
+  "iitd.ac.in", "*.iitd.ac.in", "indiacode.nic.in", "sci.gov.in", "main.sci.gov.in", "censusindia.gov.in", "mospi.gov.in", "eci.gov.in", "isro.gov.in",
 ];
 
 const num = (v: string | undefined, d: number, min = 0, max = Number.MAX_SAFE_INTEGER): number => {

@@ -24,6 +24,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { gitEnvFor } from "./git.js";
 import { agentStep, block, check, type Ctx } from "./jobs/common.js";
 import type { Batch, ExamRequest, Sample } from "./db.js";
 import { sha256 } from "./db.js";
@@ -395,9 +396,10 @@ function subTokens(a: Tokens, b: Tokens): Tokens { return addTokens(a, { input: 
 // approved items edited without going back through review.
 export function guardApprovals(repo: string, ctx: Ctx): string[] {
   const base = new Map<string, string>();
-  const files = execFileSync("git", ["ls-tree", "-r", "--name-only", "HEAD", "content"], { cwd: repo, encoding: "utf8", maxBuffer: 64 << 20 }).split("\n").filter(f => f.endsWith(".jsonl"));
+  const env = { ...process.env, ...gitEnvFor(repo) };
+  const files = execFileSync("git", ["ls-tree", "-r", "--name-only", "HEAD", "content"], { cwd: repo, env, encoding: "utf8", maxBuffer: 64 << 20 }).split("\n").filter(f => f.endsWith(".jsonl"));
   for (const f of files) {
-    for (const l of execFileSync("git", ["show", "HEAD:" + f], { cwd: repo, encoding: "utf8", maxBuffer: 64 << 20 }).split("\n")) {
+    for (const l of execFileSync("git", ["show", "HEAD:" + f], { cwd: repo, env, encoding: "utf8", maxBuffer: 64 << 20 }).split("\n")) {
       if (!l.trim()) continue;
       try { const it = JSON.parse(l) as Item; base.set(it.id, l.trim()); } catch { /* not an item line */ }
     }

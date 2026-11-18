@@ -204,6 +204,9 @@ export function giveToRunner(dir: string, iso: Isolation): void {
   const u = iso.runnerUser || "runner";
   execFileSync("chown", ["-R", u + ":" + u, dir]);
   execFileSync("chmod", ["0700", dir]);
+  // The git directory (<dir>.git, beside the work tree) stays root's, read-only to everyone else.
+  const g = dir.replace(/\/+$/, "") + ".git";
+  if (fs.existsSync(g)) { execFileSync("chown", ["-R", "root:root", g]); execFileSync("chmod", ["-R", "go-w", g]); execFileSync("chmod", ["0700", g]); }
 }
 // A per-uid temporary folder (mode 0700), so the author and the solver never share /tmp.
 export function userTmp(home: string, user: string, iso: Isolation): string {
