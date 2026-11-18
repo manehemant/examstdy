@@ -30,7 +30,7 @@ export interface Sample { id: string; qtype: string; stem: string; options: stri
 export interface BatchSummary {
   items_added?: number; item_ids?: string[]; chapters?: string[]; banks?: string[]; packs?: string[];
   excluded?: { id: string; reason: string }[]; report_items?: string[]; fix_rounds?: number; new_pack?: string | null;
-  request_name?: string | null; reports_closed?: number; [k: string]: unknown;
+  request_name?: string | null; reports_closed?: number; files?: { path: string; status: string }[]; pack_json?: string; [k: string]: unknown;
 }
 export type BatchStatus = "pending_approval" | "approved" | "rejected" | "publishing" | "published" | "failed" | "expired";
 export interface Batch {
@@ -225,7 +225,7 @@ export class FixtureDb implements Db {
     if (patch.phase4c_commit) b.phase4c_commit = patch.phase4c_commit;
     if (patch.note_used_at) b.note_used_at = patch.note_used_at;
     // item_ids and report_items are frozen (the trigger in the migration).
-    if (patch.summary) { const { item_ids: _i, report_items: _r, ...rest } = patch.summary; b.summary = { ...b.summary, ...rest }; }
+    if (patch.summary) { const { item_ids: _i, report_items: _r, files: _f, pack_json: _p, ...rest } = patch.summary; b.summary = { ...b.summary, ...rest }; }
     if (patch.log_url) b.log_url = patch.log_url;
     this.save();
     return { ...b };
@@ -301,7 +301,7 @@ export class DryRunDb implements Db {
     const b = this.seen.get(id);
     if (!b || b.status !== from) return null;
     this.would(`move batch ${id} ${from} -> ${to}${patch.fail_reason ? " (" + patch.fail_reason.slice(0, 200) + ")" : ""}`);
-    const { item_ids: _i, report_items: _r, ...rest } = patch.summary || {};
+    const { item_ids: _i, report_items: _r, files: _f, pack_json: _p, ...rest } = patch.summary || {};
     const next = { ...b, status: to, summary: { ...b.summary, ...rest }, fail_reason: to === "failed" ? patch.fail_reason || "failed" : b.fail_reason, published_commit: patch.published_commit || b.published_commit };
     this.seen.set(id, next);
     return next;

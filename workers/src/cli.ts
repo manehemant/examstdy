@@ -37,7 +37,7 @@ export function makeDeps(job: Job, dryRun: boolean, env: Record<string, string |
   if (cfg.mockClaude) claude = new MockClaude();
   else {
     if ((job === "prioritise" || job === "build") && !cfg.anthropicKey) throw new Error("ANTHROPIC_API_KEY is required (or MOCK_CLAUDE=1)");
-    claude = new SdkClaude({ anthropicKey: cfg.anthropicKey || "", iso: { mode: cfg.isolation, agentUser: cfg.agentUser, solverUser: cfg.solverUser } });
+    claude = new SdkClaude({ anthropicKey: cfg.anthropicKey || "", iso: { mode: cfg.isolation, agentUser: cfg.agentUser, solverUser: cfg.solverUser, runnerUser: cfg.runnerUser }, webfetchDomains: cfg.webfetchDomains });
   }
   fs.mkdirSync(cfg.workDir, { recursive: true });
   const env2 = scriptEnv(env);

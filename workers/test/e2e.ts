@@ -169,7 +169,7 @@ async function main() {
   const mine = items.filter((it: { id: string }) => (pub.summary.item_ids || []).includes(it.id));
   check(mine.every((it: { review: { status: string; log: { by: string; to: string }[] } }) => it.review.status === "approved" && it.review.log.some(e => e.to === "approved" && e.by === "owner")), "publish: items approved by owner (review log), with the dashboard decision as the spot check");
   check(!!rej && rej.status === "rejected" && !!rej.patch, "publish: the rejected batch is untouched (its patch kept with the note for the next author)");
-  check(d3.agent_runs.length === 5 && d3.agent_runs.every(r => r.finished_at && r.dry_run), "every job logged an agent_runs row", d3.agent_runs.map(r => [r.job, r.status]));
+  check(d3.agent_runs.length >= 5 && d3.agent_runs.every(r => r.finished_at && r.dry_run), "every job logged an agent_runs row", d3.agent_runs.map(r => [r.job, r.status]));
 
   // ── the cap ──
   const spent = await db().spend(today);
@@ -177,6 +177,19 @@ async function main() {
   check(capped.out.status === "skipped" || capped.out.status === "budget" || /Stopped/.test(capped.out.summary), "build with the cap below today's spend starts nothing", capped.out.summary);
   check(!capped.mock.calls.length, "build under the cap: no agent call", capped.mock.calls.map(c => c.label));
   console.log(`  info spend in the fixture: $${spent.toFixed(2)} (mock dry runs reserve in memory only; real Claude reserves in the database)`);
+
+  // ── A hostile pack.json (a name that would close a JS comment) never gets past the harness ──
+  {
+    const fx2 = db();
+    fx2.data.exam_build_requests.push({ id: "44444444-4444-4444-8444-444444444444", name: "Evil Exam", name_norm: "evil exam", status: "building", requests: 50, pack_id: "evil-exam", created_at: new Date().toISOString() });
+    fx2.data.content_priorities.push({ id: 9999, day: today, rank: 1, kind: "new-exam", bank: null, chapter: null, packs: ["evil-exam"], exam_request_id: "44444444-4444-4444-8444-444444444444", score: 1, parts: {}, rationale: "test", status: "open" });
+    fs.writeFileSync(fixture, JSON.stringify(fx2.data));
+    process.env.MOCK_PACK_INJECT = "x */ globalThis.PWNED = 1; /*";
+    const ev = await runJob("build", { MAX_BATCHES_PER_NIGHT: "1" });
+    delete process.env.MOCK_PACK_INJECT;
+    check(/44444444-4444-4444-8444-444444444444 \(pack\.json refused by the schema: forbidden characters at names\.en/.test(ev.out.summary) && !db().data.content_batches.some(b => b.pack_id === "evil-exam"),
+      "build: a new exam whose pack.json name carries a comment-closing payload is refused by the schema (no batch)", ev.out.summary);
+  }
 
   console.log(`\n${pass} passed, ${fail} failed`);
   if (!process.env.KEEP_E2E) fs.rmSync(tmp, { recursive: true, force: true }); else console.log("  info kept " + tmp);

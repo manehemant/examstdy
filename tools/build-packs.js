@@ -63,8 +63,14 @@ function published(text) {
   return cut ? JSON.stringify(data, null, 2) : text.trim();
 }
 
-const TEMPLATE = (id, name) => `/*
- * The ${name} exam pack (platform E1.8): registers packs/${id}/pack.json with
+// A pack id: also a folder name and part of a URL. Nothing else from pack.json
+// ever goes into generated code except through JSON (security review
+// 2026-11-18: a pack name pasted into this comment could close it and run).
+const ID_RE = /^[a-z0-9][a-z0-9-]{1,19}$/;
+const TEMPLATE = (id) => {
+  if (!ID_RE.test(id)) throw new Error("invalid pack id " + JSON.stringify(id));
+  return `/*
+ * An exam pack (platform E1.8): registers its pack.json with
  * core/exam-packs.js. Written by tools/build-packs.js from its template; the
  * blocks between the BEGIN/END lines are copies it rewrites (never edit them by
  * hand): pack.json, and NAMES, the chapter and topic names of the content
@@ -95,6 +101,7 @@ const TEMPLATE = (id, name) => `/*
   if (MANIFEST) root.LOADER.register(MANIFEST);
 })(typeof self !== "undefined" ? self : globalThis);
 `;
+};
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const enText = (v) => (v && typeof v === "object" ? v.en : v) || "";
@@ -173,11 +180,21 @@ function manifestJson(id, opts) {
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
 }
 
+// A JSON text as a JS expression: re-checked as JSON, and written back
+// unchanged (the existing packs' bytes stay as they are) only when it can't
+// carry anything but data: no "</", "<!--" or line/paragraph separators.
+function asCode(text) {
+  const data = JSON.parse(text);
+  if (/<\/|<!--|\u2028|\u2029/.test(text)) return JSON.stringify(data, null, 2).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return text.trim();
+}
+
 function built(id, opts) {
+  if (!ID_RE.test(id)) throw new Error("invalid pack id " + JSON.stringify(id));
   const dir = path.join(PACKS, id);
   const jsFile = path.join(dir, "pack.js");
   const packJson = readJson(path.join(dir, "pack.json"));
-  let src = fs.existsSync(jsFile) ? fs.readFileSync(jsFile, "utf8") : TEMPLATE(id, enText(packJson.names) || id);
+  let src = fs.existsSync(jsFile) ? fs.readFileSync(jsFile, "utf8") : TEMPLATE(id);
   for (const b of BLOCKS) {
     const json = b.optional ? manifestJson(id, opts) : fs.readFileSync(path.join(dir, b.file), "utf8");
     if (json === null) {
@@ -187,7 +204,7 @@ function built(id, opts) {
     const data = JSON.parse(json);
     if (data[b.idField] !== id) throw new Error(`packs/${id}/${b.file}: ${b.idField} is ${JSON.stringify(data[b.idField])}, not ${JSON.stringify(id)}`);
     if (!b.re.test(src)) throw new Error(`packs/${id}/pack.js: no "// BEGIN ${b.file}" ... "// END ${b.file}" block`);
-    src = fill(src, b.re, "", "const " + b.name + " = " + (b.file === "pack.json" ? published(json) : json.trim()));
+    src = fill(src, b.re, "", "const " + b.name + " = " + asCode(b.file === "pack.json" ? published(json) : json));
   }
   if (NAMES_RE.test(src)) src = fill(src, NAMES_RE, "", "const NAMES = " + namesJson(namesFor(id, packJson)));
   return src;
@@ -279,15 +296,35 @@ function updateRegistry(check) {
   return "written";
 }
 
-// Loads a built pack.js the way the page does and runs EXAM_PACKS.check on it.
+// The code of a pack.js with its blocks emptied and its header comment
+// dropped: equal to the template's for every generated pack.
+function skeleton(src) {
+  let out = src.replace(/^\/\*[\s\S]*?\*\/\n/, "");
+  for (const re of BLOCKS.map(b => b.re).concat([NAMES_RE])) out = out.replace(re, (_, ind, begin, end) => ind + begin + end);
+  return out;
+}
+// Runs EXAM_PACKS.check on a pack. A generated pack.js (template code around
+// its data blocks) is never executed: the pack is registered from the parsed
+// JSON, passed into the context as string literals. Only a hand-written
+// pack.js (SAT's hooks, in git) is run. The context gets no host object
+// (no console): nothing from this process is reachable through it.
 function validate(id) {
   const vm = require("vm");
-  const ctx = { console };
-  ctx.self = ctx;
-  vm.createContext(ctx);
+  const ctx = vm.createContext();
+  vm.runInContext("var self = this; var console = { log() {}, warn() {}, error() {}, info() {} };", ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "exam-packs.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "core", "loader.js"), "utf8"), ctx);
-  vm.runInContext(built(id), ctx, { filename: "packs/" + id + "/pack.js" });
+  const src = built(id);
+  if (skeleton(src) === skeleton(TEMPLATE(id))) {
+    const dir = path.join(PACKS, id);
+    const pack = published(fs.readFileSync(path.join(dir, "pack.json"), "utf8"));
+    const names = namesJson(namesFor(id, readJson(path.join(dir, "pack.json"))));
+    const manifest = manifestJson(id);
+    vm.runInContext("self.EXAM_PACKS.register(JSON.parse(" + JSON.stringify(pack) + "), { names: JSON.parse(" + JSON.stringify(names) + ") });" +
+      (manifest ? "self.LOADER.register(JSON.parse(" + JSON.stringify(manifest) + "));" : ""), ctx, { filename: "packs/" + id + "/pack.json" });
+  } else {
+    vm.runInContext(src, ctx, { filename: "packs/" + id + "/pack.js" });
+  }
   const p = ctx.EXAM_PACKS.get(id);
   if (!p) throw new Error("packs/" + id + "/pack.js registered no pack " + id);
   ctx.EXAM_PACKS.views(id);
@@ -295,7 +332,7 @@ function validate(id) {
   return p;
 }
 
-module.exports = { built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, banksOf, ORDER };
+module.exports = { TEMPLATE, skeleton, asCode, ID_RE, built, update, updateRegistry, registrySource, catalog, packIds, namesFor, validate, published, INTERNAL, banksOf, ORDER };
 
 if (require.main === module) {
   const check = process.argv.includes("--check");

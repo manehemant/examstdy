@@ -164,6 +164,12 @@ test("new exam: pack.js comes from the template (removed before build-packs); re
   const git = mockGit({ touched: "packs/cuet-ug/pack.json\npacks/cuet-ug/pack.js\npacks/registry.js\ncontent/gs/polity.jsonl" });
   fs.mkdirSync(path.join(git.dir, "packs", "cuet-ug"), { recursive: true });
   fs.writeFileSync(path.join(git.dir, "packs", "cuet-ug", "pack.js"), "evil()");
+  // The vetted packs (for the schema's known shapes) and the new pack.json.
+  const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../..");
+  fs.mkdirSync(path.join(git.dir, "packs", "gre"), { recursive: true });
+  fs.copyFileSync(path.join(repo, "packs", "gre", "pack.json"), path.join(git.dir, "packs", "gre", "pack.json"));
+  const pj = JSON.parse(fs.readFileSync(path.join(repo, "packs", "gre", "pack.json"), "utf8")); pj.id = "cuet-ug";
+  fs.writeFileSync(path.join(git.dir, "packs", "cuet-ug", "pack.json"), JSON.stringify(pj));
   const r = await publishBatch(row(db), ops(db, git).o);
   assert.equal(r.status, "published", r.reason);
   assert.ok(!fs.existsSync(path.join(git.dir, "packs", "cuet-ug", "pack.js")), "the patch's pack.js is dropped; build-packs writes it from its template");
@@ -173,6 +179,30 @@ test("new exam: pack.js comes from the template (removed before build-packs); re
   fs.writeFileSync(path.join(git.dir, "core", "storage-keys.js"), 'packs: ["sat", "cuet-ug"]');
   assert.equal(routable(git.dir, "cuet-ug"), true);
   assert.equal(routable(git.dir, "neet"), false);
+});
+test("publish refuses a new exam whose pack.json fails the schema (the payload in its name)", async () => {
+  const { db, b } = await setup({ kind: "new-exam" });
+  db.adminDecide(b.id, "approve", null, "CUET (UG)");
+  const git = mockGit({ touched: "packs/cuet-ug/pack.json\npacks/registry.js" });
+  const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../..");
+  fs.mkdirSync(path.join(git.dir, "packs", "gre"), { recursive: true });
+  fs.copyFileSync(path.join(repo, "packs", "gre", "pack.json"), path.join(git.dir, "packs", "gre", "pack.json"));
+  const pj = JSON.parse(fs.readFileSync(path.join(repo, "packs", "gre", "pack.json"), "utf8")); pj.id = "cuet-ug"; pj.names = { en: "x */ require('child_process') /*" };
+  fs.mkdirSync(path.join(git.dir, "packs", "cuet-ug"), { recursive: true });
+  fs.writeFileSync(path.join(git.dir, "packs", "cuet-ug", "pack.json"), JSON.stringify(pj));
+  const r = await publishBatch(row(db), ops(db, git).o);
+  assert.equal(r.status, "failed");
+  assert.match(r.reason, /schema/);
+  assert.equal(git.pushes.length, 0);
+});
+test("publish refuses a patch with a symlink", async () => {
+  const evil = PATCH + "diff --git a/content/phy/x.jsonl b/content/phy/x.jsonl\nnew file mode 120000\n";
+  const { db, b } = await setup({ patch: evil });
+  db.adminDecide(b.id, "approve", null, null);
+  const git = mockGit();
+  const r = await publishBatch(row(db), ops(db, git).o);
+  assert.equal(r.step, "verify");
+  assert.equal(git.calls.length, 0);
 });
 test("bumpVersions: ?v= of changed shell files in the pages, and SHELL_VERSION", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bump-"));

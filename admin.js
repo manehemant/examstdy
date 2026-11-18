@@ -1025,6 +1025,12 @@
       el("p", { class: "ap-mono", text: String(b.branch) + (b.patch_sha256 ? " · patch SHA-256 " + String(b.patch_sha256).slice(0, 16) + "… (" + int(b.patch_bytes) + " bytes) on phase-4c " + String(b.base_sha || "").slice(0, 10) : "") +
         (b.log_url ? " · log: " + String(b.log_url).replace(/^patch:/, "in the patch, ") : "") }),
       b.status === "pending_approval" ? el("p", { class: "adm-meta", text: "Approving publishes exactly this patch (its hash is checked), onto production and phase-4c separately." }) : null,
+      Array.isArray(s.files) && s.files.length ? el("details", { class: "ap-files" }, [
+        el("summary", { text: "Files in this batch (" + s.files.length + ")" + (s.files.some(f => f.status === "A") ? ", " + s.files.filter(f => f.status === "A").length + " new" : "") }),
+        el("ul", { class: "ap-mono" }, s.files.map(f => el("li", { "data-file": String(f.path), text: (f.status === "A" ? "new  " : f.status === "M" ? "changed  " : String(f.status) + "  ") + String(f.path) })))]) : null,
+      typeof s.pack_json === "string" && s.pack_json ? el("details", { class: "ap-packjson", open: true }, [
+        el("summary", { text: "The new exam's pack.json (all of it is new: check names, pattern, marking and sources)" }),
+        el("pre", { class: "ap-mono ap-pre", text: s.pack_json })]) : null,
       (s.excluded || []).length ? el("p", { text: "Left out after the fix rounds (stay draft): " + s.excluded.map(x => String(x.id) + " (" + String(x.reason) + ")").join("; ") }) : null,
       (s.report_items || []).length ? el("p", { text: "Fixes reported items (their reports close when published): " + s.report_items.join(", ") }) : null,
       b.fail_reason ? el("p", { class: "field-error", text: "Publishing failed, nothing was pushed: " + String(b.fail_reason) }) : null,

@@ -6,6 +6,9 @@ import type { ClaudeRunner, Step, StepResult } from "../claude.js";
 import { BudgetGuard } from "../budget.js";
 import type { GitApi } from "../git.js";
 import { istDay, RunLog, run, type ExecResult } from "../util.js";
+import { giveToRunner, scriptCommand, scriptProcessEnv, userTmp, type Isolation } from "../isolation.js";
+import path from "node:path";
+import os from "node:os";
 
 export interface Mailer { send(m: { to: string; from: string; subject: string; text: string; html: string }): Promise<{ id?: string; skipped?: boolean }> }
 
@@ -59,7 +62,7 @@ export async function withRun(job: Job, deps: Deps, fn: (ctx: Ctx) => Promise<Ou
       save: (cost, t) => db.updateRun(runId, { cost_usd: cost, input_tokens: t.input, output_tokens: t.output, cache_read_tokens: t.cacheRead, cache_write_tokens: t.cacheWrite }),
     },
   );
-  const exec = deps.exec || ((cmd: string, args: string[], o: { cwd: string; timeoutMs?: number }) => run(cmd, args, { cwd: o.cwd, env: scriptEnv(), timeoutMs: o.timeoutMs }));
+  const exec = deps.exec || defaultExec(cfg);
   const ctx: Ctx = { ...deps, job, runId, budget, exec };
   let out: Outcome;
   const holder = `${job}-${runId}-${process.pid}`;
@@ -105,7 +108,24 @@ export async function agentStep(ctx: Ctx, s: Omit<Step, "maxBudgetUsd" | "model"
   return r;
 }
 
-// A check script in the clone (secrets left out of its environment).
+export const isoOf = (cfg: Config): Isolation => ({ mode: cfg.isolation, agentUser: cfg.agentUser, solverUser: cfg.solverUser, runnerUser: cfg.runnerUser });
+// Check scripts run as uid `runner` (uid isolation) with an environment built
+// from nothing; the clone is handed to `runner` first so its tools can write it.
+export function defaultExec(cfg: Config) {
+  const iso = isoOf(cfg);
+  return (cmd: string, args: string[], o: { cwd: string; timeoutMs?: number }) => {
+    const home = iso.mode === "uid" ? "/home/" + (iso.runnerUser || "runner") : path.join(os.tmpdir(), "examstdy-runner");
+    const tmp = userTmp(home, iso.runnerUser || "runner", iso);
+    const repoRoot = o.cwd;
+    giveToRunner(repoRoot, iso);
+    // "node" is this Node binary by its full path (the script's PATH is minimal).
+    const c = scriptCommand(iso, cmd === "node" ? process.execPath : cmd, args);
+    return run(c.cmd, c.args, { cwd: o.cwd, env: scriptProcessEnv(home, tmp), timeoutMs: o.timeoutMs });
+  };
+}
+void scriptEnv;
+
+// A check script in the clone, as `runner`, with no secret in its environment.
 export async function check(ctx: Ctx, cwd: string, args: string[], timeoutMs = 20 * 60 * 1000): Promise<{ ok: boolean; out: string }> {
   const r = await ctx.exec("node", args, { cwd, timeoutMs });
   const out = (r.stdout + (r.stderr ? "\n" + r.stderr : "")).trim();

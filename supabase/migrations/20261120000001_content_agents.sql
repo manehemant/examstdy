@@ -220,7 +220,8 @@ begin
      or new.branch is distinct from old.branch or new.samples is distinct from old.samples or new.kind is distinct from old.kind
      or new.bank is distinct from old.bank or new.chapter is distinct from old.chapter or new.pack_id is distinct from old.pack_id
      or new.exam_request_id is distinct from old.exam_request_id or new.created_at is distinct from old.created_at
-     or (new.summary -> 'item_ids') is distinct from (old.summary -> 'item_ids') or (new.summary -> 'report_items') is distinct from (old.summary -> 'report_items') then
+     or (new.summary -> 'item_ids') is distinct from (old.summary -> 'item_ids') or (new.summary -> 'report_items') is distinct from (old.summary -> 'report_items')
+     or (new.summary -> 'files') is distinct from (old.summary -> 'files') or (new.summary -> 'pack_json') is distinct from (old.summary -> 'pack_json') then
     raise exception 'a batch''s patch, hash, base, items and samples are frozen' using errcode = '42501';
   end if;
   if new.status in ('approved', 'rejected') and new.status is distinct from old.status and not by_admin then
@@ -398,8 +399,8 @@ end $$;
 -- The jobs' status changes (compare and set: only when the batch is still
 -- p_from). Allowed: approved -> publishing; publishing -> published | failed;
 -- pending_approval -> expired. p_patch may set published_commit,
--- phase4c_commit, fail_reason, note_used_at, summary (merged; item_ids and
--- report_items stay frozen), log_url. Returns the row, or
+-- phase4c_commit, fail_reason, note_used_at, summary (merged; item_ids,
+-- report_items, files and pack_json stay frozen), log_url. Returns the row, or
 -- null when the batch had moved on.
 create or replace function public.agent_batch_transition(p_id uuid, p_from text, p_to text, p_patch jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -419,7 +420,7 @@ begin
          phase4c_commit = coalesce(x ->> 'phase4c_commit', b.phase4c_commit),
          fail_reason = case when p_to = 'failed' then left(coalesce(x ->> 'fail_reason', 'failed'), 2000) when p_to = 'publishing' then null else b.fail_reason end,
          note_used_at = case when x ? 'note_used_at' then (x ->> 'note_used_at')::timestamptz else b.note_used_at end,
-         summary = case when jsonb_typeof(x -> 'summary') = 'object' then b.summary || ((x -> 'summary') - 'item_ids' - 'report_items') else b.summary end,
+         summary = case when jsonb_typeof(x -> 'summary') = 'object' then b.summary || ((x -> 'summary') - 'item_ids' - 'report_items' - 'files' - 'pack_json') else b.summary end,
          log_url = coalesce(x ->> 'log_url', b.log_url)
    where b.id = p_id and b.status = p_from
   returning * into v;

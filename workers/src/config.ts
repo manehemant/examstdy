@@ -46,6 +46,8 @@ export interface Config {
   allowUnisolated: boolean;        // ALLOW_UNISOLATED=1: real Claude without uid isolation (development only)
   agentUser: string;               // AGENT_USER
   solverUser: string;              // SOLVER_USER
+  runnerUser: string;              // RUNNER_USER: runs the repo's check scripts
+  webfetchDomains: string[];       // WEBFETCH_DOMAINS: the only hosts WebFetch may reach
   nightlyWaitMin: number;          // NIGHTLY_WAIT_MIN: how long build waits for prioritise
   resendKey: string | null;
   anthropicKey: string | null;
@@ -53,6 +55,18 @@ export interface Config {
   gitName: string;
   gitEmail: string;
 }
+
+// WebFetch may reach only these hosts (permission rules WebFetch(domain:...)
+// in allowedTools; in dontAsk mode every other fetch is denied): official and
+// reference sources, and the prep sites the copyright reviewer must check.
+export const DEFAULT_WEBFETCH = [
+  "*.gov.in", "*.nic.in", "*.ac.in", "*.edu", "ets.org", "*.ets.org", "*.wikipedia.org", "openstax.org", "*.openstax.org", "prsindia.org", "*.prsindia.org",
+  "*.rbi.org.in", "rbi.org.in", "*.who.int", "*.un.org", "*.britannica.com",
+  "testbook.com", "*.testbook.com", "adda247.com", "*.adda247.com", "indiabix.com", "*.indiabix.com", "unacademy.com", "*.unacademy.com", "byjus.com", "*.byjus.com",
+  "vedantu.com", "*.vedantu.com", "doubtnut.com", "*.doubtnut.com", "magoosh.com", "*.magoosh.com", "manhattanprep.com", "*.manhattanprep.com", "kaptest.com", "*.kaptest.com",
+  "princetonreview.com", "*.princetonreview.com", "gregmat.com", "*.gregmat.com", "gmatclub.com", "*.gmatclub.com", "prepscholar.com", "*.prepscholar.com",
+  "quizlet.com", "*.quizlet.com", "vaia.com", "*.vaia.com", "aakash.ac.in", "allen.ac.in", "pw.live", "*.pw.live",
+];
 
 const num = (v: string | undefined, d: number, min = 0, max = Number.MAX_SAFE_INTEGER): number => {
   const n = v === undefined || v === "" ? d : Number(v);
@@ -100,6 +114,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     allowUnisolated: flag(env.ALLOW_UNISOLATED),
     agentUser: env.AGENT_USER || "agent",
     solverUser: env.SOLVER_USER || "solver",
+    runnerUser: env.RUNNER_USER || "runner",
+    webfetchDomains: (env.WEBFETCH_DOMAINS || DEFAULT_WEBFETCH.join(",")).split(",").map(s => s.trim().toLowerCase()).filter(d => /^(\*\.)?[a-z0-9.-]+\.[a-z]{2,}$/.test(d)),
     nightlyWaitMin: num(env.NIGHTLY_WAIT_MIN, 40, 0, 600),
     resendKey: env.RESEND_API_KEY || null,
     anthropicKey: env.ANTHROPIC_API_KEY || null,
@@ -124,12 +140,14 @@ export function scriptEnv(env: Record<string, string | undefined> = process.env)
 // nothing (never the parent's), with a placeholder key and the local proxy
 // that adds the real one, and the SDK's long-run timeouts (Agent SDK
 // reference, "Handle slow or stalled API responses").
-export function agentProcessEnv(o: { proxyUrl: string; home: string; path?: string }): Record<string, string> {
+export function agentProcessEnv(o: { proxyUrl: string; proxySecret?: string; home: string; tmp?: string; path?: string }): Record<string, string> {
   return {
     PATH: o.path || "/usr/local/bin:/usr/bin:/bin",
     HOME: o.home,
+    TMPDIR: o.tmp || o.home + "/tmp",
     LANG: "C.UTF-8",
     ANTHROPIC_BASE_URL: o.proxyUrl,
+    ...(o.proxySecret ? { ANTHROPIC_CUSTOM_HEADERS: "x-examstdy-proxy: " + o.proxySecret } : {}),
     ANTHROPIC_API_KEY: "sk-ant-placeholder-the-proxy-adds-the-key",
     API_TIMEOUT_MS: "600000",
     CLAUDE_CODE_MAX_RETRIES: "8",

@@ -137,7 +137,11 @@ export class MockClaude implements ClaudeRunner {
     const repo = step.cwd;
     const pj = JSON.parse(fs.readFileSync(path.join(repo, "packs", "upsc-pre", "pack.json"), "utf8"));
     pj.id = id; pj.status = "beta";
+    // Like a careful analyst: plain text only (the harness's schema refuses < > ` and code-like sequences).
+    const clean = (v: unknown): unknown => typeof v === "string" ? v.replace(/=>/g, "gives").replace(/[<>`]/g, "") : Array.isArray(v) ? v.map(clean) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
+    Object.assign(pj, clean(pj));
     if (pj.names) for (const k of Object.keys(pj.names)) if (typeof pj.names[k] === "object") pj.names[k] = { en: r.name }; else pj.names[k] = r.name;
+    if (process.env.MOCK_PACK_INJECT) pj.names = { ...pj.names, en: process.env.MOCK_PACK_INJECT };
     fs.mkdirSync(path.join(repo, "packs", id), { recursive: true });
     fs.writeFileSync(path.join(repo, "packs", id, "pack.json"), JSON.stringify(pj, null, 2) + "\n");
     fs.writeFileSync(path.join(repo, "packs", id, "facts.md"), `# ${r.name}\n\nMock facts file (tests only).\n`);

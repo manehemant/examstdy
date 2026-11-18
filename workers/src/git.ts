@@ -1,7 +1,9 @@
 /*
- * git in a fresh clone made at run time over HTTPS with GITHUB_TOKEN. The
- * token goes only into each network command as an http.extraHeader (never
- * into the remote URL, .git/config or the agents' environment). Never a force
+ * git in a fresh clone made at run time over HTTPS. The token (read-only for
+ * prioritise and build, read-write for publish only) goes only into each
+ * network command's environment as an http.extraHeader (GIT_CONFIG_*: never
+ * argv, the remote URL, .git/config or an agent's environment). Hooks and
+ * fsmonitor are off for every command. Never a force
  * push: every push is a plain fast-forward, the publish's two branches in one
  * --atomic push. With --dry-run nothing is pushed to a network remote; when
  * REPO_URL is a local path (a test fixture repository), the push goes to that
@@ -25,24 +27,25 @@ export interface GitApi {
 export class Git implements GitApi {
   constructor(public dir: string, private url: string, private token: string | null, private dryRun: boolean, private log: RunLog,
               private identity: { name: string; email: string }, private env: Record<string, string>, private canPush = false) {}
-  private auth(): string[] {
-    if (!this.token || !/^https:/.test(this.url)) return [];
-    const basic = Buffer.from("x-access-token:" + this.token).toString("base64");
-    return ["-c", "http.extraHeader=Authorization: Basic " + basic];
-  }
-  private baseEnv(): Record<string, string> {
-    return { ...this.env, GIT_TERMINAL_PROMPT: "0", GIT_AUTHOR_NAME: this.identity.name, GIT_AUTHOR_EMAIL: this.identity.email,
-      GIT_COMMITTER_NAME: this.identity.name, GIT_COMMITTER_EMAIL: this.identity.email };
+  // git config through the environment (GIT_CONFIG_COUNT/KEY/VALUE), never
+  // argv: the token isn't visible in a process listing. safe.directory lets
+  // the harness (root) work in the clone that belongs to `runner`.
+  private baseEnv(network = false): Record<string, string> {
+    const cfg: [string, string][] = [["safe.directory", "*"], ["core.hooksPath", "/dev/null"], ["core.fsmonitor", "false"]];
+    if (network && this.token && /^https:/.test(this.url)) cfg.push(["http.extraHeader", "Authorization: Basic " + Buffer.from("x-access-token:" + this.token).toString("base64")]);
+    const env: Record<string, string> = { ...this.env, GIT_TERMINAL_PROMPT: "0", GIT_AUTHOR_NAME: this.identity.name, GIT_AUTHOR_EMAIL: this.identity.email,
+      GIT_COMMITTER_NAME: this.identity.name, GIT_COMMITTER_EMAIL: this.identity.email, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_COUNT: String(cfg.length) };
+    cfg.forEach(([k, v], i) => { env["GIT_CONFIG_KEY_" + i] = k; env["GIT_CONFIG_VALUE_" + i] = v; });
+    return env;
   }
   async git(args: string[], o: { allowFail?: boolean; network?: boolean; raw?: boolean } = {}): Promise<string> {
-    const full = (o.network ? this.auth() : []).concat(args);
-    const r = await run("git", full, { cwd: fs.existsSync(this.dir) ? this.dir : undefined, env: this.baseEnv(), timeoutMs: 15 * 60 * 1000 });
+    const r = await run("git", args, { cwd: fs.existsSync(this.dir) ? this.dir : undefined, env: this.baseEnv(!!o.network), timeoutMs: 15 * 60 * 1000 });
     if (r.code !== 0 && !o.allowFail) throw new Error(`git ${args[0]} failed: ${redact(r.stderr || r.stdout).slice(0, 800)}`);
     return o.raw ? r.stdout : r.stdout.trim();
   }
   async clone() {
     fs.rmSync(this.dir, { recursive: true, force: true });
-    const r = await run("git", this.auth().concat(["clone", "--no-tags", this.url, this.dir]), { env: this.baseEnv(), timeoutMs: 20 * 60 * 1000 });
+    const r = await run("git", ["clone", "--no-tags", this.url, this.dir], { env: this.baseEnv(true), timeoutMs: 20 * 60 * 1000 });
     if (r.code !== 0) throw new Error("git clone failed: " + redact(r.stderr).slice(0, 800));
     this.log.info("cloned " + this.url.replace(/^https:\/\/[^@]*@/, "https://"));
   }

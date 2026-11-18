@@ -147,13 +147,14 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   // ── What the owner reviewed is frozen ──
   const frozen = [];
   for (const [what, set] of [["patch", "patch = 'evil'"], ["hash", `patch_sha256 = '${"1".repeat(64)}'`], ["base", `base_sha = '${"e".repeat(40)}'`], ["samples", "samples = '[]'::jsonb"],
-    ["item ids", "summary = jsonb_set(summary, '{item_ids}', '[\"phy:zzzzzzzzzz\"]')"], ["branch", "branch = 'content/2026-11-20-phy-other'"], ["chapter", "chapter = 'phy.waves'"]]) {
+    ["item ids", "summary = jsonb_set(summary, '{item_ids}', '[\"phy:zzzzzzzzzz\"]')"], ["branch", "branch = 'content/2026-11-20-phy-other'"], ["chapter", "chapter = 'phy.waves'"],
+    ["file list", "summary = jsonb_set(summary, '{files}', '[]')"], ["pack.json", "summary = jsonb_set(summary, '{pack_json}', '\"{}\"')"]]) {
     frozen.push([what, (await svc(`update public.content_batches set ${set} where id = '${b1.id}'`)).error || "", (await adm(`update public.content_batches set ${set} where id = '${b1.id}'`)).error || ""]);
   }
   await db.query("alter table public.content_batches disable row level security");
   const asOwnerDb = (await q(`update public.content_batches set patch = 'evil' where id = '${b1.id}'`)).error || "";
   await db.query("alter table public.content_batches enable row level security");
-  check(frozen.every(f => /frozen/.test(f[1])) && /frozen/.test(asOwnerDb), "frozen: patch, hash, base, samples, item IDs, branch and chapter can't change after the batch is made (even directly in the database)", { frozen, asOwnerDb });
+  check(frozen.every(f => /frozen/.test(f[1])) && /frozen/.test(asOwnerDb), "frozen: patch, hash, base, samples, item IDs, file list, pack.json, branch and chapter can't change after the batch is made (even directly in the database)", { frozen, asOwnerDb });
   const tSum = (await svc(`select public.agent_batch_transition('${b1.id}', 'approved', 'publishing', $1) r`, [JSON.stringify({ summary: { item_ids: ["phy:zzzzzzzzzz"] } })])).rows[0].r;
   check(tSum && tSum.summary.item_ids[0] === "phy:abcdefghij", "agent_batch_transition can't change the item IDs through the summary", tSum && tSum.summary);
   await svc(`update public.content_batches set status = 'approved' where id = '${b1.id}'`).catch(() => null);

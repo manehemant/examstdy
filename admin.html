@@ -133,6 +133,8 @@
     .ap-decide label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); flex: 1 1 14rem; min-width: 0; }
     .ap-decide textarea { font: inherit; font-size: 0.9rem; min-height: 4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; width: 100%; }
     .ap-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; overflow-wrap: anywhere; }
+    .ap-pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; background: var(--surface); border: 1px solid var(--border-soft); border-radius: 8px; padding: 0.5rem 0.7rem; margin: 0.3rem 0 0; }
+    .ap-files ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
     .adm-tag.is-pending_approval, .adm-tag.is-approved, .adm-tag.is-publishing { border-color: var(--accent-solid); color: var(--accent-ink); }
     .adm-tag.is-published { border-color: var(--ok-solid); color: var(--ok-ink); }
     .adm-tag.is-rejected, .adm-tag.is-failed { border-color: var(--bad-solid); color: var(--bad-ink); }
@@ -407,6 +409,6 @@
   <script src="packs/registry.js?v=6"></script>
   <script src="core/report.js?v=3"></script>
   <script src="core/math-render.js?v=1"></script>
-  <script src="admin.js?v=5"></script>
+  <script src="admin.js?v=6"></script>
 </body>
 </html>

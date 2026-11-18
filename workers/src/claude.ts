@@ -6,10 +6,11 @@
  *     <name>` as the main thread ("Subagents in the SDK", programmatic
  *     definition). settingSources: [] so nothing in the scratch copy (no
  *     settings.json, hooks, CLAUDE.md or agent files) can widen a step.
- *   - tools: the agent's own list minus Bash (SAFE_TOOLS), as `tools` and
- *     `allowedTools`, with permissionMode "dontAsk" ("Configure permissions":
- *     a locked-down agent). Bash is also a bare disallowed tool, and WebFetch
- *     can't reach this machine (the proxy, cloud metadata).
+ *   - tools: the agent's own list minus Bash (SAFE_TOOLS), as `tools`; in
+ *     `allowedTools` WebFetch only as WebFetch(domain:...) rules for the hosts
+ *     in WEBFETCH_DOMAINS, with permissionMode "dontAsk" ("Configure
+ *     permissions"): a fetch anywhere else (this machine, private ranges,
+ *     metadata, unknown sites) is denied. Bash is also a bare disallowed tool.
  *   - the process: spawnClaudeCodeProcess runs Claude Code as uid `agent` (the
  *     solver as `solver`) through setpriv, with an environment built from
  *     nothing: no secret, a placeholder Anthropic key and the local proxy
@@ -26,7 +27,7 @@ import path from "node:path";
 import type { Tokens } from "./budget.js";
 import { noTokens } from "./budget.js";
 import { agentProcessEnv } from "./config.js";
-import { spawnAs, startAnthropicProxy, type Isolation } from "./isolation.js";
+import { spawnAs, startAnthropicProxy, userTmp, type Isolation } from "./isolation.js";
 
 export interface AgentFile { name: string; description: string; tools: string[]; prompt: string }
 
@@ -45,6 +46,12 @@ export function readAgentFile(repoDir: string, name: string): AgentFile {
   return { name, description: field("description"), tools: field("tools").split(",").map(s => s.trim()).filter(Boolean), prompt: m[2].trim() };
 }
 export const safeTools = (tools: string[]) => tools.filter(t => SAFE_TOOLS.includes(t));
+// allowedTools for a step: its tools, with WebFetch pre-approved only for the
+// allowlisted hosts ("Configure permissions": WebFetch(domain:...) rules; in
+// dontAsk mode a fetch to any other host is denied).
+export function allowedFor(tools: string[], domains: string[]): string[] {
+  return tools.filter(t => t !== "WebFetch").concat(tools.includes("WebFetch") ? domains.map(d => `WebFetch(domain:${d})`) : []);
+}
 
 export interface Step {
   label: string;                 // author, solver, quality, copyright, factcheck, analyst, rationale, triage, fix
@@ -77,7 +84,7 @@ export const HARNESS_RULES = [
 
 export class SdkClaude implements ClaudeRunner {
   private proxy: Awaited<ReturnType<typeof startAnthropicProxy>> | null = null;
-  constructor(private o: { anthropicKey: string; iso: Isolation }) {}
+  constructor(private o: { anthropicKey: string; iso: Isolation; webfetchDomains: string[] }) {}
   async close() { if (this.proxy) { await this.proxy.close(); this.proxy = null; } }
   async run(step: Step): Promise<StepResult> {
     const { query } = await import("@anthropic-ai/claude-agent-sdk");
@@ -85,6 +92,7 @@ export class SdkClaude implements ClaudeRunner {
     const user = step.runAs === "solver" ? this.o.iso.solverUser : this.o.iso.agentUser;
     const home = this.o.iso.mode === "uid" ? "/home/" + user : path.join(step.cwd, "..", ".home-" + step.runAs);
     fs.mkdirSync(home, { recursive: true });
+    const tmp = userTmp(home, user, this.o.iso);
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), step.timeoutMs);
     const out: StepResult = { ok: false, subtype: "error_during_execution", text: "", structured: null, costUsd: 0, tokens: noTokens(), turns: 0, errors: [], denials: 0 };
@@ -104,14 +112,14 @@ export class SdkClaude implements ClaudeRunner {
           agents,
           settingSources: [],
           tools,
-          allowedTools: tools,
+          allowedTools: allowedFor(tools, this.o.webfetchDomains),
           disallowedTools: DENY_RULES,
           permissionMode: "dontAsk",
           maxBudgetUsd: step.maxBudgetUsd,
           maxTurns: step.maxTurns,
           abortController: abort,
           persistSession: false,
-          env: agentProcessEnv({ proxyUrl: this.proxy.url, home, path: process.env.PATH }),
+          env: agentProcessEnv({ proxyUrl: this.proxy.url, proxySecret: this.proxy.secret, home, tmp, path: process.env.PATH }),
           ...(this.o.iso.mode === "uid" ? { spawnClaudeCodeProcess: spawnAs(user) as never } : {}),
           ...(step.agent ? {} : { systemPrompt: step.systemAppend || "You are a careful research assistant for ExamStdy's content team. Answer only in the requested format." }),
           ...(step.outputSchema ? { outputFormat: { type: "json_schema" as const, schema: step.outputSchema } } : {}),

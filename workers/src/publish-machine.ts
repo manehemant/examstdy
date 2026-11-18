@@ -35,6 +35,7 @@ import type { GitApi } from "./git.js";
 import type { RunLog } from "./util.js";
 import { tail } from "./util.js";
 import { commitAllowed } from "./pipeline.js";
+import { checkPackJson, knownPaths, modesOk, patchModesOk } from "./pack-schema.js";
 
 export type PublishStep = "claim" | "verify" | "fetch" | "apply" | "approve" | "build" | "checks" | "bump" | "commit" | "lease" | "push" | "record";
 
@@ -61,6 +62,8 @@ export async function publishBatch(b: Batch, o: PublishOps): Promise<PublishResu
   try {
     step = "verify";
     if (!b.patch || !/^[0-9a-f]{64}$/.test(b.patch_sha256 || "") || sha256(b.patch) !== b.patch_sha256) fail(step, "the stored patch doesn't match its pinned SHA-256: refusing to publish");
+    const pm = patchModesOk(b.patch);
+    if (pm.length) fail(step, "the patch has a symlink, executable, submodule or binary part: " + pm.slice(0, 3).join("; "));
     step = "fetch";
     await git.clone();
     await git.fetch([cfg.integrationBranch, cfg.deployBranch]);
@@ -78,6 +81,13 @@ export async function publishBatch(b: Batch, o: PublishOps): Promise<PublishResu
       const touched = (await git.git(["diff", "--name-only", "HEAD~1", "HEAD"])).split("\n").filter(Boolean);
       const outside = touched.filter(f => !commitAllowed(f, b.pack_id));
       if (outside.length) fail(step, `the patch touches files outside the content paths: ${outside.slice(0, 5).join(", ")}`);
+      const modes = modesOk(await git.git(["diff", "--raw", "--no-abbrev", "HEAD~1", "HEAD"]));
+      if (modes.length) fail(step, `the patch adds a symlink, executable or special file: ${modes.slice(0, 3).join(", ")}`);
+      if (b.kind === "new-exam" && b.pack_id) {
+        const pj = path.join(git.dir, "packs", b.pack_id, "pack.json");
+        const errs = fs.existsSync(pj) ? checkPackJson(fs.readFileSync(pj, "utf8"), b.pack_id, knownPaths(git.dir, b.pack_id)) : ["no pack.json"];
+        if (errs.length) fail(step, "pack.json refused by the schema: " + errs.slice(0, 5).join("; "));
+      }
       step = "approve";
       if (ids.length) {
         const spot = `owner, admin dashboard Approvals tab, batch ${b.id} (${(b.samples || []).length} samples shown), decided ${b.decided_at || "?"}`;

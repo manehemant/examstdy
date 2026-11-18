@@ -37,6 +37,23 @@ ships exactly that patch.
   agent wrote is ever run.
 - The blind solver works in a folder holding only the keyless items, as a
   user that can't read the author's copy.
+- The scratch copy holds only the batch's bank, the packs it serves, the
+  question schema and the agents' definitions: no ops/, docs/, reports/,
+  marketing/ or tools/. WebFetch may reach only an allowlist of hosts
+  (official and reference sources, and the prep sites the copyright reviewer
+  checks; `WEBFETCH_DOMAINS` to change it); this machine, private ranges and
+  any other host are refused.
+- A new exam's `pack.json` must pass a strict schema (only key paths the
+  existing packs use, ids and names from a fixed character set, no `<`, `>`,
+  backticks or code-like sequences, numbers in range) or the batch is
+  refused; publish checks it again. Generated `pack.js` files never contain
+  pack data outside JSON, and the tools don't execute generated packs.
+- The repo's validators and build tools run as a third user, `runner`, with
+  an environment built from nothing. The Anthropic proxy only answers
+  requests carrying a random per-job header; each user has its own TMPDIR;
+  git gets its token through the environment, never the command line.
+- The Approvals tab shows every file in a batch and, for a new exam, its
+  whole `pack.json`.
 
 ## Setup (once)
 

@@ -34,6 +34,7 @@ export interface DiffRules {
   maxTotalBytes: number;
   maxFiles: number;
   only?: RegExp;                 // optional: every taken path must match
+  allowMissing?: boolean;        // the scratch copy starts without the clone's files here (reports): no deletion check
 }
 export interface DiffFile { rel: string; bytes: number; isNew: boolean }
 // Changed files that the rules don't take (the harness's own files such as
@@ -107,7 +108,7 @@ export function collectDiff(scratch: string, clone: string, rules: DiffRules): D
     walk(rootRel);
     // No deletions: every file the clone has under the root must still be there.
     const cloneRoot = path.join(clone, rootRel);
-    if (fs.existsSync(cloneRoot)) {
+    if (fs.existsSync(cloneRoot) && !rules.allowMissing) {
       const walkClone = (dirRel: string) => {
         for (const name of fs.readdirSync(path.join(clone, dirRel))) {
           const rel = dirRel + "/" + name;
@@ -130,15 +131,31 @@ export function applyDiff(scratch: string, clone: string, files: DiffFile[]): vo
   }
 }
 
-export interface Isolation { mode: "uid" | "none"; agentUser: string; solverUser: string }
+export interface Isolation { mode: "uid" | "none"; agentUser: string; solverUser: string; runnerUser?: string }
 
-// What a scratch copy holds (read-only reference material plus the writable folders).
-const SCRATCH_INCLUDE = ["content", "packs", "tools", "ops", "docs", "core", "reports/content", ".claude/agents", "supabase/functions/_shared/brand.js"];
+// What a scratch copy holds by default: only what the agents need to read
+// (second review: no ops/, docs/, reports/, marketing/, tools/ or other
+// private text that WebFetch could carry out). A batch passes its own list:
+// its bank, the packs it serves, the schema and the agents' definitions.
+export const SCRATCH_BASE = ["content/SCHEMA.md", "content/PIPELINE.md", "content/_templates", ".claude/agents", "supabase/functions/_shared/brand.js"];
+export function scratchList(o: { banks: string[]; packs: string[]; allPackJson?: boolean; examPacksJs?: boolean }, clone: string): string[] {
+  const out = SCRATCH_BASE.slice();
+  for (const b of o.banks) out.push(`content/${b}`);
+  for (const p of o.packs) out.push(`packs/${p}/pack.json`, `packs/${p}/facts.md`);
+  if (o.allPackJson && fs.existsSync(path.join(clone, "packs"))) for (const id of fs.readdirSync(path.join(clone, "packs"))) out.push(`packs/${id}/pack.json`);
+  if (o.examPacksJs) out.push("core/exam-packs.js");
+  return [...new Set(out)];
+}
 
-export function makeScratch(clone: string, scratch: string, iso: Isolation): void {
+export function makeScratch(clone: string, scratch: string, iso: Isolation, include: string[] = SCRATCH_BASE): void {
   fs.rmSync(scratch, { recursive: true, force: true });
   fs.mkdirSync(scratch, { recursive: true });
-  for (const rel of SCRATCH_INCLUDE) {
+  for (const rel of include) {
+    if (rel.startsWith(".claude/agents") && fs.existsSync(path.join(clone, rel)) && fs.statSync(path.join(clone, rel)).isDirectory()) {
+      fs.mkdirSync(path.join(scratch, rel), { recursive: true });
+      for (const f of fs.readdirSync(path.join(clone, rel)).filter(f => /^xp-[a-z-]+\.md$/.test(f))) fs.copyFileSync(path.join(clone, rel, f), path.join(scratch, rel, f));
+      continue;
+    }
     const src = path.join(clone, rel);
     if (!fs.existsSync(src)) continue;
     fs.mkdirSync(path.dirname(path.join(scratch, rel)), { recursive: true });
@@ -169,6 +186,33 @@ export function privateDir(dir: string, iso: Isolation, user: string | null): vo
   }
 }
 
+// A check script (the clone's own validators and build tools) as uid
+// `runner`, with an environment built from nothing: a parser bug in a tool
+// can't reach the harness's secrets (second review).
+export function scriptProcessEnv(home: string, tmp: string): Record<string, string> {
+  return { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: home, TMPDIR: tmp, LANG: "C.UTF-8", NODE_ENV: "production" };
+}
+export function scriptCommand(iso: Isolation, cmd: string, args: string[]): { cmd: string; args: string[] } {
+  if (iso.mode !== "uid") return { cmd, args };
+  const u = iso.runnerUser || "runner";
+  return { cmd: "setpriv", args: ["--reuid=" + u, "--regid=" + u, "--init-groups", "--no-new-privs", "--", cmd, ...args] };
+}
+// The clone belongs to `runner` (mode 0700) so its tools can write it; the
+// harness (root) and git (safe.directory) still reach it, the agents don't.
+export function giveToRunner(dir: string, iso: Isolation): void {
+  if (iso.mode !== "uid") return;
+  const u = iso.runnerUser || "runner";
+  execFileSync("chown", ["-R", u + ":" + u, dir]);
+  execFileSync("chmod", ["0700", dir]);
+}
+// A per-uid temporary folder (mode 0700), so the author and the solver never share /tmp.
+export function userTmp(home: string, user: string, iso: Isolation): string {
+  const t = path.join(home, "tmp");
+  fs.mkdirSync(t, { recursive: true });
+  if (iso.mode === "uid") { execFileSync("chown", [user + ":" + user, home, t]); execFileSync("chmod", ["0700", t]); }
+  return t;
+}
+
 // The Agent SDK's spawnClaudeCodeProcess: the Claude Code process as another
 // uid, with no new privileges, and only the environment the SDK passes.
 export function spawnAs(user: string) {
@@ -179,14 +223,19 @@ export function spawnAs(user: string) {
 
 // The proxy that adds the Anthropic key outside the agent's reach. Only the
 // Messages and Models endpoints, at most maxRequests per job.
-export async function startAnthropicProxy(key: string, maxRequests = 2000, upstream = "https://api.anthropic.com"): Promise<{ url: string; close: () => Promise<void>; count: () => number }> {
+// Requests must carry a random per-job secret header (ANTHROPIC_CUSTOM_HEADERS
+// in the agent's environment), so nothing else on the machine can use it.
+export const PROXY_HEADER = "x-examstdy-proxy";
+export async function startAnthropicProxy(key: string, maxRequests = 2000, upstream = "https://api.anthropic.com"): Promise<{ url: string; secret: string; close: () => Promise<void>; count: () => number }> {
   let n = 0;
   const up = new URL(upstream);
+  const secret = (await import("node:crypto")).randomBytes(24).toString("hex");
   const server = http.createServer((req, res) => {
+    if (req.headers[PROXY_HEADER] !== secret) { res.writeHead(401, { "content-type": "application/json" }); res.end(JSON.stringify({ error: { type: "proxy", message: "missing proxy secret" } })); return; }
     const ok = /^\/v1\/(messages(\/count_tokens)?|models(\/[A-Za-z0-9._-]+)?)(\?.*)?$/.test(req.url || "") && ["POST", "GET"].includes(req.method || "");
     if (!ok || ++n > maxRequests) { res.writeHead(ok ? 429 : 403, { "content-type": "application/json" }); res.end(JSON.stringify({ error: { type: "proxy", message: ok ? "request cap reached" : "not allowed" } })); return; }
     const headers: Record<string, string | string[] | undefined> = { ...req.headers, host: up.host };
-    delete headers["authorization"]; delete headers["x-api-key"]; delete headers["proxy-authorization"];
+    delete headers["authorization"]; delete headers["x-api-key"]; delete headers["proxy-authorization"]; delete headers[PROXY_HEADER];
     headers["x-api-key"] = key;
     const p = https.request({ protocol: up.protocol, hostname: up.hostname, port: up.port || 443, path: req.url, method: req.method, headers }, (r) => {
       res.writeHead(r.statusCode || 502, r.headers);
@@ -197,5 +246,5 @@ export async function startAnthropicProxy(key: string, maxRequests = 2000, upstr
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   const addr = server.address() as { port: number };
-  return { url: `http://127.0.0.1:${addr.port}`, count: () => n, close: () => new Promise<void>((r) => server.close(() => r())) };
+  return { url: `http://127.0.0.1:${addr.port}`, secret, count: () => n, close: () => new Promise<void>((r) => server.close(() => r())) };
 }

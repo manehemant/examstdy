@@ -31,7 +31,8 @@ import { bankItems, blindCopy, chapterFile, compareAnswer, FACTUAL_BANKS, packCh
 import { readAgentFile, safeTools } from "./claude.js";
 import { slug, tail, writeFile } from "./util.js";
 import { addTokens, type Tokens } from "./budget.js";
-import { applyDiff, collectDiff, grantWrite, makeScratch, privateDir, type DiffRules, type Isolation } from "./isolation.js";
+import { applyDiff, collectDiff, grantWrite, makeScratch, privateDir, scratchList, type DiffRules, type Isolation } from "./isolation.js";
+import { checkPackJson, checkSyllabusJson, knownPaths, modesOk } from "./pack-schema.js";
 
 export interface Target {
   kind: "chapter" | "new-exam";
@@ -75,12 +76,21 @@ export const ANALYST_SCHEMA = {
 // What the harness takes from the scratch copy.
 const MB = 1024 * 1024;
 export const itemRules = (bank: string): DiffRules => ({ roots: [`content/${bank}/`], exts: [".jsonl"], maxFileBytes: 8 * MB, maxTotalBytes: 16 * MB, maxFiles: 60, only: new RegExp(`^content/${bank}/[a-z0-9][a-z0-9-]{0,60}\\.jsonl$`) });
-export const reportRules = (): DiffRules => ({ roots: ["reports/content/"], exts: [".md", ".jsonl", ".json"], maxFileBytes: 2 * MB, maxTotalBytes: 8 * MB, maxFiles: 120 });
+// Reports: the scratch copy starts with an empty reports/content (no private history).
+export const reportRules = (): DiffRules => ({ roots: ["reports/content/"], exts: [".md", ".jsonl", ".json"], maxFileBytes: 2 * MB, maxTotalBytes: 8 * MB, maxFiles: 120, allowMissing: true });
 export const packRules = (pack: string): DiffRules => ({ roots: [`packs/${pack}/`], exts: [".json", ".md"], maxFileBytes: 1 * MB, maxTotalBytes: 2 * MB, maxFiles: 4, only: new RegExp(`^packs/${pack}/(pack\\.json|facts\\.md)$`) });
 export const syllabusRules = (): DiffRules => ({ roots: ["content/"], exts: [".json"], maxFileBytes: 1 * MB, maxTotalBytes: 4 * MB, maxFiles: 10, only: /^content\/[a-z][a-z0-9-]{0,19}\/syllabus\.json$/ });
-// What a batch commit (and so its patch) may touch.
+// What a batch commit (and so its patch) may touch: item files (.jsonl), the
+// two files the harness itself writes per bank (ids.lock from the validator,
+// STATUS.md from content-status), reports, and for a new exam its pack.json,
+// facts.md, the pack.js build-packs makes from its template, the registry,
+// and a new bank's syllabus.json. Modes are checked separately (100644 only).
 export const commitAllowed = (rel: string, newPack: string | null) =>
-  /^content\/[a-z][a-z0-9-]{0,19}\/[^/]+$/.test(rel) || rel.startsWith("reports/content/") || (!!newPack && (rel.startsWith(`packs/${newPack}/`) || rel === "packs/registry.js"));
+  /^content\/[a-z][a-z0-9-]{0,19}\/[a-z0-9][a-z0-9-]{0,60}\.jsonl$/.test(rel) ||
+  /^content\/[a-z][a-z0-9-]{0,19}\/(ids\.lock|STATUS\.md)$/.test(rel) ||
+  (/^reports\/content\/[a-z0-9][a-z0-9._/-]*\.(md|jsonl|json)$/.test(rel) && !rel.split("/").some(s => s === ".." || s.startsWith("."))) ||
+  (!!newPack && (/^content\/[a-z][a-z0-9-]{0,19}\/syllabus\.json$/.test(rel) ||
+    [`packs/${newPack}/pack.json`, `packs/${newPack}/facts.md`, `packs/${newPack}/pack.js`, "packs/registry.js"].includes(rel)));
 
 // The agent's own tools minus the shell.
 const agentTools = (repo: string, agent: string) => safeTools(readAgentFile(repo, agent).tools);
@@ -106,7 +116,10 @@ export async function runBatch(ctx: Ctx, t: Target, clone: string, git: ReturnTy
   const day = new Date(ctx.now().getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const base = await git.head();
   const scratch = path.join(path.dirname(clone), "scratch");
-  makeScratch(clone, scratch, iso);
+  // Only what the step needs to read (no ops/, docs/, reports/, tools/).
+  makeScratch(clone, scratch, iso, t.kind === "new-exam"
+    ? scratchList({ banks: [], packs: [], allPackJson: true, examPacksJs: true }, clone)
+    : scratchList({ banks: [String(t.bank)], packs: t.packs }, clone));
   grantWrite(scratch, "reports/content", iso);
   const harvestReports = () => applyDiff(scratch, clone, collectDiff(scratch, clone, reportRules()));
   let newPack: string | null = null;
@@ -132,8 +145,19 @@ export async function runBatch(ctx: Ctx, t: Target, clone: string, git: ReturnTy
     if (!r.ok) return fail("the pattern analyst step failed");
     newPack = wanted;
     const files = collectDiff(scratch, clone, packRules(newPack));
-    const newBanks = collectDiff(scratch, clone, syllabusRules()).filter(f => f.isNew);
+    // New banks: folders under content/ the clone doesn't have; only their syllabus.json is taken.
+    const newBankDirs = fs.existsSync(path.join(scratch, "content")) ? fs.readdirSync(path.join(scratch, "content")).filter(d => /^[a-z][a-z0-9-]{0,19}$/.test(d) && !fs.existsSync(path.join(clone, "content", d))) : [];
+    const newBanks = newBankDirs.flatMap(d => collectDiff(scratch, clone, { ...syllabusRules(), roots: [`content/${d}/`] })).filter(f => f.isNew);
     if (!files.some(f => f.rel.endsWith("pack.json"))) return fail("the pattern analyst didn't write pack.json");
+    // The strict schema: a pack.json that fails it refuses the batch.
+    const packText = fs.readFileSync(path.join(scratch, "packs", newPack, "pack.json"), "utf8");
+    const schemaErrs = checkPackJson(packText, newPack, knownPaths(clone, newPack));
+    if (schemaErrs.length) return fail("pack.json refused by the schema: " + schemaErrs.slice(0, 8).join("; "));
+    for (const nb of newBanks) {
+      const b = nb.rel.split("/")[1];
+      const e = checkSyllabusJson(fs.readFileSync(path.join(scratch, nb.rel), "utf8"), b);
+      if (e.length) return fail(`${nb.rel} refused: ` + e.slice(0, 5).join("; "));
+    }
     applyDiff(scratch, clone, files.concat(newBanks));
     harvestReports();
     const bp = await check(ctx, clone, ["tools/build-packs.js"]);
@@ -141,7 +165,7 @@ export async function runBatch(ctx: Ctx, t: Target, clone: string, git: ReturnTy
     if (!bp.ok || !bpc.ok) return fail("the new pack doesn't pass build-packs: " + tail(bp.out + bpc.out, 600));
     const chs = packChapters(clone).chapters.filter(c => c.pack === newPack && fs.existsSync(path.join(clone, "content", c.bank, "syllabus.json"))).sort((a, b) => b.weight - a.weight);
     if (chs[0]) { bank = chs[0].bank; chapter = chs[0].chapter; packs = [newPack]; }
-    makeScratch(clone, scratch, iso);         // the agents see the harness's pack, not their own files
+    makeScratch(clone, scratch, iso, scratchList({ banks: bank ? [bank] : [], packs }, clone));   // the agents see the harness's pack, not their own files
     grantWrite(scratch, "reports/content", iso);
   }
 
@@ -344,6 +368,12 @@ export async function runBatch(ctx: Ctx, t: Target, clone: string, git: ReturnTy
   const staged = (await git.git(["diff", "--cached", "--name-only"])).split("\n").filter(Boolean);
   const outside = staged.filter(f => !commitAllowed(f, newPack));
   if (outside.length) throw new Error("refusing to commit files outside the content paths: " + outside.slice(0, 5).join(", "));
+  const badModes = modesOk(await git.git(["diff", "--cached", "--raw", "--no-abbrev"]));
+  if (badModes.length) throw new Error("refusing a symlink, executable or special file: " + badModes.slice(0, 5).join(", "));
+  // What the owner sees in the Approvals tab: every file, and a new exam's pack.json.
+  const files = (await git.git(["diff", "--cached", "--name-status"])).split("\n").filter(Boolean).slice(0, 300).map(l => { const [st, ...p] = l.split("\t"); return { path: p.join(" "), status: st }; });
+  (summary as Record<string, unknown>).files = files;
+  if (newPack) (summary as Record<string, unknown>).pack_json = fs.readFileSync(path.join(clone, "packs", newPack, "pack.json"), "utf8").slice(0, 60000);
   await git.git(["commit", "-q", "-m", `Content batch (agents): ${newPack ? "new exam " + newPack + (chapter ? ", " + chapter : "") : chapter}, ${promoted.length} item(s) for the owner's review\n\n` +
     `Pipeline: author, blind solver (agreement ${agreement === null ? "n/a" : Math.round(agreement * 100) + "%"}), quality, copyright${bank && FACTUAL_BANKS.has(bank) ? ", fact-check" : ""}; ${rounds} fix round(s); ${excluded.length} left out.\n` +
     `Not approved: the owner decides in admin.html#approvals.\n\nCo-Authored-By: Claude (${cfg.model}) <noreply@anthropic.com>`]);

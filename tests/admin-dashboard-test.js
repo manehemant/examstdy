@@ -19,6 +19,7 @@
  *     summary, verdicts, cost and samples (agent text with markup as text,
  *     maths drawn by KaTeX), today's spend against the cap, history; Reject
  *     needs a note, a new exam's Approve needs a display name; decisions saved;
+ *     a new exam's file list and pack.json shown (as text), the patch hash;
  *     #approvals opens the tab;
  *   - every tab at 1440×900 and 390×844 (screenshots: ADMIN_SHOTS, default
  *     tests/screenshots/admin) with no sideways scroll, also at 360 px;
@@ -306,6 +307,11 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     check(ap.imgs === 0 && /<img src=x/.test(ap.stem) && !(await adm.evaluate(() => window.__alerted)) && /CUET UG <script>/.test(ap.title2), "Approvals: agent and visitor text with markup shows as text (no element, no script)", { stem: ap.stem, t: ap.title2 });
     check(ap.katex >= 3 && ap.statements === 2 && ap.key.length > 0, "Approvals: sample maths drawn by KaTeX, statements listed, the key marked", ap);
     check(ap.history.length === 3 && ap.note && ap.retry && ap.runs === 1 && /CUET UG/.test(ap.newExamName || ""), "Approvals: history (published, rejected with its note as text, failed), recent runs; a new exam's form suggests the requested name", ap);
+    const pj = await adm.evaluate(() => ({ files: [...document.querySelectorAll('#apPending [data-batch$="2"] [data-file]')].map(l => l.textContent),
+      pre: (document.querySelector('#apPending [data-batch$="2"] .ap-packjson pre') || {}).textContent, open: !!(document.querySelector('#apPending [data-batch$="2"] .ap-packjson') || {}).open,
+      imgs: document.querySelectorAll("#apPending img").length, hash: (document.querySelector('#apPending [data-batch$="1"] .ap-mono') || {}).textContent }));
+    check(pj.files.length === 5 && pj.files[0] === "new  packs/cuet-ug/pack.json" && pj.files[3] === "changed  packs/registry.js" && /"id": "cuet-ug"/.test(pj.pre || "") && /CUET <img/.test(pj.pre || "") && pj.open && pj.imgs === 0 && /patch SHA-256 9f2c/.test(pj.hash || ""),
+      "Approvals: a new exam's files (new or changed) and its whole pack.json are shown, as text; each batch shows its pinned patch hash", pj);
     // Reject without a note: refused on the page; with one: saved.
     await adm.click('[data-decide$="1"] [data-decision=reject]');
     const noNote = await adm.$eval('[data-decide-msg$="1"]', e => e.textContent);
