@@ -87,9 +87,9 @@
 # update banner only when those files actually change.
 services:
   - type: web
-    name: satprep
+    name: examstdy
     runtime: static
-    branch: master
+    branch: production
     autoDeploy: true
     buildCommand: >-
       rm -rf public && mkdir public &&
