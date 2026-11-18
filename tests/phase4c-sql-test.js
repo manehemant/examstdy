@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 14 && files[13] === "20261119000001_site_stats.sql" && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[10] === "20261118000002_reports_skip_held.sql" && files[11] === "20261118000003_purge_unfinished_signups.sql" && files[12] === "20261118000004_exam_builder.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "fourteen migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes, the adults-first switch, held accounts' reports, unfinished sign-ups, the exam builder and the admin dashboard's site stats)", files);
+  check(files.length === 15 && files[14] === "20261120000001_content_agents.sql" && files[13] === "20261119000001_site_stats.sql" && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[10] === "20261118000002_reports_skip_held.sql" && files[11] === "20261118000003_purge_unfinished_signups.sql" && files[12] === "20261118000004_exam_builder.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "fifteen migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes, the adults-first switch, held accounts' reports, unfinished sign-ups, the exam builder, the admin dashboard's site stats and the content agents)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -603,7 +603,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   }
 
   const jobs = (await db.query("select name, schedule from cron.jobs order by name")).rows;
-  check(jobs.length === 4 && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention") && jobs.some(j => j.name === "satprep-content-reports-retention") && jobs.some(j => j.name === "examstdy-site-stats" && j.schedule === "50 3 * * *"),
-    "cron: hourly report and daily retention jobs (and P8's content-report retention, and the admin dashboard's daily rollup and retention of the visit counts)", jobs);
+  check(jobs.length === 5 && jobs.some(j => j.name === "examstdy-content-agents-retention" && j.schedule === "0 4 * * *") && jobs.some(j => j.name === "satprep-daily-report" && j.schedule === "5 * * * *") && jobs.some(j => j.name === "satprep-retention") && jobs.some(j => j.name === "satprep-content-reports-retention") && jobs.some(j => j.name === "examstdy-site-stats" && j.schedule === "50 3 * * *"),
+    "cron: hourly report and daily retention jobs (and P8's content-report retention, the admin dashboard's daily rollup and retention of the visit counts, and the content agents' retention)", jobs);
   process.exit(summary() ? 1 : 0);
 })();
