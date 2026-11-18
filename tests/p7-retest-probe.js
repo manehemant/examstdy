@@ -476,7 +476,7 @@ async function again() {
   } finally { await browser.close(); }
 }
 
-// ── consent: a new child through the parent page's form, notice 2026-11-d, old version refused ──
+// ── consent: a new child through the parent page's form, notice 2026-11-e, old version refused ──
 async function consent() {
   const browser = await mockBrowser(); const page = await browser.newPage(); const log = watch(page);
   try {
@@ -496,7 +496,7 @@ async function consent() {
     info("notice summary: " + n.summary);
     const pl = (n.body.match(/Plans and limits[\s\S]{0,900}/) || [""])[0];   // the item grew with the N4 wording
     info("Plans and limits item: " + pl.replace(/\n+/g, " | "));
-    check(n.ver === "2026-11-d" && /2026-11-d/.test(n.summary), "consent: the add-child form shows notice 2026-11-d", n.summary);
+    check(n.ver === "2026-11-e" && /2026-11-e/.test(n.summary), "consent: the add-child form shows notice 2026-11-e", n.summary);
     check(/Plans and limits/.test(n.body) && /Razorpay/.test(pl) && /never shown prices/.test(pl), "consent: the family notice has the 'Plans and limits' item", pl.slice(0, 200));
     // Fill and add via UI.
     await page.type('#phAdd input[name="name"]', "Nia");
@@ -513,7 +513,7 @@ async function consent() {
       return { code: (document.querySelector(".parent-added") || {}).innerText, kids: (await be.listChildren()).map(k => k.name), mail: mails.map(m => m.subject) };
     });
     info("added: " + JSON.stringify(added));
-    check(added.kids.includes("Nia"), "consent: a new child is added with the 2026-11-d notice", added);
+    check(added.kids.includes("Nia"), "consent: a new child is added with the 2026-11-e notice", added);
     // The old notice version is refused.
     const old = await page.evaluate(async (Y) => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", birthYear: Y - 12, exams: ["neet"], pin: "1111", noticeVersion: "2026-11-b" }); return "accepted"; } catch (e) { return e.code + ": " + e.message; } }, Y);
     check(old !== "accepted", "consent: addChild with the old notice version 2026-11-b is refused", old);

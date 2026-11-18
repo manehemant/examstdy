@@ -362,14 +362,16 @@
     banner("");
     const soft = (p) => p.catch(() => null);
     try {
-      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev] = await Promise.all([
+      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition] = await Promise.all([
         be.adminStats("traffic", args(r)), be.adminStats("learning", args(r)), be.adminStats("accounts", args(r)),
         be.adminStats("money", args(r)), be.adminStats("content", { from: r.from, to: r.to }),
         soft(be.adminStats("traffic", args(prev))), soft(be.adminStats("learning", args(prev))),
         soft(be.adminStats("accounts", args(prev))), soft(be.adminStats("money", args(prev))),
+        // M0 (20261119000002_acquisition.sql): soft, so the rest shows where it isn't there yet.
+        soft(be.adminStats("acquisition", args(r))),
       ]);
       if (seq !== state.seq) return;
-      state.data = { at: Date.now(), range: r, traffic, learning, accounts, money, content, prev: { traffic: tPrev, learning: lPrev, accounts: aPrev, money: mPrev } };
+      state.data = { at: Date.now(), range: r, traffic, learning, accounts, money, content, acquisition, prev: { traffic: tPrev, learning: lPrev, accounts: aPrev, money: mPrev } };
       renderAll();
       $("admUpdated").textContent = "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST · refreshes every 5 minutes";
       document.body.dataset.statsReady = String(state.seq);
@@ -733,6 +735,30 @@
       { key: "deleted", label: "Deleted", num: true, fmt: v => int(v) },
       { key: "unfinished_signups_deleted", label: "Unfinished deleted", num: true, fmt: v => int(v) }],
       (a.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
+    renderAcquisition(d.acquisition);
+  }
+
+  // M0: adult sign-ups per source x campaign x ad (our links' utm tags, saved
+  // on adults' new accounts), and for the tagged ones how many finished a
+  // practice set by the day after (admin_acquisition_stats; untagged: sign-ups
+  // only, activated null). Values are textContent, as elsewhere.
+  function renderAcquisition(q) {
+    const box = $("acAcq");
+    if (!box) return;
+    if (!q) { clear(box); box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
+    const t = T(q);
+    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through a tagged link (" + int(t.tagged_confirmed) + " of them confirmed their email); " + int(t.tagged_activated) + " activated. " +
+      "Confirmed: the email address was confirmed (Google sign-ups always are); bots and mistyped addresses don't confirm, so judge an ad on this column. " +
+      "Activated (tagged sign-ups only): finished a practice set on the sign-up day or by the day 24 hours after it (progress keeps days, not times, so up to just under 48 hours). Accounts deleted since aren't counted; tags are cleared 90 days after sign-up, so older sign-ups show as (none). (none): no tag, sign-ups only.";
+    table(box, "acAcqTable", [
+      { key: "source", label: "Source", fmt: v => label(v) },
+      { key: "campaign", label: "Campaign", fmt: v => label(v) },
+      { key: "content", label: "Ad", fmt: v => label(v) },
+      { key: "signups", label: "Sign-ups", num: true, fmt: v => int(v) },
+      { key: "confirmed", label: "Confirmed", num: true, fmt: v => int(v) },
+      { key: "activated", label: "Activated", num: true, fmt: v => (v == null ? "–" : int(v)) },
+      { key: "rate", label: "Rate", num: true, sortValue: r => (r.activated == null ? -1 : ratio(r.activated, r.signups)), fmt: (v, r) => (r.activated == null ? "–" : pct(ratio(r.activated, r.signups))) }],
+      Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, empty: "No adult sign-ups in these dates." });
   }
 
   // Payments are on once a Razorpay key is set in config.js (core/plans.js).

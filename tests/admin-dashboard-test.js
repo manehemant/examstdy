@@ -238,6 +238,15 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await adm.click("#tab-accounts");
     const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
     check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.unfinished_signups_deleted) && ac.rows === 30, "Accounts: sign-ups, held, unfinished sign-ups deleted and the days", ac);
+    // M0: where adult sign-ups came from (admin_acquisition_stats).
+    const FA = FIX("acquisition", range);
+    const aq = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acAcqTable tbody tr")].map(tr => [...tr.children].map(c => c.textContent)),
+      note: document.getElementById("acAcqNote").textContent, imgs: document.querySelectorAll("#acAcq img").length }));
+    const fbRow = aq.rows.find(r => r[0] === "facebook" && r[2] === "a-v1");
+    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].confirmed) && fbRow[5] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[6]) &&
+      aq.rows.some(r => r[0] === "(none)" && r[5] === "–" && r[6] === "–") &&
+      aq.rows.some(r => r[0] === "(none)" && r[1] === "(none)") && aq.rows.some(r => r[2] === "/<img src=x onerror=alert(1)>") && aq.imgs === 0 && new RegExp("^" + FA.totals.tagged_signups + " of " + FA.totals.signups + " adult sign-ups").test(aq.note),
+    "Accounts: where adult sign-ups came from: source, campaign, ad, sign-ups, confirmed, activated and rate per row; untagged as (none) with sign-ups only; markup in an ad name shown as text", aq);
 
     await adm.click("#tab-money");
     const m0 = await adm.evaluate(() => ({ info: document.getElementById("mnPayments").hidden ? "" : document.getElementById("mnPayments").textContent, empty: document.getElementById("mnEntries").textContent, costs: (document.querySelector('#mnKpis [data-kpi="costs"] .adm-kpi-value') || {}).textContent }));

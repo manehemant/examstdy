@@ -56,6 +56,8 @@
  *   TRACK.event(type, { exam, value })   one event (other code calls this)
  *   TRACK.once(type, { exam, value })    at most once per tab (bare: per page load)
  *   TRACK.optOut(on), TRACK.optedOut()   "Don't count my visits"
+ *   TRACK.declined()                     Do Not Track, GPC or "Don't count my visits":
+ *                                        backend.js then sends no ad tags at sign-up (M0)
  */
 (function (root) {
   "use strict";
@@ -83,6 +85,8 @@
   }
   function localStore(k) { try { return root.localStorage.getItem(k); } catch (_) { return null; } }
   const optedOut = () => localStore(OPTOUT_KEY) === "1";
+  // The visitor said no to being counted, in any of the three ways.
+  const declined = () => optedOut() || dnt();
   // The device's own flags, and account.js (which also knows an under-18 in
   // this tab and a held account, and keeps its flags in memory for a test
   // sign-in); either one is enough.
@@ -312,7 +316,7 @@
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   }
 
-  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
+  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
   root.TRACK = TRACK;
   if (typeof module !== "undefined" && module.exports) module.exports = TRACK;
   else start();

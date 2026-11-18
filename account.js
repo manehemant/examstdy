@@ -686,7 +686,7 @@
   // each child added.
   let templatesLoad = null;
   function loadTemplates() {
-    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=5", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=6", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
     return templatesLoad;
   }
   function renderFamilyNotice(box, country) {
@@ -853,6 +853,10 @@
       await busy(f, () => backend.completeProfile(prof));
       adultEntered = !C.isUnder18(prof.birthYear);
       track("signup_completed", { value: 2 });
+      // M0: where this new adult came from (our link's tags in the address;
+      // the server checks the age again and keeps only our own values). An
+      // under-18 never gets here (above). Never holds up the sign-up.
+      if (adultEntered) backend.recordAcquisition().catch(() => {});
       rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
@@ -1110,6 +1114,21 @@
     showPanel("hold");
   }
 
+  // M0: the address's utm_ tags, and nothing else of its query (the other
+  // parameters are one-time: ?deleted=1, mock links, test switches), as a
+  // query for a restart after signing in, so a sign-up that began on one of
+  // our links still has them when the birth year is given (backend.js reads
+  // them there and checks the opt-outs). Not used when starting to practise
+  // without an account (startDeviceGuest): that path is for under-18s.
+  function keptTags() {
+    try {
+      const q = new URLSearchParams(location.search), out = new URLSearchParams();
+      for (const [k, v] of q) if (/^utm_[a-z]+$/.test(k)) out.append(k, v);
+      const s = out.toString();
+      return s ? "?" + s : "";
+    } catch (_) { return ""; }
+  }
+
   async function route(u) {
     if (locked) return;
     if (appBooted && user && u.id !== user.id) {
@@ -1121,13 +1140,14 @@
       if (engine) engine.stop();
       putAside(user.id);
       cacheAccount(u);
-      location.replace(location.pathname);
+      location.replace(location.pathname + keptTags());
       return;
     }
     // Signed in from guest mode (P2): start again with the account, so the
     // app boots with its progress, its write guard and its sync.
     // (Or from practising without an account: their progress is set aside, see the top.)
-    if (guestBooted || deviceGuest) { cacheAccount(u); location.replace(location.pathname + location.hash); return; }
+    // The ad tags stay in the address (keptTags), for the birth-year step after a Google sign-up.
+    if (guestBooted || deviceGuest) { cacheAccount(u); location.replace(location.pathname + keptTags() + location.hash); return; }
     user = u;
     // Adults first: an under-18's, a child's or a parent's account is held (see the top).
     if (held(u)) return showHold(u);
@@ -1921,7 +1941,20 @@
 
   // ── Start ──
 
+  // M0 (compliance C10): Meta adds fbclid to every ad click. Our code never
+  // reads or keeps it; it is taken out of the address bar (the host's access
+  // logs still have it, as privacy.html says). The other parameters stay.
+  function dropFbclid() {
+    try {
+      const u = new URL(location.href);
+      if (!u.searchParams.has("fbclid")) return;
+      u.searchParams.delete("fbclid");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (_) {}
+  }
+
   async function boot() {
+    dropFbclid();
     // A deployed copy with an empty config.js: no fake server outside local pages.
     if (backend.kind === "unconfigured") {
       return notice({

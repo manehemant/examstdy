@@ -3,7 +3,8 @@
  * (tests/admin-dashboard-test.js): ADMIN_FIXTURE(name, { from, to, includeOwn })
  * returns what the RPC of that tab returns (admin_traffic_stats,
  * admin_learning_stats, admin_account_stats, admin_content_stats,
- * admin_money_stats; 20261119000001_site_stats.sql), for any dates, the same
+ * admin_money_stats; 20261119000001_site_stats.sql; admin_acquisition_stats,
+ * 20261119000002_acquisition.sql), for any dates, the same
  * every time (seeded by the day). tests/site-stats-test.js checks that the
  * real functions answer with the same keys. A few values carry markup, as a
  * visitor could send it, to check the page shows it as text.
@@ -113,7 +114,24 @@
     };
   }
 
-  const BY = { traffic, learning, accounts, content, money };
+  // admin_acquisition_stats (20261119000002_acquisition.sql, M0). One ad name carries markup.
+  function acquisition(a) {
+    const ds = days(a.from, a.to);
+    const k = Math.max(1, Math.round(ds.length / 7));
+    const rows = [
+      { source: "facebook", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 12 * k, confirmed: 10 * k, activated: 7 * k },
+      { source: "instagram", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 9 * k, confirmed: 8 * k, activated: 3 * k },
+      { source: "facebook", campaign: "in-starter-upsc-2612", content: XSS, signups: 1, confirmed: 0, activated: 0 },
+      { source: null, campaign: null, content: null, signups: 20 * k, confirmed: 17 * k, activated: null },
+    ];
+    const tagged = rows.filter(r => r.source || r.campaign || r.content);
+    return {
+      range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, rows,
+      totals: { signups: sum(rows, r => r.signups), confirmed: sum(rows, r => r.confirmed), tagged_signups: sum(tagged, r => r.signups), tagged_confirmed: sum(tagged, r => r.confirmed), tagged_activated: sum(tagged, r => r.activated) },
+    };
+  }
+
+  const BY = { traffic, learning, accounts, content, money, acquisition };
   function ADMIN_FIXTURE(name, args) { return BY[name] ? BY[name](args || {}) : null; }
   root.ADMIN_FIXTURE = ADMIN_FIXTURE;
   if (typeof module !== "undefined" && module.exports) module.exports = ADMIN_FIXTURE;
