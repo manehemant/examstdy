@@ -140,3 +140,61 @@ No Meta domain, Pixel, SDK or beacon anywhere.
 3. **Render access-log retention for examstdy.com** (still open from C10). The logs hold utm and fbclid for every clicker, teens included.
 4. **Admin data and AI agents.** Do the nightly Render content agents or the 7am digest read the admin stats endpoints? If they do, the per-ad aggregates (small cells at ₹300/day can be 1 or 2 people) go to the model provider as a processor. That should either not happen or be disclosed.
 5. Owner: accept 90 days (or choose another limit) for finding 3.
+
+---
+
+## Recheck 2026-11-18
+
+Reviewer: satprep-compliance-reviewer (risk review, not legal advice).
+Scope: `origin/m0-acquisition` at 81e993e. `git diff b4659fe origin/m0-acquisition -- privacy.html` (b079fad, notice only) and `git diff 1e2e32a origin/m0-acquisition` (81e993e: account.js, backend.js, track.js, admin.js/html, migration `20261119000002_acquisition.sql`, account function comment, supabase/README.md, sw.js and cache-busters, tests). Context read: `run_retention()` (20261117000001_payments.sql), `purge_unfinished_signups()` (20261118000003), `admin_aal_ok()`/`admin_require()` (20261119000001), render.yaml headers. Production is on consent notice 2026-11-d, so 2026-11-e (now including b079fad) has not been shown to anyone yet. No version bump needed beyond -e. I did not run the tests.
+
+### Verdict: PASS (CLEAR WITH NOTES)
+
+Findings 1 to 7 are resolved, and the notice matches the code. Item 8 is correctly left out: the line would have been false. It leaves a gap that existed before M0 and needs an owner decision (R1 below). It doesn't block M0. Carrying the tags in auth redirect URLs raises nothing blocking (R2). The deploy order in finding 10 still applies: notice live first, then the migration, then the `account` function.
+
+### Finding by finding
+
+| # | Status | Evidence |
+|---|---|---|
+| 1 Legal basis | **Resolved** | "Legal bases": legitimate interest for source, campaign and ad name on adults' accounts, scoped to GDPR/UK GDPR, with objection by email to privacy@ and removal. India stays on the sign-up consent (open question 1 still stands). |
+| 2 Activation for untagged | **Resolved (option b)** | `win.tagged`; `act ... where w.tagged`; `grp` left join with `activated` null for the untagged row; `totals.activated` removed. admin.js shows a dash. The notice row says "for accounts that came from one of our links". Untagged accounts' progress is not read by this function. (`admin_learning_stats`, from before M0, still aggregates everyone's progress under the practice-progress Why. That is a separate, older note. Consider option (a)'s wording at the next notice change.) |
+| 3 Retention | **Resolved** | `purge_acquisition()` clears the three columns where `created_at < now() - 90 days`. Service role only. pg_cron `examstdy-acquisition-retention` runs daily at 03:55 UTC. The notice row says "cleared from your account **90 days** after you sign up". The retention list says the same, "whether or not the account's email address was confirmed", which is accurate because the purge keys on `profiles.created_at`, not on confirmation. The export and deletion are unchanged. The dashboard note explains why older sign-ups show as (none). Owner open question 5 is answered by implementation (90 days). Owner to confirm. |
+| 4 Opt-outs | **Resolved** | `TRACK.declined()` = `optedOut() \|\| dnt()`, and `dnt()` covers doNotTrack, msDoNotTrack and `globalPrivacyControl === true`. `acqFromUrl()` returns `{}` when declined, and also when track.js isn't loaded, so it fails closed: checkout.html and confirm.html load backend.js without track.js and so send nothing. Both senders go through `acqFromUrl()`: the email `signUp` metadata (line 533) and `recordAcquisition()` (line 649). So does `acqQuery()`. The check runs at call time, so the script order (backend.js before track.js) doesn't matter. The notice row and "Legal bases" both state it. `keptTags()` in account.js doesn't check the opt-outs, but it only rebuilds the address bar and saves and sends nothing, so that's fine. |
+| 5 Admin gate | **Resolved** | `return coalesce(aal = 'aal2', false)` and `if not coalesce(public.admin_aal_ok(), false)`. Execute is revoked from public, anon and authenticated again. The callers are security definer, so they are unaffected. Residual, by design from before: an admin with **no** verified factor still passes (`return true`). Enrol TOTP on the admin account before M0 data accumulates. |
+| 6 Meta's own data | **Resolved** | The new "Our ads" paragraph covers Meta's own record of the click, the in-app browser, and the advice to use your usual browser. "Our pages send Meta nothing: there is no Meta pixel or code on them" is true for the code: no Meta domain in the diff or the CSP, and the short-version line is unchanged. |
+| 7 Browser wording | **Resolved** | "our code doesn't save them in your browser's storage (like any link, they stay in the address bar and your browser history)". This is true: no storage key, `sw.js` caches pages without the query, and `keptTags()` and the redirect URLs only keep them in the address. |
+| 8 30-day line | **Correctly omitted** | `run_retention()` deletes only `consent_status in ('pending','incomplete')` after 30 days. `purge_unfinished_signups()` deletes only `incomplete`, no birth year, after 1 day. An unconfirmed adult (`not_required`, `email_confirmed_at` null) is removed only by the 24-month inactivity rule. See R1. |
+| Write-once window 1 hour | **Fine, privacy-enhancing** | SQL and mock both use 1 hour. The account function comment is updated. Not stated in the notice, and it doesn't need to be. |
+
+### R1. Unconfirmed adult accounts (owner decision; fix soon, not a blocker for M0)
+- Rule: storage limitation and data minimisation (GDPR Art. 5(1)(c) and (e), https://gdpr-info.eu/art-5-gdpr/; DPDP s.8(7), https://www.meity.gov.in/data-protection-framework).
+- Where: `run_retention()` (20261117000001_payments.sql, about lines 329 to 358). An email/password sign-up that is never confirmed keeps its email, birth year, country, grade and time zone, and since M0 its tags until day 90, for up to 24 months. The email may belong to someone else (a typo, or a bot using a real person's address).
+- Risk: holding data for 24 months for an account that never started, and possibly a third party's email address. This predates M0. M0 doesn't make it worse beyond 90 days, because the tags are cleared regardless.
+- Suggested fix (owner to choose the period): add to `run_retention()` a delete of `auth.users` where `email_confirmed_at is null`, `created_at < now() - interval '30 days'` (or 7 or 14), and `not has_paid_plan`. A paid plan needs an account, so it should never match. Then add the notice line ("Accounts whose email address is never confirmed: deleted after **N days**"). Removing data sooner is privacy-enhancing, so the code can ship before the notice line. Put the line in the next notice version.
+- Also: `supabase/README.md` lines about 727 and 770 say "unconfirmed accounts are deleted after 30 days". That means parental-consent pending/incomplete accounts, not unconfirmed email addresses. Reword it ("accounts still waiting for a parent's consent") so nobody copies it into the notice later.
+
+### R2. Dashboard: confirmed sign-ups (recommend; data quality, not privacy)
+- Yes, count confirmed accounts as sign-ups, or show "sign-ups (confirmed)" beside the total. Otherwise bots and mistyped addresses inflate an ad's numbers. The day-14 spend decision rests on these figures, and an inflated "sign-up" figure in the owner's own decision-making isn't an advertising claim, but it shouldn't be quoted anywhere public.
+- Implementation: join `auth.users` in the `acc` CTE (`u.email_confirmed_at is not null`). Google sign-ups are confirmed when created. Owner: check whether "Confirm email" is turned on in Supabase Auth for the project. If it's off, `email_confirmed_at` is set at once and the filter does nothing.
+- Correction to my first report, finding 9: `admin_acquisition_stats()`'s `acc` CTE doesn't filter on `consent_status = 'not_required'`. Only `save_acquisition()` does. That's harmless (minors are excluded by `is_minor_year`, and tags can only exist on `not_required` profiles), but add the filter if the CTE is touched for R2.
+
+### R3. Tags in auth redirect URLs (note; nothing blocking)
+Checked `acqQuery()` on `signInWithOtp.emailRedirectTo` and `signInWithOAuth.redirectTo`, and `keptTags()` on the two `location.replace` restarts:
+- **Host:** `siteUrl()` is the site's own folder or SITE_URL. Only the query is added, built with URLSearchParams (encoded, each value at most 100 characters). There's no new redirect target and no open redirect. If the Supabase redirect allow-list doesn't accept a query on the site URL (for example `https://examstdy.com/**`), Auth falls back to the Site URL and the tags are lost. That's harmless for privacy. Tester to confirm.
+- **Google:** Supabase Auth (current `supabase/auth` `internal/api/external.go`) sends Google a flow-state UUID as `state` and keeps `redirect_to` server-side in `auth.flow_state.referrer`. So Google doesn't receive the tags. The navigation from index.html sends only the origin as Referer (browser default; index.html has no explicit Referrer-Policy). Owner: confirm the hosted Auth version behaves the same (older GoTrue put the referrer inside a JWT state).
+- **Our processors:** the tags now also sit (a) in `auth.flow_state` rows, (b) in Supabase's API/auth request logs, which record the `/authorize?...redirect_to=` query and the email link's `/verify?...redirect_to=`, and (c) for email-link sign-ins, in the email body: our email processor and the person's own mailbox. All of these are campaign-level values, not unique to a person, and held by processors already disclosed. "Aren't shared with Meta or anyone else" still reads correctly, because processor handling isn't sharing. Optional wording at the next notice change: "during sign-in they also pass through our sign-in and email providers". Severity: note.
+- **Opt-outs:** `acqQuery()` respects `declined()`, so a DNT/GPC user's redirect URL carries no tags. `keptTags()` keeps any `utm_*` key that was already in the address bar, but only there. Nothing is saved or sent.
+- **Existing users:** an email link or Google sign-in by an existing account also carries the tags, but `save_acquisition()` refuses them (write once, profile older than 1 hour). Fine.
+
+### Tester checks (carry over)
+1. After a real email sign-up and a Google sign-up: `auth.users.raw_user_meta_data` and `auth.audit_log_entries` have no `acq_` keys.
+2. With GPC or DNT on, or "Don't count my visits" set: no `acq_*` in the sign-up body, no `acquisition` call, no tags in `redirect_to`.
+3. The Google redirect returns to `/?utm_...#access_token=...`, and the profile is tagged after the birth year. The redirect allow-list accepts the query.
+4. `purge_acquisition()` clears a profile created more than 90 days ago and leaves a newer one alone. The cron job is listed in `cron.job`.
+5. An admin call with claims that have no `aal`, for an admin with a verified factor, is refused.
+
+### Open questions (updated)
+- Questions 1 to 4 of the first report are still open (DPDP bundled consent; ePrivacy Art. 5(3); Render log retention; whether the AI agents or the digest read the admin stats).
+- Question 5: answered by implementation (90 days). Owner to confirm.
+- New: the purge period for unconfirmed adult accounts (R1), and whether the dashboard should count confirmed accounts only (R2).
+- New: is "Confirm email" turned on in Supabase Auth, and does the hosted Auth keep `redirect_to` out of the OAuth `state` (R3)?
