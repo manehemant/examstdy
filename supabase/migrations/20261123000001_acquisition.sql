@@ -172,7 +172,7 @@ create trigger profiles_acq_from_signup after insert on public.profiles
 -- not times, so this is "within 24 hours" rounded out to whole days (at most
 -- just under 48 hours), and sets finished earlier on the sign-up day count
 -- too. Accounts deleted since aren't counted (their data is gone). Staff left
--- out unless p_include_own. Aggregates only.
+-- out with team accounts (is_team_account) unless p_include_own. Aggregates only.
 create or replace function public.admin_acquisition_stats(p_from date, p_to date, p_include_own boolean default false)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -188,7 +188,7 @@ begin
       from public.profiles p join auth.users u on u.id = p.id
      where p.role = 'student' and p.consent_status = 'not_required' and p.birth_year is not null and not public.is_minor_year(p.birth_year)
        and (p.created_at at time zone 'Asia/Kolkata')::date between p_from and p_to
-       and (coalesce(p_include_own, false) or not exists (select 1 from public.staff s where s.user_id = p.id))
+       and (coalesce(p_include_own, false) or not public.is_team_account(p.id))
   ),
   win as (
     select acc.*, (created_at at time zone tz)::date as d0, ((created_at + interval '24 hours') at time zone tz)::date as d1,
