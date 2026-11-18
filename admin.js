@@ -367,7 +367,7 @@
         be.adminStats("money", args(r)), be.adminStats("content", { from: r.from, to: r.to }),
         soft(be.adminStats("traffic", args(prev))), soft(be.adminStats("learning", args(prev))),
         soft(be.adminStats("accounts", args(prev))), soft(be.adminStats("money", args(prev))),
-        // M0 (20261119000002_acquisition.sql): soft, so the rest shows where it isn't there yet.
+        // M0 (20261120000002_acquisition.sql): soft, so the rest shows where it isn't there yet.
         soft(be.adminStats("acquisition", args(r))),
       ]);
       if (seq !== state.seq) return;

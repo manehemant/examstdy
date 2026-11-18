@@ -256,7 +256,7 @@
   // An under-18 birth year while minor accounts are off (is_minor_year() on the server).
   const refusedYear = (birthYear) => !minorAccounts() && Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
 
-  // M0 launch measurement (supabase/migrations/20261119000002_acquisition.sql):
+  // M0 launch measurement (supabase/migrations/20261120000002_acquisition.sql):
   // our link's utm_source, utm_campaign and utm_content, read from the page's
   // own address at sign-up and never kept in the browser (fbclid is never
   // read). The server (save_acquisition()) decides what is kept: an adult's

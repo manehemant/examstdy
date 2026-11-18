@@ -46,7 +46,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
-  check(files[files.length - 1] === "20261120000001_content_agents.sql", "every migration runs, the content agents' last", files.slice(-2));
+  check(files.includes("20261120000001_content_agents.sql") && files.indexOf("20261120000001_content_agents.sql") > files.indexOf("20261119000001_site_stats.sql"), "every migration runs, the content agents' after site stats", files.slice(-2));
 
   const Y = new Date().getFullYear();
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };

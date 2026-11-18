@@ -4,7 +4,7 @@
  * returns what the RPC of that tab returns (admin_traffic_stats,
  * admin_learning_stats, admin_account_stats, admin_content_stats,
  * admin_money_stats; 20261119000001_site_stats.sql; admin_acquisition_stats,
- * 20261119000002_acquisition.sql), for any dates, the same
+ * 20261120000002_acquisition.sql), for any dates, the same
  * every time (seeded by the day). tests/site-stats-test.js checks that the
  * real functions answer with the same keys. A few values carry markup, as a
  * visitor could send it, to check the page shows it as text.
@@ -114,7 +114,7 @@
     };
   }
 
-  // admin_acquisition_stats (20261119000002_acquisition.sql, M0). One ad name carries markup.
+  // admin_acquisition_stats (20261120000002_acquisition.sql, M0). One ad name carries markup.
   function acquisition(a) {
     const ds = days(a.from, a.to);
     const k = Math.max(1, Math.round(ds.length / 7));

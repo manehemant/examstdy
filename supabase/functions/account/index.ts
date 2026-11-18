@@ -9,7 +9,7 @@
 //                                                needs a card-check consent); the
 //                                                consenting parent is never removed
 //   { action: "acquisition", source, campaign, content }
-//                                                M0 (20261119000002_acquisition.sql): where
+//                                                M0 (20261120000002_acquisition.sql): where
 //                                                a NEW ADULT account came from (our link's
 //                                                utm_source, utm_campaign, utm_content), sent
 //                                                by the page once a Google or email-link
