@@ -65,6 +65,32 @@
   function setWorkspaceAttr(id) {
     if (id === "sat") delete document.body.dataset.workspace;
     else document.body.dataset.workspace = id || "picker";
+    syncFooter(id);
+  }
+
+  // The trademark line under the exam workspace and its practice and mock
+  // screens (ads gate G3, 2026-11-18): the College Board's notice (brand.js
+  // trademarkLine) only for SAT, whose marks those screens then show; another
+  // exam gets the short line and its own notice (pack.json trademark.notice,
+  // once its pack has loaded). The picker (it lists PSAT™ and SAT® practice),
+  // the SAT screens, the sign-in screen and the parent dashboard always keep
+  // brand.js's line. data-tm-exam (the exam id) keeps brand.js apply(), which
+  // can run after this on a cold visit, from putting the College Board line back.
+  const EXAM_FOOT = "#examHome [data-tm-line], [data-pf-screen] [data-tm-line]";
+  function syncFooter(id) {
+    const B = root.SATPREP_BRAND;
+    if (!B || !B.trademarkShortLine) return;
+    const other = !!id && id !== "sat";
+    let text = B.trademarkLine;
+    if (other) {
+      const p = P() && P().get(id);
+      const notice = p && p.json.trademark ? T(p.json.trademark.notice) : "";
+      text = B.trademarkShortLine + (notice ? " " + notice : "");
+    }
+    for (const el of document.querySelectorAll(EXAM_FOOT)) {
+      el.textContent = text;
+      if (other) el.setAttribute("data-tm-exam", id); else el.removeAttribute("data-tm-exam");
+    }
   }
 
   // ── Start-up ──
@@ -422,8 +448,12 @@
     $("ehTitle").textContent = markedName(T(J.names));
     // The paper it practises (names.long, when it says more) and how far practice is.
     const long = J.names && J.names.long ? T(J.names.long) : "";
-    const stage = { ready: "Practice ready", early: "Early practice", soon: "Practice coming soon" }[practiceStage(R().entry(pack.id))];
-    $("ehMeta").textContent = [long !== T(J.names) ? long : "", stage].filter(Boolean).join(" · ");
+    // Early practice says how much, as the picker does ("7 of 17 chapters"; ads gate G3).
+    const entry = R().entry(pack.id), c = entry && entry.coverage;
+    const stage = { ready: "Practice ready", early: "Early practice", soon: "Practice coming soon" }[practiceStage(entry)];
+    const count = practiceStage(entry) === "early" && c && c.of > 0 ? c.chapters + " of " + c.of + " chapters" : "";
+    $("ehMeta").textContent = [long !== T(J.names) ? long : "", stage, count].filter(Boolean).join(" · ");
+    syncFooter(pack.id);
     moveChart(pack);
     $("ehPatternBody").innerHTML = patternHtml(J);
     const syl = P().syllabus(pack.id);
@@ -439,6 +469,8 @@
       // No account yet: the free questions and the sign-up prompt (P2).
       $("ehSoon").hidden = true;
       $("ehPractice").hidden = false;
+      // Practice is open, so the chart waits for an account, not for practice (ads gate G3).
+      if (ready) $("chartEmpty").textContent = "Your progress chart starts with a free account.";
       root.RUNNER.renderGuest(pack);
       return;
     }
@@ -457,6 +489,7 @@
     current = "sat";
     restoreChart();
     document.body.dataset.workspace = "sat-guest";
+    syncFooter("sat");
     $("ehTitle").textContent = markedName(examName("sat"));
     $("ehMeta").textContent = "";
     $("ehSoon").hidden = true;

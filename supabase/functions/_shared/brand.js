@@ -107,6 +107,10 @@
     // "Trademarks and disclaimers →", is in each page's markup): the short
     // line, then the College Board's notice (CB_NOTICE above).
     trademarkLine: FOOT_LINE,
+    // The short line alone, for the footers of another exam's screens, which
+    // show no College Board mark (core/workspace.js syncFooter adds that
+    // exam's own notice; ads gate G3, 2026-11-18). Emails keep trademarkLine.
+    trademarkShortLine: TM_LINE,
     trademarksPath: TRADEMARKS_PATH,
     trademarksUrl: SITE + TRADEMARKS_PATH,
     // The emails' footnote: the line and the page's full address (plain text).
@@ -128,7 +132,9 @@
       const set = (sel, text) => { for (const el of d.querySelectorAll(sel)) el.textContent = text; };
       set("[data-brand]", BRAND.name);
       set("[data-brand-mark]", BRAND.mark);
-      set("[data-tm-line]", BRAND.trademarkLine);
+      // A footer that core/workspace.js has given another exam's line
+      // (data-tm-exam) keeps it, whenever this runs.
+      set("[data-tm-line]:not([data-tm-exam])", BRAND.trademarkLine);
       set("[data-tm-notice]", BRAND.trademarkNotice);
       set("[data-tests-line]", BRAND.testsLine);
       set("[data-tagline]", BRAND.tagline);

@@ -1068,10 +1068,15 @@
   // up" line; an under-18 who chooses Sign up keeps practising on this device
   // without an account (account.js).
   const minorOn = () => !!(root.EXAM_ROUTER && root.EXAM_ROUTER.features().minorAccounts);
+  // "No card needed" beside Sign up free (ads gate G3), only while plans and
+  // the paywall are both off (core/plans.js flags(); campaign rule G13: no
+  // "free" claim once either is on). Without core/plans.js it isn't shown.
+  const noCard = () => { const f = root.PLANS && root.PLANS.flags ? root.PLANS.flags() : null; return !!f && !f.plans && !f.paywall; };
   const signUpButtons = () =>
     `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
     `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
-    (minorOn() ? `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button>` : "") + `</div>`;
+    (minorOn() ? `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button>` : "") +
+    (noCard() ? `<span class="pf-guest-nocard">No card needed</span>` : "") + `</div>`;
   const under18Line = () => (minorOn() ? "Under 18? A parent or guardian signs up and adds you."
     : "Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.");
   // #ehPractice for a visitor without an account.
@@ -1091,6 +1096,8 @@
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Try ${name} practice</h2>${offer}` +
+      // What practice covers so far, as on the signed-in home (compliance F6; ads gate G3).
+      (ready && T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
       `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. ${under18Line()}</p>${signUpButtons()}</div></section>`;
     box.hidden = false;
