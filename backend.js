@@ -61,6 +61,11 @@
  *          -> [{ id, name, status, reason, packId, requestedAt }], stopExamRequest(id).
  *          The mock also has mockSetExamBuildStatus and mockNotifyExamBuilds
  *          (the owner's status change and the hourly "ready" emails).
+ *   admin  (admin.html; createAdmin()) adminStats, addCost, deleteCost,
+ *          listReports, setReportStatus, and the Approvals tab's listBatches,
+ *          getBatch, decideBatch({ id, decision: approve | reject, note,
+ *          displayName }) (20261120000001_content_agents.sql; the mock reads
+ *          SATPREP_TEST_HOOK.adminBatches)
  *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
  *          Function) loadEntitlements (own, and a parent's children's),
  *          loadPayments (the payer's), createOrder({ plan, pack, child })
@@ -356,6 +361,21 @@
     return row;
   }
 
+  // The Approvals tab (20261120000001_content_agents.sql): the owner's decision
+  // on a content batch the agents built. approve (a new exam's batch needs the
+  // name to show for it) or reject (with a note for the next author).
+  const BATCH_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  function decisionFields(d) {
+    const x = d || {};
+    const row = { p_id: String(x.id || ""), p_decision: String(x.decision || ""), p_note: String(x.note || "").trim() || null,
+      p_display_name: String(x.displayName || "").replace(/\s+/g, " ").trim() || null };
+    if (!BATCH_ID_RE.test(row.p_id) || !["approve", "reject"].includes(row.p_decision) || (row.p_note && row.p_note.length > 1000) ||
+        (row.p_decision === "reject" && !row.p_note) || (row.p_display_name && (row.p_display_name.length < 2 || row.p_display_name.length > 80 || /[<>@]/.test(row.p_display_name)))) {
+      throw new BackendError("invalid", "invalid decision");
+    }
+    return row;
+  }
+
   // The dashboard's own session: a Supabase client whose session lives in
   // this tab only (sessionStorage "examstdy:admin-auth", gone when the tab
   // closes; never localStorage, and never the app's own session), signed in
@@ -414,6 +434,13 @@
         if (!REPORT_ITEM_RE.test(String(item || "")) || !REPORT_STATUSES.includes(status)) throw new BackendError("invalid", "invalid status");
         return { updated: unwrap(await sb.rpc("admin_set_report_status", { p_item: item, p_status: status }), "forbidden") };
       },
+      // The Approvals tab: { pending, history, spend, runs }, one batch, the decision.
+      async listBatches() { return unwrap(await sb.rpc("admin_list_batches", { p_limit: 30 }), "forbidden"); },
+      async getBatch(id) {
+        if (!BATCH_ID_RE.test(String(id || ""))) throw new BackendError("invalid", "invalid batch id");
+        return unwrap(await sb.rpc("admin_get_batch", { p_id: id }), "forbidden");
+      },
+      async decideBatch(d) { return unwrap(await sb.rpc("admin_decide_batch", decisionFields(d)), "forbidden"); },
     };
   }
   // The backend of the admin page: with the real project, the tab-only session above;
@@ -2469,6 +2496,44 @@
           const before = (db.costs || []).length;
           db.costs = (db.costs || []).filter(x => x.id !== id);
           return { deleted: before - db.costs.length };
+        });
+      },
+      // The Approvals tab on the mock: batches from the test hook
+      // (SATPREP_TEST_HOOK.adminBatches: { pending, history, spend, runs }),
+      // copied into the mock's own store once; decisions follow
+      // admin_decide_batch()'s rules.
+      async listBatches() {
+        net();
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          if (!db.batches) {
+            const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminBatches;
+            db.batches = hook ? JSON.parse(JSON.stringify(hook)) : { pending: [], history: [], spend: { today_usd: 0, yesterday_usd: 0, cap_usd: null }, runs: [] };
+          }
+          return JSON.parse(JSON.stringify(db.batches));
+        });
+      },
+      async getBatch(id) {
+        const all = await this.listBatches();
+        const b = all.pending.concat(all.history).find(x => x.id === id);
+        if (!b) throw new BackendError("invalid", "no such batch");
+        return b;
+      },
+      async decideBatch(d) {
+        net();
+        const row = decisionFields(d);
+        await this.listBatches();
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          const b = db.batches.pending.concat(db.batches.history).find(x => x.id === row.p_id);
+          if (!b) throw new BackendError("invalid", "no such batch");
+          if (!["pending_approval", "failed"].includes(b.status)) throw new BackendError("invalid", "nothing to decide");
+          if (row.p_decision === "approve" && b.kind === "new-exam" && !row.p_display_name) throw new BackendError("invalid", "a new exam needs the name to show");
+          b.status = row.p_decision === "approve" ? "approved" : "rejected";
+          b.decided_at = stamp(db); b.decision_note = row.p_note; b.fail_reason = null;
+          if (b.kind === "new-exam" && row.p_decision === "approve") b.display_name = row.p_display_name;
+          if (b.status === "rejected") { db.batches.pending = db.batches.pending.filter(x => x.id !== b.id); db.batches.history = db.batches.history.filter(x => x.id !== b.id); db.batches.history.unshift(b); }
+          return JSON.parse(JSON.stringify(b));
         });
       },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },

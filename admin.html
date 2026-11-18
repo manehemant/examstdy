@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!--
   The owner's admin dashboard (admin.js): Overview, Traffic, Learning,
-  Accounts, Money and Content (the content status of this build and the
-  reported problems). Not linked from anywhere, noindex, not cached by the
+  Accounts, Money, Content (the content status of this build and the
+  reported problems) and Approvals (#approvals: the content agents' batches,
+  approved or rejected only here). Not linked from anywhere, noindex, not cached by the
   service worker, its own CSP (render.yaml). With the real project the page
   signs in on its own, with a session kept in this tab only (sessionStorage),
   and shows anything only to an account with the admin role (public.staff).
@@ -121,6 +122,20 @@
     .adm-cost-form .adm-wide { grid-column: 1 / -1; }
     .adm-foot { font-size: 0.8rem; color: var(--ink-muted); display: flex; flex-direction: column; gap: 0.3rem; }
     .adm-foot p { font-size: 0.8rem; color: var(--ink-muted); }
+    /* Approvals */
+    .ap-batch { border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .ap-batch h3 { margin: 0; overflow-wrap: anywhere; }
+    .ap-sample { border-top: 1px solid var(--border-soft); padding-top: 0.5rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.3rem; overflow-wrap: anywhere; }
+    .ap-sample ol { margin: 0; padding-left: 1.4rem; }
+    .ap-sample .ap-key { font-weight: 700; }
+    .ap-stem { white-space: pre-wrap; }
+    .ap-decide { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+    .ap-decide label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); flex: 1 1 14rem; min-width: 0; }
+    .ap-decide textarea { font: inherit; font-size: 0.9rem; min-height: 4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; width: 100%; }
+    .ap-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; overflow-wrap: anywhere; }
+    .adm-tag.is-pending_approval, .adm-tag.is-approved, .adm-tag.is-publishing { border-color: var(--accent-solid); color: var(--accent-ink); }
+    .adm-tag.is-published { border-color: var(--ok-solid); color: var(--ok-ink); }
+    .adm-tag.is-rejected, .adm-tag.is-failed { border-color: var(--bad-solid); color: var(--bad-ink); }
     @media (max-width: 600px) {
       .adm-bar { grid-template-columns: minmax(0, 1fr) auto; }
       .adm-bar .adm-bar-track { grid-column: 1 / -1; grid-row: 2; }
@@ -164,6 +179,7 @@
         <button type="button" role="tab" id="tab-accounts" data-view="accounts" aria-controls="view-accounts" aria-selected="false" data-stats>Accounts</button>
         <button type="button" role="tab" id="tab-money" data-view="money" aria-controls="view-money" aria-selected="false" data-stats>Money</button>
         <button type="button" role="tab" id="tab-content" data-view="content" aria-controls="view-content" aria-selected="false">Content</button>
+        <button type="button" role="tab" id="tab-approvals" data-view="approvals" aria-controls="view-approvals" aria-selected="false" data-stats>Approvals</button>
       </nav>
 
       <section class="adm-card adm-controls" id="admControls" aria-label="Dates and filters" data-stats>
@@ -357,6 +373,24 @@
         </section>
       </div>
 
+      <div id="view-approvals" role="tabpanel" aria-labelledby="tab-approvals" data-stats hidden>
+        <div class="adm-kpis" id="apKpis"></div>
+        <p id="apMsg" class="adm-msg" role="alert" hidden></p>
+        <section class="adm-card" aria-labelledby="apPendingTitle">
+          <h2 id="apPendingTitle">Waiting for your approval</h2>
+          <p>Batches the content agents built overnight. Nothing is published until you approve it here: the publish job then merges the batch, rebuilds the content and deploys it (within 15 minutes). Rejecting keeps it out and gives your note to the author for the next build. The agents never approve.</p>
+          <div id="apPending"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="apHistoryTitle">
+          <h2 id="apHistoryTitle">Recent history</h2>
+          <div id="apHistory"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="apRunsTitle">
+          <h2 id="apRunsTitle">Recent agent runs</h2>
+          <div id="apRuns"></div>
+        </section>
+      </div>
+
       <footer class="adm-foot" data-stats>
         <p>Visit counts are first-party. All visitors (counts only): anonymous bare counts with no visit id, kept while the visitor's age isn't known. Adults (after age is known): a visit is one browser tab, grouped by a random number that tab keeps (pseudonymous), with no cookie, IP address or lasting id. Nothing is counted for a browser known to be an under-18's, with Do Not Track or Global Privacy Control on, or after "Don't count my visits". Our own admin browsers send no bare counts, and their adult visits are left out unless included above.</p>
         <p>Learning and account numbers come from the accounts' synced progress and sign-ups, as totals only. Revenue is payments the server verified with Razorpay. Days are India days.</p>
@@ -367,11 +401,12 @@
   <script src="supabase/functions/_shared/brand.js?v=11"></script>
   <script src="consent.js?v=9"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=26"></script>
+  <script src="backend.js?v=27"></script>
   <script src="core/exam-packs.js?v=3"></script>
   <script src="core/loader.js?v=2"></script>
   <script src="packs/registry.js?v=6"></script>
   <script src="core/report.js?v=3"></script>
-  <script src="admin.js?v=3"></script>
+  <script src="core/math-render.js?v=1"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>

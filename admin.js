@@ -16,6 +16,14 @@
  *   Content    reported problems by status and reason, the exam build queue
  *              (once its table exists), and the content status of this build
  *              (packs, banks, chapters; what platform P8 showed)
+ *   Approvals  (#approvals) the content agents' batches waiting for the owner
+ *              (summary, up to 5 sample items with maths rendered, the checkers'
+ *              verdicts, cost), Approve (a new exam's batch asks for the name to
+ *              show) or Reject with a note for the next author; recent history
+ *              (published, rejected, failed); today's AI spend against the cap
+ *              (20261120000001_content_agents.sql, admin_list_batches and
+ *              admin_decide_batch). The only place batches are approved: the
+ *              digest email has no approve links, and the agents never approve.
  * Numbers come from the admin RPCs (supabase/migrations/20261119000001_site_stats.sql),
  * which refuse anyone without the admin role (public.staff) and return
  * totals only. Our own admin browsers' visits and staff accounts are left out
@@ -37,7 +45,9 @@
  *                        SATPREP_TEST_HOOK.adminStats) and the mock server's
  *                        reports.
  * Values that come from visitors (paths, referring sites, utm tags, exam
- * names, report comments) are only ever inserted as text (textContent).
+ * names, report comments) or from the agents (item text, verdicts, notes)
+ * are only ever inserted as text (textContent); item maths is drawn by KaTeX
+ * into its own element (MATH_RENDER.segments, katex.render: no HTML parsing).
  * Refreshes every 5 minutes while the tab is visible. Dates are India days.
  */
 (function () {
@@ -49,7 +59,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   const IST_MS = 5.5 * 3600 * 1000;
   const NOT_AVAILABLE = "This page isn't available.";
-  const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content"];
+  const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals"];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const P = self.EXAM_PACKS, L = self.LOADER, B = self.SATPREP_BACKEND;
@@ -261,6 +271,10 @@
     if (!VIEWS.includes(v)) v = "overview";
     if (current && !current.stats) v = "content";
     state.view = v;
+    try { history.replaceState(null, "", v === "approvals" ? "#approvals" : location.pathname + location.search); } catch (_) {}
+    if (v === "approvals") loadApprovals();
+    // The dates and filters belong to the numbers, not to the batches.
+    if (current && current.stats) $("admControls").hidden = v === "approvals";
     for (const n of VIEWS) {
       $("view-" + n).hidden = n !== v;
       $("tab-" + n).setAttribute("aria-selected", String(n === v));
@@ -950,6 +964,152 @@
     if (current.stats) load();
   });
 
+  // ── Approvals (the content agents' batches) ──
+  const usd = (v) => "$" + num(v).toFixed(2);
+  const BATCH_STATUS = { pending_approval: "waiting", approved: "approved, publishing soon", publishing: "publishing", published: "published", rejected: "rejected", failed: "failed", expired: "expired" };
+  let katexP = null;
+  function katexReady() {
+    if (!katexP) katexP = self.MATH_RENDER ? self.MATH_RENDER.load().catch(() => null) : Promise.resolve(null);
+    return katexP;
+  }
+  // Text with $...$ maths: plain parts as text nodes, maths drawn by KaTeX (or its source).
+  function mathNode(tag, text, cls) {
+    const box = el(tag, { class: cls || null });
+    const t = String(text == null ? "" : text);
+    const seg = self.MATH_RENDER ? self.MATH_RENDER.segments(t) : { parts: [{ math: false, text: t }], error: "no renderer" };
+    if (seg.error) { box.textContent = t; return box; }
+    for (const p of seg.parts) {
+      if (!p.math) { box.appendChild(document.createTextNode(p.text)); continue; }
+      const span = el("span", { class: "math-src", text: (p.display ? "$$" : "$") + p.tex + (p.display ? "$$" : "$") });
+      box.appendChild(span);
+      katexReady().then((k) => {
+        if (!k) return;
+        try { const m = document.createElement("span"); k.render(p.tex, m, { displayMode: !!p.display, throwOnError: false, trust: false, strict: "ignore" }); span.replaceWith(m); } catch (_) {}
+      });
+    }
+    return box;
+  }
+  const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  function sampleNode(sm) {
+    const opts = Array.isArray(sm.options) ? sm.options : [];
+    const keys = Array.isArray(sm.key) ? sm.key : [];
+    const keyText = keys.length && keys.every(k => Number.isInteger(k) && opts[k] != null) ? keys.map(k => LETTERS[k]).join(", ") : JSON.stringify(sm.key);
+    return el("div", { class: "ap-sample", "data-sample": sm.id }, [
+      el("span", { class: "adm-meta", text: String(sm.id) + " · " + String(sm.qtype || "") }),
+      mathNode("p", sm.stem, "ap-stem"),
+      Array.isArray(sm.statements) && sm.statements.length ? el("ol", {}, sm.statements.map(x => mathNode("li", x))) : null,
+      opts.length ? el("ol", { type: "A" }, opts.map((o, i) => { const li = mathNode("li", o); if (keys.includes(i)) li.classList.add("ap-key"); return li; })) : null,
+      el("p", {}, [el("b", { text: "Key: " }), keyText]),
+      mathNode("p", sm.explanation),
+    ]);
+  }
+  function verdictText(v) { return v == null ? "–" : typeof v === "string" ? v : v.verdict != null ? String(v.verdict) : "–"; }
+  function batchTitle(b) {
+    const s = b.summary || {};
+    return b.kind === "new-exam" ? "New exam: " + String(s.request_name || b.pack_id || "") + (b.chapter ? " (first chapter " + b.chapter + ")" : "") : String(b.chapter || "") + " (" + String(b.bank || "") + ")";
+  }
+  function batchNode(b) {
+    const s = b.summary || {}, v = b.verdicts || {};
+    const card = el("article", { class: "ap-batch", "data-batch": b.id }, [
+      el("h3", {}, [batchTitle(b), " ", el("span", { class: "adm-tag is-" + (BATCH_STATUS[b.status] ? b.status : "failed"), text: BATCH_STATUS[b.status] || b.status })]),
+      el("div", { class: "adm-meta" }, [
+        el("span", {}, ["Items: ", el("b", { text: int(s.items_added) })]),
+        el("span", {}, ["Packs: ", el("b", { text: (s.packs || []).join(", ") || "–" })]),
+        el("span", {}, ["Blind solver: ", el("b", { text: b.solver_agreement == null ? "not compared" : Math.round(num(b.solver_agreement) * 100) + "% agree" })]),
+        el("span", {}, ["Quality: ", el("b", { text: verdictText(v.quality) })]),
+        el("span", {}, ["Copyright: ", el("b", { text: verdictText(v.copyright) })]),
+        v.factcheck ? el("span", {}, ["Fact-check: ", el("b", { text: verdictText(v.factcheck) })]) : null,
+        el("span", {}, ["Fix rounds: ", el("b", { text: int(s.fix_rounds) })]),
+        el("span", {}, ["Cost: ", el("b", { text: usd(b.cost_usd) })]),
+      ]),
+      el("p", { class: "ap-mono", text: "Branch " + String(b.branch) + (b.log_url ? " · log: " + String(b.log_url) : "") }),
+      (s.excluded || []).length ? el("p", { text: "Left out after the fix rounds (stay draft): " + s.excluded.map(x => String(x.id) + " (" + String(x.reason) + ")").join("; ") }) : null,
+      (s.report_items || []).length ? el("p", { text: "Fixes reported items (their reports close when published): " + s.report_items.join(", ") }) : null,
+      b.fail_reason ? el("p", { class: "field-error", text: "Publishing failed, nothing was pushed: " + String(b.fail_reason) }) : null,
+    ]);
+    for (const sm of (b.samples || []).slice(0, 5)) card.appendChild(sampleNode(sm));
+    if (b.status === "pending_approval" || b.status === "failed") {
+      const id = String(b.id);
+      const form = el("form", { class: "ap-decide", "data-decide": id, novalidate: true }, [
+        b.kind === "new-exam" ? el("label", {}, ["Name to show for this exam (required to approve)", el("input", { type: "text", name: "display_name", maxlength: "80", value: b.display_name || s.request_name || "" })]) : null,
+        el("label", {}, ["Note (required to reject; the author gets it in the next build)", el("textarea", { name: "note", maxlength: "1000" })]),
+        el("div", { class: "adm-btn-row" }, [
+          el("button", { type: "submit", class: "btn btn-primary btn-small", "data-decision": "approve", text: b.status === "failed" ? "Approve again (retry)" : "Approve" }),
+          el("button", { type: "submit", class: "btn btn-secondary btn-small", "data-decision": "reject", text: "Reject" }),
+          el("span", { role: "status", "data-decide-msg": id }),
+        ]),
+      ]);
+      card.appendChild(form);
+    }
+    return card;
+  }
+  function renderApprovals(d) {
+    const sp = d.spend || {};
+    const cap = sp.cap_usd == null ? null : num(sp.cap_usd);
+    kpis($("apKpis"), [
+      { id: "waiting", label: "Waiting for you", value: int((d.pending || []).filter(b => b.status === "pending_approval").length) },
+      { id: "today", label: "AI spend today (India day)", value: usd(sp.today_usd), note: cap == null ? "no run yet" : "cap " + usd(cap) + " a day" + (num(sp.today_usd) >= cap ? " (reached)" : "") },
+      { id: "yesterday", label: "AI spend yesterday", value: usd(sp.yesterday_usd) },
+      { id: "publishing", label: "Approved, publishing", value: int((d.pending || []).filter(b => b.status === "approved" || b.status === "publishing").length) },
+    ]);
+    const box = clear($("apPending"));
+    const pending = (d.pending || []).slice().sort((a, b) => (a.status === "pending_approval" ? 0 : 1) - (b.status === "pending_approval" ? 0 : 1));
+    const failed = (d.history || []).filter(b => b.status === "failed");
+    if (!pending.length && !failed.length) box.appendChild(el("p", { class: "adm-empty", id: "apNone", text: "Nothing to approve." }));
+    for (const b of pending.concat(failed)) box.appendChild(batchNode(b));
+    table($("apHistory"), "apHistoryTable", [
+      { key: "title", label: "Batch" },
+      { key: "status", label: "Status", fmt: (v) => el("span", { class: "adm-tag is-" + (BATCH_STATUS[v] ? v : "failed"), text: BATCH_STATUS[v] || String(v) }) },
+      { key: "items", label: "Items", num: true, fmt: v => int(v) },
+      { key: "when", label: "When", fmt: v => String(v || "").slice(0, 16).replace("T", " ") },
+      { key: "cost", label: "Cost", num: true, fmt: v => usd(v) },
+      { key: "note", label: "Note or reason", nosort: true }],
+      (d.history || []).map(b => ({ title: batchTitle(b), status: b.status, items: (b.summary || {}).items_added, when: b.published_at || b.decided_at || b.created_at, cost: b.cost_usd,
+        note: b.status === "failed" ? b.fail_reason : b.decision_note || "" })), { sort: { key: "when", dir: -1 }, empty: "No batches decided yet." });
+    table($("apRuns"), "apRunsTable", [
+      { key: "job", label: "Job" }, { key: "status", label: "Status" },
+      { key: "started_at", label: "Started", fmt: v => String(v || "").slice(0, 16).replace("T", " ") },
+      { key: "cost_usd", label: "Cost", num: true, fmt: v => usd(v) }, { key: "summary", label: "Summary", nosort: true }],
+      d.runs || [], { sort: { key: "started_at", dir: -1 }, empty: "No runs yet." });
+    document.body.dataset.approvalsReady = String(++approvalsSeq);
+  }
+  let approvalsSeq = 0, approvalsLoading = false;
+  async function loadApprovals() {
+    if (!current || !current.stats || !current.backend || !current.backend.listBatches || approvalsLoading) return;
+    approvalsLoading = true;
+    const m = $("apMsg");
+    try {
+      renderApprovals(await current.backend.listBatches());
+      m.hidden = true;
+    } catch (e) {
+      if (e && e.code === "not-signed-in" && current.mode === "server") { showSignIn(current.backend, errorText(e)); return; }
+      if (e && e.code === "aal2-required" && current.mode === "server") { showSignIn(current.backend, "", await mfaOf(current.backend)); return; }
+      m.textContent = "The batches couldn't load (" + (e && e.code || "error") + "). Try again.";
+      m.hidden = false;
+    } finally { approvalsLoading = false; }
+  }
+  $("apPending").addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-decide]");
+    if (!form) return;
+    e.preventDefault();
+    const decision = e.submitter && e.submitter.dataset.decision;
+    const id = form.dataset.decide;
+    const msg = form.querySelector("[data-decide-msg]");
+    const note = form.elements.note.value.trim();
+    const name = form.elements.display_name ? form.elements.display_name.value.trim() : "";
+    if (decision === "reject" && !note) { msg.textContent = "Write a note for the author to reject."; form.elements.note.focus(); return; }
+    if (decision === "approve" && form.elements.display_name && name.length < 2) { msg.textContent = "Enter the name to show for this exam."; form.elements.display_name.focus(); return; }
+    for (const b of form.querySelectorAll("button")) b.disabled = true;
+    try {
+      const r = await current.backend.decideBatch({ id, decision, note, displayName: name });
+      msg.textContent = r.status === "approved" ? "Approved. The publish job picks it up within 15 minutes." : "Rejected. The note goes to the author in the next build.";
+      await loadApprovals();
+    } catch (err) {
+      msg.textContent = "That didn't save (" + (err && err.code || "error") + ").";
+      for (const b of form.querySelectorAll("button")) b.disabled = false;
+    }
+  });
+
   // ── Start ──
   let current = null;
   let contentShown = false;
@@ -964,6 +1124,7 @@
     if (a.mode === "server") $("admWho").textContent = "Signed in with the admin role, in this tab only" + (a.mfa && a.mfa.current === "aal2" ? ", with two-step sign-in." : ".");
     renderMfa(a.mfa);
     $("admBody").hidden = false;
+    if (location.hash === "#approvals" && a.stats) state.view = "approvals";
     showView(state.view);
     if (a.stats) {
       // This browser is ours: its visits are tagged and left out (unless the admin stopped it).
@@ -986,5 +1147,5 @@
   })();
 
   // Tests: the renderers on their own (tests/admin-dashboard-test.js).
-  self.ADMIN_DASH = { state: () => state, load, showView };
+  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals };
 })();
