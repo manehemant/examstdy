@@ -271,7 +271,11 @@
     // (GUEST_CAP across all exams), whatever spec.cap says; none left: refused.
     if (s.guest) {
       const left = guestLeft();
-      if (!left) { backHome("You've tried all " + GUEST_CAP + " free questions. Sign up to keep practising."); return Promise.resolve(); }
+      if (!left) {
+        if (root.TRACK) root.TRACK.once("free_limit_reached", { exam: pack && pack.id });
+        backHome("You've tried all " + GUEST_CAP + " free questions. Sign up to keep practising.");
+        return Promise.resolve();
+      }
       s.cap = Number.isInteger(s.cap) && s.cap > 0 ? Math.min(s.cap, left) : left;
     }
     // spec.cap: the most questions this session may show (guest sessions).
@@ -424,6 +428,8 @@
     st.answer = { picked: resp.picked, response: resp.response, isCorrect: res.correct, partial: res.partial, hinted: !!resp.hinted,
       marks: m.marks, kind: m.kind, max: root.SCORING.maxMarks(schemeFor(C, q)) };
     if (run.spec.guest) noteGuestAnswer(q, st);
+    // The visit counts (track.js): the tab's first answered question.
+    if (root.TRACK) root.TRACK.once("first_question", { exam: pack.id });
     // The free tier's count (core/plans.js, P7): only for a set it capped.
     if (run.spec.freeTier && root.PLANS) root.PLANS.notePractice(pack.id);
     showAnswered(q, st);
@@ -570,6 +576,7 @@
     const items = r.questions.map((q, i) => ({ q, st: r.states[i], ch: C.chapter[chapterOf(q)] }));
     // A guest session (E1.9, "try 10 questions before sign-up") records nothing.
     const estimates = r.spec.guest ? {} : record(C, items, r.spec);
+    if (root.TRACK) root.TRACK.event("set_completed", { exam: pack.id, value: items.filter(x => x.st && x.st.answer).length });
     last = { spec: r.spec, items, secs, estimates };
     stopRun();
     renderResults(C, last);
@@ -1048,6 +1055,8 @@
     g.answers.push({ p: pack.id, id: q._id, ok: !!st.answer.isCorrect, h: !!st.answer.hinted });
     g.exam = pack.id;
     writeJson(GUEST_KEY, g);
+    // The visit counts (track.js): the last free question before sign-up.
+    if (g.answers.length >= GUEST_CAP && root.TRACK) root.TRACK.once("free_limit_reached", { exam: pack.id });
   }
   function startGuest() {
     const left = guestLeft();

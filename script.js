@@ -1389,6 +1389,8 @@ function handleSubmit() {
   rec.hinted = !!st.hinted;
   answerHistory.push(rec);
   recordAnswers([{ topic, isCorrect, hinted: !!st.hinted }]);
+  // The visit counts (track.js): the tab's first answered question.
+  if (self.TRACK) self.TRACK.once("first_question", { exam: "sat" });
 
   // Update session stats immediately
   sessionStats.totalAnswered++;
@@ -1743,6 +1745,7 @@ function showResults() {
   recordDailyScores();
   recordLevelSets();
   recordSetFinished();
+  if (self.TRACK) self.TRACK.event("set_completed", { exam: "sat", value: total });
   renderPsatScores();
   renderSessionProgress();
   renderInsights();
@@ -3770,6 +3773,8 @@ function finishFullTest() {
   entry.missed = missed;
   const list = loadTestHistory();
   list.push(entry);
+  // The visit counts (track.js): a full test finished.
+  if (self.TRACK) self.TRACK.event("mock_completed", { exam: "sat", value: answered.length });
   saveTestHistory(list);
   fullTest = null;
   saveFullTest();

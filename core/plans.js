@@ -192,6 +192,8 @@
   // back to the button that asked (tester bug 3).
   let opener = null;
   function showUpgrade(kind, pack) {
+    // The visit counts (track.js): the free plan's limit was reached.
+    if (root.TRACK) root.TRACK.event("free_limit_reached", { exam: pack });
     const results = $("pfResults");
     const onResults = results && !results.hidden;
     const box = onResults ? results.querySelector(".result-actions") : $("ehPractice");

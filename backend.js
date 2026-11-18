@@ -168,6 +168,8 @@
     if (/consent_required/i.test(msg)) return new BackendError("consent-required", msg);
     // The adults-first switch (20261118000001_adults_first.sql).
     if (/adults[_-]only/i.test(msg)) return new BackendError("adults-only", msg);
+    // The admin dashboard: two-step sign-in is set up but this session hasn't used it.
+    if (/aal2_required/i.test(msg)) return new BackendError("aal2-required", msg);
     if (/feature[_-]off/i.test(msg)) return new BackendError("feature-off", msg);
     if (/rate limit|too many|over_email_send_rate_limit|rate_limited/i.test(msg) || (e && e.status === 429)) return new BackendError("rate-limited", msg);
     if (/invalid|validation|must be|locked/i.test(msg)) return new BackendError("invalid", msg);
@@ -328,6 +330,97 @@
     return [...by.values()].map(e => ({ ...e, packs: e.packs.sort(), revs: e.revs.sort((a, b) => a - b),
       comments: e.comments.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),
       status: e.open ? "open" : e.triaged ? "triaged" : "fixed" })).sort((a, b) => (a.last_at < b.last_at ? 1 : a.last_at > b.last_at ? -1 : 0));
+  }
+
+  // The owner's admin dashboard (admin.html, 20261119000001_site_stats.sql):
+  // which stats RPC each tab reads, and the cost ledger's rules
+  // (admin_add_cost()). Every stats call takes a date range of India days
+  // and whether our own admin traffic and staff accounts count.
+  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats" };
+  const COST_CATEGORIES = ["ai", "ads", "hosting", "email", "domain", "other"];
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function adminArgs(name, a) {
+    const x = a || {};
+    if (!ADMIN_STATS[name] || !DAY_RE.test(String(x.from || "")) || !DAY_RE.test(String(x.to || "")) || x.from > x.to) throw new BackendError("invalid", "invalid stats request");
+    const out = { p_from: x.from, p_to: x.to };
+    if (name !== "content") out.p_include_own = !!x.includeOwn;
+    return out;
+  }
+  function costFields(c) {
+    const x = c || {};
+    const amount = Number(x.amount);
+    const row = { p_day: String(x.day || ""), p_category: String(x.category || ""), p_amount_inr: Math.round(amount * 100) / 100,
+      p_source: String(x.source || "").trim(), p_note: String(x.note || "").trim() };
+    if (!DAY_RE.test(row.p_day) || !COST_CATEGORIES.includes(row.p_category) || !Number.isFinite(amount) || amount <= 0 || amount > 1e8 ||
+        Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6 || row.p_source.length > 80 || row.p_note.length > 300) throw new BackendError("invalid", "invalid cost");
+    return row;
+  }
+
+  // The dashboard's own session: a Supabase client whose session lives in
+  // this tab only (sessionStorage "examstdy:admin-auth", gone when the tab
+  // closes; never localStorage, and never the app's own session), signed in
+  // with the admin's email and password on the page. It calls only the admin
+  // RPCs; everyone without the admin role (public.staff) is refused by them.
+  function createAdminSupabase() {
+    const c = cfg();
+    const KEY = "examstdy:admin-auth";
+    let sb = null;
+    const unwrap = ({ data, error }, fallback) => { if (error) throw toError(error, fallback); return data; };
+    return {
+      kind: "supabase", isMock: false, tabOnly: true,
+      async init() {
+        if (!root.supabase || !root.supabase.createClient) await loadScript(SUPABASE_JS.url, SUPABASE_JS.integrity);
+        sb = root.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY, {
+          auth: { storage: root.sessionStorage, storageKey: KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+        });
+      },
+      async sessionUserId() {
+        try { const { data } = await sb.auth.getSession(); return data && data.session ? data.session.user.id : null; } catch (_) { return null; }
+      },
+      async signIn({ email, password }) { unwrap(await sb.auth.signInWithPassword({ email, password })); },
+      async signOut() {
+        try { await sb.auth.signOut({ scope: "local" }); } catch (_) {}
+        try { root.sessionStorage.removeItem(KEY); } catch (_) {}
+      },
+      async isAdmin() { return unwrap(await sb.rpc("is_content_admin")) === true; },
+      // Two-step sign-in (Supabase Auth MFA, TOTP): { enrolled, factorId, current, next }.
+      // With a verified factor the stats need an aal2 session (admin_aal_ok()).
+      async mfaStatus() {
+        const f = unwrap(await sb.auth.mfa.listFactors());
+        const totp = ((f && f.totp) || []).find(x => x.status === "verified") || null;
+        const a = unwrap(await sb.auth.mfa.getAuthenticatorAssuranceLevel());
+        return { enrolled: !!totp, factorId: totp ? totp.id : null, current: a && a.currentLevel, next: a && a.nextLevel };
+      },
+      // A new authenticator app: { factorId, qr (an SVG data URL), secret }; confirmed by mfaVerify.
+      async mfaEnroll() {
+        const d = unwrap(await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: brandName() + " admin " + new Date().toISOString().slice(0, 10) }));
+        return { factorId: d.id, qr: d.totp && d.totp.qr_code, secret: d.totp && d.totp.secret };
+      },
+      async mfaVerify(factorId, code) {
+        if (!/^\d{6}$/.test(String(code || ""))) throw new BackendError("invalid", "enter the 6-digit code");
+        unwrap(await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code) }));
+      },
+      async adminStats(name, args) { return unwrap(await sb.rpc(ADMIN_STATS[name] || "-", adminArgs(name, args)), "forbidden"); },
+      async addCost(cost) { return { id: unwrap(await sb.rpc("admin_add_cost", costFields(cost)), "forbidden") }; },
+      async deleteCost(id) {
+        if (!Number.isInteger(id) || id < 1) throw new BackendError("invalid", "invalid cost id");
+        return { deleted: unwrap(await sb.rpc("admin_delete_cost", { p_id: id }), "forbidden") };
+      },
+      async listReports() {
+        const res = unwrap(await sb.rpc("admin_content_reports"), "forbidden");
+        return Array.isArray(res) ? res : [];
+      },
+      async setReportStatus(item, status) {
+        if (!REPORT_ITEM_RE.test(String(item || "")) || !REPORT_STATUSES.includes(status)) throw new BackendError("invalid", "invalid status");
+        return { updated: unwrap(await sb.rpc("admin_set_report_status", { p_item: item, p_status: status }), "forbidden") };
+      },
+    };
+  }
+  // The backend of the admin page: with the real project, the tab-only session above;
+  // otherwise (the mock: development and tests) the app's own backend, whose
+  // signed-in mock admin (mockGrantAdmin) sees the mock's numbers.
+  function createAdmin() {
+    return choose().kind === "supabase" ? createAdminSupabase() : create();
   }
 
   // ════════════════════════ Supabase ════════════════════════
@@ -2332,6 +2425,52 @@
             auto_renew: false, cancelled_at: null, created_at: now });
         });
       },
+      // The admin dashboard (admin.html) on the mock: only for its admin.
+      // The numbers are the test hook's (SATPREP_TEST_HOOK.adminStats: an
+      // object of results by tab, or a function (name, args)), else empty;
+      // the cost ledger is the mock's own (db.costs), as admin_add_cost()
+      // keeps it.
+      async adminStats(name, args) {
+        net();
+        const a = adminArgs(name, args);
+        const db = await load();
+        if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+        const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminStats;
+        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own }) : hook && hook[name];
+        out = out ? JSON.parse(JSON.stringify(out)) : { range: { from: a.p_from, to: a.p_to } };
+        if (name === "money") {
+          const list = (db.costs || []).filter(x => x.day >= a.p_from && x.day <= a.p_to).sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id));
+          const sum = (xs) => Math.round(xs.reduce((t, x) => t + x.amount_inr * 100, 0)) / 100;
+          const by = (xs, f) => xs.reduce((m, x) => { (m[f(x)] = m[f(x)] || []).push(x); return m; }, {});
+          const cats = (xs) => Object.fromEntries(Object.entries(by(xs, x => x.category)).map(([k, v]) => [k, sum(v)]));
+          out.costs = { total: sum(list), by_category: cats(list), entries: list, entries_all_time: (db.costs || []).length,
+            by_month: Object.entries(by(list, x => x.day.slice(0, 7))).sort().map(([m, v]) => ({ month: m, total: sum(v), by_category: cats(v) })) };
+          const t = out.costs.total;
+          out.cost_per_signup = out.signups > 0 ? Math.round(t / out.signups * 100) / 100 : null;
+          out.cost_per_learner = out.learners > 0 ? Math.round(t / out.learners * 100) / 100 : null;
+        }
+        return out;
+      },
+      async addCost(cost) {
+        net();
+        const row = costFields(cost);
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          db.costSeq = (db.costSeq || 0) + 1;
+          (db.costs || (db.costs = [])).push({ id: db.costSeq, day: row.p_day, category: row.p_category, amount_inr: row.p_amount_inr,
+            source: row.p_source, note: row.p_note, created_at: stamp(db) });
+          return { id: db.costSeq };
+        });
+      },
+      async deleteCost(id) {
+        net();
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          const before = (db.costs || []).length;
+          db.costs = (db.costs || []).filter(x => x.id !== id);
+          return { deleted: before - db.costs.length };
+        });
+      },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
       async mockEnrolmentRows(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.enrolments && db.enrolments[userId]) || {})); },
       // public.staff is written by the owner in the SQL editor (service role): these stand in for that.
@@ -2420,5 +2559,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, createAdmin, ADMIN_STATS, COST_CATEGORIES, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

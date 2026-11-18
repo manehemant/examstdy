@@ -63,6 +63,11 @@
 # with accounts the page needs the admin role (an RPC checked against
 # public.staff), in demo a local flag. They are left out of the checksum, so
 # an admin-page edit never shows students the update banner.
+# The owner's admin dashboard: track.js (first-party, anonymous visit counts
+# sent to the "track" Edge Function on the Supabase host the CSP already
+# allows; nothing for a known minor, with Do Not Track or GPC, or on a test
+# host) is a shell file. admin.html and admin.js stay as above (online only,
+# not in the checksum).
 # Platform P7 (plans and payments): supabase/functions/_shared/plans-core.js
 # (the plan and purchase rules, shared with the payments Edge Functions),
 # plans.json (the plans and their prices: the one place they live) and
@@ -88,7 +93,7 @@ services:
     autoDeploy: true
     buildCommand: >-
       rm -rf public && mkdir public &&
-      cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js parent.js confirm.html privacy.html checkout.html checkout.js public/ &&
+      cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js track.js parent.js confirm.html privacy.html checkout.html checkout.js public/ &&
       cp -R icons vendor public/ &&
       mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/exam-search.js core/workspace.js core/runner.js core/mock.js core/math-render.js core/loader.js core/report.js core/plans.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
       for f in packs/*/pack.js; do mkdir -p "public/${f%/pack.js}" && cp "$f" "public/$f"; done &&
@@ -100,7 +105,7 @@ services:
       cp -R redirects/. public/ &&
       cp admin.html admin.js public/ &&
       mkdir -p public/trademarks && cp trademarks/index.html public/trademarks/ &&
-      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/runner.js public/core/mock.js public/core/report.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* public/core/exam-search.js public/parent.js public/supabase/functions/_shared/family-core.js public/supabase/functions/_shared/plans-core.js public/supabase/functions/_shared/plans.json public/core/plans.js public/supabase/functions/_shared/templates.js | cksum | cut -d" " -f1) &&
+      V=$(cat public/index.html public/styles.css public/spr.js public/coach.js public/core/scoring.js public/packs/sat/scoring.js public/irt.js public/figures.js public/core/qtypes.js public/core/math-render.js public/vendor/katex-0.19.1/katex.min.css public/vendor/katex-0.19.1/katex.min.js public/vendor/katex-0.19.1/contrib/mhchem.min.js public/core/tour.js public/core/exam-packs.js public/core/loader.js public/packs/sat/pack.js public/core/exam-router.js public/core/workspace.js public/core/runner.js public/core/mock.js public/core/report.js public/packs/registry.js public/packs/*/pack.js public/script.js public/sw.js public/manifest.webmanifest public/config.js public/consent.js public/core/storage-keys.js public/backend.js public/sync.js public/account.js public/track.js public/confirm.html public/privacy.html public/supabase/functions/_shared/brand.js public/icons/* public/core/exam-search.js public/parent.js public/supabase/functions/_shared/family-core.js public/supabase/functions/_shared/plans-core.js public/supabase/functions/_shared/plans.json public/core/plans.js public/supabase/functions/_shared/templates.js | cksum | cut -d" " -f1) &&
       sed -i.bak "s/^const SHELL_VERSION = .*/const SHELL_VERSION = \"$V\";/" public/sw.js && rm public/sw.js.bak
     staticPublishPath: public
     headers:
