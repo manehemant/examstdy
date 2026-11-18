@@ -276,8 +276,19 @@
   // The tags as a query for a page Auth sends the visitor back to (the Google
   // redirect, an email sign-in link), so a sign-up finished there still has
   // them ("" if none). Auth accepts any address on the site's own host.
+  // Only values that pass the same whitelist the server uses (acqClean), so a
+  // stray value (an email address, a URL) never rides along in a return link.
+  // The link's tags with anything the whitelist would drop removed (the
+  // source as written, lower-cased, when it is a recognised one).
+  function acqSafe() {
+    const raw = acqFromUrl(), c = acqClean(raw), out = {};
+    if (c.source) out.source = String(raw.source).toLowerCase();
+    if (c.campaign) out.campaign = c.campaign;
+    if (c.content) out.content = c.content;
+    return out;
+  }
   function acqQuery() {
-    const a = acqFromUrl(), q = new URLSearchParams();
+    const a = acqSafe(), q = new URLSearchParams();
     for (const [k, name] of Object.entries(ACQ_PARAMS)) if (a[k]) q.set(name, a[k]);
     const s = q.toString();
     return s ? "?" + s : "";
@@ -547,7 +558,7 @@
           // only on an adult's new profile and never in the user metadata.
           // The confirmation link comes back to the exam path they signed up on (returnUrl).
           options: { emailRedirectTo: returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null,
-            ...Object.fromEntries(Object.entries(acqFromUrl()).map(([k, v]) => ["acq_" + k, v])) } },
+            ...Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v])) } },
         }));
         return { needsVerification: !data.session };
       },
