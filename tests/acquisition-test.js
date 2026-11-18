@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * M0 launch measurement (supabase/migrations/20261120000002_acquisition.sql;
+ * M0 launch measurement (supabase/migrations/20261123000001_acquisition.sql;
  * marketing/examstdy/ads/2026-11-17-launch-campaign.md section 2; compliance
  * reports/compliance/2026-11-17-launch-campaign.md C8-C10):
  *   - SQL (PGlite with the Supabase stand-ins of phase4c-sql-test.js): the
@@ -62,7 +62,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
-  check(files.includes("20261120000002_acquisition.sql"), "every migration runs, 20261120000002_acquisition.sql among them", files.slice(-2));
+  check(files.includes("20261123000001_acquisition.sql"), "every migration runs, 20261123000001_acquisition.sql among them", files.slice(-2));
 
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];

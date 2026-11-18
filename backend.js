@@ -256,7 +256,7 @@
   // An under-18 birth year while minor accounts are off (is_minor_year() on the server).
   const refusedYear = (birthYear) => !minorAccounts() && Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
 
-  // M0 launch measurement (supabase/migrations/20261120000002_acquisition.sql):
+  // M0 launch measurement (supabase/migrations/20261123000001_acquisition.sql):
   // our link's utm_source, utm_campaign and utm_content, read from the page's
   // own address at sign-up and never kept in the browser (fbclid is never
   // read). The server (save_acquisition()) decides what is kept: an adult's
@@ -417,6 +417,13 @@
     if (name !== "content") out.p_include_own = !!x.includeOwn;
     return out;
   }
+  // admin_add_team_account()'s arguments: an email and a note of at most 200 characters.
+  const TEAM_DOMAIN_RE = /@examstdy\.com$/i;
+  function teamFields(email, note) {
+    const e = String(email || "").trim().toLowerCase(), n = String(note || "").trim();
+    if (e.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || n.length > 200) throw new BackendError("invalid", "invalid team account");
+    return { p_email: e, p_note: n };
+  }
   function costFields(c) {
     const x = c || {};
     const amount = Number(x.amount);
@@ -487,6 +494,13 @@
         unwrap(await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code) }));
       },
       async adminStats(name, args) { return unwrap(await sb.rpc(ADMIN_STATS[name] || "-", adminArgs(name, args)), "forbidden"); },
+      // The team accounts left out of the numbers (admin_*_team_account*).
+      async listTeam() { const r = unwrap(await sb.rpc("admin_list_team_accounts"), "forbidden"); return Array.isArray(r) ? r : []; },
+      async addTeam(email, note) { return unwrap(await sb.rpc("admin_add_team_account", teamFields(email, note)), "forbidden"); },
+      async removeTeam(userId) {
+        if (!/^[0-9a-f-]{36}$/.test(String(userId || ""))) throw new BackendError("invalid", "invalid account");
+        return { removed: unwrap(await sb.rpc("admin_remove_team_account", { p_user: userId }), "forbidden") };
+      },
       async addCost(cost) { return { id: unwrap(await sb.rpc("admin_add_cost", costFields(cost)), "forbidden") }; },
       async deleteCost(id) {
         if (!Number.isInteger(id) || id < 1) throw new BackendError("invalid", "invalid cost id");
@@ -853,6 +867,12 @@
       async isAdmin() {
         await uid();
         return unwrap(await sb.rpc("is_content_admin")) === true;
+      },
+      // A team account (staff, on the admin's team list, or an @examstdy.com
+      // address: my_is_team()); track.js tags its full visit events as our own.
+      async myIsTeam() {
+        await uid();
+        return unwrap(await sb.rpc("my_is_team")) === true;
       },
       async listReports() {
         const res = unwrap(await sb.rpc("admin_content_reports"), "forbidden");
@@ -2578,6 +2598,43 @@
         }
         return out;
       },
+      // Team accounts on the mock (db.team: user id -> { note, added_at }), as the SQL functions keep them.
+      async myIsTeam() {
+        const db = await load();
+        const id = await me(db);
+        const u = db.users[id];
+        return !!(u && (TEAM_DOMAIN_RE.test(u.email || "") || (db.team && db.team[id]) || (db.staff && db.staff[id])));
+      },
+      async listTeam() {
+        net();
+        const db = await load();
+        if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+        const mask = (e) => { const i = String(e || "").indexOf("@"); return i > 1 ? e.slice(0, 2) + "•••" + e.slice(i) : "•••"; };
+        return Object.values(db.users).filter(u => (db.team && db.team[u.id]) || TEAM_DOMAIN_RE.test(u.email || ""))
+          .map(u => ({ user_id: u.id, email: mask(u.email), note: (db.team && db.team[u.id] && db.team[u.id].note) || "", added_at: (db.team && db.team[u.id] && db.team[u.id].added_at) || null, by_domain: !(db.team && db.team[u.id]) }));
+      },
+      async addTeam(email, note) {
+        net();
+        const f = teamFields(email, note);
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          const u = Object.values(db.users).find(x => String(x.email || "").toLowerCase() === f.p_email);
+          if (!u) return { ok: false, reason: "no-account" };
+          if (db.staff && db.staff[u.id]) return { ok: false, reason: "staff" };
+          if (db.team && db.team[u.id]) return { ok: false, reason: "already" };
+          (db.team || (db.team = {}))[u.id] = { note: f.p_note, added_at: stamp(db) };
+          return { ok: true, user_id: u.id };
+        });
+      },
+      async removeTeam(userId) {
+        net();
+        return tx(async (db) => {
+          if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
+          const had = !!(db.team && db.team[userId]);
+          if (had) delete db.team[userId];
+          return { removed: had ? 1 : 0 };
+        });
+      },
       async addCost(cost) {
         net();
         const row = costFields(cost);
@@ -2639,6 +2696,14 @@
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
       async mockEnrolmentRows(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.enrolments && db.enrolments[userId]) || {})); },
       // public.staff is written by the owner in the SQL editor (service role): these stand in for that.
+      // A confirmed adult account made directly in the mock (tests: the admin's team list).
+      async mockAddUser(email) {
+        return tx(async (db) => {
+          const id = newUser(db, String(email || "").toLowerCase(), { confirmed: true });
+          Object.assign(db.profiles[id], { birthYear: new Date().getFullYear() - 30, country: "IN", consentStatus: "not_required" });
+          return id;
+        });
+      },
       async mockGrantAdmin(userId) {
         return tx(async (db) => {
           const id = userId || await me(db);

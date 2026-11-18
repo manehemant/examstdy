@@ -75,3 +75,11 @@ test("digest job: skipped when nothing is new (DIGEST_SEND_EMPTY off); sends thr
   assert.match(sent[1].subject, /^1 content batch to approve/);
   assert.equal(db.data.agent_runs.filter(r => r.job === "digest").length, 3);
 });
+
+test("digest: the focus line, and each priority's focus weight", async () => {
+  const brand = await loadBrand(null);
+  const d = data({ focus: "Focus: UPSC and MPSC, then GRE; NEET and JEE Main small share; new exams on hold" });
+  d.priorities[0].parts = { focus: 1 };
+  const m = renderDigest(d, brand);
+  assert.ok(m.text.includes("Focus: UPSC and MPSC, then GRE; NEET and JEE Main small share; new exams on hold.") && m.html.includes("data-focus") && m.text.includes("focus 1,"));
+});

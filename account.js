@@ -280,6 +280,21 @@
   self.SATPREP_ACCOUNT.adultHere = () => !self.SATPREP_ACCOUNT.minorHere() && (adultEntered ||
     (!!ageStep && Number.isInteger(ageStep.birthYear) && !C.isUnder18(ageStep.birthYear)) ||
     (!!user && user.role !== "child" && !!user.profile && Number.isInteger(user.profile.birthYear) && !C.isUnder18(user.profile.birthYear)));
+  // A team account signed in (staff, on the admin's team list, or an
+  // @examstdy.com address): track.js tags its full events as our own, like the
+  // admin page's own-browser flag. The address is enough for @examstdy.com;
+  // otherwise the server says (my_is_team(), asked once per account).
+  let teamOf = { id: null, team: false };
+  self.SATPREP_ACCOUNT.teamHere = () => {
+    if (!user) return false;
+    if (/@examstdy\.com$/i.test(user.email || "")) return true;
+    if (teamOf.id !== user.id) {
+      teamOf = { id: user.id, team: false };
+      const id = user.id;
+      if (backend.myIsTeam) backend.myIsTeam().then((t) => { if (teamOf.id === id) teamOf.team = t === true; }, () => {});
+    }
+    return teamOf.team;
+  };
   // One visit-count event (track.js; it checks the rules above again). value:
   // how the sign-in or sign-up went (1 email and password, 2 Google or an
   // email link).
