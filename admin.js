@@ -26,7 +26,8 @@
  *              digest email has no approve links, and the agents never approve.
  * Numbers come from the admin RPCs (supabase/migrations/20261119000001_site_stats.sql),
  * which refuse anyone without the admin role (public.staff) and return
- * totals only. Our own admin browsers' visits and staff accounts are left out
+ * totals only. Our own admin browsers' visits and staff and team accounts
+ * (staff, the team list, @examstdy.com addresses) are left out
  * unless "Include our own" is on; this page tags its browser as our own
  * (localStorage "examstdy.own", a yes/no that track.js reads) unless the
  * admin stops it.
@@ -561,7 +562,7 @@
     const d = state.data;
     if (!d) return;
     const hidden = num(d.traffic && d.traffic.hidden_own);
-    $("admHidden").textContent = state.includeOwn ? "Our own visits and staff accounts are included." : hidden ? "Left out: " + int(hidden) + " of our own adult visit" + (hidden === 1 ? "" : "s") + "." : "Nothing of ours to leave out.";
+    $("admHidden").textContent = state.includeOwn ? "Our own visits, staff and team accounts are included." : hidden ? "Left out: " + int(hidden) + " of our own adult visit" + (hidden === 1 ? "" : "s") + "." : "Nothing of ours to leave out.";
     renderOverview(d);
     renderTraffic(d);
     renderLearning(d);
@@ -724,7 +725,7 @@
     lineChart($("acTrend"), a.days, [
       { cls: "s1", label: "email sign-ups", get: r => r.email }, { cls: "s2", label: "Google sign-ups", get: r => r.google }, { cls: "s3", label: "deleted", get: r => r.deleted }],
       "Sign-ups and deletions per day");
-    $("acNote").textContent = "A sign-up is an account created. \"Unfinished deleted\" counts sign-ups started with Google or an email link and deleted the same day without a birth year (the page deletes one when the birth year given is under 18); an under-18 birth year typed in the sign-up form never reaches the server and isn't counted. Our staff accounts are left out of \"Accounts now\" unless included above.";
+    $("acNote").textContent = "A sign-up is an account created. \"Unfinished deleted\" counts sign-ups started with Google or an email link and deleted the same day without a birth year (the page deletes one when the birth year given is under 18); an under-18 birth year typed in the sign-up form never reaches the server and isn't counted. Staff and team accounts are left out of these numbers unless included above.";
     table($("acDays"), "acDaysTable", [
       { key: "day", label: "Day", fmt: v => nice(v) },
       { key: "email", label: "Email", num: true, fmt: v => int(v) },
@@ -734,6 +735,44 @@
       { key: "unfinished_signups_deleted", label: "Unfinished deleted", num: true, fmt: v => int(v) }],
       (a.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
   }
+
+  // ── Team accounts (Accounts tab): emails come masked from the server; every
+  // value goes in as text ──
+  const TEAM_REASONS = { "no-account": "No account has that email.", staff: "That's an admin account: it's already left out.", already: "That account is already on the team list." };
+  async function renderTeam() {
+    const box = $("acTeam");
+    if (!current || !current.stats || !current.backend.listTeam) { $("acTeamCard").hidden = true; return; }
+    let list = [];
+    try { list = await current.backend.listTeam(); }
+    catch (err) { clear(box).appendChild(el("p", { class: "adm-empty", text: "The team list couldn't load (" + (err && err.code || "error") + ")." })); return; }
+    table(box, "acTeamTable", [
+      { key: "email", label: "Account" },
+      { key: "note", label: "Note" },
+      { key: "added_at", label: "Added", fmt: (v, r) => (r.by_domain ? "always (@examstdy.com)" : nice(String(v || "").slice(0, 10))) },
+      { key: "user_id", label: "", nosort: true, fmt: (v, r) => (r.by_domain ? "" : el("button", { type: "button", class: "btn btn-secondary btn-small", "data-team-remove": v, text: "Remove" })) }],
+      list, { sort: { key: "added_at", dir: -1 }, empty: "No team accounts yet.", rowAttrs: r => ({ "data-team": r.user_id }) });
+  }
+  $("acTeamForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget, msg = $("acTeamMsg");
+    const go = f.querySelector("button[type=submit]");
+    go.disabled = true;
+    try {
+      const r = await current.backend.addTeam(f.elements.email.value, f.elements.note.value);
+      msg.textContent = r && r.ok ? "Added. Its numbers are left out from now on." : TEAM_REASONS[r && r.reason] || "That didn't save.";
+      if (r && r.ok) { f.elements.email.value = ""; f.elements.note.value = ""; await renderTeam(); await load(); }
+    } catch (err) {
+      msg.textContent = err && err.code === "invalid" ? "Enter the account's email (and a note of at most 200 characters)." : "That didn't save (" + (err && err.code || "error") + ").";
+    } finally { go.disabled = false; }
+  });
+  $("acTeam").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-team-remove]");
+    if (!b || !current) return;
+    if (!window.confirm("Take this account off the team list? Its numbers count again.")) return;
+    b.disabled = true;
+    try { await current.backend.removeTeam(b.dataset.teamRemove); $("acTeamMsg").textContent = "Removed from the team list."; await renderTeam(); await load(); }
+    catch (err) { $("acTeamMsg").textContent = "That didn't remove (" + (err && err.code || "error") + ")."; b.disabled = false; }
+  });
 
   // Payments are on once a Razorpay key is set in config.js (core/plans.js).
   const paymentsOn = () => !!String((self.SATPREP_CONFIG || {}).RAZORPAY_KEY_ID || "").trim();
@@ -1141,6 +1180,7 @@
       markPresets();
       if (state.range === "custom" && state.from && state.to) { $("admFrom").value = state.from; $("admTo").value = state.to; }
       await load();
+      await renderTeam();
       if (!state.timer) state.timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
     }
     document.body.dataset.ready = "1";
