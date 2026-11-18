@@ -53,7 +53,7 @@ async function main() {
   ];
   fs.writeFileSync(fixture, JSON.stringify(data));
   const env = { ...process.env, MOCK_CLAUDE: "1", FIXTURE: fixture, REPO_URL: origin, WORK_DIR: path.join(tmp, "work"), DAILY_BUDGET_USD: "40", BUILD_MIN_ITEM_USD: "2",
-    MAX_BATCHES_PER_NIGHT: "2", MOCK_STEP_COST_USD: "0.30", GITHUB_TOKEN: "", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", RESEND_API_KEY: "", ANTHROPIC_API_KEY: "" };
+    MAX_BATCHES_PER_NIGHT: "2", MOCK_STEP_COST_USD: "0.30", NEW_EXAMS: "on", GITHUB_TOKEN: "", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", RESEND_API_KEY: "", ANTHROPIC_API_KEY: "" };
   const db = () => new FixtureDb(fixture);
   const runJob = async (job: keyof typeof JOB_FNS, extra: Record<string, string> = {}) => {
     const deps = makeDeps(job, true, { ...env, ...extra }, true);
@@ -69,6 +69,10 @@ async function main() {
   const today = istDay();
   const pri = d1.content_priorities.filter(x => x.day === today);
   check(p.out.status === "ok" && pri.length === 10 && pri[0].rank === 1 && pri.every(x => x.rationale.length > 0), "prioritise: 10 ranked priorities with rationales", pri.map(x => x.chapter || x.kind));
+  const packsOf = (x: { packs: string[] }) => x.packs;
+  check(pri.every(x => x.kind === "new-exam" || (Number((x.parts as Record<string, number>).focus) > 0 && packsOf(x).some(pk => ["upsc-pre", "mpsc-pre", "gre", "neet", "jee-main"].includes(pk)))) &&
+    pri.slice(0, 3).every(x => x.kind === "new-exam" || Number((x.parts as Record<string, number>).focus) === 1),
+    "prioritise: every priority is in the focus (parts.focus > 0); the top ones are UPSC/MPSC chapters (focus 1)", pri.map(x => [x.chapter, (x.parts as Record<string, number>).focus]));
   check(p.mock.calls.some(c => c.label === "rationale") && p.mock.calls.filter(c => c.label === "triage").length === 2, "prioritise: one rationale call, one triage call per queued request");
   const reqs = d1.exam_build_requests;
   check(reqs[0].status === "building" && reqs[0].pack_id === "cuet-ug" && reqs[1].status === "rejected", "triage: the real exam is building (pack cuet-ug), the fake one rejected with a reason", reqs);

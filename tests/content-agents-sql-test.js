@@ -46,7 +46,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
-  check(files[files.length - 1] === "20261120000001_content_agents.sql", "every migration runs, the content agents' last", files.slice(-2));
+  check(files.includes("20261120000001_content_agents.sql") && files.includes("20261121000001_exam_hold.sql"), "every migration runs, the content agents' and the exam hold among them", files.slice(-2));
 
   const Y = new Date().getFullYear();
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
@@ -228,6 +228,16 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   check(kin && Number(kin.learners) === 6 && Number(kin.answered) === 60 && Number(kin.correct) === 18 && !sig.struggle.some(x => x.chapter === "bio.cell"),
     "signals: accuracy per chapter only with 5+ learners (bio.cell has 4: left out), staff left out", sig.struggle);
   check(Array.isArray(sig.requests), "signals: the request queue (exam builder table present)", sig.requests);
+  // Exam requests on hold (20261121000001): 'queued' keeps a reason; the requester still sees no reason.
+  const rq = (await db.query("insert into public.exam_build_requests (name_norm, display_name) values ('cuet ug', 'CUET UG') returning id")).rows[0].id;
+  await db.query("insert into public.exam_build_waiters (request_id, user_id) values ($1, $2)", [rq, STUDENT]);
+  await svc("select public.set_exam_build_status($1, 'queued', 'cuet-ug', 'on hold: current focus is UPSC, MPSC and GRE', null)", [rq]);
+  const held = await one("select status, reason, pack_id from public.exam_build_requests where id = $1", [rq]);
+  const mine = (await stu("select * from public.my_exam_requests()")).rows || [];
+  await svc("select public.set_exam_build_status($1, 'building', null, 'x', null)", [rq]);
+  const moved = await one("select status, reason from public.exam_build_requests where id = $1", [rq]);
+  check(held.status === "queued" && /^on hold:/.test(held.reason) && held.pack_id === "cuet-ug" && mine.length === 1 && mine[0].status === "queued" && mine[0].reason === null && moved.status === "building" && moved.reason === null,
+    "exam hold: a queued request keeps its hold reason (admin only); the requester sees 'queued' and no reason; building clears it", { held, mine, moved });
 
   // ── Spend and the cost ledger ──
   const spend = Number((await svc("select public.agent_spend(null) r")).rows[0].r);

@@ -259,7 +259,7 @@ export class FixtureDb implements Db {
     if (r.status !== status) r.status_at = this.now().toISOString();
     r.status = status;
     if (o.packId) r.pack_id = o.packId;
-    r.reason = status === "rejected" ? o.reason || null : null;
+    r.reason = status === "rejected" || status === "queued" ? o.reason || null : null;
     if (o.displayName) r.live_name = o.displayName;
     this.save();
   }

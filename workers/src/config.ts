@@ -49,6 +49,8 @@ export interface Config {
   runnerUser: string;              // RUNNER_USER: runs the repo's check scripts
   webfetchDomains: string[];       // WEBFETCH_DOMAINS: the only hosts WebFetch may reach
   nightlyWaitMin: number;          // NIGHTLY_WAIT_MIN: how long build waits for prioritise
+  focusWeights: Record<string, number>; // FOCUS_WEIGHTS: pack -> weight (0 drops it; an unknown pack is 0)
+  newExams: boolean;               // NEW_EXAMS=on: build new exams from requests (default off: hold them)
   resendKey: string | null;
   anthropicKey: string | null;
   brandJs: string | null;        // BRAND_JS: path of supabase/functions/_shared/brand.js
@@ -69,6 +71,23 @@ export const DEFAULT_WEBFETCH = [
   "pib.gov.in", "prsindia.org", "*.prsindia.org", "rbi.org.in", "*.rbi.org.in", "egazette.gov.in", "egazette.nic.in", "education.gov.in", "cbse.gov.in", "*.cbse.gov.in",
   "iitd.ac.in", "*.iitd.ac.in", "indiacode.nic.in", "sci.gov.in", "main.sci.gov.in", "censusindia.gov.in", "mospi.gov.in", "eci.gov.in", "isro.gov.in",
 ];
+
+// The owner's focus (2026-11-21): UPSC and MPSC first, GRE second, NEET and
+// JEE Main a small share, nothing else. A candidate's score is multiplied by
+// the largest weight of the packs it serves; weight 0 drops it.
+export const DEFAULT_FOCUS: Record<string, number> = { "upsc-pre": 1, "mpsc-pre": 1, gre: 0.6, neet: 0.25, "jee-main": 0.25, "jee-adv": 0, sat: 0 };
+export function parseFocus(v: string | undefined): Record<string, number> {
+  if (!v) return { ...DEFAULT_FOCUS };
+  const o = JSON.parse(v) as Record<string, unknown>;
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("FOCUS_WEIGHTS must be a JSON object of pack -> weight");
+  const out: Record<string, number> = {};
+  for (const [k, w] of Object.entries(o)) {
+    if (!/^[a-z0-9][a-z0-9-]{1,19}$/.test(k) || typeof w !== "number" || !Number.isFinite(w) || w < 0 || w > 10) throw new Error(`FOCUS_WEIGHTS: invalid entry ${k}`);
+    out[k] = w;
+  }
+  return out;
+}
+export const HOLD_REASON = "on hold: current focus is UPSC, MPSC and GRE";
 
 const num = (v: string | undefined, d: number, min = 0, max = Number.MAX_SAFE_INTEGER): number => {
   const n = v === undefined || v === "" ? d : Number(v);
@@ -119,6 +138,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     runnerUser: env.RUNNER_USER || "runner",
     webfetchDomains: (env.WEBFETCH_DOMAINS || DEFAULT_WEBFETCH.join(",")).split(",").map(s => s.trim().toLowerCase()).filter(d => /^(\*\.)?[a-z0-9.-]+\.[a-z]{2,}$/.test(d)),
     nightlyWaitMin: num(env.NIGHTLY_WAIT_MIN, 40, 0, 600),
+    focusWeights: parseFocus(env.FOCUS_WEIGHTS),
+    newExams: env.NEW_EXAMS === "on" || flag(env.NEW_EXAMS),
     resendKey: env.RESEND_API_KEY || null,
     anthropicKey: env.ANTHROPIC_API_KEY || null,
     brandJs: env.BRAND_JS || null,

@@ -239,6 +239,37 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
     check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.unfinished_signups_deleted) && ac.rows === 30, "Accounts: sign-ups, held, unfinished sign-ups deleted and the days", ac);
 
+    // Team accounts (left out of the numbers): the panel, add by email, remove; text only.
+    const toggle = await adm.$eval("#admIncOwn", x => x.parentNode.textContent.trim());
+    check(toggle === "Include our own visits, staff and team accounts", "dashboard: the toggle says it includes staff and team accounts", toggle);
+    await page.evaluate(() => Promise.all([SATPREP_ACCOUNT.backend.mockAddUser("teammate@example.org"), SATPREP_ACCOUNT.backend.mockAddUser("qa@examstdy.com")]));
+    const teamAdd = async (email, note) => {
+      await adm.$eval("#acTeamForm [name=email]", (e, v) => { e.value = v; }, email);
+      await adm.$eval("#acTeamForm [name=note]", (e, v) => { e.value = v; }, note);
+      await adm.click("#acTeamForm button[type=submit]");
+      await adm.waitForFunction(() => document.getElementById("acTeamMsg").textContent, { timeout: 15000 });
+      await sleep(400);
+      const m = await adm.$eval("#acTeamMsg", e => e.textContent);
+      await adm.$eval("#acTeamMsg", e => { e.textContent = ""; });
+      return m;
+    };
+    const mAdd = await teamAdd("Teammate@Example.org", "<b>QA</b> phone");
+    const mAdmin = await teamAdd(await page.evaluate(() => SATPREP_ACCOUNT.user().email), "");
+    const mNone = await teamAdd("nobody@example.org", "");
+    const team = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acTeamTable tbody tr")].map(r => [...r.children].map(c => c.textContent)), bold: document.querySelectorAll("#acTeam b").length,
+      removes: document.querySelectorAll("#acTeam [data-team-remove]").length, intro: document.querySelector("#acTeamCard p").textContent }));
+    const mate = team.rows.find(r => r[0] === "te•••@example.org"), qa = team.rows.find(r => r[0] === "qa•••@examstdy.com");
+    check(/^Added/.test(mAdd) && /admin account/.test(mAdmin) && /No account has that email/.test(mNone) && mate && mate[1] === "<b>QA</b> phone" && qa && qa[2] === "always (@examstdy.com)" &&
+      team.bold === 0 && team.removes === 1 && /@examstdy\.com address are always treated as team/.test(team.intro) && /no admin rights/.test(team.intro),
+      "Accounts: the team panel adds an account by email (masked, its note as text), refuses an admin and an unknown email, lists @examstdy.com accounts as always team", { mAdd, mAdmin, mNone, team });
+    await adm.click("#acTeam [data-team-remove]");
+    await adm.waitForFunction(() => /Removed/.test(document.getElementById("acTeamMsg").textContent), { timeout: 15000 });
+    const left = await adm.$$eval("#acTeamTable tbody tr", rs => rs.map(r => r.children[0].textContent));
+    check(left.join() === "qa•••@examstdy.com", "Accounts: removing takes the account off the team list (the @examstdy.com one stays)", left);
+    await adm.waitForFunction(() => !document.getElementById("admRefresh").disabled, { timeout: 30000 });
+    await sleep(500);
+    ready = await adm.evaluate(() => Number(document.body.dataset.statsReady));
+
     await adm.click("#tab-money");
     const m0 = await adm.evaluate(() => ({ info: document.getElementById("mnPayments").hidden ? "" : document.getElementById("mnPayments").textContent, empty: document.getElementById("mnEntries").textContent, costs: (document.querySelector('#mnKpis [data-kpi="costs"] .adm-kpi-value') || {}).textContent }));
     check(/^Payments are off/.test(m0.info) && /No costs yet/.test(m0.empty) && m0.costs === "₹0", "Money: payments are off, an empty ledger says how to add the first cost", m0);

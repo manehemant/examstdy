@@ -14,7 +14,8 @@
 import path from "node:path";
 import { privateDir } from "../isolation.js";
 import { withRun, agentStep, block, BudgetStop, type Deps } from "./common.js";
-import { scoreCandidates, type Candidate } from "../scoring.js";
+import { scoreCandidates, applyFocus, type Candidate } from "../scoring.js";
+import { HOLD_REASON } from "../config.js";
 import { banks, coverage, itemChapters, packChapters } from "../content.js";
 import { istDay, slug } from "../util.js";
 import type { Priority } from "../db.js";
@@ -52,10 +53,12 @@ export async function prioritise(deps: Deps) {
     const signals = await db.signals(28);
     const { packs, chapters } = packChapters(repo);
     const busy = new Set((await db.listBatches(["pending_approval", "approved", "publishing"])).map(b => b.chapter || "").filter(Boolean));
-    const ranked = scoreCandidates({
+    const scored = scoreCandidates({
       chapters, coverage: coverage(repo), itemChapter: itemChapters(repo), signals, banksWithSyllabus: new Set(banks(repo)),
       busyChapters: busy, target: cfg.targetPerChapter, packStatus: Object.fromEntries(packs.map(p => [p.id, p.status])),
     });
+    const ranked = applyFocus(scored, cfg.focusWeights, cfg.newExams);
+    log.info(`focus: ${scored.length - ranked.length} candidate(s) outside the focus dropped`);
     const top = ranked.slice(0, cfg.topN);
     log.info(`scored ${ranked.length} candidates from ${packs.length} packs; top: ${top.slice(0, 3).map(c => c.key + " " + c.score).join(", ")}`);
 
@@ -86,7 +89,8 @@ export async function prioritise(deps: Deps) {
     await db.insertPriorities(rows.map(r => ({ ...r, run_id: ctx.runId })));
 
     // Triage of new requests.
-    const queued = (await db.examRequests(["queued"])).slice(0, cfg.triageMax);
+    // Requests already checked and held aren't checked again while NEW_EXAMS is off.
+    const queued = (await db.examRequests(["queued"])).filter(r => cfg.newExams || !String(r.reason || "").startsWith("on hold:")).slice(0, cfg.triageMax);
     const triaged: string[] = [];
     for (const r of queued) {
       try {
@@ -103,8 +107,14 @@ export async function prioritise(deps: Deps) {
         const t = (res.structured || {}) as { real_exam?: boolean; official_syllabus?: boolean; suggested_pack_id?: string; reason?: string; syllabus_url?: string };
         const reason = String(t.reason || "").replace(/\s+/g, " ").trim().slice(0, 450) || "We couldn't confirm an official syllabus for this exam.";
         if (res.ok && t.real_exam && t.official_syllabus && /^[a-z0-9][a-z0-9-]{1,19}$/.test(String(t.suggested_pack_id || ""))) {
-          await db.setExamStatus(r.id, "building", { packId: String(t.suggested_pack_id) });
-          triaged.push(`${slug(r.name, 30)}: building (${t.suggested_pack_id})`);
+          if (cfg.newExams) {
+            await db.setExamStatus(r.id, "building", { packId: String(t.suggested_pack_id) });
+            triaged.push(`${slug(r.name, 30)}: building (${t.suggested_pack_id})`);
+          } else {
+            // A real exam, but not now: still 'queued' (what the requester sees), with the hold noted.
+            await db.setExamStatus(r.id, "queued", { packId: String(t.suggested_pack_id), reason: HOLD_REASON });
+            triaged.push(`${slug(r.name, 30)}: real exam, held (queued)`);
+          }
         } else if (res.ok) {
           await db.setExamStatus(r.id, "rejected", { reason });
           triaged.push(`${slug(r.name, 30)}: rejected`);

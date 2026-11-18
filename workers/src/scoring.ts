@@ -122,3 +122,27 @@ export function scoreCandidates(inp: ScoreInput): Candidate[] {
   // Highest score first; ties by key, so the order is stable.
   return out.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
 }
+
+// The owner's focus: each candidate's score times the LARGEST weight of the
+// packs it serves (a GS chapter shared by UPSC and MPSC gets 1), stored as
+// parts.focus; weight 0 (and any pack not in the map) drops it. New exams
+// stay only when NEW_EXAMS is on (weight 1 then: they are still owner-approved).
+export function applyFocus(cands: Candidate[], weights: Record<string, number>, newExams: boolean): Candidate[] {
+  const out: Candidate[] = [];
+  for (const c of cands) {
+    const w = c.kind === "new-exam" ? (newExams ? 1 : 0) : Math.max(0, ...c.packs.map(p => weights[p] ?? 0));
+    if (!(w > 0)) continue;
+    out.push({ ...c, score: r4(c.score * w), parts: { ...c.parts, focus: w } });
+  }
+  return out.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+}
+
+// "Focus: UPSC and MPSC, then GRE; NEET and JEE Main small share" from the weights.
+const PACK_NAMES: Record<string, string> = { "upsc-pre": "UPSC", "mpsc-pre": "MPSC", gre: "GRE", neet: "NEET", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", sat: "SAT" };
+export function focusLine(weights: Record<string, number>): string {
+  const tier = (lo: number, hi: number) => Object.entries(weights).filter(([, w]) => w >= lo && w < hi).sort((a, b) => b[1] - a[1]).map(([p]) => PACK_NAMES[p] || p);
+  const and = (xs: string[]) => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+  const first = tier(0.9, Infinity), then = tier(0.5, 0.9), small = tier(Number.MIN_VALUE, 0.5);
+  const parts = [first.length ? and(first) : "", then.length ? "then " + and(then) : ""].filter(Boolean).join(", ");
+  return "Focus: " + (parts || "nothing") + (small.length ? "; " + and(small) + " small share" : "");
+}

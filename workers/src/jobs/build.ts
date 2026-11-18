@@ -32,6 +32,7 @@ export async function build(deps: Deps) {
     for (const p of open) {
       if (made.length >= cfg.maxBatchesPerNight) break;
       const key = p.kind === "chapter" ? String(p.chapter) : "exam:" + p.exam_request_id;
+      if (p.kind === "new-exam" && !cfg.newExams) { skipped.push(key + " (new exams are off)"); await db.setPriorityStatus(p.id!, "skipped"); continue; }
       if (busy.has(key)) { skipped.push(key + " (a batch is waiting)"); continue; }
       const can = await ctx.budget.batch(cfg.buildMinItemUsd);
       if (!can.start) { stop = can.reason; break; }

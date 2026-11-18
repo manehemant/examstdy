@@ -34,7 +34,7 @@
 |---|---|---|---|
 | G1 | **Real sign-up verified live:** an **L4 live E2E report filed under `reports/testing/`** (sign-up, Resend confirmation, sign-in, sync, export, delete, a 17-year-old blocked in the UI and the API, test accounts deleted afterwards) | coordinator, tester | **Open** (no report) |
 | G2 | **Privacy notice:** the launch version is live (**done**). Still to do: the M0 row and the edited short-version line (section 2), deployed **before** the M0 code, with `CONSENT_NOTICE_VERSION` bumped | developer, compliance | **Open** |
-| G3 | **Landing pages,** checked by the tester on a cold visit to each URL in use: "Early practice" with the chapter count; a named-topics coverage note (UPSC/MPSC with "modern Indian history"; JEE/NEET need a new `coverageNote` or they stay out); "Accounts are for students aged 18 and over"; the non-affiliation footer; "No card needed" if any ad says free. **Feature check (S2):** a study plan and a progress chart confirmed in a guest visit and in a new 18+ account on each path. A feature that's missing comes out of that ad | tester, developer | **Open** |
+| G3 | **Landing pages,** checked by the tester on a cold visit to each URL in use: "Early practice" with the chapter count; a named-topics coverage note (UPSC/MPSC with "modern Indian history"; JEE/NEET need a new `coverageNote` or they stay out); "Accounts are for students aged 18 and over"; the non-affiliation footer; "No card needed" if any ad says free. **Feature check (S2):** a study plan and a progress chart confirmed in a new 18+ account on each path (the copy says they come with a free account; 2026-11-18 live test: guests do not get them). A feature that is missing comes out of that ad | tester, developer | **Open** |
 | G4 | **Social profiles in the "Now" stage** (`setup-checklist.md` link gate). The DM/comment rule for minors (S2) and comment moderation switched on | owner | **Open** |
 | G5 | **Ad account** in the "ExamStdy" portfolio: INR, Asia/Kolkata time zone (neither can be changed later), a payment method, 2FA for every admin, a second admin, `examstdy.com` domain verified. No Pixel | owner | **Open** |
 | G6 | **Measurement: M0 only.** No under-18 counter. The server whitelists UTM values. M0 is built, tested and compliance-checked. M1 is out of scope and **BLOCKED** | owner, developer, compliance | **Open** |
@@ -229,7 +229,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | For students 18 and over: one short practice set a day for UPSC Prelims, with a hint and an explanation for every question, a study plan and a progress chart. Early practice: about 90 questions so far, on modern Indian history, polity and CSAT. Geography, economy, environment, science and current affairs aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by UPSC. |
+| Primary text | For students 18 and over: one short practice set a day for UPSC Prelims, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 90 questions so far, on modern Indian history, polity and CSAT. Geography, economy, environment, science and current affairs aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by UPSC. |
 | Headline | Daily practice for UPSC Prelims |
 | Description | For students 18 and over |
 | CTA button | Sign up |
@@ -245,7 +245,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | For students 18 and over: one short practice set a day for MPSC Prelims, with a hint and an explanation for every question, a study plan and a progress chart. Early practice: about 90 multiple-choice questions so far, shared with our UPSC Prelims practice, on modern Indian history, polity and CSAT. Maharashtra topics, current affairs and Marathi and English comprehension aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by MPSC. |
+| Primary text | For students 18 and over: one short practice set a day for MPSC Prelims, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 90 multiple-choice questions so far, shared with our UPSC Prelims practice, on modern Indian history, polity and CSAT. Maharashtra topics, current affairs and Marathi and English comprehension aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by MPSC. |
 | Headline | Daily practice for MPSC Prelims |
 | Description | For students 18 and over |
 | CTA button | Sign up |
@@ -260,7 +260,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | Preparing for JEE Main again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question, a study plan and a progress chart. Early practice: about 170 questions so far, from 7 of 65 Physics, Chemistry and Mathematics chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or the Ministry of Education. |
+| Primary text | Preparing for JEE Main again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 170 questions so far, from 7 of 65 Physics, Chemistry and Mathematics chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or the Ministry of Education. |
 | Headline | Daily practice for JEE Main |
 | Description | For students 18 and over |
 | CTA button | Sign up |
@@ -273,7 +273,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | Preparing for NEET-UG again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question, a study plan and a progress chart. Early practice: about 140 questions so far, from 7 of 75 Physics, Chemistry and Biology chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or NMC. |
+| Primary text | Preparing for NEET-UG again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 140 questions so far, from 7 of 75 Physics, Chemistry and Biology chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or NMC. |
 | Headline | Daily practice for NEET-UG |
 | Description | For students 18 and over |
 | CTA button | Sign up |

@@ -28,7 +28,9 @@
  *                 yes/no (localStorage "examstdy.visited" holds the time of
  *                 the first full visit; older than 13 months counts as new);
  *     own         our own admin browser (localStorage "examstdy.own" = "1",
- *                 set from the admin page);
+ *                 set from the admin page), or a team account signed in
+ *                 (account.js SATPREP_ACCOUNT.teamHere(): staff, the admin's
+ *                 team list, or an @examstdy.com address);
  *     and the other events: signup_started, signup_completed, sign_in,
  *     set_completed (value: questions answered), mock_completed, and a
  *     heartbeat every 30 s while the tab is visible and focused (value 30,
@@ -110,6 +112,10 @@
     if (localHost()) return "test-host";
     if (!realBackend()) return "backend";
     return null;
+  }
+  function teamHere() {
+    const A = root.SATPREP_ACCOUNT;
+    try { return !!(A && typeof A.teamHere === "function" && A.teamHere()); } catch (_) { return false; }
   }
   // "full" once an adult is known in this tab (account.js), else "bare".
   function mode() {
@@ -218,13 +224,15 @@
     const full = mode() === "full";
     const own = localStore(OWN_KEY) === "1";
     if (!full && (!BARE.has(type) || own)) return false;
+    // (a team account is signed in only in full mode; bare counts stay untagged)
+    const team = full && teamHere();
     const ev = { type, path: path(), device: device(), country: country() };
     const exam = o.exam || currentExam();
     if (exam && /^[a-z0-9][a-z0-9-]{1,19}$/.test(exam)) ev.exam = exam;
     if (type === "page_view" && !landed && !o.back) { Object.assign(ev, landingInfo(), { landing: true }); landed = true; }
     if (full) {
       const s = session();
-      Object.assign(ev, { session: s.id, lang: lang(), returning: !!s.ret, own });
+      Object.assign(ev, { session: s.id, lang: lang(), returning: !!s.ret, own: own || team });
       if (typeof o.value === "number" && isFinite(o.value)) ev.value = Math.max(0, Math.min(10000, Math.round(o.value)));
     }
     sent.push(type);

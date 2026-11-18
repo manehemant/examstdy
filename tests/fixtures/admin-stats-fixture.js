@@ -87,7 +87,7 @@
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn,
       totals: { signups: email + google, email, google, other: 0, deleted: sum(rows, r => r.deleted), unfinished_signups_deleted: sum(rows, r => r.unfinished_signups_deleted) },
       days: rows,
-      now: { accounts: 612, students: 612, held: 3, unfinished: 2, active_30d: 241, staff: 1 },
+      now: { accounts: 612, students: 612, held: 3, unfinished: 2, active_30d: 241, staff: 1, team: 2 },
     };
   }
 
