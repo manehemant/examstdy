@@ -9,7 +9,9 @@
 #   digest      01:30 UTC = 07:00 IST   email to DIGEST_TO
 #   publish     every 15 minutes        owner-approved batches only
 # Secrets are sync: false (pasted in the dashboard, never in git); each job
-# gets only the secrets it uses. The image is rebuilt only when workers/ or
+# gets only the secrets it uses. Only publish (no AI) has GITHUB_TOKEN
+# (contents write); prioritise and build clone with GITHUB_READ_TOKEN
+# (contents read) and never push: a batch is a patch stored in Supabase. The image is rebuilt only when workers/ or
 # brand.js change (buildFilter), not on every content publish.
 services:
   - type: cron
@@ -28,7 +30,7 @@ services:
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false
-      - key: GITHUB_TOKEN
+      - key: GITHUB_READ_TOKEN
         sync: false
       - key: SUPABASE_URL
         sync: false
@@ -57,7 +59,7 @@ services:
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false
-      - key: GITHUB_TOKEN
+      - key: GITHUB_READ_TOKEN
         sync: false
       - key: SUPABASE_URL
         sync: false

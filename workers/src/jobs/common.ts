@@ -1,6 +1,6 @@
 // What every job shares: its agent_runs row, the cap, agent steps, the cost ledger.
 import type { Config, Job } from "../config.js";
-import { agentEnv } from "../config.js";
+import { scriptEnv } from "../config.js";
 import type { Db, RunStatus } from "../db.js";
 import type { ClaudeRunner, Step, StepResult } from "../claude.js";
 import { BudgetGuard } from "../budget.js";
@@ -31,24 +31,56 @@ export interface Outcome { status: RunStatus; summary: string; data?: Record<str
 
 // Thrown when the cap (or a step's own budget) stops the work: the run ends 'budget'.
 export class BudgetStop extends Error { constructor(msg: string) { super(msg); this.name = "BudgetStop"; } }
+export class SkipRun extends Error { constructor(msg: string) { super(msg); this.name = "SkipRun"; } }
+
+// prioritise and build never overlap: both hold the "nightly" lease (build
+// waits up to NIGHTLY_WAIT_MIN for prioritise), renewed while they run.
+const NIGHTLY = new Set<Job>(["prioritise", "build"]);
+const NIGHTLY_TTL_SEC = 30 * 60;
 
 export async function withRun(job: Job, deps: Deps, fn: (ctx: Ctx) => Promise<Outcome>): Promise<Outcome & { runId: number; costUsd: number }> {
   const { db, cfg, log } = deps;
   const runId = await db.startRun(job, { budgetUsd: cfg.dailyBudgetUsd, model: job === "digest" || job === "publish" ? null : cfg.model, dryRun: deps.dryRun });
+  // Mock steps cost nothing real: in a mock dry run they reserve in memory only.
+  const local = deps.dryRun && cfg.mockClaude;
+  const mem: { id: number; max: number; cost: number | null }[] = [];
+  const memSpent = () => mem.reduce((t, r) => t + (r.cost ?? r.max), 0);
   const budget = new BudgetGuard(
     { capUsd: cfg.dailyBudgetUsd, headroomUsd: cfg.headroomUsd, stepMaxUsd: cfg.stepMaxUsd, minStepUsd: cfg.minStepUsd },
-    () => db.spend(),
-    (cost, t) => db.updateRun(runId, { cost_usd: cost, input_tokens: t.input, output_tokens: t.output, cache_read_tokens: t.cacheRead, cache_write_tokens: t.cacheWrite }),
+    {
+      spentToday: async () => (await db.spend()) + memSpent(),
+      reserve: async (max) => {
+        if (!local) return db.reserve(runId, max, cfg.dailyBudgetUsd);
+        if ((await db.spend()) + memSpent() + max > cfg.dailyBudgetUsd) return null;
+        mem.push({ id: mem.length + 1, max, cost: null });
+        return mem.length;
+      },
+      settle: async (id, cost) => { if (!local) return db.settle(id, cost); const r = mem.find(x => x.id === id); if (r) r.cost = cost; },
+      save: (cost, t) => db.updateRun(runId, { cost_usd: cost, input_tokens: t.input, output_tokens: t.output, cache_read_tokens: t.cacheRead, cache_write_tokens: t.cacheWrite }),
+    },
   );
-  const exec = deps.exec || ((cmd: string, args: string[], o: { cwd: string; timeoutMs?: number }) => run(cmd, args, { cwd: o.cwd, env: agentEnv(false), timeoutMs: o.timeoutMs }));
+  const exec = deps.exec || ((cmd: string, args: string[], o: { cwd: string; timeoutMs?: number }) => run(cmd, args, { cwd: o.cwd, env: scriptEnv(), timeoutMs: o.timeoutMs }));
   const ctx: Ctx = { ...deps, job, runId, budget, exec };
   let out: Outcome;
+  const holder = `${job}-${runId}-${process.pid}`;
+  let beat: NodeJS.Timeout | null = null;
   try {
+    if (NIGHTLY.has(job)) {
+      const until = Date.now() + (job === "build" ? cfg.nightlyWaitMin * 60e3 : 0);
+      let got = await db.tryLock("nightly", holder, NIGHTLY_TTL_SEC);
+      while (!got && Date.now() < until) { await new Promise(r => setTimeout(r, 30e3)); got = await db.tryLock("nightly", holder, NIGHTLY_TTL_SEC); }
+      if (!got) throw new SkipRun("another nightly job (prioritise or build) holds the lease");
+      beat = setInterval(() => { db.tryLock("nightly", holder, NIGHTLY_TTL_SEC).catch(() => undefined); }, 5 * 60e3);
+    }
     out = await fn(ctx);
   } catch (e) {
     const err = e as Error;
-    out = err instanceof BudgetStop ? { status: "budget", summary: "Stopped by the daily cap: " + err.message } : { status: "failed", summary: "Failed: " + String(err.message || err).slice(0, 1500) };
-    log.error(out.summary);
+    out = err instanceof SkipRun ? { status: "skipped", summary: err.message } : err instanceof BudgetStop ? { status: "budget", summary: "Stopped by the daily cap: " + err.message } : { status: "failed", summary: "Failed: " + String(err.message || err).slice(0, 1500) };
+    if (out.status !== "skipped") log.error(out.summary);
+  } finally {
+    if (beat) clearInterval(beat);
+    if (NIGHTLY.has(job)) await db.unlock("nightly", holder).catch(() => undefined);
+    if (deps.claude.close) await deps.claude.close().catch(() => undefined);
   }
   const summary = out.summary.slice(0, 4000);
   await db.updateRun(runId, { status: out.status, finished_at: deps.now().toISOString(), summary });
@@ -61,12 +93,13 @@ export async function withRun(job: Job, deps: Deps, fn: (ctx: Ctx) => Promise<Ou
 }
 
 // One agent step under the cap.
-export async function agentStep(ctx: Ctx, s: Omit<Step, "maxBudgetUsd" | "model" | "env" | "maxTurns" | "timeoutMs"> & { maxTurns?: number }): Promise<StepResult> {
+export async function agentStep(ctx: Ctx, s: Omit<Step, "maxBudgetUsd" | "model" | "maxTurns" | "timeoutMs" | "runAs"> & { maxTurns?: number; runAs?: Step["runAs"] }): Promise<StepResult> {
   const d = await ctx.budget.step();
   if (!d.start) throw new BudgetStop(d.reason);
-  ctx.log.info(`step ${s.label}${s.agent ? " (" + s.agent + ")" : ""}: up to $${d.maxBudgetUsd.toFixed(2)} of $${d.remainingUsd.toFixed(2)} left today`);
-  const r = await ctx.claude.run({ ...s, maxBudgetUsd: d.maxBudgetUsd, model: ctx.cfg.model, env: agentEnv(true), maxTurns: s.maxTurns || ctx.cfg.maxTurns, timeoutMs: ctx.cfg.stepTimeoutMs });
-  await ctx.budget.record(r.costUsd, r.tokens, r.subtype);
+  ctx.log.info(`step ${s.label}${s.agent ? " (" + s.agent + ")" : ""}: reserved $${d.maxBudgetUsd.toFixed(2)} of $${d.remainingUsd.toFixed(2)} left today`);
+  // If run() throws, the reservation stays open and counts at its maximum.
+  const r = await ctx.claude.run({ ...s, runAs: s.runAs || "agent", maxBudgetUsd: d.maxBudgetUsd, model: ctx.cfg.model, maxTurns: s.maxTurns || ctx.cfg.maxTurns, timeoutMs: ctx.cfg.stepTimeoutMs });
+  await ctx.budget.record(r.costUsd, r.tokens, r.subtype, d.reservation);
   ctx.log.info(`step ${s.label}: ${r.subtype}, $${r.costUsd.toFixed(3)}, ${r.turns} turns${r.denials ? ", " + r.denials + " tool call(s) denied" : ""}${r.errors.length ? ", " + r.errors.join("; ").slice(0, 300) : ""}`);
   if (ctx.budget.lastStepHitBudget) throw new BudgetStop(`step ${s.label} reached its budget ($${d.maxBudgetUsd.toFixed(2)})`);
   return r;

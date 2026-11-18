@@ -35,14 +35,16 @@ export interface BatchSummary {
 export type BatchStatus = "pending_approval" | "approved" | "rejected" | "publishing" | "published" | "failed" | "expired";
 export interface Batch {
   id: string; run_id: number | null; priority_id: number | null; created_at: string; kind: "chapter" | "new-exam";
-  bank: string | null; chapter: string | null; pack_id: string | null; exam_request_id: string | null; branch: string; head_sha: string | null;
+  bank: string | null; chapter: string | null; pack_id: string | null; exam_request_id: string | null; branch: string;
+  base_sha: string; patch: string; patch_sha256: string; phase4c_commit: string | null;
   status: BatchStatus; summary: BatchSummary; samples: Sample[]; verdicts: Record<string, unknown>; solver_agreement: number | null;
   cost_usd: number; tokens: Record<string, number>; log_url: string | null; decided_at: string | null; decision_note: string | null;
   display_name: string | null; note_used_at: string | null; publish_started_at: string | null; published_at: string | null;
   published_commit: string | null; fail_reason: string | null;
 }
-export type NewBatch = Omit<Batch, "id" | "created_at" | "status" | "decided_at" | "decision_note" | "display_name" | "note_used_at" | "publish_started_at" | "published_at" | "published_commit" | "fail_reason">;
-export interface TransitionPatch { head_sha?: string; published_commit?: string; fail_reason?: string; note_used_at?: string; summary?: BatchSummary; log_url?: string }
+export type NewBatch = Omit<Batch, "id" | "created_at" | "status" | "decided_at" | "decision_note" | "display_name" | "note_used_at" | "publish_started_at" | "published_at" | "published_commit" | "phase4c_commit" | "fail_reason">;
+export interface TransitionPatch { published_commit?: string; phase4c_commit?: string; fail_reason?: string; note_used_at?: string; summary?: BatchSummary; log_url?: string }
+export const sha256 = (text: string) => crypto.createHash("sha256").update(text, "utf8").digest("hex");
 
 export interface ExamRequest { id: string; name: string; name_norm: string; status: string; requests: number; pack_id: string | null; created_at: string; status_at?: string | null; reason?: string | null }
 export interface Signals {
@@ -57,6 +59,8 @@ export interface Db {
   startRun(job: Job, o: { budgetUsd: number | null; model: string | null; dryRun: boolean }): Promise<number>;
   updateRun(id: number, patch: RunPatch): Promise<void>;
   spend(day?: string): Promise<number>;
+  reserve(runId: number | null, maxUsd: number, capUsd: number): Promise<number | null>;
+  settle(id: number, costUsd: number): Promise<void>;
   syncCost(day: string, usdInr: number): Promise<number>;
   signals(days: number): Promise<Signals>;
   insertPriorities(rows: Priority[]): Promise<Priority[]>;
@@ -99,6 +103,8 @@ export class RestDb implements Db {
   }
   async updateRun(id: number, patch: RunPatch) { await this.req("PATCH", "agent_runs?id=eq." + Number(id), patch, "return=minimal"); }
   async spend(day?: string) { return Number(await this.rpc("agent_spend", { p_day: day || null })) || 0; }
+  async reserve(runId: number | null, maxUsd: number, capUsd: number) { const r = await this.rpc<number | null>("agent_reserve", { p_run: runId, p_max: maxUsd, p_cap: capUsd }); return r === null || r === undefined ? null : Number(r); }
+  async settle(id: number, costUsd: number) { await this.rpc("agent_settle", { p_id: id, p_cost: Math.round(costUsd * 10000) / 10000 }); }
   async syncCost(day: string, usdInr: number) { return Number(await this.rpc("agent_sync_cost", { p_day: day, p_usd_inr: usdInr })) || 0; }
   async signals(days: number) { return await this.rpc<Signals>("agent_priority_signals", { p_days: days }); }
   async insertPriorities(rows: Priority[]) {
@@ -112,7 +118,6 @@ export class RestDb implements Db {
   }
   async insertBatch(b: NewBatch) { return ((await this.req("POST", "content_batches", b, "return=representation")).data as Batch[])[0]; }
   async transitionBatch(id: string, from: BatchStatus, to: BatchStatus, patch: TransitionPatch = {}) {
-    if (patch.head_sha) await this.req("PATCH", `content_batches?id=eq.${id}&status=eq.${from}`, { head_sha: patch.head_sha }, "return=minimal");
     return (await this.rpc<Batch | null>("agent_batch_transition", { p_id: id, p_from: from, p_to: to, p_patch: patch })) || null;
   }
   async tryLock(name: string, holder: string, ttlSec: number) { return (await this.rpc<boolean>("agent_try_lock", { p_name: name, p_holder: holder, p_ttl: ttlSec })) === true; }
@@ -140,10 +145,11 @@ export interface FixtureData {
   content_reports: { id: number; item_id: string; status: string; reason: string }[];
   cost_entries: { id: number; day: string; category: string; amount_inr: number; source: string; note: string }[];
   agent_locks: { name: string; holder: string; expires_at: string }[];
+  agent_reservations: { id: number; run_id: number | null; day: string; max_usd: number; cost_usd: number | null }[];
   signals: Omit<Signals, "requests" | "open_reports">;
   seq: number;
 }
-export const emptyFixture = (): FixtureData => ({ agent_runs: [], content_priorities: [], content_batches: [], exam_build_requests: [], content_reports: [], cost_entries: [], agent_locks: [], signals: { exam_traffic: [], struggle: [] }, seq: 1 });
+export const emptyFixture = (): FixtureData => ({ agent_runs: [], content_priorities: [], content_batches: [], exam_build_requests: [], content_reports: [], cost_entries: [], agent_locks: [], agent_reservations: [], signals: { exam_traffic: [], struggle: [] }, seq: 1 });
 
 export class FixtureDb implements Db {
   data: FixtureData;
@@ -160,7 +166,21 @@ export class FixtureDb implements Db {
     return id;
   }
   async updateRun(id: number, patch: RunPatch) { const r = this.data.agent_runs.find(x => x.id === id); if (r) Object.assign(r, patch); this.save(); }
-  async spend(day?: string) { const d = day || istDay(this.now()); return Math.round(this.data.agent_runs.filter(r => r.day === d && !r.dry_run).reduce((s, r) => s + Number(r.cost_usd), 0) * 10000) / 10000; }
+  private spendNow(day?: string) {
+    const d = day || istDay(this.now());
+    return Math.round((this.data.agent_reservations || []).filter(r => r.day === d).reduce((s, r) => s + Number(r.cost_usd ?? r.max_usd), 0) * 10000) / 10000;
+  }
+  async spend(day?: string) { return this.spendNow(day); }
+  // Check and insert with no await in between (the SQL version holds an advisory lock).
+  async reserve(runId: number | null, maxUsd: number, capUsd: number) {
+    if (!(maxUsd > 0)) throw new Error("invalid reservation");
+    if (this.spendNow() + maxUsd > capUsd + 1e-9) return null;
+    const id = this.next();
+    (this.data.agent_reservations = this.data.agent_reservations || []).push({ id, run_id: runId, day: istDay(this.now()), max_usd: maxUsd, cost_usd: null });
+    this.save();
+    return id;
+  }
+  async settle(id: number, costUsd: number) { const r = (this.data.agent_reservations || []).find(x => x.id === id && x.cost_usd === null); if (r) r.cost_usd = costUsd; this.save(); }
   async syncCost(day: string, usdInr: number) {
     const usd = await this.spend(day);
     const inr = Math.round(usd * usdInr * 100) / 100;
@@ -186,8 +206,9 @@ export class FixtureDb implements Db {
   async listBatches(statuses: BatchStatus[]) { return this.data.content_batches.filter(b => statuses.includes(b.status)).sort((a, b) => a.created_at.localeCompare(b.created_at)); }
   async insertBatch(b: NewBatch) {
     if (this.data.content_batches.some(x => x.branch === b.branch)) throw new Error("duplicate branch " + b.branch);
+    if (!b.patch || sha256(b.patch) !== b.patch_sha256 || !/^[0-9a-f]{40}$/.test(b.base_sha)) throw new Error("patch_sha256 does not match the patch");
     const row: Batch = { ...b, id: crypto.randomUUID(), created_at: this.now().toISOString(), status: "pending_approval", decided_at: null, decision_note: null, display_name: null,
-      note_used_at: null, publish_started_at: null, published_at: null, published_commit: null, fail_reason: null };
+      note_used_at: null, publish_started_at: null, published_at: null, published_commit: null, phase4c_commit: null, fail_reason: null };
     this.data.content_batches.push(row);
     this.save();
     return row;
@@ -201,9 +222,10 @@ export class FixtureDb implements Db {
     if (to === "published" && !b.published_at) b.published_at = this.now().toISOString();
     if (to === "failed") b.fail_reason = String(patch.fail_reason || "failed").slice(0, 2000);
     if (patch.published_commit) b.published_commit = patch.published_commit;
-    if (patch.head_sha) b.head_sha = patch.head_sha;
+    if (patch.phase4c_commit) b.phase4c_commit = patch.phase4c_commit;
     if (patch.note_used_at) b.note_used_at = patch.note_used_at;
-    if (patch.summary) b.summary = { ...b.summary, ...patch.summary };
+    // item_ids and report_items are frozen (the trigger in the migration).
+    if (patch.summary) { const { item_ids: _i, report_items: _r, ...rest } = patch.summary; b.summary = { ...b.summary, ...rest }; }
     if (patch.log_url) b.log_url = patch.log_url;
     this.save();
     return { ...b };
@@ -254,11 +276,15 @@ export class FixtureDb implements Db {
 export class DryRunDb implements Db {
   private mem = new FixtureDb(null);
   private seen = new Map<string, Batch>();
-  constructor(private inner: Db, private log: RunLog) {}
+  // countSpend: real Claude in a dry run still costs money, so its
+  // reservations go to the real database.
+  constructor(private inner: Db, private log: RunLog, private countSpend = false) {}
   private would(what: string) { this.log.info("dry run: would " + what); }
   async startRun(job: Job, o: { budgetUsd: number | null; model: string | null; dryRun: boolean }) { this.would(`log an agent_runs row for ${job}`); return this.mem.startRun(job, { ...o, dryRun: true }); }
   async updateRun(id: number, patch: RunPatch) { await this.mem.updateRun(id, patch); }
   async spend(day?: string) { return (await this.inner.spend(day)) + (await this.mem.spend(day)); }
+  async reserve(runId: number | null, maxUsd: number, capUsd: number) { return this.countSpend ? this.inner.reserve(null, maxUsd, capUsd) : this.mem.reserve(runId, maxUsd, capUsd - (await this.inner.spend())); }
+  async settle(id: number, costUsd: number) { return this.countSpend ? this.inner.settle(id, costUsd) : this.mem.settle(id, costUsd); }
   async syncCost(day: string, usdInr: number) { this.would(`upsert the ${day} AI cost in cost_entries at ${usdInr} INR/USD`); return 0; }
   signals(days: number) { return this.inner.signals(days); }
   async insertPriorities(rows: Priority[]) { this.would(`write ${rows.length} content_priorities rows`); return this.mem.insertPriorities(rows); }
@@ -275,7 +301,8 @@ export class DryRunDb implements Db {
     const b = this.seen.get(id);
     if (!b || b.status !== from) return null;
     this.would(`move batch ${id} ${from} -> ${to}${patch.fail_reason ? " (" + patch.fail_reason.slice(0, 200) + ")" : ""}`);
-    const next = { ...b, status: to, summary: { ...b.summary, ...(patch.summary || {}) }, fail_reason: to === "failed" ? patch.fail_reason || "failed" : b.fail_reason, published_commit: patch.published_commit || b.published_commit };
+    const { item_ids: _i, report_items: _r, ...rest } = patch.summary || {};
+    const next = { ...b, status: to, summary: { ...b.summary, ...rest }, fail_reason: to === "failed" ? patch.fail_reason || "failed" : b.fail_reason, published_commit: patch.published_commit || b.published_commit };
     this.seen.set(id, next);
     return next;
   }

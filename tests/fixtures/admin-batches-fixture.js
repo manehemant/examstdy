@@ -10,10 +10,10 @@
   const sample = (id, stem, options, key, explanation, extra) => Object.assign({ id, qtype: "mcq-single", stem, options, key, explanation }, extra || {});
   const batch = (o) => Object.assign({
     id: "00000000-0000-4000-8000-000000000001", created_at: "2026-11-20T20:40:00Z", kind: "chapter", bank: "phy", chapter: "phy.work-energy-power", pack_id: null,
-    branch: "content/2026-11-21-phy-work-energy-power", status: "pending_approval",
+    branch: "content/2026-11-21-phy-work-energy-power-r12", base_sha: "d5cbcb16" + "0".repeat(32), patch_sha256: "9f2c" + "a".repeat(60), patch_bytes: 48213, status: "pending_approval",
     summary: { items_added: 8, item_ids: [], chapters: ["phy.work-energy-power"], banks: ["phy"], packs: ["jee-main", "neet"], excluded: [{ id: "phy:zzzzzzzzzz", reason: "blind solver: disagree" }], report_items: [], fix_rounds: 1, new_pack: null },
-    solver_agreement: 0.875, cost_usd: 6.42, tokens: { input: 812000, output: 64000 }, log_url: "https://github.com/adi-roxx11/satprep/blob/content/2026-11-21-phy-work-energy-power/reports/content/agent-runs/2026-11-21-phy-work-energy-power.md",
-    decided_at: null, decision_note: null, display_name: null, published_at: null, published_commit: null, fail_reason: null,
+    solver_agreement: 0.875, cost_usd: 6.42, tokens: { input: 812000, output: 64000 }, log_url: "patch:reports/content/agent-runs/2026-11-21-phy-work-energy-power-r12.md",
+    decided_at: null, decision_note: null, display_name: null, published_at: null, published_commit: null, phase4c_commit: null, fail_reason: null,
     verdicts: { solver: { verdict: "agree 88%" }, quality: { verdict: "PASS" }, copyright: { verdict: "clear" } },
     samples: [],
   }, o);

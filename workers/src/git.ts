@@ -12,7 +12,7 @@ import { run, RunLog, redact } from "./util.js";
 
 export interface GitApi {
   dir: string;
-  git(args: string[], o?: { allowFail?: boolean; network?: boolean }): Promise<string>;
+  git(args: string[], o?: { allowFail?: boolean; network?: boolean; raw?: boolean }): Promise<string>;
   isAncestor(a: string, b: string): Promise<boolean>;
   clone(): Promise<void>;
   fetch(refs: string[]): Promise<void>;
@@ -24,7 +24,7 @@ export interface GitApi {
 
 export class Git implements GitApi {
   constructor(public dir: string, private url: string, private token: string | null, private dryRun: boolean, private log: RunLog,
-              private identity: { name: string; email: string }, private env: Record<string, string>) {}
+              private identity: { name: string; email: string }, private env: Record<string, string>, private canPush = false) {}
   private auth(): string[] {
     if (!this.token || !/^https:/.test(this.url)) return [];
     const basic = Buffer.from("x-access-token:" + this.token).toString("base64");
@@ -34,11 +34,11 @@ export class Git implements GitApi {
     return { ...this.env, GIT_TERMINAL_PROMPT: "0", GIT_AUTHOR_NAME: this.identity.name, GIT_AUTHOR_EMAIL: this.identity.email,
       GIT_COMMITTER_NAME: this.identity.name, GIT_COMMITTER_EMAIL: this.identity.email };
   }
-  async git(args: string[], o: { allowFail?: boolean; network?: boolean } = {}): Promise<string> {
+  async git(args: string[], o: { allowFail?: boolean; network?: boolean; raw?: boolean } = {}): Promise<string> {
     const full = (o.network ? this.auth() : []).concat(args);
     const r = await run("git", full, { cwd: fs.existsSync(this.dir) ? this.dir : undefined, env: this.baseEnv(), timeoutMs: 15 * 60 * 1000 });
     if (r.code !== 0 && !o.allowFail) throw new Error(`git ${args[0]} failed: ${redact(r.stderr || r.stdout).slice(0, 800)}`);
-    return r.stdout.trim();
+    return o.raw ? r.stdout : r.stdout.trim();
   }
   async clone() {
     fs.rmSync(this.dir, { recursive: true, force: true });
@@ -49,6 +49,7 @@ export class Git implements GitApi {
   async fetch(refs: string[]) { await this.git(["fetch", "--no-tags", "origin", ...refs.map(r => `+refs/heads/${r}:refs/remotes/origin/${r}`)], { network: true }); }
   async push(refspecs: string[], o: { atomic?: boolean } = {}) {
     if (refspecs.some(r => r.startsWith("+")) ) throw new Error("refusing a force push");
+    if (!this.canPush) throw new Error("this job has no GitHub write path (only publish pushes)");
     const local = !/^[a-z]+:\/\//i.test(this.url) && !/^[^/]+@[^:]+:/.test(this.url);
     if (this.dryRun && !local) { this.log.info("dry run: would push " + refspecs.join(" ")); return; }
     if (this.dryRun) this.log.info("dry run: pushing to the local fixture repository only");

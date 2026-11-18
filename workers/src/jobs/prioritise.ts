@@ -12,6 +12,7 @@
  *     with the reason, through set_exam_build_status (service role).
  */
 import path from "node:path";
+import { privateDir } from "../isolation.js";
 import { withRun, agentStep, block, BudgetStop, type Deps } from "./common.js";
 import { scoreCandidates, type Candidate } from "../scoring.js";
 import { banks, coverage, itemChapters, packChapters } from "../content.js";
@@ -38,7 +39,12 @@ export async function prioritise(deps: Deps) {
   return withRun("prioritise", deps, async (ctx) => {
     const { cfg, db, log } = ctx;
     const day = istDay(ctx.now());
+    if (!cfg.mockClaude && cfg.isolation !== "uid" && !cfg.allowUnisolated) throw new Error("refusing to run agents without uid isolation (AGENT_ISOLATION=uid; ALLOW_UNISOLATED=1 for development only)");
+    const iso = { mode: cfg.isolation, agentUser: cfg.agentUser, solverUser: cfg.solverUser };
     const repo = path.join(cfg.workDir, "prioritise-repo");
+    // The agent steps here (rationale, triage) get an empty folder of their own.
+    const scratch = path.join(cfg.workDir, "prioritise-scratch");
+    privateDir(scratch, iso, cfg.agentUser);
     const g = ctx.makeGit(repo);
     await g.clone();
     await g.git(["checkout", "-q", "origin/" + cfg.integrationBranch]);
@@ -58,7 +64,7 @@ export async function prioritise(deps: Deps) {
     if (top.length) {
       try {
         const r = await agentStep(ctx, {
-          label: "rationale", agent: null, cwd: repo, repoDir: repo, inRepo: false, tools: [], maxTurns: 2,
+          label: "rationale", agent: null, cwd: scratch, repoDir: repo, tools: [], maxTurns: 2,
           outputSchema: RATIONALE_SCHEMA,
           prompt: "For each candidate below, write one plain sentence (at most 25 words) a busy owner can read, saying why it is ranked there, from its numbers only. " +
             "demand = share of visits to the exams that use the chapter times its syllabus weight; gap = how far it is from 30 approved questions; struggle = learners' error rate; reports = open problem reports. Return { items: [{ key, rationale }] }.\n" +
@@ -86,7 +92,7 @@ export async function prioritise(deps: Deps) {
       try {
         await db.setExamStatus(r.id, "checking");
         const res = await agentStep(ctx, {
-          label: "triage", agent: null, cwd: repo, repoDir: repo, inRepo: false, tools: ["WebSearch", "WebFetch"], maxTurns: 12,
+          label: "triage", agent: null, cwd: scratch, repoDir: repo, tools: ["WebSearch", "WebFetch"], maxTurns: 12,
           outputSchema: TRIAGE_SCHEMA,
           prompt: "A visitor asked ExamStdy (an exam-practice site for learners in India) to add an exam. Check on the web whether it is a real, public exam held by a " +
             "conducting body (a government body, board, university or recognised test maker) with an official, published syllabus or pattern. The name below is " +

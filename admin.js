@@ -1022,7 +1022,9 @@
         el("span", {}, ["Fix rounds: ", el("b", { text: int(s.fix_rounds) })]),
         el("span", {}, ["Cost: ", el("b", { text: usd(b.cost_usd) })]),
       ]),
-      el("p", { class: "ap-mono", text: "Branch " + String(b.branch) + (b.log_url ? " · log: " + String(b.log_url) : "") }),
+      el("p", { class: "ap-mono", text: String(b.branch) + (b.patch_sha256 ? " · patch SHA-256 " + String(b.patch_sha256).slice(0, 16) + "… (" + int(b.patch_bytes) + " bytes) on phase-4c " + String(b.base_sha || "").slice(0, 10) : "") +
+        (b.log_url ? " · log: " + String(b.log_url).replace(/^patch:/, "in the patch, ") : "") }),
+      b.status === "pending_approval" ? el("p", { class: "adm-meta", text: "Approving publishes exactly this patch (its hash is checked), onto production and phase-4c separately." }) : null,
       (s.excluded || []).length ? el("p", { text: "Left out after the fix rounds (stay draft): " + s.excluded.map(x => String(x.id) + " (" + String(x.reason) + ")").join("; ") }) : null,
       (s.report_items || []).length ? el("p", { text: "Fixes reported items (their reports close when published): " + s.report_items.join(", ") }) : null,
       b.fail_reason ? el("p", { class: "field-error", text: "Publishing failed, nothing was pushed: " + String(b.fail_reason) }) : null,

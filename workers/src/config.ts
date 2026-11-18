@@ -1,9 +1,10 @@
 /*
  * Settings from the environment (workers/render.yaml declares them). Secrets
- * (ANTHROPIC_API_KEY, GITHUB_TOKEN, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY)
- * are read here and nowhere else, and are never passed to an agent: the agent
- * subprocess gets agentEnv(), which leaves them out (except the Anthropic key
- * the Claude Code process itself needs).
+ * (ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_READ_TOKEN, SUPABASE_SERVICE_ROLE_KEY,
+ * RESEND_API_KEY) are read here, by the harness only. An agent process gets
+ * none of them, not even the Anthropic key (isolation.ts: a proxy adds it).
+ * GITHUB_TOKEN (contents write) exists only on the publish job; prioritise
+ * and build clone with GITHUB_READ_TOKEN (contents read) and never push.
  */
 
 export type Job = "prioritise" | "build" | "digest" | "publish";
@@ -39,7 +40,13 @@ export interface Config {
   fixture: string | null;        // FIXTURE: a local JSON database instead of Supabase (tests, dry runs)
   supabaseUrl: string | null;
   supabaseKey: string | null;
-  githubToken: string | null;
+  githubToken: string | null;      // publish only: contents read and write
+  githubReadToken: string | null;  // prioritise, build: contents read only
+  isolation: "uid" | "none";       // AGENT_ISOLATION (the image sets uid)
+  allowUnisolated: boolean;        // ALLOW_UNISOLATED=1: real Claude without uid isolation (development only)
+  agentUser: string;               // AGENT_USER
+  solverUser: string;              // SOLVER_USER
+  nightlyWaitMin: number;          // NIGHTLY_WAIT_MIN: how long build waits for prioritise
   resendKey: string | null;
   anthropicKey: string | null;
   brandJs: string | null;        // BRAND_JS: path of supabase/functions/_shared/brand.js
@@ -88,6 +95,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     supabaseUrl: env.SUPABASE_URL || null,
     supabaseKey: env.SUPABASE_SERVICE_ROLE_KEY || null,
     githubToken: env.GITHUB_TOKEN || null,
+    githubReadToken: env.GITHUB_READ_TOKEN || null,
+    isolation: env.AGENT_ISOLATION === "uid" ? "uid" : "none",
+    allowUnisolated: flag(env.ALLOW_UNISOLATED),
+    agentUser: env.AGENT_USER || "agent",
+    solverUser: env.SOLVER_USER || "solver",
+    nightlyWaitMin: num(env.NIGHTLY_WAIT_MIN, 40, 0, 600),
     resendKey: env.RESEND_API_KEY || null,
     anthropicKey: env.ANTHROPIC_API_KEY || null,
     brandJs: env.BRAND_JS || null,
@@ -96,27 +109,34 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   };
 }
 
-// Names that never reach an agent's subprocess or a check script.
-export const SECRET_ENV = ["GITHUB_TOKEN", "SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "SUPABASE_URL", "GIT_ASKPASS"];
+// Names that never reach a check script the harness runs.
+export const SECRET_ENV = ["GITHUB_TOKEN", "GITHUB_READ_TOKEN", "SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "SUPABASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GIT_ASKPASS"];
 
-// The environment for the Claude Code process and the repo's check scripts:
-// the parent's, minus the secrets above (the Anthropic key stays only where
-// withAnthropic is set: the agent process needs it, scripts don't), with the
-// SDK's long-run timeouts (Agent SDK reference, "Handle slow or stalled API
-// responses").
-export function agentEnv(withAnthropic: boolean, env: Record<string, string | undefined> = process.env): Record<string, string> {
+// The environment of the repo's check scripts (run by the harness): the
+// parent's minus every secret.
+export function scriptEnv(env: Record<string, string | undefined> = process.env): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(env)) {
-    if (v === undefined || SECRET_ENV.includes(k)) continue;
-    if (!withAnthropic && (k === "ANTHROPIC_API_KEY" || k === "ANTHROPIC_AUTH_TOKEN")) continue;
-    out[k] = v;
-  }
-  if (withAnthropic) {
-    out.API_TIMEOUT_MS = out.API_TIMEOUT_MS || "600000";
-    out.CLAUDE_CODE_MAX_RETRIES = out.CLAUDE_CODE_MAX_RETRIES || "8";
-    out.CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS = out.CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS || "900000";
-    // No subagents of their own: each pipeline step is one agent run by this harness.
-    out.CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS = "1";
-  }
+  for (const [k, v] of Object.entries(env)) if (v !== undefined && !SECRET_ENV.includes(k)) out[k] = v;
   return out;
+}
+
+// The whole environment of an agent's Claude Code process: built from
+// nothing (never the parent's), with a placeholder key and the local proxy
+// that adds the real one, and the SDK's long-run timeouts (Agent SDK
+// reference, "Handle slow or stalled API responses").
+export function agentProcessEnv(o: { proxyUrl: string; home: string; path?: string }): Record<string, string> {
+  return {
+    PATH: o.path || "/usr/local/bin:/usr/bin:/bin",
+    HOME: o.home,
+    LANG: "C.UTF-8",
+    ANTHROPIC_BASE_URL: o.proxyUrl,
+    ANTHROPIC_API_KEY: "sk-ant-placeholder-the-proxy-adds-the-key",
+    API_TIMEOUT_MS: "600000",
+    CLAUDE_CODE_MAX_RETRIES: "8",
+    CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS: "900000",
+    CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1",
+    DISABLE_TELEMETRY: "1",
+    DISABLE_AUTOUPDATER: "1",
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+  };
 }

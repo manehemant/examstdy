@@ -10,7 +10,7 @@
  * Exit code: 0 ok or skipped, 2 stopped by the cap, 1 failed.
  */
 import fs from "node:fs";
-import { loadConfig, JOBS, agentEnv, type Job } from "./config.js";
+import { loadConfig, JOBS, scriptEnv, type Job } from "./config.js";
 import { RestDb, FixtureDb, DryRunDb, type Db } from "./db.js";
 import { SdkClaude, type ClaudeRunner } from "./claude.js";
 import { MockClaude } from "./mock-claude.js";
@@ -31,18 +31,21 @@ export function makeDeps(job: Job, dryRun: boolean, env: Record<string, string |
     if (!cfg.supabaseUrl || !cfg.supabaseKey) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required (or FIXTURE for a local database)");
     db = new RestDb(cfg.supabaseUrl, cfg.supabaseKey);
   }
-  if (dryRun && !cfg.fixture) db = new DryRunDb(db, log);
+  // Real Claude in a dry run still spends: its reservations go to the real database.
+  if (dryRun && !cfg.fixture) db = new DryRunDb(db, log, !cfg.mockClaude);
   let claude: ClaudeRunner;
   if (cfg.mockClaude) claude = new MockClaude();
   else {
     if ((job === "prioritise" || job === "build") && !cfg.anthropicKey) throw new Error("ANTHROPIC_API_KEY is required (or MOCK_CLAUDE=1)");
-    claude = new SdkClaude();
+    claude = new SdkClaude({ anthropicKey: cfg.anthropicKey || "", iso: { mode: cfg.isolation, agentUser: cfg.agentUser, solverUser: cfg.solverUser } });
   }
   fs.mkdirSync(cfg.workDir, { recursive: true });
-  const env2 = agentEnv(false, env);
+  const env2 = scriptEnv(env);
+  // Only publish may write to GitHub; prioritise and build clone read-only; digest needs no repo.
+  const token = job === "publish" ? cfg.githubToken : job === "digest" ? null : cfg.githubReadToken;
   return {
     cfg, db, claude, log, dryRun, now: () => new Date(),
-    makeGit: (dir) => new Git(dir, cfg.repoUrl, cfg.githubToken, dryRun, log, { name: cfg.gitName, email: cfg.gitEmail }, env2),
+    makeGit: (dir) => new Git(dir, cfg.repoUrl, token, dryRun, log, { name: cfg.gitName, email: cfg.gitEmail }, env2, job === "publish"),
     mail: resendMailer(cfg.resendKey),
   };
 }

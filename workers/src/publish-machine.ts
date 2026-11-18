@@ -1,37 +1,42 @@
 /*
  * Publishing one approved batch (xp-publisher step 4, after the owner's
- * approval, done by the harness: no AI). States, in order; any failure moves
- * the batch to 'failed' with the reason and pushes nothing, because the only
- * push is the last step and it is one --atomic push of both branches:
+ * approval, done by the harness: no AI, and the only code holding a GitHub
+ * write token). Only the approved batch ships: its stored patch, whose
+ * SHA-256 must equal the frozen patch_sha256, is applied separately onto
+ * production and onto phase-4c (never a merge of phase-4c into production).
+ * Any failure moves the batch to 'failed' with the reason and pushes nothing:
+ * the only push is the last step, one --atomic push of both branches, made
+ * only after the publish lease is confirmed still ours.
  *
  *   approved --claim--> publishing
- *     fetch phase-4c, production and the batch branch
- *     verify   the branch head is the commit the owner was shown (head_sha)
- *     merge    the branch into phase-4c (merge commit; a conflict fails)
- *     approve  tools/review.js approve <the batch's items> --by owner, with the
- *              decision recorded as the spot check (the owner saw the samples
- *              and decided in admin.html#approvals)
- *     build    tools/build-content.js, tools/build-packs.js
- *     checks   build-content --check, build-packs --check, validate-content
- *              --strict per bank and --all, tests/phase4c-unit-test.js
- *     bump     ?v= of every changed shell file (sw.js SHELL_FILES) in the pages,
- *              and SHELL_VERSION when any changed
- *     commit   on phase-4c
- *     deploy   merge phase-4c into production (merge commit; a conflict fails)
- *     push     git push --atomic origin phase-4c production (never forced)
- *   publishing --> published; the batch's reported items' reports closed;
- *   a new exam's request 'live' with the owner's display name once the site
- *   can route its path (else it stays 'review' and a later run finishes it).
+ *     verify   sha256(patch) = patch_sha256 (pinned when the batch was made)
+ *     fetch    phase-4c and production into a fresh clone
+ *     for each of production and phase-4c, from its own tip:
+ *       apply    git am --3way of the patch; it may touch only content/,
+ *                reports/content/ and a new exam's packs/<id>/ (+ registry.js)
+ *       approve  tools/review.js approve <the batch's items> --by owner, the
+ *                dashboard decision recorded as the spot check
+ *       build    a new exam's pack.js regenerated from its template, then
+ *                tools/build-content.js, tools/build-packs.js, content status
+ *       checks   build-content --check, build-packs --check, validate-content
+ *                --strict per bank and --all, tests/phase4c-unit-test.js
+ *       bump     ?v= of changed shell files, SHELL_VERSION
+ *       commit   with a "Content-Batch: <id>" trailer (crash recovery finds it)
+ *     lease    still ours (else fail)
+ *     push     git push --atomic origin <phase-4c> <production> (never forced)
+ *   publishing --> published; the batch's reported items' reports closed; a
+ *   new exam's request 'live' once the site serves its path.
  */
 import fs from "node:fs";
 import path from "node:path";
 import type { Batch, Db } from "./db.js";
+import { sha256 } from "./db.js";
 import type { GitApi } from "./git.js";
 import type { RunLog } from "./util.js";
 import { tail } from "./util.js";
+import { commitAllowed } from "./pipeline.js";
 
-export type PublishStep = "claim" | "fetch" | "verify" | "merge" | "approve" | "build" | "checks" | "bump" | "commit" | "deploy" | "push" | "record";
-export const PUBLISH_STEPS: PublishStep[] = ["claim", "fetch", "verify", "merge", "approve", "build", "checks", "bump", "commit", "deploy", "push", "record"];
+export type PublishStep = "claim" | "verify" | "fetch" | "apply" | "approve" | "build" | "checks" | "bump" | "commit" | "lease" | "push" | "record";
 
 export interface PublishOps {
   db: Db;
@@ -39,10 +44,11 @@ export interface PublishOps {
   log: RunLog;
   cfg: { integrationBranch: string; deployBranch: string; model: string };
   check: (args: string[]) => Promise<{ ok: boolean; out: string }>;
+  leaseOk: () => Promise<boolean>;
   now: () => Date;
   dryRun: boolean;
 }
-export interface PublishResult { batchId: string; status: "published" | "failed" | "lost"; step: PublishStep; reason: string; commit?: string; reportsClosed?: number; requestLive?: boolean; bumps?: string[] }
+export interface PublishResult { batchId: string; status: "published" | "failed" | "lost"; step: PublishStep; reason: string; commit?: string; phase4c?: string; reportsClosed?: number; requestLive?: boolean; bumps?: string[] }
 
 export class StepError extends Error { constructor(public step: PublishStep, msg: string) { super(msg); } }
 
@@ -53,53 +59,63 @@ export async function publishBatch(b: Batch, o: PublishOps): Promise<PublishResu
   const claimed = await db.transitionBatch(b.id, "approved", "publishing");
   if (!claimed) return { batchId: b.id, status: "lost", step, reason: "another run took it, or the owner changed it" };
   try {
+    step = "verify";
+    if (!b.patch || !/^[0-9a-f]{64}$/.test(b.patch_sha256 || "") || sha256(b.patch) !== b.patch_sha256) fail(step, "the stored patch doesn't match its pinned SHA-256: refusing to publish");
     step = "fetch";
     await git.clone();
-    await git.fetch([cfg.integrationBranch, cfg.deployBranch, b.branch]);
-    step = "verify";
-    const head = await git.git(["rev-parse", "origin/" + b.branch]);
-    if (b.head_sha && head !== b.head_sha) fail(step, `the branch moved after the owner's review (${head.slice(0, 8)} is not ${b.head_sha.slice(0, 8)})`);
-    step = "merge";
-    await git.git(["checkout", "-q", "-B", cfg.integrationBranch, "origin/" + cfg.integrationBranch]);
-    const m = await git.git(["merge", "--no-ff", "-q", "-m", `Merge ${b.branch}: content batch approved by the owner (admin dashboard)`, "origin/" + b.branch], { allowFail: true });
-    if (await conflicted(git)) { await git.git(["merge", "--abort"], { allowFail: true }); fail(step, `merge conflict merging ${b.branch} into ${cfg.integrationBranch}: ${tail(m, 300)}`); }
-    step = "approve";
+    await git.fetch([cfg.integrationBranch, cfg.deployBranch]);
+    const patchFile = path.join(path.dirname(git.dir), `batch-${b.id}.patch`);
+    fs.writeFileSync(patchFile, b.patch);
     const ids = (b.summary.item_ids || []).filter(id => /^[a-z][a-z0-9-]{0,19}:[0-9a-z]{10}$/.test(id));
-    if (ids.length) {
-      const spot = `owner, admin dashboard Approvals tab, batch ${b.id} (${(b.samples || []).length} samples shown), decided ${b.decided_at || "?"}`;
-      const r = await o.check(["tools/review.js", "approve", ...ids, "--by", "owner", "--note", `content batch ${b.branch} approved in admin.html#approvals${b.decision_note ? ": " + b.decision_note.slice(0, 200) : ""}`, "--spotcheck", spot]);
-      if (!r.ok) fail(step, "review.js approve refused: " + tail(r.out, 500));
+    const tips: Record<string, string> = {};
+    const allBumps: string[] = [];
+    for (const target of [cfg.deployBranch, cfg.integrationBranch]) {
+      step = "apply";
+      await git.git(["checkout", "-q", "-B", target, "origin/" + target]);
+      const am = await git.git(["am", "--3way", "--keep-cr", patchFile], { allowFail: true });
+      const applied = (await git.git(["rev-parse", "HEAD"])) !== (await git.git(["rev-parse", "origin/" + target]));
+      if (!applied || (await git.status()).length) { await git.git(["am", "--abort"], { allowFail: true }); fail(step, `the batch doesn't apply cleanly to ${target}: ${tail(am, 300)}`); }
+      const touched = (await git.git(["diff", "--name-only", "HEAD~1", "HEAD"])).split("\n").filter(Boolean);
+      const outside = touched.filter(f => !commitAllowed(f, b.pack_id));
+      if (outside.length) fail(step, `the patch touches files outside the content paths: ${outside.slice(0, 5).join(", ")}`);
+      step = "approve";
+      if (ids.length) {
+        const spot = `owner, admin dashboard Approvals tab, batch ${b.id} (${(b.samples || []).length} samples shown), decided ${b.decided_at || "?"}`;
+        const r = await o.check(["tools/review.js", "approve", ...ids, "--by", "owner", "--note", `content batch ${b.branch} approved in admin.html#approvals${b.decision_note ? ": " + b.decision_note.slice(0, 200) : ""}`, "--spotcheck", spot]);
+        if (!r.ok) fail(step, `review.js approve refused on ${target}: ` + tail(r.out, 500));
+      }
+      step = "build";
+      // A new exam's pack.js comes from build-packs' template, never from the patch.
+      if (b.kind === "new-exam" && b.pack_id) fs.rmSync(path.join(git.dir, "packs", b.pack_id, "pack.js"), { force: true });
+      for (const args of [["tools/build-content.js"], ["tools/build-packs.js"]]) { const r = await o.check(args); if (!r.ok) fail(step, `node ${args.join(" ")} failed on ${target}: ${tail(r.out, 500)}`); }
+      for (const bank of b.summary.banks || []) await o.check(["tools/content-status.js", bank]);
+      step = "checks";
+      const checks: string[][] = [["tools/build-content.js", "--check"], ["tools/build-packs.js", "--check"], ["tools/validate-content.js", "--all", "--quiet"],
+        ...(b.summary.banks || []).map(bank => ["tools/validate-content.js", bank, "--strict", "--quiet"]), ["tests/phase4c-unit-test.js"]];
+      for (const args of checks) { const r = await o.check(args); if (!r.ok) fail(step, `node ${args.join(" ")} failed on ${target}: ${tail(r.out, 600)}`); }
+      step = "bump";
+      await git.git(["add", "-A"]);
+      const changed = (await git.git(["diff", "--cached", "--name-only", "HEAD~1"])).split("\n").filter(Boolean);
+      const bumps = bumpVersions(git.dir, changed);
+      for (const x of bumps) if (!allBumps.includes(target + ": " + x)) allBumps.push(target + ": " + x);
+      step = "commit";
+      await git.git(["add", "-A"]);
+      const n = ids.length;
+      await git.git(["commit", "-q", "--allow-empty", "-m", `Content: owner approves ${b.kind === "new-exam" ? "new exam " + (b.display_name || b.pack_id) : b.chapter} (${n} item${n === 1 ? "" : "s"}) in the admin dashboard; content-dist rebuilt` +
+        (bumps.length ? "; " + bumps.join(", ") : "") + `\n\nOnly this batch (patch ${b.patch_sha256.slice(0, 12)}, made on ${b.base_sha.slice(0, 12)}), applied by the content agents' publish job after the owner's approval (${b.decided_at || ""}).\n\n` +
+        `Content-Batch: ${b.id}\nCo-Authored-By: Claude (${cfg.model}) <noreply@anthropic.com>`]);
+      tips[target] = await git.head();
     }
-    step = "build";
-    for (const args of [["tools/build-content.js"], ["tools/build-packs.js"]]) { const r = await o.check(args); if (!r.ok) fail(step, `node ${args.join(" ")} failed: ${tail(r.out, 500)}`); }
-    for (const bank of b.summary.banks || []) await o.check(["tools/content-status.js", bank]);
-    step = "checks";
-    const checks: string[][] = [["tools/build-content.js", "--check"], ["tools/build-packs.js", "--check"], ["tools/validate-content.js", "--all", "--quiet"],
-      ...(b.summary.banks || []).map(bank => ["tools/validate-content.js", bank, "--strict", "--quiet"]), ["tests/phase4c-unit-test.js"]];
-    for (const args of checks) { const r = await o.check(args); if (!r.ok) fail(step, `node ${args.join(" ")} failed: ${tail(r.out, 600)}`); }
-    step = "bump";
-    await git.git(["add", "-A"]);
-    const changed = (await git.git(["diff", "--cached", "--name-only"])).split("\n").filter(Boolean);
-    const bumps = bumpVersions(git.dir, changed);
-    step = "commit";
-    await git.git(["add", "-A"]);
-    const n = ids.length;
-    await git.git(["commit", "-q", "--allow-empty", "-m", `Content: owner approves ${b.kind === "new-exam" ? "new exam " + (b.display_name || b.pack_id) : b.chapter} (${n} item${n === 1 ? "" : "s"}, batch ${b.branch}) in the admin dashboard; content-dist rebuilt` +
-      (bumps.length ? "; " + bumps.join(", ") : "") + `\n\nPublished by the content agents' publish job after the owner's approval (${b.decided_at || ""}).\n\nCo-Authored-By: Claude (${cfg.model}) <noreply@anthropic.com>`]);
-    const p4c = await git.head();
-    step = "deploy";
-    await git.git(["checkout", "-q", "-B", cfg.deployBranch, "origin/" + cfg.deployBranch]);
-    const d = await git.git(["merge", "--no-ff", "-q", "-m", `Merge ${cfg.integrationBranch}: content batch ${b.branch} (owner approved)`, p4c], { allowFail: true });
-    if (await conflicted(git)) { await git.git(["merge", "--abort"], { allowFail: true }); fail(step, `merge conflict merging ${cfg.integrationBranch} into ${cfg.deployBranch}: ${tail(d, 300)}`); }
-    const prod = await git.head();
+    step = "lease";
+    if (!(await o.leaseOk())) fail(step, "lost the publish lease before pushing (another publish run took over): nothing was pushed");
     step = "push";
-    await git.push([`${p4c}:refs/heads/${cfg.integrationBranch}`, `${prod}:refs/heads/${cfg.deployBranch}`], { atomic: true });
+    await git.push([`${tips[cfg.integrationBranch]}:refs/heads/${cfg.integrationBranch}`, `${tips[cfg.deployBranch]}:refs/heads/${cfg.deployBranch}`], { atomic: true });
     step = "record";
     const closed = await db.closeReports(b.summary.report_items || []);
-    await db.transitionBatch(b.id, "publishing", "published", { published_commit: prod, summary: { reports_closed: closed, phase4c_commit: p4c, version_bumps: bumps } });
+    await db.transitionBatch(b.id, "publishing", "published", { published_commit: tips[cfg.deployBranch], phase4c_commit: tips[cfg.integrationBranch], summary: { reports_closed: closed, version_bumps: allBumps } });
     const live = b.kind === "new-exam" ? await finishRequest(b, git.dir, o) : false;
-    log.info(`published ${b.branch}: ${n} item(s), ${closed} report(s) closed${bumps.length ? ", " + bumps.join(", ") : ""}`);
-    return { batchId: b.id, status: "published", step, reason: "ok", commit: prod, reportsClosed: closed, requestLive: live, bumps };
+    log.info(`published ${b.branch}: ${ids.length} item(s), ${closed} report(s) closed${allBumps.length ? ", " + allBumps.join(", ") : ""}`);
+    return { batchId: b.id, status: "published", step, reason: "ok", commit: tips[cfg.deployBranch], phase4c: tips[cfg.integrationBranch], reportsClosed: closed, requestLive: live, bumps: allBumps };
   } catch (e) {
     const s = e instanceof StepError ? e.step : step;
     const reason = `${s}: ${String((e as Error).message || e)}`.slice(0, 1900);
@@ -108,11 +124,6 @@ export async function publishBatch(b: Batch, o: PublishOps): Promise<PublishResu
     await db.transitionBatch(b.id, "publishing", "failed", { fail_reason: reason });
     return { batchId: b.id, status: "failed", step: s, reason };
   }
-}
-
-async function conflicted(git: GitApi): Promise<boolean> {
-  const st = await git.status();
-  return st.some(s => ["UU", "AA", "DD", "AU", "UA", "DU", "UD"].includes(s.code));
 }
 
 // A new exam's request goes live once the site can serve its path and sync its

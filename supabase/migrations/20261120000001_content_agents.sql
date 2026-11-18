@@ -15,17 +15,31 @@
 --                       per candidate (a chapter of a bank, or a new exam from
 --                       the request queue), its score and the parts of it, and a
 --                       one-line rationale. Aggregates only: no row about a person.
---   content_batches     one row per batch the "build" job made: its git branch,
+--   content_batches     one row per batch the "build" job made: the batch as a
+--                       git patch (format-patch text, at most 5 MB) with its
+--                       SHA-256 and the phase-4c commit it was made on, the
 --                       summary, up to 5 sample items, the checkers' verdicts,
 --                       the blind solver's agreement, cost, and the owner's
 --                       decision (approve, or reject with a note the next build
---                       passes to the author). "publish" moves approved batches
---                       on: publishing, then published or failed.
+--                       passes to the author). The build job never pushes:
+--                       only "publish" (no AI, the only job with a GitHub write
+--                       token) applies the approved patch, after checking its
+--                       hash, onto production and onto phase-4c separately.
+--                       What the owner reviewed is frozen: the patch, its hash,
+--                       the base, the item IDs, the samples and the batch's
+--                       identity can't change once the row exists.
 --   agent_runs          one row per job run: job, start, end, status, cost in
 --                       USD (the Agent SDK's estimate), tokens, a short summary.
 --                       The daily cap (DAILY_BUDGET_USD) is checked against the
 --                       sum of today's (India day) runs.
---   agent_locks         leases, so only one "publish" runs at a time.
+--   agent_locks         leases: one "publish" at a time; "build" waits for
+--                       "prioritise" (the nightly lease).
+--   agent_reservations  the daily cap, enforced in the database: before each
+--                       agent step a job reserves the step's maximum; the
+--                       reservation is refused when today's spend plus every
+--                       open reservation plus this one would pass the cap, and
+--                       settled to the actual cost afterwards. A job that dies
+--                       leaves its reservation counted at the maximum.
 --
 -- Service-role functions (workers/src/db.ts):
 --   agent_priority_signals(days)   traffic per exam (site_rows), open reports per
@@ -35,7 +49,10 @@
 --                                  (xp.<pack>.practice chapters: n answered, c right),
 --                                  only for chapters with at least 5 learners, staff
 --                                  left out
---   agent_spend(day)               the day's AI spend from agent_runs
+--   agent_spend(day)               the day's AI spend: settled reservations at their
+--                                  cost, open ones at their maximum (dry runs with
+--                                  real Claude count too: they cost money)
+--   agent_reserve(run, max, cap) / agent_settle(id, cost)   the cap, atomically
 --   agent_sync_cost(day, usd_inr)  the day's AI spend as one cost_entries row
 --                                  (category ai, source "Anthropic (content agents)"),
 --                                  inserted, updated or removed: the Money tab shows it
@@ -56,8 +73,9 @@
 --   drop function if exists public.agent_priority_signals(int), public.agent_spend(date), public.agent_sync_cost(date, numeric),
 --     public.agent_try_lock(text, text, int), public.agent_unlock(text, text), public.agent_batch_transition(uuid, text, text, jsonb),
 --     public.purge_content_agents(), public.admin_list_batches(int), public.admin_get_batch(uuid),
+--     public.agent_reserve(bigint, numeric, numeric), public.agent_settle(bigint, numeric),
 --     public.admin_decide_batch(uuid, text, text, text), public.content_batches_guard(), public.agent_batch_json(public.content_batches, boolean);
---   drop table if exists public.agent_locks, public.agent_runs, public.content_batches, public.content_priorities;
+--   drop table if exists public.agent_reservations, public.agent_locks, public.agent_runs, public.content_batches, public.content_priorities;
 --   delete from public.cost_entries where category = 'ai' and source = 'Anthropic (content agents)';   -- optional
 
 -- ── Tables ───────────────────────────────────────────────────
@@ -112,8 +130,11 @@ create table if not exists public.content_batches (
   chapter text check (chapter is null or char_length(chapter) <= 100),
   pack_id text check (pack_id is null or pack_id ~ '^[a-z0-9][a-z0-9-]{0,31}$'),
   exam_request_id uuid,
+  -- A label for the batch (no git branch is pushed: the patch below is the batch).
   branch text not null unique check (branch ~ '^content/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9][a-z0-9.-]{0,90}$'),
-  head_sha text check (head_sha is null or head_sha ~ '^[0-9a-f]{40}$'),
+  base_sha text not null check (base_sha ~ '^[0-9a-f]{40}$'),
+  patch text not null check (char_length(patch) between 1 and 5000000),
+  patch_sha256 text not null check (patch_sha256 ~ '^[0-9a-f]{64}$'),
   status text not null default 'pending_approval'
     check (status in ('pending_approval', 'approved', 'rejected', 'publishing', 'published', 'failed', 'expired')),
   -- { items_added, item_ids, chapters, banks, packs, excluded: [{ id, reason }], report_items, fix_rounds, new_pack }
@@ -136,6 +157,7 @@ create table if not exists public.content_batches (
   publish_started_at timestamptz,
   published_at timestamptz,
   published_commit text check (published_commit is null or published_commit ~ '^[0-9a-f]{40}$'),
+  phase4c_commit text check (phase4c_commit is null or phase4c_commit ~ '^[0-9a-f]{40}$'),
   fail_reason text check (fail_reason is null or char_length(fail_reason) <= 2000),
   updated_at timestamptz not null default now(),
   constraint content_batches_decided check (status in ('pending_approval', 'expired') or decided_at is not null or status = 'failed'),
@@ -150,13 +172,25 @@ create table if not exists public.agent_locks (
   expires_at timestamptz not null
 );
 
+create table if not exists public.agent_reservations (
+  id bigint generated always as identity primary key,
+  run_id bigint references public.agent_runs (id) on delete set null,
+  day date not null default public.ist_today(),
+  max_usd numeric(10, 4) not null check (max_usd > 0 and max_usd <= 1000),
+  cost_usd numeric(10, 4) check (cost_usd is null or cost_usd >= 0),
+  created_at timestamptz not null default now(),
+  settled_at timestamptz
+);
+create index if not exists agent_reservations_day on public.agent_reservations (day);
+
 alter table public.agent_runs enable row level security;
 alter table public.content_priorities enable row level security;
 alter table public.content_batches enable row level security;
 alter table public.agent_locks enable row level security;
+alter table public.agent_reservations enable row level security;
 -- No policy and no grant: only the service role (the jobs) and the functions
 -- below touch them.
-revoke all on public.agent_runs, public.content_priorities, public.content_batches, public.agent_locks from anon, authenticated;
+revoke all on public.agent_runs, public.content_priorities, public.content_batches, public.agent_locks, public.agent_reservations from anon, authenticated;
 
 -- ── The decision guard ───────────────────────────────────────
 
@@ -166,8 +200,9 @@ revoke all on public.agent_runs, public.content_priorities, public.content_batch
 -- way to set that setting. Everyone else moves a batch only along the jobs'
 -- edges (approved -> publishing -> published | failed, pending -> expired),
 -- and decision fields stay as the owner left them.
+-- Security definer only so the hash check can use pgcrypto (extensions schema).
 create or replace function public.content_batches_guard()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   by_admin boolean := coalesce(current_setting('examstdy.batch_decider', true), '') = 'admin';
 begin
@@ -175,7 +210,18 @@ begin
     if new.status <> 'pending_approval' or new.decided_by is not null or new.decided_at is not null or new.decision_note is not null or new.display_name is not null then
       raise exception 'a batch starts as pending_approval, undecided' using errcode = '42501';
     end if;
+    if encode(extensions.digest(convert_to(new.patch, 'UTF8'), 'sha256'), 'hex') <> new.patch_sha256 then
+      raise exception 'patch_sha256 does not match the patch' using errcode = '22023';
+    end if;
     return new;
+  end if;
+  -- What the owner reviews is frozen from the start, for everyone (the admin too).
+  if new.patch is distinct from old.patch or new.patch_sha256 is distinct from old.patch_sha256 or new.base_sha is distinct from old.base_sha
+     or new.branch is distinct from old.branch or new.samples is distinct from old.samples or new.kind is distinct from old.kind
+     or new.bank is distinct from old.bank or new.chapter is distinct from old.chapter or new.pack_id is distinct from old.pack_id
+     or new.exam_request_id is distinct from old.exam_request_id or new.created_at is distinct from old.created_at
+     or (new.summary -> 'item_ids') is distinct from (old.summary -> 'item_ids') or (new.summary -> 'report_items') is distinct from (old.summary -> 'report_items') then
+    raise exception 'a batch''s patch, hash, base, items and samples are frozen' using errcode = '42501';
   end if;
   if new.status in ('approved', 'rejected') and new.status is distinct from old.status and not by_admin then
     raise exception 'only the admin decides a batch (admin_decide_batch)' using errcode = '42501';
@@ -257,11 +303,41 @@ begin
   return out;
 end $$;
 
--- The AI spend of an India day (non-dry runs), in USD.
+-- The AI spend of an India day, in USD: settled reservations at their cost,
+-- open ones (a step running, or a job that died) at their maximum.
 create or replace function public.agent_spend(p_day date default null)
 returns numeric language sql stable security definer set search_path = '' as $$
-  select coalesce(sum(cost_usd), 0) from public.agent_runs where day = coalesce(p_day, public.ist_today()) and not dry_run
+  select coalesce(sum(coalesce(cost_usd, max_usd)), 0) from public.agent_reservations where day = coalesce(p_day, public.ist_today())
 $$;
+
+-- Reserve one agent step's maximum before it starts. Returns the reservation
+-- id, or null when today's spend (agent_spend, open reservations at their
+-- maximum) plus p_max would pass p_cap. One reservation at a time per day
+-- (an advisory lock), so two jobs can't both squeeze under the cap.
+create or replace function public.agent_reserve(p_run bigint, p_max numeric, p_cap numeric)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  v_id bigint;
+begin
+  if p_max is null or p_max <= 0 or p_max > 1000 or p_cap is null or p_cap < 0 then raise exception 'invalid reservation' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtext('agent_reserve:' || public.ist_today()::text));
+  if public.agent_spend(public.ist_today()) + p_max > p_cap then return null; end if;
+  insert into public.agent_reservations (run_id, max_usd) values (p_run, p_max) returning id into v_id;
+  return v_id;
+end $$;
+
+-- Settle a reservation to the step's actual cost (once; at most its maximum
+-- is not enforced: an overshoot past maxBudgetUsd is recorded as spent).
+create or replace function public.agent_settle(p_id bigint, p_cost numeric)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  n int;
+begin
+  if p_cost is null or p_cost < 0 or p_cost > 100000 then raise exception 'invalid cost' using errcode = '22023'; end if;
+  update public.agent_reservations set cost_usd = p_cost, settled_at = now() where id = p_id and settled_at is null;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
 
 -- The day's AI spend as one cost-ledger row in rupees (category ai, source
 -- "Anthropic (content agents)"): inserted, updated, or removed when it is 0.
@@ -321,8 +397,9 @@ end $$;
 
 -- The jobs' status changes (compare and set: only when the batch is still
 -- p_from). Allowed: approved -> publishing; publishing -> published | failed;
--- pending_approval -> expired. p_patch may set head_sha, published_commit,
--- fail_reason, note_used_at, summary (merged), log_url. Returns the row, or
+-- pending_approval -> expired. p_patch may set published_commit,
+-- phase4c_commit, fail_reason, note_used_at, summary (merged; item_ids and
+-- report_items stay frozen), log_url. Returns the row, or
 -- null when the batch had moved on.
 create or replace function public.agent_batch_transition(p_id uuid, p_from text, p_to text, p_patch jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -339,9 +416,10 @@ begin
          publish_started_at = case when p_to = 'publishing' then now() else b.publish_started_at end,
          published_at = case when p_to = 'published' and b.published_at is null then now() else b.published_at end,
          published_commit = coalesce(x ->> 'published_commit', b.published_commit),
+         phase4c_commit = coalesce(x ->> 'phase4c_commit', b.phase4c_commit),
          fail_reason = case when p_to = 'failed' then left(coalesce(x ->> 'fail_reason', 'failed'), 2000) when p_to = 'publishing' then null else b.fail_reason end,
          note_used_at = case when x ? 'note_used_at' then (x ->> 'note_used_at')::timestamptz else b.note_used_at end,
-         summary = case when jsonb_typeof(x -> 'summary') = 'object' then b.summary || (x -> 'summary') else b.summary end,
+         summary = case when jsonb_typeof(x -> 'summary') = 'object' then b.summary || ((x -> 'summary') - 'item_ids' - 'report_items') else b.summary end,
          log_url = coalesce(x ->> 'log_url', b.log_url)
    where b.id = p_id and b.status = p_from
   returning * into v;
@@ -365,6 +443,7 @@ begin
   delete from public.agent_runs where started_at < now() - interval '400 days';
   get diagnostics n_runs = row_count;
   delete from public.agent_locks where expires_at < now() - interval '1 day';
+  delete from public.agent_reservations where created_at < now() - interval '400 days';
   return jsonb_build_object('priorities', n_pri, 'runs', n_runs, 'batches', n_batches, 'expired', n_expired);
 end $$;
 
@@ -377,10 +456,10 @@ create or replace function public.agent_batch_json(b public.content_batches, p_f
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
     'id', b.id, 'created_at', b.created_at, 'kind', b.kind, 'bank', b.bank, 'chapter', b.chapter, 'pack_id', b.pack_id,
-    'branch', b.branch, 'status', b.status, 'summary', b.summary, 'solver_agreement', b.solver_agreement,
+    'branch', b.branch, 'base_sha', b.base_sha, 'patch_sha256', b.patch_sha256, 'patch_bytes', octet_length(b.patch), 'status', b.status, 'summary', b.summary, 'solver_agreement', b.solver_agreement,
     'cost_usd', b.cost_usd, 'tokens', b.tokens, 'log_url', b.log_url,
     'decided_at', b.decided_at, 'decision_note', b.decision_note, 'display_name', b.display_name,
-    'published_at', b.published_at, 'published_commit', b.published_commit, 'fail_reason', b.fail_reason,
+    'published_at', b.published_at, 'published_commit', b.published_commit, 'phase4c_commit', b.phase4c_commit, 'fail_reason', b.fail_reason,
     'verdicts', case when p_full then b.verdicts else jsonb_build_object(
         'solver', b.verdicts -> 'solver' -> 'verdict', 'quality', b.verdicts -> 'quality' -> 'verdict',
         'copyright', b.verdicts -> 'copyright' -> 'verdict', 'factcheck', b.verdicts -> 'factcheck' -> 'verdict') end,
@@ -467,6 +546,9 @@ revoke execute on function public.agent_unlock(text, text) from public, anon, au
 revoke execute on function public.agent_batch_transition(uuid, text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.purge_content_agents() from public, anon, authenticated;
 revoke execute on function public.agent_batch_json(public.content_batches, boolean) from public, anon, authenticated;
+revoke execute on function public.agent_reserve(bigint, numeric, numeric) from public, anon, authenticated;
+revoke execute on function public.agent_settle(bigint, numeric) from public, anon, authenticated;
+grant execute on function public.agent_reserve(bigint, numeric, numeric), public.agent_settle(bigint, numeric) to service_role;
 grant execute on function public.agent_priority_signals(int), public.agent_spend(date), public.agent_sync_cost(date, numeric),
   public.agent_try_lock(text, text, int), public.agent_unlock(text, text), public.agent_batch_transition(uuid, text, text, jsonb),
   public.purge_content_agents() to service_role;

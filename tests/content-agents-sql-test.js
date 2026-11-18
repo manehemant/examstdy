@@ -23,6 +23,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { check, info, summary, pgliteDir, fileUrl } = require("./lib");
 const ROOT = path.resolve(__dirname, "..");
 const MIG = path.join(ROOT, "supabase", "migrations");
@@ -66,20 +67,29 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
 
   // ── A run and batches, as the jobs write them (service role) ──
   const run = (await svc("insert into public.agent_runs (job, budget_usd, cost_usd, model) values ('build', 10, 2.5, 'claude-opus-5-5') returning id")).rows[0].id;
-  await svc("insert into public.agent_runs (job, cost_usd, dry_run) values ('build', 50, true)");
+  // Spend lives in reservations (settled at cost): 2.5 today, 0.75 yesterday.
+  await svc(`insert into public.agent_reservations (run_id, max_usd, cost_usd, settled_at) values (${run}, 3, 2.5, now())`);
+  await svc("insert into public.agent_reservations (max_usd, cost_usd, settled_at, day) values (1, 0.75, now(), public.ist_today() - 1)");
   await svc("insert into public.agent_runs (job, cost_usd, day) values ('prioritise', 0.75, public.ist_today() - 1)");
-  const mkBatch = async (branch, extra) => (await svc(
-    "insert into public.content_batches (run_id, kind, bank, chapter, branch, summary, samples, verdicts, solver_agreement, cost_usd, pack_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id, status",
-    [run, (extra && extra.kind) || "chapter", "phy", "phy.work-energy-power", branch, JSON.stringify({ items_added: 8, banks: ["phy"] }),
+  const PATCH = "From 0000 Mon Sep 17 00:00:00 2001\nSubject: [PATCH] Content batch\n\n--- a/content/phy/x.jsonl\n+++ b/content/phy/x.jsonl\n";
+  const sha = (t) => crypto.createHash("sha256").update(t, "utf8").digest("hex");
+  const BASE = "f".repeat(40);
+  const mkBatch = async (branch, extra) => { const r = await svc(
+    "insert into public.content_batches (run_id, kind, bank, chapter, branch, summary, samples, verdicts, solver_agreement, cost_usd, pack_id, base_sha, patch, patch_sha256) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id, status",
+    [run, (extra && extra.kind) || "chapter", "phy", "phy.work-energy-power", branch, JSON.stringify({ items_added: 8, banks: ["phy"], item_ids: ["phy:abcdefghij"] }),
       JSON.stringify([{ id: "phy:abcdefghij", stem: "<img src=x onerror=alert(1)> $v^2$", options: ["a", "b", "c", "d"], key: [1], explanation: "e" }]),
-      JSON.stringify({ solver: { verdict: "agree 8/8" }, quality: { verdict: "PASS" } }), 1, 2.5, (extra && extra.pack) || null])).rows[0];
+      JSON.stringify({ solver: { verdict: "agree 8/8" }, quality: { verdict: "PASS" } }), 1, 2.5, (extra && extra.pack) || null, BASE, PATCH + branch, (extra && extra.sha) || sha(PATCH + branch)]); if (r.error) throw new Error(r.error); return r.rows[0]; };
   const b1 = await mkBatch("content/2026-11-20-phy-work-energy-power");
   const b2 = await mkBatch("content/2026-11-20-phy-gravitation");
   const b3 = await mkBatch("content/2026-11-20-new-cuet", { kind: "new-exam", pack: "cuet" });
   check(b1.status === "pending_approval", "a batch is inserted pending approval");
+  const badHash = await svc("insert into public.content_batches (kind, bank, chapter, branch, base_sha, patch, patch_sha256) values ('chapter', 'phy', 'phy.x', 'content/2026-11-20-phy-badhash', $1, 'x', $2)", [BASE, "0".repeat(64)]);
+  check(/patch_sha256 does not match/.test(badHash.error || ""), "a batch whose patch doesn't match its SHA-256 is refused", badHash.error);
+  const noPatch = await svc("insert into public.content_batches (kind, bank, chapter, branch) values ('chapter', 'phy', 'phy.x', 'content/2026-11-20-phy-nopatch')");
+  check(!!noPatch.error, "a batch must carry its patch, hash and base (not null)", noPatch.error && noPatch.error.slice(0, 80));
 
   // ── Access: tables closed, functions by role ──
-  const tables = ["agent_runs", "content_priorities", "content_batches", "agent_locks"];
+  const tables = ["agent_runs", "content_priorities", "content_batches", "agent_locks", "agent_reservations"];
   const reads = [];
   for (const t of tables) { reads.push(await anon(`select * from public.${t}`)); reads.push(await stu(`select * from public.${t}`)); reads.push(await adm(`select * from public.${t}`)); }
   check(reads.every(r => !!r.error), "RLS/grants: anon, a student and even the admin can't read the tables directly (functions only)", reads.map(r => r.error ? "denied" : r.rows.length));
@@ -87,7 +97,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     await adm(`update public.content_batches set status = 'approved' where id = '${b1.id}'`), await anon("insert into public.agent_runs (job) values ('build')")];
   check(writes.every(r => !!r.error), "RLS/grants: nobody but the service role writes the tables", writes.map(r => r.error));
   const svcFns = ["select public.agent_priority_signals(28) r", "select public.agent_spend(null) r", `select public.agent_sync_cost('${today}'::date, 88) r`,
-    "select public.agent_try_lock('publish', 'x', 60) r", "select public.agent_unlock('publish', 'x') r",
+    "select public.agent_try_lock('publish', 'x', 60) r", "select public.agent_unlock('publish', 'x') r", "select public.agent_reserve(null, 1, 10) r", "select public.agent_settle(1, 1) r",
     `select public.agent_batch_transition('${b1.id}', 'approved', 'publishing', '{}') r`, "select public.purge_content_agents() r"];
   const fnDenied = [];
   for (const s of svcFns) { fnDenied.push(await anon(s)); fnDenied.push(await stu(s)); fnDenied.push(await adm(s)); }
@@ -134,13 +144,31 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   const badDecision = await adm(`select public.admin_decide_batch('${b1.id}', 'publish', null, null) r`);
   check(/invalid decision/.test(badDecision.error || ""), "only approve or reject", badDecision.error);
 
+  // ── What the owner reviewed is frozen ──
+  const frozen = [];
+  for (const [what, set] of [["patch", "patch = 'evil'"], ["hash", `patch_sha256 = '${"1".repeat(64)}'`], ["base", `base_sha = '${"e".repeat(40)}'`], ["samples", "samples = '[]'::jsonb"],
+    ["item ids", "summary = jsonb_set(summary, '{item_ids}', '[\"phy:zzzzzzzzzz\"]')"], ["branch", "branch = 'content/2026-11-20-phy-other'"], ["chapter", "chapter = 'phy.waves'"]]) {
+    frozen.push([what, (await svc(`update public.content_batches set ${set} where id = '${b1.id}'`)).error || "", (await adm(`update public.content_batches set ${set} where id = '${b1.id}'`)).error || ""]);
+  }
+  await db.query("alter table public.content_batches disable row level security");
+  const asOwnerDb = (await q(`update public.content_batches set patch = 'evil' where id = '${b1.id}'`)).error || "";
+  await db.query("alter table public.content_batches enable row level security");
+  check(frozen.every(f => /frozen/.test(f[1])) && /frozen/.test(asOwnerDb), "frozen: patch, hash, base, samples, item IDs, branch and chapter can't change after the batch is made (even directly in the database)", { frozen, asOwnerDb });
+  const tSum = (await svc(`select public.agent_batch_transition('${b1.id}', 'approved', 'publishing', $1) r`, [JSON.stringify({ summary: { item_ids: ["phy:zzzzzzzzzz"] } })])).rows[0].r;
+  check(tSum && tSum.summary.item_ids[0] === "phy:abcdefghij", "agent_batch_transition can't change the item IDs through the summary", tSum && tSum.summary);
+  await svc(`update public.content_batches set status = 'approved' where id = '${b1.id}'`).catch(() => null);
+  // (the transition above moved b1 to publishing; put it back for the next checks)
+  await db.query("alter table public.content_batches disable trigger content_batches_guard");
+  await db.query(`update public.content_batches set status = 'approved', publish_started_at = null where id = '${b1.id}'`);
+  await db.query("alter table public.content_batches enable trigger content_batches_guard");
+
   // ── The jobs move approved batches on ──
   const p1 = (await svc(`select public.agent_batch_transition('${b1.id}', 'approved', 'publishing', '{}') r`)).rows[0].r;
   const p1again = (await svc(`select public.agent_batch_transition('${b1.id}', 'approved', 'publishing', '{}') r`)).rows[0].r;
   check(p1 && p1.status === "publishing" && !!p1.publish_started_at && p1again === null, "publish: approved -> publishing once (a second runner gets null)", { p1: p1 && p1.status, p1again });
-  const sha = "a".repeat(40);
-  const pub = (await svc(`select public.agent_batch_transition('${b1.id}', 'publishing', 'published', $1) r`, [JSON.stringify({ published_commit: sha, summary: { reports_closed: 2 } })])).rows[0].r;
-  check(pub.status === "published" && pub.published_commit === sha && !!pub.published_at && pub.summary.items_added === 8 && pub.summary.reports_closed === 2, "publishing -> published with the commit; summary merged", pub);
+  const commit = "a".repeat(40);
+  const pub = (await svc(`select public.agent_batch_transition('${b1.id}', 'publishing', 'published', $1) r`, [JSON.stringify({ published_commit: commit, phase4c_commit: commit, summary: { reports_closed: 2 } })])).rows[0].r;
+  check(pub.status === "published" && pub.published_commit === commit && pub.phase4c_commit === commit && !!pub.published_at && pub.summary.items_added === 8 && pub.summary.reports_closed === 2, "publishing -> published with the commit; summary merged", pub);
   const p3 = (await svc(`select public.agent_batch_transition('${b3.id}', 'approved', 'publishing', '{}') r`)).rows[0].r;
   const f3 = (await svc(`select public.agent_batch_transition('${b3.id}', 'publishing', 'failed', $1) r`, [JSON.stringify({ fail_reason: "merge conflict in packs/registry.js" })])).rows[0].r;
   check(p3.status === "publishing" && f3.status === "failed" && f3.fail_reason.startsWith("merge conflict"), "publishing -> failed with the reason", f3 && f3.fail_reason);
@@ -202,16 +230,32 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
 
   // ── Spend and the cost ledger ──
   const spend = Number((await svc("select public.agent_spend(null) r")).rows[0].r);
-  check(spend === 2.5, "agent_spend: today's runs, dry runs left out", spend);
+  check(spend === 2.5, "agent_spend: today's settled reservations", spend);
+  // Reservations: the cap is enforced in the database.
+  const r1 = (await svc("select public.agent_reserve($1, 3, 10) r", [run])).rows[0].r;
+  const r2 = (await svc("select public.agent_reserve($1, 3, 10) r", [run])).rows[0].r;
+  const r3 = (await svc("select public.agent_reserve($1, 3, 10) r", [run])).rows[0].r;
+  check(!!r1 && !!r2 && r3 === null && Number((await svc("select public.agent_spend(null) r")).rows[0].r) === 8.5,
+    "agent_reserve: 2.5 spent + two open reservations of 3 = 8.5; a third 3 would pass the 10 cap: refused", { r1, r2, r3 });
+  const s1 = (await svc("select public.agent_settle($1, 0.5) r", [r1])).rows[0].r;
+  const s1again = (await svc("select public.agent_settle($1, 0.1) r", [r1])).rows[0].r;
+  const r4 = (await svc("select public.agent_reserve($1, 3, 10) r", [run])).rows[0].r;
+  check(s1 === true && s1again === false && !!r4 && Number((await svc("select public.agent_spend(null) r")).rows[0].r) === 9,
+    "agent_settle: once, to the actual cost (0.5), which frees room; an unsettled reservation (a crashed step) still counts at its maximum", (await svc("select public.agent_spend(null) r")).rows[0].r);
+  const many = await Promise.all([0, 1, 2].map(() => svc("select public.agent_reserve(null, 0.6, 10) r")));
+  check(many.filter(m => m.rows && m.rows[0].r).length === 1, "agent_reserve: of three concurrent 0.6 reservations with 1.0 left, exactly one is granted", many.map(m => m.rows && m.rows[0].r));
+  await db.query("delete from public.agent_reservations where day = public.ist_today() and settled_at is null");
+  await db.query("update public.agent_reservations set cost_usd = 2.5 where id = $1", [r1]);
+  await db.query(`delete from public.agent_reservations where day = public.ist_today() and id <> ${r1}`);
   const inr1 = Number((await svc(`select public.agent_sync_cost('${today}'::date, 88) r`)).rows[0].r);
-  await svc(`update public.agent_runs set cost_usd = 4 where id = ${run}`);
+  await svc(`update public.agent_reservations set cost_usd = 4 where id = ${r1}`);
   const inr2 = Number((await svc(`select public.agent_sync_cost('${today}'::date, 88) r`)).rows[0].r);
   const rows = (await db.query("select amount_inr, category, source, note from public.cost_entries where day = $1", [today])).rows;
   check(inr1 === 220 && inr2 === 352 && rows.length === 1 && Number(rows[0].amount_inr) === 352 && rows[0].category === "ai" && rows[0].source === "Anthropic (content agents)" && /USD 4/.test(rows[0].note),
     "agent_sync_cost: one ai row per day in rupees, updated in place", { inr1, inr2, rows });
   const money = (await adm("select public.admin_money_stats($1::date, $1::date, false) r", [today])).rows[0].r;
   check(Number(money.costs.by_category.ai) === 352, "the Money tab shows the agents' AI cost", money.costs.by_category);
-  await svc(`update public.agent_runs set cost_usd = 0 where day = public.ist_today()`);
+  await svc(`delete from public.agent_reservations where day = public.ist_today()`);
   const inr0 = Number((await svc(`select public.agent_sync_cost('${today}'::date, 88) r`)).rows[0].r);
   check(inr0 === 0 && (await one("select count(*)::int n from public.cost_entries where day = $1", [today])).n === 0, "agent_sync_cost: removes the row when the day's spend is 0", inr0);
 

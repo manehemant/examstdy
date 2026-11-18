@@ -52,7 +52,7 @@ async function main() {
     { id: "22222222-2222-4222-8222-222222222222", name: "Fake Exam XYZ", name_norm: "fake exam xyz", status: "queued", requests: 1, pack_id: null, created_at: new Date().toISOString() },
   ];
   fs.writeFileSync(fixture, JSON.stringify(data));
-  const env = { ...process.env, MOCK_CLAUDE: "1", FIXTURE: fixture, REPO_URL: origin, WORK_DIR: path.join(tmp, "work"), DAILY_BUDGET_USD: "10", BUILD_MIN_ITEM_USD: "2",
+  const env = { ...process.env, MOCK_CLAUDE: "1", FIXTURE: fixture, REPO_URL: origin, WORK_DIR: path.join(tmp, "work"), DAILY_BUDGET_USD: "40", BUILD_MIN_ITEM_USD: "2",
     MAX_BATCHES_PER_NIGHT: "2", MOCK_STEP_COST_USD: "0.30", GITHUB_TOKEN: "", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", RESEND_API_KEY: "", ANTHROPIC_API_KEY: "" };
   const db = () => new FixtureDb(fixture);
   const runJob = async (job: keyof typeof JOB_FNS, extra: Record<string, string> = {}) => {
@@ -88,16 +88,33 @@ async function main() {
   const labels = b.mock.calls.map(c => c.label);
   check(["author", "solver", "quality", "copyright", "fix"].every(l => labels.includes(l)), "build: author, blind solver, quality, copyright and a fix round ran", labels);
   const solverCall = b.mock.calls.find(c => c.label === "solver")!;
-  check(solverCall && !solverCall.inRepo && !solverCall.cwd.includes("build-") && solverCall.agent === "xp-item-solver", "build: the solver ran outside the clone (its own scratch folder, definition via `agents`)", solverCall && solverCall.cwd);
+  check(solverCall && solverCall.runAs === "solver" && /blind-\d$/.test(solverCall.cwd) && fs.readdirSync(solverCall.cwd).sort().join() === "items.jsonl,packs" && solverCall.agent === "xp-item-solver",
+    "build: the blind solver ran as its own uid in a folder holding only the keyless items and the exam facts", solverCall && fs.readdirSync(solverCall.cwd));
+  const blindText = fs.readFileSync(path.join(solverCall.cwd, "items.jsonl"), "utf8");
+  check(!/"key"|"explanation"|"hint"|"why"/.test(blindText), "build: the solver's copy has no key, explanation, hint or why");
   const authorCall = b.mock.calls.find(c => c.label === "author")!;
-  check(authorCall.inRepo && authorCall.agent === "xp-content-author" && authorCall.tools.includes("WebSearch") && authorCall.model === "claude-opus-5-5", "build: the author is the repo's xp-content-author (project settings), on CONTENT_MODEL", { tools: authorCall.tools, model: authorCall.model });
+  check(authorCall.runAs === "agent" && /scratch$/.test(authorCall.cwd) && !fs.existsSync(path.join(authorCall.cwd, ".git")) && !fs.existsSync(path.join(authorCall.cwd, "workers")) && authorCall.agent === "xp-content-author" && authorCall.model === "claude-opus-5-5",
+    "build: the author worked in a scratch copy with no .git and no workers/, as uid agent, on CONTENT_MODEL", authorCall.cwd);
+  check(b.mock.calls.every(c => !c.tools.includes("Bash")), "build: no agent step has a shell", b.mock.calls.map(c => c.label + ":" + c.tools.join("|")));
+  check(!fs.readdirSync(origin + "/refs/heads").some(r => r === "content") && sh(origin, "branch", "--list").split("\n").length === 3, "build: nothing pushed (no batch branch; the patch is in the database)", sh(origin, "branch", "--list"));
+  const applyTmp = (bt: { patch: string; base_sha: string }) => {
+    const d = fs.mkdtempSync(path.join(tmp, "apply-"));
+    execFileSync("git", ["clone", "-q", origin, d]);
+    sh(d, "checkout", "-q", bt.base_sha);
+    fs.writeFileSync(path.join(d, "..", path.basename(d) + ".patch"), bt.patch);
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@x", "am", "-q", path.join(d, "..", path.basename(d) + ".patch")], { cwd: d });
+    return d;
+  };
   for (const bt of batches) {
-    const branchSha = sh(origin, "rev-parse", "refs/heads/" + bt.branch);
-    const files = sh(origin, "diff", "--name-only", p4c, branchSha).split("\n");
+    const crypto = await import("node:crypto");
+    check(crypto.createHash("sha256").update(bt.patch, "utf8").digest("hex") === bt.patch_sha256 && bt.base_sha === p4c, `build ${bt.branch}: the patch matches its SHA-256 and was made on phase-4c`);
+    const wt = applyTmp(bt);
+    const branchSha = sh(wt, "rev-parse", "HEAD");
+    const files = sh(wt, "diff", "--name-only", p4c, branchSha).split("\n");
     const outside = files.filter(f => !/^(content\/|reports\/content\/|packs\/)/.test(f));
-    const items = files.filter(f => f.endsWith(".jsonl") && f.startsWith("content/")).flatMap(f => sh(origin, "show", `${branchSha}:${f}`).split("\n").filter(Boolean).map(l => JSON.parse(l)));
+    const items = files.filter(f => f.endsWith(".jsonl") && f.startsWith("content/")).flatMap(f => sh(wt, "show", `${branchSha}:${f}`).split("\n").filter(Boolean).map(l => JSON.parse(l)));
     const added = items.filter((it: { id: string }) => (bt.summary.item_ids || []).includes(it.id));
-    check(bt.status === "pending_approval" && /^content\/\d{4}-\d{2}-\d{2}-/.test(bt.branch) && branchSha === bt.head_sha, `build ${bt.branch}: pending approval, pushed to the fixture, head recorded`);
+    check(bt.status === "pending_approval" && /^content\/\d{4}-\d{2}-\d{2}-/.test(bt.branch), `build ${bt.branch}: pending approval; its patch applies on phase-4c`);
     check(outside.length === 0, `build ${bt.branch}: only content/, reports/content/ (and the new pack) changed`, outside);
     check(added.length > 0 && added.every((it: { review: { status: string } }) => it.review.status === "reviewed"), `build ${bt.branch}: its items are reviewed, none approved`, added.map((it: { review: { status: string } }) => it.review.status));
     check(!items.some((it: { review: { status: string; log: { by: string; to: string }[] } }) => it.review.log.some(e => e.to === "approved" && e.by !== "owner")), `build ${bt.branch}: no approval by an agent anywhere in its files`);
@@ -108,7 +125,6 @@ async function main() {
   const chapter = batches.find(x => x.kind === "chapter");
   check(!!newExam && newExam.pack_id === "cuet-ug" && d2.exam_build_requests[0].status === "review", "build: the new exam got the pattern analyst, a pack and a first chapter; its request is in review", newExam && newExam.summary);
   check(!!chapter, "build: a chapter batch from the top priorities");
-  check(fs.statSync(path.join(env.WORK_DIR, "build-" + (chapter ? chapter.chapter!.replace(/[^a-z0-9]+/g, "-") : "x"))).mode & 0o700, "build: the clone is readable again after the blind solve");
 
   // ── the owner decides (admin_decide_batch) ──
   const owner = db();
@@ -124,14 +140,27 @@ async function main() {
     "digest: written (dry run), one pending batch, triage listed, the Approvals link and no approve links", dg.out.data);
   const fx = db(); fx.data.content_batches = fx.data.content_batches.filter(x => x.id !== "33333333-3333-4333-8333-333333333333"); fs.writeFileSync(fixture, JSON.stringify(fx.data));
 
-  // ── publish ──
+  // ── publish: only the batch, never the rest of phase-4c ──
+  {
+    const d = fs.mkdtempSync(path.join(tmp, "unrelated-"));
+    execFileSync("git", ["clone", "-q", "-b", "phase-4c", origin, d]);
+    fs.writeFileSync(path.join(d, "UNRELATED-WIP.txt"), "work in progress on phase-4c that must not reach production\n");
+    sh(d, "add", "UNRELATED-WIP.txt");
+    execFileSync("git", ["-c", "user.name=dev", "-c", "user.email=dev@x", "commit", "-q", "-m", "WIP not for production"], { cwd: d });
+    sh(d, "push", "-q", "origin", "phase-4c");
+  }
+  const p4cBefore = sh(origin, "rev-parse", "refs/heads/phase-4c");
   const pb = await runJob("publish");
   const d3 = db().data;
   const pub = d3.content_batches.find(x => chapter && x.id === chapter.id)!;
   const rej = d3.content_batches.find(x => newExam && x.id === newExam.id);
   check(pb.out.status === "ok" && pub.status === "published" && /^[0-9a-f]{40}$/.test(pub.published_commit || ""), "publish: the approved batch is published", { s: pb.out.summary, st: pub.status, r: pub.fail_reason });
   const prodNow = sh(origin, "rev-parse", "refs/heads/production"), p4cNow = sh(origin, "rev-parse", "refs/heads/phase-4c");
-  check(prodNow === pub.published_commit && sh(origin, "merge-base", "--is-ancestor", pub.head_sha!, prodNow) === "" && sh(origin, "merge-base", "--is-ancestor", p4cNow, prodNow) === "", "publish: production (fixture) holds phase-4c and the batch, by merge commits");
+  const prodFiles = sh(origin, "ls-tree", "-r", "--name-only", prodNow);
+  let p4cInProd = true; try { sh(origin, "merge-base", "--is-ancestor", p4cBefore, prodNow); } catch { p4cInProd = false; }
+  check(prodNow === pub.published_commit && p4cNow === pub.phase4c_commit && !prodFiles.includes("UNRELATED-WIP.txt") && !p4cInProd && sh(origin, "rev-list", "--merges", `${prod}..${prodNow}`) === "",
+    "publish: production got only the batch (no merge, not phase-4c's unrelated commit); phase-4c got the batch on top of its own work", { prodFiles: prodFiles.includes("UNRELATED-WIP.txt"), p4cInProd });
+  check(sh(origin, "ls-tree", "-r", "--name-only", p4cNow).includes("UNRELATED-WIP.txt") && sh(origin, "rev-list", "--count", `${p4cBefore}..${p4cNow}`) === "2", "publish: phase-4c keeps its work and gains the batch's two commits (the patch and the approval build)");
   const shipped = (pub.summary.item_ids || []).map(id => { const f = sh(origin, "grep", "-l", id, p4cNow, "--", "content-dist").split("\n")[0]; return !!f; });
   check(shipped.length > 0 && shipped.every(Boolean), "publish: the batch's items are in content-dist on phase-4c", shipped);
   const logLine = sh(origin, "log", "-1", "--format=%B", p4cNow);
@@ -139,7 +168,7 @@ async function main() {
   const items = sh(origin, "show", `${p4cNow}:content/${pub.bank}/${pub.chapter!.replace(pub.bank + ".", "")}.jsonl`).split("\n").filter(Boolean).map(l => JSON.parse(l));
   const mine = items.filter((it: { id: string }) => (pub.summary.item_ids || []).includes(it.id));
   check(mine.every((it: { review: { status: string; log: { by: string; to: string }[] } }) => it.review.status === "approved" && it.review.log.some(e => e.to === "approved" && e.by === "owner")), "publish: items approved by owner (review log), with the dashboard decision as the spot check");
-  check(!!rej && rej.status === "rejected" && sh(origin, "branch", "--list").split("\n").some(l => l.includes(rej.branch)), "publish: the rejected batch is untouched (branch kept for the next author)");
+  check(!!rej && rej.status === "rejected" && !!rej.patch, "publish: the rejected batch is untouched (its patch kept with the note for the next author)");
   check(d3.agent_runs.length === 5 && d3.agent_runs.every(r => r.finished_at && r.dry_run), "every job logged an agent_runs row", d3.agent_runs.map(r => [r.job, r.status]));
 
   // ── the cap ──
@@ -147,7 +176,7 @@ async function main() {
   const capped = await runJob("build", { DAILY_BUDGET_USD: "0.5" });
   check(capped.out.status === "skipped" || capped.out.status === "budget" || /Stopped/.test(capped.out.summary), "build with the cap below today's spend starts nothing", capped.out.summary);
   check(!capped.mock.calls.length, "build under the cap: no agent call", capped.mock.calls.map(c => c.label));
-  console.log(`  info dry-run spend in the fixture: $${spent.toFixed(2)} (dry runs don't count toward the cap)`);
+  console.log(`  info spend in the fixture: $${spent.toFixed(2)} (mock dry runs reserve in memory only; real Claude reserves in the database)`);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   if (!process.env.KEEP_E2E) fs.rmSync(tmp, { recursive: true, force: true }); else console.log("  info kept " + tmp);

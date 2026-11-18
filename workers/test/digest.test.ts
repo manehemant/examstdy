@@ -12,7 +12,7 @@ import fs from "node:fs";
 
 const batch = (o: Partial<Batch> = {}): Batch => ({
   id: "b1", run_id: 1, priority_id: 1, created_at: "2026-11-20T20:30:00Z", kind: "chapter", bank: "phy", chapter: "phy.work-energy-power", pack_id: null, exam_request_id: null,
-  branch: "content/2026-11-21-phy-work-energy-power", head_sha: "a".repeat(40), status: "pending_approval",
+  branch: "content/2026-11-21-phy-work-energy-power", base_sha: "a".repeat(40), patch: "p", patch_sha256: "e".repeat(64), phase4c_commit: null, status: "pending_approval",
   summary: { items_added: 8, packs: ["jee-main", "neet"], excluded: [{ id: "phy:zzzzzzzzzz", reason: "blind solver: disagree" }], fix_rounds: 1 },
   samples: [
     { id: "phy:aaaaaaaaaa", qtype: "mcq-single", stem: "A <script>alert(1)</script> block of mass $2\\ \\text{kg}$", options: ["$1$ J", "$2$ J", "<b>3 J</b>", "4 J"], key: [2], explanation: "Work = F d & so on" },

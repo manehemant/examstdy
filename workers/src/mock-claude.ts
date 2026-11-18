@@ -19,7 +19,6 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import type { ClaudeRunner, Step, StepResult } from "./claude.js";
 import { readBlock } from "./jobs/common.js";
 import { readItems } from "./content.js";
@@ -27,7 +26,7 @@ import { readItems } from "./content.js";
 const cost = () => Number(process.env.MOCK_STEP_COST_USD || "0.40");
 const result = (o: Partial<StepResult>): StepResult => ({ ok: true, subtype: "success", text: "", structured: null, costUsd: cost(), tokens: { input: 1200, output: 300, cacheRead: 5000, cacheWrite: 800 }, turns: 3, errors: [], denials: 0, ...o });
 
-interface Task { bank: string; chapter: string; file: string; packs: string[]; count: number; work_dir: string }
+interface Task { bank: string; chapter: string; file: string; packs: string[]; count: number; ids: string[]; work_dir: string }
 
 export class MockClaude implements ClaudeRunner {
   calls: Step[] = [];
@@ -75,7 +74,7 @@ export class MockClaude implements ClaudeRunner {
     const topic = ch.topics.find(x => !x.in || t.packs.some(p => x.in!.includes(p))) || ch.topics[0];
     const packs = t.packs.filter(p => !topic.in || topic.in.includes(p)).filter(p => p !== "jee-adv");
     const n = Math.min(t.count, 4);
-    const ids = execFileSync("node", ["tools/validate-content.js", t.bank, "--mint", String(n)], { cwd: repo, encoding: "utf8" }).trim().split(/\s+/).filter(x => /:/.test(x));
+    const ids = t.ids.slice(0, n);   // minted by the harness: the agent has no shell
     const keys: Record<string, string> = fs.existsSync(path.join(t.work_dir, "mock-keys.json")) ? JSON.parse(fs.readFileSync(path.join(t.work_dir, "mock-keys.json"), "utf8")) : {};
     const lines: string[] = [];
     const words = ["amber", "basalt", "cobalt", "dahlia", "ember", "fjord", "garnet", "harbor"];
@@ -98,7 +97,6 @@ export class MockClaude implements ClaudeRunner {
     const file = path.join(repo, t.file);
     const prev = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
     fs.writeFileSync(file, (prev && !prev.endsWith("\n") ? prev + "\n" : prev) + lines.join("\n") + "\n");
-    execFileSync("node", ["tools/validate-content.js", t.bank, "--update-lock", "--quiet"], { cwd: repo, encoding: "utf8" });
     fs.mkdirSync(t.work_dir, { recursive: true });
     fs.writeFileSync(path.join(t.work_dir, "mock-keys.json"), JSON.stringify(keys));
     return result({ structured: { item_ids: ids, notes: "mock batch" } });
@@ -121,9 +119,9 @@ export class MockClaude implements ClaudeRunner {
 
   private solver(step: Step): StepResult {
     const lines = fs.readFileSync(path.join(step.cwd, "items.jsonl"), "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l));
-    const keyFile = path.join(path.dirname(step.cwd), "mock-keys.json");
-    const keys: Record<string, string> = fs.existsSync(keyFile) ? JSON.parse(fs.readFileSync(keyFile, "utf8")) : {};
-    // The real solver can't read the clone while it runs; neither does the mock.
+    const keyFile = [path.join(path.dirname(step.cwd), "mock-keys.json"), path.join(path.dirname(path.dirname(step.cwd)), "mock-keys.json")].find(f => fs.existsSync(f)) || "";
+    const keys: Record<string, string> = keyFile ? JSON.parse(fs.readFileSync(keyFile, "utf8")) : {};
+    // The real solver sees only its own folder; the mock reads the keys the mock author left outside the repo.
     const answers = lines.map((it: { id: string; content: { en: { stem: string; options: string[] } } }) => {
       const opts = it.content.en.options;
       const wrong = /\[mock:(fix-me|always-wrong)\]/.test(it.content.en.stem);

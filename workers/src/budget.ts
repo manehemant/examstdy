@@ -2,9 +2,9 @@
  * The hard daily AI cap (owner: DAILY_BUDGET_USD, default $10).
  *
  * Spend is the Agent SDK's per-query estimate (result message total_cost_usd,
- * "Track cost and usage"), saved on the run's agent_runs row after every agent
- * step, so every job sees the same figure: today's spend = the sum of today's
- * (India day) agent_runs.cost_usd (agent_spend()).
+ * "Track cost and usage"). Today's spend (agent_spend()) = the day's
+ * reservations (agent_reservations): settled ones at their cost, open ones at
+ * their maximum. A dry run with real Claude counts too: it costs money.
  *
  *   - before a job does any AI work, and before each new batch or step: if
  *     today's spend has reached the cap, start nothing (the run ends 'budget');
@@ -63,33 +63,42 @@ export function addTokens(a: Tokens, b: Tokens): Tokens {
   return { input: a.input + b.input, output: a.output + b.output, cacheRead: a.cacheRead + b.cacheRead, cacheWrite: a.cacheWrite + b.cacheWrite };
 }
 
-// Run-level accounting with the I/O injected (tests pass stubs).
+// Run-level accounting with the I/O injected (tests pass stubs). Each step
+// first RESERVES its maximum in the database (agent_reserve: refused when
+// today's spend plus open reservations plus this one would pass the cap,
+// atomically across jobs), then settles it to the actual cost. A job that
+// dies leaves the reservation counted at its maximum.
+export interface BudgetIO {
+  spentToday: () => Promise<number>;                       // settled + open reservations, today
+  reserve: (maxUsd: number) => Promise<number | null>;     // reservation id, or null (cap)
+  settle: (id: number, costUsd: number) => Promise<void>;
+  save: (runCostUsd: number, tokens: Tokens) => Promise<void>;
+}
 export class BudgetGuard {
   runCostUsd = 0;
   tokens: Tokens = noTokens();
   stopped: string | null = null;
-  constructor(
-    private o: { capUsd: number; headroomUsd: number; stepMaxUsd: number; minStepUsd: number },
-    private spentToday: () => Promise<number>,          // includes this run's saved cost
-    private save: (costUsd: number, tokens: Tokens) => Promise<void>,
-  ) {}
-  async step(): Promise<StepDecision> {
-    if (this.stopped) return { start: false, maxBudgetUsd: 0, remainingUsd: 0, reason: this.stopped };
-    const d = decideStep({ ...this.o, spentUsd: await this.spentToday() });
-    if (!d.start) this.stopped = d.reason;
-    return d;
+  lastStepHitBudget = false;
+  constructor(private o: { capUsd: number; headroomUsd: number; stepMaxUsd: number; minStepUsd: number }, private io: BudgetIO) {}
+  async step(): Promise<StepDecision & { reservation: number | null }> {
+    if (this.stopped) return { start: false, maxBudgetUsd: 0, remainingUsd: 0, reason: this.stopped, reservation: null };
+    const d = decideStep({ ...this.o, spentUsd: await this.io.spentToday() });
+    if (!d.start) { this.stopped = d.reason; return { ...d, reservation: null }; }
+    const id = await this.io.reserve(d.maxBudgetUsd);
+    if (id === null) { this.stopped = `the database refused a $${d.maxBudgetUsd.toFixed(2)} reservation (daily cap $${this.o.capUsd.toFixed(2)})`; return { ...d, start: false, reason: this.stopped, reservation: null }; }
+    return { ...d, reservation: id };
   }
   async batch(minBatchUsd: number): Promise<{ start: boolean; reason: string }> {
     if (this.stopped) return { start: false, reason: this.stopped };
-    return canStartBatch({ capUsd: this.o.capUsd, spentUsd: await this.spentToday(), minBatchUsd });
+    return canStartBatch({ capUsd: this.o.capUsd, spentUsd: await this.io.spentToday(), minBatchUsd });
   }
-  async record(costUsd: number, tokens: Tokens, subtype: string): Promise<void> {
-    this.runCostUsd = round4(this.runCostUsd + Math.max(0, costUsd || 0));
+  async record(costUsd: number, tokens: Tokens, subtype: string, reservation: number | null): Promise<void> {
+    const c = Math.max(0, costUsd || 0);
+    if (reservation !== null) await this.io.settle(reservation, c);
+    this.runCostUsd = round4(this.runCostUsd + c);
     this.tokens = addTokens(this.tokens, tokens);
-    await this.save(this.runCostUsd, this.tokens);
-    // The caller abandons the batch whose step this was; whether anything
-    // else may start is decided afresh by step()/batch() against the cap.
+    await this.io.save(this.runCostUsd, this.tokens);
+    // The caller abandons the batch whose step this was.
     this.lastStepHitBudget = budgetStopped(subtype);
   }
-  lastStepHitBudget = false;
 }

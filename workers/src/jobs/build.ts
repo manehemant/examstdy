@@ -1,12 +1,15 @@
 /*
- * Job "build" (nightly, 01:30 India time = 20:00 UTC). Takes today's open
- * priorities in rank order, and for each, while the cap allows a batch
- * (BUILD_MIN_ITEM_USD left) and at most MAX_BATCHES_PER_NIGHT, runs the
- * pipeline (pipeline.ts) in a fresh clone of phase-4c and records a
- * content_batches row (pending_approval). A rejected batch's note for the same
- * chapter (or the same exam) goes to the author, once.
+ * Job "build" (nightly, 01:30 India time = 20:00 UTC; waits for prioritise to
+ * finish: the "nightly" lease). Takes today's open priorities in rank order,
+ * and for each, while the cap allows a batch (BUILD_MIN_ITEM_USD left) and at
+ * most MAX_BATCHES_PER_NIGHT, runs the pipeline (pipeline.ts) and records a
+ * content_batches row (pending_approval) holding the batch as a patch with
+ * its SHA-256. It clones with a read-only token and never pushes. A rejected
+ * batch's note for the same chapter (or exam) goes to the author, once.
  */
+import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { withRun, BudgetStop, type Deps } from "./common.js";
 import { runBatch, type Target } from "../pipeline.js";
 import { istDay, slug } from "../util.js";
@@ -15,6 +18,8 @@ import type { Batch } from "../db.js";
 export async function build(deps: Deps) {
   return withRun("build", deps, async (ctx) => {
     const { cfg, db, log } = ctx;
+    if (!cfg.mockClaude && cfg.isolation !== "uid" && !cfg.allowUnisolated) throw new Error("refusing to run agents without uid isolation (AGENT_ISOLATION=uid; ALLOW_UNISOLATED=1 for development only)");
+    if (cfg.isolation === "uid" && process.getuid && process.getuid() !== 0) throw new Error("AGENT_ISOLATION=uid needs the harness to run as root (it drops the agents to their own uids)");
     const day = istDay(ctx.now());
     const open = (await db.priorities(day)).filter(p => p.status === "open");
     if (!open.length) return { status: "skipped", summary: "No open priorities for today (did prioritise run?)." };
@@ -37,26 +42,30 @@ export async function build(deps: Deps) {
         kind: p.kind, bank: p.bank, chapter: p.chapter, packs: p.packs, reportItems: [], priorityId: p.id ?? null, request,
         notes: notesFrom.map(b => String(b.decision_note)),
       };
-      // Items with open reports in this chapter (IDs only).
       if (p.kind === "chapter" && Number((p.parts as Record<string, number>).report_items) > 0) {
         const sig = await db.signals(28);
-        const prefix = p.bank + ":";
-        target.reportItems = sig.open_reports.map(r => r.item_id).filter(id => id.startsWith(prefix));
+        target.reportItems = sig.open_reports.map(r => r.item_id).filter(id => id.startsWith(p.bank + ":"));
       }
       await db.setPriorityStatus(p.id!, "taken");
-      const repo = path.join(cfg.workDir, "build-" + slug(key, 40));
-      const git = ctx.makeGit(repo);
+      // workDir/build-<key>/ (root, 0711) holds clone/ (root, 0700), scratch/ (group agent) and blind-*/ (solver).
+      const runDir = path.join(cfg.workDir, "build-" + slug(key, 40));
+      fs.rmSync(runDir, { recursive: true, force: true });
+      fs.mkdirSync(runDir, { recursive: true });
+      if (cfg.isolation === "uid") execFileSync("chmod", ["0711", runDir]);
+      const clone = path.join(runDir, "clone");
+      const git = ctx.makeGit(clone);
       try {
         await git.clone();
-        await git.git(["checkout", "-q", "-b", "agents-work", "origin/" + cfg.integrationBranch]);
-        const out = await runBatch(ctx, target, repo, git);
+        if (cfg.isolation === "uid") execFileSync("chmod", ["0700", clone]);
+        await git.git(["checkout", "-q", "-B", "agents-work", "origin/" + cfg.integrationBranch]);
+        const out = await runBatch(ctx, target, clone, git);
         if (out.batch) {
           made.push(out.batch);
           busy.add(key);
           await db.setPriorityStatus(p.id!, "done");
           for (const b of notesFrom) await db.transitionBatch(b.id, "rejected", "rejected", { note_used_at: ctx.now().toISOString() });
           if (p.kind === "new-exam" && request) await db.setExamStatus(request.id, "review", { packId: out.batch.pack_id });
-          log.info(`batch ${out.batch.branch}: ${out.batch.summary.items_added} item(s), $${out.costUsd.toFixed(2)}`);
+          log.info(`batch ${out.batch.branch}: ${out.batch.summary.items_added} item(s), $${out.costUsd.toFixed(2)}, patch ${out.batch.patch_sha256.slice(0, 12)}`);
         } else {
           skipped.push(`${key} (${out.reason})`);
           await db.setPriorityStatus(p.id!, "skipped");
