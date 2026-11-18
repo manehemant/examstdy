@@ -125,12 +125,12 @@ function nodeChecks() {
     for (const id of Object.keys(PLANS.mockPapers)) got[id] = M.papers({ id, json: JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")) }).length;
     check(JSON.stringify(got) === JSON.stringify(PLANS.mockPapers) && Object.keys(PLANS.mockPapers).sort().join() === ready.join(), "plans.json mockPapers equals core/mock.js papers() for every exam on sale", { got, want: PLANS.mockPapers });
   }
-  // F6: the consent notices cover plans; version 2026-11-d (adults-first bump, text unchanged) in both places.
+  // F6: the consent notices cover plans; version 2026-11-e (adults-first and M0 bumps, text unchanged) in both places.
   {
     global.CONSENT = require(path.join(ROOT, "consent.js"));
     const tsrc = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
-    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-11-d" && /export const CONSENT_NOTICE_VERSION = "2026-11-d";/.test(tsrc) && /title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available \(PSAT™ and SAT® practice has none\)\. If you buy a plan/.test(tsrc) && /whether it renews and its subscription reference/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
-      "consent notice 2026-11-d: the family notice says limits apply, only the parent buys, Razorpay handles the parent's payment, no offers to the child");
+    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-11-e" && /export const CONSENT_NOTICE_VERSION = "2026-11-e";/.test(tsrc) && /title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available \(PSAT™ and SAT® practice has none\)\. If you buy a plan/.test(tsrc) && /whether it renews and its subscription reference/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
+      "consent notice 2026-11-e: the family notice says limits apply, only the parent buys, Razorpay handles the parent's payment, no offers to the child");
   }
   const core = fs.readFileSync(path.join(ROOT, "core", "plans.js"), "utf8");
   check(!/[Uu]nlimited/.test(core.replace(/\/\*[\s\S]*?\*\//, "")) && /PSAT™ and SAT® practice/.test(core), "plans copy: no \"unlimited\" (no daily limit + mock paper counts instead); PSAT™ and SAT® marks");
@@ -175,11 +175,11 @@ async function adapterChecks() {
   await be.init();
   const events = [];
   be.onAuthChange((ev) => events.push(ev));
-  const kid = await be.addChild({ name: "Mira", birthYear: Y - 11, exams: ["neet"], pin: "2580", noticeVersion: "2026-11-d", requestId: "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f" });
+  const kid = await be.addChild({ name: "Mira", birthYear: Y - 11, exams: ["neet"], pin: "2580", noticeVersion: "2026-11-e", requestId: "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f" });
   check(be.kind === "supabase" && kid.emailed === false && kid.name === "Mira" && calls.includes("family:add-child"), "adapter: addChild returns emailed false when the server says the confirmation wasn't sent (the page then never claims it was)", kid);
   const sent = [];
   fakeSb.functions.invoke = async (name, { body }) => { sent.push(body); return { data: { child: { id: "c1", user_id: "k1", display_name: "Mira", code: "ABCDEFGH" }, emailed: true }, error: null }; };
-  await be.addChild({ name: "Mira", birthYear: Y - 11, exams: ["neet"], pin: "2580", noticeVersion: "2026-11-d", requestId: "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f" });
+  await be.addChild({ name: "Mira", birthYear: Y - 11, exams: ["neet"], pin: "2580", noticeVersion: "2026-11-e", requestId: "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f" });
   check(sent[0] && sent[0].request_id === "6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f", "adapter: addChild sends the form's request id (idempotent add-child)", sent[0]);
   fakeSb.functions.invoke = async (name, { body }) => { calls.push(name + ":" + body.action); return { data: { deleted: true }, error: null }; };
   await be.deleteMyAccount();

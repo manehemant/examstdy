@@ -15,6 +15,7 @@ is the server side:
 | `migrations/20261117000001_payments.sql` | Platform P7, plans and payments: `payments` (Razorpay order, payment and subscription ids, plan, exam, amount, status; never card data), `payment_events` (webhook deliveries handled), entitlements read own / parent reads child, `purchase_check()` (no under-18 buys), `create_payment()`, `record_payment()` (idempotent grant), `end_subscription()`, `refund_payment()`. See "Payments (Razorpay)" |
 | `migrations/20261119000001_site_stats.sql` | The owner's admin dashboard (admin.html): `site_events` (first-party, anonymous visit counts; no IP, user agent, cookie or lasting id; 90 days), `site_daily` (daily rollup, 25 months), `account_daily` (sign-ups by method, deletions, under-18 sign-ups stopped at the birth year; triggers on auth.users), `cost_entries` (the cost ledger), `track_event()` (service role), `site_stats_maintain()` (pg_cron `examstdy-site-stats`, daily 03:50 UTC), `admin_traffic_stats()`, `admin_learning_stats()`, `admin_account_stats()`, `admin_content_stats()`, `admin_money_stats()`, `admin_add_cost()`, `admin_delete_cost()` (admin role only) |
 | `migrations/20261120000001_content_agents.sql` | The content agents on Render (`workers/`): `content_priorities` (nightly ranked work, 60 days), `content_batches` (batches waiting for the owner; only `admin_decide_batch()` can approve or reject, a trigger refuses every other way, the service role's included), `agent_runs` (each job run: cost, tokens, summary; 400 days), `agent_locks` (the publish lease); service role: `agent_priority_signals()` (aggregates only, no report comments), `agent_spend()`, `agent_sync_cost()` (one `cost_entries` AI row per day), `agent_try_lock()`, `agent_unlock()`, `agent_batch_transition()`, `purge_content_agents()` (pg_cron `examstdy-content-agents-retention`, daily 04:00 UTC); admin role (two-step session when set up): `admin_list_batches()`, `admin_get_batch()`, `admin_decide_batch()` |
+| `migrations/20261123000001_acquisition.sql` | M0 launch measurement: `profiles.acq_source` (facebook/instagram), `acq_campaign`, `acq_content` (our link's utm tags, whitelisted), saved only on a new adult student's profile by `save_acquisition()` (service role): from the email sign-up's metadata (`auth_users_take_acq` holds them, `strip_auth_profile` drops them from the metadata) or the `account` function's `acquisition` action (Google / email link); in the export, deleted with the account, cleared 90 days after sign-up by `purge_acquisition()` (pg_cron `examstdy-acquisition-retention`, daily 03:55 UTC); `admin_acquisition_stats()` (admin role only; activation for tagged sign-ups only). Also redefines `admin_aal_ok()` / `admin_require()` to fail closed without an `aal` claim. Deploy after the privacy notice row (consent notice 2026-11-e) |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -138,6 +139,11 @@ site). The migration schedules `site_stats_maintain()` daily with pg_cron (no
 Vault secret: it runs in the database). Costs are entered on the dashboard's
 Money tab; nothing is seeded.
 
+**Where adults came from (`20261123000001_acquisition.sql`, M0).** Deploy only
+after the privacy notice's M0 row is live (compliance C9). Then redeploy the
+`account` function (its `acquisition` action). Nothing to configure: the
+values come from the page's own address at sign-up; nothing goes to Meta.
+
 ## 3. Store the two Vault secrets the schedule uses
 
 In **SQL Editor**:
@@ -171,6 +177,17 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
   - `https://satprep-hd7s.onrender.com/**`
   - `http://localhost:5500/**`
   - `http://127.0.0.1:5500/**`
+
+**Exam paths and ad tags (M0, 20261123000001).** A new student's email
+confirmation, email sign-in link and Google redirect return to the exam path
+they signed up on, with our link's utm tags (`backend.js` `returnUrl()`, e.g.
+`https://examstdy.com/upsc-pre/?utm_source=ig&utm_campaign=…`). Auth accepts
+any address on the **Site URL's host**; any other host needs a matching
+Redirect URL. So on the production project either set the Site URL to
+`https://examstdy.com/`, or add `https://examstdy.com/**` (the `**` matches
+paths and the query) to the Redirect URLs; best do both. With only
+`https://examstdy.com/` listed and a different Site URL, Auth would send people
+to the Site URL instead (wrong host).
 
 **Authentication → Providers → Email**: enabled, **Confirm email** on, minimum
 password length 8. (Same as `config.toml`, which configures only the local

@@ -8,6 +8,16 @@
 //                                                (only if they allowed sharing, which
 //                                                needs a card-check consent); the
 //                                                consenting parent is never removed
+//   { action: "acquisition", source, campaign, content }
+//                                                M0 (20261123000001_acquisition.sql): where
+//                                                a NEW ADULT account came from (our link's
+//                                                utm_source, utm_campaign, utm_content), sent
+//                                                by the page once a Google or email-link
+//                                                sign-up has its birth year. Saved only by
+//                                                save_acquisition(), which whitelists the
+//                                                values and checks the age, role, account age
+//                                                (an hour) and write-once itself; { saved }.
+//                                                Nothing for under-18s; nothing sent on.
 //   { action: "delete-account" }                 delete the account and all its data (any
 //                                                monthly plan it pays for is cancelled at
 //                                                Razorpay first, at once; P7)
@@ -117,6 +127,17 @@ Deno.serve(async (req) => {
     const { data: contacts } = await admin.from("parent_contacts")
       .select("id,email,kind,approval,confirmed_at,unsubscribed_at").eq("user_id", user.id).order("created_at");
     return json(req, { contacts: contacts ?? [] });
+  }
+
+  if (body.action === "acquisition") {
+    // The server's own age check (held: under 18, or a child) before anything; save_acquisition() checks again.
+    if (held || profile.role !== "student" || profile.birth_year == null || under18 === true) return json(req, { saved: false });
+    const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 100) : null);
+    const { data: saved, error } = await admin.rpc("save_acquisition", {
+      p_user: user.id, p_source: str(body.source), p_campaign: str(body.campaign), p_content: str(body.content),
+    });
+    if (error) console.error("acquisition: " + error.message);
+    return json(req, { saved: !error && saved === true });
   }
 
   // A child profile (P3) has no consent request or contacts of its own, and

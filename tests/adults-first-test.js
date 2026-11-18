@@ -106,7 +106,7 @@ function unit() {
   check(prod.FEATURES.minorAccounts === false && dev.FEATURES.minorAccounts === false, "config.js: FEATURES.minorAccounts is false in PRODUCTION and DEVELOPMENT");
   check(prod.DEMO_MODE === false && dev.DEMO_MODE === false && /oegcdncigoicbfofmocl/.test(prod.SUPABASE_URL) && prof("127.0.0.1").SUPABASE_URL === "", "config.js: launch (2026-11-17): PRODUCTION is live on examstdy-prod (DEMO_MODE false); test hosts get no Supabase address");
   const T = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
-  check(C.CONSENT_NOTICE_VERSION === "2026-11-d" && /export const CONSENT_NOTICE_VERSION = "2026-11-d";/.test(T), "notice version 2026-11-d in consent.js and templates.js");
+  check(C.CONSENT_NOTICE_VERSION === "2026-11-e" && /export const CONSENT_NOTICE_VERSION = "2026-11-e";/.test(T), "notice version 2026-11-e in consent.js and templates.js");
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
   const parked = fs.readFileSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html"), "utf8");
   check(/<h2>Under 18<\/h2>/.test(priv) && /Accounts are for students aged 18 and over/.test(priv) && /without an account/.test(priv) && !/child profile|Children and parental consent|Parents and child profiles|card check|Stripe/i.test(priv),
@@ -227,7 +227,7 @@ async function sql() {
   const par = (await mk("realparent@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" })).rows[0].id;
   check((await prof(par)).role === "parent" && await sync(teen) === true && await st(Y - 15, "IN") === "pending", "sql, on: parent role, a 15-year-old in the UK syncs, consent pending in India, as before");
   const childUser = (await mk(null, { birth_year: Y - 10, country: "IN" })).rows[0].id;
-  const add = (await q("select public.add_child_profile($1, $2, 'Asha', $3, '{neet}', '2580', '2026-11-d', 'weekly') r", [par, childUser, Y - 10])).rows[0].r;
+  const add = (await q("select public.add_child_profile($1, $2, 'Asha', $3, '{neet}', '2580', '2026-11-e', 'weekly') r", [par, childUser, Y - 10])).rows[0].r;
   check(add.state === "ok", "sql, on: add_child_profile works", add);
   await setMinor(db, false);
   check(await sync(teen) === false && await sync(childUser) === false && await sync(kidIN) === false, "sql, off: can_sync refuses the under-18 and the child made before (held)");
@@ -235,7 +235,7 @@ async function sql() {
   check(!!tSave.error && /consent_required/.test(tSave.error), "sql, off: their save_progress is refused", tSave);
   check((await q("select count(*)::int n from public.profiles where id = any($1)", [[teen, kidIN, childUser, par]])).rows[0].n === 4, "sql, off: nothing of theirs was deleted or changed");
   const childUser2 = (await (async () => { await setMinor(db, true); const r = await mk(null, { birth_year: Y - 9, country: "IN" }); await setMinor(db, false); return r; })()).rows[0].id;
-  const add2 = (await q("select public.add_child_profile($1, $2, 'Ravi', $3, '{}', '2580', '2026-11-d', 'weekly') r", [par, childUser2, Y - 9])).rows[0].r;
+  const add2 = (await q("select public.add_child_profile($1, $2, 'Ravi', $3, '{}', '2580', '2026-11-e', 'weekly') r", [par, childUser2, Y - 9])).rows[0].r;
   check(add2.state === "invalid" && add2.reason === "feature-off", "sql, off: add_child_profile refuses (feature-off)", add2);
   const si = (await q("select public.child_signin_check($1, '2580') r", [add.code])).rows[0].r;
   check(si.state === "feature-off", "sql, off: child_signin_check refuses (feature-off), even with the right code and PIN", si);
@@ -299,7 +299,7 @@ async function edge() {
   await setMinor(db, false);
   const adult = await mk("adult@example.com", { birth_year: Y - 30, country: "IN" });
   for (const action of ["child-signin", "add-child", "remove-child", "anything"]) {
-    const r = await post("family", { action, code: "ABCDEFGH", pin: "2580", name: "Kid", birth_year: Y - 10, pin2: "", notice_version: "2026-11-d" }, action === "child-signin" ? null : par);
+    const r = await post("family", { action, code: "ABCDEFGH", pin: "2580", name: "Kid", birth_year: Y - 10, pin2: "", notice_version: "2026-11-e" }, action === "child-signin" ? null : par);
     check(r.status === 403 && r.body && r.body.error && r.body.error.code === "feature-off", "edge: family " + action + " answers 403 feature-off", r);
   }
   check((await db.query("select count(*)::int n from public.child_profiles")).rows[0].n === 0 && (await db.query("select count(*)::int n from auth.users where email like 'child-%'")).rows[0].n === 0, "edge: nothing was added (no child auth user, no child profile)");
@@ -313,7 +313,7 @@ async function edge() {
   await setMinor(db, true);
   const teenGB = await mk("teen-gb@example.com", { birth_year: Y - 15, country: "GB" }); // not_required in the UK before the switch
   const childUser = await mk(null, { birth_year: Y - 10, country: "IN" });
-  const addC = (await db.query("select public.add_child_profile($1, $2, 'Asha', $3, '{neet}', '2580', '2026-11-d', 'daily') r", [par, childUser, Y - 10])).rows[0].r;
+  const addC = (await db.query("select public.add_child_profile($1, $2, 'Asha', $3, '{neet}', '2580', '2026-11-e', 'daily') r", [par, childUser, Y - 10])).rows[0].r;
   await setMinor(db, false);
   check(addC.state === "ok", "edge: a child profile from before the switch", addC);
   await db.query("update public.parent_contacts set confirmed_at = now() where user_id = $1", [adult]);

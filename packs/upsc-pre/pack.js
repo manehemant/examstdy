@@ -824,7 +824,7 @@
     },
     "practice": {
       "coverageNote": {
-        "en": "Practice so far covers Indian history and polity for General Studies Paper I, and CSAT for Paper II. Geography, economy, environment, science and current affairs aren't covered yet."
+        "en": "Practice so far covers modern Indian history and polity for General Studies Paper I, and CSAT for Paper II. Geography, economy, environment, science and current affairs aren't covered yet."
       },
       "setLengths": [
         5,

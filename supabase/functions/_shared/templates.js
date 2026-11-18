@@ -61,7 +61,10 @@ const PRIVACY_CONTACT = B.operator.privacyEmail;
 // its parent and child sections (parked in docs/parked/privacy-minor-accounts.html).
 // Both notices here are parked with them, their text unchanged; nothing sends
 // or shows them while minor accounts are off.
-export const CONSENT_NOTICE_VERSION = "2026-11-d";
+// 2026-11-e (M0 launch measurement): the privacy notice covers where an adult
+// came from (source, campaign and ad name, adults' accounts only); the notices
+// here are unchanged.
+export const CONSENT_NOTICE_VERSION = "2026-11-e";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");

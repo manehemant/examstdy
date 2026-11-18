@@ -4415,6 +4415,7 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-guest-save-title { font-size: 0.95rem; }
 .pf-guest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .pf-guest-actions .link-btn { min-height: 44px; }
+.pf-guest-nocard { font-size: 0.85rem; color: var(--ink-soft); }
 
 /* Sign-up panels (account.js). */
 .auth-back { align-self: flex-start; min-height: 44px; font-weight: 600; }
