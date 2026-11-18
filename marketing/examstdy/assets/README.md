@@ -13,3 +13,10 @@ Made from visual-assets-brief.md (palette from styles.css). Re-render: `INTER_CS
 | pinned-post-prelaunch-1080x1350.png | **Use this** pinned image (compliance M4: no GRE/SAT pills, pre-launch notice on the card). Replaces pinned-post-1080x1350.png |
 
 render-prelaunch.js renders the two pre-launch images.
+
+| File | Use |
+|---|---|
+| fb-cover-now-1702x630.png | **Now stage** Facebook cover (UPSC/MPSC Prelims, JEE Main, NEET-UG; no marks). Use only after the Now switch in ../now-stage.md |
+| pinned-post-now-1080x1350.png | **Now stage** pinned post (IG + FB), coverage per exam, notice at 26 px. Never boost |
+
+render-now.js renders the two Now-stage images (same method as render-prelaunch.js; guards for the cover safe area and the notice overlap).

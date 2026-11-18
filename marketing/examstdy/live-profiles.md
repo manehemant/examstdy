@@ -2,6 +2,8 @@
 
 Status: profiles LIVE (created by the owner 2026-11-15). No posts published.
 
+**2026-11-18: "Now" batch approved, pending the owner's paste.** `now-stage.md` (compliance PASS WITH CHANGES, `reports/compliance/2026-11-18-now-stage.md`; R1 to R4 applied) replaces everything below: new bios, About Option B, Website field, "Sign up" button → `/upsc-pre/`, Instagram links, contact email privacy@examstdy.com on both profiles (support@ dropped), the Now cover and the Now pinned post (never boost). It still needs the owner's own direct yes (gate box 7), then the owner pastes it by hand using the "Paste list, in order" at the top of `now-stage.md`. Until then, the live copy below is what is actually on Meta; update this file once the owner confirms each step.
+
 **Compliance 2026-11-15 (reports/compliance/2026-11-15-social-profiles.md): BLOCK.** The live bios and cover below were taken from an older draft of setup-checklist.md and must be replaced (M1 to M3). Replacements: bios = the no-marks pre-launch text below; cover = assets/fb-cover-coming-soon-1702x630.png; pinned image = assets/pinned-post-prelaunch-1080x1350.png (M4); pinned caption = M6 below. Do not boost any post naming GRE® or SAT® (S1).
 
 **Replacement bio (FB and IG, 97 chars, no marks):** `Daily exam practice, coming soon. Follow for a daily question. Not affiliated with any exam body.`
@@ -12,7 +14,7 @@ Status: profiles LIVE (created by the owner 2026-11-15). No posts published.
 |---|---|---|---|
 | Meta Business portfolio | "ExamStdy" (separate from InstantJyotish Web) | owner's personal FB profile; business email social@examstdy.com | Business ID 1448313006769353. Ad account "ExamStdy Ads" created 2026-11-18 (ad account ID 2623899538021847; owner has full access); no payment method, Pixel, dataset or campaign. INR and Asia/Kolkata confirmed by owner 2026-11-18. Domain examstdy.com verified in the portfolio 2026-11-18 (DNS TXT facebook-domain-verification on @ in Hostinger; keep it) |
 | Facebook Page | facebook.com/examstdy (Page "ExamStdy") | owned by the ExamStdy portfolio | Category: Education website |
-| Instagram | instagram.com/examstdy | own Meta account on social@examstdy.com | Business account, category "Education website" shown, contact email support@examstdy.com shown; linked to the Page; DMs in Business Suite inbox |
+| Instagram | instagram.com/examstdy | own Meta account on social@examstdy.com | Business account, category "Education website" shown, contact email support@examstdy.com shown (to be replaced by privacy@examstdy.com, Now paste step 2); linked to the Page; DMs in Business Suite inbox |
 | YouTube | @examstdy (not yet created) | admin@examstdy.com (Google Workspace) | Blocked by Google's new-Workspace-account hold; retry in a few days |
 | Telegram | t.me/examstdy (not yet claimed) | | |
 | WhatsApp channel | not created | needs a dedicated number | |
