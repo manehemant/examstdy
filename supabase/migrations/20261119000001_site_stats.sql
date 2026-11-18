@@ -181,8 +181,10 @@ begin
   v_ref := regexp_replace(lower(coalesce(p ->> 'ref', '')), '^www\.', '');
 
   if v_session is null then
-    insert into public.site_events (type, path, exam, ref_host, utm_source, utm_medium, utm_campaign, utm_content, device, country, value)
-    values (v_type,
+    -- A bare count keeps only the day (ts = the start of the India day), not
+    -- the minute, so quiet-day counts can't be linked by time (compliance).
+    insert into public.site_events (ts, type, path, exam, ref_host, utm_source, utm_medium, utm_campaign, utm_content, device, country, value)
+    values ((public.ist_today()::timestamp at time zone 'Asia/Kolkata'), v_type,
             public.site_clean(lower(p ->> 'path'), '^/[a-z0-9/_.-]{0,80}$', 81),
             public.site_clean(lower(p ->> 'exam'), '^[a-z0-9][a-z0-9-]{1,19}$', 20),
             public.site_clean(v_ref, '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$', 100),

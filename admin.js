@@ -8,8 +8,8 @@
  *              referring sites, pages, exams, device, language, country
  *   Learning   active learners (daily, weekly, monthly), questions, sets,
  *              minutes, by exam and by day, from synced progress
- *   Accounts   sign-ups per day (email, Google), deletions, under-18
- *              sign-ups stopped at the birth-year step, accounts held
+ *   Accounts   sign-ups per day (email, Google), deletions, unfinished
+ *              Google or email-link sign-ups deleted (any age), accounts held
  *   Money      the cost ledger (add and remove costs), costs per month and
  *              category, per sign-up and per active learner, and revenue the
  *              server verified (none while payments are off)
