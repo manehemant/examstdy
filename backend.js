@@ -1026,7 +1026,7 @@
         const base = siteUrl();
         templates = Promise.all([
           // ?v=: bumped with each consent notice version (templates.js has the notices).
-          import(new URL("supabase/functions/_shared/templates.js?v=5", base).href),
+          import(new URL("supabase/functions/_shared/templates.js?v=6", base).href),
           import(new URL("supabase/functions/_shared/report-core.js", base).href),
           import(new URL("supabase/functions/_shared/contacts-core.js", base).href),
         ]).then(([t, r, k]) => ({ ...t, ...r, ...k })).catch(() => null);

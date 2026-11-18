@@ -23,8 +23,10 @@
   // wording changes; templates.js has the same constant and the unit test
   // checks they agree. 2026-11-d: the adults-first launch (the privacy notice
   // is for adults' accounts; the parental notices are parked, unchanged,
-  // behind FEATURES.minorAccounts).
-  const CONSENT_NOTICE_VERSION = "2026-11-d";
+  // behind FEATURES.minorAccounts). 2026-11-e: the privacy notice covers
+  // where an adult came from (M0: the source, campaign and ad name of our
+  // link, saved on an adult's account at sign-up), before the code ships.
+  const CONSENT_NOTICE_VERSION = "2026-11-e";
 
   // Adults first (ops/launch-adults-first.md): with FEATURES.minorAccounts off
   // (config.js), accounts are for students aged 18 and over, in every country.
