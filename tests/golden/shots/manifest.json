@@ -97,8 +97,8 @@
    "bytes": 96051
   },
   "1920-settings": {
-   "sha256": "0fb498e98ee688536a78f3b68c3b58ae5ce2a7c4c6a2d7014ce8d248df8362e1",
-   "bytes": 224796
+   "sha256": "dbe2229c6eb66eb81aede04fd083f5d5b42d744086244514cb15ff2ca2008736",
+   "bytes": 230577
   },
   "1920-test-module": {
    "sha256": "f3a77921c603129d1782c25b2bfe3088138e6e0008ad6f2bcaf9d5290850f06b",
@@ -114,7 +114,7 @@
   }
  },
  "env": {
-  "chrome": "Chrome/157.0.8103.79",
+  "chrome": "Chrome/157.0.8103.80",
   "platform": "darwin-arm64",
   "node": "v22.22.0"
  },
