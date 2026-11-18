@@ -37,7 +37,8 @@
  *          resendVerification, signOut, onAuthChange (sync), currentUser,
  *          sessionUserId (no network), storedUserId (synchronous: the saved
  *          session's user, which another tab may have changed), completeProfile,
- *          setTimezone
+ *          recordAcquisition (M0: the address's utm tags after a Google or
+ *          email-link sign-up; signUp sends them itself), setTimezone
  *   data   loadProgress, saveProgress, setParentContacts, setReportEnabled,
  *          requestConsent, exportMyData, deleteMyAccount, confirmLink
  *   packs  loadEnrolments, setEnrolment, setLocale (platform E1.7; nothing in
@@ -250,6 +251,27 @@
   // An under-18 birth year while minor accounts are off (is_minor_year() on the server).
   const refusedYear = (birthYear) => !minorAccounts() && Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
 
+  // M0 launch measurement (supabase/migrations/20261119000002_acquisition.sql):
+  // our link's utm_source, utm_campaign and utm_content, read from the page's
+  // own address at sign-up and never kept in the browser (fbclid is never
+  // read). The server (save_acquisition()) decides what is kept: an adult's
+  // new account only, whitelisted values only. The mock mirrors it (acqSave).
+  const ACQ_PARAMS = { source: "utm_source", campaign: "utm_campaign", content: "utm_content" };
+  function acqFromUrl() {
+    const out = {};
+    try {
+      const q = new URLSearchParams(location.search);
+      for (const [k, name] of Object.entries(ACQ_PARAMS)) { const v = q.get(name); if (v) out[k] = v.slice(0, 100); }
+    } catch (_) {}
+    return out;
+  }
+  // As acq_source_clean() and acq_tag_clean() in the migration.
+  const acqTag = (v) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) && !/[0-9]{7,}/.test(v) ? v : null);
+  function acqClean(a) {
+    const s = String((a && a.source) || "").toLowerCase();
+    return { source: s === "fb" || s === "facebook" ? "facebook" : s === "ig" || s === "instagram" ? "instagram" : null, campaign: acqTag(a && a.campaign), content: acqTag(a && a.content) };
+  }
+
   // This browser is signed in to the demo's one guest account (the mock's
   // autologin user; account.js remembers the account as "satprep:account").
   function demoGuestHere() {
@@ -336,7 +358,7 @@
   // which stats RPC each tab reads, and the cost ledger's rules
   // (admin_add_cost()). Every stats call takes a date range of India days
   // and whether our own admin traffic and staff accounts count.
-  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats" };
+  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats" };
   const COST_CATEGORIES = ["ai", "ads", "hosting", "email", "domain", "other"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   function adminArgs(name, a) {
@@ -488,7 +510,10 @@
         if (refusedYear(birthYear)) throw adultsOnly();
         const data = unwrap(await sb.auth.signUp({
           email, password,
-          options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null } },
+          // M0: the link's tags go with the sign-up; the database keeps them
+          // only on an adult's new profile and never in the user metadata.
+          options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null,
+            ...Object.fromEntries(Object.entries(acqFromUrl()).map(([k, v]) => ["acq_" + k, v])) } },
         }));
         return { needsVerification: !data.session };
       },
@@ -599,6 +624,14 @@
       async completeProfile({ birthYear, country, grade, parentEmail }) {
         if (refusedYear(birthYear)) throw adultsOnly();
         unwrap(await sb.rpc("complete_profile", { p_birth_year: birthYear, p_country: country, p_grade: grade || null, p_timezone: browserTimeZone(), p_parent_email: parentEmail || null }));
+      },
+      // M0, after a Google or email-link sign-up got its adult birth year: the
+      // link's tags in this page's address, if any, to the "account" function.
+      async recordAcquisition() {
+        const a = acqFromUrl();
+        if (!Object.keys(a).length) return { saved: false };
+        const res = await invoke("account", { action: "acquisition", source: a.source || null, campaign: a.campaign || null, content: a.content || null });
+        return { saved: !!(res && res.saved === true) };
       },
       async setTimezone(tz) {
         const id = await uid();
@@ -760,7 +793,8 @@
         const id = await uid();
         const { data: { user } } = await sb.auth.getUser();
         const [profile, progress, contacts, consents, reports, entitlements, payments] = await Promise.all([
-          sb.from("profiles").select(PROFILE_COLS + ",created_at,last_active_at").eq("id", id).maybeSingle(),
+          // With where an adult came from (M0: acq_source, acq_campaign, acq_content).
+          sb.from("profiles").select(PROFILE_COLS + ",created_at,last_active_at,acq_source,acq_campaign,acq_content").eq("id", id).maybeSingle(),
           // Own rows only: a parent may also read their children's (listed below, per child).
           sb.from("progress").select("key,value,updated_at").eq("user_id", id),
           sb.from("parent_contacts").select("email,kind,approval,approved_at,created_at,confirmed_at,unsubscribed_at"),
@@ -1201,6 +1235,18 @@
       return canSyncStatus(p.consentStatus) && Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear);
     }
 
+    // save_acquisition() (M0): a new adult student's profile with nothing
+    // saved yet takes the cleaned tags. true if something was saved.
+    function acqSave(db, uid, a) {
+      const u = db.users[uid], p = db.profiles[uid];
+      if (!u || !p || (u.role && u.role !== "student") || !Number.isInteger(p.birthYear) || root.CONSENT.isUnder18(p.birthYear) || p.consentStatus !== "not_required") return false;
+      if (Date.now() - Date.parse(p.createdAt || 0) > 86400000 || p.acqSource || p.acqCampaign || p.acqContent) return false;
+      const c = acqClean(a);
+      if (!c.source && !c.campaign && !c.content) return false;
+      p.acqSource = c.source; p.acqCampaign = c.campaign; p.acqContent = c.content;
+      return true;
+    }
+
     function setProfile(db, uid, { birthYear, country, grade, timezone }) {
       const p = db.profiles[uid];
       if (p.birthYear) throw new BackendError("invalid", "Birth year and country are locked once set");
@@ -1549,6 +1595,7 @@
           u.parentEmail = parentEmail ? normEmail(parentEmail) : null;
           db.profiles[id].birthYear = null;
           setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
+          acqSave(db, id, acqFromUrl());
           authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
           return { needsVerification: true };
         });
@@ -1641,6 +1688,12 @@
           setProfile(db, uid, { birthYear, country, grade, timezone: browserTimeZone() });
           if (parentEmail) db.users[uid].parentEmail = normEmail(parentEmail);
         });
+      },
+      async recordAcquisition() {
+        net();
+        const a = acqFromUrl();
+        if (!Object.keys(a).length) return { saved: false };
+        return tx(async (db) => ({ saved: acqSave(db, await me(db), a) }));
       },
       async setTimezone(tz) {
         net();

@@ -1,0 +1,215 @@
+-- M0 launch measurement (marketing/examstdy/ads/2026-11-17-launch-campaign.md
+-- section 2; compliance reports/compliance/2026-11-17-launch-campaign.md C8,
+-- C9). Runs after 20261119000001_site_stats.sql (it uses site_clean(),
+-- site_day(), admin_require() and admin_check_range()).
+--
+-- Where an ADULT came from: the source (facebook or instagram), campaign and
+-- ad name (utm_source, utm_campaign, utm_content of our link) saved on that
+-- adult's profile when the account is made. Nothing for under-18s, child or
+-- parent profiles, or anyone without an account; nothing sent to anyone.
+--
+-- How the values arrive (the page reads them from its own address; it
+-- keeps nothing in the browser):
+--   * email and password sign-up: in the sign-up's user metadata
+--     (acq_source, acq_campaign, acq_content). auth_users_take_acq(), before
+--     the auth.users row is written, holds them for this transaction only
+--     (the setting examstdy.acq); strip_auth_profile (20261012000001), the
+--     next BEFORE trigger (triggers fire in name order: auth_users_take_acq
+--     sorts first), removes them from the metadata with every key not on its
+--     list, on every insert and update, so they are never stored there; when
+--     handle_new_user() then inserts the profile, profiles_acq_from_signup
+--     passes them to save_acquisition(). An under-18 birth year makes
+--     profiles_adults_only refuse the insert, so the whole sign-up, these
+--     values with it, is rolled back;
+--   * Google (or an email link): the account has no birth year when it is
+--     made, so the "account" Edge Function's action "acquisition", called by
+--     the page after the birth year is given, calls save_acquisition().
+--
+-- save_acquisition() is the only writer, and checks everything itself: an
+-- adult student (birth year given, not is_minor_year(), consent status
+-- not_required, role student), an account made in the last day, nothing saved
+-- before (write once); source fb|ig|facebook|instagram -> facebook/instagram,
+-- campaign and ad name ^[a-z0-9-]{1,40}$; anything else becomes null.
+-- The columns go with the profile when the account is deleted (on delete
+-- cascade) and are in the data export (students may read them, not change them).
+--
+-- admin_acquisition_stats(): per source x campaign x ad, adult sign-ups and
+-- activated sign-ups (a practice set finished by the end of the day 24 hours
+-- after sign-up; see the function). Admin role, two-step session if set up.
+--
+-- Reverting:
+--   drop trigger if exists auth_users_take_acq on auth.users;
+--   drop trigger if exists profiles_acq_from_signup on public.profiles;
+--   drop function if exists public.admin_acquisition_stats(date, date, boolean),
+--     public.save_acquisition(uuid, text, text, text), public.acq_source_clean(text),
+--     public.acq_tag_clean(text), public.auth_users_take_acq(), public.profiles_acq_from_signup();
+--   alter table public.profiles drop column if exists acq_source, drop column if exists acq_campaign,
+--     drop column if exists acq_content;
+
+-- ── Columns ──────────────────────────────────────────────────
+
+alter table public.profiles add column if not exists acq_source text check (acq_source in ('facebook', 'instagram'));
+alter table public.profiles add column if not exists acq_campaign text check (acq_campaign ~ '^[a-z0-9-]{1,40}$');
+alter table public.profiles add column if not exists acq_content text check (acq_content ~ '^[a-z0-9-]{1,40}$');
+
+-- The student reads their own (the data export; profiles_read_own). No update grant.
+grant select (acq_source, acq_campaign, acq_content) on public.profiles to authenticated;
+
+-- ── The whitelist ────────────────────────────────────────────
+
+-- utm_source as Meta fills it ({{site_source_name}}: fb, ig) or written out;
+-- anything else (msg, an, free text): null.
+create or replace function public.acq_source_clean(v text)
+returns text language sql immutable set search_path = '' as $$
+  select case lower(coalesce(v, '')) when 'fb' then 'facebook' when 'facebook' then 'facebook'
+                                     when 'ig' then 'instagram' when 'instagram' then 'instagram' end
+$$;
+
+-- A campaign or ad name of ours: lower-case letters, digits and hyphens, 1 to
+-- 40 characters (site_clean also drops 7 or more digits in a row); else null.
+create or replace function public.acq_tag_clean(v text)
+returns text language sql immutable set search_path = '' as $$
+  select public.site_clean(v, '^[a-z0-9-]{1,40}$', 40)
+$$;
+
+-- ── The only writer ──────────────────────────────────────────
+
+-- Saves the cleaned values on p_user's profile if it is a new adult
+-- student's with nothing saved yet. true if something was saved.
+create or replace function public.save_acquisition(p_user uuid, p_source text, p_campaign text, p_content text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  s text := public.acq_source_clean(p_source);
+  c text := public.acq_tag_clean(p_campaign);
+  a text := public.acq_tag_clean(p_content);
+  n int;
+begin
+  if p_user is null or (s is null and c is null and a is null) then return false; end if;
+  update public.profiles p
+     set acq_source = s, acq_campaign = c, acq_content = a
+   where p.id = p_user
+     and p.role = 'student'
+     and p.birth_year is not null
+     and not public.is_minor_year(p.birth_year)
+     and p.consent_status = 'not_required'
+     and p.created_at > now() - interval '1 day'
+     and p.acq_source is null and p.acq_campaign is null and p.acq_content is null;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+
+-- ── Email and password sign-up: from the user metadata ───────
+
+-- Before a new auth user is written: the acq_ keys of its metadata are held
+-- for this transaction (examstdy.acq, with the user's id). It changes
+-- nothing: strip_auth_profile, which fires after it (name order), drops the
+-- keys from the metadata, then and on every later write.
+create or replace function public.auth_users_take_acq()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+begin
+  if jsonb_typeof(m) = 'object' and m ?| array['acq_source', 'acq_campaign', 'acq_content'] then
+    perform set_config('examstdy.acq', jsonb_build_object('id', new.id, 'source', m ->> 'acq_source',
+      'campaign', m ->> 'acq_campaign', 'content', m ->> 'acq_content')::text, true);
+  end if;
+  return new;
+end $$;
+drop trigger if exists auth_users_take_acq on auth.users;
+create trigger auth_users_take_acq before insert on auth.users
+  for each row execute function public.auth_users_take_acq();
+
+-- After handle_new_user() inserts the profile: the values held for this
+-- user, if any, go to save_acquisition() (which checks the age itself), then
+-- are forgotten. Never stops a sign-up.
+create or replace function public.profiles_acq_from_signup()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  h jsonb;
+begin
+  begin
+    h := nullif(current_setting('examstdy.acq', true), '')::jsonb;
+    if h is not null then
+      perform set_config('examstdy.acq', '', true);
+      if h ->> 'id' = new.id::text then
+        perform public.save_acquisition(new.id, h ->> 'source', h ->> 'campaign', h ->> 'content');
+      end if;
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end $$;
+drop trigger if exists profiles_acq_from_signup on public.profiles;
+create trigger profiles_acq_from_signup after insert on public.profiles
+  for each row execute function public.profiles_acq_from_signup();
+
+-- ── The dashboard ────────────────────────────────────────────
+
+-- Adult student accounts made in [p_from, p_to] (India days), per source x
+-- campaign x ad (all three null: no tag), with how many were activated: a
+-- practice set finished (a scored set in sat-prep-scores or xp.<exam>.scores,
+-- as admin_learning_stats counts sets) on the sign-up day or by the day 24
+-- hours after sign-up, in the student's own time zone. Progress keeps days,
+-- not times, so this is "within 24 hours" rounded out to whole days (at most
+-- just under 48 hours), and sets finished earlier on the sign-up day count
+-- too. Accounts deleted since aren't counted (their data is gone). Staff left
+-- out unless p_include_own. Aggregates only.
+create or replace function public.admin_acquisition_stats(p_from date, p_to date, p_include_own boolean default false)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  out jsonb;
+begin
+  perform public.admin_require();
+  perform public.admin_check_range(p_from, p_to);
+  with acc as (
+    select p.id, p.acq_source, p.acq_campaign, p.acq_content, p.created_at,
+           case when exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p.timezone) then p.timezone else 'Asia/Kolkata' end as tz
+      from public.profiles p
+     where p.role = 'student' and p.birth_year is not null and not public.is_minor_year(p.birth_year)
+       and (p.created_at at time zone 'Asia/Kolkata')::date between p_from and p_to
+       and (coalesce(p_include_own, false) or not exists (select 1 from public.staff s where s.user_id = p.id))
+  ),
+  win as (
+    select acc.*, (created_at at time zone tz)::date as d0, ((created_at + interval '24 hours') at time zone tz)::date as d1 from acc
+  ),
+  act as (
+    select w.id, exists (
+      select 1 from public.progress g, jsonb_each(case when jsonb_typeof(g.value) = 'object' then g.value else '{}'::jsonb end) e
+       where g.user_id = w.id
+         and (g.key = 'sat-prep-scores' or g.key ~ '^xp\.[a-z0-9][a-z0-9-]{1,19}\.scores$')
+         and jsonb_typeof(e.value) = 'object'
+         and public.site_day(e.key) between w.d0 and w.d1
+         and (select coalesce(sum(case when jsonb_typeof(s.value) = 'array' then jsonb_array_length(s.value) else 0 end), 0)
+                from jsonb_each(case when jsonb_typeof(e.value -> 'irt') = 'object' then e.value -> 'irt' else '{}'::jsonb end) s) > 0
+    ) as activated from win w
+  ),
+  grp as (
+    select w.acq_source as source, w.acq_campaign as campaign, w.acq_content as content,
+           count(*) as signups, count(*) filter (where a.activated) as activated
+      from win w join act a on a.id = w.id
+     group by 1, 2, 3
+  )
+  select jsonb_build_object(
+    'range', jsonb_build_object('from', p_from, 'to', p_to, 'days', p_to - p_from + 1),
+    'include_own', coalesce(p_include_own, false),
+    'totals', jsonb_build_object(
+      'signups', (select coalesce(sum(signups), 0) from grp),
+      'activated', (select coalesce(sum(activated), 0) from grp),
+      'tagged_signups', (select coalesce(sum(signups), 0) from grp where source is not null or campaign is not null or content is not null),
+      'tagged_activated', (select coalesce(sum(activated), 0) from grp where source is not null or campaign is not null or content is not null)),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('source', source, 'campaign', campaign, 'content', content, 'signups', signups, 'activated', activated)
+                                       order by (source is null and campaign is null and content is null), signups desc, source, campaign, content) from grp), '[]'::jsonb)
+  ) into out;
+  return out;
+end $$;
+
+-- ── Grants ───────────────────────────────────────────────────
+
+revoke execute on function public.acq_source_clean(text) from public, anon, authenticated;
+revoke execute on function public.acq_tag_clean(text) from public, anon, authenticated;
+revoke execute on function public.save_acquisition(uuid, text, text, text) from public, anon, authenticated;
+revoke execute on function public.auth_users_take_acq() from public, anon, authenticated;
+revoke execute on function public.profiles_acq_from_signup() from public, anon, authenticated;
+grant execute on function public.save_acquisition(uuid, text, text, text) to service_role;
+revoke execute on function public.admin_acquisition_stats(date, date, boolean) from public, anon;
+grant execute on function public.admin_acquisition_stats(date, date, boolean) to authenticated;

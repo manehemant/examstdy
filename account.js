@@ -853,6 +853,10 @@
       await busy(f, () => backend.completeProfile(prof));
       adultEntered = !C.isUnder18(prof.birthYear);
       track("signup_completed", { value: 2 });
+      // M0: where this new adult came from (our link's tags in the address;
+      // the server checks the age again and keeps only our own values). An
+      // under-18 never gets here (above). Never holds up the sign-up.
+      if (adultEntered) backend.recordAcquisition().catch(() => {});
       rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
@@ -1921,7 +1925,20 @@
 
   // ── Start ──
 
+  // M0 (compliance C10): Meta adds fbclid to every ad click. Our code never
+  // reads or keeps it; it is taken out of the address bar (the host's access
+  // logs still have it, as privacy.html says). The other parameters stay.
+  function dropFbclid() {
+    try {
+      const u = new URL(location.href);
+      if (!u.searchParams.has("fbclid")) return;
+      u.searchParams.delete("fbclid");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (_) {}
+  }
+
   async function boot() {
+    dropFbclid();
     // A deployed copy with an empty config.js: no fake server outside local pages.
     if (backend.kind === "unconfigured") {
       return notice({
