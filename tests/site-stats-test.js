@@ -304,13 +304,15 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await db.query("update public.content_reports set status = 'fixed' where item_id = 'neet:q2'");
   await db.exec("alter table public.content_reports enable trigger content_report_limit");
   let ct = (await adm("select public.admin_content_stats($1::date, $1::date) r", [today])).rows[0].r;
-  check(ct.items.open === 1 && ct.items.fixed === 1 && ct.reports.open === 2 && ct.reasons.typo === 1 && ct.top_open[0].item === "neet:q1" && ct.build_queue === null,
-    "content: open and fixed items and reports, open reports by reason, the top open items; no build queue without its table", ct);
-  await db.exec(`create table public.exam_build_requests (id uuid primary key default gen_random_uuid(), name_norm text unique, display_name text, status text, request_count int, created_at timestamptz default now());
-    insert into public.exam_build_requests (name_norm, display_name, status, request_count) values ('cat', 'CAT <b>', 'queued', 5), ('gate', 'GATE', 'building', 2), ('x', 'X', 'rejected', 9);`);
+  check(ct.items.open === 1 && ct.items.fixed === 1 && ct.reports.open === 2 && ct.reasons.typo === 1 && ct.top_open[0].item === "neet:q1",
+    "content: open and fixed items and reports, open reports by reason, the top open items", ct);
+  // The exam builder's queue (20261118000004_exam_builder.sql); read through to_regclass, so this works without that migration too.
+  check(ct.build_queue && ct.build_queue.requests === 0 && ct.build_queue.top.length === 0, "content: the exam build queue (its table exists), empty", ct.build_queue);
+  await db.exec(`insert into public.exam_build_requests (name_norm, display_name, status, request_count) values ('cat', 'CAT <b>', 'queued', 5), ('gate', 'GATE', 'building', 2);
+    insert into public.exam_build_requests (name_norm, display_name, status, request_count, reason) values ('xy', 'XY', 'rejected', 9, 'not an exam');`);
   ct = (await adm("select public.admin_content_stats($1::date, $1::date) r", [today])).rows[0].r;
   check(ct.build_queue && ct.build_queue.requests === 7 && ct.build_queue.by_status.queued === 1 && ct.build_queue.top.length === 2 && ct.build_queue.top[0].name === "CAT <b>",
-    "content: the exam build queue appears once public.exam_build_requests exists (to_regclass), rejected and live left out", ct.build_queue);
+    "content: the build queue's requests by status and the most requested still waiting, rejected and live left out", ct.build_queue);
 
   // ── Money: the cost ledger and verified revenue ──
   const add = (d, cat, amt, src, note) => adm("select public.admin_add_cost($1::date, $2, $3::numeric, $4, $5) r", [d, cat, amt, src || "", note || ""]);

@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=46" />
+  <link rel="stylesheet" href="styles.css?v=48" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -354,13 +354,13 @@
               <label for="examSearch" class="sr-only">Search for your exam</label>
               <div class="exam-search-row">
                 <input id="examSearch" type="search" class="field-input exam-search-input" placeholder="Type your exam: JEE, NEET, UPSC, MPSC, SAT…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="examSearchHint" aria-controls="examList" />
-                <button type="submit" class="btn btn-primary exam-search-go">Find my exam</button>
               </div>
               <p id="examSearchHint" class="exam-search-hint">Short names, other words for it (IIT, medical, IAS) and Hindi or Marathi names work too.</p>
             </form>
             <p id="examSearchStatus" class="exam-search-status" role="status" aria-live="polite"></p>
-            <!-- No match, or a family we don't offer: the request form moves here (core/workspace.js placeRequest) -->
-            <div id="examRequestSlot" class="exam-request-slot"></div>
+            <!-- No match (core/workspace.js renderBuild): "Did you mean", or "We don't have <exam> yet" with
+                 "Request <exam>" (the exam builder), related exams, then a link to all exams -->
+            <div id="examBuild" class="exam-build" hidden></div>
           </div>
           <!-- Popular exams: one tap opens an exam's free questions (core/workspace.js renderQuick) -->
           <section class="home-quick home-guest" aria-labelledby="homeQuickTitle">
@@ -377,18 +377,9 @@
             <h2 id="examListTitle" class="home-h2" tabindex="-1">Choose your exam</h2>
             <p class="home-lead">Each exam has its own syllabus and paper pattern, with timed practice tests once its practice is open.</p>
           </div>
-          <button type="button" id="examRequestOpen" class="link-btn exam-request-open">Can't find your exam? Request it</button>
+          <button type="button" id="examRequestOpen" class="link-btn exam-request-open" data-home-jump="request">Can't find your exam? Search for it</button>
         </div>
         <ul id="examList" class="exam-list" aria-labelledby="examListTitle"></ul>
-        <div class="exam-request" id="examRequest">
-          <form id="examRequestForm" class="exam-request-form" novalidate hidden>
-            <label class="field"><span class="field-sub">Which exam?</span><input id="examRequestName" class="field-input" maxlength="80" autocomplete="off" /></label>
-            <p class="field-note">We keep only the exam's name, to count which exams people ask for. No email and nothing about you.</p>
-            <p id="examRequestError" class="field-error" role="alert" hidden></p>
-            <button type="submit" class="btn btn-secondary">Request this exam</button>
-          </form>
-          <p id="examRequestDone" class="field-saved" role="status" tabindex="-1" hidden></p>
-        </div>
       </section>
 
       <section id="how" class="home-wrap home-how home-guest" aria-labelledby="howTitle">
@@ -1308,6 +1299,14 @@
         <p class="field-note" id="acctReportNote" hidden></p>
       </div>
 
+      <!-- Exams you asked for (the exam builder; account.js renderExamRequests): hidden when there are none -->
+      <div class="acct-block" id="acctExamRequests" data-account-only hidden>
+        <h4 class="field-sub" id="acctExamReqTitle" tabindex="-1">Exams you asked for</h4>
+        <p class="field-note">We email you once when one's practice is ready, then remove the request from your account.</p>
+        <ul id="acctExamReqList" class="acct-contacts" aria-labelledby="acctExamReqTitle"></ul>
+        <p id="acctExamReqError" class="field-error" role="alert" hidden></p>
+      </div>
+
       <!-- Plan and billing (core/plans.js, platform P7; hidden unless FEATURES.plans is on) -->
       <div class="acct-block acct-billing" id="acctBilling" hidden></div>
 
@@ -1539,8 +1538,8 @@
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
-  <script type="text/plain" data-app-src="core/exam-search.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=17"></script>
+  <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=19"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=13"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=9"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
@@ -1549,15 +1548,15 @@
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=34"></script>
   <script type="text/plain" data-parent-src="parent.js?v=7"></script>
-  <script src="config.js?v=11"></script>
+  <script src="config.js?v=13"></script>
   <script src="consent.js?v=9"></script>
   <script src="supabase/functions/_shared/family-core.js?v=1"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=25"></script>
+  <script src="backend.js?v=26"></script>
   <script src="core/plans.js?v=6"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=21"></script>
+  <script src="account.js?v=22"></script>
   <script src="track.js?v=2"></script>
 </body>
 </html>

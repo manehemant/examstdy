@@ -163,7 +163,7 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
     check(!!(await q("select public.reset_child_pin($1, '1234')", [R.r.id])).error, "reset_child_pin refuses a weak PIN");
     check(!!(await q("select public.save_progress('sat-prep-stats', '{}'::jsonb, '{}'::jsonb, 0)")).error, "a parent account can't save progress of its own");
     check(!!(await q("select public.set_enrolment('sat')")).error, "a parent account can't enrol itself");
-    check(!!(await q("select * from public.exam_requests")).error && !!(await q("select * from public.child_signin_misses")).error, "exam_requests and child_signin_misses aren't readable");
+    check(!!(await q("select * from public.exam_build_requests")).error && !!(await q("select * from public.child_signin_misses")).error, "exam requests (exam_build_requests since 20261118000004) and child_signin_misses aren't readable");
   });
   await db.query("update public.child_profiles set failed_attempts = 5, locked_until = now() + interval '15 minutes' where id = $1", [R.r.id]);
   await as("authenticated", P, async () => { check(!(await q("select public.reset_child_pin($1, '4826')", [R.r.id])).error, "a parent resets their child's PIN"); });
@@ -204,15 +204,17 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
     check(bad.length === 0 && !(await q("select public.request_exam('CLAT 2027')")).error, "P2 F5: request_exam refuses emails, web addresses and long numbers (a year is fine)", bad);
   });
   await as("authenticated", S, async () => { await q("select public.request_exam('cat exam')"); });
-  const er = (await db.query("select * from public.exam_requests")).rows;
-  check(er.length === 2 && er.find(r => r.name === "cat exam").requests === 2 && er.find(r => r.name === "clat 2027") && Object.keys(er[0]).sort().join() === "first_at,last_at,name,requests", "exam_requests: one count per name, nothing about who asked", er);
+  // Since 20261118000004 request_exam() is a name-only request_exam_build(): counted in exam_build_requests.
+  const er = (await db.query("select name_norm, display_name, request_count from public.exam_build_requests")).rows;
+  check(er.length === 2 && er.find(r => r.name_norm === "cat exam").request_count === 2 && er.find(r => r.name_norm === "clat 2027") && (await db.query("select count(*)::int n from public.exam_build_waiters")).rows[0].n === 0,
+    "exam requests: one count per name, nothing about who asked (no waiter for a name-only request)", er);
   // At most 2,000 distinct names; a known name still counts.
-  await db.query("insert into public.exam_requests (name) select 'name ' || i from generate_series(1, 2000 - (select count(*)::int from public.exam_requests)) i");
+  await db.query("insert into public.exam_build_requests (name_norm, display_name) select 'name ' || i, 'name ' || i from generate_series(1, 2000 - (select count(*)::int from public.exam_build_requests)) i");
   await as("anon", null, async () => {
-    check(!!(await q("select public.request_exam('brand new exam')")).error && !(await q("select public.request_exam('cat exam')")).error, "P2 F5: at most 2,000 distinct names (a new one is refused; a known one still counts)");
+    check((await q("select public.request_exam('brand new exam') r")).rows[0].r === false && !(await q("select public.request_exam('cat exam')")).error, "P2 F5: at most 2,000 distinct names (a new one isn't counted; a known one still counts)");
   });
   const anonFns = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1")).rows.map(r => r.proname);
-  check(JSON.stringify(anonFns) === JSON.stringify(["consent_age_for", "consent_method_for", "consent_status_for", "request_exam"]), "anon may execute only the consent lookups and request_exam", anonFns);
+  check(JSON.stringify(anonFns) === JSON.stringify(["consent_age_for", "consent_method_for", "consent_status_for", "request_exam", "request_exam_build"]), "anon may execute only the consent lookups, request_exam and request_exam_build (the exam builder)", anonFns);
 
   // ── Removal and deletion ──
   await db.query("insert into public.progress (user_id, key, value) values ($1, 'sat-prep-stats', '{}') on conflict do nothing", [R.u]);

@@ -47,7 +47,7 @@
  *          invalid-credentials, locked with err.minutes, rate-limited),
  *          listChildren, addChild, updateChild, resetChildPin, removeChild,
  *          childProgress (a parent's read-only view), requestExam (no personal
- *          data). currentUser() also says role (student | parent | child),
+ *          data; now a name-only requestExamBuild). currentUser() also says role (student | parent | child),
  *          and a child's displayName and exams; a child has no email.
  *          With FEATURES.minorAccounts off (config.js, the adults-first
  *          launch, the default) every family call fails with feature-off,
@@ -55,6 +55,12 @@
  *          a consent request with adults-only, and an under-18's or a child's
  *          progress doesn't sync (consent-required), as the server does
  *          (20261118000001_adults_first.sql). SATPREP_BACKEND.minorAccounts().
+ *   exams  (the exam builder; 20261118000004_exam_builder.sql) requestExamBuild(name,
+ *          notify) -> { state: ok | invalid | limited, status, notify } (signed
+ *          in or not; notify only counts for an adult account), myExamRequests()
+ *          -> [{ id, name, status, reason, packId, requestedAt }], stopExamRequest(id).
+ *          The mock also has mockSetExamBuildStatus and mockNotifyExamBuilds
+ *          (the owner's status change and the hourly "ready" emails).
  *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
  *          Function) loadEntitlements (own, and a parent's children's),
  *          loadPayments (the payer's), createOrder({ plan, pack, child })
@@ -115,6 +121,15 @@
         createdAt: e.created_at || null, implied: e.implied === true,
       })),
     };
+  }
+  // request_exam_build()'s answer and my_exam_requests()'s rows as the app sees them.
+  function examBuildOut(r) {
+    const x = r || {};
+    return { state: ["ok", "invalid", "limited"].includes(x.state) ? x.state : "invalid", status: x.status || null, notify: x.notify === true };
+  }
+  function examRequestOut(r) {
+    const x = r || {};
+    return { id: String(x.id || ""), name: String(x.name || ""), status: String(x.status || "queued"), reason: x.reason || null, packId: x.pack_id || null, requestedAt: x.requested_at || null };
   }
   const PROFILE_COLS = "birth_year,country,grade,consent_status,consent_method,share_allowed,report_enabled,timezone,role";
   // Plans and payments (P7): the columns a student or parent may read.
@@ -681,8 +696,17 @@
         return { rows: unwrap(await sb.from("progress").select("key,value,updated_at").eq("user_id", kid.userId)) || [] };
       },
       async requestExam(name) {
-        unwrap(await sb.rpc("request_exam", { p_name: String(name == null ? "" : name) }));
-        return true;
+        return (await api.requestExamBuild(name, false)).state === "ok";
+      },
+      // The exam builder (20261118000004_exam_builder.sql): signed in or not.
+      async requestExamBuild(name, notify) {
+        return examBuildOut(unwrap(await sb.rpc("request_exam_build", { p_name: String(name == null ? "" : name), p_notify: notify === true })));
+      },
+      async myExamRequests() {
+        return (unwrap(await sb.rpc("my_exam_requests")) || []).map(examRequestOut);
+      },
+      async stopExamRequest(id) {
+        return unwrap(await sb.rpc("stop_exam_request", { p_request: String(id || "") })) === true;
       },
       // ── Plans and payments (P7; 20261117000001_payments.sql, the "payments" Edge Function) ──
       async loadEntitlements() {
@@ -778,6 +802,8 @@
           }),
           profile: profile.data, server_progress: progress.data, parent_contacts: contacts.data, consents: consents.data, report_log: reports.data,
           entitlements: entitlements.data, payments: payments.data,
+          // The exam builder: the exams this account asked to be emailed about.
+          exam_requests: await sb.rpc("my_exam_requests").then((r) => (r.error ? [] : r.data || []), () => []),
         };
       },
       // The account is gone on the server, so its session is only cleared here
@@ -1000,7 +1026,7 @@
         const base = siteUrl();
         templates = Promise.all([
           // ?v=: bumped with each consent notice version (templates.js has the notices).
-          import(new URL("supabase/functions/_shared/templates.js?v=4", base).href),
+          import(new URL("supabase/functions/_shared/templates.js?v=5", base).href),
           import(new URL("supabase/functions/_shared/report-core.js", base).href),
           import(new URL("supabase/functions/_shared/contacts-core.js", base).href),
         ]).then(([t, r, k]) => ({ ...t, ...r, ...k })).catch(() => null);
@@ -1165,6 +1191,14 @@
       const p = db.profiles[uid], role = db.users[uid].role;
       if (!canSyncStatus(p.consentStatus) || role === "parent") return false;
       return minorAccounts() || (role !== "child" && Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear));
+    }
+
+    // exam_build_adult(): a student (no parent, no child profile) of 18 or
+    // over whose account may sync. The only accounts an exam's "ready" email goes to.
+    function examBuildAdult(db, uid) {
+      const u = db.users[uid], p = db.profiles[uid];
+      if (!u || !p || (u.role && u.role !== "student")) return false;
+      return canSyncStatus(p.consentStatus) && Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear);
     }
 
     function setProfile(db, uid, { birthYear, country, grade, timezone }) {
@@ -1460,6 +1494,8 @@
       // payments: the payer's rows go (on delete cascade); a removed child's stay the parent's (beneficiary set null).
       if (db.payments) { db.payments = db.payments.filter(x => x.payer_id !== uid); for (const x of db.payments) if (x.beneficiary_id === uid) x.beneficiary_id = null; }
       if (db.contentReports) db.contentReports = db.contentReports.filter(x => x.uid !== uid);
+      // exam_build_waiters: on delete cascade (the request and its count stay: no one in them).
+      if (db.examWaiters) db.examWaiters = db.examWaiters.filter(w => w.uid !== uid);
       if (db.staff) delete db.staff[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
       db.reportLog = db.reportLog.filter(x => x.uid !== uid);
@@ -1771,6 +1807,11 @@
           // Plans and payments (P7), as the Supabase export has them.
           entitlements: [uid, ...childrenOf(db, uid).map(c => c.id)].flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id }))),
           payments: (db.payments || []).filter(x => x.payer_id === uid),
+          // The exam builder: the exams this account asked to be emailed about.
+          exam_requests: (db.examWaiters || []).filter(w => w.uid === uid && !w.notifiedAt).map(w => {
+            const r = Object.values(db.examBuilds || {}).find(x => x.id === w.rid) || {};
+            return { id: w.rid, name: r.name, status: r.status, reason: r.status === "rejected" ? r.reason : null, pack_id: r.status === "live" ? r.packId : null, requested_at: w.createdAt };
+          }),
           // Family accounts (P3): a parent's children (no PIN, no PIN hash); a child's own profile.
           role: u.role || "student",
           children: u.role === "parent" ? childrenOf(db, uid).map(c => ({ profile: exportChild(childOut(db, c)),
@@ -1955,21 +1996,109 @@
         myChild(db, uid, id);
         return { rows: JSON.parse(JSON.stringify(Object.entries(db.progress[id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })))) };
       },
-      // request_exam(): a count per exam name, nothing about who asked.
+      // request_exam(): the earlier name-only request, now request_exam_build's.
       async requestExam(name) {
-        net();
-        const v = String(name == null ? "" : name).trim().replace(/\s+/g, " ").toLowerCase();
-        if (!v || v.length > 80) throw new BackendError("invalid", "invalid exam name");
-        // As request_exam() (20261116000003): no contact details, at most 2,000 names.
-        if (/@|https?:|www\./i.test(v) || (v.match(/\d/g) || []).length >= 6) throw new BackendError("invalid", "invalid exam name: just the exam's name, please");
-        await tx(async (db) => {
-          const r = (db.examRequests || (db.examRequests = {}));
-          if (!(v in r) && Object.keys(r).length >= 2000) throw new BackendError("invalid", "too many exam names");
-          r[v] = Math.min((r[v] || 0) + 1, 1000000);
-        });
-        return true;
+        const r = await api.requestExamBuild(name, false);
+        if (r.state === "invalid") throw new BackendError("invalid", "invalid exam name: just the exam's name, please");
+        return r.state === "ok";
       },
-      async mockExamRequests() { const db = await load(); return { ...(db.examRequests || {}) }; },
+      // request_exam_build() (20261118000004_exam_builder.sql): the same name
+      // rules (EXAM_SEARCH.requestProblem is exam_build_clean's), at most 5
+      // requests a day per account (the mock has no IP address; a visitor
+      // without an account shares the "anon" allowance of 200), at most 2,000
+      // names, and a waiter only for an adult account that may sync.
+      async requestExamBuild(name, notify) {
+        net();
+        const S = root.EXAM_SEARCH;
+        const raw = String(name == null ? "" : name).normalize("NFC").replace(/[\u200C\u200D]/g, "").replace(/\s+/g, " ").trim();
+        if (!raw || raw.length > 80 || (S && S.requestProblem(raw))) return { state: "invalid", status: null, notify: false };
+        const key = raw.toLowerCase();
+        return tx(async (db) => {
+          const uid = getSession() && db.users[getSession()] ? getSession() : null;
+          const day = new Date().toISOString().slice(0, 10);
+          const rate = db.examBuildRate && db.examBuildRate.day === day ? db.examBuildRate : (db.examBuildRate = { day, n: {} });
+          const caller = uid ? "u:" + uid : "anon";
+          if ((rate.n[caller] || 0) >= (uid ? 5 : 200)) return { state: "limited", status: null, notify: false };
+          const reqs = db.examBuilds || (db.examBuilds = {});
+          if (!reqs[key] && Object.keys(reqs).length >= 2000) return { state: "limited", status: null, notify: false };
+          rate.n[caller] = (rate.n[caller] || 0) + 1;
+          const now = stamp(db);
+          const r = reqs[key] || (reqs[key] = { id: "xb-" + randomToken().slice(0, 12), name: raw, status: "queued", count: 0, packId: null, reason: null, createdAt: now });
+          r.count = Math.min(r.count + 1, 1000000);
+          r.updatedAt = now;
+          let waiting = false;
+          if (notify === true && uid && r.status !== "rejected" && examBuildAdult(db, uid)) {
+            const w = db.examWaiters || (db.examWaiters = []);
+            if (!w.some(x => x.rid === r.id && x.uid === uid)) w.push({ rid: r.id, uid, createdAt: now, notifiedAt: null });
+            waiting = true;
+          }
+          return { state: "ok", status: r.status, notify: waiting };
+        });
+      },
+      async myExamRequests() {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        const byId = Object.fromEntries(Object.values(db.examBuilds || {}).map(r => [r.id, r]));
+        return (db.examWaiters || []).filter(w => w.uid === uid && !w.notifiedAt && byId[w.rid])
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+          .map(w => { const r = byId[w.rid]; return examRequestOut({ id: r.id, name: r.status === "live" ? r.liveName : r.name, status: r.status, reason: r.status === "rejected" ? r.reason : null, pack_id: r.status === "live" ? r.packId : null, requested_at: w.createdAt }); });
+      },
+      async stopExamRequest(id) {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          const before = (db.examWaiters || []).length;
+          db.examWaiters = (db.examWaiters || []).filter(w => !(w.rid === id && w.uid === uid));
+          return db.examWaiters.length < before;
+        });
+      },
+      // The mock's counts per name (tests), as exam_build_requests.request_count.
+      async mockExamRequests() { const db = await load(); return Object.fromEntries(Object.entries(db.examBuilds || {}).map(([k, r]) => [k, r.count])); },
+      async mockExamBuilds() { const db = await load(); return JSON.parse(JSON.stringify({ requests: db.examBuilds || {}, waiters: db.examWaiters || [] })); },
+      // The owner's set_exam_build_status() and the hourly "ready" emails
+      // (_shared/exam-build-mail.ts), for the demo and tests: live needs a
+      // pack and a curated display name, rejected a reason; mockNotifyExamBuilds() emails each adult
+      // waiting on a live request once (into the mock inbox), then removes them.
+      async mockSetExamBuildStatus(name, status, packId, reason, displayName) {
+        return tx(async (db) => {
+          const r = (db.examBuilds || {})[String(name || "").toLowerCase()];
+          if (!r) throw new BackendError("invalid", "no such request");
+          if (!["queued", "checking", "rejected", "building", "review", "live"].includes(status)) throw new BackendError("invalid", "invalid status");
+          if (status === "live" && !ENROL_ID_RE.test(String(packId || ""))) throw new BackendError("invalid", "live needs a pack id");
+          const live = String(displayName || "").replace(/\s+/g, " ").trim();
+          if (status === "live" && (live.length < 2 || live.length > 80)) throw new BackendError("invalid", "live needs a display name");
+          if (live) r.liveName = live;
+          if (status === "rejected" && !String(reason || "").trim()) throw new BackendError("invalid", "rejected needs a reason");
+          r.status = status;
+          if (packId) r.packId = packId;
+          r.reason = status === "rejected" ? String(reason).trim().slice(0, 500) : null;
+          r.updatedAt = stamp(db);
+          return { ...r };
+        });
+      },
+      async mockNotifyExamBuilds() {
+        const T = await loadTemplates();
+        return tx(async (db) => {
+          const byId = Object.fromEntries(Object.values(db.examBuilds || {}).map(r => [r.id, r]));
+          const site = siteUrl();
+          let sent = 0;
+          db.examWaiters = (db.examWaiters || []).filter(w => {
+            const r = byId[w.rid];
+            if (!r || r.status !== "live" || !r.packId || !db.users[w.uid] || !examBuildAdult(db, w.uid)) return true;
+            const url = site + (["sat", "gre"].includes(r.packId) ? "" : r.packId + "/");
+            // The curated name, else the pack's registry name: never the visitor's text.
+            const reg = (root.EXAM_CATALOG || []).find(e => e && e.id === r.packId);
+            const name = r.liveName || (reg && reg.name) || r.packId;
+            const msg = T && T.examReadyEmail ? T.examReadyEmail({ examName: name, examUrl: url, privacyUrl: site + "privacy.html" })
+              : { subject: name + " practice is ready on " + brandName(), text: url };
+            deliver(db, db.users[w.uid].email, msg, [{ label: "Open " + name, url }]);
+            sent++;
+            return false;
+          });
+          return sent;
+        });
+      },
 
       // ── Plans and payments (P7): the "payments" Edge Function's rules, without Razorpay ──
       // RLS: a student's own entitlements and a parent's children's; a payer's payments.
