@@ -198,3 +198,38 @@ Checked `acqQuery()` on `signInWithOtp.emailRedirectTo` and `signInWithOAuth.red
 - Question 5: answered by implementation (90 days). Owner to confirm.
 - New: the purge period for unconfirmed adult accounts (R1), and whether the dashboard should count confirmed accounts only (R2).
 - New: is "Confirm email" turned on in Supabase Auth, and does the hosted Auth keep `redirect_to` out of the OAuth `state` (R3)?
+
+## Recheck 2 (round 3) 2026-11-18
+
+Reviewer: satprep-compliance-reviewer (risk review, not legal advice).
+Scope: `git diff 81e993e origin/m0-acquisition`: 3a44adb (privacy.html, one row) and 3b86d75 (backend.js `returnBase()`/`returnUrl()`, admin.js/html, migration `20261119000002_acquisition.sql` (confirmed column, `consent_status` filter, `admin_session_ok()`, content-report admin functions and policies), supabase/README.md, sw.js and cache-busters, tests). Context read: `core/exam-router.js` (`parse`, `hasPath`, `pathFor`), account.js age gate, config.js `minorAccounts`, consent.js notice version. Read from git objects only; nothing checked out. I did not run the tests.
+
+### Verdict: PASS (CLEAR WITH NOTES)
+
+The notice row is accurate, and on Google it errs towards saying more than happens. The return-address change adds no open redirect and nothing new reaches any party not already disclosed. R2 is done. My earlier findings don't regress. The deploy order is unchanged: notice 2026-11-e live first, then the migration, then the `account` function. The notice is still unshown version -e, so the extra sentence needs no version bump.
+
+### Notice (3a44adb)
+- **Whitelist sentence:** matches `acq_source_clean()`/`acqClean()` (fb/facebook and ig/instagram only) and `acqTag()` (`^[a-z0-9-]{1,40}$`). "Short" is fair for 40 characters. The code also drops values with 7 or more digits in a row. The notice doesn't mention that, but it only means less is kept, so the notice still holds. Accurate.
+- **Pass-through sentence:** Supabase gets the tags in the `/authorize` and `/verify` `redirect_to` and in `auth.flow_state`. Resend gets them because Supabase Auth's SMTP goes to `smtp.resend.com` (README section 4), and the sign-up confirmation now carries them too. Both are already listed as processors (privacy.html line 108). On "Google during a Google sign-in": per my R3, hosted Auth keeps `redirect_to` server-side and sends Google only a flow-state ID, so Google probably doesn't receive the tags. Saying it might is over-disclosure, which is acceptable and safer than the reverse while the hosted-Auth behaviour is unconfirmed (open question below). No change needed.
+- "Aren't shared with Meta or anyone else" still reads correctly beside it: these are processors acting for us. No Meta domain was added.
+
+### Return addresses (3b86d75): open redirect and privacy
+- **Host is fixed:** `new URL(path, siteUrl())`. `path` comes only from `pathFor(id, lang)`, where `id` must pass `hasPath()` against the offered catalogue (aliases resolve to their canonical ID) and `lang` must be in `LANGS` (hi, mr). Nothing from the visitor's address is copied into the path. An unknown or root path gives the root. sat and gre have no path (NO_PATH), so they go to the root, which keeps compliance F1 (no SAT in a path). The query is `acqQuery()` only: URLSearchParams-encoded, each value at most 100 characters, and empty when `declined()` (DNT/GPC/opt-out) or when track.js is missing. Not an open redirect.
+- **New data in links:** the exam path, which is already on the profile, and the campaign tags in the sign-up confirmation email, which before carried only the root. Both are disclosed (see above).
+- **Minors:** `minorAccounts` is false in both configs and the account form refuses under-18s, so no minor's confirmation link carries tags today. Note for when minor accounts are switched on: `signUp` and `resendVerification` build `returnUrl()` without checking the birth year, so a teen's (or a parent-flow) confirmation link would carry the campaign tags through Supabase and Resend. The server would still refuse to save them. Suggested: when `C.isUnder18(birthYear)`, use `returnBase()` with no tags, and drop the `acq_*` metadata as well. Severity: note, and a gate item for the minor-accounts release.
+- The mock `authLink` is test-only.
+
+### R2 and the gate
+- **R2 done:** `acc` joins `auth.users`, so `confirmed` = `email_confirmed_at` is not null. It adds `consent_status = 'not_required'` (my correction to finding 9), and the dashboard text says to judge an ad on Confirmed. Nothing personal is added: totals per tag only, admin-gated, and `admin_require()` is unchanged.
+- **`admin_session_ok()`:** it returns `is_content_admin() and admin_aal_ok()`, and the coalesce means it never returns null. It is granted to authenticated, which only tells callers whether they themselves are an admin in an accepted session. `admin_content_reports()`, `admin_set_report_status()` and both `content_reports_admin_*` policies now need the two-step session. This is a tightening, with no new data exposed. The residual from before still holds: an admin with no verified factor passes. Enrol TOTP before M0 data builds up.
+- **Earlier findings 1 to 7:** no regressions. The tags still aren't saved in the browser, the opt-outs still fail closed, the 90-day purge and the export are unchanged, and the untagged rows still give `activated` null.
+
+### Owner dashboard actions (Supabase, production project)
+1. **Authentication → URL Configuration → Site URL:** `https://examstdy.com/`.
+2. **Redirect URLs:** add `https://examstdy.com/**`. It covers only our own host, so it is fine. Also **remove any `http://localhost:5500/**` and `http://127.0.0.1:5500/**` entries from the production project** if they were copied there (README lists them for local dev). Otherwise a crafted sign-in link could send a production session token to a local server on the victim's machine. Note, low.
+3. **Providers → Email → Confirm email: on.** Without it, `email_confirmed_at` is set at once and the Confirmed column (R2) means nothing. README already says it must stay on for the parent flow.
+4. Tester, after the above: an email sign-up on `/upsc-pre/?utm_source=ig&utm_campaign=x` confirms back to `https://examstdy.com/upsc-pre/?utm_source=ig&utm_campaign=x`. With GPC on, it confirms to the same path with no query. On `/sat/` (or the root) it confirms to the root.
+
+### Open questions (updated)
+- Still open: questions 1 to 4 of the first report, R1 (purge period for unconfirmed adult accounts, and the README wording), and whether the hosted Auth keeps `redirect_to` out of the OAuth `state` (R3). If it does, the notice's "and Google" could later be dropped, but it is fine to keep.
+- New, for the minor-accounts release: strip tags from under-18 confirmation links (above).
