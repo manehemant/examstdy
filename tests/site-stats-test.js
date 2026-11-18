@@ -279,7 +279,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
 
   // ── Accounts: sign-ups by method, deletions, held ──
   let ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
-  check(ac.totals.email === 2 && ac.totals.google === 1 && ac.totals.signups === 3, "accounts: sign-ups today by method (Auth's provider: 2 email, 1 Google)", ac.totals);
+  check(ac.totals.email === 1 && ac.totals.google === 1 && ac.totals.signups === 2, "accounts: sign-ups today by method (Auth's provider; the admin's own sign-up left out: 1 email, 1 Google)", ac.totals);
   const kid = await mk("kid-google@example.com", {}, "google");   // a Google sign-up, no birth year yet
   await db.query("delete from auth.users where id = $1", [kid]);
   const gone = await mk("gone@example.com", { birth_year: Y - 33, country: "IN" }, "email");
@@ -288,7 +288,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [oldUnfinished]);
   await db.query("select public.purge_unfinished_signups()");
   ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
-  check(ac.totals.unfinished_signups_deleted === 1 && ac.totals.deleted === 2 && ac.totals.signups === 6 && !("under18_stopped" in ac.totals), "accounts: a Google sign-up deleted the same day with no birth year counts as an unfinished sign-up deleted; other deletions (and the day-old purge) as deleted", ac.totals);
+  check(ac.totals.unfinished_signups_deleted === 1 && ac.totals.deleted === 2 && ac.totals.signups === 5 && !("under18_stopped" in ac.totals), "accounts: a Google sign-up deleted the same day with no birth year counts as an unfinished sign-up deleted; other deletions (and the day-old purge) as deleted", ac.totals);
   const fail = await q("insert into auth.users (email, raw_user_meta_data) values ('teen@example.com', $1) returning id", [JSON.stringify({ birth_year: Y - 15, country: "IN" })]);
   check(!!fail.error && ac.now.staff === 1 && ac.now.accounts === 2, "accounts: an under-18 birth year makes no account (adults first) and no count; accounts now leave staff out", { err: fail.error, now: ac.now });
   await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 30]);
@@ -330,7 +330,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   let mn = await money(day(-6), today);
   check(Number(mn.costs.total) === 1800.5 && Number(mn.costs.by_category.ads) === 1500.5 && mn.costs.entries.length === 2 && mn.costs.by_month.length >= 1 && mn.costs.entries_all_time === 3,
     "money: costs in the dates, by category and month, and the entries", mn.costs);
-  check(mn.signups === 6 && Number(mn.cost_per_signup) === Number((1800.5 / 6).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
+  check(mn.signups === 5 && Number(mn.cost_per_signup) === Number((1800.5 / 5).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
   check(Number(mn.revenue.verified_inr) === 0 && mn.revenue.payments === 0 && mn.revenue.recorded_all_time === 0, "money: no payments, no revenue");
   await db.query(`insert into public.payments (payer_id, beneficiary_id, plan, pack_id, billing, period, rzp_order_id, amount_paise, currency, status, paid_at) values
     ($1, $1, 'exam-yearly', 'neet', 'order', 'year', 'order_A1', 99900, 'INR', 'paid', now()),
@@ -356,6 +356,57 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     if (Array.isArray(r.days) && r.days[0] && keys(fx.days[0]) !== keys(r.days[0])) diff.push(name + ".days[]: " + keys(fx.days[0]) + " vs " + keys(r.days[0]));
   }
   check(diff.length === 0, "the dashboard's test data has the same keys as admin_traffic/learning/account/content/money_stats()", diff);
+
+  // ── Team accounts (20261122000001_team_accounts.sql) ──
+  const T1 = await mk("tester@ExamStdy.com", { birth_year: Y - 28, country: "IN" }, "email");          // team by its address
+  const T2 = await mk("friend@example.org", { birth_year: Y - 27, country: "IN" }, "google");           // team once the admin adds it
+  const NOT = await mk("someone@examstdy.com.evil.example", { birth_year: Y - 30, country: "IN" }, "email");
+  const isTeam = async (u) => (await one("select public.is_team_account($1) r", [u])).r;
+  check(await isTeam(ADMIN) && await isTeam(T1) && !(await isTeam(T2)) && !(await isTeam(NOT)) && !(await isTeam(S1)),
+    "team: staff and @examstdy.com addresses (any case) are team accounts; a look-alike domain and an ordinary account aren't");
+  await prog(T1, "sat-prep-daily", { [today]: { q: 500 } });
+  await prog(T2, "sat-prep-daily", { [today]: { q: 70 } });
+  const lnBefore = await learn(false);
+  check(lnBefore.totals.questions === 35 + 70 && lnBefore.totals.learners === 3, "team: an @examstdy.com account's practice is left out like staff (T2 isn't team yet)", lnBefore.totals);
+  const stuAdd = await as("authenticated", S1, () => q("select public.admin_add_team_account('friend@example.org', '') r"));
+  const anonAdd = await as("anon", null, () => q("select public.admin_add_team_account('friend@example.org', '') r"));
+  const stuList = await as("authenticated", T1, () => q("select public.admin_list_team_accounts() r"));
+  const stuRm = await as("authenticated", T1, () => q("select public.admin_remove_team_account($1) r", [T2]));
+  check(/not_admin/.test(stuAdd.error || "") && /permission denied/.test(anonAdd.error || "") && /not_admin/.test(stuList.error || "") && /not_admin/.test(stuRm.error || ""),
+    "team: listing, adding and removing team accounts are admin-only (a team account can't either)", [stuAdd.error, anonAdd.error, stuList.error, stuRm.error]);
+  const addR = (await adm("select public.admin_add_team_account($1, $2) r", ["  Friend@Example.org ", "Asha's test account"])).rows[0].r;
+  const again = (await adm("select public.admin_add_team_account($1, '') r", ["friend@example.org"])).rows[0].r;
+  const none = (await adm("select public.admin_add_team_account($1, '') r", ["nobody@example.org"])).rows[0].r;
+  const staffR = (await adm("select public.admin_add_team_account($1, '') r", ["owner@example.com"])).rows[0].r;
+  const badR = await adm("select public.admin_add_team_account($1, '') r", ["not an email"]);
+  check(addR.ok && addR.user_id === T2 && again.reason === "already" && none.reason === "no-account" && staffR.reason === "staff" && /invalid/.test(badR.error || ""),
+    "team: the admin adds an account by email (any case, spaces trimmed); already, no account, an admin and a bad email are answered", { addR, again, none, staffR, err: badR.error });
+  const row = await one("select * from public.team_accounts where user_id = $1", [T2]);
+  check(row.added_by === ADMIN && row.note === "Asha's test account", "team: who added it and the note are kept");
+  const list = (await adm("select public.admin_list_team_accounts() r")).rows[0].r;
+  const byId = Object.fromEntries(list.map(x => [x.user_id, x]));
+  check(byId[T2] && byId[T2].email === "fr•••@example.org" && !byId[T2].by_domain && byId[T1] && byId[T1].by_domain && byId[T1].email === "te•••@ExamStdy.com" && !byId[ADMIN] && !JSON.stringify(list).includes("friend@"),
+    "team: the list shows masked emails, notes and the @examstdy.com accounts (always team); not the admins", list);
+  const lnAfter = await learn(false), lnOwn = await learn(true);
+  check(lnAfter.totals.questions === 35 && lnAfter.totals.learners === 2 && lnOwn.totals.questions === 35 + 70 + 500 + 1000, "team: added team accounts are left out of the learning numbers, and come back with include_own", { after: lnAfter.totals, own: lnOwn.totals });
+  const acT = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
+  const acO = (await adm("select public.admin_account_stats($1::date, $1::date, true) r", [today])).rows[0].r;
+  check(acO.totals.signups - acT.totals.signups === 3 && acO.totals.email - acT.totals.email === 2 && acO.totals.google - acT.totals.google === 1 && acT.now.team === 3 && acO.now.accounts - acT.now.accounts === 3,
+    "team: their sign-ups (by method) and accounts are left out of the account numbers unless own accounts are included", { team: acT.totals, own: acO.totals, nowT: acT.now, nowO: acO.now });
+  const mnT = await money(day(-6), today), mnO = (await adm("select public.admin_money_stats($1::date, $2::date, true) r", [day(-6), today])).rows[0].r;
+  check(mnO.signups - mnT.signups === 3 && mnT.learners === 2 && mnO.learners === 5, "team: cost per sign-up and per learner use the numbers without team accounts", { t: [mnT.signups, mnT.learners], o: [mnO.signups, mnO.learners] });
+  const ad1 = await as("authenticated", T2, () => q("select public.is_content_admin() r"));
+  const ad2 = await as("authenticated", T1, () => q("select public.admin_traffic_stats($1::date, $1::date, false) r", [today]));
+  const ad3 = await as("authenticated", T2, () => q("select public.admin_add_cost(current_date, 'ads', 10, '', '') r"));
+  check(ad1.rows && ad1.rows[0].r === false && /not_admin/.test(ad2.error || "") && /not_admin/.test(ad3.error || ""), "team: being a team account gives no admin rights", [ad1.rows, ad2.error, ad3.error]);
+  const mine = async (u) => (await as("authenticated", u, () => q("select public.my_is_team() r"))).rows[0].r;
+  check(await mine(T1) === true && await mine(T2) === true && await mine(S1) === false && /permission denied/.test((await as("anon", null, () => q("select public.my_is_team() r"))).error || ""),
+    "team: my_is_team() answers yes or no about the signed-in account only (not for anon)");
+  const rm = (await adm("select public.admin_remove_team_account($1) r", [T2])).rows[0].r;
+  check(rm === 1 && !(await isTeam(T2)) && (await learn(false)).totals.questions === 35 + 70, "team: the admin takes an account off the list and its numbers count again");
+  const rmDomain = (await adm("select public.admin_remove_team_account($1) r", [T1])).rows[0].r;
+  check(rmDomain === 0 && await isTeam(T1), "team: an @examstdy.com account stays team (nothing to remove)");
+  await db.query("delete from auth.users where id = any($1)", [[T1, T2, NOT]]);
 
   // ── Two-step sign-in: an admin with a verified factor needs an aal2 session ──
   await db.exec(`create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);`);
@@ -479,6 +530,12 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   legacy.T.event("page_view");
   check(recent.body(0).returning === true && stale.body(0).returning === false && Number(stale.w.localStorage.getItem("examstdy.visited")) > Date.now() - 60000 && legacy.body(0).returning === false,
     "track.js: returning means a full visit in the last 13 months; an older (or undated) note counts as new and is renewed");
+  const teamFull = page({ account: { minorHere: () => false, adultHere: () => true, teamHere: () => true } });
+  teamFull.T.event("page_view");
+  const teamBare = page({ account: { minorHere: () => false, adultHere: () => false, teamHere: () => true } });
+  teamBare.T.event("page_view");
+  check(teamFull.body(0).own === true && teamBare.fetched.length === 1 && !("own" in teamBare.body(0)) && !("session" in teamBare.body(0)),
+    "track.js: a signed-in team account's full events are tagged own; bare counts stay untagged");
   const ownFull = page({ adult: true, local: { "examstdy.own": "1" } });
   ownFull.T.event("page_view");
   check(ownFull.body(0).own === true, "track.js: our admin browser's full events are tagged own");
