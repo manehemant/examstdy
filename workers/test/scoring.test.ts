@@ -84,3 +84,26 @@ test("compareAnswer: by option text (order-free), numeric with tolerance, flags 
   assert.equal(compareAnswer(num, { id: "x", value: "3.6" }), "disagree");
   assert.equal(compareAnswer(item({ qtype: "written", content: { en: { stem: "S" } }, key: {} }), { id: "x", value: "essay" }), "unchecked");
 });
+
+// ── The owner's focus (FOCUS_WEIGHTS, NEW_EXAMS) ──
+import { applyFocus, focusLine } from "../src/scoring.js";
+import { DEFAULT_FOCUS, parseFocus } from "../src/config.js";
+const cand = (key: string, packs: string[], score: number, kind: "chapter" | "new-exam" = "chapter") =>
+  ({ key, kind, bank: key.split(":")[1]?.split(".")[0] || null, chapter: key.split(":")[1] || null, packs, examRequestId: kind === "new-exam" ? "r1" : null, name: key, score, parts: {}, reportItems: [] });
+
+test("focus: a candidate's score times the LARGEST weight of its packs, stored as parts.focus; re-ranked", () => {
+  const out = applyFocus([cand("chapter:gs.polity", ["mpsc-pre", "upsc-pre"], 0.5), cand("chapter:gre-v.rc", ["gre"], 0.8), cand("chapter:phy.kinematics", ["jee-adv", "jee-main", "neet"], 0.9)], DEFAULT_FOCUS, false);
+  assert.deepEqual(out.map(c => [c.key, c.score, c.parts.focus]), [["chapter:gre-v.rc", 0.48, 0.6], ["chapter:gs.polity", 0.5, 1], ["chapter:phy.kinematics", 0.225, 0.25]].sort((a, b) => Number(b[1]) - Number(a[1])));
+});
+test("focus: weight 0 or an unknown pack drops the candidate (JEE Advanced, SAT, Olympiads); new exams only with NEW_EXAMS on", () => {
+  const cands = [cand("chapter:math-in.limits", ["jee-adv"], 0.9), cand("chapter:sat.algebra", ["sat"], 0.9), cand("chapter:olympiad.x", ["imo"], 0.9), cand("exam:r1", [], 0.8, "new-exam"), cand("chapter:csat.numeracy", ["upsc-pre"], 0.1)];
+  assert.deepEqual(applyFocus(cands, DEFAULT_FOCUS, false).map(c => c.key), ["chapter:csat.numeracy"]);
+  assert.deepEqual(applyFocus(cands, DEFAULT_FOCUS, true).map(c => c.key), ["exam:r1", "chapter:csat.numeracy"]);
+});
+test("FOCUS_WEIGHTS: the default, a custom map, bad input refused; the digest's focus line", () => {
+  assert.deepEqual(parseFocus(undefined), { "upsc-pre": 1, "mpsc-pre": 1, gre: 0.6, neet: 0.25, "jee-main": 0.25, "jee-adv": 0, sat: 0 });
+  assert.deepEqual(parseFocus('{"gre":1}'), { gre: 1 });
+  assert.throws(() => parseFocus('{"gre":-1}'));
+  assert.throws(() => parseFocus("[1]"));
+  assert.equal(focusLine(DEFAULT_FOCUS), "Focus: UPSC and MPSC, then GRE; NEET and JEE Main small share");
+});
