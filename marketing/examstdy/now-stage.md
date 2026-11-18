@@ -265,7 +265,7 @@ Where to look: Meta Business Suite > **Inbox** > the **Facebook comments** and *
 1. Answer from the Business Suite Inbox only. No personal accounts, phone, WhatsApp, Telegram or email moves. **Never start a DM**, and never reply to a comment by DM.
 2. Reply with general, public information only. Never ask for age, phone, school, marks, location or photos.
 3. If the writer says or shows they're under 18: send this one reply exactly as written, then stop and **delete the thread** once it's answered. **No tagged link, ever, and no follow-up** (compliance F8: a UTM link would record that visit). If they're under 13: the same single reply, collect nothing, delete the thread.
-   `Thanks. Accounts are for students aged 18 and over; you can still practise on your device without an account at examstdy.com.`
+   `Thanks. Accounts are for students aged 18 and over; you can still try practice questions on our website without an account.`
 4. If anyone shares personal details, don't use or repeat them. Answer in general terms and delete the thread once it's resolved.
 5. Account or data requests: privacy@examstdy.com.
 6. **Retention:** delete every DM thread no later than **90 days** after the last message (owner decision D5); under-18 threads as soon as answered. Deleting in Business Suite removes the thread for us only, not from Meta. Never export DMs, commenter lists or reaction lists; never build ad audiences from them. Never paste a DM into an AI tool or any other service.
