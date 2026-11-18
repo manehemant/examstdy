@@ -19,6 +19,7 @@ export interface DigestData {
   runs: RunRow[];                    // since yesterday's digest
   failed: Batch[];                   // publishes that failed since yesterday
   approvalsUrl: string;
+  focus?: string;                    // "Focus: UPSC and MPSC, then GRE; ..."
 }
 
 export const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -64,11 +65,12 @@ export function renderDigest(d: DigestData, brand: Brand): { subject: string; te
   const subject = n ? `${n} content batch${n === 1 ? "" : "es"} to approve (${brand.name}, ${d.day})` : `Nothing to approve today (${brand.name}, ${d.day})`;
   const spend = `AI spend: ${usd(d.spendToday)} so far today (India time) and ${usd(d.spendYesterday)} yesterday, against a cap of ${usd(d.capUsd)} a day.`;
   const T: string[] = [n ? `${n} batch${n === 1 ? " is" : "es are"} waiting for your approval.` : "No batch is waiting for your approval.",
-    `Approve or reject them in the admin dashboard: ${d.approvalsUrl}`, "", spend, ""];
+    `Approve or reject them in the admin dashboard: ${d.approvalsUrl}`, "", spend, ...(d.focus ? [d.focus + "."] : []), ""];
   const H: string[] = [];
   H.push(`<p style="font-size:15px;line-height:1.55;margin:0 0 12px">${esc(T[0])} Approve or reject ${n === 1 ? "it" : "them"} in the admin dashboard; nothing is published before you do.</p>`);
   H.push(`<p style="margin:16px 0"><a href="${esc(d.approvalsUrl)}" style="display:inline-block;background:#1e1b3a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">Open Approvals</a></p>`);
   H.push(`<p style="font-size:14px;line-height:1.55;margin:0 0 12px">${esc(spend)}</p>`);
+  if (d.focus) H.push(`<p style="font-size:14px;line-height:1.55;margin:0 0 12px" data-focus>${esc(d.focus)}.</p>`);
   if (n) {
     T.push("Waiting for approval:");
     H.push(`<h2 style="font-size:16px;margin:18px 0 6px">Waiting for approval</h2>`);
@@ -88,9 +90,10 @@ export function renderDigest(d: DigestData, brand: Brand): { subject: string; te
       `<ul style="font-size:13px;line-height:1.5;padding-left:18px;margin:0 0 8px">${d.failed.map(b => `<li>${esc(batchTitle(b))}: ${esc(b.fail_reason || "failed")}</li>`).join("")}</ul>`);
   }
   if (d.priorities.length) {
-    T.push("Top priorities tonight:", ...d.priorities.slice(0, 5).map(p => `${p.rank}. ${p.kind === "chapter" ? p.chapter : "new exam"} (score ${Number(p.score).toFixed(2)}, ${p.status}): ${p.rationale}`), "");
+    const fw = (p: { parts: Record<string, number> }) => p.parts && p.parts.focus !== undefined ? `, focus ${p.parts.focus}` : "";
+    T.push("Top priorities tonight:", ...d.priorities.slice(0, 5).map(p => `${p.rank}. ${p.kind === "chapter" ? p.chapter : "new exam"} (score ${Number(p.score).toFixed(2)}${fw(p)}, ${p.status}): ${p.rationale}`), "");
     H.push(`<h2 style="font-size:16px;margin:18px 0 6px">Top priorities</h2><ol style="font-size:13px;line-height:1.5;padding-left:20px;margin:0 0 8px">` +
-      d.priorities.slice(0, 5).map(p => `<li>${esc(p.kind === "chapter" ? p.chapter : "New exam")} <span style="color:#6e6985">(score ${esc(Number(p.score).toFixed(2))}, ${esc(p.status)})</span>: ${esc(p.rationale)}</li>`).join("") + `</ol>`);
+      d.priorities.slice(0, 5).map(p => `<li>${esc(p.kind === "chapter" ? p.chapter : "New exam")} <span style="color:#6e6985">(score ${esc(Number(p.score).toFixed(2))}${esc(fw(p))}, ${esc(p.status)})</span>: ${esc(p.rationale)}</li>`).join("") + `</ol>`);
   }
   T.push(d.triaged.length ? "Exam requests checked:" : "No exam requests were checked.");
   if (d.triaged.length) {

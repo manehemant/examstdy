@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { withRun, type Deps } from "./common.js";
 import { renderDigest, digestIsEmpty, type Brand, type DigestData } from "../digest-render.js";
 import { addDays, istDay, writeFile } from "../util.js";
+import { focusLine } from "../scoring.js";
 
 // brand.js sets globalThis.SATPREP_BRAND (it works as a classic script and as a module).
 export async function loadBrand(file: string | null): Promise<Brand> {
@@ -31,12 +32,13 @@ export async function collectDigest(deps: Deps): Promise<DigestData> {
   const day = istDay(now);
   const since = new Date(now.getTime() - 24 * 3600e3).toISOString();
   const failed = (await db.listBatches(["failed"])).filter(b => (b.publish_started_at || b.created_at) >= since);
-  const triaged = (await db.examRequests(["building", "rejected", "review"])).filter(r => (r.status_at || "") >= since)
-    .map(r => ({ name: r.name, status: r.status, reason: r.status === "rejected" ? r.reason || null : null }));
+  const triaged = (await db.examRequests(["building", "rejected", "review", "queued"])).filter(r => (r.status_at || "") >= since && (r.status !== "queued" || String(r.reason || "").startsWith("on hold:")))
+    .map(r => ({ name: r.name, status: r.status === "queued" ? "real exam, on hold" : r.status, reason: r.status === "rejected" ? r.reason || null : null }));
   return {
     day, pending: await db.listBatches(["pending_approval"]), failed, triaged,
     spendToday: await db.spend(day), spendYesterday: await db.spend(addDays(day, -1)), capUsd: cfg.dailyBudgetUsd,
-    priorities: await db.priorities(day), runs: await db.runs(since), approvalsUrl: cfg.siteUrl + "admin.html#approvals",
+    priorities: (await db.priorities(day)).filter(p => p.status !== "skipped"), runs: await db.runs(since), approvalsUrl: cfg.siteUrl + "admin.html#approvals",
+    focus: focusLine(cfg.focusWeights) + (cfg.newExams ? "; new exams on" : "; new exams on hold"),
   };
 }
 
