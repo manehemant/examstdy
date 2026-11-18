@@ -281,7 +281,7 @@ Where to look: Meta Business Suite > **Inbox** > the **Facebook comments** and *
 
 ## 4. Still to do for the Now stage (not in this batch)
 
-- **Before the first UPSC ad (F5):** add a row to `privacy.html` on Facebook and Instagram messages and comments (read in Meta's inbox to answer you, never moved elsewhere or used for ads, threads deleted within 90 days of the last message, sooner if under 18; Meta holds them under its own policy and gives anonymous Page statistics). Bump the notice version.
+- **Before the first UPSC ad (F5):** add a row to `privacy.html` on Facebook and Instagram messages and comments (read in Meta's inbox to answer you, never moved elsewhere or used for ads, threads deleted within 90 days of the last message, sooner if under 18; Meta holds them under its own policy and gives anonymous Page statistics). In progress on branch privacy-social (compliance 2026-11-18-privacy-social: no notice-version bump needed; CONSENT_NOTICE_VERSION stays 2026-11-e).
 - **Before the first UPSC ad (F6):** 2FA on the owner's account (section 3D).
 - "Start here" highlight cards (Now version, 1080x1920, without GRE/SAT), the Telegram, WhatsApp and YouTube Now descriptions (the setup-checklist versions still name GRE® as live and must be rewritten), and moving `live-profiles.md` to the new live copy once the owner has pasted it.
 - When gate box 5 closes, add "None are taken from past papers." to the About text and the pinned caption (and re-check it).
