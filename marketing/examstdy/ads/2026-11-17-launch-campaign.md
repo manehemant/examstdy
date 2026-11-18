@@ -229,7 +229,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | For students 18 and over: one short practice set a day for UPSC Prelims, with a hint and an explanation for every question. With a free account you also get a study plan and a progress chart. Early practice: about 90 questions so far, on modern Indian history, polity and CSAT. Geography, economy, environment, science and current affairs aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by UPSC. |
+| Primary text | For students 18 and over: one short practice set a day for UPSC Prelims, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 90 questions so far, on modern Indian history, polity and CSAT. Geography, economy, environment, science and current affairs aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by UPSC. |
 | Headline | Daily practice for UPSC Prelims |
 | Description | For students 18 and over |
 | CTA button | Sign up |
@@ -245,7 +245,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | For students 18 and over: one short practice set a day for MPSC Prelims, with a hint and an explanation for every question. With a free account you also get a study plan and a progress chart. Early practice: about 90 multiple-choice questions so far, shared with our UPSC Prelims practice, on modern Indian history, polity and CSAT. Maharashtra topics, current affairs and Marathi and English comprehension aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by MPSC. |
+| Primary text | For students 18 and over: one short practice set a day for MPSC Prelims, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 90 multiple-choice questions so far, shared with our UPSC Prelims practice, on modern Indian history, polity and CSAT. Maharashtra topics, current affairs and Marathi and English comprehension aren't covered yet. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by MPSC. |
 | Headline | Daily practice for MPSC Prelims |
 | Description | For students 18 and over |
 | CTA button | Sign up |
@@ -260,7 +260,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | Preparing for JEE Main again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question. With a free account you also get a study plan and a progress chart. Early practice: about 170 questions so far, from 7 of 65 Physics, Chemistry and Mathematics chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or the Ministry of Education. |
+| Primary text | Preparing for JEE Main again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 170 questions so far, from 7 of 65 Physics, Chemistry and Mathematics chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or the Ministry of Education. |
 | Headline | Daily practice for JEE Main |
 | Description | For students 18 and over |
 | CTA button | Sign up |
@@ -273,7 +273,7 @@ Caps are re-set after 100 sign-ups or at the end of the test, whichever is later
 
 | Field | Copy (V1 to V3) |
 |---|---|
-| Primary text | Preparing for NEET-UG again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question. With a free account you also get a study plan and a progress chart. Early practice: about 140 questions so far, from 7 of 75 Physics, Chemistry and Biology chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or NMC. |
+| Primary text | Preparing for NEET-UG again? For students 18 and over: one short practice set a day in the exam's pattern, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 140 questions so far, from 7 of 75 Physics, Chemistry and Biology chapters. [Free account, no card needed.] Independent practice, not affiliated with or endorsed by NTA or NMC. |
 | Headline | Daily practice for NEET-UG |
 | Description | For students 18 and over |
 | CTA button | Sign up |
