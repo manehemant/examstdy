@@ -120,6 +120,8 @@ async function accountChecks() {
     const sp = await browser.newPage();
     await sp.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: "sat" }); });
     await sp.goto(BASE, { waitUntil: "load" });
+    await sp.waitForFunction(() => { const l = document.getElementById("landing"), o = document.getElementById("onboarding"); return (l && !l.hidden) || (o && !o.hidden); }, { timeout: 30000 });
+    if (await sp.evaluate(() => !document.getElementById("onboarding").hidden)) await L.skipOnboarding(sp);
     await sp.waitForFunction(() => { const l = document.getElementById("landing"); return l && !l.hidden; }, { timeout: 30000 });
     const s = await sp.evaluate(() => ({ landing: document.querySelector("#landing [data-tm-line]").textContent, B: SATPREP_BRAND.trademarkLine }));
     check(s.landing === s.B && CB.test(s.landing), "signed in, SAT dashboard: the footer is brand.js's line with the College Board notice, unchanged", s.landing);
