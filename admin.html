@@ -115,6 +115,8 @@
     .adm-table th[aria-sort="descending"] button::after { content: " ▼"; }
     .adm-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* Costs */
+    .adm-mfa img { background: #fff; border-radius: 8px; padding: 6px; }
+    .adm-mfa code { overflow-wrap: anywhere; }
     .adm-cost-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.6rem; align-items: end; }
     .adm-cost-form .adm-wide { grid-column: 1 / -1; }
     .adm-foot { font-size: 0.8rem; color: var(--ink-muted); display: flex; flex-direction: column; gap: 0.3rem; }
@@ -148,6 +150,7 @@
       <form id="admSignInForm" novalidate>
         <label>Email <input type="email" name="email" autocomplete="username" required /></label>
         <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
+        <label id="admCodeRow" hidden>Two-step code (from your authenticator app) <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" /></label>
         <p id="admSignInMsg" class="adm-msg" role="alert" hidden></p>
         <div class="adm-btn-row"><button type="submit" class="btn btn-primary">Sign in</button></div>
       </form>
@@ -189,18 +192,33 @@
         </div>
       </section>
       <p id="admMsg" class="adm-msg" role="alert" hidden></p>
+      <section class="adm-card adm-mfa" id="admMfa" aria-labelledby="admMfaTitle" hidden>
+        <h2 id="admMfaTitle">Set up two-step sign-in</h2>
+        <p>Two-step sign-in isn't set up for this admin account. Set it up with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and the like), so a password alone can't open these numbers. Once it is set up, this page asks for the app's 6-digit code at every sign-in, and the numbers need it.</p>
+        <div class="adm-btn-row"><button type="button" class="btn btn-primary btn-small" id="admMfaStart">Set up two-step sign-in</button></div>
+        <div id="admMfaEnroll" hidden>
+          <p>Scan this code with the app (or type the key), then enter the 6-digit code it shows.</p>
+          <img id="admMfaQr" alt="QR code for your authenticator app" width="180" height="180" />
+          <p>Key: <code id="admMfaSecret"></code></p>
+          <form id="admMfaForm" class="adm-btn-row" novalidate>
+            <label>Code <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required /></label>
+            <button type="submit" class="btn btn-primary btn-small">Turn it on</button>
+          </form>
+        </div>
+        <p id="admMfaMsg" role="status"></p>
+      </section>
 
       <div id="view-overview" role="tabpanel" aria-labelledby="tab-overview" data-stats>
         <div class="adm-kpis" id="ovKpis"></div>
         <div class="adm-grid">
           <section class="adm-card" aria-labelledby="ovTrendTitle">
-            <h2 id="ovTrendTitle">Visits, sign-ups and learners per day</h2>
-            <div class="adm-legend"><span><span class="adm-key s1"></span>Visits (tabs)</span><span><span class="adm-key s2"></span>Active learners</span><span><span class="adm-key s3"></span>Sign-ups</span></div>
+            <h2 id="ovTrendTitle">Page loads, adult visits and sign-ups per day</h2>
+            <div class="adm-legend"><span><span class="adm-key s1"></span>Page loads (all visitors, counts only)</span><span><span class="adm-key s2"></span>Adult visits (after age is known)</span><span><span class="adm-key s3"></span>Sign-ups</span></div>
             <div class="adm-chart" id="ovTrend"></div>
           </section>
           <section class="adm-card" aria-labelledby="ovFunnelTitle">
             <h2 id="ovFunnelTitle">From landing to the first set</h2>
-            <p>Visits (tabs) that reached each step. A step doesn't need the one before it: most people sign up before the free questions run out.</p>
+            <p>The first four steps are bare counts from all visitors (no visit id, so a step doesn't need the one before it). The last three are adult visits (after age is known): a browser tab once an adult signed in or gave an adult birth year.</p>
             <div class="adm-bars adm-funnel" id="ovFunnel"></div>
           </section>
         </div>
@@ -209,24 +227,25 @@
       <div id="view-traffic" role="tabpanel" aria-labelledby="tab-traffic" data-stats hidden>
         <div class="adm-kpis" id="trKpis"></div>
         <section class="adm-card" aria-labelledby="trTrendTitle">
-          <h2 id="trTrendTitle">Visits per day</h2>
-          <div class="adm-legend"><span><span class="adm-key s1"></span>Visits (tabs)</span><span><span class="adm-key s2"></span>Page views</span><span><span class="adm-key s3"></span>Returning visits</span></div>
+          <h2 id="trTrendTitle">Page loads and visits per day</h2>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Page loads (all visitors, counts only)</span><span><span class="adm-key s2"></span>Page views (all visitors, counts only)</span><span><span class="adm-key s3"></span>Adult visits (after age is known)</span></div>
           <div class="adm-chart" id="trTrend"></div>
         </section>
         <div class="adm-grid">
           <section class="adm-card" aria-labelledby="trFunnelTitle">
             <h2 id="trFunnelTitle">Funnel</h2>
+            <p>Steps 1 to 4: bare counts, all visitors. Steps 5 to 7: adult visits (after age is known).</p>
             <div class="adm-bars adm-funnel" id="trFunnel"></div>
           </section>
           <section class="adm-card" aria-labelledby="trEngagedTitle">
-            <h2 id="trEngagedTitle">Engaged time per visit</h2>
-            <p>Time the tab was open and in front, counted in 30-second steps (at most two hours per tab).</p>
+            <h2 id="trEngagedTitle">Engaged time per adult visit</h2>
+            <p>Adults (after age is known) only: time the tab was open and in front, counted in 30-second steps (at most two hours per tab). Nothing is timed before an adult is known.</p>
             <div class="adm-bars" id="trEngaged"></div>
           </section>
         </div>
         <section class="adm-card" aria-labelledby="trSourcesTitle">
           <h2 id="trSourcesTitle">Where visits come from</h2>
-          <p>From each visit's first page: the utm_source tag, else the referring site, else direct. Sign-ups are visits (tabs) that finished a sign-up.</p>
+          <p>Page loads (all visitors, counts only): from each page load's first page, the utm_source tag, else the referring site, else direct. Adult visits and sign-ups (after age is known): from the tab's first page.</p>
           <div class="adm-grid">
             <div><h3>Sources</h3><div id="trSources"></div></div>
             <div><h3>Campaigns (utm_campaign)</h3><div id="trCampaigns"></div></div>
@@ -240,9 +259,9 @@
           <section class="adm-card" aria-labelledby="trExamsTitle"><h2 id="trExamsTitle">Exams viewed</h2><div id="trExams"></div></section>
         </div>
         <div class="adm-grid-3">
-          <section class="adm-card" aria-labelledby="trDeviceTitle"><h2 id="trDeviceTitle">Device</h2><div class="adm-bars" id="trDevice"></div></section>
-          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language</h2><div class="adm-bars" id="trLang"></div></section>
-          <section class="adm-card" aria-labelledby="trCountryTitle"><h2 id="trCountryTitle">Country (from the time zone)</h2><div class="adm-bars" id="trCountry"></div></section>
+          <section class="adm-card" aria-labelledby="trDeviceTitle"><h2 id="trDeviceTitle">Device (page loads, all visitors)</h2><div class="adm-bars" id="trDevice"></div></section>
+          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language (adult visits)</h2><div class="adm-bars" id="trLang"></div></section>
+          <section class="adm-card" aria-labelledby="trCountryTitle"><h2 id="trCountryTitle">Country from the time zone (page loads, all visitors)</h2><div class="adm-bars" id="trCountry"></div></section>
         </div>
       </div>
 
@@ -339,7 +358,7 @@
       </div>
 
       <footer class="adm-foot" data-stats>
-        <p>Visit counts are first-party and anonymous: a visit is one browser tab (a random number kept by that tab only), with no cookie, IP address or lasting id. Nothing is counted for a browser known to be an under-18's, or with Do Not Track or Global Privacy Control on. Our own admin browsers are tagged and left out unless included above.</p>
+        <p>Visit counts are first-party. All visitors (counts only): anonymous bare counts with no visit id, kept while the visitor's age isn't known. Adults (after age is known): a visit is one browser tab, grouped by a random number that tab keeps (pseudonymous), with no cookie, IP address or lasting id. Nothing is counted for a browser known to be an under-18's, with Do Not Track or Global Privacy Control on, or after "Don't count my visits". Our own admin browsers send no bare counts, and their adult visits are left out unless included above.</p>
         <p>Learning and account numbers come from the accounts' synced progress and sign-ups, as totals only. Revenue is payments the server verified with Razorpay. Days are India days.</p>
       </footer>
     </div>
@@ -348,11 +367,11 @@
   <script src="supabase/functions/_shared/brand.js?v=11"></script>
   <script src="consent.js?v=9"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=24"></script>
+  <script src="backend.js?v=25"></script>
   <script src="core/exam-packs.js?v=3"></script>
   <script src="core/loader.js?v=2"></script>
   <script src="packs/registry.js?v=6"></script>
   <script src="core/report.js?v=3"></script>
-  <script src="admin.js?v=2"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>

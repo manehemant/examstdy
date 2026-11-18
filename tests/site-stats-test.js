@@ -131,12 +131,25 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   const track = async (ev) => (await one("select public.track_event($1::jsonb) r", [JSON.stringify(ev)])).r;
   const base = (n, extra) => Object.assign({ type: "page_view", session: SESSION(n), path: "/neet/", device: "desktop", lang: "en", country: "IN", returning: false }, extra || {});
   check(await track({ type: "nope", session: SESSION(1) }) === "invalid" && await track({ type: "page_view", session: "abc" }) === "invalid" &&
-    await track({ type: "page_view" }) === "invalid" && await track({ type: "heartbeat", session: SESSION(1) }) === "invalid" &&
+    await track({ type: "heartbeat", session: SESSION(1) }) === "invalid" &&
     await track({ type: "heartbeat", session: SESSION(1), value: 300 }) === "invalid" && await track({ type: "heartbeat", session: SESSION(1), value: "30" }) === "invalid",
-  "track_event: an unknown type, a bad or missing session id, a heartbeat without 1-60 seconds: refused");
+  "track_event: an unknown type, a bad session id, a heartbeat without 1-60 seconds: refused");
   check((await one("select public.track_event('[]'::jsonb) r")).r === "invalid" && (await one("select public.track_event(null) r")).r === "invalid", "track_event: not an object: refused");
+  // Bare counts (no session: the visitor's age isn't known).
+  const bareRefused = [];
+  for (const t of ["heartbeat", "signup_started", "signup_completed", "sign_in", "set_completed", "mock_completed"]) bareRefused.push(await track({ type: t, value: 30 }));
+  check(bareRefused.every(x => x === "invalid"), "track_event: without a session id only page views and the first funnel steps are taken (no heartbeats, sign-ups or practice events)", bareRefused);
+  const bareOk = [await track({ type: "page_view", path: "/neet/", landing: true, ref: "www.bing.com", utm_source: "fb", device: "mobile", country: "in", lang: "hi", returning: true, own: true, value: 99, session: "" }),
+    await track({ type: "exam_picked", exam: "neet" }), await track({ type: "first_question", exam: "neet" }), await track({ type: "free_limit_reached", exam: "neet" })];
+  const bareRows = (await db.query("select * from public.site_events where session is null order by id")).rows;
+  check(bareOk.every(x => x === "ok") && bareRows.length === 4 && bareRows[0].lang === null && bareRows[0].is_returning === null && bareRows[0].own === false && bareRows[0].value === 1 &&
+    bareRows[0].ref_host === "bing.com" && bareRows[0].utm_source === "fb" && bareRows[0].country === "IN" && bareRows[0].device === "mobile" && bareRows.slice(1).every(r => r.value === 0),
+  "track_event: a bare count keeps only the day, type, path, exam, referrer, tags, device and country (language, returning, own and values dropped; a landing page view marked)", bareRows[0]);
+  const forced = await q("insert into public.site_events (type, session, lang) values ('heartbeat', null, 'en')");
+  check(!!forced.error, "site_events: the table itself refuses a bare row with a session-only type or detail", forced.error);
+  check((await db.query("select count(*)::int n from public.site_event_limits")).rows[0].n === 0, "track_event: bare counts write nothing to the per-tab limits list");
   await track(base(900, { path: "/NEET/<script>", exam: "NEET", ref: "WWW.Google.com", utm_source: "me@mail.com", utm_medium: "9876543210", utm_campaign: "in-launch-upsc-2612", utm_content: "a-v1",
-    device: "phablet", lang: "EN", country: "in", own: "yes", returning: true, value: 99999, extra: "x" }));
+    device: "phablet", lang: "EN", country: "in", own: "yes", returning: true, type: "set_completed", value: 99999, extra: "x" }));
   const r900 = await one("select * from public.site_events where session = $1", [SESSION(900)]);
   check(r900 && r900.path === null && r900.exam === "neet" && r900.ref_host === "google.com" && r900.utm_source === null && r900.utm_medium === null &&
     r900.utm_campaign === "in-launch-upsc-2612" && r900.utm_content === "a-v1" && r900.device === null && r900.lang === "en" && r900.country === "IN" && r900.own === false && r900.is_returning === true && r900.value === 10000,
@@ -154,17 +167,19 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   check(d1 === "ok" && d2 === "limited" && h1 === "ok" && h2 === "limited", "track_event: at most 300 events and 240 heartbeats (two hours) a day per session", [d1, d2, h1, h2]);
   await db.exec("delete from public.site_events; delete from public.site_event_limits;");
 
-  // ── Traffic: a small known day, then several ──
-  // Insert as the database would, with chosen days and times.
+  // ── Traffic: a small known day (adult tabs and bare counts), then several ──
+  // Insert as the database would, with chosen days and times. n null: a bare count.
   const ins = async (n, type, d, extra) => {
-    const e = Object.assign({ path: "/", exam: null, ref_host: null, utm_source: null, utm_medium: null, utm_campaign: null, utm_content: null, device: "desktop", lang: "en", country: "IN", is_returning: false, own: false, value: 0, minute: 0 }, extra || {});
+    const bare = n === null;
+    const e = Object.assign({ path: "/", exam: null, ref_host: null, utm_source: null, utm_medium: null, utm_campaign: null, utm_content: null, device: "desktop",
+      lang: bare ? null : "en", country: "IN", is_returning: bare ? null : false, own: false, value: 0, minute: 0 }, extra || {});
     await db.query(`insert into public.site_events (ts, day, type, path, exam, ref_host, utm_source, utm_medium, utm_campaign, utm_content, session, device, lang, country, is_returning, own, value)
       values (($2::date + time '06:00') + make_interval(mins => $17::int), $2::date, $1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
-    [type, d, e.path, e.exam, e.ref_host, e.utm_source, e.utm_medium, e.utm_campaign, e.utm_content, SESSION(n), e.device, e.lang, e.country, e.is_returning, e.own, e.value, e.minute]);
+    [type, d, e.path, e.exam, e.ref_host, e.utm_source, e.utm_medium, e.utm_campaign, e.utm_content, bare ? null : SESSION(n), e.device, e.lang, e.country, e.is_returning, e.own, e.value, e.minute]);
   };
   const D = day(-2);
-  // Visit 1: from Instagram (utm), picks NEET, answers, finishes a set, signs up; 90 s engaged.
-  await ins(1, "page_view", D, { path: "/neet/", exam: "neet", utm_source: "instagram", utm_medium: "paid", utm_campaign: "launch", utm_content: "a-v1", device: "mobile" });
+  // Adult tab 1: lands from Instagram (utm), picks NEET, answers, finishes a set, signs up; 90 s engaged.
+  await ins(1, "page_view", D, { path: "/neet/", exam: "neet", utm_source: "instagram", utm_medium: "paid", utm_campaign: "launch", utm_content: "a-v1", device: "mobile", value: 1 });
   await ins(1, "page_view", D, { path: "/", minute: 1, device: "mobile" });
   await ins(1, "exam_picked", D, { exam: "neet", minute: 1, device: "mobile" });
   await ins(1, "first_question", D, { exam: "neet", minute: 2, device: "mobile" });
@@ -172,38 +187,51 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await ins(1, "signup_started", D, { minute: 6, device: "mobile" });
   await ins(1, "signup_completed", D, { minute: 7, device: "mobile" });
   for (let i = 0; i < 3; i++) await ins(1, "heartbeat", D, { value: 30, minute: 2 + i, device: "mobile" });
-  // Visit 2: from google.com, returning, hits the free limit; 30 s engaged.
-  await ins(2, "page_view", D, { path: "/upsc-pre/", exam: "upsc-pre", ref_host: "google.com", is_returning: true, lang: "hi" });
+  // Adult tab 2: lands from google.com, returning, Hindi, hits the free limit; 30 s engaged.
+  await ins(2, "page_view", D, { path: "/upsc-pre/", exam: "upsc-pre", ref_host: "google.com", is_returning: true, lang: "hi", value: 1 });
   await ins(2, "free_limit_reached", D, { exam: "upsc-pre", minute: 9 });
   await ins(2, "heartbeat", D, { value: 30, minute: 3 });
-  // Visit 3: direct, bounces. Visit 4: our own admin browser.
-  await ins(3, "page_view", D, { path: "/", country: "US" });
-  await ins(4, "page_view", D, { path: "/admin-test/", own: true });
+  // Adult tab 3: direct, from the US, bounces. Tab 4: our own admin browser.
+  await ins(3, "page_view", D, { path: "/", country: "US", value: 1 });
+  await ins(4, "page_view", D, { path: "/admin-test/", own: true, value: 1 });
   await ins(4, "heartbeat", D, { value: 30, own: true });
-  // Visit 5: a tab from the day before that goes on past midnight (no landing today) and finishes a mock.
+  // Adult tab 5: from the day before, past midnight (no landing today); finishes a mock.
   await ins(5, "heartbeat", D, { value: 30 });
   await ins(5, "mock_completed", D, { exam: "neet", value: 50 });
+  // Bare counts (age not known): three page loads, a back/forward page view, and the first funnel steps.
+  await ins(null, "page_view", D, { path: "/", utm_source: "facebook", device: "mobile", value: 1 });
+  await ins(null, "page_view", D, { path: "/jee-main/", exam: "jee-main", value: 1 });
+  await ins(null, "page_view", D, { path: "/neet/", exam: "neet", ref_host: "bing.com", device: "tablet", country: "AE", value: 1 });
+  await ins(null, "page_view", D, { path: "/" });
+  await ins(null, "exam_picked", D, { exam: "jee-main" });
+  await ins(null, "first_question", D, { exam: "jee-main" });
+  await ins(null, "free_limit_reached", D, { exam: "jee-main" });
 
   let t = await traffic(D, D);
   const tot = t.totals;
   const topKey = (k) => Object.fromEntries((t.top[k] || []).map(x => [x.key, x]));
-  check(tot.sessions === 4 && tot.page_views === 4 && tot.new_sessions === 3 && tot.returning_sessions === 1 && t.hidden_own === 1, "traffic: 4 visits (tabs), 4 page views, 3 new and 1 returning; our own visit left out and counted as hidden", { tot, hidden: t.hidden_own });
-  check(tot.engaged_seconds === 150 && Number(tot.engaged_avg_seconds) === 37.5 && Number(tot.engaged_median_seconds) === 30 && tot.engaged_sessions === 3, "traffic: engaged time in total (150 s), average (37.5 s) and median (30 s) per visit", tot);
+  check(tot.page_views === 8 && tot.page_loads === 6 && tot.sessions === 4 && tot.adult_page_views === 4 && tot.new_sessions === 3 && tot.returning_sessions === 1 && t.hidden_own === 1,
+    "traffic: all visitors 8 page views and 6 page loads (bare counts included); adults 4 tabs, 3 new and 1 returning; our own tab left out and counted as hidden", { tot, hidden: t.hidden_own });
+  check(tot.engaged_seconds === 150 && Number(tot.engaged_avg_seconds) === 37.5 && Number(tot.engaged_median_seconds) === 30 && tot.engaged_sessions === 3,
+    "traffic: engaged time (adults only) in total (150 s), average (37.5 s) and median (30 s) per adult tab", tot);
   const src = topKey("source");
-  check(src.instagram && src.instagram.sessions === 1 && src.instagram.value === 1 && src["google.com"] && src["(direct)"] && src["(continued)"] && !src["(none)"],
-    "traffic: the source from the first page view (utm_source, else the referring site, else direct; a tab from the day before is '(continued)'); sign-ups per source", src);
-  check(topKey("campaign").launch && topKey("content")["a-v1"] && topKey("medium").paid && topKey("ref")["google.com"], "traffic: campaigns, ads (utm_content), medium and referring sites");
+  check(src.instagram.events === 1 && src.instagram.sessions === 1 && src.instagram.value === 1 && src.facebook.events === 1 && src.facebook.sessions === 0 &&
+    src["(direct)"].events === 2 && src["(direct)"].sessions === 1 && src["google.com"].events === 1 && src["bing.com"].events === 1 && src["(continued)"].events === 0 && src["(continued)"].sessions === 1,
+  "traffic: sources as page loads from all visitors (bare counts too) and as adult tabs with their sign-ups; a tab from the day before is '(continued)'", src);
+  check(topKey("campaign").launch && topKey("content")["a-v1"] && topKey("medium").paid && topKey("ref")["google.com"].sessions === 1 && topKey("ref")["bing.com"].sessions === 0, "traffic: campaigns, ads (utm_content), medium and referring sites");
   const pages = topKey("page"), exams = topKey("exam");
-  check(pages["/neet/"].events === 1 && pages["/"].events === 2 && !pages["/admin-test/"] && exams.neet.value === 1 && exams.neet.events === 2 && topKey("mock").neet.events === 1,
-    "traffic: top pages, exams viewed (views and picks, sets finished) and mocks finished, without our own pages", { pages, exams });
-  check(topKey("device").mobile.sessions === 1 && topKey("lang").hi.sessions === 1 && topKey("country").US.sessions === 1, "traffic: device, language and country (per visit)");
-  const f = Object.fromEntries(t.funnel.map(x => [x.step, x.sessions]));
-  check(t.funnel.map(x => x.step).join() === "landing,exam_picked,first_question,free_limit_reached,signup_started,signup_completed,set_completed" &&
-    f.landing === 3 && f.exam_picked === 1 && f.first_question === 1 && f.free_limit_reached === 1 && f.signup_started === 1 && f.signup_completed === 1 && f.set_completed === 1,
-  "funnel: landing → exam picked → first question → free limit → sign-up started → completed → first set, as visits that reached each step", f);
-  check(t.events.signup_completed.events === 1 && t.days.length === 1 && t.days[0].sessions === 4 && t.days[0].signups === 1, "traffic: events by type and the daily trend");
+  check(pages["/"].events === 4 && pages["/neet/"].events === 2 && !pages["/admin-test/"] && exams.neet.events === 3 && exams.neet.value === 1 && exams["jee-main"].events === 2 && exams["jee-main"].sessions === 0 && topKey("mock").neet.events === 1,
+    "traffic: top pages and exams count every visitor (bare counts too), adult tabs apart; sets and mocks finished; not our own pages", { pages, exams });
+  const dev = topKey("device"), ctry = topKey("country"), lng = topKey("lang");
+  check(dev.mobile.events === 2 && dev.desktop.events === 3 && dev.tablet.events === 1 && ctry.IN.events === 4 && ctry.US.events === 1 && ctry.AE.events === 1 && lng.hi.sessions === 1 && lng.en.sessions === 3 && lng.en.events === 0,
+    "traffic: device and country per page load (all visitors); language per adult tab only", { dev, ctry, lng });
+  const f = Object.fromEntries(t.funnel.map(x => [x.step, x]));
+  check(t.funnel.map(x => x.step + ":" + x.basis + ":" + x.n).join() === "landing:count:6,exam_picked:count:2,first_question:count:2,free_limit_reached:count:2,signup_started:adults:1,signup_completed:adults:1,set_completed:adults:1" &&
+    f.landing.sessions === 3 && f.exam_picked.sessions === 1,
+  "funnel: the first four steps as counts from all visitors (bare counts too), the last three as adult tabs", t.funnel);
+  check(t.events.signup_completed.events === 1 && t.days.length === 1 && t.days[0].sessions === 4 && t.days[0].page_loads === 6 && t.days[0].page_views === 8 && t.days[0].signups === 1, "traffic: events by type and the daily trend");
   const own = await traffic(D, D, true);
-  check(own.totals.sessions === 5 && own.hidden_own === 0 && own.include_own === true && (own.top.page || []).some(x => x.key === "/admin-test/"), "traffic: include_own counts our own browser's visits too");
+  check(own.totals.sessions === 5 && own.totals.page_views === 9 && own.hidden_own === 0 && own.include_own === true && (own.top.page || []).some(x => x.key === "/admin-test/"), "traffic: include_own counts our own browser's tabs too");
 
   // More days, then the rollup gives the same numbers.
   await ins(6, "page_view", day(-1), { path: "/jee-main/", exam: "jee-main", utm_source: "facebook" });
@@ -260,7 +288,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [oldUnfinished]);
   await db.query("select public.purge_unfinished_signups()");
   ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
-  check(ac.totals.under18_stopped === 1 && ac.totals.deleted === 2 && ac.totals.signups === 6, "accounts: a Google sign-up deleted the same day with no birth year counts as an under-18 stopped at the birth year; other deletions (and the day-old purge) as deleted", ac.totals);
+  check(ac.totals.unfinished_signups_deleted === 1 && ac.totals.deleted === 2 && ac.totals.signups === 6 && !("under18_stopped" in ac.totals), "accounts: a Google sign-up deleted the same day with no birth year counts as an unfinished sign-up deleted; other deletions (and the day-old purge) as deleted", ac.totals);
   const fail = await q("insert into auth.users (email, raw_user_meta_data) values ('teen@example.com', $1) returning id", [JSON.stringify({ birth_year: Y - 15, country: "IN" })]);
   check(!!fail.error && ac.now.staff === 1 && ac.now.accounts === 2, "accounts: an under-18 birth year makes no account (adults first) and no count; accounts now leave staff out", { err: fail.error, now: ac.now });
   await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 30]);
@@ -327,6 +355,23 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   }
   check(diff.length === 0, "the dashboard's test data has the same keys as admin_traffic/learning/account/content/money_stats()", diff);
 
+  // ── Two-step sign-in: an admin with a verified factor needs an aal2 session ──
+  await db.exec(`create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);`);
+  const claims = async (aal) => db.exec(`select set_config('request.jwt.claims', '${JSON.stringify({ aal })}', false)`);
+  check(!(await adm("select public.admin_traffic_stats($1::date, $1::date, false) r", [today])).error, "MFA: an admin without two-step sign-in isn't blocked (yet)");
+  await db.query("insert into auth.mfa_factors (user_id, status) values ($1, 'unverified')", [ADMIN]);
+  check(!(await adm("select public.admin_traffic_stats($1::date, $1::date, false) r", [today])).error, "MFA: an unfinished (unverified) factor doesn't count");
+  await db.query("update auth.mfa_factors set status = 'verified' where user_id = $1", [ADMIN]);
+  await claims("aal1");
+  const mf = [];
+  for (const [fn, args] of calls) mf.push(await adm(`select public.${fn}(${args}) r`, args.includes("$1") ? [today] : []));
+  check(mf.every(r => /aal2_required/.test(r.error || "")), "MFA: with a verified factor, every admin stats and cost function refuses an aal1 session (aal2_required)", mf.map(r => r.error));
+  await claims("aal2");
+  check(!(await adm("select public.admin_traffic_stats($1::date, $1::date, false) r", [today])).error && !(await adm("select public.admin_money_stats($1::date, $1::date, false) r", [today])).error, "MFA: an aal2 session gets the numbers");
+  const stu2 = await as("authenticated", S1, () => q("select public.admin_traffic_stats($1::date, $1::date, false) r", [today]));
+  check(/not_admin/.test(stu2.error || ""), "MFA: an aal2 session without the admin role is still refused");
+  await db.exec("drop table auth.mfa_factors; select set_config('request.jwt.claims', '', false);");
+
   // ── The "track" Edge Function ──
   globalThis.__EDGE_DB = db;
   handlers.current = null;
@@ -357,13 +402,19 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   const many = [];
   for (let i = 0; i < 45; i++) many.push(await post(ev(109, { type: "exam_picked" })));
   check(await count(SESSION(109)) === 30, "track: the per-session limits hold through the function (30 a minute)", await count(SESSION(109)));
+  const bareBefore = (await one("select count(*)::int n from public.site_events where session is null")).n;
+  await post({ type: "page_view", path: "/upsc-pre/", landing: true, device: "mobile", country: "IN", lang: "hi", returning: true });
+  await post({ type: "heartbeat", value: 30 });
+  const bareAfter = (await db.query("select * from public.site_events where session is null order by id desc")).rows;
+  check(bareAfter.length === bareBefore + 1 && bareAfter[0].path === "/upsc-pre/" && bareAfter[0].lang === null && bareAfter[0].is_returning === null,
+    "track: a bare count (no session) is recorded with its few fields only; a bare heartbeat is not", bareAfter[0]);
   ENV.TRACK_ENABLED = "0";
   await post(ev(110));
   delete ENV.TRACK_ENABLED;
   const opt = await fn(new Request("https://proj.test/functions/v1/track", { method: "OPTIONS", headers: { Origin: "https://app.test" } }));
   check(await count(SESSION(110)) === 0 && opt.status === 204 && opt.headers.get("Access-Control-Allow-Origin") === "https://app.test", "track: TRACK_ENABLED=0 records nothing; OPTIONS answers our origin only");
 
-  // ── track.js: when nothing is sent ──
+  // ── track.js: bare counts until an adult is known; when nothing is sent ──
   const code = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
   const consent = require(path.join(ROOT, "consent.js"));
   function page(opts) {
@@ -377,35 +428,64 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
       localStorage: store(o.local), sessionStorage: store(o.session),
       SATPREP_CONFIG: { SUPABASE_URL: "https://proj.supabase.co" },
       SATPREP_BACKEND: { choose: () => ({ kind: o.backend || "supabase" }) },
-      SATPREP_ACCOUNT: o.account,
+      SATPREP_ACCOUNT: o.account || (o.adult ? { minorHere: () => false, adultHere: () => true } : undefined),
       SATPREP_TEST_HOOK: o.sink ? { track: { sink: (e) => sunk.push(e) } } : undefined,
       CONSENT: consent,
       crypto: require("crypto").webcrypto,
       fetch: (url, init) => { fetched.push({ url, init }); return Promise.resolve({}); },
       matchMedia: () => ({ matches: false }), innerWidth: 1440, innerHeight: 900,
-      Intl, URL, URLSearchParams, Blob, Math, JSON, Date, Array, Object, String, Number, isFinite, Uint8Array, setTimeout, clearTimeout, setInterval: () => 0,
-      document: { referrer: o.referrer || "", readyState: "complete", visibilityState: "visible", hasFocus: () => true, body: { dataset: {} }, addEventListener() {} },
+      Intl, URL, URLSearchParams, Blob, Math, JSON, Date, Array, Object, String, Number, Set, isFinite, Uint8Array, setTimeout, clearTimeout, setInterval: () => 0,
+      document: { referrer: o.referrer || "", readyState: "complete", visibilityState: "visible", hasFocus: () => true, body: { dataset: {} }, addEventListener() {}, querySelectorAll: () => [] },
       addEventListener() {},
     };
     w.self = w;
     vm.runInNewContext(code, w);
-    return { w, fetched, sunk, T: w.TRACK };
+    return { w, fetched, sunk, T: w.TRACK, body: (i) => JSON.parse(fetched[i].init.body) };
   }
-  let p = page({ search: "?utm_source=instagram&utm_campaign=launch", referrer: "https://www.google.com/search?q=x" });
-  check(p.T.blocked() === null && p.T.event("page_view") && p.fetched.length === 1, "track.js: on the live site with the real backend, an event is sent");
-  const sent = JSON.parse(p.fetched[0].init.body);
+  // Age not known: bare counts only.
+  let p = page({ search: "?utm_source=instagram&utm_campaign=launch", referrer: "https://www.google.com/search?q=x", local: { "examstdy.visited": String(Date.now()) } });
+  check(p.T.blocked() === null && p.T.mode() === "bare" && p.T.event("page_view") && p.fetched.length === 1, "track.js: on the live site with the age not known, a bare count is sent");
+  const bare = p.body(0);
   check(p.fetched[0].url === "https://proj.supabase.co/functions/v1/track" && p.fetched[0].init.credentials === "omit" && p.fetched[0].init.keepalive === true && p.fetched[0].init.referrerPolicy === "origin" &&
-    /^[0-9a-f]{32}$/.test(sent.session) && sent.utm_source === "instagram" && sent.utm_campaign === "launch" && sent.ref === "www.google.com" && sent.exam === undefined && sent.path === "/neet/" &&
-    sent.country === consent.guessCountry([], Intl.DateTimeFormat().resolvedOptions().timeZone) && sent.lang === "en" && sent.device === "desktop" && sent.returning === false, "track.js: to our own track function, no credentials, keepalive, only our origin as referrer; a per-tab random session, the landing tags and referring host", { url: p.fetched[0].url, sent });
-  check(p.w.sessionStorage.getItem("examstdy.tab") && p.w.localStorage.getItem("examstdy.visited") === "1" && [...p.w.localStorage._m.keys()].join() === "examstdy.visited", "track.js: the session id is in sessionStorage only; localStorage gets only the visited yes/no", [...p.w.localStorage._m.keys()]);
-  p.T.event("page_view");
-  const second = JSON.parse(p.fetched[1].init.body);
-  check(second.session === sent.session && !second.utm_source && !second.ref, "track.js: later page views in the tab carry no tags or referrer");
-  check(p.T.once("first_question") && !p.T.once("first_question") && p.fetched.length === 3, "track.js: once() sends a type once per tab");
+    Object.keys(bare).sort().join() === "country,device,landing,path,ref,type,utm_campaign,utm_source" && bare.utm_source === "instagram" && bare.ref === "www.google.com" && bare.landing === true,
+  "track.js: a bare count carries only the path, device, country and, on a page load's first page view, the referrer host and tags: no session, language, returning or own; no credentials, only our origin as referrer", bare);
+  check(p.w.sessionStorage.getItem("examstdy.tab") === null && [...p.w.localStorage._m.keys()].join() === "examstdy.visited", "track.js: a bare count writes nothing to the browser's storage");
+  const sentBefore = p.fetched.length;
+  const dropped = ["heartbeat", "signup_started", "signup_completed", "sign_in", "set_completed", "mock_completed"].map(t => p.T.event(t, { value: 30 }));
+  check(dropped.every(x => x === false) && p.fetched.length === sentBefore, "track.js: with the age not known no heartbeats, sign-up or practice events go out");
+  check(p.T.event("exam_picked", { exam: "neet" }) && !("session" in p.body(1)) && p.T.once("first_question") && !p.T.once("first_question") && p.fetched.length === 3 && !("session" in p.body(2)),
+    "track.js: the first funnel steps go out as bare counts (first_question once per page load)");
+  const ownBare = page({ local: { "examstdy.own": "1" } });
+  check(!ownBare.T.event("page_view") && ownBare.fetched.length === 0, "track.js: our own admin browser sends no bare counts");
+  // An adult known: full events.
+  const a = page({ adult: true, search: "?utm_source=fb" });
+  check(a.T.mode() === "full" && a.T.event("page_view"), "track.js: once an adult is known, full events");
+  const full = a.body(0);
+  check(/^[0-9a-f]{32}$/.test(full.session) && full.lang === "en" && full.returning === false && full.own === false && full.utm_source === "fb" && full.landing === true &&
+    full.country === consent.guessCountry([], Intl.DateTimeFormat().resolvedOptions().timeZone) && full.device === "desktop",
+  "track.js: a full event adds a per-tab session id, language, returning and own", full);
+  const visited = Number(a.w.localStorage.getItem("examstdy.visited"));
+  check(a.w.sessionStorage.getItem("examstdy.tab") && visited > Date.now() - 60000 && visited <= Date.now(), "track.js: the session id in sessionStorage; examstdy.visited holds the time of the first full visit");
+  a.T.event("page_view", { back: true });
+  check(a.body(1).session === full.session && !a.body(1).utm_source && !a.body(1).landing, "track.js: later page views in the tab carry no tags, referrer or landing mark");
+  check(a.T.event("heartbeat", { value: 30 }) && a.body(2).value === 30 && a.T.event("set_completed", { value: 10, exam: "neet" }) && a.body(3).exam === "neet", "track.js: heartbeats and practice events once an adult is known");
+  const recent = page({ adult: true, local: { "examstdy.visited": String(Date.now() - 30 * 864e5) } });
+  recent.T.event("page_view");
+  const stale = page({ adult: true, local: { "examstdy.visited": String(Date.now() - 400 * 864e5) } });
+  stale.T.event("page_view");
+  const legacy = page({ adult: true, local: { "examstdy.visited": "1" } });
+  legacy.T.event("page_view");
+  check(recent.body(0).returning === true && stale.body(0).returning === false && Number(stale.w.localStorage.getItem("examstdy.visited")) > Date.now() - 60000 && legacy.body(0).returning === false,
+    "track.js: returning means a full visit in the last 13 months; an older (or undated) note counts as new and is renewed");
+  const ownFull = page({ adult: true, local: { "examstdy.own": "1" } });
+  ownFull.T.event("page_view");
+  check(ownFull.body(0).own === true, "track.js: our admin browser's full events are tagged own");
+  // Nothing at all.
   const rules = [
-    ["Do Not Track", { nav: { doNotTrack: "1" } }, "dnt"], ["Global Privacy Control", { nav: { globalPrivacyControl: true } }, "dnt"],
+    ["\"Don't count my visits\"", { adult: true, local: { "examstdy.nocount": "1" } }, "opt-out"],
+    ["Do Not Track", { adult: true, nav: { doNotTrack: "1" } }, "dnt"], ["Global Privacy Control", { nav: { globalPrivacyControl: true } }, "dnt"],
     ["a device guest (under 18, no account)", { local: { "satprep:device-guest": "1" } }, "minor"], ["an under-18 birth year entered here", { local: { "satprep:age-entry": "{\"y\":2012,\"c\":\"IN\"}" } }, "minor"],
-    ["account.js says a minor is here", { account: { minorHere: () => true } }, "minor"], ["127.0.0.1", { host: "127.0.0.1" }, "test-host"], ["localhost", { host: "localhost" }, "test-host"],
+    ["account.js says a minor is here", { account: { minorHere: () => true, adultHere: () => false } }, "minor"], ["127.0.0.1", { host: "127.0.0.1" }, "test-host"], ["localhost", { host: "localhost" }, "test-host"],
     ["the mock backend", { backend: "mock" }, "backend"], ["automation (webdriver)", { nav: { webdriver: true } }, "automated"],
   ];
   for (const [name, o, why] of rules) {
@@ -414,19 +494,21 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     check(x.T.blocked() === why && !okSend && x.fetched.length === 0 && x.w.sessionStorage.getItem("examstdy.tab") === null && x.w.localStorage.getItem("examstdy.visited") === null,
       "track.js: nothing sent and nothing stored with " + name, { blocked: x.T.blocked(), fetched: x.fetched.length });
   }
+  const oo = page({ adult: true });
+  oo.T.event("page_view");
+  oo.T.optOut(true);
+  const afterOpt = oo.fetched.length;
+  check(oo.T.optedOut() && oo.w.localStorage.getItem("examstdy.nocount") === "1" && oo.w.localStorage.getItem("examstdy.visited") === null && oo.w.sessionStorage.getItem("examstdy.tab") === null &&
+    !oo.T.event("page_view") && oo.fetched.length === afterOpt, "track.js: \"Don't count my visits\" stops every event and removes the tab id and the visited note");
+  oo.T.optOut(false);
+  check(!oo.T.optedOut() && oo.T.event("page_view"), "track.js: \"Count my visits again\" undoes it");
   const sinkLocal = page({ host: "127.0.0.1", backend: "mock", nav: { webdriver: true }, sink: true });
   check(sinkLocal.T.blocked() === null && sinkLocal.T.event("page_view") && sinkLocal.sunk.length === 1 && sinkLocal.fetched.length === 0, "track.js: the test sink lifts the host, backend and automation rules (events go to the sink, not the network)");
   const sinkMinor = page({ host: "127.0.0.1", sink: true, nav: { doNotTrack: "1" } });
   const sinkKid = page({ host: "127.0.0.1", sink: true, local: { "satprep:device-guest": "1" } });
-  check(sinkMinor.T.blocked() === "dnt" && sinkKid.T.blocked() === "minor" && !sinkMinor.T.event("page_view") && !sinkKid.T.event("page_view") && sinkMinor.sunk.length + sinkKid.sunk.length === 0,
-    "track.js: even with the test sink, Do Not Track and a known minor send nothing");
-  const ownTab = page({ local: { "examstdy.own": "1" } });
-  ownTab.T.event("heartbeat", { value: 30 });
-  const ownEv = JSON.parse(ownTab.fetched[0].init.body);
-  check(ownEv.own === true && ownEv.value === 30 && ownEv.type === "heartbeat", "track.js: our admin browser's events are tagged own; a heartbeat carries its 30 seconds");
-  const ret = page({ local: { "examstdy.visited": "1" } });
-  ret.T.event("page_view");
-  check(JSON.parse(ret.fetched[0].init.body).returning === true, "track.js: a browser that visited before says returning (a yes/no only)");
+  const sinkOpt = page({ host: "127.0.0.1", sink: true, local: { "examstdy.nocount": "1" } });
+  check(sinkMinor.T.blocked() === "dnt" && sinkKid.T.blocked() === "minor" && sinkOpt.T.blocked() === "opt-out" && !sinkMinor.T.event("page_view") && !sinkKid.T.event("page_view") && !sinkOpt.T.event("page_view") &&
+    sinkMinor.sunk.length + sinkKid.sunk.length + sinkOpt.sunk.length === 0, "track.js: even with the test sink, the opt-out, Do Not Track and a known minor send nothing");
 
   info("events kept in this run: " + (await one("select count(*)::int n from public.site_events")).n);
   process.exit(summary() ? 1 : 0);

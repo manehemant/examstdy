@@ -272,6 +272,14 @@
   // account signed in (held with minor accounts off).
   self.SATPREP_ACCOUNT.minorHere = () => knownMinor() || deviceGuest ||
     (!!user && (user.role === "child" || (!!user.profile && Number.isInteger(user.profile.birthYear) && C.isUnder18(user.profile.birthYear))));
+  // Until an adult is known in this tab, the visit counts are bare counts only
+  // (no session id, no time on site, no funnel beyond the first steps): an
+  // adult account signed in, or an adult birth year entered at sign-up (the
+  // age step, the sign-up form, finishing a Google or email-link sign-up).
+  let adultEntered = false;
+  self.SATPREP_ACCOUNT.adultHere = () => !self.SATPREP_ACCOUNT.minorHere() && (adultEntered ||
+    (!!ageStep && Number.isInteger(ageStep.birthYear) && !C.isUnder18(ageStep.birthYear)) ||
+    (!!user && user.role !== "child" && !!user.profile && Number.isInteger(user.profile.birthYear) && !C.isUnder18(user.profile.birthYear)));
   // One visit-count event (track.js; it checks the rules above again). value:
   // how the sign-in or sign-up went (1 email and password, 2 Google or an
   // email link).
@@ -603,8 +611,8 @@
     try {
       await busy(f, () => backend.signInWithPassword({ email, password }));
       f.elements.password.value = "";
-      track("sign_in", { value: 1 });
       await resolve();
+      track("sign_in", { value: 1 });
     } catch (err) {
       if (err.code === "email-not-confirmed") checkEmail(email, `Confirm your email to finish signing up: open the link we sent to ${email}.`, true);
       else showError("signin", errorText(err));
@@ -762,6 +770,7 @@
     // First-visit flow: an under-18 never signs up themselves (the age panel sends them to a parent).
     if (firstVisitOn() && C.needsConsent(prof.birthYear, prof.country)) { ageStep = null; showPanel("age"); showError("age", "Students under " + C.consentAge(prof.country) + " in " + countryName(prof.country) + " use a parent or guardian's account."); return; }
     if (ageEntryRefused(prof)) { showError("signup", ageRefusedText()); return; }
+    adultEntered = !C.isUnder18(prof.birthYear);
     track("signup_started", { value: 1 });
     try {
       const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
@@ -830,6 +839,7 @@
     }
     try {
       await busy(f, () => backend.completeProfile(prof));
+      adultEntered = !C.isUnder18(prof.birthYear);
       track("signup_completed", { value: 2 });
       rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);

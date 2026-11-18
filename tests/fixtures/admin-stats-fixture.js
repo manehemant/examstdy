@@ -28,18 +28,20 @@
   function traffic(a) {
     const ds = days(a.from, a.to);
     const rows = ds.map((d, i) => {
-      const sessions = Math.round(180 + 120 * rnd(d, "s") + i * 3 + (a.includeOwn ? 6 : 0));
+      const loads = Math.round(420 + 260 * rnd(d, "l") + i * 6);
+      const sessions = Math.round(loads * (0.25 + 0.1 * rnd(d, "s")) + (a.includeOwn ? 6 : 0));
       const returning = Math.round(sessions * (0.22 + 0.1 * rnd(d, "r")));
-      return { day: d, sessions, page_views: Math.round(sessions * (1.6 + 0.5 * rnd(d, "p"))), new: sessions - returning, returning,
+      return { day: d, page_loads: loads, page_views: Math.round(loads * (1.6 + 0.5 * rnd(d, "p"))), sessions, new: sessions - returning, returning,
         engaged_seconds: Math.round(sessions * (95 + 60 * rnd(d, "e"))), signups: Math.round(sessions * (0.03 + 0.02 * rnd(d, "u"))) };
     });
-    const S = sum(rows, r => r.sessions), PV = sum(rows, r => r.page_views), E = sum(rows, r => r.engaged_seconds);
-    const share = (k, list) => list.map(([key, f, extra]) => Object.assign({ key, sessions: Math.round(S * f), events: Math.round(PV * f), value: Math.round(S * f * 0.04) }, extra || {}));
-    const funnel = [["landing", 1], ["exam_picked", 0.62], ["first_question", 0.41], ["free_limit_reached", 0.12], ["signup_started", 0.09], ["signup_completed", 0.045], ["set_completed", 0.2]]
-      .map(([step, f]) => ({ step, sessions: Math.round(S * f) }));
+    const S = sum(rows, r => r.sessions), PV = sum(rows, r => r.page_views), LD = sum(rows, r => r.page_loads), E = sum(rows, r => r.engaged_seconds);
+    const share = (k, list) => list.map(([key, f, extra]) => Object.assign({ key, sessions: Math.round(S * f), events: Math.round(LD * f), value: Math.round(S * f * 0.12) }, extra || {}));
+    const funnel = [["landing", 1, 1, "count"], ["exam_picked", 0.58, 0.8, "count"], ["first_question", 0.37, 0.7, "count"], ["free_limit_reached", 0.09, 0.2, "count"],
+      ["signup_started", 0.05, 0.3, "adults"], ["signup_completed", 0.03, 0.15, "adults"], ["set_completed", 0.12, 0.45, "adults"]]
+      .map(([step, fc, fa, basis]) => { const events = Math.round(LD * fc), sessions = Math.round(S * fa); return { step, basis, events, sessions, n: basis === "count" ? events : sessions }; });
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, hidden_own: a.includeOwn ? 0 : 6 * ds.length,
-      totals: { sessions: S, page_views: PV, new_sessions: sum(rows, r => r.new), returning_sessions: sum(rows, r => r.returning), engaged_seconds: E,
+      totals: { page_views: PV, page_loads: LD, sessions: S, adult_page_views: Math.round(PV * 0.4), new_sessions: sum(rows, r => r.new), returning_sessions: sum(rows, r => r.returning), engaged_seconds: E,
         engaged_sessions: Math.round(S * 0.71), engaged_avg_seconds: Math.round(E / S * 10) / 10, engaged_median_seconds: 60, median_days: Math.min(ds.length, 90) },
       days: rows,
       top: {
@@ -52,11 +54,11 @@
         content: share("content", [["a-v1", 0.29], ["a-v2", 0.25], ["b-v1", 0.12]]),
         ref: share("ref", [["google.com", 0.11], ["bing.com", 0.01], ["t.co", 0.005]]),
         device: share("device", [["mobile", 0.71], ["desktop", 0.24], ["tablet", 0.05]]),
-        lang: share("lang", [["en", 0.83], ["hi", 0.09], ["mr", 0.06], ["(unknown)", 0.02]]),
+        lang: share("lang", [["en", 0.83], ["hi", 0.09], ["mr", 0.06], ["(unknown)", 0.02]]).map(x => Object.assign(x, { events: 0 })),
         country: share("country", [["IN", 0.93], ["AE", 0.03], ["US", 0.02], ["(unknown)", 0.02]]),
         engaged: [["0s", 0.29], ["30s", 0.17], ["1m", 0.21], ["3m", 0.18], ["10m", 0.11], ["30m", 0.04]].map(([key, f]) => ({ key, sessions: Math.round(S * f), events: 0, value: Math.round(S * f * 120) })),
       },
-      events: { page_view: { events: PV, sessions: S }, exam_picked: { events: Math.round(S * 0.8), sessions: Math.round(S * 0.62) }, signup_completed: { events: funnel[5].sessions, sessions: funnel[5].sessions } },
+      events: { page_view: { events: PV, sessions: S }, exam_picked: { events: funnel[1].events, sessions: funnel[1].sessions }, signup_completed: { events: funnel[5].events, sessions: funnel[5].sessions } },
       funnel,
     };
   }
@@ -79,11 +81,11 @@
 
   function accounts(a) {
     const ds = days(a.from, a.to);
-    const rows = ds.map(d => ({ day: d, email: Math.round(3 + 5 * rnd(d, "em")), google: Math.round(2 + 4 * rnd(d, "go")), other: 0, deleted: rnd(d, "del") > 0.8 ? 1 : 0, under18_stopped: rnd(d, "u18") > 0.85 ? 1 : 0 }));
+    const rows = ds.map(d => ({ day: d, email: Math.round(3 + 5 * rnd(d, "em")), google: Math.round(2 + 4 * rnd(d, "go")), other: 0, deleted: rnd(d, "del") > 0.8 ? 1 : 0, unfinished_signups_deleted: rnd(d, "u18") > 0.85 ? 1 : 0 }));
     const email = sum(rows, r => r.email), google = sum(rows, r => r.google);
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn,
-      totals: { signups: email + google, email, google, other: 0, deleted: sum(rows, r => r.deleted), under18_stopped: sum(rows, r => r.under18_stopped) },
+      totals: { signups: email + google, email, google, other: 0, deleted: sum(rows, r => r.deleted), unfinished_signups_deleted: sum(rows, r => r.unfinished_signups_deleted) },
       days: rows,
       now: { accounts: 612, students: 612, held: 3, unfinished: 2, active_30d: 241, staff: 1 },
     };

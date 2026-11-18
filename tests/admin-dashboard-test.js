@@ -75,15 +75,18 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await shown(page, "examPicker");
     await page.waitForFunction(() => (window.__trackSent || []).some(e => e.type === "page_view"), { timeout: 15000 });
     const pv = await page.evaluate(() => window.__trackSent.find(e => e.type === "page_view"));
-    check(/^[0-9a-f]{32}$/.test(pv.session) && pv.path === "/" && pv.device === "desktop" && pv.returning === false && pv.own === false && !("ip" in pv) && /^[a-z]{2}$/.test(pv.lang),
-      "app: a page view with a per-tab session id, the path, device, language and 'new visit'; nothing else about the visitor", pv);
-    const stored = await page.evaluate(() => ({ tab: sessionStorage.getItem("examstdy.tab"), visited: localStorage.getItem("examstdy.visited"), cookies: document.cookie }));
-    check(!!stored.tab && stored.visited === "1" && stored.cookies === "", "app: the session id in sessionStorage, the visited yes/no in localStorage, no cookie", stored);
+    check(pv.path === "/" && pv.device === "desktop" && pv.landing === true && !("ip" in pv) && (pv.session === undefined ? !("lang" in pv) && !("returning" in pv) : /^[0-9a-f]{32}$/.test(pv.session)),
+      "app: the page view (bare until the account is known to be an adult: no session, language or returning)", pv);
+    await page.waitForFunction(() => window.TRACK && TRACK.mode() === "full", { timeout: 15000 });
+    const stored0 = await page.evaluate(() => ({ cookies: document.cookie, mode: TRACK.mode() }));
+    check(stored0.mode === "full" && stored0.cookies === "", "app: an adult account signed in makes the tab's events full; no cookie", stored0);
     await page.click('.exam-option[data-exam="neet"]');
     await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && RUNNER.pack().id === "neet" && document.querySelector(".pf-series"), { timeout: 30000 });
     await page.waitForFunction(() => (window.__trackSent || []).some(e => e.type === "exam_picked"), { timeout: 5000 }).catch(() => {});
     const picked = await page.evaluate(() => (window.__trackSent || []).filter(e => e.type === "exam_picked"));
-    check(picked.length === 1 && picked[0].exam === "neet" && picked[0].session === pv.session, "app: picking NEET sends one exam_picked (exam neet, the same tab session)", picked);
+    check(picked.length === 1 && picked[0].exam === "neet" && /^[0-9a-f]{32}$/.test(picked[0].session) && typeof picked[0].lang === "string", "app: picking NEET sends one exam_picked (a full event: exam neet, the tab session)", picked);
+    const stored = await page.evaluate(() => ({ tab: sessionStorage.getItem("examstdy.tab"), visited: Number(localStorage.getItem("examstdy.visited")) }));
+    check(!!stored.tab && stored.visited > Date.now() - 600000, "app: the session id in sessionStorage, the first full visit's time in localStorage", stored);
     const ids = await mcqIds(page, "neet", 2);
     await page.evaluate((x) => RUNNER.start({ ids: x, label: "Track test" }), ids);
     await shown(page, "pfQuiz");
@@ -94,9 +97,44 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
       if (i === 0) await page.click("#pfNext");
     }
     const first = await page.evaluate(() => (window.__trackSent || []).filter(e => e.type === "first_question"));
-    check(first.length === 1 && first[0].exam === "neet", "app: first_question once per tab (two answers, one event)", first);
+    check(first.length === 1 && first[0].exam === "neet" && !!first[0].session, "app: first_question once per tab (two answers, one event)", first);
     check(trackRequests(log).length === 0, "app: with the test sink nothing goes to the network", trackRequests(log));
     await page.evaluate(() => { localStorage.setItem("examstdy.admin", "1"); return SATPREP_ACCOUNT.backend.mockGrantAdmin(); });
+
+    // ── Age not known (a guest on the exam search): bare counts only; "Don't count my visits" ──
+    {
+      const ctx = await browser.createBrowserContext();
+      const p = await ctx.newPage();
+      const plog = L.instrument(p);
+      await p.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock" });
+      await injectHook(p, { stats: false });
+      await p.goto(BASE, { waitUntil: "load" });
+      await shown(p, "examPicker");
+      await p.waitForFunction(() => (window.__trackSent || []).some(e => e.type === "page_view"), { timeout: 15000 });
+      await p.click('.exam-option[data-exam="neet"]');
+      await p.waitForFunction(() => (window.__trackSent || []).some(e => e.type === "exam_picked"), { timeout: 8000 }).catch(() => {});
+      await sleep(800);
+      const g = await p.evaluate(() => ({ mode: TRACK.mode(), sent: window.__trackSent || [], tab: sessionStorage.getItem("examstdy.tab"), visited: localStorage.getItem("examstdy.visited") }));
+      const keysOk = g.sent.every(e => !("session" in e) && !("lang" in e) && !("returning" in e) && !("own" in e) && !("value" in e));
+      check(g.mode === "bare" && g.sent.some(e => e.type === "page_view") && g.sent.some(e => e.type === "exam_picked" && e.exam === "neet") && keysOk &&
+        g.sent.every(e => ["page_view", "exam_picked", "first_question", "free_limit_reached"].includes(e.type)) && g.tab === null && g.visited === null,
+        "guest (age not known): only bare counts (page view, exam picked), no session, language, returning or time; nothing stored", g);
+      await p.goto(BASE, { waitUntil: "load" });
+      await shown(p, "examPicker");
+      const btn = await p.$eval(".home-foot [data-count-optout]", b => ({ text: b.textContent, pressed: b.getAttribute("aria-pressed") }));
+      await p.evaluate(() => { const b = document.querySelector(".home-foot [data-count-optout]"); b.scrollIntoView(); b.click(); });
+      const after = await p.evaluate(() => ({ flag: localStorage.getItem("examstdy.nocount"), text: document.querySelector(".home-foot [data-count-optout]").textContent, blocked: TRACK.blocked(),
+        settings: [...document.querySelectorAll("#accountSettings [data-count-optout]")].map(b => b.textContent) }));
+      await p.evaluate(() => { window.__trackSent = []; });
+      await p.reload({ waitUntil: "load" });
+      await shown(p, "examPicker");
+      await sleep(800);
+      const quiet = await p.evaluate(() => (window.__trackSent || []).length);
+      check(btn.text === "Don't count my visits" && after.flag === "1" && after.text === "Count my visits again" && after.blocked === "opt-out" && after.settings[0] === "Count my visits again" && quiet === 0,
+        "\"Don't count my visits\" (footer; Settings shows the same): stored in this browser, every event stops, even after a reload", { btn, after, quiet });
+      check(cleanLog(plog).length === 0, "guest page: no console errors", cleanLog(plog));
+      await ctx.close();
+    }
 
     // ── Suppression in a real page ──
     for (const [name, pre, why] of [
@@ -107,7 +145,7 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
       const ctx = await browser.createBrowserContext();
       const p = await ctx.newPage();
       const plog = L.instrument(p);
-      await p.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock", autologin: "off" });
+      await p.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = h; }, { backend: "mock" });
       await injectHook(p, { stats: false });
       await p.evaluateOnNewDocument(pre);
       await p.goto(BASE, { waitUntil: "load" });
@@ -155,9 +193,14 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const range = { from: addDays(istToday(), -29), to: istToday() };
     const F = { traffic: FIX("traffic", range), learning: FIX("learning", range), accounts: FIX("accounts", range), content: FIX("content", range) };
     const ov = { visits: await kpi(adm, "overview", "visits"), signups: await kpi(adm, "overview", "signups"), revenue: await adm.$eval('#view-overview [data-kpi="revenue"]', e => e.textContent), tiles: await adm.$$eval("#ovKpis .adm-kpi", x => x.length) };
-    check(ov.tiles === 9 && ov.visits === nf.format(F.traffic.totals.sessions) && ov.signups === nf.format(F.accounts.totals.signups) && /Payments are off/.test(ov.revenue),
-      "Overview: nine tiles; visits and sign-ups match the data (30 days); revenue says payments are off", ov);
-    const ovChart = await adm.evaluate(() => ({ lines: document.querySelectorAll("#ovTrend polyline").length, funnel: [...document.querySelectorAll("#ovFunnel .adm-bar")].map(b => b.dataset.key) }));
+    check(ov.tiles === 10 && ov.visits === nf.format(F.traffic.totals.sessions) && ov.signups === nf.format(F.accounts.totals.signups) && /Payments are off/.test(ov.revenue),
+      "Overview: ten tiles; adult visits and sign-ups match the data (30 days); revenue says payments are off", ov);
+    const labels = await adm.$$eval("#ovKpis .adm-kpi-label", x => x.map(e => e.textContent));
+    check(labels.includes("Page loads (all visitors, counts only)") && labels.includes("Adult visits (after age is known)") && labels.includes("Returning (adults, after age is known)"),
+      "Overview: counts are labelled all visitors (counts only), per-visit numbers adults (after age is known)", labels);
+    const ovChart = await adm.evaluate(() => ({ lines: document.querySelectorAll("#ovTrend polyline").length, funnel: [...document.querySelectorAll("#ovFunnel .adm-bar")].map(b => b.dataset.key),
+      flabels: [...document.querySelectorAll("#ovFunnel .adm-bar-label")].map(b => b.textContent) }));
+    check(ovChart.flabels.slice(0, 4).every(t => /\(count, all visitors\)$/.test(t)) && ovChart.flabels.slice(4).every(t => /\(adult visits\)$/.test(t)), "funnel: steps 1-4 say they are counts from all visitors, 5-7 adult visits", ovChart.flabels);
     check(ovChart.lines === 3 && ovChart.funnel.join() === "landing,exam_picked,first_question,free_limit_reached,signup_started,signup_completed,set_completed", "Overview: the daily chart (3 lines) and the 7-step funnel", ovChart);
 
     await adm.click("#tab-traffic");
@@ -175,10 +218,10 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
       "Traffic: sources, campaigns, ads, devices, countries (names), engaged time, the trend and the median", tr);
     const order = async () => adm.$$eval("#trSourcesTable tbody tr", rs => rs.map(r => r.querySelector("th").textContent));
     const o1 = await order();
-    await adm.click('#trSourcesTable [data-sort="sessions"]');
+    await adm.click('#trSourcesTable [data-sort="events"]');
     const o2 = await order();
     const sortAttr = await adm.$eval('#trSourcesTable th[aria-sort]', t => t.getAttribute("aria-sort"));
-    check(o1[0] === "facebook" && o2[0] === "<b>bold</b>" && sortAttr === "ascending", "Traffic: the tables sort (Visits: most first, then fewest first)", { o1, o2, sortAttr });
+    check(o1[0] === "facebook" && o2[0] === "<b>bold</b>" && sortAttr === "ascending", "Traffic: the tables sort (page loads: most first, then fewest first)", { o1, o2, sortAttr });
 
     await adm.click("#tab-learning");
     const ln = await adm.evaluate(() => ({ exams: [...document.querySelectorAll("#lnExamsTable tbody tr")].map(r => r.dataset.exam), mau: (document.querySelector('#lnKpis [data-kpi="mau"] .adm-kpi-value') || {}).textContent,
@@ -186,8 +229,8 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     check(ln.exams[0] === "upsc-pre" && ln.exams.includes("jee-main") && ln.mau === "241" && /UPSC/.test(ln.upsc || "") && ln.days === 30, "Learning: by exam (synced and from visits, exam names), active monthly, 30 days", ln);
 
     await adm.click("#tab-accounts");
-    const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), under18: await kpi(adm, "accounts", "under18"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
-    check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.under18 === String(F.accounts.totals.under18_stopped) && ac.rows === 30, "Accounts: sign-ups, held, under-18 sign-ups stopped and the days", ac);
+    const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
+    check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.unfinished_signups_deleted) && ac.rows === 30, "Accounts: sign-ups, held, unfinished sign-ups deleted and the days", ac);
 
     await adm.click("#tab-money");
     const m0 = await adm.evaluate(() => ({ info: document.getElementById("mnPayments").hidden ? "" : document.getElementById("mnPayments").textContent, empty: document.getElementById("mnEntries").textContent, costs: (document.querySelector('#mnKpis [data-kpi="costs"] .adm-kpi-value') || {}).textContent }));
@@ -225,7 +268,7 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await adm.click("#admIncOwn");
     ready = await statsReady(adm, ready);
     const ownOff = await adm.evaluate(() => document.getElementById("admHidden").textContent);
-    check(ownOn.inc && /included/.test(ownOn.note) && /Left out: [\d,]+ of our own visits/.test(ownOff), "dashboard: 'Include our own' brings our visits in; off, it says how many were left out", { ownOn, ownOff });
+    check(ownOn.inc && /included/.test(ownOn.note) && /Left out: [\d,]+ of our own adult visits/.test(ownOff), "dashboard: 'Include our own' brings our visits in; off, it says how many were left out", { ownOn, ownOff });
     await adm.click("#admOwnToggle");
     const flag = await adm.evaluate(() => ({ own: localStorage.getItem("examstdy.own"), text: document.getElementById("admOwnFlag").textContent }));
     await adm.click("#admOwnToggle");

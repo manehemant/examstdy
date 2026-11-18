@@ -1,52 +1,61 @@
 /*
- * First-party, anonymous visit counts for the owner's dashboard (admin.html;
- * privacy.html "Visit counts"; schema: supabase/migrations/20261119000001_site_stats.sql).
- * The page sends small events to our own server, the "track" Edge Function
- * of our Supabase project (fetch keepalive with no credentials, sending our
+ * First-party visit counts for the owner's dashboard (privacy.html "Visit
+ * counts"; schema: supabase/migrations/20261119000001_site_stats.sql). The
+ * page sends small events to our own server, the "track" Edge Function of
+ * our Supabase project (fetch keepalive with no credentials, sending our
  * origin but not the page's address, else navigator.sendBeacon; a text/plain
  * body, so no CORS preflight). No third party, no cookie, no persistent id.
  *
- * Each event: its type, the page's path, the exam (if any), and on the tab's
- * first page view only the referring site's host name and the utm_source,
- * utm_medium, utm_campaign and utm_content tags; plus
- *   session    a random id for this browser TAB (sessionStorage
- *              "examstdy.tab": gone when the tab closes; a new tab is a new
- *              session), never stored anywhere else;
- *   device     mobile, tablet or desktop (viewport and pointer);
- *   lang       the browser language's first part (en, hi, ...);
- *   country    a guess from the browser's time zone (consent.js TZ_COUNTRY),
- *              nothing from the network;
- *   returning  whether this browser had visited before: a yes/no
- *              (localStorage "examstdy.visited" = "1" after the first visit),
- *              never an id;
- *   own        this is our own admin browser (localStorage "examstdy.own" =
- *              "1", set from admin.html): the dashboard leaves it out unless
- *              asked.
- * Events: page_view (each page load, and back/forward), exam_picked,
- * first_question (once per tab), free_limit_reached, signup_started,
- * signup_completed, sign_in, set_completed (value: questions answered),
- * mock_completed, and heartbeat: every 30 s while the tab is visible and
- * focused, value 30 (engaged seconds), at most HEARTBEAT_CAP per tab (two hours).
+ * Two kinds (compliance, 2026-11-18):
+ *   bare counts   while no adult is known in this tab. Only page views and
+ *                 the steps exam_picked, first_question and free_limit_reached,
+ *                 each with: the path, the exam, the device class (mobile,
+ *                 tablet, desktop: viewport and pointer), a country guessed
+ *                 from the browser's time zone (consent.js), and on a page
+ *                 load's first page view the referring site's host name and
+ *                 the utm_source, utm_medium, utm_campaign and utm_content
+ *                 tags. No session id, language, "returning", own flag or
+ *                 time on site, and nothing is written to the browser's
+ *                 storage: no two counts can be tied together. Our own admin
+ *                 browsers send no bare counts.
+ *   full events   once an adult is known in this tab: an adult account
+ *                 signed in, or an adult birth year entered at sign-up (the
+ *                 age step) (account.js SATPREP_ACCOUNT.adultHere()). Also:
+ *     session     a random id for this browser TAB (sessionStorage
+ *                 "examstdy.tab": gone when the tab closes; pseudonymous);
+ *     lang        the browser language's first part (en, hi, ...);
+ *     returning   whether this browser visited in the last 13 months: a
+ *                 yes/no (localStorage "examstdy.visited" holds the time of
+ *                 the first full visit; older than 13 months counts as new);
+ *     own         our own admin browser (localStorage "examstdy.own" = "1",
+ *                 set from the admin page);
+ *     and the other events: signup_started, signup_completed, sign_in,
+ *     set_completed (value: questions answered), mock_completed, and a
+ *     heartbeat every 30 s while the tab is visible and focused (value 30,
+ *     engaged seconds), at most HEARTBEAT_CAP per tab (two hours).
  *
- * Nothing is sent, and nothing is written to storage, when:
+ * Nothing at all is sent, and nothing written to storage, when:
+ *   - the visitor turned counting off ("Don't count my visits" in the footer
+ *     and Settings: localStorage "examstdy.nocount" = "1");
  *   - the browser is known to be an under-18's: practising without an
  *     account (satprep:device-guest), an under-18 birth year entered on this
- *     device (satprep:age-entry), an under-18 in this tab, or an under-18 or
- *     child account signed in (account.js SATPREP_ACCOUNT.minorHere());
+ *     device (satprep:age-entry), or account.js SATPREP_ACCOUNT.minorHere()
+ *     (also an under-18 in this tab, or an under-18 or child account);
  *   - Do Not Track or Global Privacy Control is on;
  *   - the page is on a local test host (localhost, 127.0.0.1, [::1], file:),
  *     or the backend isn't the real Supabase project (the mock, the demo);
  *   - the browser is automated (navigator.webdriver).
- * Each check runs again before every event, so a tab stops sending the
- * moment one becomes true (an under-18 birth year typed in sign-up, say).
+ * Each check runs again before every event.
  *
  * Tests: SATPREP_TEST_HOOK.track = { sink(event) } receives the events
- * instead of the network and lifts only the test-host, backend and webdriver
- * rules (never the under-18, Do Not Track or GPC rules). TRACK.blocked()
- * says why nothing is sent (null: sending).
+ * instead of the network and lifts only the test-host, backend and automation
+ * rules (never the opt-out, under-18, Do Not Track or GPC rules).
+ * TRACK.blocked() says why nothing is sent (null: sending), TRACK.mode()
+ * "bare" or "full".
  *
  *   TRACK.event(type, { exam, value })   one event (other code calls this)
- *   TRACK.once(type, { exam, value })    at most once per tab
+ *   TRACK.once(type, { exam, value })    at most once per tab (bare: per page load)
+ *   TRACK.optOut(on), TRACK.optedOut()   "Don't count my visits"
  */
 (function (root) {
   "use strict";
@@ -54,10 +63,13 @@
   const SESSION_KEY = "examstdy.tab";
   const VISITED_KEY = "examstdy.visited";
   const OWN_KEY = "examstdy.own";
+  const OPTOUT_KEY = "examstdy.nocount";
+  const RETURNING_MS = 395 * 864e5; // 13 months
   const HEARTBEAT_MS = 30000;
   const HEARTBEAT_CAP = 240;
   const TYPES = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached", "signup_started",
     "signup_completed", "sign_in", "set_completed", "mock_completed", "heartbeat"]);
+  const BARE = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached"]);
   const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
 
   const hook = () => (root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" && root.SATPREP_TEST_HOOK.track) || null;
@@ -70,6 +82,7 @@
     return nav.doNotTrack === "1" || nav.doNotTrack === "yes" || root.doNotTrack === "1" || nav.msDoNotTrack === "1" || nav.globalPrivacyControl === true;
   }
   function localStore(k) { try { return root.localStorage.getItem(k); } catch (_) { return null; } }
+  const optedOut = () => localStore(OPTOUT_KEY) === "1";
   // The device's own flags, and account.js (which also knows an under-18 in
   // this tab and a held account, and keeps its flags in memory for a test
   // sign-in); either one is enough.
@@ -89,6 +102,7 @@
   }
   // Why nothing is sent now, or null.
   function blocked() {
+    if (optedOut()) return "opt-out";
     if (dnt()) return "dnt";
     if (minor()) return "minor";
     if (sink()) return null;
@@ -97,6 +111,11 @@
     if (!realBackend()) return "backend";
     return null;
   }
+  // "full" once an adult is known in this tab (account.js), else "bare".
+  function mode() {
+    const A = root.SATPREP_ACCOUNT;
+    try { return A && typeof A.adultHere === "function" && A.adultHere() ? "full" : "bare"; } catch (_) { return "bare"; }
+  }
 
   function endpoint() {
     const c = root.SATPREP_CONFIG || {};
@@ -104,7 +123,7 @@
     return /^https:\/\/[a-z0-9.-]+$/.test(url) ? url + "/functions/v1/track" : "";
   }
 
-  // ── The tab's session ──
+  // ── The tab's session (full events only) ──
 
   let mem = null; // when sessionStorage can't be used: this page load only
   function randomId() {
@@ -112,17 +131,23 @@
     (root.crypto || {}).getRandomValues ? root.crypto.getRandomValues(b) : b.forEach((_, i) => { b[i] = Math.floor(Math.random() * 256); });
     return Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
   }
-  // { id, ret, first }: first is true until the tab's first page view is sent.
+  // Whether this browser had a full visit in the last 13 months; the first
+  // full visit's time is kept (a yes/no in effect: nothing identifies it).
+  function returningNow() {
+    const t = Number(localStore(VISITED_KEY));
+    const now = Date.now();
+    const ret = Number.isFinite(t) && t > 0 && now - t < RETURNING_MS;
+    if (!ret) { try { root.localStorage.setItem(VISITED_KEY, String(now)); } catch (_) {} }
+    return ret;
+  }
+  // { id, ret, once }
   function session() {
     if (mem) return mem;
     let s = null;
     try { s = JSON.parse(root.sessionStorage.getItem(SESSION_KEY) || "null"); } catch (_) { s = null; }
-    if (!s || typeof s.id !== "string" || !/^[0-9a-f]{32}$/.test(s.id)) {
-      s = { id: randomId(), ret: localStore(VISITED_KEY) === "1", first: true, once: [] };
-      try { root.localStorage.setItem(VISITED_KEY, "1"); } catch (_) {}
-    }
+    if (!s || typeof s.id !== "string" || !/^[0-9a-f]{32}$/.test(s.id)) s = { id: randomId(), ret: returningNow(), once: [] };
     if (!Array.isArray(s.once)) s.once = [];
-    try { root.sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (_) { mem = s; }
+    saveSession(s);
     return s;
   }
   function saveSession(s) { if (mem) return; try { root.sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (_) { mem = s; } }
@@ -152,7 +177,7 @@
     try { const R = root.EXAM_ROUTER; const p = R && R.parse(root.location.pathname); if (p && p.exam) return p.exam; } catch (_) {}
     return null;
   }
-  function landing() {
+  function landingInfo() {
     const out = {};
     try {
       const q = new URLSearchParams(root.location.search || "");
@@ -186,25 +211,65 @@
     try { return !!(nav.sendBeacon && nav.sendBeacon(url, new Blob([body], { type: "text/plain" }))); } catch (_) { return false; }
   }
 
+  let landed = false; // this page load's first page view went out
   function event(type, opts) {
     if (!TYPES.has(type) || blocked()) return false;
     const o = opts || {};
-    const s = session();
-    const ev = { type, session: s.id, path: path(), device: device(), lang: lang(), country: country(), returning: !!s.ret, own: localStore(OWN_KEY) === "1" };
+    const full = mode() === "full";
+    const own = localStore(OWN_KEY) === "1";
+    if (!full && (!BARE.has(type) || own)) return false;
+    const ev = { type, path: path(), device: device(), country: country() };
     const exam = o.exam || currentExam();
     if (exam && /^[a-z0-9][a-z0-9-]{1,19}$/.test(exam)) ev.exam = exam;
-    if (typeof o.value === "number" && isFinite(o.value)) ev.value = Math.max(0, Math.min(10000, Math.round(o.value)));
-    if (type === "page_view" && s.first) { Object.assign(ev, landing()); s.first = false; saveSession(s); }
+    if (type === "page_view" && !landed && !o.back) { Object.assign(ev, landingInfo(), { landing: true }); landed = true; }
+    if (full) {
+      const s = session();
+      Object.assign(ev, { session: s.id, lang: lang(), returning: !!s.ret, own });
+      if (typeof o.value === "number" && isFinite(o.value)) ev.value = Math.max(0, Math.min(10000, Math.round(o.value)));
+    }
     sent.push(type);
     return send(ev);
   }
+  const bareOnce = new Set();
   function once(type, opts) {
     if (blocked()) return false;
-    const s = session();
-    if (s.once.includes(type)) return false;
-    s.once.push(type);
-    saveSession(s);
+    if (mode() === "full") {
+      const s = session();
+      if (s.once.includes(type)) return false;
+      s.once.push(type);
+      saveSession(s);
+    } else {
+      if (bareOnce.has(type)) return false;
+      bareOnce.add(type);
+    }
     return event(type, opts);
+  }
+
+  // ── "Don't count my visits" (the footer and Settings) ──
+
+  function optOut(on) {
+    try {
+      if (on) {
+        root.localStorage.setItem(OPTOUT_KEY, "1");
+        root.localStorage.removeItem(VISITED_KEY);
+        root.sessionStorage.removeItem(SESSION_KEY);
+      } else root.localStorage.removeItem(OPTOUT_KEY);
+    } catch (_) {}
+    mem = null;
+    renderOptOut();
+    return optedOut();
+  }
+  function renderOptOut() {
+    const d = root.document;
+    if (!d || !d.querySelectorAll) return;
+    const off = optedOut();
+    for (const b of d.querySelectorAll("[data-count-optout]")) {
+      b.textContent = off ? "Count my visits again" : "Don't count my visits";
+      b.setAttribute("aria-pressed", String(off));
+    }
+    for (const s of d.querySelectorAll("[data-count-status]")) {
+      s.textContent = off ? "Visits from this browser aren't counted." : "Visits are counted without cookies (see the privacy notice).";
+    }
   }
 
   // ── Page views, exam picks, engaged time ──
@@ -224,7 +289,7 @@
   function beat() {
     const d = root.document;
     if (!d || d.visibilityState !== "visible" || (typeof d.hasFocus === "function" && !d.hasFocus())) return;
-    if (beats >= HEARTBEAT_CAP) return;
+    if (beats >= HEARTBEAT_CAP || mode() !== "full") return;
     if (event("heartbeat", { value: HEARTBEAT_MS / 1000 })) beats++;
   }
 
@@ -232,17 +297,22 @@
     const d = root.document;
     if (!d) return;
     const go = () => {
+      renderOptOut();
+      d.addEventListener("click", (e) => {
+        const b = e.target && e.target.closest && e.target.closest("[data-count-optout]");
+        if (b) { e.preventDefault(); optOut(!optedOut()); }
+      });
       setTimeout(() => event("page_view"), 0);
       try { lastExam = root.WORKSPACE && root.WORKSPACE.current(); } catch (_) {}
       for (const t of ["click", "change", "keydown"]) d.addEventListener(t, () => { lastInput = Date.now(); setTimeout(checkPick, 0); setTimeout(checkPick, 700); }, true);
       if (typeof MutationObserver === "function" && d.body) new MutationObserver(checkPick).observe(d.body, { attributes: true, attributeFilter: ["data-workspace"] });
-      root.addEventListener("popstate", () => event("page_view"));
+      root.addEventListener("popstate", () => event("page_view", { back: true }));
       setInterval(beat, HEARTBEAT_MS);
     };
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   }
 
-  const TRACK = { event, once, blocked, endpoint, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY };
+  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
   root.TRACK = TRACK;
   if (typeof module !== "undefined" && module.exports) module.exports = TRACK;
   else start();

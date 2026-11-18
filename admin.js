@@ -136,7 +136,9 @@
       let ok = false;
       try { ok = await be.isAdmin(); } catch (_) { ok = false; }
       if (!ok) { await be.signOut(); return { denied: NOT_AVAILABLE }; }
-      return { mode: "server", backend: be, serverReports: true, stats: true };
+      const m = await mfaOf(be);
+      if (m && m.enrolled && m.current !== "aal2") return { signIn: true, backend: be, mfa: m };
+      return { mode: "server", backend: be, serverReports: true, stats: true, mfa: m };
     }
     if (!localFlag()) return { denied: NOT_AVAILABLE };
     const out = { mode: "device", backend: null, serverReports: false, stats: false };
@@ -152,37 +154,79 @@
   }
 
   // ── Sign in (the real project: this tab only) ──
-  let signInBackend = null;
-  function showSignIn(backend, message) {
+  // With two-step sign-in set up for the account, the authenticator code too
+  // (an aal2 session: the stats refuse anything less, admin_aal_ok()).
+  const mfaOf = async (be) => { try { return be.mfaStatus ? await be.mfaStatus() : null; } catch (_) { return null; } };
+  let signInBackend = null, pendingMfa = null;
+  function showSignIn(backend, message, mfa) {
     signInBackend = backend;
+    pendingMfa = mfa || null;
     gate("");
     $("admBody").hidden = true;
     $("admSignOut").hidden = true;
     $("admSignIn").hidden = false;
+    const f = $("admSignInForm");
+    for (const n of ["email", "password"]) f.elements[n].closest("label").hidden = !!pendingMfa;
+    $("admCodeRow").hidden = !pendingMfa;
     const m = $("admSignInMsg");
-    m.textContent = message || "";
-    m.hidden = !message;
-    setTimeout(() => { const f = $("admSignInForm").elements.email; if (f) f.focus(); }, 0);
+    m.textContent = message || (pendingMfa ? "Enter the 6-digit code from your authenticator app." : "");
+    m.hidden = !m.textContent;
+    setTimeout(() => { const x = pendingMfa ? f.elements.code : f.elements.email; if (x) x.focus(); }, 0);
   }
   $("admSignInForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    const email = f.elements.email.value.trim(), password = f.elements.password.value;
-    if (!email || !password) { showSignIn(signInBackend, "Enter the admin account's email and password."); return; }
     const go = f.querySelector("button[type=submit]");
     go.disabled = true;
     try {
-      await signInBackend.signIn({ email, password });
-      f.elements.password.value = "";
-      let ok = false;
-      try { ok = await signInBackend.isAdmin(); } catch (_) {}
-      if (!ok) { await signInBackend.signOut(); $("admSignIn").hidden = true; gate(NOT_AVAILABLE); return; }
+      if (!pendingMfa) {
+        const email = f.elements.email.value.trim(), password = f.elements.password.value;
+        if (!email || !password) { showSignIn(signInBackend, "Enter the admin account's email and password."); return; }
+        await signInBackend.signIn({ email, password });
+        f.elements.password.value = "";
+        let ok = false;
+        try { ok = await signInBackend.isAdmin(); } catch (_) {}
+        if (!ok) { await signInBackend.signOut(); $("admSignIn").hidden = true; gate(NOT_AVAILABLE); return; }
+        const m = await mfaOf(signInBackend);
+        if (m && m.enrolled && m.current !== "aal2") { showSignIn(signInBackend, "", m); return; }
+      } else {
+        await signInBackend.mfaVerify(pendingMfa.factorId, f.elements.code.value.trim());
+        f.elements.code.value = "";
+      }
       $("admSignIn").hidden = true;
-      await open({ mode: "server", backend: signInBackend, serverReports: true, stats: true });
+      await open({ mode: "server", backend: signInBackend, serverReports: true, stats: true, mfa: await mfaOf(signInBackend) });
     } catch (err) {
       const code = err && err.code;
-      showSignIn(signInBackend, code === "invalid-credentials" ? "That email and password didn't work." : code === "network" ? "Couldn't reach the server. Check your connection and try again." : "Sign-in didn't work (" + (code || "error") + ").");
+      showSignIn(signInBackend, code === "invalid-credentials" ? "That email and password didn't work." : code === "network" ? "Couldn't reach the server. Check your connection and try again."
+        : pendingMfa ? "That code didn't work. Enter the current 6-digit code." : "Sign-in didn't work (" + (code || "error") + ").", pendingMfa);
     } finally { go.disabled = false; }
+  });
+
+  // "Set up two-step sign-in" (an admin without it isn't blocked yet).
+  let enrolling = null;
+  function renderMfa(m) {
+    $("admMfa").hidden = !(current && current.mode === "server" && m && !m.enrolled);
+  }
+  $("admMfaStart").addEventListener("click", async () => {
+    const msg = $("admMfaMsg");
+    try {
+      enrolling = await current.backend.mfaEnroll();
+      const qr = String(enrolling.qr || "");
+      if (/^data:image\/svg\+xml/.test(qr)) $("admMfaQr").src = qr;
+      $("admMfaSecret").textContent = enrolling.secret || "";
+      $("admMfaEnroll").hidden = false;
+      msg.textContent = "";
+    } catch (err) { msg.textContent = "Two-step sign-in couldn't start (" + (err && err.code || "error") + "). It may be off in the project's Auth settings."; }
+  });
+  $("admMfaForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("admMfaMsg");
+    try {
+      await current.backend.mfaVerify(enrolling.factorId, e.currentTarget.elements.code.value.trim());
+      $("admMfaEnroll").hidden = true;
+      $("admMfa").querySelector(".adm-btn-row").hidden = true;
+      msg.textContent = "Two-step sign-in is on. From now on this page asks for the code at every sign-in.";
+    } catch (err) { msg.textContent = "That code didn't work. Enter the current 6-digit code."; }
   });
   $("admSignOut").addEventListener("click", async () => {
     if (!current || current.mode !== "server") return;
@@ -318,6 +362,7 @@
     } catch (e) {
       if (seq !== state.seq) return;
       if (e && e.code === "not-signed-in" && current && current.mode === "server") { showSignIn(current.backend, errorText(e)); return; }
+      if (e && e.code === "aal2-required" && current && current.mode === "server") { showSignIn(current.backend, "", await mfaOf(current.backend)); return; }
       banner(errorText(e));
     } finally {
       if (seq === state.seq) $("admRefresh").disabled = false;
@@ -429,7 +474,7 @@
     const t = num(total) || Math.max(1, ...items.map(x => num(x.n)));
     for (const x of items) {
       const fill = el("span", { class: "adm-bar-fill" });
-      fill.style.width = Math.max(0, Math.min(100, 100 * num(x.n) / t)).toFixed(1) + "%";
+      fill.style.width = Math.max(0, Math.min(100, 100 * num(x.n) / (num(x.max) || t))).toFixed(1) + "%";
       box.appendChild(el("div", { class: "adm-bar", "data-key": x.key }, [
         el("span", { class: "adm-bar-label", text: x.label }),
         el("span", { class: "adm-bar-track", "aria-hidden": "true" }, [fill]),
@@ -502,7 +547,7 @@
     const d = state.data;
     if (!d) return;
     const hidden = num(d.traffic && d.traffic.hidden_own);
-    $("admHidden").textContent = state.includeOwn ? "Our own visits and staff accounts are included." : hidden ? "Left out: " + int(hidden) + " of our own visit" + (hidden === 1 ? "" : "s") + "." : "Nothing of ours to leave out.";
+    $("admHidden").textContent = state.includeOwn ? "Our own visits and staff accounts are included." : hidden ? "Left out: " + int(hidden) + " of our own adult visit" + (hidden === 1 ? "" : "s") + "." : "Nothing of ours to leave out.";
     renderOverview(d);
     renderTraffic(d);
     renderLearning(d);
@@ -511,12 +556,19 @@
     renderContentStats(d);
   }
 
+  // Steps 1-4 are bare counts (all visitors, basis "count"); 5-7 adult visits
+  // (after age is known, basis "adults"), each against its own start.
   function funnel(box, steps) {
     const list = Array.isArray(steps) ? steps : [];
-    const start = num((list.find(s => s.step === "landing") || {}).sessions);
-    if (!start) { bars(box, [], 1, "No visits in these dates yet."); return; }
-    bars(box, list.map(s => ({ key: s.step, label: STEP_NAMES[s.step] || s.step, n: s.sessions,
-      text: int(s.sessions) + (s.step === "landing" ? "" : " · " + pct(ratio(s.sessions, start))) })), start);
+    const land = list.find(s => s.step === "landing") || {};
+    const startCount = num(land.events), startAdults = num(land.sessions);
+    if (!startCount && !startAdults) { bars(box, [], 1, "No visits in these dates yet."); return; }
+    bars(box, list.map(s => {
+      const adults = s.basis === "adults";
+      const base = adults ? startAdults : startCount;
+      return { key: s.step, label: (STEP_NAMES[s.step] || s.step) + (adults ? " (adult visits)" : " (count, all visitors)"), n: s.n, max: base,
+        text: int(s.n) + (s.step === "landing" ? "" : " · " + pct(ratio(s.n, base))) };
+    }), startCount);
   }
 
   function byDay(rows) { const m = {}; for (const r of rows || []) m[r.day] = r; return m; }
@@ -528,10 +580,11 @@
     const m = d.money || {}, mp = d.prev.money || null;
     const costs = num(m.costs && m.costs.total);
     kpis($("ovKpis"), [
-      { id: "visits", label: "Visits (tabs)", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null },
-      { id: "pageviews", label: "Page views", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null },
-      { id: "returning", label: "Returning visits", value: pct(ratio(t.returning_sessions, t.sessions)), cur: ratio(t.returning_sessions, t.sessions), prev: tp ? ratio(tp.returning_sessions, tp.sessions) : null, rate: true },
-      { id: "engaged", label: "Engaged time (median)", value: dur(t.engaged_median_seconds), note: "average " + dur(t.engaged_avg_seconds) },
+      { id: "loads", label: "Page loads (all visitors, counts only)", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null },
+      { id: "pageviews", label: "Page views (all visitors, counts only)", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null },
+      { id: "visits", label: "Adult visits (after age is known)", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null },
+      { id: "returning", label: "Returning (adults, after age is known)", value: pct(ratio(t.returning_sessions, t.sessions)), cur: ratio(t.returning_sessions, t.sessions), prev: tp ? ratio(tp.returning_sessions, tp.sessions) : null, rate: true },
+      { id: "engaged", label: "Engaged time, median (adults)", value: dur(t.engaged_median_seconds), note: "average " + dur(t.engaged_avg_seconds) },
       { id: "signups", label: "Sign-ups", value: int(a.signups), cur: num(a.signups), prev: ap ? num(ap.signups) : null },
       { id: "learners", label: "Active learners", value: int(T(l).learners), cur: num(T(l).learners), prev: lp ? num(T(lp).learners) : null, note: "weekly " + int(l.active && l.active.weekly) + " · monthly " + int(l.active && l.active.monthly) },
       { id: "questions", label: "Questions answered", value: int(T(l).questions), cur: num(T(l).questions), prev: lp ? num(T(lp).questions) : null },
@@ -540,28 +593,29 @@
     ]);
     const tr = byDay(d.traffic && d.traffic.days), ln = byDay(l.days), ac = byDay(d.accounts && d.accounts.days);
     const days = ((d.traffic && d.traffic.days) || (l.days) || []).map(r => r.day);
-    const rows = days.map(day => ({ day, visits: num(tr[day] && tr[day].sessions), learners: num(ln[day] && ln[day].learners),
+    const rows = days.map(day => ({ day, loads: num(tr[day] && tr[day].page_loads), visits: num(tr[day] && tr[day].sessions),
       signups: num(ac[day] && ac[day].email) + num(ac[day] && ac[day].google) + num(ac[day] && ac[day].other) }));
     lineChart($("ovTrend"), rows, [
-      { cls: "s1", label: "visits", get: r => r.visits }, { cls: "s2", label: "active learners", get: r => r.learners }, { cls: "s3", label: "sign-ups", get: r => r.signups }],
-      "Visits, active learners and sign-ups per day");
+      { cls: "s1", label: "page loads (all visitors)", get: r => r.loads }, { cls: "s2", label: "adult visits", get: r => r.visits }, { cls: "s3", label: "sign-ups", get: r => r.signups }],
+      "Page loads, adult visits and sign-ups per day");
     funnel($("ovFunnel"), d.traffic && d.traffic.funnel);
   }
 
   function renderTraffic(d) {
     const tr = d.traffic || {}, t = T(tr), tp = d.prev.traffic && T(d.prev.traffic);
     kpis($("trKpis"), [
-      { id: "visits", label: "Visits (tabs)", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null },
-      { id: "pageviews", label: "Page views", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null },
-      { id: "new", label: "New visits", value: int(t.new_sessions), cur: num(t.new_sessions), prev: tp ? num(tp.new_sessions) : null },
-      { id: "returning", label: "Returning visits", value: int(t.returning_sessions), cur: num(t.returning_sessions), prev: tp ? num(tp.returning_sessions) : null },
-      { id: "avg", label: "Engaged time (average)", value: dur(t.engaged_avg_seconds), cur: num(t.engaged_avg_seconds), prev: tp ? num(tp.engaged_avg_seconds) : null },
-      { id: "median", label: "Engaged time (median)", value: dur(t.engaged_median_seconds), note: num(t.median_days) && d.range && num(t.median_days) < spanDays(d.range.from, d.range.to) ? "from the last 90 days only" : null },
-      { id: "hours", label: "Engaged hours in total", value: (num(t.engaged_seconds) / 3600).toFixed(1) },
+      { id: "loads", label: "Page loads (all visitors, counts only)", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null },
+      { id: "pageviews", label: "Page views (all visitors, counts only)", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null },
+      { id: "visits", label: "Adult visits (after age is known)", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null },
+      { id: "new", label: "New (adults)", value: int(t.new_sessions), cur: num(t.new_sessions), prev: tp ? num(tp.new_sessions) : null },
+      { id: "returning", label: "Returning (adults)", value: int(t.returning_sessions), cur: num(t.returning_sessions), prev: tp ? num(tp.returning_sessions) : null },
+      { id: "avg", label: "Engaged time, average (adults)", value: dur(t.engaged_avg_seconds), cur: num(t.engaged_avg_seconds), prev: tp ? num(tp.engaged_avg_seconds) : null },
+      { id: "median", label: "Engaged time, median (adults)", value: dur(t.engaged_median_seconds), note: num(t.median_days) && d.range && num(t.median_days) < spanDays(d.range.from, d.range.to) ? "from the last 90 days only" : null },
+      { id: "hours", label: "Engaged hours (adults)", value: (num(t.engaged_seconds) / 3600).toFixed(1) },
     ]);
     lineChart($("trTrend"), tr.days, [
-      { cls: "s1", label: "visits", get: r => r.sessions }, { cls: "s2", label: "page views", get: r => r.page_views }, { cls: "s3", label: "returning visits", get: r => r.returning }],
-      "Visits, page views and returning visits per day");
+      { cls: "s1", label: "page loads (all visitors)", get: r => r.page_loads }, { cls: "s2", label: "page views (all visitors)", get: r => r.page_views }, { cls: "s3", label: "adult visits", get: r => r.sessions }],
+      "Page loads, page views and adult visits per day");
     funnel($("trFunnel"), tr.funnel);
     const eng = top(tr, "engaged");
     const order = Object.keys(ENGAGED_NAMES);
@@ -569,12 +623,12 @@
       eng.reduce((s, x) => s + num(x.sessions), 0));
     const srcCols = (first) => [
       { key: "key", label: first, fmt: v => label(v) },
-      { key: "sessions", label: "Visits", num: true, fmt: v => int(v) },
-      { key: "events", label: "Page views", num: true, fmt: v => int(v) },
-      { key: "value", label: "Sign-ups", num: true, fmt: v => int(v) },
-      { key: "conv", label: "Sign-up rate", num: true, fmt: (v, r) => pct(ratio(r.value, r.sessions)), sortValue: r => ratio(r.value, r.sessions) || 0 },
+      { key: "events", label: "Page loads (all visitors)", num: true, fmt: v => int(v) },
+      { key: "sessions", label: "Adult visits", num: true, fmt: v => int(v) },
+      { key: "value", label: "Sign-ups (adults)", num: true, fmt: v => int(v) },
+      { key: "conv", label: "Sign-up rate (adults)", num: true, fmt: (v, r) => pct(ratio(r.value, r.sessions)), sortValue: r => ratio(r.value, r.sessions) || 0 },
     ];
-    const sorted = { key: "sessions", dir: -1 };
+    const sorted = { key: "events", dir: -1 };
     table($("trSources"), "trSourcesTable", srcCols("Source"), top(tr, "source"), { sort: sorted });
     table($("trCampaigns"), "trCampaignsTable", srcCols("Campaign"), top(tr, "campaign"), { sort: sorted, empty: "No visits with a campaign tag yet." });
     table($("trContents"), "trContentsTable", srcCols("Ad"), top(tr, "content"), { sort: sorted, empty: "No visits with an ad tag yet." });
@@ -582,24 +636,24 @@
     table($("trRefs"), "trRefsTable", srcCols("Site"), top(tr, "ref"), { sort: sorted, empty: "No visits from other sites yet." });
     table($("trPages"), "trPagesTable", [
       { key: "key", label: "Page", fmt: v => label(v) },
-      { key: "events", label: "Page views", num: true, fmt: v => int(v) },
-      { key: "sessions", label: "Visits", num: true, fmt: v => int(v) }], top(tr, "page"), { sort: { key: "events", dir: -1 } });
+      { key: "events", label: "Page views (all visitors)", num: true, fmt: v => int(v) },
+      { key: "sessions", label: "Adult visits", num: true, fmt: v => int(v) }], top(tr, "page"), { sort: { key: "events", dir: -1 } });
     const mocks = Object.fromEntries(top(tr, "mock").map(x => [x.key, num(x.events)]));
     table($("trExams"), "trExamsTable", [
       { key: "key", label: "Exam", fmt: v => examName(v) },
-      { key: "sessions", label: "Visits", num: true, fmt: v => int(v) },
-      { key: "events", label: "Views and picks", num: true, fmt: v => int(v) },
+      { key: "events", label: "Views and picks (all visitors)", num: true, fmt: v => int(v) },
+      { key: "sessions", label: "Adult visits", num: true, fmt: v => int(v) },
       { key: "value", label: "Sets finished", num: true, fmt: v => int(v) },
-      { key: "mocks", label: "Mocks finished", num: true, fmt: (v, r) => int(mocks[r.key]), sortValue: r => mocks[r.key] || 0 }], top(tr, "exam"), { sort: { key: "sessions", dir: -1 } });
-    const total = num(t.sessions);
-    bars($("trDevice"), top(tr, "device").map(x => ({ key: x.key, label: DEVICE_NAMES[x.key] || label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, total)) })), total);
-    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, total)) })), total);
+      { key: "mocks", label: "Mocks finished", num: true, fmt: (v, r) => int(mocks[r.key]), sortValue: r => mocks[r.key] || 0 }], top(tr, "exam"), { sort: { key: "events", dir: -1 } });
+    const total = num(t.page_loads), adults = num(t.sessions);
+    bars($("trDevice"), top(tr, "device").map(x => ({ key: x.key, label: DEVICE_NAMES[x.key] || label(x.key), n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) })), total);
+    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No adult visits in these dates yet.");
     let names = null;
     try { names = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
     bars($("trCountry"), top(tr, "country").slice(0, 10).map(x => {
       let n = label(x.key);
       if (names && /^[A-Z]{2}$/.test(x.key)) { try { n = names.of(x.key) || x.key; } catch (_) {} }
-      return { key: x.key, label: n, n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, total)) };
+      return { key: x.key, label: n, n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) };
     }), total);
   }
 
@@ -648,22 +702,22 @@
       { id: "email", label: "With email", value: int(t.email), note: pct(ratio(t.email, t.signups)) },
       { id: "google", label: "With Google", value: int(t.google), note: pct(ratio(t.google, t.signups)) },
       { id: "deleted", label: "Accounts deleted", value: int(t.deleted), cur: num(t.deleted), prev: ap ? num(ap.deleted) : null },
-      { id: "under18", label: "Under-18 sign-ups stopped", value: int(t.under18_stopped), note: "Google or email link, at the birth year" },
+      { id: "unfinished", label: "Unfinished sign-ups deleted", value: int(t.unfinished_signups_deleted), note: "Google or email link, no birth year, deleted the same day" },
       { id: "accounts", label: "Accounts now", value: int(now.accounts), note: int(now.active_30d) + " active in the last 30 days" },
       { id: "held", label: "Held (under-18 or family)", value: int(now.held) },
-      { id: "unfinished", label: "Sign-ups not finished", value: int(now.unfinished), note: "no birth year yet; deleted after a day" },
+      { id: "pending", label: "Sign-ups not finished", value: int(now.unfinished), note: "no birth year yet; deleted after a day" },
     ]);
     lineChart($("acTrend"), a.days, [
       { cls: "s1", label: "email sign-ups", get: r => r.email }, { cls: "s2", label: "Google sign-ups", get: r => r.google }, { cls: "s3", label: "deleted", get: r => r.deleted }],
       "Sign-ups and deletions per day");
-    $("acNote").textContent = "A sign-up is an account created; an under-18 who started with Google or an email link is counted when that sign-in is deleted at the birth-year step. An under-18 birth year typed in the sign-up form never reaches the server, so it isn't counted. Our staff accounts are left out of \"Accounts now\" unless included above.";
+    $("acNote").textContent = "A sign-up is an account created. \"Unfinished deleted\" counts sign-ups started with Google or an email link and deleted the same day without a birth year (the page deletes one when the birth year given is under 18); an under-18 birth year typed in the sign-up form never reaches the server and isn't counted. Our staff accounts are left out of \"Accounts now\" unless included above.";
     table($("acDays"), "acDaysTable", [
       { key: "day", label: "Day", fmt: v => nice(v) },
       { key: "email", label: "Email", num: true, fmt: v => int(v) },
       { key: "google", label: "Google", num: true, fmt: v => int(v) },
       { key: "other", label: "Other", num: true, fmt: v => int(v) },
       { key: "deleted", label: "Deleted", num: true, fmt: v => int(v) },
-      { key: "under18_stopped", label: "Under-18 stopped", num: true, fmt: v => int(v) }],
+      { key: "unfinished_signups_deleted", label: "Unfinished deleted", num: true, fmt: v => int(v) }],
       (a.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
   }
 
@@ -907,7 +961,8 @@
     if (!contentShown) { renderContent(await loadPacks()); contentShown = true; }
     await renderReports(a);
     gate(a.mode === "server" ? "" : a.stats ? "Local view (mock backend): numbers from the test data, content from this build." : "Local view: content from this build, reports from this browser.");
-    if (a.mode === "server") $("admWho").textContent = "Signed in with the admin role, in this tab only.";
+    if (a.mode === "server") $("admWho").textContent = "Signed in with the admin role, in this tab only" + (a.mfa && a.mfa.current === "aal2" ? ", with two-step sign-in." : ".");
+    renderMfa(a.mfa);
     $("admBody").hidden = false;
     showView(state.view);
     if (a.stats) {
@@ -926,7 +981,7 @@
     let a;
     try { a = await access(); } catch (e) { a = { denied: "This page couldn't check your access. Reload to try again." }; }
     if (a.denied) { gate(a.denied); return; }
-    if (a.signIn) { showSignIn(a.backend); return; }
+    if (a.signIn) { showSignIn(a.backend, "", a.mfa); return; }
     await open(a);
   })();
 

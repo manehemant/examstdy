@@ -153,6 +153,8 @@
     if (/consent_required/i.test(msg)) return new BackendError("consent-required", msg);
     // The adults-first switch (20261118000001_adults_first.sql).
     if (/adults[_-]only/i.test(msg)) return new BackendError("adults-only", msg);
+    // The admin dashboard: two-step sign-in is set up but this session hasn't used it.
+    if (/aal2_required/i.test(msg)) return new BackendError("aal2-required", msg);
     if (/feature[_-]off/i.test(msg)) return new BackendError("feature-off", msg);
     if (/rate limit|too many|over_email_send_rate_limit|rate_limited/i.test(msg) || (e && e.status === 429)) return new BackendError("rate-limited", msg);
     if (/invalid|validation|must be|locked/i.test(msg)) return new BackendError("invalid", msg);
@@ -366,6 +368,23 @@
         try { root.sessionStorage.removeItem(KEY); } catch (_) {}
       },
       async isAdmin() { return unwrap(await sb.rpc("is_content_admin")) === true; },
+      // Two-step sign-in (Supabase Auth MFA, TOTP): { enrolled, factorId, current, next }.
+      // With a verified factor the stats need an aal2 session (admin_aal_ok()).
+      async mfaStatus() {
+        const f = unwrap(await sb.auth.mfa.listFactors());
+        const totp = ((f && f.totp) || []).find(x => x.status === "verified") || null;
+        const a = unwrap(await sb.auth.mfa.getAuthenticatorAssuranceLevel());
+        return { enrolled: !!totp, factorId: totp ? totp.id : null, current: a && a.currentLevel, next: a && a.nextLevel };
+      },
+      // A new authenticator app: { factorId, qr (an SVG data URL), secret }; confirmed by mfaVerify.
+      async mfaEnroll() {
+        const d = unwrap(await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: brandName() + " admin " + new Date().toISOString().slice(0, 10) }));
+        return { factorId: d.id, qr: d.totp && d.totp.qr_code, secret: d.totp && d.totp.secret };
+      },
+      async mfaVerify(factorId, code) {
+        if (!/^\d{6}$/.test(String(code || ""))) throw new BackendError("invalid", "enter the 6-digit code");
+        unwrap(await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code) }));
+      },
       async adminStats(name, args) { return unwrap(await sb.rpc(ADMIN_STATS[name] || "-", adminArgs(name, args)), "forbidden"); },
       async addCost(cost) { return { id: unwrap(await sb.rpc("admin_add_cost", costFields(cost)), "forbidden") }; },
       async deleteCost(id) {
