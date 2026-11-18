@@ -1046,7 +1046,7 @@
     },
     "practice": {
       "coverageNote": {
-        "en": "Practice so far uses questions shared with UPSC Prelims: Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet."
+        "en": "Practice so far uses questions shared with UPSC Prelims: modern Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet."
       },
       "setLengths": [
         5,

@@ -132,9 +132,10 @@ function nodeChecks() {
   check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /Practice estimate \(rough\)/.test(rn) && /practice estimate \(rough\)/.test(ws) &&
     !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn),
     "F5: the results, home estimate and chart title all carry the rough-estimate wording (GRE adds that it isn't an ETS score)");
-  const notes = { "upsc-pre": /Geography, economy, environment, science and current affairs aren't covered yet\./, "mpsc-pre": /shared with UPSC Prelims.*Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet\./ };
+  // G3 (ads launch): history is "modern Indian history", as in the ad copy; only modern-India topics have items.
+  const notes = { "upsc-pre": /covers modern Indian history and polity.*CSAT.*Geography, economy, environment, science and current affairs aren't covered yet\./, "mpsc-pre": /shared with UPSC Prelims: modern Indian history and polity.*CSAT.*Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet\./ };
   check(Object.entries(notes).every(([id, re]) => re.test(((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote || {}).en || "")) && /pfCoverage/.test(rn),
-    "F6: the UPSC and MPSC workspaces state what practice covers so far and what it doesn't");
+    "F6: the UPSC and MPSC workspaces state what practice covers so far (modern Indian history, polity, CSAT) and what it doesn't");
   check(rn.includes("Practice for the GRE® General Test is unscored here") && !/GRE practice is unscored/.test(rn), "F7: GRE's unscored note names the GRE® General Test with its mark");
   // brand.js sets globalThis.SATPREP_BRAND (no exports), as on the page.
   const brandCtx = {};
