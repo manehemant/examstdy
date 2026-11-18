@@ -236,9 +236,10 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const aq = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acAcqTable tbody tr")].map(tr => [...tr.children].map(c => c.textContent)),
       note: document.getElementById("acAcqNote").textContent, imgs: document.querySelectorAll("#acAcq img").length }));
     const fbRow = aq.rows.find(r => r[0] === "facebook" && r[2] === "a-v1");
-    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[5]) &&
+    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].confirmed) && fbRow[5] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[6]) &&
+      aq.rows.some(r => r[0] === "(none)" && r[5] === "–" && r[6] === "–") &&
       aq.rows.some(r => r[0] === "(none)" && r[1] === "(none)") && aq.rows.some(r => r[2] === "/<img src=x onerror=alert(1)>") && aq.imgs === 0 && new RegExp("^" + FA.totals.tagged_signups + " of " + FA.totals.signups + " adult sign-ups").test(aq.note),
-    "Accounts: where adult sign-ups came from: source, campaign, ad, sign-ups, activated and rate per row; untagged as (none); markup in an ad name shown as text", aq);
+    "Accounts: where adult sign-ups came from: source, campaign, ad, sign-ups, confirmed, activated and rate per row; untagged as (none) with sign-ups only; markup in an ad name shown as text", aq);
 
     await adm.click("#tab-money");
     const m0 = await adm.evaluate(() => ({ info: document.getElementById("mnPayments").hidden ? "" : document.getElementById("mnPayments").textContent, empty: document.getElementById("mnEntries").textContent, costs: (document.querySelector('#mnKpis [data-kpi="costs"] .adm-kpi-value') || {}).textContent }));

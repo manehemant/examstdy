@@ -733,13 +733,15 @@
     if (!box) return;
     if (!q) { clear(box); box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
     const t = T(q);
-    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through a tagged link; " + int(t.tagged_activated) + " of them activated. " +
+    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through a tagged link (" + int(t.tagged_confirmed) + " of them confirmed their email); " + int(t.tagged_activated) + " activated. " +
+      "Confirmed: the email address was confirmed (Google sign-ups always are); bots and mistyped addresses don't confirm, so judge an ad on this column. " +
       "Activated (tagged sign-ups only): finished a practice set on the sign-up day or by the day 24 hours after it (progress keeps days, not times, so up to just under 48 hours). Accounts deleted since aren't counted; tags are cleared 90 days after sign-up, so older sign-ups show as (none). (none): no tag, sign-ups only.";
     table(box, "acAcqTable", [
       { key: "source", label: "Source", fmt: v => label(v) },
       { key: "campaign", label: "Campaign", fmt: v => label(v) },
       { key: "content", label: "Ad", fmt: v => label(v) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => int(v) },
+      { key: "confirmed", label: "Confirmed", num: true, fmt: v => int(v) },
       { key: "activated", label: "Activated", num: true, fmt: v => (v == null ? "–" : int(v)) },
       { key: "rate", label: "Rate", num: true, sortValue: r => (r.activated == null ? -1 : ratio(r.activated, r.signups)), fmt: (v, r) => (r.activated == null ? "–" : pct(ratio(r.activated, r.signups))) }],
       Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, empty: "No adult sign-ups in these dates." });

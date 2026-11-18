@@ -282,6 +282,22 @@
     const s = q.toString();
     return s ? "?" + s : "";
   }
+  // Where Auth sends a new student back (the email confirmation, an email
+  // sign-in link, the Google redirect): the exam path they signed up on, when
+  // the router knows it (/upsc-pre/, an alias as its canonical path; it loads
+  // with the app's scripts), else the site's root; plus the ad tags
+  // (acqQuery). Always on the site's own host.
+  function returnBase() {
+    const base = siteUrl();
+    let path = "";
+    try {
+      const R = root.EXAM_ROUTER;
+      const p = R && typeof R.parse === "function" ? R.parse(location.pathname) : null;
+      if (p && !p.root && p.exam && R.hasPath(p.exam)) path = R.pathFor(p.exam, p.lang).replace(/^\//, "");
+    } catch (_) { path = ""; }
+    return new URL(path, base).href;
+  }
+  const returnUrl = () => returnBase() + acqQuery();
   // As acq_source_clean() and acq_tag_clean() in the migration.
   const acqTag = (v) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) && !/[0-9]{7,}/.test(v) ? v : null);
   function acqClean(a) {
@@ -529,7 +545,8 @@
           email, password,
           // M0: the link's tags go with the sign-up; the database keeps them
           // only on an adult's new profile and never in the user metadata.
-          options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null,
+          // The confirmation link comes back to the exam path they signed up on (returnUrl).
+          options: { emailRedirectTo: returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null,
             ...Object.fromEntries(Object.entries(acqFromUrl()).map(([k, v]) => ["acq_" + k, v])) } },
         }));
         return { needsVerification: !data.session };
@@ -538,11 +555,11 @@
         unwrap(await sb.auth.signInWithPassword({ email, password }));
       },
       async signInWithMagicLink({ email }) {
-        // M0: the link's tags come back with the sign-in link (a new account finishes there).
-        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: siteUrl() + acqQuery(), shouldCreateUser: true } }));
+        // M0: the exam path and the link's tags come back with the sign-in link (a new account finishes there).
+        unwrap(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: returnUrl(), shouldCreateUser: true } }));
       },
       async signInWithGoogle() {
-        unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl() + acqQuery() } }));
+        unwrap(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl() } }));
         return { redirected: true };
       },
       // Google's own button (Google Identity Services, account.js): its ID
@@ -558,7 +575,7 @@
         unwrap(await sb.auth.updateUser({ password }));
       },
       async resendVerification(email) {
-        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: siteUrl() } }));
+        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: returnUrl() } }));
       },
       async signOut() {
         try { await sb.auth.signOut({ scope: "local" }); } catch (_) {}
@@ -1086,7 +1103,8 @@
       return templates;
     }
 
-    const authLink = (action, token) => siteUrl() + "index.html?backend=mock&mocklink=" + action + "&token=" + token;
+    // On the exam path the visitor is on, as the real emails (returnBase()).
+    const authLink = (action, token) => { const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token; };
     // The token goes after the #, as in the real emails (see confirm.html).
     const pageLink = (action, token) => siteUrl() + "confirm.html?backend=mock&a=" + action + "#t=" + token;
 

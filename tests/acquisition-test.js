@@ -55,6 +55,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
   await db.exec("alter table auth.users add column raw_app_meta_data jsonb default '{}'::jsonb");
+  // Auth sets it when the email is confirmed (the shared stand-in has no such column).
+  await db.exec("alter table auth.users add column email_confirmed_at timestamptz");
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
   for (const f of files) {
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
@@ -198,6 +200,11 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const B1 = await mk(adult({ acq_source: "ig", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
   const N1 = await mk(adult());
   for (const u of [...A, B1, N1, ADMIN]) await db.query("update public.profiles set timezone = 'Asia/Kolkata' where id = $1", [u]);
+  // Confirmed emails: two of the three facebook sign-ups and the instagram one; the untagged one not.
+  for (const u of [A[0], A[1], B1]) await db.query("update auth.users set email_confirmed_at = now() where id = $1", [u]);
+  // Not counted at all: a tagged adult whose consent status isn't not_required (can't happen today; the filter holds anyway).
+  const odd2 = await mk(adult({ acq_source: "fb", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
+  await db.query("update public.profiles set consent_status = 'confirmed' where id = $1", [odd2]);
   // A[0]: a set the next day (activated); A[1]: a set three days later (not); A[2]: answered but no scored set (not); B1: a set on the day (activated); N1: no tag, activated.
   await prog(A[0], "xp.upsc-pre.scores", { [await dayIn(A[0], 24)]: { irt: { gs: [0.5, 0.6] } } });
   await prog(A[1], "xp.upsc-pre.scores", { [await dayIn(A[1], 72)]: { irt: { gs: [0.5] } } });
@@ -219,6 +226,9 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   "admin_acquisition_stats: sign-ups and activated per source x campaign x ad (a set by the day after counts; three days later or an empty set doesn't); the untagged row is sign-ups only (activated null: its practice isn't read); staff left out", st.rows);
   check(st.totals.signups === 5 && st.totals.tagged_signups === 4 && st.totals.tagged_activated === 2 && !("activated" in st.totals) && st.rows[st.rows.length - 1].source === null,
     "admin_acquisition_stats: totals (all sign-ups; tagged sign-ups and their activations only); the untagged row last", st.totals);
+  const fbR = row("facebook", "in-launch-upsc-2612", "a-v1"), igR = row("instagram", "in-launch-upsc-2612", "a-v1"), noneR = row(null, null, null);
+  check(fbR.confirmed === 2 && igR.confirmed === 1 && noneR.confirmed === 0 && st.totals.confirmed === 3 && st.totals.tagged_confirmed === 3 && fbR.signups === 3,
+    "admin_acquisition_stats: confirmed sign-ups (email confirmed) beside the total, per row and in the totals; consent status other than not_required not counted", { fbR, igR, noneR, totals: st.totals });
   // The untagged account's practice isn't read: a scored set changes nothing.
   await prog(N1, "sat-prep-scores", { [await dayIn(N1)]: { irt: { rw: [0.9] } } });
   const st2 = (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, false) r", [today]))).rows[0].r;
@@ -230,6 +240,13 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const withOwn = (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, true) r", [today]))).rows[0].r;
   check(withOwn.totals.signups === 6, "admin_acquisition_stats: include_own counts staff accounts too");
   check(!JSON.stringify(st).match(/[0-9a-f]{8}-[0-9a-f]{4}-/) && !/@/.test(JSON.stringify(st)), "admin_acquisition_stats: aggregates only (no account id or email)");
+  // A content report (as a student), for the content-report admin gate below.
+  const rep1 = await as("authenticated", N1, () => q("insert into public.content_reports (item_id, item_rev, pack, reason, app_version) values ('upsc-pre:q1', 1, 'upsc-pre', 'typo', 'test')"));
+  check(!rep1.error, "a student sends a content report", rep1.error);
+  const crNoFactor = await as("authenticated", ADMIN, () => q("select jsonb_array_length(public.admin_content_reports()) n"));
+  check(!crNoFactor.error && crNoFactor.rows[0].n === 1, "admin_content_reports(): an admin without a verified factor still gets the list (as before)", crNoFactor);
+  const crStudent = await as("authenticated", N1, () => q("select public.admin_content_reports()"));
+  check(/not_admin/.test(crStudent.error || ""), "admin_content_reports(): a student gets not_admin (as before)", crStudent.error);
   // MFA, as the other admin functions.
   await db.exec("create table auth.mfa_factors (user_id uuid, status text)");
   await db.query("insert into auth.mfa_factors values ($1, 'verified')", [ADMIN]);
@@ -248,6 +265,23 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   }
   const aalOk = (await one("select public.admin_aal_ok() v")).v;
   check(noAal.every(e => /aal2_required/.test(e)), "admin gate: with a verified factor and no aal claim (or no claims), every admin function is refused (fails closed)", noAal);
+  // The content reports' admin functions and table policies: the same gate (tester re-test 2026-11-18).
+  const crGate = [];
+  for (const c of ['{"aal":"aal1"}', '{"role":"authenticated"}', ""]) {
+    await db.query("select set_config('request.jwt.claims', $1, false)", [c]);
+    const list = await as("authenticated", ADMIN, () => q("select public.admin_content_reports() r"));
+    const set = await as("authenticated", ADMIN, () => q("select public.admin_set_report_status('upsc-pre:q1', 'triaged') r"));
+    const read = await as("authenticated", ADMIN, () => q("select count(*)::int n from public.content_reports"));
+    const upd = await as("authenticated", ADMIN, () => q("update public.content_reports set status = 'fixed' where item_id = 'upsc-pre:q1' returning id"));
+    crGate.push({ c, list: list.error || "ok", set: set.error || "ok", read: read.rows ? read.rows[0].n : read.error, upd: upd.rows ? upd.rows.length : upd.error });
+  }
+  check(crGate.every(g => /aal2_required/.test(g.list) && /aal2_required/.test(g.set) && g.read === 0 && g.upd === 0),
+    "content reports: with a verified factor and an aal1 session, no aal claim or no claims, the admin list and triage are refused and the table shows and changes nothing", crGate);
+  await db.exec(`select set_config('request.jwt.claims', '{"aal":"aal2"}', false)`);
+  const crOk = await as("authenticated", ADMIN, () => q("select jsonb_array_length(public.admin_content_reports()) n, public.admin_set_report_status('upsc-pre:q1', 'triaged') s, (select count(*)::int from public.content_reports) r"));
+  check(!crOk.error && crOk.rows[0].n === 1 && crOk.rows[0].s === 1 && crOk.rows[0].r === 1, "content reports: an aal2 session gets the list, triages and reads the table", crOk);
+  const sessOk = await as("authenticated", N1, () => q("select public.admin_session_ok() v"));
+  check(!sessOk.error && sessOk.rows[0].v === false, "admin_session_ok(): callable by a signed-in user; false for a student (yes or no about the caller only)", sessOk);
   check(aalOk === true || aalOk === false, "admin_aal_ok(): always true or false, never null", aalOk);
   await db.exec("drop table auth.mfa_factors; select set_config('request.jwt.claims', '', false);");
 
@@ -299,8 +333,12 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   // ── backend.js, Supabase client (fake supabase-js in a VM) ──
   const consentSrc = fs.readFileSync(path.join(ROOT, "consent.js"), "utf8");
   const backendSrc = fs.readFileSync(path.join(ROOT, "backend.js"), "utf8");
-  function supaPage(search, track) {
-    const calls = { signUp: [], invoke: [], selects: [], oauth: [], otp: [] };
+  const registrySrc = fs.readFileSync(path.join(ROOT, "packs", "registry.js"), "utf8");
+  const routerSrc = fs.readFileSync(path.join(ROOT, "core", "exam-router.js"), "utf8");
+  // o.router: the exam router is loaded (it comes with the app's scripts); o.pathname: the page's path.
+  function supaPage(search, track, o) {
+    o = o || {};
+    const calls = { signUp: [], invoke: [], selects: [], oauth: [], otp: [], resend: [] };
     const chain = (table) => {
       const c = { select(cols) { calls.selects.push([table, cols]); return c; }, eq() { return c; }, order() { return c; }, limit() { return c; }, in() { return c; },
         maybeSingle() { return Promise.resolve({ data: { role: "student" }, error: null }); }, then(ok) { return Promise.resolve({ data: [], error: null }).then(ok); } };
@@ -309,12 +347,13 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     const fake = { createClient: () => ({
       auth: { onAuthStateChange() {}, signUp: async (a) => { calls.signUp.push(a); return { data: { session: null }, error: null }; },
         signInWithOAuth: async (a) => { calls.oauth.push(a); return { data: {}, error: null }; }, signInWithOtp: async (a) => { calls.otp.push(a); return { data: {}, error: null }; },
+        resend: async (a) => { calls.resend.push(a); return { data: {}, error: null }; },
         getSession: async () => ({ data: { session: { user: { id: "u1" } } }, error: null }), getUser: async () => ({ data: { user: { id: "u1", email: "a@b.c", app_metadata: {}, user_metadata: {} } } }) },
       functions: { invoke: async (name, { body }) => { calls.invoke.push([name, body]); return { data: { saved: true }, error: null }; } },
       from: chain, rpc: async () => ({ data: [], error: null }),
     }) };
     const ctx = { console, URL, URLSearchParams, TextEncoder, setTimeout, clearTimeout, Intl, crypto: globalThis.crypto,
-      location: { protocol: "https:", hostname: "examstdy.com", host: "examstdy.com", origin: "https://examstdy.com", pathname: "/upsc-pre/", search, hash: "" },
+      location: { protocol: "https:", hostname: "examstdy.com", host: "examstdy.com", origin: "https://examstdy.com", pathname: o.pathname || "/upsc-pre/", search, hash: "" },
       SATPREP_CONFIG: { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon", SITE_URL: "https://examstdy.com/" }, supabase: fake,
       localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: { getItem: () => null, setItem() { throw new Error("sessionStorage written"); }, removeItem() {} } };
     // track.js's opt-out rule (TRACK.declined()); "none": track.js not loaded.
@@ -322,6 +361,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     ctx.self = ctx;
     vm.createContext(ctx);
     vm.runInContext(consentSrc, ctx);
+    if (o.router) { vm.runInContext(registrySrc, ctx); vm.runInContext(routerSrc, ctx); }
     vm.runInContext(backendSrc, ctx);
     return { be: ctx.SATPREP_BACKEND.create(), calls };
   }
@@ -346,6 +386,24 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     const back = "https://examstdy.com/?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1";
     check(calls.oauth[0].options.redirectTo === back && calls.otp[0].options.emailRedirectTo === back,
       "client: the Google redirect and the email sign-in link come back to the site with the three tags (on the site's own host; nothing else of the query)", [calls.oauth[0].options.redirectTo, calls.otp[0].options.emailRedirectTo]);
+  }
+  // Live report finding 5: Auth sends a new student back to the exam path they signed up on.
+  {
+    const T = "?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1";
+    const run = async (pathname, track) => {
+      const { be, calls } = supaPage(T + "&utm_medium=paid&fbclid=x", track, { router: true, pathname });
+      await be.init();
+      await be.signUp({ email: "a@b.c", password: "longenough", birthYear: Y - 25, country: "IN" });
+      await be.resendVerification("a@b.c");
+      await be.signInWithGoogle();
+      await be.signInWithMagicLink({ email: "a@b.c" });
+      return [calls.signUp[0].options.emailRedirectTo, calls.resend[0].options.emailRedirectTo, calls.oauth[0].options.redirectTo, calls.otp[0].options.emailRedirectTo];
+    };
+    const exam = await run("/upsc-pre/"), alias = await run("/upsc/"), unknown = await run("/not-an-exam/"), rootP = await run("/"), off = await run("/upsc-pre/", "declined");
+    check(exam.every(u => u === "https://examstdy.com/upsc-pre/" + T), "client: email confirmation (and its resend), Google redirect and email sign-in link return to the exam path signed up on, with the three tags", exam);
+    check(alias.every(u => u === "https://examstdy.com/upsc-pre/" + T), "client: an alias path (/upsc/) returns to its canonical exam path", alias);
+    check(unknown.concat(rootP).every(u => u === "https://examstdy.com/" + T), "client: an unknown path, or the root, returns to the site's root", unknown.concat(rootP));
+    check(off.every(u => u === "https://examstdy.com/upsc-pre/"), "client: with the opt-outs, the exam path but no tags", off);
   }
   for (const [mode, label] of [["declined", "Do Not Track, GPC or \"Don't count my visits\" (TRACK.declined())"], ["none", "track.js not loaded (the opt-outs can't be checked)"]]) {
     const { be, calls } = supaPage("?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1", mode);

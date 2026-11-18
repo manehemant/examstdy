@@ -119,15 +119,15 @@
     const ds = days(a.from, a.to);
     const k = Math.max(1, Math.round(ds.length / 7));
     const rows = [
-      { source: "facebook", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 12 * k, activated: 7 * k },
-      { source: "instagram", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 9 * k, activated: 3 * k },
-      { source: "facebook", campaign: "in-starter-upsc-2612", content: XSS, signups: 1, activated: 0 },
-      { source: null, campaign: null, content: null, signups: 20 * k, activated: null },
+      { source: "facebook", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 12 * k, confirmed: 10 * k, activated: 7 * k },
+      { source: "instagram", campaign: "in-starter-upsc-2612", content: "a-v1", signups: 9 * k, confirmed: 8 * k, activated: 3 * k },
+      { source: "facebook", campaign: "in-starter-upsc-2612", content: XSS, signups: 1, confirmed: 0, activated: 0 },
+      { source: null, campaign: null, content: null, signups: 20 * k, confirmed: 17 * k, activated: null },
     ];
     const tagged = rows.filter(r => r.source || r.campaign || r.content);
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, rows,
-      totals: { signups: sum(rows, r => r.signups), tagged_signups: sum(tagged, r => r.signups), tagged_activated: sum(tagged, r => r.activated) },
+      totals: { signups: sum(rows, r => r.signups), confirmed: sum(rows, r => r.confirmed), tagged_signups: sum(tagged, r => r.signups), tagged_confirmed: sum(tagged, r => r.confirmed), tagged_activated: sum(tagged, r => r.activated) },
     };
   }
 

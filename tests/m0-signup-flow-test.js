@@ -121,8 +121,10 @@ async function email(ctx, viewport, label) {
   check(await panelShown(page, "check-email"), label + ": check your email");
   const mail = await page.evaluate(async (to) => (await SATPREP_ACCOUNT.backend.outbox()).find(m => m.to === to), em);
   check(!!mail && !TAG_RE.test(JSON.stringify(mail.links || [])), label + ": the confirmation link carries no tags", mail && mail.links);
+  check(new URL(mail.links[0].url).pathname.startsWith("/upsc-pre/"), label + ": the confirmation link returns to the exam path signed up on (live report finding 5)", mail.links[0].url);
   await page.goto(mail.links[0].url, { waitUntil: "networkidle0" });
   check(await panelShown(page, "app", 30000), label + ": signed in after confirming");
+  check(await page.evaluate(() => location.pathname) === "/upsc-pre/", label + ": in the app on /upsc-pre/ after confirming", await page.evaluate(() => location.pathname));
   const got = await acq(page);
   check(JSON.stringify(got) === JSON.stringify(["facebook", "in-launch-upsc-2612", "a-v1"]), label + ": saved facebook / in-launch-upsc-2612 / a-v1 (export)", got);
   check(!TAG_RE.test(await storage(page)), label + ": nothing about the tags in localStorage or sessionStorage");

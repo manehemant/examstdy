@@ -177,6 +177,17 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
   - `http://localhost:5500/**`
   - `http://127.0.0.1:5500/**`
 
+**Exam paths and ad tags (M0, 20261119000002).** A new student's email
+confirmation, email sign-in link and Google redirect return to the exam path
+they signed up on, with our link's utm tags (`backend.js` `returnUrl()`, e.g.
+`https://examstdy.com/upsc-pre/?utm_source=ig&utm_campaign=…`). Auth accepts
+any address on the **Site URL's host**; any other host needs a matching
+Redirect URL. So on the production project either set the Site URL to
+`https://examstdy.com/`, or add `https://examstdy.com/**` (the `**` matches
+paths and the query) to the Redirect URLs; best do both. With only
+`https://examstdy.com/` listed and a different Site URL, Auth would send people
+to the Site URL instead (wrong host).
+
 **Authentication → Providers → Email**: enabled, **Confirm email** on, minimum
 password length 8. (Same as `config.toml`, which configures only the local
 stack: set it in the hosted project too.) **Confirm email must stay on:** a parent

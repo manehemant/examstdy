@@ -44,11 +44,15 @@
 --
 -- Also (compliance finding 5): admin_aal_ok() and admin_require() of
 -- 20261119000001_site_stats.sql again, failing closed when the JWT has no
--- aal claim (that migration is applied, so it isn't edited).
+-- aal claim (that migration is applied, so it isn't edited); and the content
+-- reports' admin functions and policies (20261116000002) behind the same gate
+-- (tester re-test 2026-11-18): admin_session_ok().
 --
 -- Reverting:
 --   select cron.unschedule('examstdy-acquisition-retention');
---   (admin_aal_ok() and admin_require(): re-run their definitions from 20261119000001_site_stats.sql)
+--   (admin_aal_ok() and admin_require(): re-run their definitions from 20261119000001_site_stats.sql;
+--    admin_content_reports(), admin_set_report_status() and the content_reports_admin_* policies
+--    from 20261116000002_content_reports.sql; then drop function public.admin_session_ok())
 --   drop trigger if exists auth_users_take_acq on auth.users;
 --   drop trigger if exists profiles_acq_from_signup on public.profiles;
 --   drop function if exists public.admin_acquisition_stats(date, date, boolean),
@@ -157,7 +161,9 @@ create trigger profiles_acq_from_signup after insert on public.profiles
 
 -- ── The dashboard ────────────────────────────────────────────
 
--- Adult student accounts made in [p_from, p_to] (India days), per source x
+-- Adult student accounts (consent status not_required) made in [p_from,
+-- p_to] (India days), with how many have a confirmed email (bots and
+-- mistyped addresses don't confirm; compliance recheck R2), per source x
 -- campaign x ad (all three null: no tag, a count of sign-ups only), and for
 -- the tagged ones how many were activated (activated is null for the untagged
 -- row: their practice isn't read): a practice set finished (a scored set in sat-prep-scores or xp.<exam>.scores,
@@ -176,9 +182,11 @@ begin
   perform public.admin_check_range(p_from, p_to);
   with acc as (
     select p.id, p.acq_source, p.acq_campaign, p.acq_content, p.created_at,
-           case when exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p.timezone) then p.timezone else 'Asia/Kolkata' end as tz
-      from public.profiles p
-     where p.role = 'student' and p.birth_year is not null and not public.is_minor_year(p.birth_year)
+           case when exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p.timezone) then p.timezone else 'Asia/Kolkata' end as tz,
+           -- Email confirmed (Google sign-ups are when made). to_jsonb: read without naming the column, as count_signup().
+           (to_jsonb(u) ->> 'email_confirmed_at') is not null as confirmed
+      from public.profiles p join auth.users u on u.id = p.id
+     where p.role = 'student' and p.consent_status = 'not_required' and p.birth_year is not null and not public.is_minor_year(p.birth_year)
        and (p.created_at at time zone 'Asia/Kolkata')::date between p_from and p_to
        and (coalesce(p_include_own, false) or not exists (select 1 from public.staff s where s.user_id = p.id))
   ),
@@ -199,7 +207,8 @@ begin
   ),
   grp as (
     select w.acq_source as source, w.acq_campaign as campaign, w.acq_content as content,
-           count(*) as signups, case when bool_or(w.tagged) then count(*) filter (where a.activated) end as activated
+           count(*) as signups, count(*) filter (where w.confirmed) as confirmed,
+           case when bool_or(w.tagged) then count(*) filter (where a.activated) end as activated
       from win w left join act a on a.id = w.id
      group by 1, 2, 3
   )
@@ -208,9 +217,11 @@ begin
     'include_own', coalesce(p_include_own, false),
     'totals', jsonb_build_object(
       'signups', (select coalesce(sum(signups), 0) from grp),
+      'confirmed', (select coalesce(sum(confirmed), 0) from grp),
       'tagged_signups', (select coalesce(sum(signups), 0) from grp where source is not null or campaign is not null or content is not null),
+      'tagged_confirmed', (select coalesce(sum(confirmed), 0) from grp where source is not null or campaign is not null or content is not null),
       'tagged_activated', (select coalesce(sum(activated), 0) from grp where source is not null or campaign is not null or content is not null)),
-    'rows', coalesce((select jsonb_agg(jsonb_build_object('source', source, 'campaign', campaign, 'content', content, 'signups', signups, 'activated', activated)
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('source', source, 'campaign', campaign, 'content', content, 'signups', signups, 'confirmed', confirmed, 'activated', activated)
                                        order by (source is null and campaign is null and content is null), signups desc, source, campaign, content) from grp), '[]'::jsonb)
   ) into out;
   return out;
@@ -258,6 +269,71 @@ begin
   if not coalesce(public.admin_aal_ok(), false) then raise exception 'aal2_required: sign in with your two-step code' using errcode = '42501'; end if;
 end $$;
 
+-- The same gate as a yes or no, for security-invoker callers and policies
+-- (signed-in users may call it; it says only whether the caller is an admin
+-- in a session the admin functions accept): the admin role and, if the
+-- account has a verified factor, a two-step session. Never null.
+create or replace function public.admin_session_ok()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(public.is_content_admin(), false) and coalesce(public.admin_aal_ok(), false)
+$$;
+
+-- The content reports' admin view and triage (20261116000002), as there
+-- (security invoker, so the table's policies apply too), now behind the
+-- two-step gate as well: not_admin first, then aal2_required.
+create or replace function public.admin_content_reports()
+returns jsonb language plpgsql stable security invoker set search_path = '' as $$
+declare
+  out jsonb;
+begin
+  if not coalesce(public.is_content_admin(), false) then raise exception 'not_admin' using errcode = '42501'; end if;
+  if not public.admin_session_ok() then raise exception 'aal2_required: sign in with your two-step code' using errcode = '42501'; end if;
+  with g as (
+    select r.item_id,
+           array_agg(distinct r.pack order by r.pack) as packs,
+           array_agg(distinct r.item_rev order by r.item_rev) as revs,
+           count(*)::int as n,
+           (count(*) filter (where r.status = 'open'))::int as n_open,
+           (count(*) filter (where r.status = 'triaged'))::int as n_triaged,
+           (count(*) filter (where r.status = 'fixed'))::int as n_fixed,
+           min(r.created_at) as first_at, max(r.created_at) as last_at
+      from public.content_reports r group by r.item_id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'item_id', g.item_id, 'packs', to_jsonb(g.packs), 'revs', to_jsonb(g.revs),
+           'count', g.n, 'open', g.n_open, 'triaged', g.n_triaged, 'fixed', g.n_fixed,
+           'reasons', (select jsonb_object_agg(x.reason, x.n) from (select reason, count(*)::int as n from public.content_reports where item_id = g.item_id group by reason) x),
+           'comments', coalesce((select jsonb_agg(jsonb_build_object('reason', c.reason, 'rev', c.item_rev, 'comment', c.comment, 'created_at', c.created_at) order by c.created_at desc)
+                                   from public.content_reports c where c.item_id = g.item_id and c.comment <> ''), '[]'::jsonb),
+           'first_at', g.first_at, 'last_at', g.last_at,
+           'status', case when g.n_open > 0 then 'open' when g.n_triaged > 0 then 'triaged' else 'fixed' end
+         ) order by g.last_at desc), '[]'::jsonb)
+    into out from g;
+  return out;
+end $$;
+
+create or replace function public.admin_set_report_status(p_item text, p_status text)
+returns integer language plpgsql security invoker set search_path = '' as $$
+declare
+  n int;
+begin
+  if not coalesce(public.is_content_admin(), false) then raise exception 'not_admin' using errcode = '42501'; end if;
+  if not public.admin_session_ok() then raise exception 'aal2_required: sign in with your two-step code' using errcode = '42501'; end if;
+  if p_status is null or p_status not in ('open', 'triaged', 'fixed') then raise exception 'invalid status' using errcode = '22023'; end if;
+  update public.content_reports set status = p_status, status_at = now()
+   where item_id = p_item and status <> p_status;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- The table's own admin policies, so a direct read or update needs the same session.
+drop policy if exists content_reports_admin_read on public.content_reports;
+create policy content_reports_admin_read on public.content_reports for select to authenticated
+  using ((select public.admin_session_ok()));
+drop policy if exists content_reports_admin_triage on public.content_reports;
+create policy content_reports_admin_triage on public.content_reports for update to authenticated
+  using ((select public.admin_session_ok())) with check ((select public.admin_session_ok()));
+
 -- ── Grants ───────────────────────────────────────────────────
 
 revoke execute on function public.acq_source_clean(text) from public, anon, authenticated;
@@ -270,6 +346,12 @@ revoke execute on function public.purge_acquisition() from public, anon, authent
 grant execute on function public.purge_acquisition() to service_role;
 revoke execute on function public.admin_aal_ok() from public, anon, authenticated;
 revoke execute on function public.admin_require() from public, anon, authenticated;
+revoke execute on function public.admin_session_ok() from public, anon;
+grant execute on function public.admin_session_ok() to authenticated;
+revoke execute on function public.admin_content_reports() from public, anon;
+revoke execute on function public.admin_set_report_status(text, text) from public, anon;
+grant execute on function public.admin_content_reports() to authenticated;
+grant execute on function public.admin_set_report_status(text, text) to authenticated;
 revoke execute on function public.admin_acquisition_stats(date, date, boolean) from public, anon;
 grant execute on function public.admin_acquisition_stats(date, date, boolean) to authenticated;
 
