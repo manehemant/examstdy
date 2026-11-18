@@ -15,6 +15,12 @@
  *     show as text (no element, no script); the tables sort; this browser is
  *     tagged as our own; "Include our own"; the cost ledger's empty state, a
  *     cost added and removed; "Payments are off"; the build queue;
+ *   - Approvals (tests/fixtures/admin-batches-fixture.js): pending batches with
+ *     summary, verdicts, cost and samples (agent text with markup as text,
+ *     maths drawn by KaTeX), today's spend against the cap, history; Reject
+ *     needs a note, a new exam's Approve needs a display name; decisions saved;
+ *     a new exam's file list and pack.json shown (as text), the patch hash;
+ *     #approvals opens the tab;
  *   - every tab at 1440×900 and 390×844 (screenshots: ADMIN_SHOTS, default
  *     tests/screenshots/admin) with no sideways scroll, also at 360 px;
  *     no console errors, failed requests or CSP violations.
@@ -31,15 +37,16 @@ const PORT = Number(process.env.ADMIN_PORT || 5596);
 const SHOTDIR = process.env.ADMIN_SHOTS || path.join(L.SHOTS, "admin");
 const FIXTURE_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-stats-fixture.js"), "utf8");
 const FIX = require("./fixtures/admin-stats-fixture.js");
-const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content"];
+const BATCH_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-batches-fixture.js"), "utf8");
+const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals"];
 const cleanLog = (log) => log.errors.concat(log.console.filter(m => !/Desmos|desmos/.test(m)), log.failed.filter(f => !/favicon|desmos/i.test(f)));
 const nf = new Intl.NumberFormat("en-IN");
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 // The fixture as the mock's numbers, and the events into window.__trackSent.
-const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + `;
-  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a) }" : "{}"});
+const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + ";\n" + BATCH_SRC + `;
+  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES() }" : "{}"});
   ${sink ? "window.SATPREP_TEST_HOOK.track = { sink: (e) => { (window.__trackSent = window.__trackSent || []).push(e); } };" : ""}`);
 
 async function mcqIds(page, pack, n) {
@@ -277,7 +284,64 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const kept = await adm.evaluate(() => ({ local: Object.keys(localStorage).filter(k => /admin|auth|session/i.test(k) && !/^satprep:mock-/.test(k)), view: sessionStorage.getItem("examstdy.admin.view") }));
     check(kept.local.join() === "examstdy.admin" && /"view"/.test(kept.view || ""), "dashboard: its state is in sessionStorage; localStorage holds only the local flag (no key or session of its own)", kept);
 
+    // ── Approvals ──
+    const apReady = (n) => adm.waitForFunction((x) => Number(document.body.dataset.approvalsReady || 0) > x, { timeout: 30000 }, n).then(() => adm.evaluate(() => Number(document.body.dataset.approvalsReady)));
+    await adm.click("#tab-approvals");
+    let apn = await apReady(0);
+    await adm.waitForFunction(() => document.querySelector('#apPending [data-sample="phy:aaaaaaaaaa"] .katex'), { timeout: 15000 }).catch(() => {});
+    const ap = await adm.evaluate(() => ({
+      hash: location.hash, cards: [...document.querySelectorAll("#apPending [data-batch]")].map(c => c.dataset.batch.slice(-1)),
+      today: (document.querySelector('#apKpis [data-kpi="today"] .adm-kpi-value') || {}).textContent, cap: (document.querySelector('#apKpis [data-kpi="today"] .adm-kpi-note') || {}).textContent,
+      waiting: (document.querySelector('#apKpis [data-kpi="waiting"] .adm-kpi-value') || {}).textContent,
+      meta: (document.querySelector('#apPending [data-batch$="1"] .adm-meta') || {}).textContent,
+      stem: (document.querySelector('[data-sample="phy:aaaaaaaaaa"] .ap-stem') || {}).textContent, imgs: document.querySelectorAll("#view-approvals img, #view-approvals script, #view-approvals li b, #view-approvals h3 script, #view-approvals td i").length,
+      katex: document.querySelectorAll('#view-approvals .katex').length, key: (document.querySelector('[data-sample="phy:aaaaaaaaaa"] .ap-key') || {}).textContent,
+      statements: document.querySelectorAll('[data-sample="phy:bbbbbbbbbb"] ol')[0] ? document.querySelectorAll('[data-sample="phy:bbbbbbbbbb"] ol')[0].children.length : 0,
+      newExamName: (document.querySelector('[data-decide$="2"] [name=display_name]') || {}).value, title2: (document.querySelector('#apPending [data-batch$="2"] h3') || {}).textContent,
+      history: [...document.querySelectorAll("#apHistoryTable tbody tr")].map(r => r.children[1].textContent), note: [...document.querySelectorAll("#apHistoryTable tbody td")].some(t => t.textContent === "Too easy <i>for</i> NEET"),
+      retry: !!document.querySelector('[data-decide$="5"] [data-decision=approve]'), runs: document.querySelectorAll("#apRunsTable tbody tr").length }));
+    check(ap.hash === "#approvals" && ap.cards.join() === "1,2,5" && ap.waiting === "2" && ap.today === "$6.42" && /cap \$10\.00/.test(ap.cap),
+      "Approvals: pending batches (and the failed one to retry), today's spend against the cap, the #approvals address", ap);
+    check(/Items: 8/.test(ap.meta) && /88% agree/.test(ap.meta) && /Quality: PASS/.test(ap.meta) && /Copyright: clear/.test(ap.meta) && /Cost: \$6\.42/.test(ap.meta),
+      "Approvals: a batch's summary, checker verdicts, solver agreement and cost", ap.meta);
+    check(ap.imgs === 0 && /<img src=x/.test(ap.stem) && !(await adm.evaluate(() => window.__alerted)) && /CUET UG <script>/.test(ap.title2), "Approvals: agent and visitor text with markup shows as text (no element, no script)", { stem: ap.stem, t: ap.title2 });
+    check(ap.katex >= 3 && ap.statements === 2 && ap.key.length > 0, "Approvals: sample maths drawn by KaTeX, statements listed, the key marked", ap);
+    check(ap.history.length === 3 && ap.note && ap.retry && ap.runs === 1 && /CUET UG/.test(ap.newExamName || ""), "Approvals: history (published, rejected with its note as text, failed), recent runs; a new exam's form suggests the requested name", ap);
+    const pj = await adm.evaluate(() => ({ files: [...document.querySelectorAll('#apPending [data-batch$="2"] [data-file]')].map(l => l.textContent),
+      pre: (document.querySelector('#apPending [data-batch$="2"] .ap-packjson pre') || {}).textContent, open: !!(document.querySelector('#apPending [data-batch$="2"] .ap-packjson') || {}).open,
+      imgs: document.querySelectorAll("#apPending img").length, hash: (document.querySelector('#apPending [data-batch$="1"] .ap-mono') || {}).textContent }));
+    check(pj.files.length === 5 && pj.files[0] === "new  packs/cuet-ug/pack.json" && pj.files[3] === "changed  packs/registry.js" && /"id": "cuet-ug"/.test(pj.pre || "") && /CUET <img/.test(pj.pre || "") && pj.open && pj.imgs === 0 && /patch SHA-256 9f2c/.test(pj.hash || ""),
+      "Approvals: a new exam's files (new or changed) and its whole pack.json are shown, as text; each batch shows its pinned patch hash", pj);
+    // Reject without a note: refused on the page; with one: saved.
+    await adm.click('[data-decide$="1"] [data-decision=reject]');
+    const noNote = await adm.$eval('[data-decide-msg$="1"]', e => e.textContent);
+    await adm.type('[data-decide$="1"] [name=note]', "Harder <b>items</b>, please");
+    await adm.click('[data-decide$="1"] [data-decision=reject]');
+    apn = await apReady(apn);
+    // New exam: Approve without a name is refused; with the curated name it is approved.
+    await adm.evaluate(() => { document.querySelector('[data-decide$="2"] [name=display_name]').value = ""; });
+    await adm.click('[data-decide$="2"] [data-decision=approve]');
+    const noName = await adm.$eval('[data-decide-msg$="2"]', e => e.textContent);
+    await adm.type('[data-decide$="2"] [name=display_name]', "CUET (UG)");
+    await adm.click('[data-decide$="2"] [data-decision=approve]');
+    apn = await apReady(apn);
+    const after = await adm.evaluate(async () => {
+      const d = await SATPREP_BACKEND.createAdmin().listBatches();
+      return { b1: (d.history.find(b => b.id.endsWith("1")) || {}).status, note1: (d.history.find(b => b.id.endsWith("1")) || {}).decision_note, b2: (d.pending.find(b => b.id.endsWith("2")) || {}).status,
+        name2: (d.pending.find(b => b.id.endsWith("2")) || {}).display_name, tag2: (document.querySelector('#apPending [data-batch$="2"] .adm-tag') || {}).textContent, form2: !!document.querySelector('[data-decide$="2"]') };
+    });
+    check(/note/.test(noNote) && /name/.test(noName) && after.b1 === "rejected" && after.note1 === "Harder <b>items</b>, please" && after.b2 === "approved" && after.name2 === "CUET (UG)" && /approved/.test(after.tag2) && !after.form2,
+      "Approvals: Reject needs a note, a new exam's Approve needs the name; both decisions saved and shown (no form once decided)", { noNote, noName, after });
+    await adm.reload({ waitUntil: "load" });
+    await adm.waitForFunction(() => document.body.dataset.ready === "1", { timeout: 30000 });
+    await adm.goto(BASE + "admin.html#approvals", { waitUntil: "load" });
+    await adm.waitForFunction(() => Number(document.body.dataset.approvalsReady || 0) > 0, { timeout: 30000 });
+    check(await adm.evaluate(() => !document.getElementById("view-approvals").hidden && document.getElementById("tab-approvals").getAttribute("aria-selected") === "true"), "Approvals: admin.html#approvals opens the tab");
+    ready = await statsReady(adm, 0);
+    check(await adm.evaluate(() => document.getElementById("admControls").hidden), "Approvals: the dates and filters (for the numbers) are hidden on this tab");
+
     // ── Every tab at 1440×900 and 390×844 ──
+    await adm.click("#tab-overview");
     await adm.click('[data-range="30"]');
     ready = await statsReady(adm, ready);
     for (const [w, h] of [[1440, 900], [390, 844]]) {

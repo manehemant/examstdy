@@ -72,7 +72,7 @@
 - Why: "To learn which of our ads bring people who sign up, so we spend less on ads that don't. It isn't shared with Meta or anyone else, isn't used to show you ads and is deleted with your account; it's included when you download your data."
 - Short-version line, edited: "No ads in the app, no third-party trackers or analytics, and we never sell your data. We advertise on Facebook and Instagram, but we don't send Meta anything about you."
 
-Cost of M0: Meta optimises for clickers, not sign-ups, so cost per sign-up will run higher. That is acceptable for a ₹21,000 test, and nothing about any user reaches Meta.
+Cost of M0: Meta optimises for clickers, not sign-ups, so cost per sign-up will run higher. That is acceptable for a small test (₹4,200 starter, section 4.0), and nothing about any user reaches Meta.
 
 ### M1: Conversions API, BLOCKED (not part of this plan or its approval)
 
@@ -125,6 +125,37 @@ Decisions use first-party sign-ups by `utm_content`. Meta's numbers are for CTR,
 ## 4. Budget (INR, before GST)
 
 Meta bills Indian accounts **18% GST on top** of spend (check the first invoice).
+
+### 4.0 Starter test (owner's choice, 2026-11-18): supersedes "Test (default)" below
+
+The owner chose to start small: **₹300/day, split 50/50 between Facebook and Instagram**, then decide from the results. Everything else in this plan (gates, ages, copy, disclaimers, measurement, teen signal, "free" rule) is unchanged.
+
+| Item | Starter test |
+|---|---|
+| Campaign | `IN-starter-upsc-2612`, objective Traffic (M0), lifetime cap **₹4,200** (≈ ₹4,956 with GST) |
+| Audience | **Ad set A only (UPSC, 21–35, India, Advantage+ audience off).** At ₹300/day, splitting across UPSC and MPSC as well as two platforms would leave ₹75 per cell: too little for Meta to learn or for us to read. MPSC (B) is the next test |
+| Split | **Meta A/B test (Experiments), variable = placement**, so the two arms reach separate people: **A-FB** ₹150/day on Facebook Feed, Reels and Stories; **A-IG** ₹150/day on Instagram Feed, Stories and Reels. Same audience, same ads, same landing page |
+| Ads | V1 (question card) in both arms, with the 1080x1920 version for Stories and Reels. V2 and V3 wait: one variable per test, and here it is the platform |
+| Dates | 14 days from the first Monday after the gates clear (7–20 Dec 2026 if clear by 4 Dec) |
+| Tracking | `utm_source={{site_source_name}}` already separates fb and ig in our own sign-up counts |
+
+**What ₹4,200 buys (estimate):** about ₹2,100 per platform. At ₹6 CPC and 12% sign-up, that's about 350 clicks and 40 sign-ups per platform. That's enough for a directional read, not a precise one.
+
+**Rules scaled to ₹150/day per arm** (they replace the ad-level thresholds in "Kill and scale rules" for this test):
+- Pause an arm if it spends ₹500 with 0 sign-ups, or if its CPC is above ₹12 after 100 clicks.
+- Flag an arm if its cost per sign-up is above ₹60 after ₹700 spend. Pause it if that is still true after ₹1,000.
+- The teen-signal, "free" (G13) and stop-everything rules apply unchanged.
+
+**Check-ins:** day 3 (delivery and policy only, no decisions), day 7 (first read of CPC and sign-ups per platform), day 14 (decision).
+
+**Day-14 decision, per platform (on cost per sign-up, first-party, then cost per activated sign-up):**
+
+| Result | Recommendation to the owner |
+|---|---|
+| One platform ≤ ₹40 and the other > ₹60 | Move the budget to the winner and keep ₹300/day; next test is creative (T1) on that platform |
+| Both ≤ ₹60 | Keep both; propose MPSC (B) at the same ₹300/day, or a step to ₹600/day, as separate yeses |
+| Gap under 20% | Treat as a tie: run Advantage+ placements (one ad set, both platforms) and let Meta allocate |
+| Both > ₹60 | Stop. Fix the landing page or the creative before spending more |
 
 | Phase | Dates | A UPSC | B MPSC | C JEE | D NEET | Daily total | Days | **Lifetime cap** |
 |---|---|---|---|---|---|---|---|---|
@@ -286,7 +317,7 @@ Each report also has: totals against the lifetime cap; cap breaches with the day
 
 1. **Create the ad account** in the ExamStdy portfolio (INR, Asia/Kolkata, payment method, 2FA, second admin, domain verification). No spend.
 2. **Approve M0 measurement:** the developer deploys the privacy row first (with a notice version bump), then the acquisition-source code. M1 stays blocked.
-3. **Approve the test phase:** campaign `IN-launch-adults-2612`, **ad sets A and B at ₹750/day each**, 7–20 Dec 2026 (or the first Monday after the gates clear), **lifetime cap ₹21,000 plus GST**, ads V1–V3 (V4 only after native review), T1 on ad set A.
+3. **Approve the starter test (section 4.0, owner's choice 2026-11-18):** ad set A (UPSC) as a Facebook-vs-Instagram A/B test at ₹150/day each, ₹300/day, 14 days, lifetime cap ₹4,200 plus GST, V1 only. *Previous default, now superseded:* approve the test phase: campaign `IN-launch-adults-2612`, **ad sets A and B at ₹750/day each**, 7–20 Dec 2026 (or the first Monday after the gates clear), **lifetime cap ₹21,000 plus GST**, ads V1–V3 (V4 only after native review), T1 on ad set A.
 4. **Scale 1** (up to ₹3,500/day, 4 Jan–7 Feb 2027, cap ₹1,22,500 plus GST; ₹84,000 if A and B only), only for ad sets that passed. A separate yes.
 5. **C and D** (JEE, NEET): each is a separate yes, after its coverage note is live.
 

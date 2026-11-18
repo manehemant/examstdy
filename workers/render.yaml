@@ -1,0 +1,129 @@
+# The content agents: four Render cron jobs (owner-approved design,
+# 2026-11-18). A separate Blueprint from the root render.yaml (the static
+# site "examstdy" is not touched). Create it in Render: New > Blueprint,
+# this repository, Blueprint path workers/render.yaml (see workers/README.md).
+#
+# Schedules are UTC (India is UTC+5:30):
+#   prioritise  19:30 UTC = 01:00 IST   rank tonight's work, triage exam requests
+#   build       20:00 UTC = 01:30 IST   author -> blind solver -> reviewers -> batch branch
+#   digest      01:30 UTC = 07:00 IST   email to DIGEST_TO
+#   publish     every 15 minutes        owner-approved batches only
+# Secrets are sync: false (pasted in the dashboard, never in git); each job
+# gets only the secrets it uses. Only publish (no AI) has GITHUB_TOKEN
+# (contents write); prioritise and build clone with GITHUB_READ_TOKEN
+# (contents read) and never push: a batch is a patch stored in Supabase. The image is rebuilt only when workers/ or
+# brand.js change (buildFilter), not on every content publish.
+services:
+  - type: cron
+    name: examstdy-agents-prioritise
+    runtime: docker
+    plan: starter
+    schedule: "30 19 * * *"
+    repo: https://github.com/adi-roxx11/satprep
+    branch: production
+    autoDeploy: true
+    dockerfilePath: ./workers/Dockerfile
+    dockerContext: .
+    dockerCommand: node dist/src/cli.js prioritise
+    buildFilter:
+      paths: ["workers/**", "supabase/functions/_shared/brand.js", ".dockerignore"]
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GITHUB_READ_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CONTENT_MODEL
+        value: claude-opus-5-5
+      - key: DAILY_BUDGET_USD
+        value: "10"
+      - key: REPO
+        value: adi-roxx11/satprep
+
+  - type: cron
+    name: examstdy-agents-build
+    runtime: docker
+    plan: starter
+    schedule: "0 20 * * *"
+    repo: https://github.com/adi-roxx11/satprep
+    branch: production
+    autoDeploy: true
+    dockerfilePath: ./workers/Dockerfile
+    dockerContext: .
+    dockerCommand: node dist/src/cli.js build
+    buildFilter:
+      paths: ["workers/**", "supabase/functions/_shared/brand.js", ".dockerignore"]
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GITHUB_READ_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CONTENT_MODEL
+        value: claude-opus-5-5
+      - key: DAILY_BUDGET_USD
+        value: "10"
+      - key: REPO
+        value: adi-roxx11/satprep
+
+  - type: cron
+    name: examstdy-agents-digest
+    runtime: docker
+    plan: starter
+    schedule: "30 1 * * *"
+    repo: https://github.com/adi-roxx11/satprep
+    branch: production
+    autoDeploy: true
+    dockerfilePath: ./workers/Dockerfile
+    dockerContext: .
+    dockerCommand: node dist/src/cli.js digest
+    buildFilter:
+      paths: ["workers/**", "supabase/functions/_shared/brand.js", ".dockerignore"]
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DIGEST_TO
+        value: admin@examstdy.com
+      - key: DAILY_BUDGET_USD
+        value: "10"
+      - key: CONTENT_MODEL
+        value: claude-opus-5-5
+      - key: REPO
+        value: adi-roxx11/satprep
+
+  - type: cron
+    name: examstdy-agents-publish
+    runtime: docker
+    plan: starter
+    schedule: "*/15 * * * *"
+    repo: https://github.com/adi-roxx11/satprep
+    branch: production
+    autoDeploy: true
+    dockerfilePath: ./workers/Dockerfile
+    dockerContext: .
+    dockerCommand: node dist/src/cli.js publish
+    buildFilter:
+      paths: ["workers/**", "supabase/functions/_shared/brand.js", ".dockerignore"]
+    envVars:
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CONTENT_MODEL
+        value: claude-opus-5-5
+      - key: DAILY_BUDGET_USD
+        value: "10"
+      - key: REPO
+        value: adi-roxx11/satprep
