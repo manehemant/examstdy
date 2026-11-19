@@ -1,17 +1,11 @@
-# Family consent notice: draft for the family picker (not published)
+# Family consent notice (version 2026-12-a, the family picker)
 
-Status: DRAFT for compliance review (owner decisions 2026-11-19; compliance
-review 2026-11-19, B4). Not shown to anyone: parent accounts are off
-(config.js `FEATURES.minorAccounts`, `app_settings.minor_accounts`).
-
-The text below is also in code, ready but not live:
-`familyConsentNoticeNext()` in `supabase/functions/_shared/templates.js`, with
-`FAMILY_NOTICE_NEXT_VERSION = "2026-12-a"` in `templates.js` and `consent.js`.
-To publish (after review, in the same release as the switch): set
-`CONSENT_NOTICE_VERSION` to `FAMILY_NOTICE_NEXT_VERSION` in both files and make
-`familyConsentNotice()` return this text. The live version stays 2026-11-e
-until then. A Hindi version is to follow, written by a person (not
-machine-translated).
+Status: PUBLISHED in the parent-accounts launch release (branch minors-launch):
+`familyConsentNotice()` in `supabase/functions/_shared/templates.js`, version
+`CONSENT_NOTICE_VERSION = "2026-12-a"` in `templates.js` and `consent.js`. The
+privacy notice (privacy.html) was published with it. This file stays as the
+plain-text copy of the notice; change both together. A Hindi version is to
+follow, written by a person (not machine-translated).
 
 1. **Who this is for.** Children aged 13 to 17 in India use ExamStdy through a
    parent or guardian's account. You sign up with your own email, set a parent

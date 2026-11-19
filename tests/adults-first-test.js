@@ -106,13 +106,12 @@ function unit() {
   check(prod.FEATURES.minorAccounts === false && dev.FEATURES.minorAccounts === false, "config.js: FEATURES.minorAccounts is false in PRODUCTION and DEVELOPMENT");
   check(prod.DEMO_MODE === false && dev.DEMO_MODE === false && /oegcdncigoicbfofmocl/.test(prod.SUPABASE_URL) && prof("127.0.0.1").SUPABASE_URL === "", "config.js: launch (2026-11-17): PRODUCTION is live on examstdy-prod (DEMO_MODE false); test hosts get no Supabase address");
   const T = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
-  check(C.CONSENT_NOTICE_VERSION === "2026-11-e" && /export const CONSENT_NOTICE_VERSION = "2026-11-e";/.test(T), "notice version 2026-11-e in consent.js and templates.js");
+  check(C.CONSENT_NOTICE_VERSION === "2026-12-a" && /export const CONSENT_NOTICE_VERSION = "2026-12-a";/.test(T), "notice version 2026-12-a (parent accounts) in consent.js and templates.js");
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  const parked = fs.readFileSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html"), "utf8");
-  check(/<h2>Under 18<\/h2>/.test(priv) && /Accounts are for students aged 18 and over/.test(priv) && /without an account/.test(priv) && !/child profile|Children and parental consent|Parents and child profiles|card check|Stripe/i.test(priv),
-    "privacy.html: accounts are for 18+, under-18s use the site without an account; no parent, child, consent or card-check sections");
-  check(/<h2>Parents and child profiles<\/h2>/.test(parked) && /PARKED/.test(parked) && /Who's practising/.test(parked) && /13 to 17/.test(parked),
-    "docs/parked/privacy-minor-accounts.html keeps the parent and child text for later");
+  // Parent accounts launch (2026-11-19): the notice covers them; under-18s elsewhere still practise without an account.
+  check(/<h2>Under 18<\/h2>/.test(priv) && /<h2>Parents and child profiles<\/h2>/.test(priv) && /13 to 17/.test(priv) && /Who's practising/.test(priv) && /without an account/.test(priv) && !/card check|Stripe|PARKED|\[legal/i.test(priv),
+    "privacy.html: accounts for adults; parents in India add children aged 13 to 17; under-18s elsewhere practise without an account; no card-check text, no draft markers");
+  check(!fs.existsSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html")), "the parked privacy draft is gone (published as privacy.html)");
   const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(!/docs\//.test(/buildCommand: >-([\s\S]*?)staticPublishPath/.exec(ry)[1]), "the parked notice isn't published (render.yaml copies no docs/)");
   const sw = /const SHELL_VERSION = "(\d+)"/.exec(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"));

@@ -329,5 +329,17 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     await setOn(true);
   }
 
+  // ── Consent records: deleted 3 years after the profile was deleted or consent withdrawn (20261129000001) ──
+  {
+    await db.query(`insert into public.consent_records (subject_hash, country, age_band, method, notice_version, share_allowed, deleted_at, withdrawn_at) values
+      ('old-deleted', 'IN', '13-17', 'email_plus', '2026-12-a', false, now() - interval '3 years 1 day', null),
+      ('old-withdrawn', 'IN', '13-17', 'email_plus', '2026-12-a', false, null, now() - interval '3 years 2 days'),
+      ('recent-deleted', 'IN', '13-17', 'email_plus', '2026-12-a', false, now() - interval '2 years', null),
+      ('live', 'IN', '13-17', 'email_plus', '2026-12-a', false, null, null)`);
+    const ret = (await one("select public.run_retention() r")).r;
+    const left = (await db.query("select subject_hash from public.consent_records where subject_hash in ('old-deleted', 'old-withdrawn', 'recent-deleted', 'live') order by 1")).rows.map(x => x.subject_hash);
+    check(ret.consent_records === 2 && JSON.stringify(left) === JSON.stringify(["live", "recent-deleted"]), "retention: consent records go 3 years after the profile was deleted or consent withdrawn; others stay", { ret, left });
+  }
+
   process.exit(summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

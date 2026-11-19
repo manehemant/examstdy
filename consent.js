@@ -26,12 +26,9 @@
   // behind FEATURES.minorAccounts). 2026-11-e: the privacy notice covers
   // where an adult came from (M0: the source, campaign and ad name of our
   // link, saved on an adult's account at sign-up), before the code ships.
-  const CONSENT_NOTICE_VERSION = "2026-11-e";
-  // Prepared, not live: the family picker's consent notice
-  // (docs/parked/family-consent-notice-draft.md; templates.js
-  // familyConsentNoticeNext()). Becomes CONSENT_NOTICE_VERSION here and in
-  // templates.js when parent accounts open, after compliance review.
-  const FAMILY_NOTICE_NEXT_VERSION = "2026-12-a";
+  // 2026-12-a: parent accounts open (the family picker's consent notice,
+  // templates.js familyConsentNotice(); privacy.html published with it).
+  const CONSENT_NOTICE_VERSION = "2026-12-a";
 
   // Adults first (ops/launch-adults-first.md): with FEATURES.minorAccounts off
   // (config.js), accounts are for students aged 18 and over, in every country.
@@ -204,7 +201,7 @@
 
   const CONSENT = {
     DEFAULT_AGE, CONSENT_AGES, COUNTRY_CODES, MIN_AGE, MAX_AGE, ADULT_AGE,
-    CONSENT_NOTICE_VERSION, FAMILY_NOTICE_NEXT_VERSION, CONSENT_METHODS, EMAIL_PLUS_DELAY_HOURS, US_TERRITORIES,
+    CONSENT_NOTICE_VERSION, CONSENT_METHODS, EMAIL_PLUS_DELAY_HOURS, US_TERRITORIES,
     isCountry, consentAge, consentMethod, sharingAllowedFor, isBirthYear, needsConsent, isUnder18, maskEmail, isEmail, countryOptions, guessCountry,
   };
   root.CONSENT = CONSENT;
