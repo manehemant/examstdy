@@ -201,6 +201,9 @@ async function mock() {
 // ── sql ──
 async function sql() {
   const db = await pglite();
+  // Accounts made with the switch on before the family picker (an under-18's own account, child codes): the
+  // earlier rules (tests/lib.js legacyMinorRules). The picker's rules, both switch positions: tests/family-picker-sql-test.js.
+  await require("./lib").legacyMinorRules(db);
   const q = async (s, p) => { try { return { rows: (await db.query(s, p)).rows }; } catch (e) { return { error: e.message }; } };
   const mk = (email, meta) => q("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})]);
   const as = async (role, uid, fn) => {
@@ -297,6 +300,9 @@ async function edge() {
     return realFetch(url, init);
   };
   const db = await pglite();
+  // Accounts made with the switch on before the family picker (an under-18's own account, child codes): the
+  // earlier rules (tests/lib.js legacyMinorRules). The picker's rules, both switch positions: tests/family-picker-sql-test.js.
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["family", "account", "daily-report"]) { handlers.current = null; await import(pathToFileURL(path.join(ROOT, "supabase", "functions", n, "index.ts")).href); handlers[n] = handlers.current; }
   check(typeof handlers.family === "function" && typeof handlers.account === "function", "edge: the family and account functions load");
@@ -362,7 +368,7 @@ async function edge() {
   check(del.status === 200 && (await db.query("select count(*)::int n from auth.users where id = $1", [kid])).rows[0].n === 0, "edge: an under-18 account from before can still be deleted", del);
   await setMinor(db, true);
   const on = await post("family", { action: "child-signin", code: "ABCDEFGH", pin: "2580" });
-  check(on.status === 401 && on.body.error.code === "invalid-credentials", "edge, on: family child-signin answers as before (unknown code)", on);
+  check(on.status === 410 && on.body.error.code === "removed", "edge, on: family child-signin is removed (410; children sign in on their parent's device)", on);
 }
 
 // ── browser ──

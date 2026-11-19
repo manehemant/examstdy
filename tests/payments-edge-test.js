@@ -439,7 +439,9 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   // ── E2E fixes (live run 2026-11-16): add-child idempotent, the confirmation email's result, B1 ──
   {
     const P5 = await mk("parent5@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
-    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", birth_year: Y - 11, exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", request_id: rid });
+    // Family picker: the parent's PIN first (set_parent_pin(); here straight into family_pins); a child is a name and a PIN.
+    await db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('3691', extensions.gen_salt('bf', 4)))", [P5]);
+    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", request_id: rid });
     const asP5 = (body) => post("family", { body, headers: { Authorization: "Bearer " + P5 } });
     const rid = crypto.randomUUID();
     const m0 = mails.filter(m => m.to === "parent5@example.com").length;
