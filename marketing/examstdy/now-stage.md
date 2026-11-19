@@ -90,7 +90,7 @@ ExamStdy cover: Daily exam practice, one short set at a time. Early practice now
 
 **9. Pinned post (last). Never boost it, and never use it in an ad.** Image for both: `marketing/examstdy/assets/pinned-post-now-1080x1350.png`. Alt text for both:
 ```
-ExamStdy. Exam practice is open. Early practice, more chapters being added. UPSC Prelims and MPSC Prelims: modern Indian history, polity and CSAT so far. JEE Main: 7 of 65 chapters so far. NEET-UG: 7 of 75 chapters so far. Try 10 questions free, no account needed. Accounts are for students aged 18 and over. examstdy.com. ExamStdy is an independent exam-practice platform, not affiliated with NTA, the Ministry of Education, NMC, UPSC or MPSC.
+ExamStdy. Exam practice is open. Early practice, more chapters being added. UPSC Prelims and MPSC Prelims: modern Indian history, polity and CSAT so far. JEE Main: 7 of 65 chapters so far. NEET-UG: 7 of 75 chapters so far. Try 10 questions free, no account needed. examstdy.com. ExamStdy is an independent exam-practice platform, not affiliated with NTA, the Ministry of Education, NMC, UPSC or MPSC.
 ```
 - a. Instagram: **+** > Post > choose the image > Advanced settings > **Accessibility** > Write alt text (paste above) > paste the caption below > Share. Then on the post **...** > **Pin to your profile**.
 ```
@@ -98,7 +98,7 @@ ExamStdy is open for early practice.
 
 Practise now: UPSC Civil Services Prelims and MPSC Prelims (modern Indian history, polity and CSAT so far; MPSC uses questions shared with UPSC), JEE Main (7 of 65 chapters) and NEET-UG (7 of 75 chapters). More chapters are being added.
 
-Pick your exam, answer a short set, and read the hint and explanation for every question. Try 10 questions free without an account. Accounts are for students aged 18 and over.
+Pick your exam, answer a short set, and read the hint and explanation for every question. Try 10 questions free without an account.
 
 Practice questions are written for ExamStdy and reviewed before they are published.
 
@@ -114,7 +114,7 @@ ExamStdy is open for early practice.
 
 Practise now: UPSC Civil Services Prelims and MPSC Prelims (modern Indian history, polity and CSAT so far; MPSC uses questions shared with UPSC), JEE Main (7 of 65 chapters) and NEET-UG (7 of 75 chapters). More chapters are being added.
 
-Pick your exam, answer a short set, and read the hint and explanation for every question. Try 10 questions free without an account. Accounts are for students aged 18 and over.
+Pick your exam, answer a short set, and read the hint and explanation for every question. Try 10 questions free without an account.
 
 Practice questions are written for ExamStdy and reviewed before they are published.
 
@@ -212,7 +212,7 @@ Rendered with `marketing/examstdy/assets/render-now.js` (Inter embedded as base6
 - Ink background, gradient glow at the top right.
 - Centre: "Daily exam practice, one short set at a time" (white, 800, 64 px).
 - "EARLY PRACTICE NOW" (lavender, 24 px), then exam pills at 32 px: UPSC Prelims (orange, ink text), MPSC Prelims (pink, white), JEE Main (indigo, white), NEET-UG (green, ink).
-- "Try 10 questions free · Accounts 18+ · Not affiliated with any exam body" (lavender, 25 px), then an outlined "examstdy.com".
+- "Try 10 questions free · Not affiliated with any exam body" (lavender, 25 px), then an outlined "examstdy.com".
 - No marks, no people, no logos. All text sits between x = 371 and 1331.
 - Compliance N1: if the UPSC bank isn't growing by the time a learner would run out (99 items is about 10 sets), drop "Daily" when the cover is next rendered.
 
@@ -220,7 +220,7 @@ Rendered with `marketing/examstdy/assets/render-now.js` (Inter embedded as base6
 - 12 px gradient bar at the top, then the "E" mark and wordmark.
 - Headline: "Exam practice is open." (92 px, 800). "EARLY PRACTICE · MORE CHAPTERS BEING ADDED".
 - Three rows, each an exam pill with its coverage at 40 px: UPSC + MPSC "Modern Indian history, polity and CSAT so far"; JEE Main "7 of 65 chapters so far"; NEET-UG "7 of 75 chapters so far".
-- "Try 10 questions free, no account needed." (40 px), "Accounts are for students aged 18 and over." (36 px), outlined "examstdy.com".
+- "Try 10 questions free, no account needed." (40 px), outlined "examstdy.com".
 - Notice at the foot at 26 px, about 12:1 contrast, naming NTA, the Ministry of Education, NMC, UPSC and MPSC. Side margins 72 px, so the 3:4 grid crop cuts nothing.
 - **Re-check before posting (N3):** the coverage text is hard-coded from `packs/registry.js` on 2026-11-18. If a pack's `coverage` or `coverageNote` changes, re-render.
 

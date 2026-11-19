@@ -36,7 +36,6 @@ const pinned=base(1080,1350,`<div class="bar"></div>
    ${row(['jee'],'7 of 65 chapters so far')}
    ${row(['neet'],'7 of 75 chapters so far')}
    <div class="cta">Try 10 questions free, no account needed.</div>
-   <div class="age">Accounts are for students aged 18 and over.</div>
    <div class="u">examstdy.com</div>
   </div>
   <div class="n">${NOTICE_IMG}</div>`,
