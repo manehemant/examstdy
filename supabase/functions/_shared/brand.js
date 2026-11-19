@@ -85,11 +85,12 @@
     // or ETS mark may appear in meta tags (compliance C2), and it claims only
     // what the site offers today, so it names no exam. The manifest must repeat it word for word (tests/phase4c-unit-test.js).
     description: "Adaptive exam practice with instant feedback and timed practice tests.",
-    // The site-level tagline (index.html sign-in screen, [data-tagline]),
-    // with the marks as written on first use.
-    // (E2.5 compliance F8: early practice is open for the Indian exams; GRE®
-    // practice waits for its originality check, F1.)
-    tagline: "Practice that adapts to you, for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests, with early practice for JEE (Main), JEE (Advanced), NEET (UG), and the UPSC and MPSC Prelims. GRE® General Test practice is coming soon.",
+    // The site-level tagline (index.html sign-in screen, [data-tagline]):
+    // platform-wide and neutral (owner, 2026-11-19, ads launch): the exams
+    // with live practice, no exam body's mark (no SAT, PSAT or GRE), so the
+    // sign-in screen's footer needs only the short line ([data-tm-plain]).
+    // The live exams are the first bullet under it (index.html .auth-points).
+    tagline: "Daily exam practice, explained.",
     // What the app is for, with the marks (first use on a page or in an email).
     testsLine: "the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT®",
     // The full non-affiliation notice, on /trademarks/ (wording to be
@@ -134,7 +135,9 @@
       set("[data-brand-mark]", BRAND.mark);
       // A footer that core/workspace.js has given another exam's line
       // (data-tm-exam) keeps it, whenever this runs.
-      set("[data-tm-line]:not([data-tm-exam])", BRAND.trademarkLine);
+      set("[data-tm-line]:not([data-tm-exam]):not([data-tm-plain])", BRAND.trademarkLine);
+      // A footer on a screen with no College Board mark (the sign-in screen): the short line only.
+      set("[data-tm-plain]", BRAND.trademarkShortLine);
       set("[data-tm-notice]", BRAND.trademarkNotice);
       set("[data-tests-line]", BRAND.testsLine);
       set("[data-tagline]", BRAND.tagline);
