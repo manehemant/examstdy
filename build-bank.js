@@ -314,7 +314,39 @@ function mathValue(s) {
 // template whose wrong choices were rewritten keeps the same de-duplication
 // decisions (and every later question keeps its position).
 // A question fixed in 2026-10 is fingerprinted as it was (_before), likewise.
-function fingerprint(q) { return q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(","); }
+// A question revised in 2026-11 (reviseChoices) keeps the fingerprint it had, _fp.
+function fingerprint(q) { return q._fp || (q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(",")); }
+
+// 2026-11 repetition audit (F3): wrong choices that no student would pick
+// ("betwixt", "gooder", "Hana's'") are replaced, after makeQ, by errors students
+// really make. The draw, the keyed choice's place and the de-duplication are
+// untouched (_fp keeps the fingerprint the question had), so no other question
+// moves. _before becomes the question as the live bank has it, so the build
+// renames that ID (data/legacy/renames.json) and saved progress follows it.
+// swap: Map of wrong choice -> replacement (text or why()); every entry must be
+// used exactly once. opts.question / opts.explanation replace those texts.
+function reviseChoices(q, swap, opts) {
+  opts = opts || {};
+  const fp = fingerprint(q);
+  const live = { question: q.question, options: q.options.slice() };
+  const used = new Set();
+  const next = q.options.map((o, i) => {
+    if (i === q.correct || !swap.has(o)) return null;
+    used.add(o);
+    return swap.get(o);
+  });
+  if (used.size !== swap.size) throw new Error("reviseChoices: unused swap for " + JSON.stringify(q.question).slice(0, 80) + ": " + [...swap.keys()].filter(k => !used.has(k)).join(" / "));
+  const whys = q.options.map((o, i) => (next[i] === null ? (q._why ? q._why[i] : "") : (next[i] && next[i].__why ? next[i].code || "" : "")));
+  q.options = q.options.map((o, i) => (next[i] === null ? o : String(wv(next[i]))));
+  if (new Set(q.options).size !== 4) throw new Error("reviseChoices: repeated choice in " + JSON.stringify(q.options));
+  if (whys.some(Boolean)) q._why = whys; else delete q._why;
+  if (opts.question) q.question = opts.question;
+  if (opts.explanation) q.explanation = opts.explanation;
+  q._fp = fp;
+  q._before = live;
+  delete q._fpOptions;
+  return q;
+}
 
 // ── Math generators ─────────────────────────────────────────
 
@@ -1491,7 +1523,10 @@ G.grammar = [
       "grammar", { wrongs: [why("it's", "its"), why("its'", "not-word"), "his"] }
     );
     if (n !== "dog") q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."` });
-    return q;
+    // 2026-11 (F3): "its'" isn't a word; "they're" (the plural contraction) is the
+    // other half of the its / it's / their / they're confusion.
+    return reviseChoices(q, new Map([["its'", why("they're", "theyre")]]), {
+      explanation: `The blank needs a word showing that the ${n} owns something, so use the possessive "its" (no apostrophe). "It's" means "it is," "they're" means "they are," and "theirs" stands alone and can't come before a noun.` });
   },
   // Who vs whom
   () => {
@@ -1560,7 +1595,7 @@ G.grammar = [
   // Accept vs except
   () => {
     const n = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"Every one of the ${n} attended the ceremony ___ one, who was sick."`,
       "except",
       // 2026-10 re-audit: "excepting" is itself a preposition meaning "except".
@@ -1568,22 +1603,29 @@ G.grammar = [
       `"Except" means "excluding." "Accept" means "to receive or agree to."`,
       "grammar", { wrongs: [why("accept", "accept"), "excepting", "accepting"] }
     );
+    // 2026-11 (F3): "excepted" fits nowhere; "expect" is the sound-alike students write.
+    return reviseChoices(q, new Map([["excepted", why("expect", "expect")]]), {
+      explanation: `"Except" means "excluding," which is what the sentence needs: everyone came but one. "Accept" (and "accepting") means "to receive or agree to," and "expect" means "to look forward to."` });
   },
   // Who's vs whose
   () => {
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"The author ___ ${n} won the award will speak tonight."`,
       "whose",
       [why("who's", "needs-poss"), why("who is", "needs-poss"), why("whom's", "not-word")],
       `"Whose" is the possessive form. "Who's" always means "who is" or "who has."`,
       "grammar"
     );
+    // 2026-11 (F3): "whom's" isn't a word, and "who is" meant the same as "who's".
+    // "who" and "whom" are the case forms students reach for instead of "whose".
+    return reviseChoices(q, new Map([["who is", why("who", "needs-poss")], ["whom's", why("whom", "needs-poss")]]), {
+      explanation: `The ${n} belongs to the author, so the blank needs the possessive "whose." "Who's" means "who is" or "who has," and "who" and "whom" name a person without showing ownership.` });
   },
   // Could have vs could of
   () => {
     const p = choose(NAMES);
-    return makeQ(
+    const q = makeQ(
       `Choose the correctly written sentence.`,
       `${p} could have finished earlier if the printer had worked.`,
       [
@@ -1594,6 +1636,12 @@ G.grammar = [
       `"Could have" (not "could of") is the correct modal construction — "of" is never a helping verb.`,
       "grammar"
     );
+    // 2026-11 (F3): tense and helping-verb errors after "could" in place of
+    // "could of" / "have finish".
+    return reviseChoices(q, new Map([
+      [`${p} could of finished earlier if the printer had worked.`, why(`${p} could finished earlier if the printer had worked.`, "modal-past")],
+      [`${p} could have finish earlier if the printer had worked.`, why(`${p} could has finished earlier if the printer had worked.`, "modal-has")],
+    ]), { explanation: `The sentence describes something that didn't happen in the past, so "could" takes "have" plus the past participle: "could have finished." After "could," the helping verb is always "have," never "had" or "has," and "could finished" leaves the helping verb out.` });
   },
   // Between vs among
   () => {
@@ -1608,7 +1656,9 @@ G.grammar = [
       "grammar"
     );
     q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."` });
-    return q;
+    // 2026-11 (F3): "betwixt" and "amongst each" in place of the "each of" forms students write.
+    return reviseChoices(q, new Map([["amongst each", why("between each of", "between")], ["betwixt", why("among each of", "among-each")]]), {
+      explanation: `The money is shared by a group of more than two, so "among" is the word to use; "between" is for two. Adding "each of" doesn't work with either word: the money is divided among the group as a whole, not among each single person.` });
   },
   // Subject-verb with "one of the"
   () => {
@@ -1624,7 +1674,7 @@ G.grammar = [
   // Good vs well
   () => {
     const p = choose(NAMES);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"${p} performed ___ on the final exam."`,
       "well",
       // 2026-10 re-audit: "performed best" is grammatical too; "more good" isn't.
@@ -1632,6 +1682,11 @@ G.grammar = [
       `"Well" is the adverb form used to describe how an action is performed. "Good" is an adjective describing a noun.`,
       "grammar", { wrongs: [why("good", "good"), why("gooder", "not-word"), "best"] }
     );
+    // 2026-11 (F3): "gooder" and "more good" in place of "better" and "best", which
+    // the "as ___ as" frame rules out ("performed better" alone would be right).
+    return reviseChoices(q, new Map([["gooder", why("better", "as-plain")], ["more good", why("best", "as-plain")]]), {
+      question: `Choose the correct word:\n\n"${p} performed as ___ on the final exam as on the midterm."`,
+      explanation: `The blank describes how ${p} performed, so it needs the adverb "well"; "good" is an adjective. Between "as" and "as," a comparison of equals takes the plain form, so "better" and "best" don't fit.` });
   },
 ];
 
@@ -1710,7 +1765,13 @@ G.punctuation = [
     );
     q._fpOptions = q.options.map(o => o.replace(/^All three /, "The "));
     q._fixed = true;
-    return q;
+    // 2026-11 (F3): "witnesse's" and "witnessess'" in place of the singular
+    // possessive (wrong with "All three") and the missing apostrophe.
+    const one = { witnesses: "witness", employees: "employee", teachers: "teacher", students: "student", athletes: "athlete" }[n];
+    return reviseChoices(q, new Map([
+      [`All three ${n.slice(0, -1)}'s testimony was consistent.`, why(`All three ${one}'s testimony was consistent.`, "apos-singular")],
+      [`All three ${n}s' testimony was consistent.`, why(`All three ${n} testimony was consistent.`, "apos-missing")],
+    ]), { explanation: `"All three" means several owners, so the owner is the plural "${n}," and a plural noun ending in -s takes the apostrophe after the s: "${n}'." The singular possessive "${one}'s" names one owner, the plural with no apostrophe shows no ownership, and the apostrophe belongs on the owners, not on "testimony."` });
   },
   // Comma in a list
   () => {
@@ -1776,7 +1837,7 @@ G.punctuation = [
   () => {
     const p = choose(NAMES);
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Which sentence uses the apostrophe correctly?`,
       `${p}'s ${n} was returned with detailed comments.`,
       [
@@ -1787,6 +1848,19 @@ G.punctuation = [
       `A singular noun (${p}) takes 's to show possession.`,
       "punctuation"
     );
+    // 2026-11 (F3): "${p}'s'" in place of the apostrophe on the thing owned. A
+    // name ending in s, x or z ("Ines", "Jax") has no plural-looking "Iness'" or
+    // "Jaxs" either: its wrong choices drop the apostrophe, move it, or add one.
+    const S = (t) => `${t} was returned with detailed comments.`;
+    const sib = /[sxz]$/.test(p);
+    const swap = sib
+      ? [[S(`${p}s' ${n}`), why(S(`${p} ${n}`), "apos-missing")], [S(`${p}s ${n}`), why(S(`${p} ${n}'s`), "apos-thing")], [S(`${p}'s' ${n}`), why(S(`${p}'s ${n}'s`), "apos-extra")]]
+      : [[S(`${p}'s' ${n}`), why(S(`${p} ${n}'s`), "apos-thing")]];
+    return reviseChoices(q, new Map(swap), {
+      explanation: `The ${n} belongs to one person, ${p}, so the singular possessive "${p}'s" goes right before "${n}." ` +
+        (sib ? `Leaving the apostrophe out shows no ownership, the apostrophe belongs on the owner, not on the ${n}, and the ${n} owns nothing, so "${n}'s" is wrong in every choice that has it.` +
+               (/s$/.test(p) ? ` (Some style guides write "${p}'" for a name ending in s, but that form isn't a choice here.)` : "")
+             : `"${p}s'" is the form for several owners, "${p}s" has no apostrophe, and the apostrophe belongs on the owner, not on the ${n}.`) });
   },
   // Comma splice fix
   () => {
@@ -4415,6 +4489,7 @@ function generateForTopic(section, topic, target, generators) {
     if (!q) continue;
     const fp = fingerprint(q);
     delete q._fpOptions;
+    delete q._fp;
     if (seen.has(fp)) continue;
     seen.add(fp);
     bucket.push(q);
@@ -5155,6 +5230,7 @@ for (const section of Object.keys(output)) {
     delete q._oldId;
     delete q._shape;
     delete q._fpOptions;
+    delete q._fp;
     delete q._repl;
     validateQuestion(q, section + "[" + i + "]", section);
     const id = questionId(section, q);

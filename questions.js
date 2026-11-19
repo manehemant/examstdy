@@ -404,14 +404,17 @@ const QUESTIONS = {
     {
       _difficulty: "easy", _hint: "homophone",
       question: "Which sentence uses the apostrophe correctly?",
+      // 2026-11 repetition audit (F3): "its'" and "its's" aren't words, and the
+      // generated dog item already asks this; _before is what it said before.
       options: [
-        "The dog wagged it's tail happily.",
-        "The dog wagged its' tail happily.",
-        "The dog wagged its tail happily.",
-        "The dog wagged its's tail happily."
+        "The old bridge reopened after it's deck was repaved.",
+        "The old bridge reopened after their deck was repaved.",
+        "The old bridge reopened after its deck was repaved.",
+        "The old bridge reopened after they're deck was repaved."
       ],
       correct: 2,
-      explanation: "\"Its\" (no apostrophe) is the possessive form. \"It's\" always means \"it is.\""
+      explanation: "The deck belongs to the bridge, so the blank needs the singular possessive \"its\" (no apostrophe). \"It's\" means \"it is,\" \"their\" refers to more than one owner, and \"they're\" means \"they are.\"",
+      _before: { options: ["The dog wagged it's tail happily.", "The dog wagged its' tail happily.", "The dog wagged its tail happily.", "The dog wagged its's tail happily."] },
     },
     {
       _difficulty: "easy", _hint: "wc-tone",

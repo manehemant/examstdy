@@ -85,6 +85,25 @@ function clusterStats(m, total) {
 
 const ARCHAIC = /\b(betwixt|amongst|whilst|amidst|thee|thou|thy|hath|doth|unto|wherefore|hither|thither|whence|ere)\b/i;
 const NONSTANDARD = /\b(gooder|goodest|badder|baddest|funner|more better|most best|more worse|more [a-z]+er|most [a-z]+est|could of|should of|would of|must of|irregardless|alot|theirselves|hisself|ain't|of (?:been|finished|done|gone|went|seen|ran|written|[a-z]+ed))\b/i;
+// The F3 distractors of the 2026-11-19 audit, matched exactly (wrong options only):
+// archaic or made-up forms and stacked possessives. Target after fix 3: 0.
+const F3 = [
+  ["betwixt", /\bbetwixt\b/i], ["amongst each", /\bamongst each\b/i], ["gooder", /\bgooder\b/i], ["more good", /\bmore good\b/i],
+  ["of finished", /\bof finished\b/i], ["have finish", /\bhave finish\b/i], ["whom's", /\bwhom's\b/i], ["excepted", /\bexcepted\b/i],
+  ["X's' (stacked possessive)", /[A-Za-z]'s'(?=\s|$)/], ["-ss' (stacked plural)", /[a-z]ss'(?=\s|$)/], ["witnesse's", /\bwitnesse's\b/i],
+  ["its' / its's", /\bits's\b|\bits'(?=\s|$)/i],
+];
+function f3(items) {
+  const by = new Map(), hit = new Set();
+  for (const it of items) {
+    if (!it.options) continue;
+    it.options.forEach((o, i) => {
+      if (i === it.correct) return;
+      for (const [name, re] of F3) if (re.test(String(o))) { hit.add(it.id); by.set(name, (by.get(name) || 0) + 1); }
+    });
+  }
+  return { items: hit.size, byForm: Object.fromEntries(F3.map(([n]) => [n, by.get(n) || 0])) };
+}
 let DICT = null;
 function dict() {
   if (DICT) return DICT;
@@ -151,6 +170,7 @@ function analyse(name, items) {
     families: { topicHint: fam.size, top: top(fam, 25).map(([k, v]) => [v, +(v / N).toFixed(3), k]),
       frameFamilies: clusterStats(famFrame, N), topFrame: top(famFrame, 15).map(([k, v]) => [v, k.slice(0, 220)]) },
     implausible: implausible(items),
+    f3Distractors: f3(items),
   };
 }
 
