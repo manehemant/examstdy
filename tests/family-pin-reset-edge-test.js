@@ -57,7 +57,7 @@ globalThis.fetch = async (url, init = {}) => {
   }
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql")).sort()) {
+  for (const f of fs.readdirSync(path.join(ROOT, "supabase", "migrations")).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort()) {
     try { await db.exec(fs.readFileSync(path.join(ROOT, "supabase", "migrations", f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
@@ -95,6 +95,9 @@ globalThis.fetch = async (url, init = {}) => {
   check(r.status === 403 && r.body.error.code === "parent-locked" && globalThis.__EDGE_PASSWORDS["parent@example.com"] === "parent-pass-1", "R1: from child mode the parent's password can't be changed, even with the current password", r);
   r = await post("account", { action: "change-password", password: "new-adult-pass" }, S);
   check(r.status === 403 && r.body.error.code === "use-reset-link", "R1: an adult student's password changes only through the reset link (Supabase Auth)", r);
+
+  r = await post("account", { action: "recovery-password", password: "child-chose-1" }, P);
+  check(r.status === 403 && r.body.error.code === "use-reset-link", "recovery-password: refused for a session that no password-reset link opened (no recent 'recovery' in the JWT's amr)", r);
 
   // ── R3: contacts ──
   r = await post("account", { action: "set-contacts", emails: ["tutor@example.com"] }, P);

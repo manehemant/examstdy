@@ -18,7 +18,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   const { pgcrypto } = await import(fileUrl(path.join(pgliteDir(), "dist", "contrib", "pgcrypto.js")));
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort())
+  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort())
     await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   const Y = new Date().getFullYear();
   const q = async (sql, p) => { try { return { rows: (await db.query(sql, p)).rows }; } catch (e) { return { error: e.message }; } };

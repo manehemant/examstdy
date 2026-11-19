@@ -493,9 +493,9 @@ async function pickerFlow(engine, browser, bag) {
     await waitPanel(page, "signin", 20000);
     await page.click('[data-panel="signin"] [data-go="signup"]');
     if (await waitPanel(page, "age", 5000)) {
-      await fill(page, "age", { birthYear: YEAR - 12, country: "IN" });
+      await fill(page, "age", { birthYear: YEAR - 15, country: "IN" });
       await page.click('[data-panel="age"] .auth-submit');
-      check(await waitPanel(page, "parent-needed"), `${tag} a 12-year-old in India is sent to a parent`);
+      check(await waitPanel(page, "parent-needed"), `${tag} a 15-year-old in India is sent to a parent (13 to 17)`);
       await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
     } else await page.evaluate(() => document.querySelector('[data-go="parent-signup"]') && document.querySelector('[data-go="parent-signup"]').click());
     check(await waitPanel(page, "parent-signup"), `${tag} parent sign-up`);

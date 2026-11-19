@@ -148,7 +148,7 @@ async function confirmEmail(page, email) {
   return true;
 }
 async function parentSignUp(page, email, opts = {}) {
-  await startSignUp(page, year - 12, "IN");
+  await startSignUp(page, year - 15, "IN");
   await waitPanel(page, "parent-needed");
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
@@ -321,12 +321,13 @@ scenarios.unit = async () => {
   // Consent notice version and the family templates.
   const C = require(path.join(ROOT, "consent.js"));
   const T = await import(L.fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "templates.js")));
-  check(C.CONSENT_NOTICE_VERSION === "2026-11-e" && T.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION, "consent notice version 2026-11-e (adults-first launch, then the M0 privacy row) in consent.js and templates.js");
+  check(C.CONSENT_NOTICE_VERSION === "2026-12-a" && T.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION, "consent notice version 2026-12-a (parent accounts: the family picker) in consent.js and templates.js");
   const fn = T.familyConsentNotice({ countryName: "India", consentAge: 18, privacyUrl: "https://x/privacy.html" }).map(x => x.title + ": " + x.text).join(" ");
   const cn = T.consentNotice({ studentEmail: "k@x", consentAge: 16, countryName: "France", method: "email_plus", privacyUrl: "p" }).map(x => x.text).join(" ");
-  check(/problem reports they send/.test(fn) && /problem reports they send/.test(cn) && /hosting and email providers also log IP addresses/.test(fn) && /full mock tests stay on the device/.test(fn),
-    "P2 F7: both consent notices name problem reports; the family notice names the providers' logs and that mocks stay on the device");
-  check(/never ask for your child's email/.test(fn) && /hashed/.test(fn) && /marketing/.test(fn) && /remove a child/.test(fn) && /under 18 in India/.test(fn), "family consent notice: no child email, hashed PIN, no marketing, parent controls, India's age", fn.slice(0, 160));
+  check(/report a problem with a question/.test(fn) && /problem reports they send/.test(cn) && /log IP addresses/.test(fn) && /Supabase/.test(fn) && /Desmos/.test(fn),
+    "P2 F7: both consent notices name problem reports; the family notice names the providers and their logs");
+  check(/never ask for your child's email/.test(fn) && /hashed/.test(fn) && /marketing/.test(fn) && /remove a child/.test(fn) && /13 to 17 in India/.test(fn) && /Who's practising/.test(fn),
+    "family consent notice (2026-12-a): no child email, hashed PIN, no marketing, parent controls, 13 to 17 in India, the parent's device", fn.slice(0, 160));
   const ca = T.childAddedEmail({ childName: "Asha", code: "ABCD-EFGH", addedAt: new Date().toISOString(), appUrl: "https://x/", privacyUrl: "https://x/privacy.html" });
   check(/You added Asha/.test(ca.subject) && /ABCD-EFGH/.test(ca.text) && /remove Asha/.test(ca.text), "child-added email (a profile made before): the code and how to remove the child");
   const cp = T.childAddedEmail({ childName: "Asha", code: null, addedAt: new Date().toISOString(), appUrl: "https://x/", privacyUrl: "https://x/privacy.html" });
@@ -539,11 +540,11 @@ let familyState = null;
 scenarios.parent = async () => {
   const { browser, page, log } = await open();
   await guestOpen(page);
-  await startSignUp(page, year - 12, "IN");
-  check(await waitPanel(page, "parent-needed"), "under 18: a 12-year-old in India is sent to a parent");
+  await startSignUp(page, year - 15, "IN");
+  check(await waitPanel(page, "parent-needed"), "under 18: a 15-year-old in India is sent to a parent (13 to 17; under-13s practise without an account, B2)");
   const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
   check(/hand them the device/.test(why) && /their own phone or computer/.test(why), "under 18 (P2 F8): the panel says to hand the device to a parent who is there");
-  check(/under 18 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /Who's practising/.test(why) && !/child code/.test(why), "under 18 (family picker): the panel explains, says no email or phone is asked and how the child practises (no child code)", why.slice(0, 300));
+  check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /Who's practising/.test(why) && !/child code/.test(why), "under 18 (family picker): the panel explains, says no email or phone is asked and how the child practises (no child code)", why.slice(0, 300));
   // The age step is remembered: an older year now is refused.
   await page.click("[data-act=guest-back]");
   await page.click('#examPicker [data-guest-act="signup"]');
@@ -551,7 +552,7 @@ scenarios.parent = async () => {
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
   const notice = await page.waitForFunction(() => document.querySelector('[data-panel="parent-signup"] [data-family-notice-body]').textContent.length > 200, { timeout: 10000 }).then(() => true).catch(() => false);
-  check(notice && /2026-11-e/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-11-e) is on the form");
+  check(notice && /2026-12-a/.test(await page.$eval('[data-panel="parent-signup"] [data-family-notice]', e => e.textContent)), "parent sign-up: the family consent notice (version 2026-12-a) is on the form");
   check((await page.$eval('[data-panel="parent-signup"] [name=birthYear]', el => el.value)) === "", "parent sign-up (P2 F8): the parent's birth year isn't prefilled");
   await fill(page, "parent-signup", { email: "parent@example.com", password: "parent-pass-1", birthYear: year - 15, country: "IN", agree: "true" });
   await submit(page, "parent-signup");
@@ -613,8 +614,8 @@ scenarios.parent = async () => {
   const mail = await mailLink(page, "parent@example.com", "You added Asha");
   check(!!mail && /Who's practising/.test(mail.text) && !/child code/.test(mail.text) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email (email_plus), with how she practises, no code");
   const server = await page.evaluate(async (id) => ({ child: await SATPREP_ACCOUNT.backend.mockChild(id), recs: await SATPREP_ACCOUNT.backend.consentRecords() }), asha.id);
-  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-e" && r.ageBand === "13-17" && r.ageSource === "parent-attested" && r.country === "IN"),
-    "add child: no child email; a consent record (email_plus, notice 2026-11-e, country, 13 to 17 as the parent confirmed)", server);
+  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-12-a" && r.ageBand === "13-17" && r.ageSource === "parent-attested" && r.country === "IN"),
+    "add child: no child email; a consent record (email_plus, notice 2026-12-a, country, 13 to 17 as the parent confirmed)", server);
   const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });
   check(oldNotice === "invalid", "add child: consent to an old notice version is refused");
   await page.click('[data-ph="added-ok"]');

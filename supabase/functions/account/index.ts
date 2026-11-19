@@ -21,6 +21,8 @@
 //   { action: "change-password", password, current }   a family parent's password change
 //                                                (session unlocked with the parent PIN, the
 //                                                current password; others use the reset link)
+//   { action: "recovery-password", password }  a reset link's session, when hosted Auth
+//                                                requires the current password for updateUser
 //   { action: "delete-account" }                 delete the account and all its data (any
 //                                                monthly plan it pays for is cancelled at
 //                                                Razorpay first, at once; P7)
@@ -35,7 +37,7 @@
 import { contactApprovalEmail, contactInviteEmail, consentRequestEmail } from "../_shared/templates.js";
 import { planContacts } from "../_shared/contacts-core.js";
 import {
-  adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, parentLocked, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
+  adminClient, corsHeaders, countryName, fail, isEmail, json, jwtClaims, mintLink, normEmail, parentLinks, parentLocked, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
 } from "../_shared/util.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
@@ -159,7 +161,7 @@ Deno.serve(async (req) => {
   // password through the emailed reset link (Supabase Auth itself).
   if (body.action === "change-password") {
     if (profile.role !== "parent") return fail(req, 403, "use-reset-link", "Use \"Forgot password?\" to get a reset link");
-    if (await parentLocked(req, admin, user)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
+    if (await parentLocked(req, admin, user, { ownAccount: true })) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
     const pw = String(body.password ?? "");
     if (pw.length < 8) return fail(req, 400, "weak-password", "Password should be at least 8 characters");
     const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -171,10 +173,28 @@ Deno.serve(async (req) => {
     return json(req, { changed: true });
   }
 
+  // A password reset from the emailed link (a recovery session), when Supabase
+  // Auth's "Require current password when updating" refuses updateUser
+  // without the current password (the user has forgotten it). Only a session
+  // that a password-reset link opened in the last hour (the JWT's amr says
+  // "recovery"): the link proved the mailbox. Set with the service role.
+  if (body.action === "recovery-password") {
+    const amr = jwtClaims(req).amr;
+    const now = Math.floor(Date.now() / 1000);
+    const recent = Array.isArray(amr) && amr.some((m: { method?: string; timestamp?: number }) => m && m.method === "recovery" && typeof m.timestamp === "number" && now - m.timestamp < 3600);
+    if (!recent) return fail(req, 403, "use-reset-link", "Open the password-reset link from your email again");
+    const pw = String(body.password ?? "");
+    if (pw.length < 8) return fail(req, 400, "weak-password", "Password should be at least 8 characters");
+    const { error } = await admin.auth.admin.updateUserById(user.id, { password: pw });
+    if (error) return fail(req, 500, "unknown", "Couldn't change the password");
+    return json(req, { changed: true });
+  }
+
   if (body.action === "delete-account") {
     // The family lock (20261126000001): a parent's account (and with it every
-    // child) is deleted only from a session unlocked with the parent PIN.
-    if (await parentLocked(req, admin, user)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
+    // child) is deleted only from a session unlocked with the parent PIN (a
+    // parent with no PIN and no children yet: as unlocked, 20261129000002).
+    if (await parentLocked(req, admin, user, { ownAccount: true })) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
     // Plans (P7, compliance F2): every monthly plan this account pays for (a
     // parent's: their children's too) is cancelled at Razorpay first, at
     // once, so nothing is charged after the account is gone.

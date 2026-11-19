@@ -131,7 +131,13 @@
   // signs up, "parent-needed"); anywhere else, as a guest on this device.
   const tooYoung = (birthYear) => C.isUnder18(birthYear);
   const PARENT_COUNTRY = "IN";
-  const parentRoute = (country) => minorOn() && country === PARENT_COUNTRY;
+  // A parent adds children aged 13 to 17 (the owner's India rule): by the
+  // birth year alone, (this year - birth year) of 13 or more. Younger (12 or
+  // less) practises on this device without an account, in India too (B2,
+  // coordinator 2026-11-19). Without a birth year: the parent route.
+  const PARENT_MIN_AGE = 13;
+  const parentAgeOk = (birthYear) => !Number.isInteger(birthYear) || new Date().getFullYear() - birthYear >= PARENT_MIN_AGE;
+  const parentRoute = (country, birthYear) => minorOn() && country === PARENT_COUNTRY && parentAgeOk(birthYear);
   // Panels of the parked family flows (and the student-consent panels, kept
   // for accounts made before).
   const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "pin-reset", "pin-reset-link", "consent", "consent-sent"]);
@@ -551,17 +557,23 @@
 
   // Adults first: an under-18 birth year never reaches sign-up (see the top).
   // started: a Google or email-link sign-in was begun (and has been deleted).
-  function showAdultOnly({ started = false } = {}) {
-    panel("adult-only").querySelector("[data-adult-only-started]").hidden = !started;
+  // young: an under-13 in India (flag on): the plain line, no word about the 18+ rule.
+  const ADULT_ONLY_SUB = "Accounts are for students aged 18 and over. You can keep practising here; your progress stays on this device.";
+  function showAdultOnly({ started = false, young = false } = {}) {
+    const p = panel("adult-only");
+    p.querySelector("[data-adult-only-started]").hidden = !started;
+    const sub = p.querySelector(".auth-sub");
+    if (sub) sub.textContent = young ? "Keep practising on this device without an account." : ADULT_ONLY_SUB;
     showPanel("adult-only");
   }
-  // An under-18 birth year: India (flag on): ask a parent to sign up; anywhere
-  // else: practise without an account on this device.
-  function showUnderage(country, { started = false } = {}) {
-    if (!parentRoute(country)) return showAdultOnly({ started });
+  // An under-18 birth year: India (flag on), 13 to 17 by the birth year: ask a
+  // parent to sign up; India, 12 or under, and anywhere else: practise without
+  // an account on this device.
+  function showUnderage(country, { started = false, birthYear = null } = {}) {
+    if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
     panel("parent-needed").querySelector("[data-parent-why]").textContent = started
-      ? `Students under 18 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`
-      : `Students under 18 practise on ${BRAND.name} through a parent or guardian's account.`;
+      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`
+      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account.`;
     showPanel("parent-needed");
   }
 
@@ -721,7 +733,7 @@
     rememberAgeEntry(prof);
     ageStep = prof;
     // Under 18: no account of their own (see showUnderage).
-    if (C.isUnder18(birthYear)) { showUnderage(country); return; }
+    if (C.isUnder18(birthYear)) { showUnderage(country, { birthYear }); return; }
     applyAgeStep();
     showPanel("signup");
   });
@@ -731,7 +743,7 @@
   // each child added.
   let templatesLoad = null;
   function loadTemplates() {
-    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=9", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=10", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
     return templatesLoad;
   }
   function renderFamilyNotice(box, country) {
@@ -798,7 +810,7 @@
     const prof = readProfileFields(f, "signup");
     if (!prof) return;
     // An under-18 birth year never reaches the server (see showUnderage).
-    if (C.isUnder18(prof.birthYear)) { rememberAgeEntry(prof); showUnderage(prof.country); return; }
+    if (C.isUnder18(prof.birthYear)) { rememberAgeEntry(prof); showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
     if (ageEntryRefused(prof)) { showError("signup", ageRefusedText()); return; }
     adultEntered = !C.isUnder18(prof.birthYear);
     track("signup_started", { value: 1 });
@@ -854,7 +866,7 @@
       await dropUnfinished(f);
       device.remove("account");
       user = null;
-      showUnderage(prof.country, { started: true });
+      showUnderage(prof.country, { started: true, birthYear: prof.birthYear });
       return;
     }
     try {
@@ -1035,7 +1047,7 @@
     self.SATPREP_GUEST = {
       signUp: () => {
         if (!ageStep) return showPanel("age");
-        if (C.isUnder18(ageStep.birthYear)) return showUnderage(ageStep.country);
+        if (C.isUnder18(ageStep.birthYear)) return showUnderage(ageStep.country, { birthYear: ageStep.birthYear });
         applyAgeStep();
         showPanel("signup");
       },

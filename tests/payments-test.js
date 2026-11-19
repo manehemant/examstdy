@@ -125,12 +125,12 @@ function nodeChecks() {
     for (const id of Object.keys(PLANS.mockPapers)) got[id] = M.papers({ id, json: JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")) }).length;
     check(JSON.stringify(got) === JSON.stringify(PLANS.mockPapers) && Object.keys(PLANS.mockPapers).sort().join() === ready.join(), "plans.json mockPapers equals core/mock.js papers() for every exam on sale", { got, want: PLANS.mockPapers });
   }
-  // F6: the consent notices cover plans; version 2026-11-e (adults-first and M0 bumps, text unchanged) in both places.
+  // F6: the consent notices cover plans; version 2026-12-a (parent accounts) in both places.
   {
     global.CONSENT = require(path.join(ROOT, "consent.js"));
     const tsrc = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
-    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-11-e" && /export const CONSENT_NOTICE_VERSION = "2026-11-e";/.test(tsrc) && /title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available \(PSAT™ and SAT® practice has none\)\. If you buy a plan/.test(tsrc) && /whether it renews and its subscription reference/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
-      "consent notice 2026-11-e: the family notice says limits apply, only the parent buys, Razorpay handles the parent's payment, no offers to the child");
+    check(global.CONSENT.CONSENT_NOTICE_VERSION === "2026-12-a" && /export const CONSENT_NOTICE_VERSION = "2026-12-a";/.test(tsrc) && /title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available \(PSAT™ and SAT® practice has none\)\. If you buy a plan/.test(tsrc) && /whether it renews and its subscription reference/.test(tsrc) && /nothing about your child goes to Razorpay/.test(tsrc),
+      "consent notice 2026-12-a: the family notice says limits apply, only the parent buys, Razorpay handles the parent's payment, no offers to the child");
   }
   const core = fs.readFileSync(path.join(ROOT, "core", "plans.js"), "utf8");
   check(!/[Uu]nlimited/.test(core.replace(/\/\*[\s\S]*?\*\//, "")) && /PSAT™ and SAT® practice/.test(core), "plans copy: no \"unlimited\" (no daily limit + mock paper counts instead); PSAT™ and SAT® marks");

@@ -64,9 +64,9 @@ const PRIVACY_CONTACT = B.operator.privacyEmail;
 // 2026-11-e (M0 launch measurement): the privacy notice covers where an adult
 // came from (source, campaign and ad name, adults' accounts only); the notices
 // here are unchanged.
-export const CONSENT_NOTICE_VERSION = "2026-11-e";
-// Prepared, not live (consent.js has the same): familyConsentNoticeNext() below.
-export const FAMILY_NOTICE_NEXT_VERSION = "2026-12-a";
+// 2026-12-a: parent accounts open: familyConsentNotice() below is the family
+// picker's notice (docs/parked/family-consent-notice-draft.md). consent.js has the same.
+export const CONSENT_NOTICE_VERSION = "2026-12-a";
 
 // The page where a parent asks for their links again, next to the privacy notice.
 const accessUrlOf = (/** @type {string} */ privacyUrl) => String(privacyUrl).replace(/privacy\.html.*$/, "confirm.html?a=parent");
@@ -140,13 +140,12 @@ export function consentNotice(p) {
  * @returns {{ title: string, text: string }[]}
  */
 /**
- * The family picker's consent notice (docs/parked/family-consent-notice-draft.md),
- * version FAMILY_NOTICE_NEXT_VERSION. Prepared, not live: nothing calls it
- * until parent accounts open (then familyConsentNotice() returns it and
- * CONSENT_NOTICE_VERSION becomes FAMILY_NOTICE_NEXT_VERSION). Never says "verified".
+ * The family consent notice (version CONSENT_NOTICE_VERSION, 2026-12-a: the
+ * family picker; docs/parked/family-consent-notice-draft.md). Shown on the
+ * parent's sign-up and with each child added; never says "verified".
  * @param {{ privacyUrl: string }} p
  */
-export function familyConsentNoticeNext(p) {
+export function familyConsentNotice(p) {
   return [
     { title: "Who this is for", text: `Children aged 13 to 17 in India use ${BRAND} through a parent or guardian's account. You sign up with your own email, set a parent PIN, and add each child yourself, confirming each time that the child is between 13 and 17. We never ask for your child's email address, phone number, photo or birth year.` },
     { title: "What we collect about your child", text: `The name or nickname you give, that you confirmed they're 13 to 17, the exams they practise, their practice answers and scores, their study time, and the reason they choose if they report a problem with a question (children can't add a comment). Their country is yours. They practise with a 4-digit PIN you choose; we keep it only in a scrambled (hashed) form that can't be turned back into the PIN.` },
@@ -160,26 +159,6 @@ export function familyConsentNoticeNext(p) {
   ];
 }
 
-// TODO(family picker, before minor accounts are switched on): this notice still
-// describes child codes and the child's birth year. The draft for the picker
-// (name and 4-digit PIN only, the parent PIN, the parent's device, India only,
-// 13 to 17) is familyConsentNoticeNext() above (docs/parked/family-consent-notice-draft.md);
-// it replaces this text, with CONSENT_NOTICE_VERSION = FAMILY_NOTICE_NEXT_VERSION
-// here and in consent.js, after compliance review.
-export function familyConsentNotice(p) {
-  const age = p.consentAge ? `under ${p.consentAge}` : "under the age of consent";
-  const where = p.countryName ? ` in ${p.countryName}` : "";
-  return [
-    { title: "Who this is for", text: `Students ${age}${where} use ${BRAND} through a parent or guardian's account. You sign up with your own email and add each child yourself. We never ask for your child's email address.` },
-    { title: "What we collect about your child", text: `The name or nickname you give, their birth year, the exams they practise, their practice answers and scores, their study time, and any problem reports they send about a question (the reason they choose and an optional short comment). Their country is yours. They sign in with a child code we make and a 4 to 6 digit PIN you choose; we keep the PIN only in a scrambled (hashed) form that can't be turned back into the PIN.` },
-    { title: "Why", text: `To run their practice: to save their progress so they can use any device (full mock tests stay on the device they were taken on), to adapt practice to their level, and to show you their progress (and email you a report if you choose). We don't show ads, sell data, use trackers or use your child's data for marketing.` },
-    { title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available (PSAT™ and SAT® practice has none). If you buy a plan for your child, we keep on their profile which plan it is, for which exam, until when, whether it renews and its subscription reference, and the payment record on your account. Only you can buy, from your parent page; your child can't buy and is never shown prices or plan offers, only that a limit was reached. Payments are handled by Razorpay, our payment processor, with your details; nothing about your child goes to Razorpay.` },
-    { title: "Who sees their progress", text: `You, on your parent page, and your child. We don't share it with anyone else. Our hosting and email providers also log IP addresses for security.` },
-    { title: "Your controls", text: `From your parent page you can rename a child, reset their PIN, choose daily, weekly or no report emails, see their progress, download your data, and remove a child, which deletes their profile and all their progress. We keep only a minimal record that consent was given and when it ended, without names or email addresses.` },
-    { title: "How you consent", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. If that wasn't you, remove the child or write to us.` },
-    { title: "Questions", text: `Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
-  ];
-}
 
 /**
  * The confirmation a parent gets each time they add a child profile (the

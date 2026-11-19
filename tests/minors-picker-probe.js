@@ -100,7 +100,7 @@ const layout = (page) => page.evaluate(() => {
     await L.waitScreen(page, "examPicker");
     await page.click('#examPicker [data-guest-act="signup"]');
     await waitPanel(page, "age");
-    await fill(page, "age", { birthYear: year - 12, country: "IN" });
+    await fill(page, "age", { birthYear: year - 15, country: "IN" });
     await submit(page, "age");
     check(await waitPanel(page, "parent-needed"), "under 18 in India (switch on): parent-needed panel");
     await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');

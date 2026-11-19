@@ -101,8 +101,10 @@
       // the public demo doesn't show plans that can't be bought, at "₹—").
       plans: false,
       paywall: null,
-      // Adults first: off until parent verification is settled.
-      minorAccounts: false,
+      // Parent accounts (the family picker) ON: switch-on release, owner
+      // 2026-11-19. The server's app_settings.minor_accounts is turned on by
+      // migration 20261130000001_switch_on_minor_accounts.sql; both together.
+      minorAccounts: true,
     },
   };
 
