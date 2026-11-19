@@ -364,7 +364,7 @@
         ? `<form class="ph-edit" data-ph-form="ppin" novalidate><div class="auth-grid"><label class="field"><span class="field-sub">Current parent PIN</span><input name="current" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="current-password" /></label>` +
           `<label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
           `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
-          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set parent PIN</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button></div></form>`
+          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set parent PIN</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button><button type="button" class="link-btn" data-ph="ppin-forgot">Forgot PIN?</button></div></form>`
         : "") +
       (notes._account ? `<p class="field-saved" role="status">${esc(notes._account)}</p>` : "") +
       (editing._account === "delete"
@@ -435,6 +435,7 @@
     }
     if (act === "cancel") { editing = {}; render(); return; }
     if (act === "delete-open") { editing = { _account: "delete" }; render(); return; }
+    if (act === "ppin-forgot") { const A = root.SATPREP_ACCOUNT; if (A && A.openPinReset) A.openPinReset(); return; }
     if (act === "ppin-open") { editing = { _account: "ppin" }; notes = {}; render(); focusFirst("[data-ph-form=ppin] input"); return; }
     if (act === "delete-cancel") { editing = {}; render(); return; }
     if (act === "export") {

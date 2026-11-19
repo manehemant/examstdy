@@ -22,6 +22,14 @@
 //       (child_profiles id): the parent's monthly plans for that child are cancelled
 //       at Razorpay first, at once, then the child's auth user is deleted.
 //
+//   { action: "pin-reset-password", password, pin }   "Forgot PIN?" (a): the account
+//       password again; sets a new parent PIN and unlocks this session
+//   { action: "pin-reset-email" }   "Forgot PIN?" (b): a one-time link (30 minutes)
+//       to the parent's confirmed email
+//   { action: "pin-reset-redeem", token, pin }   the link, used once
+//       (20261127000001_parent_pin_reset.sql: logged, 5 password tries and 3
+//       links an hour; the parent is emailed after any reset)
+//
 // The family picker (owner, 2026-11-19): a child signs in only on a device where
 // their parent is signed in, with their PIN (check_child_pin() under the
 // parent's session; the page's "Who's practising?"). The child-code sign-in
@@ -40,8 +48,9 @@
 // refuses the same calls on its own (add_family_child, check_child_pin).
 import "../_shared/family-core.js";
 import "../_shared/brand.js";
-import { CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
-import { adminClient, corsHeaders, fail, json, parentLocked, sessionKeyOf, userFromRequest } from "../_shared/util.ts";
+import { CONSENT_NOTICE_VERSION, parentPinChangedEmail, parentPinResetEmail } from "../_shared/templates.js";
+import { adminClient, corsHeaders, fail, json, parentLocked, randomToken, sendEmail, sessionKeyOf, sha256Hex, siteUrl, userFromRequest } from "../_shared/util.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { sendChildConfirmation } from "../_shared/family-mail.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
 
@@ -76,6 +85,68 @@ Deno.serve(async (req) => {
   if (minorErr || minorOn !== true) return fail(req, 403, "feature-off", "Parent and child accounts are switched off");
 
   if (body.action === "child-signin") return fail(req, 410, "removed", "Child codes are no longer used: sign in on your parent's device");
+
+  // ── "Forgot PIN?" (20261127000001_parent_pin_reset.sql) ──
+  const pinAnswer = (r: { state?: string } | null) => {
+    const st = r && r.state;
+    if (st === "ok") return null;
+    if (st === "pin") return fail(req, 400, "invalid", "Use a PIN of 4 digits, not 1111 or 1234");
+    if (st === "pin-child") return fail(req, 400, "invalid", "Use a parent PIN that isn't one of your children's PINs");
+    if (st === "invalid") return fail(req, 400, "link-expired", "This link has expired or was already used. Ask for a new one.");
+    return fail(req, 403, "invalid", "Only a parent account has a parent PIN");
+  };
+  const pinChangedMail = async (to: string | null | undefined, how: "password" | "link") => {
+    if (!to) return;
+    const site = siteUrl();
+    await sendEmail({ to, ...parentPinChangedEmail({ when: new Date().toISOString(), how, appUrl: site, privacyUrl: `${site}privacy.html` }) }).catch(() => null);
+  };
+  // (a) The account password, entered again: the function signs in with it to
+  // check it (that sign-in's own session is ended at once), then sets the PIN.
+  if (body.action === "pin-reset-password") {
+    const parent = await userFromRequest(req, admin);
+    if (!parent || !parent.email) return fail(req, 401, "not-signed-in", "Sign in first");
+    const { data: allowed } = await admin.rpc("parent_pin_reset_allowed", { p_parent: parent.id, p_route: "password" });
+    if (allowed !== true) { await admin.rpc("parent_pin_reset_log_add", { p_parent: parent.id, p_route: "password", p_outcome: "rate-limited" }); return fail(req, 429, "rate-limited", "Too many tries. Wait an hour, or use the emailed link."); }
+    const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: signed, error: sErr } = await anon.auth.signInWithPassword({ email: parent.email, password: String(body.password ?? "") });
+    if (sErr || !signed?.user || signed.user.id !== parent.id) {
+      await admin.rpc("parent_pin_reset_log_add", { p_parent: parent.id, p_route: "password", p_outcome: "wrong-password" });
+      return fail(req, 401, "invalid-credentials", "That password isn't right");
+    }
+    await anon.auth.signOut({ scope: "local" }).catch(() => null);
+    const { data: r } = await admin.rpc("parent_pin_reset_apply", { p_parent: parent.id, p_session: sessionKeyOf(req, parent), p_pin: String(body.pin ?? ""), p_route: "password" });
+    const bad = pinAnswer(r);
+    if (bad) return bad;
+    await pinChangedMail(parent.email, "password");
+    return json(req, { ok: true });
+  }
+  // (b) A one-time link to the parent's confirmed email (30 minutes, once).
+  if (body.action === "pin-reset-email") {
+    const parent = await userFromRequest(req, admin);
+    if (!parent || !parent.email || !parent.email_confirmed_at) return fail(req, 401, "not-signed-in", "Sign in first");
+    const { data: allowed } = await admin.rpc("parent_pin_reset_allowed", { p_parent: parent.id, p_route: "email" });
+    if (allowed !== true) { await admin.rpc("parent_pin_reset_log_add", { p_parent: parent.id, p_route: "email", p_outcome: "rate-limited" }); return fail(req, 429, "rate-limited", "We've sent a few links already. Check your email, or wait an hour."); }
+    const token = randomToken() + randomToken();
+    const { error: tErr } = await admin.rpc("parent_pin_reset_token_add", { p_parent: parent.id, p_hash: await sha256Hex(token) });
+    if (tErr) return fail(req, 500, "unknown", "Couldn't make the link");
+    const site = siteUrl();
+    // The token rides in the address's fragment (never sent to a server in logs).
+    const sent = await sendEmail({ to: parent.email, ...parentPinResetEmail({ link: `${site}#pinreset=${token}`, privacyUrl: `${site}privacy.html` }) });
+    if (sent.error) return fail(req, 502, "email-failed", "We couldn't send the email. Try again in a moment.");
+    return json(req, { sent: true });
+  }
+  // The emailed link, used. Signed in or not; the caller's session is unlocked only if it's that parent's.
+  if (body.action === "pin-reset-redeem") {
+    const token = String(body.token ?? "");
+    if (!/^[0-9a-f]{96}$/.test(token)) return fail(req, 400, "link-expired", "This link has expired or was already used. Ask for a new one.");
+    const caller = await userFromRequest(req, admin);
+    const { data: r } = await admin.rpc("parent_pin_reset_redeem", { p_hash: await sha256Hex(token), p_session: caller ? sessionKeyOf(req, caller) : null, p_caller: caller ? caller.id : null, p_pin: String(body.pin ?? "") });
+    const bad = pinAnswer(r);
+    if (bad) return bad;
+    const { data: u } = await admin.auth.admin.getUserById(r.parent);
+    await pinChangedMail(u?.user?.email, "link");
+    return json(req, { ok: true, signedIn: !!caller && caller.id === r.parent });
+  }
 
   if (body.action === "add-child") {
     const parent = await userFromRequest(req, admin);

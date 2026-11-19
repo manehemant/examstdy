@@ -186,9 +186,41 @@
               <label class="field"><span class="field-sub" data-picker-pin-label>PIN</span><input type="password" name="pin" class="field-input picker-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" /></label>
               <p class="field-error" data-error role="alert" hidden></p>
               <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+              <p class="auth-switch" data-picker-forgot hidden><button type="button" class="link-btn" data-act="pin-forgot">Forgot PIN?</button></p>
             </form>
             <div class="auth-links"><button type="button" class="link-btn" data-act="signout">Sign out</button></div>
           </div>
+
+          <!-- "Forgot PIN?" for the parent PIN (account.js; 20261127000001_parent_pin_reset.sql):
+               the account password again, or a one-time emailed link -->
+          <form class="auth-panel" data-panel="pin-reset" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub" data-pin-reset-sub>Enter your account password, then choose a new parent PIN. Or we can email you a link.</p>
+            <label class="field" data-pin-reset-password><span class="field-sub">Your account password</span><input type="password" name="password" class="field-input" autocomplete="current-password" /></label>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit" data-pin-reset-submit>Set new parent PIN</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="pin-reset-email">Email me a link instead</button>
+              <button type="button" class="link-btn" data-act="pin-reset-back">Back</button>
+            </div>
+          </form>
+
+          <!-- The emailed link, opened (#pinreset=…): a new parent PIN -->
+          <form class="auth-panel" data-panel="pin-reset-link" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub">Choose a new 4-digit parent PIN. It can't be one of your children's PINs.</p>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Set new parent PIN</button>
+          </form>
 
           <!-- Finish setting up (after Google or an email link) -->
           <form class="auth-panel" data-panel="complete" novalidate hidden>
@@ -1188,6 +1220,7 @@
       <label class="field"><span class="field-sub">Parent PIN</span><input id="pinDialogInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="field-input" autocomplete="off" /></label>
       <p class="field-error" id="pinDialogError" role="alert" hidden></p>
       <div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Continue</button><button type="button" class="link-btn" id="pinDialogCancel">Cancel</button></div>
+      <p class="field-note"><button type="button" class="link-btn" id="pinDialogForgot">Forgot PIN?</button></p>
     </form>
   </dialog>
 
@@ -1566,16 +1599,16 @@
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=34"></script>
-  <script type="text/plain" data-parent-src="parent.js?v=10"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=11"></script>
   <script src="config.js?v=13"></script>
   <script src="consent.js?v=11"></script>
   <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=36"></script>
+  <script src="backend.js?v=37"></script>
   <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=29"></script>
+  <script src="account.js?v=30"></script>
   <script src="track.js?v=6"></script>
 </body>
 </html>

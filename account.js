@@ -134,7 +134,7 @@
   const parentRoute = (country) => minorOn() && country === PARENT_COUNTRY;
   // Panels of the parked family flows (and the student-consent panels, kept
   // for accounts made before).
-  const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "consent", "consent-sent"]);
+  const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "pin-reset", "pin-reset-link", "consent", "consent-sent"]);
   // The owner tag of a device-only guest's progress (see the top).
   const DEVICE_OWNER = "~device";
   const panels = [...authScreen.querySelectorAll("[data-panel]")];
@@ -626,6 +626,16 @@
     // The hold on an existing account (see the top).
     "hold-export": () => exportData(panel("hold").querySelector("[data-error]")).then(() => showSaved("hold", "Your data is downloading as a file.")),
     "hold-delete": () => openDelete(),
+    "pin-forgot": () => openPinReset(),
+    "pin-reset-back": () => (pickerOf ? showPicker(pickerOf.u, pickerOf.kids) : (user && user.childMode ? hideAuth() : resolve())),
+    "pin-reset-email": async () => {
+      const p = panel("pin-reset");
+      try {
+        await busy(p, () => backend.parentPinResetEmail());
+        const par = parentOf() || {};
+        showSaved("pin-reset", "We sent a link to " + (par.email ? C.maskEmail(par.email) : "your email") + ". It works once, for 30 minutes.");
+      } catch (err) { showError("pin-reset", err.code === "rate-limited" ? "We've sent a few links already. Check your email, or wait an hour." : errorText(err)); }
+    },
     "hold-practise": () => { device.set("device-guest", "1"); signOut(); },
     "age-change": () => { ageStep = null; showPanel("age"); },
     enter: () => user && enterApp(user),
@@ -721,7 +731,7 @@
   // each child added.
   let templatesLoad = null;
   function loadTemplates() {
-    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=8", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=9", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
     return templatesLoad;
   }
   function renderFamilyNotice(box, country) {
@@ -1262,6 +1272,7 @@
     pickerOf.pick = kid ? { kind: "child", kid } : { kind: "parent" };
     const f = panel("picker").querySelector("[data-picker-pin]");
     f.querySelector("[data-picker-pin-label]").textContent = kid ? kid.name + "'s PIN" : "Parent PIN";
+    f.querySelector("[data-picker-forgot]").hidden = !!kid;
     f.elements.pin.value = "";
     panel("picker").querySelector("[data-error]").hidden = true;
     f.hidden = false;
@@ -1338,8 +1349,9 @@
     input.value = "";
     err.hidden = true;
     return new Promise((res) => {
-      const done = (v) => { f.removeEventListener("submit", onSubmit); $("pinDialogCancel").removeEventListener("click", onCancel); d.removeEventListener("cancel", onCancel); if (d.open) d.close(); res(v); };
+      const done = (v) => { f.removeEventListener("submit", onSubmit); $("pinDialogCancel").removeEventListener("click", onCancel); $("pinDialogForgot").removeEventListener("click", onForgot); d.removeEventListener("cancel", onCancel); if (d.open) d.close(); res(v); };
       const onCancel = (e) => { if (e) e.preventDefault(); done(false); };
+      const onForgot = () => { done(false); openPinReset(); };
       const onSubmit = async (e) => {
         e.preventDefault();
         const pin = input.value.trim();
@@ -1349,11 +1361,80 @@
       };
       f.addEventListener("submit", onSubmit);
       $("pinDialogCancel").addEventListener("click", onCancel);
+      $("pinDialogForgot").addEventListener("click", onForgot);
       d.addEventListener("cancel", onCancel);
       if (!d.open) d.showModal();
       input.focus();
     });
   }
+  // ── "Forgot PIN?" for the parent PIN (20261127000001_parent_pin_reset.sql) ──
+  // From the picker's parent tile, leaving a child's practice, or the picker's
+  // Sign out: (a) the account password again (not for a Google-only account),
+  // or (b) a one-time link emailed to the parent's confirmed address. Either
+  // sets a new parent PIN (never a child's) and unlocks this session on the
+  // server, which also ends a child's practice here. A child can't finish it
+  // without the parent's password or mailbox.
+  let pinResetToken = null; // the emailed link's token, read from the address (#pinreset=)
+  function parentOf() { return user && user.childMode ? { id: user.parentId, email: readJson("account") && readJson("account").email, provider: readJson("account") && readJson("account").provider } : user; }
+  self.SATPREP_ACCOUNT.openPinReset = () => openPinReset();
+  function openPinReset() {
+    // Settings (a modal dialog) may be open over the child's practice: the panel shows on top of the page.
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    const p = panel("pin-reset"), par = parentOf() || {};
+    const google = par.provider === "google";
+    p.querySelector("[data-pin-reset-password]").hidden = google;
+    p.querySelector("[data-pin-reset-submit]").hidden = google;
+    p.querySelector("[data-pin-reset-sub]").textContent = google
+      ? "Your account signs in with Google, so we'll email you a link to set a new parent PIN."
+      : "Enter your account password, then choose a new parent PIN. Or we can email you a link.";
+    for (const el of p.querySelectorAll("input")) el.value = "";
+    p.querySelector("[data-saved]").hidden = true;
+    showPanel("pin-reset");
+  }
+  const newPinOf = (f) => {
+    const pin = f.elements.pin.value.trim(), pin2 = f.elements.pin2.value.trim();
+    const bad = FAM.pinProblem(pin);
+    if (bad) return { error: bad };
+    if (pin !== pin2) return { error: "The two PINs don't match." };
+    return { pin };
+  };
+  async function afterPinReset() {
+    // The server unlocked this session and ended any child's practice here.
+    if (user && user.childMode) { signingOut = true; await releaseData(); }
+    device.remove(ACTIVE_KEY);
+    location.replace(location.pathname);
+  }
+  panel("pin-reset").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const np = newPinOf(f);
+    if (np.error) { showError("pin-reset", np.error); return; }
+    if (!f.elements.password.value) { showError("pin-reset", "Enter your account password, or ask for a link by email."); return; }
+    try {
+      await busy(f, () => backend.parentPinResetWithPassword({ password: f.elements.password.value, pin: np.pin }));
+      f.elements.password.value = "";
+      await afterPinReset();
+    } catch (err) {
+      f.elements.password.value = "";
+      showError("pin-reset", err.code === "invalid-credentials" ? "That password isn't right." : err.code === "rate-limited" ? "Too many tries. Wait an hour, or ask for a link by email." : errorText(err));
+    }
+  });
+  panel("pin-reset-link").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const np = newPinOf(f);
+    if (np.error) { showError("pin-reset-link", np.error); return; }
+    try {
+      const r = await busy(f, () => backend.parentPinResetRedeem({ token: pinResetToken, pin: np.pin }));
+      pinResetToken = null;
+      if (r.signedIn) return afterPinReset();
+      panel("signin").querySelector("[data-note]").textContent = "Your new parent PIN is set. Sign in to continue.";
+      showPanel("signin");
+    } catch (err) {
+      showError("pin-reset-link", err.code === "link-expired" ? "This link has expired or was already used. Ask for a new one from \"Forgot PIN?\"." : errorText(err));
+    }
+  });
+
   // The parent page's "Who's practising?" (parent.js): locks this session again (server-side).
   self.SATPREP_ACCOUNT.showPicker = async () => {
     if (!user || user.role !== "parent") return;
@@ -2141,6 +2222,9 @@
 
   async function boot() {
     dropFbclid();
+    // "Forgot PIN?" link (#pinreset=…): the token leaves the address bar at once.
+    const pr = /(?:^#|&)pinreset=([0-9a-f]{96})/.exec(location.hash || "");
+    if (pr) { pinResetToken = pr[1]; try { history.replaceState(history.state, "", location.pathname + location.search); } catch (_) {} }
     // A deployed copy with an empty config.js: no fake server outside local pages.
     if (backend.kind === "unconfigured") {
       return notice({
@@ -2173,6 +2257,7 @@
       return notice({ icon: "👋", title: "Your account was deleted", text: "Your account and progress are gone from our servers and this device.", primary: "Create a new account", onPrimary: () => showPanel("signup"), secondary: "Sign in", onSecondary: () => showPanel("signin") });
     }
     if (backend.isMock && params.get("mocklink")) return handleMockLink(params);
+    if (pinResetToken) { clearTimeout(loadingTimer); return showPanel("pin-reset-link"); }
     if (backend.recovery) {
       await refreshUser().catch(() => {});
       return showPanel("reset");

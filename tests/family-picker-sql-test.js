@@ -265,5 +265,53 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   check(await one("select public.account_held($1) h", [k8u]).then(x => x.h) === true && await one("select public.account_held($1) h", [S]).then(x => x.h) === false, "minor accounts off: a child profile is held; an adult student isn't");
   await setOn(true);
 
+  // ── "Forgot PIN?" (20261127000001_parent_pin_reset.sql; the family function drives it, tests/family-pin-reset-edge-test.js) ──
+  {
+    await setOn(true);
+    const PR = await id("reset-parent@example.com", { birth_year: Y - 42, country: "IN", account_role: "parent" });
+    await r("authenticated", PR, "select public.set_parent_pin('2468') r");
+    const kr = await add(PR, await kidUser("r1"), "Tara", "5937");
+    check(kr.state === "ok", "reset setup: a child (Tara, 5937)");
+    await r("authenticated", PR, "select public.check_child_pin($1, '5937') r", [kr.id]);   // child mode
+    const denied = [];
+    for (const sql of ["select public.parent_pin_reset_apply($1, 'x', '1357', 'password') r", "select public.parent_pin_reset_token_add($1, repeat('a', 64)) r", "select public.parent_pin_reset_allowed($1, 'password') r"])
+      denied.push((await r("authenticated", PR, sql, [PR])).error || "allowed");
+    denied.push((await r("authenticated", PR, "select public.parent_pin_reset_redeem(repeat('a', 64), 'x', $1, '1357') r", [PR])).error || "allowed");
+    denied.push((await r("authenticated", PR, "select * from public.parent_pin_reset_tokens")).error || "allowed");
+    check(denied.every(e => /permission denied/.test(e)), "reset: only the service role (the family function) can reset, issue or redeem; the tokens and log can't be read", denied);
+    const svc = (sql, params) => r("service_role", null, sql, params);
+    const apply = async (pin, session) => val(await svc("select public.parent_pin_reset_apply($1, $2, $3, 'password') r", [PR, session, pin]));
+    check((await apply("5937", SESS(PR))).state === "pin-child" && (await apply("1111", SESS(PR))).state === "pin", "reset: a child's PIN or a trivial one is refused");
+    check(val(await r("authenticated", PR, "select public.family_session_state() r")).child !== null, "reset: a refused reset leaves child mode on");
+    await db.query("update public.family_pins set failed_attempts = 5, locked_until = now() + interval '15 minutes' where parent_id = $1", [PR]);
+    check((await apply("1357", SESS(PR))).state === "ok", "reset: a good PIN is set");
+    const after = await one("select failed_attempts, locked_until, public.pin_matches('1357', pin_hash) ok from public.family_pins where parent_id = $1", [PR]);
+    const ss = val(await r("authenticated", PR, "select public.family_session_state() r"));
+    check(after.ok && after.failed_attempts === 0 && after.locked_until === null && ss.unlocked === true && ss.child === null, "reset: the lockout is cleared, the session unlocked and child mode ended", { after, ss });
+    const log = (await db.query("select route, outcome from public.parent_pin_reset_log where parent_id = $1 order by id", [PR])).rows.map(x => x.route + ":" + x.outcome);
+    check(JSON.stringify(log) === JSON.stringify(["password:pin-child", "password:pin", "password:ok"]), "reset: every attempt is logged", log);
+    for (let i = 0; i < 2; i++) await svc("select public.parent_pin_reset_log_add($1, 'password', 'wrong-password')", [PR]);
+    check(val(await svc("select public.parent_pin_reset_allowed($1, 'password') r", [PR])) === false, "reset: 5 password tries an hour (refused attempts count)");
+    const hash = "b".repeat(64);
+    await svc("select public.parent_pin_reset_token_add($1, $2)", [PR, hash]);
+    const red = async (h, pin, caller) => val(await svc("select public.parent_pin_reset_redeem($1, $2, $3, $4) r", [h, SESS(PR), caller, pin]));
+    await r("authenticated", PR, "select public.check_child_pin($1, '5937') r", [kr.id]);
+    const other = await red(hash, "7531", P2);
+    const ss2 = val(await r("authenticated", PR, "select public.family_session_state() r"));
+    check(other.state === "ok" && ss2.child !== null, "reset link: redeemed by someone else's session, the PIN is set but the parent's session isn't unlocked (child mode stays)", { other, ss2 });
+    check((await red(hash, "8642", PR)).state === "invalid", "reset link: once only");
+    await svc("select public.parent_pin_reset_token_add($1, $2)", [PR, "c".repeat(64)]);
+    await svc("select public.parent_pin_reset_token_add($1, $2)", [PR, "d".repeat(64)]);
+    check((await red("c".repeat(64), "8642", PR)).state === "invalid", "reset link: a newer link replaces an older unused one");
+    await db.query("update public.parent_pin_reset_tokens set expires_at = now() - interval '2 days' where token_hash = $1", ["d".repeat(64)]);
+    check((await red("d".repeat(64), "8642", PR)).state === "invalid", "reset link: expired after 30 minutes");
+    await db.query("update public.parent_pin_reset_log set at = now() - interval '91 days' where parent_id = $1", [PR]);
+    await svc("select public.purge_parent_pin_resets()");
+    check(!(await one("select 1 x from public.parent_pin_reset_tokens where token_hash = $1", ["d".repeat(64)])) && (await one("select count(*)::int n from public.parent_pin_reset_log where parent_id = $1", [PR])).n === 0, "reset: links a day after expiry and the log after 90 days are purged");
+    await setOn(false);
+    check((await apply("9753", SESS(PR))).state === "feature-off" && val(await svc("select public.parent_pin_reset_allowed($1, 'password') r", [PR])) === false, "reset, minor accounts off: nothing");
+    await setOn(true);
+  }
+
   process.exit(summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

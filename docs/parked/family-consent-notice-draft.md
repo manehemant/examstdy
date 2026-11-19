@@ -65,10 +65,12 @@ machine-translated).
 8. **How you consent, and an identity check to come.** You confirm your email
    address when you sign up, and you tick the consent box each time you add a
    child. We then email you a confirmation with how to remove the child and
-   withdraw. Before May 2027 we'll ask you to confirm your identity and age
+   withdraw. If you forget your parent PIN, choose "Forgot PIN?": enter your
+   account password again, or use a one-time link we email you; we email you
+   after any change. Before May 2027 we'll ask you to confirm your identity and age
    (for example with DigiLocker). If you don't by 31 March 2027, your
    children's profiles are paused; if it still isn't done, we email you and
-   then delete them after 30 April 2027. If adding a child wasn't you, remove
+   then delete them after 30 April 2027, and at least 14 days after we email you. If adding a child wasn't you, remove
    the child or write to us.
 9. **Questions.** ExamStdy is run from India by its founder. Write to
    privacy@examstdy.com. Our privacy notice: (link)

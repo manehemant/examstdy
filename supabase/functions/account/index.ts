@@ -18,6 +18,9 @@
 //                                                values and checks the age, role, account age
 //                                                (an hour) and write-once itself; { saved }.
 //                                                Nothing for under-18s; nothing sent on.
+//   { action: "change-password", password, current }   a family parent's password change
+//                                                (session unlocked with the parent PIN, the
+//                                                current password; others use the reset link)
 //   { action: "delete-account" }                 delete the account and all its data (any
 //                                                monthly plan it pays for is cancelled at
 //                                                Razorpay first, at once; P7)
@@ -35,6 +38,7 @@ import {
   adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, parentLocked, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
 } from "../_shared/util.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 
 const CONSENT_REQUESTS_PER_DAY = 5;
 
@@ -94,6 +98,10 @@ Deno.serve(async (req) => {
 
   if (body.action === "set-contacts") {
     if (held) return fail(req, 403, "adults-only", "Accounts are for students aged 18 and over");
+    // A parent account has no report contacts of its own (its children's reports
+    // go to the parent only), and a child's practice runs on the parent's
+    // session: refused for every parent account (compliance r2 R3).
+    if (profile.role === "parent") return fail(req, 403, "invalid", "Parent accounts don't have report contacts: your children's reports come to you");
     const { data: existing } = await admin.from("parent_contacts").select("id,email,kind,approval").eq("user_id", user.id);
     const plan = planContacts({
       existing: existing ?? [], want: body.emails, ownEmail, consentStatus: profile.consent_status,
@@ -144,6 +152,24 @@ Deno.serve(async (req) => {
   // only its parent removes it (remove_child()).
   // (Minor accounts off: the parent page is switched off, so a child may delete their own profile.)
   if (profile.role === "child" && minorAccounts) return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
+
+  // A family parent's password change (compliance r2 R1): only from a session
+  // unlocked with the parent PIN (never from a child's practice) and with the
+  // current password; then set with the service role. Everyone else changes a
+  // password through the emailed reset link (Supabase Auth itself).
+  if (body.action === "change-password") {
+    if (profile.role !== "parent") return fail(req, 403, "use-reset-link", "Use \"Forgot password?\" to get a reset link");
+    if (await parentLocked(req, admin, user)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
+    const pw = String(body.password ?? "");
+    if (pw.length < 8) return fail(req, 400, "weak-password", "Password should be at least 8 characters");
+    const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: signed, error: sErr } = await anon.auth.signInWithPassword({ email: user.email, password: String(body.current ?? "") });
+    if (sErr || !signed?.user || signed.user.id !== user.id) return fail(req, 401, "invalid-credentials", "Your current password isn't right");
+    await anon.auth.signOut({ scope: "local" }).catch(() => null);
+    const { error } = await admin.auth.admin.updateUserById(user.id, { password: pw });
+    if (error) return fail(req, 500, "unknown", "Couldn't change the password");
+    return json(req, { changed: true });
+  }
 
   if (body.action === "delete-account") {
     // The family lock (20261126000001): a parent's account (and with it every

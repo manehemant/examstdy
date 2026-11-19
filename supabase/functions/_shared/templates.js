@@ -155,7 +155,7 @@ export function familyConsentNoticeNext(p) {
     { title: "Plans and limits", text: `Free practice in some exams has daily and monthly limits once plans are available (PSAT™ and SAT® practice has none). If you buy a plan for your child, we keep on their profile which plan it is, for which exam, until when, whether it renews and its subscription reference, and the payment record on your account. Only you can buy, from your parent page with your parent PIN; your child can't buy and is never shown prices or plan offers, only that a limit was reached. Payments are handled by Razorpay, our payment processor, with your details; nothing about your child goes to Razorpay.` },
     { title: "Who sees their progress, and who processes it", text: `You, on your parent page, and your child. Reports go only to you. Our providers process it for us: Supabase (our database and sign-in, in Mumbai, India), Render (website hosting), Resend (emails to you) and, only when your child opens the calculator, Desmos (which sees the device's IP address). Our providers log IP addresses for security.` },
     { title: "Your controls and rights", text: `From your parent page you can rename a child, reset their PIN (which also unlocks it), change your parent PIN, choose daily, weekly or no report emails, see their progress, download your data (each child's profile and progress included), and remove a child, which withdraws your consent and deletes their profile and all their progress. You can also ask us to access, correct or delete your child's data by writing to ${PRIVACY_CONTACT}; we reply within 30 days. If you're not satisfied, you can complain to the Data Protection Board of India. We keep only a minimal record that consent was given and when it ended, without names or email addresses.` },
-    { title: "How you consent, and an identity check to come", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker). If you don't by 31 March 2027, your children's profiles are paused; if it still isn't done, we email you and then delete them after 30 April 2027. If adding a child wasn't you, remove the child or write to us.` },
+    { title: "How you consent, and an identity check to come", text: `You confirm your email address when you sign up, and you tick the consent box each time you add a child. We then email you a confirmation with how to remove the child and withdraw. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker). If you forget your parent PIN, choose "Forgot PIN?": enter your account password again, or use a one-time link we email you; we email you after any change. If you don't complete the identity check by 31 March 2027, your children's profiles are paused; if it still isn't done, we email you and then delete them after 30 April 2027, and at least 14 days after we email you. If adding a child wasn't you, remove the child or write to us.` },
     { title: "Questions", text: `${BRAND} is run from India by its founder. Write to ${PRIVACY_CONTACT}. Our privacy notice: ${p.privacyUrl}` },
   ];
 }
@@ -221,6 +221,44 @@ export function parentIdentityCheckEmail(p) {
   const html = layout({
     heading: "Confirm your identity",
     paragraphs: [esc(intro), esc(what)],
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * "Forgot PIN?" (20261127000001_parent_pin_reset.sql, route b): a one-time
+ * link to set a new parent PIN, to the parent's confirmed email. 30 minutes, once.
+ * @param {{ link: string, privacyUrl: string }} p
+ */
+export function parentPinResetEmail(p) {
+  const subject = `Set a new parent PIN for ${BRAND}`;
+  const intro = `Someone asked to set a new parent PIN for your ${BRAND} account. To do it, open this link within 30 minutes. It works once.`;
+  const safe = `If that wasn't you, ignore this email: your parent PIN stays as it is. Nobody can use this link without your mailbox.`;
+  const text = [intro, "", p.link, "", safe, "", `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "Set a new parent PIN",
+    paragraphs: [esc(intro), esc(safe)],
+    button: { label: "Set a new parent PIN", url: p.link },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * After any parent PIN reset (either route): tells the parent it happened.
+ * @param {{ when: string, how: "password" | "link", appUrl: string, privacyUrl: string }} p
+ */
+export function parentPinChangedEmail(p) {
+  const when = formatDay(String(p.when).slice(0, 10));
+  const subject = `Your ${BRAND} parent PIN was changed`;
+  const intro = `On ${when}, a new parent PIN was set for your ${BRAND} account, ${p.how === "password" ? "after your account password was entered" : "from the link we emailed you"}.`;
+  const safe = `If that wasn't you, change your account password and set a new parent PIN from your parent page, or write to ${PRIVACY_CONTACT}.`;
+  const text = [intro, "", safe, "", `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "Your parent PIN was changed",
+    paragraphs: [esc(intro), esc(safe)],
     button: { label: `Open ${BRAND}`, url: p.appUrl },
     footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
   });

@@ -102,9 +102,10 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
   need a session unlocked with the parent PIN; child mode is per session.
 - [ ] Hosted Supabase Auth: turn on "Secure password change" before switch-on
   (the database can't gate `updateUser`; supabase/README.md).
-- [ ] Forgotten parent PIN: there's no reset yet (the parent PIN gates the
-  picker's sign-out too). Add "Forgot your parent PIN?" (a password re-entry or
-  an emailed link that lets the parent set a new one).
+- [x] Forgotten parent PIN: "Forgot PIN?" (20261127000001_parent_pin_reset.sql):
+  the account password again, or a one-time emailed link.
+- [ ] Live test (hosted): whether Supabase Auth asks a session under 24 hours
+  old to re-authenticate before `updateUser({ password })` (compliance r2 R1).
 - [ ] The identity check itself (DigiLocker / aggregator) and setting
   `profiles.identity_checked_at`; the notice emails start 45 days before
   `app_settings.parent_verify_by` (default 2027-03-31). Start provider
