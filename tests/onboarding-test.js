@@ -160,7 +160,7 @@ async function parentSignUp(page, email, opts = {}) {
 }
 // The family picker: a child is a name and a 4-digit PIN; the first add also sets the parent PIN (ppin).
 const PARENT_PIN = "3691";
-async function addChild(page, { name, exams = [], pin, pin2, report = "weekly", agree = true, ppin = PARENT_PIN, ppin2 }) {
+async function addChild(page, { name, exams = [], pin, pin2, report = "weekly", agree = true, ppin = PARENT_PIN, ppin2, age = true }) {
   if (!(await page.$("#phAdd"))) await page.click('[data-ph="add-open"]');
   await page.waitForSelector("#phAdd");
   await page.evaluate((v) => {
@@ -170,7 +170,8 @@ async function addChild(page, { name, exams = [], pin, pin2, report = "weekly", 
     for (const c of f.querySelectorAll("input[name=exam]")) c.checked = v.exams.includes(c.value);
     f.elements.pin.value = v.pin; f.elements.pin2.value = v.pin2 === undefined ? v.pin : v.pin2;
     f.elements.report.value = v.report; f.elements.agree.checked = v.agree;
-  }, { name, exams, pin, pin2, report, agree, ppin, ppin2 });
+    if (f.elements.age1317) f.elements.age1317.checked = v.age;
+  }, { name, exams, pin, pin2, report, agree, ppin, ppin2, age });
   await page.click('#phAdd button[type=submit]');
   await sleep(400);
 }
@@ -595,6 +596,8 @@ scenarios.parent = async () => {
   check(/run of digits/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: a PIN like 1234 is refused");
   await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", pin2: "2581" });
   check(/don't match/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the two PINs must match");
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", age: false });
+  check(/aged 13 to 17/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child (B3): the parent confirms the child is 13 to 17");
   await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", agree: false });
   check(/consent box/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the consent box is required");
   await addChild(page, { name: "asha@example.com", exams: [], pin: "2580" });
@@ -610,8 +613,8 @@ scenarios.parent = async () => {
   const mail = await mailLink(page, "parent@example.com", "You added Asha");
   check(!!mail && /Who's practising/.test(mail.text) && !/child code/.test(mail.text) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email (email_plus), with how she practises, no code");
   const server = await page.evaluate(async (id) => ({ child: await SATPREP_ACCOUNT.backend.mockChild(id), recs: await SATPREP_ACCOUNT.backend.consentRecords() }), asha.id);
-  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-e" && r.ageBand === null && r.country === "IN"),
-    "add child: no child email; a consent record (email_plus, notice 2026-11-e, country; no age band: no birth year)", server);
+  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-e" && r.ageBand === "13-17" && r.ageSource === "parent-attested" && r.country === "IN"),
+    "add child: no child email; a consent record (email_plus, notice 2026-11-e, country, 13 to 17 as the parent confirmed)", server);
   const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });
   check(oldNotice === "invalid", "add child: consent to an old notice version is refused");
   await page.click('[data-ph="added-ok"]');
@@ -767,6 +770,16 @@ scenarios.child = async () => {
   await page.waitForSelector("#acctEmail");
   const acct = await page.evaluate(() => ({ who: document.getElementById("acctEmail").textContent, meta: document.getElementById("acctMeta").textContent, del: document.getElementById("acctDelete").hidden, contacts: document.getElementById("acctAddForm").parentElement.hidden, exp: document.getElementById("acctExport").hidden, out: document.getElementById("acctSignOut").textContent }));
   check(acct.who === "Asha" && /parent's account/.test(acct.meta) && acct.del && acct.contacts && acct.exp && acct.out === "Leave Asha's practice", "child settings: her name; no delete, contacts or export; sign-out is \"Leave Asha's practice\"", acct);
+  const vis = await page.evaluate(() => ({ status: (document.querySelector("#accountSettings [data-count-status]") || {}).textContent, btn: [...document.querySelectorAll("[data-count-optout]")].every(b => b.hidden) }));
+  check(/aren't counted on this device/.test(vis.status || "") && vis.btn, "child settings (B4 low): visits aren't counted here, and no \"Don't count my visits\" switch", vis);
+  // "Report a problem" in child mode: the reason only, filed on Asha's profile (compliance B2).
+  const rep = await page.evaluate(async () => {
+    const r = await REPORT.send({ id: "neet:abcdefghij", rev: 1, pack: "neet" }, "typo", "call me on 9876543210");
+    const list = await SATPREP_ACCOUNT.backend.mockContentReports();
+    const mine = list.filter(x => x.item_id === "neet:abcdefghij");
+    return { ok: r.ok, n: mine.length, uid: mine[0] && mine[0].uid, comment: mine[0] && mine[0].comment };
+  });
+  check(rep.ok && rep.n === 1 && rep.uid === asha.userId && rep.comment === "", "child report: filed on Asha's profile, never the parent's, and without her comment", rep);
   await page.evaluate(() => closeSettings());
   // Her practice syncs to her profile on the (mock) server.
   await page.click("[data-pf-auto]");

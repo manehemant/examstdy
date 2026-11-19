@@ -490,6 +490,14 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
     const row2 = await q1("select confirm_sent_at from public.child_profiles where id = $1", [b1.body.child.id]);
     check(retried.sent >= 1 && row2.confirm_sent_at && mails.filter(m => /You added Tanvi/.test(m.subject)).length === 1 && mails.some(m => m.to === "parent5@example.com" && /You added Tanvi/.test(m.subject)), "daily-report's retry sends the unsent confirmation once and records it (it also sends those of children this test added straight through SQL)", { retried });
     check((await FM.retryChildConfirmations(createClient(), { now: new Date(Date.now() + 120000) })).sent === 0, "the retry doesn't send a confirmation twice");
+    // The identity check notice (compliance C1/C2; families_to_notify(), 45 days before the cut-off).
+    await db.exec("update public.app_settings set parent_verify_by = current_date + 10, parent_delete_after = current_date + 40");
+    const n1 = await FM.notifyUnverifiedFamilies(createClient());
+    const notice = mails.filter(m => m.to === "parent5@example.com" && /confirm your identity/i.test(m.subject));
+    const n2 = await FM.notifyUnverifiedFamilies(createClient());
+    check(n1.sent >= 1 && notice.length === 1 && /paused/.test(notice[0].text) && /delete/.test(notice[0].text) && !/verif(ied|iable)/i.test(notice[0].subject + notice[0].text) && n2.sent === 0 && !!(await q1("select 1 x from public.family_verify_notices where parent_id = $1", [P5])),
+      "identity check notice: parents with children get one email (paused, then deleted; never 'verified'), recorded so it isn't sent twice", { n1, n2, subject: notice[0] && notice[0].subject });
+    await db.exec("update public.app_settings set parent_verify_by = date '2027-03-31', parent_delete_after = date '2027-04-30'");
     check(!!(await q1("select count(*)::int n from public.child_add_requests where parent_id = $1", [P5])).n && (await q1("select public.purge_child_add_requests() n")).n === 0, "child_add_requests: kept a day (purge_child_add_requests() leaves today's)");
     // B1: the account function's failed email has its own code.
     const KID = await mk("pending-kid@example.com", { birth_year: Y - 14, country: "IN" });

@@ -386,7 +386,7 @@ async function family(browser, BASE) {
     await be.signInWithPassword({ email: "p7-parent@example.com", password: "parent-pass-1" }).catch(() => null);
     // The family picker: the parent PIN, then a child is a name and a PIN.
     await be.setParentPin({ pin: "3691" });
-    const kid = await be.addChild({ name: "Asha", exams: ["neet"], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+    const kid = await be.addChild({ name: "Asha", exams: ["neet"], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" });
     out.parentSelf = await code(() => be.createOrder({ plan: "exam-yearly", pack: "neet" }));
     out.otherChild = await code(() => be.createOrder({ plan: "exam-yearly", pack: "neet", child: "mock-nope" }));
     const o = await be.createOrder({ plan: "all-yearly", child: kid.userId });
@@ -394,7 +394,7 @@ async function family(browser, BASE) {
     out.rows = (await be.loadEntitlements()).map(x => ({ user: x.user_id === kid.userId, pack: x.pack_id, plan: x.plan }));
     out.payments = (await be.loadPayments()).map(x => ({ status: x.status, mine: x.payer_id !== kid.userId, forKid: x.beneficiary_id === kid.userId }));
     // A second child with a monthly plan, then removed: it is cancelled at "Razorpay" first (F2).
-    const kid2 = await be.addChild({ name: "Ravi", exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+    const kid2 = await be.addChild({ name: "Ravi", exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION, ageBand: "13-17" });
     const o2 = await be.createOrder({ plan: "exam-monthly", pack: "neet", child: kid2.userId });
     await be.mockPayOrder(o2.subscription_id, true);
     be.mockFailRazorpay(true);
@@ -472,6 +472,7 @@ async function family(browser, BASE) {
   await page.click('#phAdd input[name="exam"][value="neet"]');
   await page.type('#phAdd input[name="pin"]', "2580");
   await page.type('#phAdd input[name="pin2"]', "2580");
+  await page.click('#phAdd input[name="age1317"]');
   await page.click('#phAdd input[name="agree"]');
   await page.evaluate(() => { const b = document.querySelector('#phAdd button[type="submit"]'); b.click(); b.click(); });
   await page.waitForSelector(".parent-added", { timeout: 15000 });

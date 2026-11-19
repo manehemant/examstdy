@@ -18,6 +18,7 @@ is the server side:
 | `migrations/20261123000001_acquisition.sql` | M0 launch measurement: `profiles.acq_source` (facebook/instagram), `acq_campaign`, `acq_content` (our link's utm tags, whitelisted), saved only on a new adult student's profile by `save_acquisition()` (service role): from the email sign-up's metadata (`auth_users_take_acq` holds them, `strip_auth_profile` drops them from the metadata) or the `account` function's `acquisition` action (Google / email link); in the export, deleted with the account, cleared 90 days after sign-up by `purge_acquisition()` (pg_cron `examstdy-acquisition-retention`, daily 03:55 UTC); `admin_acquisition_stats()` (admin role only; activation for tagged sign-ups only). Also redefines `admin_aal_ok()` / `admin_require()` to fail closed without an `aal` claim. Deploy after the privacy notice row (consent notice 2026-11-e) |
 | `migrations/20261124000001_minors_phase0.sql` | Parent accounts, Phase 0 (no change while `app_settings.minor_accounts` is off): `handle_new_user()` gives role parent only to an adult birth year (not `is_minor_year()`); `count_signup()` / `count_account_deleted()` skip child profiles (`@children.invalid`, role child; `is_child_user()`); `admin_learning_stats()` leaves out children and under-18s; `admin_account_stats()` adds `now.parents` and `now.children` (counts); `agent_priority_signals()` never reads a child's or an under-18's practice or reports; `is_team_account()` also covers a team parent's children (`account_daily_net()` doesn't subtract them) |
 | `migrations/20261125000001_family_picker.sql` | Parent accounts, stage 2 (the family picker; nothing changes while `app_settings.minor_accounts` is off, except that under-18s are refused in either position): under-18s never own an account (`consent_status_for`, `profiles_adults_only`, `can_sync`, `account_held`); parents India-only adults (`handle_new_user`); 4-digit PINs (`child_pin_ok`, `pin_lock_minutes`); `family_pins` with `set_parent_pin()`, `check_parent_pin()`, `parent_pin_set()`; `add_family_child()` (service role: name + PIN, no birth year or code; `child_profiles.code` and `birth_year` nullable); `check_child_pin()` and `child_save_progress()` on the parent's session; `add_child_profile()` and `child_signin_check()` removed |
+| `migrations/20261126000001_family_lock.sql` | The family lock (tester and compliance reviews 2026-11-19): `family_sessions` (per session, from the JWT's `session_id`): `check_parent_pin()` / `set_parent_pin()` unlock it for 30 minutes (renewed by parent actions), `check_child_pin()` puts it in child mode, `lock_family_session()`, `family_session_state()`; `update_child`, `reset_child_pin`, `add_family_child` (new `p_session`, `p_age_band`), the `family` function's add/remove-child, `account` delete-account and `payments` create-order/cancel need the unlock (`parent_unlocked_for()`); `child_save_progress` and `child_submit_report` only for the session's child; `progress_read_children` only unlocked or the session's child; a child PIN never equals the parent PIN; child reports stored on the child, no free text; 13-17 parent attestation (`age_band`, `age_source`); re-verification cut-off `app_settings.parent_verify_by` / `parent_delete_after`, `profiles.identity_checked_at`, `families_to_notify()`, `purge_unverified_families()` (pg_cron `examstdy-unverified-families`, daily 04:05 UTC) |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -525,6 +526,20 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
 `run_retention()`.
 
 ## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
+
+**Hosted Auth setting needed before parent accounts open: Authentication >
+Providers > Email > "Secure password change" ON** (a password change needs a
+recent sign-in). The family lock refuses a parent's password change from the
+page unless the session is unlocked with the parent PIN, but Supabase Auth's
+`updateUser` can't read that lock, so this setting is the server-side guard
+against a child changing the parent's password from child mode. Same for an
+email change ("Secure email change", on by default).
+
+**The family lock (20261126000001_family_lock.sql).** Child mode runs on the
+parent's session, so every parent action is checked against a per-session
+record (`family_sessions`, keyed by the JWT's `session_id`): unlocked for 30
+minutes by the parent PIN, or in child mode for one child. See the migration
+table above for the list of calls that need it.
 
 **The family picker (20261125000001_family_picker.sql; owner decisions
 2026-11-19) replaces the sign-in described below for new children.** Under-18s

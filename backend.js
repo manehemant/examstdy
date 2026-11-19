@@ -2567,6 +2567,7 @@
         return tx(async (db) => { for (const r of ((db.entitlements || {})[userId] || [])) r.ends_at = new Date(Date.now() - 1000).toISOString(); });
       },
       // Tests: a child's server-side record (lockout state), without the PIN hash.
+      async mockContentReports() { const db = await load(); return JSON.parse(JSON.stringify(db.contentReports || [])); },
       async mockChild(id) { const db = await load(); const u = db.users[id]; if (!u) return null; const o = { ...u }; delete o.pinHash; delete o.pinSalt; return o; },
       // Tests: flip an account's email confirmation (the F3 check in addChild).
       async mockSetConfirmed(id, on) { await tx(async (db) => { if (db.users[id]) db.users[id].confirmed = !!on; }); },

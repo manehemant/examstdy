@@ -512,7 +512,7 @@ async function pickerFlow(engine, browser, bag) {
       f.elements.ppin.value = "3691"; f.elements.ppin2.value = "3691";
       f.elements.name.value = "Asha";
       for (const c of f.querySelectorAll("input[name=exam]")) c.checked = c.value === "sat";
-      f.elements.pin.value = "2580"; f.elements.pin2.value = "2580"; f.elements.agree.checked = true;
+      f.elements.pin.value = "2580"; f.elements.pin2.value = "2580"; f.elements.agree.checked = true; f.elements.age1317.checked = true;
     });
     await page.click("#phAdd button[type=submit]");
     check(await page.waitForSelector(".parent-added", { timeout: 15000 }).then(() => true).catch(() => false), `${tag} Asha is added`);

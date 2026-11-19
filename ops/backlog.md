@@ -98,10 +98,25 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
   (consent.js, templates.js) with the new notice text (TODO in templates.js)
   before switching minor accounts on.
 - [ ] Later (not now): "move [child] to their own account" when they turn 18.
-- [ ] Child mode is a lock on the page, not on the server: the session is the
-  parent's, so a determined child with developer tools could call the parent's
-  APIs. Consider requiring the parent PIN server-side for deletion, plans and
-  child switching (a short-lived "parent unlocked" claim).
+- [x] Server-side parent unlock (family lock, 20261126000001): parent actions
+  need a session unlocked with the parent PIN; child mode is per session.
+- [ ] Hosted Supabase Auth: turn on "Secure password change" before switch-on
+  (the database can't gate `updateUser`; supabase/README.md).
+- [ ] Forgotten parent PIN: there's no reset yet (the parent PIN gates the
+  picker's sign-out too). Add "Forgot your parent PIN?" (a password re-entry or
+  an emailed link that lets the parent set a new one).
+- [ ] The identity check itself (DigiLocker / aggregator) and setting
+  `profiles.identity_checked_at`; the notice emails start 45 days before
+  `app_settings.parent_verify_by` (default 2027-03-31). Start provider
+  onboarding now (compliance C1).
+- [ ] Read-only gaps (compliance, lower): in child mode the session can still
+  read the parent's own profile row and the children's names (RLS for the
+  parent); a child could copy the parent's refresh token to another device.
+  Consider shorter sessions and an "active sessions" list on the parent page.
+- [ ] Hindi versions of the family consent notice and privacy notice (written
+  by a person, not machine-translated).
+- [ ] Turning 18: annual parent re-confirmation that the child is still under
+  18, or a school-class field (lawyer, compliance Q5).
 - [ ] Server-side check that a child's exams are packs with minorsExpected true
   (today only the parent page filters them).
 - [ ] Child mode offline: a child can't start practising while offline (the
