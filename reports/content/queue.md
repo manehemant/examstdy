@@ -1150,3 +1150,26 @@ Source: reports/content/2026-11-15-chem-fix8-check.md. Both items PASS: x3qf9htw
 ### Ready to promote to reviewed (2)
 
 chem:x3qf9htw04, chem:y3skn2xyga
+
+## 2026-11-20 distractor fixes (F3, commit 3aec34e on distractor-fixes)
+
+Source: reports/content/2026-11-20-distractor-fixes.md. A change audit of the 1,191 SAT Writing items whose choices were rewritten. Sample seed 20261120, 151 items. Scorecards are in reports/content/2026-11-20-distractor-fixes.scorecards.jsonl.
+
+### Failed (critical): 0 items
+
+None. A rule solver found the key in all 1,191 items. Every key is still in the same position, and the keyed sentence reads the same (apart from the 85 good/well items and the bridge item, which were rewritten on purpose).
+
+### Flagged (major): 1 item
+
+- w2c09f45f38 (Harlow Library, its): tagged hard, but its / it's / their / they're is an easy item, two steps off. This predates the change. Retag it easy.
+
+### Flagged (minor): 30 sampled items; template counts cover the whole bank
+
+- could have, 84 items (20 in the sample: w4ab7d6bf1b, w8a7135ddaf, w76797e3c11, we5971f492b, w6b659c870b, w9d1d7e3d11, waecea69660, w88bf720179, wa307bb7ad4, w9912c80c1a, w689f976bd0, we180cdb0eb, wc98f0385b4, weef80f9505, w2a6a49aa4e, w807f035480, wd5d9df578f, wa572dff63a, w52cf2df448, wc9d1a09426). Students don't write "could has" or "could finished", and "could of" (the classic error) was removed. The explanation's "always have" is also false in general ("could be").
+- its with animals, 4 items (wbe5bb9c799, w2b2e9807d2, wc5856cc517, w10a3cf3017). "theirs" and "they're" are both plural, so number alone rules out two choices. Use "their" in place of "theirs".
+- bridge item w0c4e741822: it has no wrong-answer rationale codes, and it is tagged punctuation while its sister items are tagged grammar.
+- whose, 10 items with odd contexts (5 in the sample: w6f08944c08, wbfbddb4641, w0bd3381b4a, w5c1ab5dc09, w36561f3288). These read "an author whose spreadsheet / memo / resume / itinerary / syllabus ... won the award". This predates the change.
+
+### Human spot check (2% of passes)
+
+w17101c81b3, w3f02cfb6ad, w29e3a51096
