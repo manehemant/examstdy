@@ -384,18 +384,16 @@ scenarios.consent = async () => {
   const stash = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("satprep:stash:")).length);
   const progressLeft = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("sat-prep-") && k !== "sat-prep-settings" && k !== "sat-prep-layout"));
   check(stash === 1 && progressLeft.length === 0, "[consent] sign-out while pending: progress set aside for this account, not left for the next person", { stash, progressLeft });
-  // F2 (fix round 5): after an under-age entry this device refuses a sign-up that would skip the parent.
+  // The device keeps no birth-year entry any more (owner, 2026-11-19; it replaced F2 of fix round 5): an older
+  // birth year on the same device goes ahead, and nothing about the earlier entry is in the browser.
   await page.click('[data-panel="signin"] [data-go="signup"]');
   await waitPanel(page, "signup");
   await fill(page, "signup", { email: "older@example.com", password: "correct-horse-1", grade: "9", birthYear: YEAR - 40, country: "GB" });
   await submit(page, "signup");
-  await sleep(500);
-  const f2 = await page.evaluate(() => ({ err: document.querySelector('[data-panel="signup"] [data-error]').textContent, flag: localStorage.getItem("satprep:age-entry") }));
-  check(/already entered on this device/.test(f2.err) && !/consent|parent must|under/i.test(f2.err) && /^\{"y":\d{4},"c":"US"\}$/.test(f2.flag || ""), "[consent] F2: an older birth year on the same device is refused, neutrally; the device keeps only the year and country", f2);
-  await page.click('[data-panel="signup"] [data-go="signin"]');
+  check(await waitPanel(page, "check-email") && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "[consent] no device lock: an older birth year on the same device goes ahead; no age entry is kept");
+  await page.evaluate(() => { const b = document.querySelector('[data-panel="check-email"] [data-go="signin"]'); if (b) b.click(); });
   await waitPanel(page, "signin");
   // Someone else signs in on the same device (here: another browser profile, so without the flag): they don't see it.
-  await page.evaluate(() => localStorage.removeItem("satprep:age-entry"));
   await signUp(page, { email: "other@example.com", birthYear: YEAR - 40, country: "GB" });
   await confirmEmail(page, "other@example.com");
   await waitPanel(page, "app");

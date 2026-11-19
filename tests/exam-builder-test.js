@@ -475,7 +475,8 @@ async function browser() {
     const log = L.instrument(page);
     if (opts.viewport.width < 600) await page.emulate({ viewport: { ...opts.viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, userAgent: await browser.userAgent() });
     if (!opts.signedIn) await page.evaluateOnNewDocument((h) => { window.SATPREP_TEST_HOOK = Object.assign({}, window.SATPREP_TEST_HOOK || {}, h); }, { backend: "mock", features: { firstVisit: true } });
-    if (opts.minor) await page.evaluateOnNewDocument(() => { try { localStorage.setItem("satprep:age-entry", JSON.stringify({ birthYear: new Date().getFullYear() - 15, country: "IN" })); } catch (_) {} });
+    // A known under-18 on this device: a child practised here (satprep:known-minor; the device's age entry is gone, owner 2026-11-19).
+    if (opts.minor) await page.evaluateOnNewDocument(() => { try { localStorage.setItem("satprep:known-minor", "1"); } catch (_) {} });
     await page.goto(BASE, { waitUntil: "networkidle0" });
     if (opts.held) await sleep(1500); else await L.waitScreen(page, "examPicker");
     await sleep(300);
@@ -569,7 +570,7 @@ async function browser() {
         await br.close();
       }
     }
-    // A known under-18 on this device (signed out, the age entry): no email option at all.
+    // A known under-18 on this device (signed out, a child practised here): no email option at all.
     {
       const { browser: br, page, log } = await open({ viewport: { width: 1280, height: 800 }, signedIn: false, minor: true });
       await search(page, "Olympiad");
