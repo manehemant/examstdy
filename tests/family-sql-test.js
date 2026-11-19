@@ -51,6 +51,8 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   // ── Roles from sign-up ──
   const P = await mk("parent@example.com", { birth_year: year - 40, country: "IN", account_role: "parent" });
   const P2 = await mk("parent2@example.com", { birth_year: year - 38, country: "IN", account_role: "parent" });
+  // Parent actions need a session unlocked with the parent PIN (20261126000001_family_lock.sql; tests/lib.js unlockParent).
+  await require("./lib").unlockParent(db, P); await require("./lib").unlockParent(db, P2);
   const S = await mk("student@example.com", { birth_year: year - 25, country: "IN" });
   const kidAsParent = await mk("kidparent@example.com", { birth_year: year - 15, country: "IN", account_role: "parent" });
   const fakeChild = await mk("fakechild@example.com", { birth_year: year - 30, country: "IN", account_role: "child" });

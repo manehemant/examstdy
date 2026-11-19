@@ -238,7 +238,8 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     for (let i = 0; i < 3; i++) {
       const kid = (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id", [`child-${i}0000000-0000-4000-8000-000000000000@children.invalid`])).rows[0].id;
       await db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('2580', extensions.gen_salt('bf', 4))) on conflict do nothing", [PAR]);
-      const r = (await one("select public.add_family_child($1, $2, 'Kid', '4826', array['neet'], '2026-11-e') r", [PAR, kid])).r;
+      await require("./lib").unlockParent(db, PAR);
+      const r = (await one("select public.add_family_child($1::uuid, $2, 'Kid', '4826', array['neet'], '2026-11-e', 'weekly', 'uid:' || $1::uuid::text, '13-17') r", [PAR, kid])).r;
       if (r.state === "ok") young.push(kid);
     }
     // Under-18 students' accounts made before (the family picker refuses new ones; they are held).

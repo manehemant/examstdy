@@ -183,6 +183,14 @@ async function legacyMinorRules(db) {
   await db.exec(`drop trigger if exists profiles_adults_only on public.profiles;
     create trigger profiles_adults_only before insert or update of birth_year on public.profiles for each row execute function public.profiles_adults_only();`);
 }
+// The family lock (20261126000001_family_lock.sql): parent actions need a session
+// unlocked with the parent PIN. Tests that drive the parent's functions directly
+// (the session key is "uid:<id>" without a session_id claim) unlock it as the
+// parent PIN would. family-picker-sql-test.js tests the unlock itself.
+async function unlockParent(db, parentId) {
+  await db.query(`insert into public.family_sessions (parent_id, session_key, unlocked_until, active_child) values ($1::uuid, 'uid:' || $1::uuid::text, now() + interval '1 hour', null)
+    on conflict (parent_id, session_key) do update set unlocked_until = excluded.unlocked_until, active_child = null`, [parentId]);
+}
 // config.js text with FEATURES.minorAccounts set to on (true/false) in both profiles.
 function configWithMinorAccounts(text, on) {
   return text.replace(/(\n\s*minorAccounts:\s*)(true|false|null)(\s*,)/g, "$1" + (on ? "true" : "false") + "$3");
@@ -442,4 +450,4 @@ async function clickVisible(page, sel) {
 module.exports = { clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
-  minorAccountsMode, minorAccountsOn, legacyMinorRules, configWithMinorAccounts, configAsDemo };
+  minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };
