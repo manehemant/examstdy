@@ -64,6 +64,12 @@
  *          -> [{ id, name, status, reason, packId, requestedAt }], stopExamRequest(id).
  *          The mock also has mockSetExamBuildStatus and mockNotifyExamBuilds
  *          (the owner's status change and the hourly "ready" emails).
+ *   birth year (20261202000001_birth_year_edit.sql) updateMyBirthYear(year)
+ *          -> { birthYear, changed }: an adult's own, to another adult year
+ *          (errors minor-year, parent-locked, rate-limited, invalid). signUp
+ *          and signUpParent answer { needsVerification, alreadyRegistered }:
+ *          alreadyRegistered for an email with a confirmed account (Supabase
+ *          Auth's own answer; nothing is sent or changed).
  *   admin  (admin.html; createAdmin()) adminStats, addCost, deleteCost,
  *          listReports, setReportStatus, and the Approvals tab's listBatches,
  *          getBatch, decideBatch({ id, decision: approve | reject, note,
@@ -257,6 +263,15 @@
     return typeof h.minorAccounts === "boolean" ? h.minorAccounts : typeof f.minorAccounts === "boolean" ? f.minorAccounts : false;
   }
   const featureOff = () => new BackendError("feature-off", "Parent and child accounts are switched off");
+  // update_my_birth_year()'s refusals (server and mock) as errors the page shows.
+  const MINOR_YEAR_TEXT = "If your birth year is wrong and you're under 18, email privacy@examstdy.com";
+  function birthYearError(e) {
+    const msg = String((e && e.message) || "");
+    if (/minor_year/.test(msg)) return new BackendError("minor-year", MINOR_YEAR_TEXT);
+    if (/parent[_-]locked/.test(msg)) return new BackendError("parent-locked", "Enter your parent PIN first");
+    if (/rate_limited/.test(msg)) return new BackendError("rate-limited", "You've changed it a few times today. Try again tomorrow.");
+    return e instanceof BackendError ? e : toError(e);
+  }
   const adultsOnly = () => new BackendError("adults-only", "Accounts are for students aged 18 and over");
   // A PIN check's answer (check_parent_pin(), check_child_pin(), set_parent_pin()) as a result or an error.
   function pinState(r) {
@@ -592,6 +607,20 @@
 
     const emit = (event, uid) => listeners.forEach(f => { try { f(event, uid); } catch (_) {} });
     const unwrap = ({ data, error }, fallback) => { if (error) throw toError(error, fallback); return data; };
+    // Supabase Auth's sign-up for an email that already has a confirmed
+    // account (with "Confirm email" on) answers like a new sign-up but with no
+    // identity and no session, and sends no email: that is Auth's own answer to
+    // any caller, so the page may say "You already have an account" without
+    // telling anyone more than Auth's API already does (owner, 2026-11-19;
+    // supabase/README.md "Existing accounts"). With "Confirm email" off it is
+    // an error instead (user_already_exists): the same answer.
+    const signUpAnswer = (data) => ({ needsVerification: !data.session,
+      alreadyRegistered: !data.session && !!data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0 });
+    async function authSignUp(args) {
+      const r = await sb.auth.signUp(args);
+      if (r.error && (r.error.code === "user_already_exists" || /already registered/i.test(String(r.error.message || "")))) return { needsVerification: false, alreadyRegistered: true };
+      return signUpAnswer(unwrap(r));
+    }
 
     // The family lock, on the page: a parent account's sensitive call needs the
     // session unlocked with the parent PIN (the server checks it too, where it can).
@@ -648,12 +677,11 @@
         const minor = minorYear(birthYear);
         if (minor) minorSignups.add(lowerEmail(email)); else minorSignups.delete(lowerEmail(email));
         const acq = minor ? {} : Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v]));
-        const data = unwrap(await sb.auth.signUp({
+        return authSignUp({
           email, password,
           // The confirmation link comes back to the exam path they signed up on (returnUrl; returnBase for an under-18).
           options: { emailRedirectTo: minor ? returnBase() : returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null, ...acq } },
-        }));
-        return { needsVerification: !data.session };
+        });
       },
       async signInWithPassword({ email, password }) {
         unwrap(await sb.auth.signInWithPassword({ email, password }));
@@ -828,11 +856,10 @@
         if (!Number.isInteger(birthYear) || root.CONSENT.isUnder18(birthYear)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
         if (country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents in India");
         // No ad tags (siteUrl(), not returnUrl()): parents aren't attributed (owner, 2026-11-19).
-        const data = unwrap(await sb.auth.signUp({
+        return authSignUp({
           email, password,
           options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, timezone: browserTimeZone(), account_role: "parent" } },
-        }));
-        return { needsVerification: !data.session };
+        });
       },
       // ── The family picker (20261125000001_family_picker.sql): everything on
       // the parent's session. PIN answers: { state: "ok" } or a BackendError
@@ -1049,7 +1076,18 @@
           entitlements: entitlements.data, payments: payments.data,
           // The exam builder: the exams this account asked to be emailed about.
           exam_requests: await sb.rpc("my_exam_requests").then((r) => (r.error ? [] : r.data || []), () => []),
+          // Changes to the birth year (20261202000001): old, new, when.
+          birth_year_changes: await sb.from("birth_year_changes").select("old_year,new_year,changed_at").order("changed_at").then((r) => (r.error ? [] : r.data || []), () => []),
         };
+      },
+      // Settings, "Birth year" (20261202000001_birth_year_edit.sql): an adult
+      // account's own birth year, to another adult year only. -> { birthYear, changed }.
+      // Errors: minor-year (the message to email privacy@), parent-locked, rate-limited, invalid.
+      async updateMyBirthYear(year) {
+        if (!root.CONSENT.isBirthYear(year)) throw new BackendError("invalid", "Choose your birth year");
+        const r = await sb.rpc("update_my_birth_year", { p_year: year });
+        if (r.error) throw birthYearError(r.error);
+        return { birthYear: r.data.birth_year, changed: r.data.changed === true };
       },
       // The account is gone on the server, so its session is only cleared here
       // (E2E B2: /auth/v1/logout answers 403 for a deleted user): no network call.
@@ -1830,6 +1868,7 @@
       if (db.contentReports) db.contentReports = db.contentReports.filter(x => x.uid !== uid);
       // exam_build_waiters: on delete cascade (the request and its count stay: no one in them).
       if (db.examWaiters) db.examWaiters = db.examWaiters.filter(w => w.uid !== uid);
+      if (db.birthYearChanges) db.birthYearChanges = db.birthYearChanges.filter(x => x.uid !== uid);
       if (db.staff) delete db.staff[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
       db.reportLog = db.reportLog.filter(x => x.uid !== uid);
@@ -1874,8 +1913,9 @@
         if (refusedYear(birthYear)) throw adultsOnly();
         return tx(async (db) => {
           const existing = findUser(db, email);
-          // Like Supabase: the same answer whether or not the email is taken.
-          if (existing && existing.confirmed) return { needsVerification: true };
+          // Like Supabase Auth (signUpAnswer): a confirmed account's email gets no
+          // email and the "already registered" answer; nothing changes.
+          if (existing && existing.confirmed) return { needsVerification: false, alreadyRegistered: true };
           const id = existing ? existing.id : newUser(db, email);
           const u = db.users[id];
           u.salt = randomToken().slice(0, 8);
@@ -2158,6 +2198,7 @@
           // Plans and payments (P7), as the Supabase export has them.
           entitlements: [uid, ...childrenOf(db, uid).map(c => c.id)].flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id }))),
           payments: (db.payments || []).filter(x => x.payer_id === uid),
+          birth_year_changes: (db.birthYearChanges || []).filter(x => x.uid === uid).map(x => ({ old_year: x.oldYear, new_year: x.newYear, changed_at: x.at })),
           // The exam builder: the exams this account asked to be emailed about.
           exam_requests: (db.examWaiters || []).filter(w => w.uid === uid && !w.notifiedAt).map(w => {
             const r = Object.values(db.examBuilds || {}).find(x => x.id === w.rid) || {};
@@ -2169,6 +2210,25 @@
             progress: Object.entries(db.progress[c.id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })) })) : undefined,
           child_profile: u.role === "child" ? exportChild(childOut(db, u)) : undefined,
         };
+      },
+      // update_my_birth_year(): an adult's own birth year, to another adult year (5 changes a day).
+      async updateMyBirthYear(year) {
+        net();
+        if (!root.CONSENT.isBirthYear(year)) throw new BackendError("invalid", "Choose your birth year");
+        return tx(async (db) => {
+          const uid = await me(db);
+          const u = db.users[uid], p = db.profiles[uid];
+          if (u.role === "child") throw new BackendError("invalid", "A child profile has no birth year");
+          if (!Number.isInteger(p.birthYear)) throw new BackendError("invalid", "Finish your profile first");
+          if (root.CONSENT.isUnder18(year) || root.CONSENT.isUnder18(p.birthYear)) throw birthYearError({ message: "minor_year" });
+          if (u.role === "parent") requireUnlockedMock(db, uid, true);
+          if (p.birthYear === year) return { birthYear: year, changed: false };
+          const list = db.birthYearChanges || (db.birthYearChanges = []);
+          if (list.filter(x => x.uid === uid && Date.parse(x.at) > Date.now() - 86400000).length >= 5) throw birthYearError({ message: "rate_limited" });
+          list.push({ uid, oldYear: p.birthYear, newYear: year, at: stamp(db) });
+          p.birthYear = year;
+          return { birthYear: year, changed: true };
+        });
       },
       async deleteMyAccount() {
         net();
@@ -2199,7 +2259,7 @@
         if (country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents in India");
         return tx(async (db) => {
           const existing = findUser(db, email);
-          if (existing && existing.confirmed) return { needsVerification: true };
+          if (existing && existing.confirmed) return { needsVerification: false, alreadyRegistered: true };
           const id = existing ? existing.id : newUser(db, email);
           const u = db.users[id];
           u.salt = randomToken().slice(0, 8);

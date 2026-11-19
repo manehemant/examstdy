@@ -23,6 +23,7 @@ is the server side:
 | `migrations/20261128000001_family_limits_atomic.sql` | Round 3 fix (tester r3 B1): "Forgot PIN?" attempts are claimed atomically before the password check or the email (`parent_pin_reset_claim()`: a transaction lock per parent and route, pending attempts count; `parent_pin_reset_finish()`), so parallel requests can't pass the hourly limits; `parent_pin_reset_apply()` / `parent_pin_reset_token_add()` take the claim; `request_exam_build()` locks per caller before its daily count |
 | `migrations/20261129000001_consent_record_retention.sql` | Parent accounts launch: `run_retention()` now deletes `consent_records` 3 years after the profile was deleted or consent withdrawn (privacy.html) |
 | `migrations/20261129000002_parent_no_pin_account.sql` | Parent accounts launch (tester B1): a parent with no parent PIN and no children counts as unlocked for their own account actions (delete account, data export, change password, cancel a plan), never for child actions: `parent_account_unlocked_for()` (service role; the account and payments functions) and `family_session_state().account_unlocked` (the page) |
+| `migrations/20261202000001_birth_year_edit.sql` | Birth year editable in the account (owner, 2026-11-19): `update_my_birth_year(year)` (signed in; an adult student or parent, to another adult year only; an under-18 year, or an account whose year is an under-18's, refused with "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; a parent through the family lock's own-account rule; 5 changes a day); `birth_year_changes` (old, new, when; read by its account and in the data export; deleted with the account). Country stays locked; still no client update grant on `profiles.birth_year`. Runs after 20261201000001 (ops_issues, on its own branch) |
 | `migrations/20261130000001_switch_on_minor_accounts.sql` | **SWITCH-ON**: `app_settings.minor_accounts = true` (parent accounts for everyone). Only this; hold it back to ship the rest with parent accounts off. Pair with config.js production `FEATURES.minorAccounts: true`. Off again: `update public.app_settings set minor_accounts = false` |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
@@ -175,6 +176,27 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
    sender `<the product name> <no-reply@mail.yourdomain.com>`.
 4. Optional: edit the templates under **Authentication → Emails → Templates**
    (keep `{{ .ConfirmationURL }}` in each).
+
+## Existing accounts at sign-up (owner, 2026-11-19)
+
+With Auth > Email > "Confirm email" on (it must be), Supabase Auth's sign-up
+for an email that already has a **confirmed** account doesn't fail: to make
+account enumeration harder it answers like a new sign-up but with an empty
+`user.identities` list and no session, sends no email and changes nothing
+(not the password, not the metadata). An unconfirmed account gets the
+confirmation email again. `backend.js` reads that answer (`signUpAnswer()`;
+with "Confirm email" off it is the `user_already_exists` error instead) and the
+page says **"You already have an account with this email"** on the sign-in form,
+with the email filled in and "Forgot password?". This tells the visitor nothing
+beyond what Auth's own API already returns to anyone who calls it (the empty
+`identities`), and sign-ups stay under Auth's rate limits (Auth > Rate Limits),
+so no new way to test addresses is opened. A Google sign-in with an address
+that already has an account signs in to that account (Supabase links a verified
+email identity), so it never makes a second one either.
+
+The age screen keeps nothing on the device any more: the visitor enters a birth
+year and country each time, and the routing decides (account.js removes the
+old `satprep:age-entry` key on load).
 
 ## 5. Auth settings and redirect URLs
 

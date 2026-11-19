@@ -176,6 +176,7 @@
     // add-child with a request id another request is still handling.
     if (code === "busy") return "This child is still being added. Check your children in a moment.";
     if (code === "invalid-credentials") return "That parent PIN isn't right.";
+    if (code === "minor-year") return e.message;
     // The family lock: the parent unlock ran out (30 minutes without parent actions).
     if (code === "parent-locked") { setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return "Your parent PIN is needed again. Opening “Who's practising?”…"; }
     if (code === "locked") return "Too many wrong PINs, so the parent PIN is locked for " + (e.minutes || 15) + " minutes.";
@@ -354,9 +355,24 @@
       `<div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Add child</button>${kids.length ? `<button type="button" class="link-btn" data-ph="add-cancel">Cancel</button>` : ""}</div></form>`;
   }
 
+  // "Birth year" (20261202000001_birth_year_edit.sql): the parent's own, to
+  // another adult year only (the server refuses an under-18 year: email privacy@).
+  function birthHtml() {
+    const by = ctx.user.profile && ctx.user.profile.birthYear;
+    if (!Number.isInteger(by) || !ctx.backend.updateMyBirthYear) return "";
+    if (editing._account !== "birth") return `<p class="field-note ph-birth">Birth year: <b data-ph-birth>${esc(by)}</b> <button type="button" class="link-btn" data-ph="birth-open">Edit</button></p>`;
+    const now = new Date().getFullYear();
+    let opts = "";
+    for (let y = now - 19; y >= now - 100; y--) opts += `<option value="${y}"${y === by ? " selected" : ""}>${y}</option>`;
+    return `<form class="ph-edit" data-ph-form="birth" novalidate><label class="field ph-inline"><span class="field-sub">Birth year</span><select name="year" class="field-input">${opts}</select></label>` +
+      `<p class="field-note">Your country can't be changed.</p><p class="field-error" data-error role="alert" hidden></p>` +
+      `<div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Save</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button></div></form>`;
+  }
+
   function accountHtml() {
     return `<section class="eh-card ph-account" aria-labelledby="phAcctTitle"><h2 id="phAcctTitle" class="eh-card-title">Your account</h2>` +
       `<p class="field-note">${esc(ctx.user.email || "")}. Children's data is shown to you only; we never use it for marketing.</p>` +
+      birthHtml() +
       (plansOn() ? `<div class="acct-billing" id="acctBilling"></div>` : "") +
       `<div class="ph-actions">${pinSet ? `<button type="button" class="btn btn-secondary" data-ph="ppin-open">Change parent PIN</button>` : ""}<button type="button" class="btn btn-secondary" data-ph="export">Download my data</button>` +
       `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
@@ -436,6 +452,7 @@
     if (act === "cancel") { editing = {}; render(); return; }
     if (act === "delete-open") { editing = { _account: "delete" }; render(); return; }
     if (act === "ppin-forgot") { const A = root.SATPREP_ACCOUNT; if (A && A.openPinReset) A.openPinReset(); return; }
+    if (act === "birth-open") { editing = { _account: "birth" }; notes = {}; render(); focusFirst("[data-ph-form=birth] select"); return; }
     if (act === "ppin-open") { editing = { _account: "ppin" }; notes = {}; render(); focusFirst("[data-ph-form=ppin] input"); return; }
     if (act === "delete-cancel") { editing = {}; render(); return; }
     if (act === "export") {
@@ -541,6 +558,14 @@
         live.setAttribute("role", "status");
         live.textContent = (k ? k.name : "The child") + " was removed, with all their progress.";
         $("parentHome").prepend(live);
+        return;
+      }
+      if (kind === "birth") {
+        const y = parseInt(f.elements.year.value, 10);
+        const r = await busy(f, () => ctx.backend.updateMyBirthYear(y));
+        ctx.user.profile.birthYear = r.birthYear;
+        editing = {}; notes = { _account: "Your birth year is saved." };
+        render();
         return;
       }
       if (kind === "ppin") {

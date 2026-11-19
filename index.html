@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=50" />
+  <link rel="stylesheet" href="styles.css?v=51" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -1333,6 +1333,17 @@
       <div class="acct-who" data-account-only>
         <p class="acct-email" id="acctEmail"></p>
         <p class="acct-meta" id="acctMeta"></p>
+        <!-- Birth year (20261202000001): an adult account changes its own, to another adult year -->
+        <div class="acct-birth" id="acctBirth" hidden>
+          <p class="acct-birth-line"><span>Birth year: <b id="acctBirthYear"></b></span> <button type="button" class="link-btn" id="acctBirthEdit">Edit</button></p>
+          <form class="acct-birth-form" id="acctBirthForm" novalidate hidden>
+            <label class="field"><span class="field-sub">Birth year</span><select id="acctBirthSelect" class="field-input"></select></label>
+            <div class="acct-birth-actions"><button type="submit" class="btn btn-primary btn-small">Save</button><button type="button" class="link-btn" id="acctBirthCancel">Cancel</button></div>
+            <p class="field-note">Your country can't be changed.</p>
+          </form>
+          <p class="field-error" id="acctBirthError" role="alert" hidden></p>
+          <p class="field-saved" id="acctBirthSaved" role="status" hidden>Saved.</p>
+        </div>
       </div>
       <div class="acct-sync" data-account-only>
         <p id="acctSync" class="acct-sync-text" role="status"></p>
@@ -1601,16 +1612,16 @@
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=34"></script>
-  <script type="text/plain" data-parent-src="parent.js?v=11"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=12"></script>
   <script src="config.js?v=14"></script>
   <script src="consent.js?v=12"></script>
   <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=40"></script>
+  <script src="backend.js?v=42"></script>
   <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=32"></script>
-  <script src="track.js?v=6"></script>
+  <script src="account.js?v=33"></script>
+  <script src="track.js?v=7"></script>
 </body>
 </html>

@@ -620,7 +620,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   const rules = [
     ["\"Don't count my visits\"", { adult: true, local: { "examstdy.nocount": "1" } }, "opt-out"],
     ["Do Not Track", { adult: true, nav: { doNotTrack: "1" } }, "dnt"], ["Global Privacy Control", { nav: { globalPrivacyControl: true } }, "dnt"],
-    ["a device guest (under 18, no account)", { local: { "satprep:device-guest": "1" } }, "minor"], ["an under-18 birth year entered here", { local: { "satprep:age-entry": "{\"y\":2012,\"c\":\"IN\"}" } }, "minor"],
+    ["a device guest (under 18, no account)", { local: { "satprep:device-guest": "1" } }, "minor"], ["a child practised here (known minor)", { local: { "satprep:known-minor": "1" } }, "minor"],
     ["account.js says a minor is here", { account: { minorHere: () => true, adultHere: () => false } }, "minor"], ["127.0.0.1", { host: "127.0.0.1" }, "test-host"], ["localhost", { host: "localhost" }, "test-host"],
     ["the mock backend", { backend: "mock" }, "backend"], ["automation (webdriver)", { nav: { webdriver: true } }, "automated"],
   ];
@@ -630,6 +630,9 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     check(x.T.blocked() === why && !okSend && x.fetched.length === 0 && x.w.sessionStorage.getItem("examstdy.tab") === null && x.w.localStorage.getItem("examstdy.visited") === null,
       "track.js: nothing sent and nothing stored with " + name, { blocked: x.T.blocked(), fetched: x.fetched.length });
   }
+  // The device's old under-18 entry (satprep:age-entry) no longer decides anything (owner, 2026-11-19; account.js removes it).
+  const oldEntry = page({ adult: true, local: { "satprep:age-entry": "{\"y\":2012,\"c\":\"IN\"}" } });
+  check(oldEntry.T.event("page_view") && oldEntry.T.blocked() === null, "track.js: an old satprep:age-entry left in a browser doesn't block counting (an adult in this tab)", { blocked: oldEntry.T.blocked() });
   const oo = page({ adult: true });
   oo.T.event("page_view");
   oo.T.optOut(true);
