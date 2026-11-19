@@ -10,6 +10,8 @@ Status: profiles LIVE (created by the owner 2026-11-15). No posts published.
 
 **2026-11-19: Instagram profile pasted (owner confirmed "Instagram profile done").** Done on Instagram: moderation (Hidden words K1, Hide unwanted comments: More), contact email privacy@examstdy.com (support@ removed), Link 1 "UPSC Prelims practice" (`utm_content=ig-upsc`) and Link 2 "All exams" (`ig-all`), tags from People you follow with manual approval. Screenshot check 2026-11-19: links (2) present; the bio is still the older note version ("Early practice for UPSC & MPSC Prelims, JEE Main and NEET-UG. Try 10 questions free. Accounts 18+. Independent: ..."), owner asked to replace it with the 131-char Now bio; contact email value not yet seen. Instagram pinned post (step 9a) still to do, after the Facebook steps. Facebook moderation done 2026-11-19; Facebook steps 2, 3, 5 to 8 and 9b are pending.
 
+**2026-11-19: Facebook Page pasted so far (desktop, checked on screenshots).** Bio = the 90-char Now text (exact). Contact info: email privacy@examstdy.com, no phone/WhatsApp. Links: Now website link (`utm_content=fb-website`; owner asked to retitle it "ExamStdy website"). The new Page layout has **no long "About" box** (Details holds only reviews/price/address/hours), so About Option B could not be pasted: Privacy and legal info now holds Privacy Policy = https://examstdy.com/privacy.html and Impressum = About paragraph 2 (the full non-affiliation sentence). Paragraphs 1 and 3 live in the pinned post caption, site footer and /trademarks/; compliance to confirm this is enough. Reviews off. Still to do: cover + alt text, Sign up button, delete old GRE® cover post, pinned posts (both).
+
 ## Accounts
 
 | Channel | Handle / link | Owner / login | Notes |
