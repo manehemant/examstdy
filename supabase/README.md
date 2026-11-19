@@ -530,6 +530,23 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
 
 ## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
 
+**Go-live order for the parent-accounts release (compliance launch review,
+reports/compliance/2026-11-19-minors-launch.md):**
+1. `supabase migration list --project-ref oegcdncigoicbfofmocl` (read-only):
+   the latest applied migration must be earlier than 20261124000001.
+2. Migrations first, the switch last: `supabase db push --project-ref
+   oegcdncigoicbfofmocl` (the owner adds `--yes` after the dry listing):
+   20261124000001_minors_phase0, 20261125000001_family_picker,
+   20261126000001_family_lock, 20261127000001_parent_pin_reset,
+   20261128000001_family_limits_atomic, 20261129000001_consent_record_retention,
+   then 20261130000001_switch_on_minor_accounts.
+3. The production page deploy (merge into `production`; Render), with
+   config.js v14 (FEATURES.minorAccounts true) and privacy.html / notice 2026-12-a.
+4. The Edge Functions: `supabase functions deploy --project-ref
+   oegcdncigoicbfofmocl` (all of them; `_shared` changed).
+5. Turn on hosted Auth "Require current password when updating", then do one
+   live password reset and one live "Forgot PIN?".
+
 **Hosted Auth settings on examstdy-prod (owner, 2026-11-19): "Secure email
 change" ON and "Secure password change" ON.** "Require current password when
 updating" is OFF; it can be turned on (checked against our code, 2026-11-19):

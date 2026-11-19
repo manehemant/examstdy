@@ -348,7 +348,7 @@
     }).join("");
     const note = $("homeCtaNote");
     if (note) note.textContent = R().features().minorAccounts
-      ? "Sign up when you're ready to save your progress. Under 18? A parent or guardian signs up and adds you."
+      ? "Sign up when you're ready to save your progress. Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account."
       : "Sign up when you're ready to save your progress. Accounts are for students aged 18 and over.";
   }
 
@@ -505,7 +505,7 @@
       // Accounts for under-18s (FEATURES.minorAccounts): off (adults first),
       // an under-18 keeps practising here without an account (account.js); on:
       // in India a parent adds them (the family picker), elsewhere the same.
-      (R().features().minorAccounts ? `<p class="pf-guest-text">Under 18? In India, a parent or guardian signs up and adds you; elsewhere, keep practising on this device without an account.</p>`
+      (R().features().minorAccounts ? `<p class="pf-guest-text">Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account.</p>`
         : `<p class="pf-guest-text">Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.</p>`) +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button></div></div></section>`;
