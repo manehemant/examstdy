@@ -362,6 +362,40 @@
     return new URL(path, base).href;
   }
   const returnUrl = () => returnBase() + acqQuery();
+
+  // ── Email links on our own site (/auth/confirm/; supabase/templates/*.html) ──
+  // Supabase Auth's emails link to {{ .SiteURL }}/auth/confirm/?token_hash=…&type=…&next={{ .RedirectTo }}
+  // instead of <project>.supabase.co/auth/v1/verify (the From address's own
+  // domain, and a link mail scanners can't use up: only the page's button
+  // spends the token, with verifyOtp). next is the last parameter and is read
+  // as everything after "next=" (Auth may or may not percent-encode
+  // RedirectTo, whose own query holds the ad tags); only a page on this site
+  // is accepted, otherwise the site's root.
+  const EMAIL_LINK_TYPES = ["signup", "email", "magiclink", "recovery", "invite", "email_change"];
+  function parseEmailLink(href) {
+    let u;
+    try { u = new URL(href); } catch (_) { return null; }
+    const search = u.search.replace(/^\?/, "");
+    const at = search.search(/(^|&)next=/);
+    const head = at === -1 ? search : search.slice(0, at);
+    let rawNext = at === -1 ? "" : search.slice(at).replace(/^&?next=/, "");
+    const q = new URLSearchParams(head);
+    const tokenHash = q.get("token_hash") || "";
+    const type = q.get("type") || "";
+    if (!/^[A-Za-z0-9_-]{8,200}$/.test(tokenHash) || !EMAIL_LINK_TYPES.includes(type)) return null;
+    if (/^[a-z]+%3A/i.test(rawNext) || /^%2F/i.test(rawNext)) { try { rawNext = decodeURIComponent(rawNext); } catch (_) { rawNext = ""; } }
+    return { tokenHash, type, next: safeNext(rawNext, u.origin) };
+  }
+  // A page on this site (same origin as the link), as a path with its query; else the site root.
+  function safeNext(raw, origin) {
+    const fallback = new URL(siteUrl()).pathname || "/";
+    if (!raw) return fallback;
+    try {
+      const n = new URL(raw, origin + "/");
+      if (n.origin !== origin) return fallback;
+      return n.pathname + n.search;
+    } catch (_) { return fallback; }
+  }
   // A sign-up with a birth year that may be under 18 (minor accounts on):
   // M0 sends nothing about where it came from, no acq_* metadata and no tags
   // in the link Auth sends back (returnBase() only).
@@ -737,6 +771,15 @@
           return;
         }
         throw toError(error);
+      },
+      // The /auth/confirm/ page's button (parseEmailLink): spends the emailed
+      // token_hash with Auth's verifyOtp; the session is saved like any other
+      // sign-in (this page and the app share STORAGE_KEY). A recovery
+      // session's amr says "recovery" (the account function's recovery-password).
+      async verifyEmailLink({ tokenHash, type }) {
+        if (!/^[A-Za-z0-9_-]{8,200}$/.test(String(tokenHash || "")) || !EMAIL_LINK_TYPES.includes(type)) throw new BackendError("invalid", "This link isn't complete");
+        unwrap(await sb.auth.verifyOtp({ token_hash: tokenHash, type }), "link-expired");
+        return { recovery: type === "recovery" };
       },
       async resendVerification(email) {
         unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: minorSignups.has(lowerEmail(email)) ? returnBase() : returnUrl() } }));
@@ -1361,7 +1404,16 @@
     }
 
     // On the exam path the visitor is on, as the real emails (returnBase()).
-    const authLink = (action, token) => { const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token; };
+    // SATPREP_TEST_HOOK.authLinks === "confirm": the new format, as
+    // supabase/templates/*.html make them (/auth/confirm/?token_hash=…&type=…&next=…;
+    // next: where Auth would send them back, with the ad tags for an adult's).
+    // Otherwise the old format (?mocklink=), which the app still takes.
+    const MOCK_LINK_TYPE = { verify: "signup", magic: "magiclink", reset: "recovery" };
+    const authLink = (action, token, next) => {
+      const h = root.SATPREP_TEST_HOOK || {};
+      if (h.authLinks === "confirm") return siteUrl() + "auth/confirm/?backend=mock&token_hash=" + token + "&type=" + MOCK_LINK_TYPE[action] + "&next=" + (next || returnBase());
+      const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token;
+    };
     // The token goes after the #, as in the real emails (see confirm.html).
     const pageLink = (action, token) => siteUrl() + "confirm.html?backend=mock&a=" + action + "#t=" + token;
 
@@ -1912,9 +1964,19 @@
       });
     }
     const COACHGrade = (g) => (Number.isInteger(g) && g >= 1 && g <= 12 ? g : null);
+    // Landed from the confirm page's reset link in this tab (verifyEmailLink set the flag): a recovery session.
+    let mockRecoveryLanding = false;
+    try {
+      if (typeof location !== "undefined" && /type=recovery/.test(location.hash) && root.sessionStorage.getItem("satprep:mock-recovery") === "1") {
+        root.sessionStorage.removeItem("satprep:mock-recovery");
+        mockRecoveryLanding = true; recoverySession = true;
+      }
+    } catch (_) {}
 
     const api = {
-      kind: "mock", isMock: true, ephemeral, recovery: false,
+      kind: "mock", isMock: true, ephemeral,
+      // A reset link opened through /auth/confirm/ (verifyEmailLink, in this tab) lands with #type=recovery.
+      get recovery() { return mockRecoveryLanding; },
       autologin: !!pick.autologin,
 
       async init() {
@@ -1942,7 +2004,7 @@
           setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
           // M0: nothing about where an under-18 came from is even looked at (acqSave refuses it too).
           if (!minorYear(birthYear)) acqSave(db, id, acqFromUrl());
-          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2), minorYear(birthYear) ? returnBase() : returnUrl()));
           return { needsVerification: true };
         });
       },
@@ -1963,7 +2025,7 @@
         await tx(async (db) => {
           const u = findUser(db, email);
           const id = u ? u.id : newUser(db, email);
-          authEmail(db, email, "magic", authLink("magic", issueToken(db, "magic", id, 1)));
+          authEmail(db, email, "magic", authLink("magic", issueToken(db, "magic", id, 1), returnUrl()));
         });
       },
       // The mock has no Google: account.js asks which (fake) Google email to use.
@@ -1984,7 +2046,7 @@
         net();
         await tx(async (db) => {
           const u = findUser(db, email);
-          if (u) authEmail(db, u.email, "reset", authLink("reset", issueToken(db, "reset", u.id, 1)));
+          if (u) authEmail(db, u.email, "reset", authLink("reset", issueToken(db, "reset", u.id, 1), siteUrl()));
         });
       },
       async updatePassword(password, { current } = {}) {
@@ -2284,7 +2346,7 @@
           u.role = "parent";
           db.profiles[id].birthYear = null;
           setProfile(db, id, { birthYear, country, grade: null, timezone: browserTimeZone() });
-          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2), siteUrl()));
           return { needsVerification: true };
         });
       },
@@ -2936,6 +2998,14 @@
 
       // Sign-up, sign-in and reset links (index.html?mocklink=…). Resolves to
       // { event } like the Supabase auth events, or throws "invalid".
+      // The /auth/confirm/ page's button on the mock: the token as handleAuthLink spends it.
+      async verifyEmailLink({ tokenHash, type }) {
+        const action = Object.keys(MOCK_LINK_TYPE).find(k => MOCK_LINK_TYPE[k] === type) || (type === "email" ? "verify" : null);
+        if (!action) throw new BackendError("invalid", "This link isn't complete");
+        await this.handleAuthLink(action, tokenHash);
+        if (action === "reset") { try { root.sessionStorage.setItem("satprep:mock-recovery", "1"); } catch (_) {} }
+        return { recovery: action === "reset" };
+      },
       async handleAuthLink(action, token) {
         const event = await tx(async (db) => {
           const t = db.tokens[token];
@@ -3262,5 +3332,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, createAdmin, ADMIN_STATS, COST_CATEGORIES, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, createAdmin, parseEmailLink, ADMIN_STATS, COST_CATEGORIES, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

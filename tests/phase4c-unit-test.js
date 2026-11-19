@@ -701,8 +701,9 @@ const COACH = require(path.join(ROOT, "coach.js"));
     const lines = narrowed.match(/connect-src [^;"]+/g) || [];
     // One CSP per page, plus the app's for each exam path (E1.8: /sat/*, /gre/*, ...), which also allows wss.
     const appCsps = hdrs.filter(h => h.name === "Content-Security-Policy" && (h.path === "/" || h.path === "/index.html" || /^\/[a-z0-9-]+\/\*$/.test(h.path))).length;
-    // + confirm.html, privacy.html, admin.html (P8), checkout.html (P7) and the trademarks page (/trademarks/ and /trademarks/index.html).
-    check(lines.length === appCsps + 6 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
+    // + confirm.html, privacy.html, admin.html (P8), checkout.html (P7), the trademarks page (/trademarks/ and /trademarks/index.html)
+    // and the Auth email links' page (/auth/confirm/ and /auth/confirm/index.html).
+    check(lines.length === appCsps + 8 && appCsps >= 2 && lines.every(l => l.includes("https://abcdefgh.supabase.co") && !l.includes("*")) && lines.filter(l => l.includes("wss://abcdefgh.supabase.co")).length === appCsps && cc.rewrite(narrowed, "https://abcdefgh.supabase.co") === narrowed,
       "R-A: with a project URL, every page may connect to that host only (wss for the app); rewriting is stable", lines);
   }
   check(BR.operator.name === "ExamStdy" && BR.operator.privacyEmail === "privacy@examstdy.com" && ["address", "phone"].every(k => BR.operator[k] === "" || BR.isPlaceholder(BR.operator[k])),
