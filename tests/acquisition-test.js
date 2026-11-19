@@ -512,7 +512,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     const dg = /async function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
     check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
     const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
-    check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
+    check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, (render: renderOptOut, )?sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
   }
 
   process.exit(summary() ? 1 : 0);

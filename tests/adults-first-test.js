@@ -111,7 +111,7 @@ function unit() {
   const parked = fs.readFileSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html"), "utf8");
   check(/<h2>Under 18<\/h2>/.test(priv) && /Accounts are for students aged 18 and over/.test(priv) && /without an account/.test(priv) && !/child profile|Children and parental consent|Parents and child profiles|card check|Stripe/i.test(priv),
     "privacy.html: accounts are for 18+, under-18s use the site without an account; no parent, child, consent or card-check sections");
-  check(/<h2>Children and parental consent[^<]*<\/h2>/.test(parked) && /<h2>Parents and child profiles<\/h2>/.test(parked) && /PARKED/.test(parked) && /Who's practising/.test(parked),
+  check(/<h2>Parents and child profiles<\/h2>/.test(parked) && /PARKED/.test(parked) && /Who's practising/.test(parked) && /13 to 17/.test(parked),
     "docs/parked/privacy-minor-accounts.html keeps the parent and child text for later");
   const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(!/docs\//.test(/buildCommand: >-([\s\S]*?)staticPublishPath/.exec(ry)[1]), "the parked notice isn't published (render.yaml copies no docs/)");

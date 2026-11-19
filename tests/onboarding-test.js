@@ -773,13 +773,13 @@ scenarios.child = async () => {
   const vis = await page.evaluate(() => ({ status: (document.querySelector("#accountSettings [data-count-status]") || {}).textContent, btn: [...document.querySelectorAll("[data-count-optout]")].every(b => b.hidden) }));
   check(/aren't counted on this device/.test(vis.status || "") && vis.btn, "child settings (B4 low): visits aren't counted here, and no \"Don't count my visits\" switch", vis);
   // "Report a problem" in child mode: the reason only, filed on Asha's profile (compliance B2).
-  const rep = await page.evaluate(async () => {
+  const crep = await page.evaluate(async () => {
     const r = await REPORT.send({ id: "neet:abcdefghij", rev: 1, pack: "neet" }, "typo", "call me on 9876543210");
     const list = await SATPREP_ACCOUNT.backend.mockContentReports();
     const mine = list.filter(x => x.item_id === "neet:abcdefghij");
     return { ok: r.ok, n: mine.length, uid: mine[0] && mine[0].uid, comment: mine[0] && mine[0].comment };
   });
-  check(rep.ok && rep.n === 1 && rep.uid === asha.userId && rep.comment === "", "child report: filed on Asha's profile, never the parent's, and without her comment", rep);
+  check(crep.ok && crep.n === 1 && crep.uid === asha.userId && crep.comment === "", "child report: filed on Asha's profile, never the parent's, and without her comment", crep);
   await page.evaluate(() => closeSettings());
   // Her practice syncs to her profile on the (mock) server.
   await page.click("[data-pf-auto]");
