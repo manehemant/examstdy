@@ -25,7 +25,7 @@ export async function sendChildConfirmation(admin: SupabaseClient, childId: stri
   }
   // Links in emails always point at the configured site, never one a caller sends.
   const site = siteUrl();
-  const msg = childAddedEmail({ childName: c.display_name, code: F.formatCode(c.code), addedAt: c.created_at, appUrl: site, privacyUrl: `${site}privacy.html` });
+  const msg = childAddedEmail({ childName: c.display_name, code: c.code ? F.formatCode(c.code) : null, addedAt: c.created_at, appUrl: site, privacyUrl: `${site}privacy.html` });
   const sent = to ? await sendEmail({ to, ...msg }) : { error: "no parent email" };
   if (sent.error) {
     await admin.from("child_profiles").update({ confirm_sent_at: null }).eq("id", c.id);

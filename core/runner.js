@@ -1064,9 +1064,10 @@
     return start({ pack: pack.id, guest: true, cap: left, length: left, difficulty: "mixed", label: "Try " + examName() });
   }
   // Accounts for under-18s (FEATURES.minorAccounts, core/exam-router.js
-  // features()): off (adults first), no child code and no "a parent signs
-  // up" line; an under-18 who chooses Sign up keeps practising on this device
-  // without an account (account.js).
+  // features()): off (adults first), no "a parent signs up" line; an under-18
+  // who chooses Sign up keeps practising on this device without an account
+  // (account.js). On: an under-18 in India practises in a parent's account
+  // (the family picker on the parent's device; no child code), elsewhere here.
   const minorOn = () => !!(root.EXAM_ROUTER && root.EXAM_ROUTER.features().minorAccounts);
   // "No card needed" beside Sign up free (ads gate G3), only while plans and
   // the paywall are both off (core/plans.js flags(); campaign rule G13: no
@@ -1075,9 +1076,8 @@
   const signUpButtons = () =>
     `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
     `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
-    (minorOn() ? `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button>` : "") +
     (noCard() ? `<span class="pf-guest-nocard">No card needed</span>` : "") + `</div>`;
-  const under18Line = () => (minorOn() ? "Under 18? A parent or guardian signs up and adds you."
+  const under18Line = () => (minorOn() ? "Under 18? In India, a parent or guardian signs up and adds you; elsewhere, keep practising on this device without an account."
     : "Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.");
   // #ehPractice for a visitor without an account.
   function renderGuest(p) {

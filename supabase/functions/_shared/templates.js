@@ -137,6 +137,11 @@ export function consentNotice(p) {
  * @param {{ countryName?: string, consentAge?: number, privacyUrl: string }} p
  * @returns {{ title: string, text: string }[]}
  */
+// TODO(family picker, before minor accounts are switched on): this notice still
+// describes child codes and the child's birth year. The draft for the picker
+// (name and 4-digit PIN only, the parent PIN, the parent's device, India only)
+// is docs/parked/family-consent-notice-draft.md; it replaces this text with a
+// new CONSENT_NOTICE_VERSION here and in consent.js, after compliance review.
 export function familyConsentNotice(p) {
   const age = p.consentAge ? `under ${p.consentAge}` : "under the age of consent";
   const where = p.countryName ? ` in ${p.countryName}` : "";
@@ -156,13 +161,16 @@ export function familyConsentNotice(p) {
  * The confirmation a parent gets each time they add a child profile (the
  * second step of email plus for the family flow): what was added, the child
  * code, and how to remove the child and withdraw consent.
- * @param {{ childName: string, code: string, addedAt: string, appUrl: string, privacyUrl: string }} p
+ * @param {{ childName: string, code?: string|null, addedAt: string, appUrl: string, privacyUrl: string }} p
  */
 export function childAddedEmail(p) {
   const when = formatDay(String(p.addedAt).slice(0, 10));
   const subject = `You added ${p.childName} to ${BRAND}`;
   const intro = `On ${when}, you added a child profile for ${p.childName} to your ${BRAND} account and gave consent for them to practise, as their parent or guardian.`;
-  const code = `Their child code is ${p.code}. They sign in with it and the PIN you chose (we can't see or send the PIN). You can reset the PIN at any time on your parent page.`;
+  // Family picker (20261125000001): no child code; a profile made before still has one.
+  const code = p.code
+    ? `Their child code is ${p.code}. They sign in with it and the PIN you chose (we can't see or send the PIN). You can reset the PIN at any time on your parent page.`
+    : `${p.childName} practises on a device where you're signed in: they choose their name under "Who's practising?" and enter the PIN you chose (we can't see or send the PIN). Leaving their practice needs your parent PIN. You can reset their PIN at any time on your parent page.`;
   const revoke = `If that wasn't you, or you change your mind, sign in to ${BRAND} and remove ${p.childName} on your parent page: that withdraws your consent and deletes their profile and progress. You can also write to ${PRIVACY_CONTACT}.`;
   const text = [intro, "", code, "", revoke, "", `Open ${BRAND}: ${p.appUrl}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
   const html = layout({

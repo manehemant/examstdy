@@ -503,12 +503,12 @@
       `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
       // Accounts for under-18s (FEATURES.minorAccounts): off (adults first),
-      // no child code; an under-18 keeps practising here without an account (account.js).
-      (R().features().minorAccounts ? `<p class="pf-guest-text">Under 18? A parent or guardian signs up and adds you.</p>`
+      // an under-18 keeps practising here without an account (account.js); on:
+      // in India a parent adds them (the family picker), elsewhere the same.
+      (R().features().minorAccounts ? `<p class="pf-guest-text">Under 18? In India, a parent or guardian signs up and adds you; elsewhere, keep practising on this device without an account.</p>`
         : `<p class="pf-guest-text">Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.</p>`) +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
-      `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
-      (R().features().minorAccounts ? `<button type="button" class="link-btn" data-guest-act="child">I have a child code</button>` : "") + `</div></div></section>`;
+      `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button></div></div></section>`;
     root.showScreen("examHome");
     $("ehTitle").focus({ preventScroll: true });
   }

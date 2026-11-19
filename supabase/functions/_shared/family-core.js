@@ -12,19 +12,21 @@
  * brand.js: no import or export statement; it sets globalThis.FAMILY_CORE (and
  * module.exports under Node).
  *
- * Under-18s (DPDP s.9; consent.js has the age per country, India 18) never
- * sign up themselves: a parent signs up with their own email, consents, and
- * adds child profiles. A child signs in with a child code (generated) and a
- * PIN the parent sets. No child email is collected.
+ * Under-18s never sign up themselves (consent.js isUnder18; the family
+ * picker, owner 2026-11-19): a parent in India signs up with their own email,
+ * consents, sets a parent PIN and adds child profiles, each a name and a
+ * 4-digit PIN. A child practises only on a device where the parent is signed
+ * in ("Who's practising?", account.js). No child email, phone, photo, birth
+ * year or code is collected. The code helpers stay for profiles made before.
  *
  *   CODE_ALPHABET   31 characters with no look-alikes (no I, L, O, 0 or 1)
  *   generateCode(randomBytes)  8 characters; shown as ABCD-EFGH
  *   normalizeCode(s)  what was typed (any case, spaces, hyphens) -> "ABCDEFGH" or null
  *   formatCode(c)     "ABCDEFGH" -> "ABCD-EFGH"
- *   pinProblem(pin)   null, or why the PIN can't be used (4-6 digits, not 1111 or 1234)
+ *   pinProblem(pin)   null, or why a child's or parent's PIN can't be used (4 digits, not 1111 or 1234)
  *   nameProblem(s)    null, or why a display name can't be used (no emails or phone numbers)
- *   lockMinutes(n)    after n failed sign-ins in a row: minutes locked (0: not locked)
- *   isChildBirthYear(y, country)  a child profile is for someone under the country's consent age
+ *   lockMinutes(n)    after n wrong PINs in a row: minutes locked (0: not locked)
+ *   isChildBirthYear(y, country)  (profiles made before) under the country's consent age
  */
 (function (root) {
   "use strict";
@@ -32,8 +34,8 @@
   const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   const CODE_LENGTH = 8;
   const CODE_RE = new RegExp("^[" + CODE_ALPHABET + "]{" + CODE_LENGTH + "}$");
-  const PIN_RE = /^[0-9]{4,6}$/;
-  // Sign-in attempts: every MAX_FAILS failures in a row lock the profile, for
+  const PIN_RE = /^[0-9]{4}$/;
+  // PIN attempts (a child's, or the parent's): every MAX_FAILS failures in a row lock it, for
   // LOCK_BASE_MINUTES the first time and twice as long each time after, up to
   // LOCK_MAX_MINUTES. A right code and PIN resets the count. The server keeps
   // the count (child_profiles.failed_attempts, locked_until); the page keeps
@@ -70,7 +72,7 @@
 
   function pinProblem(pin) {
     const p = String(pin == null ? "" : pin);
-    if (!PIN_RE.test(p)) return "Use 4 to 6 digits.";
+    if (!PIN_RE.test(p)) return "Use 4 digits.";
     if (/^(\d)\1+$/.test(p)) return "Use a PIN that isn't one digit repeated.";
     const up = "0123456789", down = "9876543210";
     if (up.includes(p) || down.includes(p)) return "Use a PIN that isn't a run of digits like 1234.";
