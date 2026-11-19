@@ -38,7 +38,7 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   }
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
+  const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort();
   check(files.includes("20261116000002_content_reports.sql"), "the content_reports migration is there", files);
   for (const f of files) {
     const sql = fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "");

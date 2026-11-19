@@ -57,7 +57,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   await db.exec("alter table auth.users add column raw_app_meta_data jsonb default '{}'::jsonb");
   // Auth sets it when the email is confirmed (the shared stand-in has no such column).
   await db.exec("alter table auth.users add column email_confirmed_at timestamptz");
-  const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
+  const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort();
   for (const f of files) {
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }

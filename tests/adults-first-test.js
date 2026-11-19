@@ -80,15 +80,20 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
 const WANT = process.argv.slice(2);
 const want = (s) => !WANT.length || WANT.includes(s);
 const Y = new Date().getFullYear();
-// The build is served with config.js as committed (minor accounts off).
-delete process.env.SATPREP_MINOR_ACCOUNTS;
+// This suite covers the switch-OFF state (adults first; and what turning parent
+// accounts off again gives). config.js as committed has them ON in production
+// (the switch-on release, 2026-11-19), so the build is served with them off
+// (tests/route-server.js: SATPREP_MINOR_ACCOUNTS=off). The "unit" part checks
+// the committed config itself; onboarding, family-pin-reset and the
+// minors-picker probes cover the switch-on state.
+process.env.SATPREP_MINOR_ACCOUNTS = "off";
 
 async function pglite() {
   const { PGlite } = await import(pathToFileURL(path.join(pgliteDir(), "dist", "index.js")).href);
   const { pgcrypto } = await import(pathToFileURL(path.join(pgliteDir(), "dist", "contrib", "pgcrypto.js")).href);
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
-  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) {
+  for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort()) {
     await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   }
   return db;
@@ -103,7 +108,9 @@ function unit() {
   // Both profiles of config.js.
   const prof = (host) => { const self = { location: { hostname: host } }; Function("self", fs.readFileSync(path.join(ROOT, "config.js"), "utf8"))(self); return self.SATPREP_CONFIG; };
   const prod = prof("examstdy.com"), dev = prof("localhost");
-  check(prod.FEATURES.minorAccounts === false && dev.FEATURES.minorAccounts === false, "config.js: FEATURES.minorAccounts is false in PRODUCTION and DEVELOPMENT");
+  // Switch-on release (owner, 2026-11-19): parent accounts on in PRODUCTION (with migration 20261130000001_switch_on_minor_accounts.sql); DEVELOPMENT stays off.
+  check(prod.FEATURES.minorAccounts === true && dev.FEATURES.minorAccounts === false && fs.existsSync(path.join(ROOT, "supabase", "migrations", "20261130000001_switch_on_minor_accounts.sql")),
+    "config.js: FEATURES.minorAccounts is true in PRODUCTION (with the switch-on migration), false in DEVELOPMENT");
   check(prod.DEMO_MODE === false && dev.DEMO_MODE === false && /oegcdncigoicbfofmocl/.test(prod.SUPABASE_URL) && prof("127.0.0.1").SUPABASE_URL === "", "config.js: launch (2026-11-17): PRODUCTION is live on examstdy-prod (DEMO_MODE false); test hosts get no Supabase address");
   const T = fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "templates.js"), "utf8");
   check(C.CONSENT_NOTICE_VERSION === "2026-12-a" && /export const CONSENT_NOTICE_VERSION = "2026-12-a";/.test(T), "notice version 2026-12-a (parent accounts) in consent.js and templates.js");
