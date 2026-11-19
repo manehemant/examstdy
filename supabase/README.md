@@ -22,6 +22,7 @@ is the server side:
 | `migrations/20261127000001_parent_pin_reset.sql` | "Forgot PIN?" for the parent PIN (owner approved; compliance r2 S2): `parent_pin_reset_tokens` (SHA-256 of a one-time link, 30 minutes, once), `parent_pin_reset_log` (90 days), `parent_pin_reset_allowed()` (5 password tries, 3 links an hour), `parent_pin_reset_apply()` (new PIN never a child's, lockout cleared, the caller's session unlocked), `parent_pin_reset_token_add()`, `parent_pin_reset_redeem()`, `purge_parent_pin_resets()` (pg_cron `examstdy-parent-pin-resets`, daily 04:10 UTC); all service role, driven by the `family` function (`pin-reset-password`, `pin-reset-email`, `pin-reset-redeem`) |
 | `migrations/20261128000001_family_limits_atomic.sql` | Round 3 fix (tester r3 B1): "Forgot PIN?" attempts are claimed atomically before the password check or the email (`parent_pin_reset_claim()`: a transaction lock per parent and route, pending attempts count; `parent_pin_reset_finish()`), so parallel requests can't pass the hourly limits; `parent_pin_reset_apply()` / `parent_pin_reset_token_add()` take the claim; `request_exam_build()` locks per caller before its daily count |
 | `migrations/20261129000001_consent_record_retention.sql` | Parent accounts launch: `run_retention()` now deletes `consent_records` 3 years after the profile was deleted or consent withdrawn (privacy.html) |
+| `migrations/20261129000002_parent_no_pin_account.sql` | Parent accounts launch (tester B1): a parent with no parent PIN and no children counts as unlocked for their own account actions (delete account, data export, change password, cancel a plan), never for child actions: `parent_account_unlocked_for()` (service role; the account and payments functions) and `family_session_state().account_unlocked` (the page) |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -539,11 +540,14 @@ reports/compliance/2026-11-19-minors-launch.md):**
    20261124000001_minors_phase0, 20261125000001_family_picker,
    20261126000001_family_lock, 20261127000001_parent_pin_reset,
    20261128000001_family_limits_atomic, 20261129000001_consent_record_retention,
-   then 20261130000001_switch_on_minor_accounts.
+   20261129000002_parent_no_pin_account, then 20261130000001_switch_on_minor_accounts.
 3. The production page deploy (merge into `production`; Render), with
-   config.js v14 (FEATURES.minorAccounts true) and privacy.html / notice 2026-12-a.
+   config.js v14 (FEATURES.minorAccounts true), backend.js v40, account.js v32
+   (SHELL_VERSION 76) and privacy.html / notice 2026-12-a.
 4. The Edge Functions: `supabase functions deploy --project-ref
-   oegcdncigoicbfofmocl` (all of them; `_shared` changed).
+   oegcdncigoicbfofmocl` (all of them; `_shared` changed: `parentLocked()`'s
+   own-account rule for a parent with no PIN and no children is used by
+   `account` and `payments`, and needs 20261129000002 first).
 5. Turn on hosted Auth "Require current password when updating", then do one
    live password reset and one live "Forgot PIN?".
 

@@ -31,7 +31,7 @@ const FAMILY = /Who.s practising|parent PIN|family|child code|Parent or guardian
       check(cfg === true, `[${country}] config as committed: FEATURES.minorAccounts true`, cfg);
       await page.click('#examPicker [data-guest-act="signup"]');
       await page.waitForSelector('[data-panel="age"]:not([hidden])');
-      await page.evaluate((y, c) => { const f = document.querySelector('[data-panel="age"]'); f.elements.birthYear.value = y; f.elements.country.value = c; }, String(year - 12), country);
+      await page.evaluate((y, c) => { const f = document.querySelector('[data-panel="age"]'); f.elements.birthYear.value = y; f.elements.country.value = c; }, String(year - 15), country);
       await page.click('[data-panel="age"] button[type=submit]');
       await sleep(600);
       const panel = await page.evaluate(() => { const p = [...document.querySelectorAll("#authScreen [data-panel]")].find(x => !x.hidden); return p ? p.dataset.panel : null; });

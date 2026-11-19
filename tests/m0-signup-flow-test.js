@@ -133,19 +133,29 @@ async function email(ctx, viewport, label) {
   await page.close();
 }
 
-async function under18(ctx) {
+// With parent accounts on: an Indian under-13 (B2) practises without an
+// account (adult-only panel); an Indian 13-17 goes to "ask a parent" (the ad
+// address stays in the bar there; tests/minors-launch-adtags-probe.js follows
+// that path to the parent's sign-up). Neither keeps the tags anywhere.
+async function under18(ctx, age) {
   const { page } = await open(ctx);
   await page.goto(BASE + AD, { waitUntil: "networkidle0" });
-  await guestToSignup(page, Y - 16);
+  await guestToSignup(page, Y - age);
   await sleep(800);
   const shown = await page.evaluate(() => [...document.querySelectorAll("#authScreen [data-panel]")].filter(p => !p.hidden).map(p => p.dataset.panel));
-  check(!shown.includes("signup"), "under 18: the birth year doesn't reach sign-up", shown);
-  const btn = await page.$('[data-panel="adult-only"] [data-act="device-guest"]');
-  if (btn) { await btn.click().catch(() => {}); await sleep(1500); }
-  const href = await page.evaluate(() => location.href);
-  check(!TAG_RE.test(await storage(page)) && !/utm_/.test(href), "under 18, then practising without an account: no tags in storage or carried into the address", href);
+  check(!shown.includes("signup"), "under 18 (" + age + "): the birth year doesn't reach sign-up", shown);
+  if (age <= 12) {
+    check(shown.includes("adult-only"), "under 13 (" + age + ") in India: practise without an account", shown);
+    const btn = await page.$('[data-panel="adult-only"] [data-act="device-guest"]');
+    if (btn) { await btn.click().catch(() => {}); await sleep(1500); }
+    const href = await page.evaluate(() => location.href);
+    check(!TAG_RE.test(await storage(page)) && !/utm_/.test(href), "under 13, then practising without an account: no tags in storage or carried into the address", href);
+  } else {
+    check(shown.includes("parent-needed"), "under 18 (" + age + ") in India: ask a parent", shown);
+    check(!TAG_RE.test(await storage(page)), "under 18 (" + age + "), ask a parent: no tags in localStorage or sessionStorage");
+  }
   const prof = await page.evaluate(async () => { try { return (await SATPREP_ACCOUNT.backend.exportMyData()).profile; } catch (e) { return "no-session:" + e.code; } });
-  check(typeof prof === "string" || !prof.acqSource, "under 18: no account, nothing saved", prof);
+  check(typeof prof === "string" || !prof.acqSource, "under 18 (" + age + "): no account, nothing saved", prof);
   await page.close();
 }
 
@@ -159,7 +169,8 @@ async function under18(ctx) {
     await google(await ctx(), AD.replace("utm_source=fb", "utm_source=ig"), "google", ["instagram", "in-launch-upsc-2612", "a-v1"]);
     await email(await ctx(), { width: 1440, height: 900 }, "email-1440");
     await email(await ctx(), { width: 360, height: 640 }, "email-360");
-    await under18(await ctx());
+    await under18(await ctx(), 16);
+    await under18(await ctx(), 11);
     await google(await ctx(), AD, "dnt", [null, null, null], { dnt: true });
     await google(await ctx(), AD, "gpc", [null, null, null], { gpc: true });
     await google(await ctx(), AD, "nocount", [null, null, null], { nocount: true });
