@@ -173,8 +173,62 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
    **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
    host `smtp.resend.com`, port `465`, username `resend`, password = the API key,
    sender `<the product name> <no-reply@mail.yourdomain.com>`.
-4. Optional: edit the templates under **Authentication → Emails → Templates**
-   (keep `{{ .ConfirmationURL }}` in each).
+4. The Auth email templates: see **Auth emails** below (they don't use
+   `{{ .ConfirmationURL }}` any more).
+
+### Auth emails (deliverability, 2026-11-19)
+
+Gmail put Auth's emails in spam: authentication (DKIM, SPF, DMARC) passes, so the
+cause was the content (a bare "Confirm your email address" with no sender
+context) and the link, which went to `<project>.supabase.co`, a different domain
+from the From address. Now:
+
+- **Templates** in `supabase/templates/` (confirmation, magic_link, recovery,
+  email_change, invite, reauthentication; subjects in `config.toml`): the
+  ExamStdy name, one line on why the email came, the button **and** the link as
+  text, what to do if it wasn't you, a footer (why you got it, privacy@examstdy.com).
+  Plain HTML: no images, no remote fonts, no tracking pixel.
+- **Links on our own domain**: `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=<type>&next={{ .RedirectTo }}`.
+  The page `auth/confirm/index.html` (`auth-confirm.js`) says what the link is
+  for and spends the token only when the button is pressed (Auth's `verifyOtp`
+  with `token_hash`), so a mail scanner opening the link can't use it up. Then it
+  goes to `next` (only a page on this site; else the root): the exam path the
+  sign-up started on with its ad tags (adults; M0 rules unchanged: an
+  under-18's or a parent's link has none), the site root for a parent or a
+  password reset. A reset lands with `#type=recovery` ("Choose a new password");
+  that session's `amr` is `recovery`, so the `recovery-password` fallback works.
+- **Old links keep working** during the switch (`<project>.supabase.co/auth/v1/verify`
+  then the app's `#access_token` return, `detectSessionInUrl`): emails sent
+  before the templates change can still be used until they expire.
+- The reauthentication email carries a code (`{{ .Token }}`), no link. The app
+  has no email-change screen; the email_change template is there for completeness
+  (check it on a real change before relying on it: with "Secure email change"
+  Auth emails both addresses).
+
+**Owner, once per project (examstdy-prod; the dev project too if you test there):**
+1. **Authentication → URL Configuration**: Site URL `https://examstdy.com` (no
+   trailing slash: the templates add `/auth/confirm/`); Redirect URLs include
+   `https://examstdy.com/**`.
+2. Put the templates in, either way:
+   - Dashboard → **Authentication → Emails → Templates**: for each type paste the
+     subject (from `supabase/config.toml`) and the whole file from
+     `supabase/templates/<type>.html` (Confirm signup = confirmation, Magic Link =
+     magic_link, Reset Password = recovery, Change Email Address = email_change,
+     Invite user = invite, Reauthentication = reauthentication); or
+   - with a personal access token (Dashboard → Account → Access Tokens; only in
+     the environment of this one command, never saved; revoke it after):
+     ```sh
+     node tools/auth-email-templates.js --project-ref oegcdncigoicbfofmocl            # dry run, checks the files
+     SUPABASE_ACCESS_TOKEN=<token> node tools/auth-email-templates.js --project-ref oegcdncigoicbfofmocl --apply
+     ```
+3. **Resend**: Domains → examstdy.com → turn **off click tracking and open
+   tracking** (they rewrite the links to Resend's domain and add a pixel, which
+   undoes the point above).
+4. Deploy the site first (the page `/auth/confirm/` must exist before the new
+   templates send links to it), then step 2. Then send yourself a sign-up, an
+   email sign-in link and a password reset (to Gmail), and check each lands in the
+   inbox and opens the right page. If one goes to spam, use "Report not spam"
+   once and check the headers show `dkim=pass` for examstdy.com.
 
 ## 5. Auth settings and redirect URLs
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <!-- Served at /auth/confirm/: every path below resolves from the site root. -->
+  <base href="/" />
+  <title>Confirm</title>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css?v=50" />
+</head>
+<body data-screen="auth">
+  <!-- Supabase Auth's email links land here (supabase/templates/*.html):
+       /auth/confirm/?token_hash=…&type=signup|email|magiclink|recovery|invite|email_change&next=<where to go>.
+       Nothing is spent on opening the page (mail scanners open links): the
+       button calls Auth's verifyOtp with the token_hash, then the page goes to
+       next (a page on this site only; a password reset adds #type=recovery so
+       the app opens "Choose a new password"). auth-confirm.js. -->
+  <main class="app confirm-page">
+    <div class="onboard-card confirm-card">
+      <div class="brand confirm-brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
+      <div class="auth-icon" id="acIcon" aria-hidden="true">✉️</div>
+      <h1 class="onboard-title" id="acTitle" tabindex="-1">Checking your link…</h1>
+      <p class="onboard-sub" id="acText"></p>
+      <p class="field-error" id="acError" role="alert" hidden></p>
+      <div class="onboard-actions confirm-actions">
+        <button type="button" class="btn btn-primary" id="acGo" hidden></button>
+        <a class="btn btn-secondary" id="acHome" href="/" hidden>Go to ExamStdy</a>
+      </div>
+      <p class="field-note"><a href="privacy.html">Privacy notice</a></p>
+    </div>
+  </main>
+  <script src="supabase/functions/_shared/brand.js?v=14"></script>
+  <script src="config.js?v=14"></script>
+  <script src="consent.js?v=12"></script>
+  <script src="backend.js?v=43"></script>
+  <script src="auth-confirm.js?v=1"></script>
+</body>
+</html>
