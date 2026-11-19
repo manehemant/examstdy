@@ -4788,6 +4788,35 @@ REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
   if (n < Math.min(target, 20)) throw new Error(gen.name + ": only " + n + " questions");
 });
 
+// ── 2026-11-20 SAT Math quality audit: new families (math-new/) ──
+// The brief in reports/content/2026-11-20-math-quality-audit.md. After every
+// other stream, one seeded stream per family (math-new/index.js), so no
+// earlier question moves or changes ID. Every item carries an "mn-" hint code.
+const MATH_NEW = require("./math-new/index.js")({ ri, choose, shuf, makeQ, makeSpr, why, dec, useStream, rand: () => rand() });
+// Size of each math topic × difficulty cell so far, counted as the data files will
+// have it (retired draws and exact copies left out), so a new template stays under
+// the build guard's 15%-of-a-cell limit.
+const mathCells = new Map();
+{
+  const seenCopy = new Set();
+  const all = [].concat(...Object.entries(output.math).map(([t, arr]) => arr.map(q => ({ ...q, _topic: q._topic || t }))), appendix.math, replacements.math);
+  for (const q0 of all) {
+    const q = q0._before ? { ...q0, ...q0._before } : q0;
+    if (q0._retire) continue;
+    const k = [q.passage || "", q.question, q._spr ? "spr:" + q.answers.slice().sort().join("\u0002") : q.options.slice().sort().join("\u0002"), JSON.stringify(q.fig || null)].join("\u0001");
+    if (seenCopy.has(k)) continue;
+    seenCopy.add(k);
+    const c = q0._topic + "|" + (q0._difficulty || "medium");
+    mathCells.set(c, (mathCells.get(c) || 0) + 1);
+  }
+}
+const mathNew = MATH_NEW.build({ cells: mathCells });
+for (const q of mathNew.questions) replacements.math.push(q);
+for (const r of mathNew.report) {
+  const short = ["easy", "medium", "hard"].filter(d => r.targets[d] && r.got[d].n < r.targets[d]);
+  if (short.length) console.warn("math-new " + r.name + ": short of target in " + short.map(d => d + " " + r.got[d].n + "/" + r.targets[d]).join(", "));
+}
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {

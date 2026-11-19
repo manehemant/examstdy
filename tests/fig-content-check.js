@@ -128,6 +128,13 @@ for (const r of raw.questions) {
     else if (/What is the minimum value of f/.test(q)) D("min", Q.a > 0 ? Q.v : NaN);
     else if (/coordinates of the vertex/.test(q)) D("vertex", [Q.h, Q.v]);
     else if (/Which equation could define the parabola shown/.test(q)) D("parabola equation", null, (o) => { const g = parseQuad(o) || parseFactored(o); return !!g && sameFn(g, fq); });
+    // 2026-11-20 SAT Math new families (math-new/): lines from a graph, shifted and reflected parabolas.
+    else if ((m = /parallel to the line shown and passes through the point \((-?\d+), (-?\d+)\)\. What is the x-coordinate of the x-intercept/.exec(q))) { const bk = +m[2] - L1.m * +m[1]; D("parallel through a point: x-intercept", -bk / L1.m); }
+    else if ((m = /passes through the point \((-?\d+), (-?\d+)\) and is perpendicular to the line shown\. What is the y-coordinate/.exec(q))) { const s1 = -1 / L1.m; D("perpendicular through a point: y-intercept", +m[2] - s1 * +m[1]); }
+    else if (/perpendicular to the line shown and crosses it at the y-axis\. Which of the following points lies on line k/.test(q)) D("perpendicular at the y-intercept: point", null, (o) => { const p = val(o); return Array.isArray(p) && Math.abs(p[1] - (L1.b - p[0] / L1.m)) < 1e-9; });
+    else if ((m = /g\(x\) = f\(x\) ([+-]) (\d+)\. What is the vertex of the graph of y = g\(x\)/.exec(q))) D("vertex of f + k", [Q.h, Q.v + (m[1] === "+" ? 1 : -1) * +m[2]]);
+    else if ((m = /g\(x\) = f\(x ([+-]) (\d+)\) ([+-]) (\d+)\. What is the vertex of the graph of y = g\(x\)/.exec(q))) D("vertex of f(x + h) + k", [Q.h - (m[1] === "+" ? 1 : -1) * +m[2], Q.v + (m[3] === "+" ? 1 : -1) * +m[4]]);
+    else if ((m = /g\(x\) = -f\(x\) ([+-]) (\d+)\. What is the (maximum|minimum) value of g\(x\)/.exec(q))) D("extreme of -f + k", (Q.a > 0) === (m[3] === "maximum") ? -Q.v + (m[1] === "+" ? 1 : -1) * +m[2] : NaN);
     else record(r.t, "xy (unparsed): " + q.slice(0, 60), false, { q });
   } else if (f.type === "scatter" && !f.fit) {
     const P = f.pts, n = P.length;
@@ -209,6 +216,15 @@ for (const r of raw.questions) {
     } else if (/What is the mean number/.test(q)) {
       D("mean", bins.reduce((s, b, i) => s + lo(b) * counts[i], 0) / N);
     } else record(r.t, "hist (unparsed): " + q.slice(0, 80), false, { q });
+  } else if (f.type === "table" && r.t === "line-graphs") {
+    // 2026-11-20 SAT Math new families: a table of values of a linear function.
+    const pts = f.rows.map(rr => rr.map(x => +norm(x).replace(/,/g, "")));
+    const sl = (pts[1][1] - pts[0][1]) / (pts[1][0] - pts[0][0]), b0 = pts[0][1] - sl * pts[0][0];
+    record(r.t, "linear table is linear", pts.every(([x, y]) => Math.abs(sl * x + b0 - y) < 1e-9), { rows: f.rows });
+    if (/Which equation defines f/.test(q)) D("linear table: equation", null, (o) => { const p = parseLine(o); return !!p && Math.abs(p.m - sl) < 1e-6 && Math.abs(p.b - b0) < 1e-6; });
+    else if (/value of f\(0\)|when [a-z] = 0\?/.test(q)) D("linear table: value at 0", b0);
+    else if ((m = /when [a-z] = ([\d,]+)\?/.exec(q))) D("linear table: value", sl * +m[1].replace(/,/g, "") + b0);
+    else record(r.t, "linear table (unparsed)", false, { q });
   } else if (f.type === "table") {
     const rows = f.rows, cols = f.cols;
     const num = (x) => (x === "?" ? null : +x);
