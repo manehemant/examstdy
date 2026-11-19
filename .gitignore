@@ -7,3 +7,8 @@ content-test/
 
 # Supabase CLI link state (machine-specific; includes the pooler URL)
 supabase/.temp/
+
+# ExamStdy Meta tools (marketing/examstdy/tools): secrets and the Python venv
+marketing/examstdy/.env
+marketing/examstdy/.venv/
+marketing/examstdy/**/__pycache__/
