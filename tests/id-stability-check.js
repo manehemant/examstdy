@@ -139,7 +139,11 @@ function sCurveGain(pts) {
   const s1 = sse(1), s3 = sse(3);
   return s1 === null || s3 === null ? 0 : Math.max(0, (s1 - s3) / sst);
 }
+// Retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass):
+// name-swap clones and capped low-variety templates, listed by the build.
+const REPETITION_RETIRED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", "retired-repetition.json"), "utf8")).ids); } catch (_) { return new Set(); } })();
 function removalClass(q) {
+  if (REPETITION_RETIRED.has(q.id)) return "repetition audit 2026-11-19: name-swap clone or capped template (retired-repetition.json)";
   // 2026-10 re-audit 3: an association keyed "linear" whose points curve.
   if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && curveGain(q.fig.pts) >= 0.05) return "scatterplots: points keyed linear curve (retired draws)";
   // 2026-10 re-audit 4: or bend in an S (cubic gain at or above 0.10).

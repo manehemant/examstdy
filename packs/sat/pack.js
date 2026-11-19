@@ -248,7 +248,7 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "8ed5388e5ac5",
+    "version": "4d88329321a2",
     "chunks": [
       {
         "id": "reading",
@@ -256,15 +256,15 @@
         "idPrefix": "r",
         "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
         "count": 12071,
-        "sha256": "e67475faca4b4947efd21795caac4ced43f26a88ab27425ba5ef9222f3f957aa"
+        "sha256": "c565dd2387f773cf07172a19bdc18837ba5a8365e9353c07fde9fde8c0d895a0"
       },
       {
         "id": "writing",
         "file": "writing.json",
         "idPrefix": "w",
         "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
-        "count": 17578,
-        "sha256": "2a76a995802bad280cc2866bd4268b24af373d871b472d4d57e71b174d7c97ea"
+        "count": 10756,
+        "sha256": "8d3fa043f963c074cd4f081a4348f73d0f51e88907290e55a472f64f91ba7af6"
       },
       {
         "id": "math",
@@ -272,7 +272,7 @@
         "idPrefix": "m",
         "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
         "count": 15306,
-        "sha256": "7395a794e47e11dfce5ef2061bc8fab1af9fd994871cdd152dc7a651872a849d"
+        "sha256": "ae9592c2305de9ffd3a8cf43486b7cb8b5219cba0a39f8eeccaee480ec677a4c"
       }
     ]
   };

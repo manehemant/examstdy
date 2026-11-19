@@ -5167,6 +5167,101 @@ const liveIds = new Set();
 let grandTotal = 0;
 // Files are written only after every section has been built and validated, so a
 // failing check never leaves a half-updated data directory.
+// ── Repetition (2026-11-19 audit) ──
+// Fix 2: a Writing template whose sentence changes only by a name (at least
+//   NAME_SWAP_MIN items, at most NAME_SWAP_VARIANTS sentences once names and
+//   numbers are masked) keeps 3 items per sentence ("name-swap-clone").
+// Fix 4: the audit's low-variety fill-in templates (LOW_VARIETY: one
+//   generator sentence frame with a few swapped words; a family of more than
+//   LOW_VARIETY_MIN items in one difficulty) are capped at TEMPLATE_CAP items
+//   per difficulty (the two medium comma-splice "morning" frames at
+//   TEMPLATE_CAP_SPLICE), retiring the most repeated sentences first, but
+//   only while the topic × difficulty cell keeps at least CELL_FLOOR items
+//   ("template-cap"). Retiring never changes another question's ID; saved
+//   progress on a retired ID is dropped by script.js (reconcileMissing), and
+//   data/legacy/retired-repetition.json lists them (tests/id-stability-check.js).
+// Every question gets _tf, its template's index in this file (row f; core/variety.js).
+// Build guards (tools/repetition-baseline.json, a ratchet): no template above
+//   40 per difficulty, no exact choice set above 10 per bank (format-native: 40),
+//   no template above 15% of a topic × difficulty cell. Counts already over a
+//   limit when the guard came in are recorded and may only go down; a new
+//   breach, or a recorded one growing, fails the build.
+//   node build-bank.js --repetition-baseline   rewrites the baseline (review the diff).
+const REP = require("./tools/repetition-lib.js");
+const NAME_SWAP_MIN = 50, NAME_SWAP_VARIANTS = 5, NAME_SWAP_KEEP = 3;
+const TEMPLATE_CAP = 40, TEMPLATE_CAP_SPLICE = 80, CELL_FLOOR = 300, LOW_VARIETY_MIN = 200;
+// topic/hint of the audit's F2 templates (reports/content/2026-11-19-repetition-audit.md, fault F2).
+const LOW_VARIETY = new Set(["punctuation/punct-apos", "punctuation/punct-appos", "structure/faulty-comp", "structure/combine", "grammar/comparison",
+  "punctuation/punct-splice", "grammar/word-pair", "structure/parallel-form", "structure/modifier", "structure/transition"]);
+const GUARD = { perTemplateCell: 40, perChoiceSet: 10, perChoiceSetNative: 40, cellShare: 0.15 };
+const REP_RETIRED = {};
+const REP_GUARD = {};
+function repetitionPass(section, merged, removed) {
+  const fam = (q) => REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question, passage: q.passage });
+  const diffOf = (q) => q._difficulty || "medium";
+  const retire = (q, why) => { q._repRetire = why; removed[why] = (removed[why] || 0) + 1; (REP_RETIRED[section] = REP_RETIRED[section] || []).push(questionId(section, q)); };
+  if (section === "writing") {
+    // Fix 2
+    const byFam = new Map();
+    for (const q of merged) { const k = fam(q); if (!byFam.has(k)) byFam.set(k, []); byFam.get(k).push(q); }
+    for (const arr of byFam.values()) {
+      if (arr.length < NAME_SWAP_MIN) continue;
+      const byClone = new Map();
+      for (const q of arr) { const c = REP.cloneKey(q); if (!byClone.has(c)) byClone.set(c, []); byClone.get(c).push(q); }
+      if (byClone.size > NAME_SWAP_VARIANTS) continue;
+      for (const group of byClone.values()) for (const q of group.slice(NAME_SWAP_KEEP)) retire(q, "name-swap-clone");
+    }
+    // Fix 4
+    const live = merged.filter(q => !q._repRetire);
+    const cellCount = new Map();
+    for (const q of live) { const c = q._topic + "|" + diffOf(q); cellCount.set(c, (cellCount.get(c) || 0) + 1); }
+    const byFamDiff = new Map();
+    for (const q of live) { const k = fam(q) + "\u0001" + diffOf(q); if (!byFamDiff.has(k)) byFamDiff.set(k, []); byFamDiff.get(k).push(q); }
+    // Largest templates first; inside one, the most repeated sentences lose items first, latest first.
+    const capOf = (a) => (a[0]._topic === "punctuation" && a[0]._hint === "punct-splice" && diffOf(a[0]) === "medium" ? TEMPLATE_CAP_SPLICE : TEMPLATE_CAP);
+    const over = [...byFamDiff.values()].filter(a => a.length > LOW_VARIETY_MIN && LOW_VARIETY.has(a[0]._topic + "/" + (a[0]._hint || "")))
+      .sort((a, b) => b.length - a.length);
+    for (const arr of over) {
+      const cap = capOf(arr);
+      const cell = arr[0]._topic + "|" + diffOf(arr[0]);
+      const byClone = new Map();
+      for (const q of arr) { const c = REP.cloneKey(q); if (!byClone.has(c)) byClone.set(c, []); byClone.get(c).push(q); }
+      let n = arr.length;
+      while (n > cap && cellCount.get(cell) > CELL_FLOOR) {
+        let biggest = null;
+        for (const g of byClone.values()) if (g.length && (!biggest || g.length > biggest.length)) biggest = g;
+        retire(biggest.pop(), "template-cap");
+        n--;
+        cellCount.set(cell, cellCount.get(cell) - 1);
+      }
+    }
+  }
+  const out = merged.filter(q => !q._repRetire);
+  // Template ids, in order of first appearance.
+  const famIndex = new Map();
+  for (const q of out) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); q._tf = famIndex.get(k); }
+  // Guard counts.
+  const g = REP_GUARD[section] = {};
+  const tally = (k) => { g[k] = (g[k] || 0) + 1; };
+  const cells = new Map();
+  for (const q of out) {
+    tally("template " + section + " " + q._tf + " " + diffOf(q));
+    if (!q._spr) tally("choices " + section + " " + REP.choiceKey(q.options));
+    const c = q._topic + "|" + diffOf(q);
+    cells.set(c, (cells.get(c) || 0) + 1);
+    tally("share " + section + " " + c + " " + q._tf);
+  }
+  for (const k of Object.keys(g)) {
+    const v = g[k];
+    let bad;
+    if (k.startsWith("template ")) bad = v > GUARD.perTemplateCell;
+    else if (k.startsWith("choices ")) bad = v > (REP.isFormatNative(k.slice(("choices " + section + " ").length)) ? GUARD.perChoiceSetNative : GUARD.perChoiceSet);
+    else { const cell = k.split(" ")[2]; bad = v > GUARD.cellShare * cells.get(cell) && cells.get(cell) >= 20; }
+    if (!bad) delete g[k];
+  }
+  return out;
+}
+
 const pendingWrites = [];
 console.log("\n[DATA FILES]");
 
@@ -5208,6 +5303,10 @@ for (const section of Object.keys(output)) {
     firstCopy.set(k, q);
     return true;
   });
+  // Repetition fixes (reports/content/2026-11-19-repetition-audit.md, fixes 2
+  // and 4): name-swap clones and low-variety Writing templates retired, a
+  // template id per question (row f), and the build guards. tools/repetition-lib.js.
+  merged = repetitionPass(section, merged, removed);
   console.log(`  ${section}: left out ${Object.entries(removed).map(([k, n]) => k + " " + n).join(", ") || "nothing"}`);
 
   const passages = [];
@@ -5242,7 +5341,10 @@ for (const section of Object.keys(output)) {
     delete q._fpOptions;
     delete q._fp;
     delete q._repl;
+    const tf = q._tf;
+    delete q._tf;
     validateQuestion(q, section + "[" + i + "]", section);
+    q._tf = tf;
     const id = questionId(section, q);
     if (oldId && oldId !== id) addRename(renames, oldId, id);
     if (seenIds.has(id)) {
@@ -5267,6 +5369,9 @@ for (const section of Object.keys(output)) {
     row.e = intern(q.explanation);
     if (q.tip) row.tip = q.tip;
     if (q.fig) row.fig = q.fig;
+    // The question's template (repetitionPass): an index into this file's
+    // families, the same number for every question of one generator template.
+    if (Number.isInteger(q._tf)) row.f = q._tf;
     if (q._hint || (q._why && q._why.some(Boolean))) {
       row.k = internKit([internCode(q._hint || "")].concat(q._why && q._why.some(Boolean) ? q._why.map(internCode) : []));
     }
@@ -5322,11 +5427,49 @@ for (const section of Object.keys(output)) {
 }
 console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 
+// Older IDs renamed to a question the repetition fixes retired go too (their
+// renames are dropped below): listed with it in retired-repetition.json.
+{
+  const gone = new Set([].concat(...Object.values(REP_RETIRED)));
+  const add = [];
+  for (const [from, to] of Object.entries(renames)) if (gone.has(to)) add.push(from);
+  (REP_RETIRED.renamed = REP_RETIRED.renamed || []).push(...add);
+}
 const renamesDropped = foldRenames(renames, liveIds);
 if (renamesDropped) console.log("legacy/renames.json: " + renamesDropped + " earlier renames dropped (their questions were removed)");
 const sortedRenames = {};
 for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
 const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
+// Repetition guards (see repetitionPass): compared with the recorded baseline.
+{
+  const BASE_FILE = process.env.REPETITION_BASELINE || path.join(__dirname, "tools", "repetition-baseline.json");   // (env: tests only)
+  const now = {};
+  for (const sec of Object.keys(REP_GUARD)) Object.assign(now, REP_GUARD[sec]);
+  if (process.argv.includes("--repetition-baseline") || !fs.existsSync(BASE_FILE)) {
+    const sorted = {};
+    for (const k of Object.keys(now).sort()) sorted[k] = now[k];
+    fs.writeFileSync(BASE_FILE, JSON.stringify({ format: 1, note: "Repetition limits already exceeded when the build guard came in (2026-11-20); counts may only go down. build-bank.js repetitionPass.", limits: GUARD, over: sorted }, null, 1) + "\n");
+    console.log("tools/repetition-baseline.json: written (" + Object.keys(sorted).length + " recorded breaches)");
+  } else {
+    const base = JSON.parse(fs.readFileSync(BASE_FILE, "utf8")).over || {};
+    const grown = Object.entries(now).filter(([k, v]) => !(k in base) || v > base[k]);
+    const shrunk = Object.keys(base).filter(k => !(k in now) || now[k] < base[k]).length;
+    if (grown.length) {
+      console.error("\nREPETITION GUARD: " + grown.length + " new or larger breach(es):\n  " + grown.slice(0, 20).map(([k, v]) => k.slice(0, 160) + " = " + v + (k in base ? " (was " + base[k] + ")" : " (new)")).join("\n  "));
+      console.error("Fix the generator (cap the template, vary the choices), or, after review, node build-bank.js --repetition-baseline");
+      process.exit(1);
+    }
+    console.log("repetition guard: " + Object.keys(now).length + " recorded breaches, none new or larger" + (shrunk ? "; " + shrunk + " got smaller (node build-bank.js --repetition-baseline to lower the record)" : ""));
+  }
+  // Cumulative, like renames.json: IDs listed by an earlier build stay listed (unless back in the data).
+  const retired = {};
+  try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) retired[id] = 1; } catch (_) {}
+  for (const sec of Object.keys(REP_RETIRED)) for (const id of REP_RETIRED[sec]) retired[id] = 1;
+  for (const id of liveIds) delete retired[id];
+  const ids = Object.keys(retired).sort();
+  pendingWrites.push([path.join(LEGACY_DIR, "retired-repetition.json"), JSON.stringify({ format: 1, note: "Question IDs retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass); script.js drops saved progress on them.", ids })]);
+  console.log("legacy/retired-repetition.json: " + ids.length + " retired IDs");
+}
 fs.mkdirSync(DATA_DIR, { recursive: true });
 for (const [file, json] of pendingWrites) fs.writeFileSync(file, json);
 // Old data paths are removed, never reused (see DATA_RELEASE).

@@ -1,15 +1,15 @@
 {
  "data/v4/math.json": {
-  "sha256": "7395a794e47e11dfce5ef2061bc8fab1af9fd994871cdd152dc7a651872a849d",
-  "bytes": 5345512
+  "sha256": "ae9592c2305de9ffd3a8cf43486b7cb8b5219cba0a39f8eeccaee480ec677a4c",
+  "bytes": 5466151
  },
  "data/v4/reading.json": {
-  "sha256": "e67475faca4b4947efd21795caac4ced43f26a88ab27425ba5ef9222f3f957aa",
-  "bytes": 6749012
+  "sha256": "c565dd2387f773cf07172a19bdc18837ba5a8365e9353c07fde9fde8c0d895a0",
+  "bytes": 6854801
  },
  "data/v4/writing.json": {
-  "sha256": "329a6cad213c5be065187ac68f3220f7819a456590a1d4eccff1f17b3a062eb4",
-  "bytes": 5501371
+  "sha256": "8d3fa043f963c074cd4f081a4348f73d0f51e88907290e55a472f64f91ba7af6",
+  "bytes": 4161738
  },
  "data/legacy/math.json": {
   "sha256": "ece84a2a7b8ec37f38b11a11254f82daa0ebc2ab54c1bc930f495abaa812ca08",
@@ -20,8 +20,12 @@
   "bytes": 350446
  },
  "data/legacy/renames.json": {
-  "sha256": "9aae76f83628bb344b69964439d7e41af2347289ac1d35b7d1f8680343f145ef",
-  "bytes": 601544
+  "sha256": "cccf51ba4a62ed6a56ba7213bbc7a274eba5dea409096eeb24dd1cc68c960396",
+  "bytes": 394120
+ },
+ "data/legacy/retired-repetition.json": {
+  "sha256": "abe0ba18dd0e1c04bba62c9f84eaa5ea42b8e5b23cafdcca0cf56404dd441aaa",
+  "bytes": 216051
  },
  "data/legacy/retired-v4.json": {
   "sha256": "03e43291d3ee7507dffa4ab7b5591d5dbb3c0cbe7e79976cd4104342f94d08f8",

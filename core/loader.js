@@ -119,6 +119,8 @@
         if (r.d) q._difficulty = r.d;
         if (r.tip) q.tip = r.tip;
         if (r.fig && typeof r.fig === "object") q.fig = r.fig;
+        // The question's template id (build-bank.js repetitionPass; core/variety.js).
+        if (Number.isInteger(r.f)) q._tf = r.f;
         const kit = r.k !== undefined ? kits[r.k] : null;
         if (Array.isArray(kit)) {
           if (codes[kit[0]]) q._hint = codes[kit[0]];
