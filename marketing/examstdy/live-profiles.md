@@ -8,6 +8,8 @@ Status: profiles LIVE (created by the owner 2026-11-15). No posts published.
 
 **Replacement bio (FB and IG, 97 chars, no marks):** `Daily exam practice, coming soon. Follow for a daily question. Not affiliated with any exam body.`
 
+**2026-11-19: Instagram profile pasted (owner confirmed "Instagram profile done").** Done on Instagram: moderation (Hidden words K1, Hide unwanted comments: More), bio (131-char Now version), contact email privacy@examstdy.com (support@ removed), Link 1 "UPSC Prelims practice" (`utm_content=ig-upsc`) and Link 2 "All exams" (`ig-all`), tags from People you follow with manual approval. Not yet checked against a screenshot. Instagram pinned post (step 9a) still to do, after the Facebook steps. Facebook moderation done 2026-11-19; Facebook steps 2, 3, 5 to 8 and 9b are pending.
+
 ## Accounts
 
 | Channel | Handle / link | Owner / login | Notes |
