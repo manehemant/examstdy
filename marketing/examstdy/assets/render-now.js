@@ -17,7 +17,7 @@ const cover=base(1702,630,`<div class="w">
   <h1>Daily exam practice, one short set at a time</h1>
   <div class="lab">Early practice now</div>
   <div class="p">${pill('upsc',32)}${pill('mpsc',32)}${pill('jee',32)}${pill('neet',32)}</div>
-  <div class="s">Try 10 questions free · Accounts 18+ · Not affiliated with any exam body</div>
+  <div class="s">Try 10 questions free · Not affiliated with any exam body</div>
   <div class="u">examstdy.com</div></div>`,
  `.w{position:absolute;left:301px;width:1100px;top:0;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
   h1{font-size:64px;font-weight:800;letter-spacing:-.025em;line-height:1.08;max-width:1000px}

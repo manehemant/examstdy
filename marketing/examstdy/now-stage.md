@@ -85,7 +85,7 @@ https://examstdy.com/upsc-pre/?utm_source=facebook&utm_medium=organic&utm_campai
 
 **8. Facebook cover.** Page > cover photo > **Edit** > **Upload photo** > `marketing/examstdy/assets/fb-cover-now-1702x630.png` > Save. Then on the cover photo > **...** > **Edit alt text** > paste:
 ```
-ExamStdy cover: Daily exam practice, one short set at a time. Early practice now: UPSC Prelims, MPSC Prelims, JEE Main, NEET-UG. Try 10 questions free. Accounts 18+. Not affiliated with any exam body. examstdy.com
+ExamStdy cover: Daily exam practice, one short set at a time. Early practice now: UPSC Prelims, MPSC Prelims, JEE Main, NEET-UG. Try 10 questions free. Not affiliated with any exam body. examstdy.com
 ```
 
 **9. Pinned post (last). Never boost it, and never use it in an ad.** Image for both: `marketing/examstdy/assets/pinned-post-now-1080x1350.png`. Alt text for both:
