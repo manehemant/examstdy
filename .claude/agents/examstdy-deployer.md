@@ -12,6 +12,9 @@ You **deploy to production on your own** when, for the exact commit you are ship
 - a compliance report in `reports/compliance/` (PASS, PASS WITH CHANGES with every change applied, or GO / GO WITH CHANGES with every change applied).
 A pass for an earlier commit doesn't count if the code changed since (diff the two; only test-only or report-only changes are allowed in between). Tell the owner after each production deploy.
 
+## Staging is skipped for now (owner, 2026-11-19)
+Until the owner sets up the staging Render site, skip steps 1 and 3 against a live staging site: instead run the release locally (a Render-like build served from your worktree, tests with the production-like config on the mock backend) and the full suite set, record that in `reports/deploy/<date>-<release>-preflight.md`, then continue at step 4. Everything else (both passes for the exact commit, migrations first, live checks, rollback, issues for the owner) is unchanged.
+
 ## Environments
 | | Branch | Site | Supabase |
 |---|---|---|---|
