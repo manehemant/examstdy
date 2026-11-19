@@ -162,7 +162,7 @@ The exact texts are in the paste list above. Character counts are Unicode charac
 
 | Field | Value | Count / limit |
 |---|---|---|
-| **Bio (Intro)** | Paste step 3 | 96 / 101 |
+| **Bio (Intro)** | Paste step 3 | 90 / 101 |
 | **Website** | Paste step 6 (root, `utm_content=fb-website`) | n/a |
 | **Action button** | **Sign up** → `/upsc-pre/` (paste step 7, `utm_content=fb-button`) | n/a |
 | **Contact email** | `privacy@examstdy.com`, no phone (paste step 2) | n/a |
@@ -185,13 +185,13 @@ The exact texts are in the paste list above. Character counts are Unicode charac
 | Field | Value | Count / limit |
 |---|---|---|
 | **Name** | `ExamStdy · Daily Exam Practice` (unchanged) | 30 / 64 |
-| **Bio** | Paste step 3 | 146 / 150 |
+| **Bio** | Paste step 3 | 131 / 150 |
 | **Link 1** (shows first) | `UPSC Prelims practice` → `/upsc-pre/`, `utm_content=ig-upsc` (paste step 4) | n/a |
 | **Link 2** | `All exams` → root, `utm_content=ig-all` (paste step 4) | n/a |
 | **Contact button** | Email only: `privacy@examstdy.com`, replacing support@ (paste step 2). No call button | n/a |
 | Category | Unchanged: Education website | n/a |
 
-Why this bio: it names only live exams, says "Early practice" because coverage is partial, gives the one offer true for everyone ("Try 10 questions free"; the guest limit, on the G13 re-check list), says "Accounts 18+", ends with a non-affiliation line, and carries no marks. No "daily question" promise until the daily posting calendar starts.
+Why this bio (owner revision 2026-11-19, compliance PASS): platform-wide, global framing; names only live exams after "Now:"; "More exams coming" promises no specific exam (name one only once its pack is live; SAT would also need the College Board footnote); the 18+ line moved off the Instagram bio but stays on the About text, cover, pinned post, landing page and every ad until the parent-account work has its own review.
 
 Highlights at the Now stage: keep **Start here** and add **UPSC** and **MPSC** (`assets/ig-highlight-upsc.png`, `ig-highlight-mpsc.png`). JEE and NEET covers may be added. **Do not add the GRE highlight.** The new "Start here" cards are the next batch (section 4).
 
