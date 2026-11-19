@@ -70,6 +70,13 @@ async function pglite(upTo) {
   }
   return db;
 }
+// An under-18's account made before (the family picker refuses new ones in either switch position).
+async function madeBeforeTeen(db, id, year) {
+  await db.exec("alter table public.profiles disable trigger profiles_adults_only");
+  await db.query("update public.profiles set birth_year = $2 where id = $1", [id, year]);
+  await db.exec("alter table public.profiles enable trigger profiles_adults_only");
+  return id;
+}
 const setMinor = (db, on) => db.exec(`update public.app_settings set minor_accounts = ${on ? "true" : "false"}`);
 function loadSearch() {
   globalThis.self = globalThis;
@@ -143,7 +150,7 @@ async function sql() {
   const adult = await mk("adult@example.com", { birth_year: Y - 30, country: "IN" });
   const adult2 = await mk("adult2@example.com", { birth_year: Y - 40, country: "GB" });
   await setMinor(db, true);
-  const teen = await mk("teen@example.com", { birth_year: Y - 15, country: "GB" });          // made before the switch: held
+  const teen = await madeBeforeTeen(db, await mk("teen@example.com", { birth_year: Y - 30, country: "GB" }), Y - 15); // made before: held
   const par = await mk("parent@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
   await setMinor(db, false);
 
@@ -347,7 +354,7 @@ async function edge() {
   const adult = await mk("ready-adult@example.com", { birth_year: Y - 30, country: "IN" });
   const adult2 = await mk("ready-adult2@example.com", { birth_year: Y - 22, country: "IN" });
   await setMinor(db, true);
-  const teen = await mk("ready-teen@example.com", { birth_year: Y - 16, country: "GB" });
+  const teen = await madeBeforeTeen(db, await mk("ready-teen@example.com", { birth_year: Y - 30, country: "GB" }), Y - 16);
   await setMinor(db, false);
   const ask = async (uid, name) => {
     await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false);`);

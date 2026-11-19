@@ -236,12 +236,19 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     const PAR = (await db.query("insert into auth.users (email, raw_user_meta_data) values ('parent@example.com', $1) returning id", [JSON.stringify({ birth_year: Y - 40, country: "IN", account_role: "parent" })])).rows[0].id;
     const young = [];
     for (let i = 0; i < 3; i++) {
-      const kid = (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [`child-${i}0000000-0000-4000-8000-000000000000@children.invalid`, JSON.stringify({ birth_year: Y - 12, country: "IN" })])).rows[0].id;
-      const r = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['neet'], '4826', '2026-11-e') r", [PAR, kid, Y - 12])).r;
+      const kid = (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id", [`child-${i}0000000-0000-4000-8000-000000000000@children.invalid`])).rows[0].id;
+      await db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('2580', extensions.gen_salt('bf', 4))) on conflict do nothing", [PAR]);
+      const r = (await one("select public.add_family_child($1, $2, 'Kid', '4826', array['neet'], '2026-11-e') r", [PAR, kid])).r;
       if (r.state === "ok") young.push(kid);
     }
-    // Under-18 students (made while minor accounts were on; with them off they are held).
-    for (let i = 0; i < 2; i++) young.push((await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [`teen${i}@example.com`, JSON.stringify({ birth_year: Y - 16, country: "GB" })])).rows[0].id);
+    // Under-18 students' accounts made before (the family picker refuses new ones; they are held).
+    for (let i = 0; i < 2; i++) {
+      const t = (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [`teen${i}@example.com`, JSON.stringify({ birth_year: Y - 30, country: "GB" })])).rows[0].id;
+      await db.exec("alter table public.profiles disable trigger profiles_adults_only");
+      await db.query("update public.profiles set birth_year = $2 where id = $1", [t, Y - 16]);
+      await db.exec("alter table public.profiles enable trigger profiles_adults_only");
+      young.push(t);
+    }
     // Their reports go in directly (as if sent before the switch went off; the insert trigger checks the sender).
     await db.exec("alter table public.content_reports disable trigger content_report_limit");
     for (const u of young) {

@@ -140,6 +140,8 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   check(true, "every migration runs, 20261117000001_payments.sql last");
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["payments", "razorpay-webhook", "account", "family"]) await load(n);
   check(["payments", "razorpay-webhook", "account", "family"].every(n => typeof handlers[n] === "function"), "the payments, razorpay-webhook, account and family Edge Functions load (TypeScript stripped; Deno, supabase-js stand-ins; plans.json imported as JSON)");

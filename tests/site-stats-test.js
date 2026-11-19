@@ -86,6 +86,8 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   const mk = async (email, meta, provider) => (await db.query("insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3) returning id",
     [email, JSON.stringify(meta || {}), JSON.stringify(provider ? { provider } : {})])).rows[0].id;
   const today = (await one("select public.ist_today()::text d")).d;
+  // A parent's PIN (family picker): set before the first child, as the parent page does (set_parent_pin()).
+  const pinFor = (parent) => db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('2580', extensions.gen_salt('bf', 4))) on conflict do nothing", [parent]);
   const day = (n) => (await_day(n));
   function await_day(n) { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
@@ -314,8 +316,9 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     const st0 = await stats(false);
     await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
     const PAR = await mk(`parent-${on}@example.com`, { birth_year: Y - 41, country: "IN", account_role: "parent" }, "email");
-    const kidUser = await mk(`child-${on ? "a" : "b"}0000000-0000-4000-8000-000000000000@children.invalid`, { birth_year: Y - 12, country: "IN" }, "email");
-    const added = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['sat'], '4826', '2026-11-e') r", [PAR, kidUser, Y - 12])).r;
+    const kidUser = await mk(`child-${on ? "a" : "b"}0000000-0000-4000-8000-000000000000@children.invalid`, { timezone: "Asia/Kolkata" }, "email");
+    await pinFor(PAR);
+    const added = (await one("select public.add_family_child($1, $2, 'Kid', '4826', array['sat'], '2026-11-e') r", [PAR, kidUser])).r;
     await db.exec(`update public.app_settings set minor_accounts = ${on}, updated_at = now();`);
     await prog(kidUser, "sat-prep-daily", { [today]: { q: 40 } });
     await prog(kidUser, "xp.neet.scores", { [today]: { irt: { bio: [0.4] } } });
@@ -421,10 +424,11 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
     const TP = await mk("parent@examstdy.com", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
     const OP = await mk("parent-other@example.com", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
-    const TK = await mk("child-c0000000-0000-4000-8000-000000000000@children.invalid", { birth_year: Y - 11, country: "IN" }, "email");
-    const OK = await mk("child-d0000000-0000-4000-8000-000000000000@children.invalid", { birth_year: Y - 11, country: "IN" }, "email");
-    const a1 = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['sat'], '4826', '2026-11-e') r", [TP, TK, Y - 11])).r;
-    const a2 = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['sat'], '4826', '2026-11-e') r", [OP, OK, Y - 11])).r;
+    const TK = await mk("child-c0000000-0000-4000-8000-000000000000@children.invalid", {}, "email");
+    const OK = await mk("child-d0000000-0000-4000-8000-000000000000@children.invalid", {}, "email");
+    await pinFor(TP); await pinFor(OP);
+    const a1 = (await one("select public.add_family_child($1, $2, 'Kid', '4826', array['sat'], '2026-11-e') r", [TP, TK])).r;
+    const a2 = (await one("select public.add_family_child($1, $2, 'Kid', '4826', array['sat'], '2026-11-e') r", [OP, OK])).r;
     for (const on of [true, false]) {
       await db.exec(`update public.app_settings set minor_accounts = ${on}, updated_at = now();`);
       const d1 = await signupsDiff();

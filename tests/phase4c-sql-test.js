@@ -79,7 +79,7 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   await db.exec(STUBS);
 
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort();
-  check(files.length === 19 && files[18] === "20261124000001_minors_phase0.sql" && files[17] === "20261123000001_acquisition.sql" && files[16] === "20261122000001_team_accounts.sql" && files[15] === "20261121000001_exam_hold.sql" && files[14] === "20261120000001_content_agents.sql" && files[13] === "20261119000001_site_stats.sql" && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[10] === "20261118000002_reports_skip_held.sql" && files[11] === "20261118000003_purge_unfinished_signups.sql" && files[12] === "20261118000004_exam_builder.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "nineteen migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes, the adults-first switch, held accounts' reports, unfinished sign-ups, the exam builder, the admin dashboard's site stats, the content agents, exam requests on hold, team accounts, M0 acquisition and parent accounts phase 0)", files);
+  check(files.length === 20 && files[19] === "20261125000001_family_picker.sql" && files[18] === "20261124000001_minors_phase0.sql" && files[17] === "20261123000001_acquisition.sql" && files[16] === "20261122000001_team_accounts.sql" && files[15] === "20261121000001_exam_hold.sql" && files[14] === "20261120000001_content_agents.sql" && files[13] === "20261119000001_site_stats.sql" && files[8] === "20261117000002_family_requests.sql" && files[9] === "20261118000001_adults_first.sql" && files[10] === "20261118000002_reports_skip_held.sql" && files[11] === "20261118000003_purge_unfinished_signups.sql" && files[12] === "20261118000004_exam_builder.sql" && files[3] === "20261113000001_platform.sql" && files[4] === "20261116000001_family.sql" && files[5] === "20261116000002_content_reports.sql" && files[6] === "20261116000003_family_compliance.sql" && files[7] === "20261117000001_payments.sql", "twenty migrations (the fourth: platform E1.7; then P3, P8, P2 compliance, P7 payments, the family request fixes, the adults-first switch, held accounts' reports, unfinished sign-ups, the exam builder, the admin dashboard's site stats, the content agents, exam requests on hold, team accounts, M0 acquisition, parent accounts phase 0 and the family picker)", files);
   for (const f of files) {
     let sql = fs.readFileSync(path.join(MIG, f), "utf8");
     // The stand-ins above replace the real extensions.
@@ -89,6 +89,8 @@ create function net.http_post(url text, headers jsonb, body jsonb, timeout_milli
   }
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
   // The generated consent rows match consent.js.
   const C = require(path.join(ROOT, "consent.js"));
   const ages = (await db.query("select country, age from public.consent_ages order by country")).rows;

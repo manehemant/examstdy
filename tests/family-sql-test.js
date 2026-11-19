@@ -35,6 +35,9 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   }
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // This suite covers child profiles as they were made before the family picker (birth year, child code,
+  // code sign-in): accounts made before (tests/lib.js legacyMinorRules). The picker's rules: tests/family-picker-test.js.
+  await require("./lib").legacyMinorRules(db);
   const year = new Date().getFullYear();
   const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})])).rows[0].id;
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };

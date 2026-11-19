@@ -130,6 +130,8 @@ const sessionFor = async (token, a) => (await opened(token, a)).session;
   }
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["account", "links", "daily-report", "stripe-webhook"]) await load(n);
   check(Object.keys(handlers).filter(k => k !== "current").every(k => typeof handlers[k] === "function"), "all four Edge Functions load (TypeScript stripped, Deno and supabase-js stand-ins)");

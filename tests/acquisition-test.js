@@ -121,17 +121,17 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const after = (await one("select count(*)::int n from auth.users")).n;
   check(/adults_only/.test(m1.error || "") && /adults_only/.test(m2.error || "") && after === before && (await one("select count(*)::int n from public.profiles where acq_source is not null")).n === 2,
     "under 18 (17, or turning 18 this year): the sign-up is refused, so neither an account nor the tags are stored anywhere", [m1.error, m2.error]);
-  // Minor accounts on: a 16-year-old where the consent age is 13 gets a profile (not_required), but no tags.
+  // Minor accounts on (family picker, 20261125000001): under-18s still make no account anywhere (no tags either); a
+  // parent (an adult in India) gets one, with no tags.
   await db.exec("update public.app_settings set minor_accounts = true");
-  const m3 = await mk({ birth_year: Y - 16, country: "US", ...TAGS });
-  const m4 = await mk({ birth_year: Y - 12, country: "IN", ...TAGS });
+  const m3 = await tryMk({ birth_year: Y - 16, country: "US", ...TAGS });
+  const m4 = await tryMk({ birth_year: Y - 12, country: "IN", ...TAGS });
   const par = await mk(adult({ account_role: "parent", ...TAGS }));
   await db.exec("update public.app_settings set minor_accounts = false");
-  const st3 = (await one("select consent_status, role from public.profiles where id = $1", [m3]));
-  check(st3.consent_status === "not_required" && JSON.stringify(await acqOf(m3)) === JSON.stringify({ acq_source: null, acq_campaign: null, acq_content: null }) && noAcqKeys(await metaOf(m3)),
-    "minor accounts on, a 16-year-old (not_required in the US): profile made, no tags saved or kept (the server's own under-18 check)", { st3, acq: await acqOf(m3) });
-  check((await acqOf(m4)).acq_source === null && (await one("select role from public.profiles where id = $1", [par])).role === "parent" && (await acqOf(par)).acq_source === null,
-    "minor accounts on: a 12-year-old waiting for consent, and a parent account: no tags");
+  check(/adults_only/.test(m3.error || "") && /adults_only/.test(m4.error || ""),
+    "minor accounts on: a 16-year-old in the US and a 12-year-old in India make no account (so no tags)", [m3.error, m4.error]);
+  check((await one("select role from public.profiles where id = $1", [par])).role === "parent" && (await acqOf(par)).acq_source === null,
+    "minor accounts on: a parent account: no tags");
   // Metadata written later never keeps tags, and doesn't change the profile.
   await db.query("update auth.users set raw_user_meta_data = raw_user_meta_data || $2::jsonb where id = $1", [e4, JSON.stringify(TAGS)]);
   check(noAcqKeys(await metaOf(e4)) && (await acqOf(e4)).acq_source === null, "metadata written after sign-up (Auth writing it back, an updateUser): the tags are dropped and nothing is saved", await metaOf(e4));
@@ -322,9 +322,11 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const G3 = await mk({}, "google");
   const r4 = await call(G3, { action: "acquisition", source: "fb", campaign: "x", content: "y" });
   check(r4.body.saved === false && (await acqOf(G3)).acq_source === null, "function: an unfinished sign-up (no birth year): nothing saved");
-  await db.exec("update public.app_settings set minor_accounts = true");
-  const K = await mk({ birth_year: Y - 16, country: "US" });
-  await db.exec("update public.app_settings set minor_accounts = false");
+  // An under-18's account made before (the family picker refuses new ones in either switch position).
+  const K = await mk({ birth_year: Y - 30, country: "US" });
+  await db.exec("alter table public.profiles disable trigger profiles_adults_only");
+  await db.query("update public.profiles set birth_year = $2 where id = $1", [K, Y - 16]);
+  await db.exec("alter table public.profiles enable trigger profiles_adults_only");
   const r5 = await call(K, { action: "acquisition", source: "fb", campaign: "x", content: "y" });
   check(r5.status === 200 && r5.body.saved === false && (await acqOf(K)).acq_source === null, "function: an under-18's account (held): nothing saved", r5);
   const del = await call(G, { action: "delete-account" });
