@@ -595,12 +595,14 @@
 
     // The family lock, on the page: a parent account's sensitive call needs the
     // session unlocked with the parent PIN (the server checks it too, where it can).
-    async function requireParentUnlocked() {
+    // own: the parent's own account action (the data export): a parent with no
+    // parent PIN and no children yet counts as unlocked (account_unlocked, 20261129000002).
+    async function requireParentUnlocked(own) {
       if (!minorAccounts()) return;
       const { data: prof } = await sb.from("profiles").select("role").eq("id", await uid()).maybeSingle();
       if (!prof || prof.role !== "parent") return;
       const st = unwrap(await sb.rpc("family_session_state")) || {};
-      if (st.unlocked !== true) throw new BackendError("parent-locked", "Enter your parent PIN first");
+      if (st.unlocked !== true && !(own && st.account_unlocked === true)) throw new BackendError("parent-locked", "Enter your parent PIN first");
     }
     async function uid() {
       const { data } = await sb.auth.getSession();
@@ -998,7 +1000,8 @@
         const id = await uid();
         // A parent's export (their children's data with it) only from an unlocked session;
         // the children's progress is also refused by the server (progress_read_children).
-        await requireParentUnlocked();
+        // With no parent PIN and no children yet, the parent's own data downloads.
+        await requireParentUnlocked(true);
         const { data: { user } } = await sb.auth.getUser();
         const [profile, progress, contacts, consents, reports, entitlements, payments] = await Promise.all([
           // With where an adult came from (M0: acq_source, acq_campaign, acq_content).
@@ -1272,8 +1275,11 @@
     }
     const mockUnlocked = (db, uid) => { const f = famSess(db, uid); return !f.activeChild && f.unlockedUntil > Date.now(); };
     // A parent account's action needs this session unlocked with the parent PIN (renewed 30 minutes).
-    function requireUnlockedMock(db, uid) {
+    // own (the parent's own account actions: delete, export, change password, cancel a plan):
+    // a parent with no parent PIN and no children yet counts as unlocked (parent_account_unlocked_for()).
+    function requireUnlockedMock(db, uid, own) {
       if (!db.users[uid] || db.users[uid].role !== "parent" || !minorAccounts()) return;
+      if (own && !(db.parentPins || {})[uid] && !childrenOf(db, uid).length && !famSess(db, uid).activeChild) return;
       if (!mockUnlocked(db, uid)) throw new BackendError("parent-locked", "Enter your parent PIN first");
       famSess(db, uid).unlockedUntil = Date.now() + 30 * 60000;
     }
@@ -1932,7 +1938,7 @@
           const u = db.users[uid];
           // A family parent's change outside a reset link: the unlock and the current password (the account function).
           if (!recoverySession && u.role === "parent" && minorAccounts()) {
-            requireUnlockedMock(db, uid);
+            requireUnlockedMock(db, uid, true);
             if (!u.password || (await hashPassword(String(current == null ? "" : current), u.salt)) !== u.password) throw new BackendError("invalid-credentials", "Your current password isn't right");
           }
           u.salt = randomToken().slice(0, 8);
@@ -2134,7 +2140,7 @@
         net();
         const db = await load();
         const uid = await me(db);
-        requireUnlockedMock(db, uid);
+        requireUnlockedMock(db, uid, true);
         const u = db.users[uid];
         const p = db.profiles[uid];
         return {
@@ -2171,7 +2177,7 @@
           // A child's profile is removed by their parent (remove_child); with
           // minor accounts off (no parent page) the child may delete it.
           if (db.users[uid].role === "child" && minorAccounts()) throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
-          requireUnlockedMock(db, uid);
+          requireUnlockedMock(db, uid, true);
           mockCancelForRemoval(db, uid, null);
           await deleteUser(db, uid);
         });
@@ -2662,7 +2668,7 @@
         net();
         return tx(async (db) => {
           const uid = await me(db);
-          requireUnlockedMock(db, uid);
+          requireUnlockedMock(db, uid, true);
           if (!(db.payments || []).some(x => x.rzp_subscription_id === subscription && x.payer_id === uid)) throw new BackendError("invalid", "Only the person who pays can cancel");
           return mockEndSubscription(db, subscription, "cancel");
         });

@@ -72,14 +72,18 @@ export function jwtClaims(req: Request): Record<string, unknown> {
 // pages needs their session unlocked with the parent PIN (not in a child's
 // practice). True when the request must be refused: a parent account, minor
 // accounts on, and the session not unlocked. Any error reading it refuses.
-export async function parentLocked(req: Request, admin: SupabaseClient, user: User): Promise<boolean> {
+// ownAccount (the parent's own account actions only: delete-account,
+// change-password, cancelling a plan): a parent with no parent PIN and no
+// children yet counts as unlocked (tester B1, 20261129000002); never for a
+// child action.
+export async function parentLocked(req: Request, admin: SupabaseClient, user: User, opts: { ownAccount?: boolean } = {}): Promise<boolean> {
   const { data: prof, error: pErr } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (pErr) return true;
   if (!prof || prof.role !== "parent") return false;
   const { data: on, error: oErr } = await admin.rpc("minor_accounts_enabled");
   if (oErr) return true;
   if (on !== true) return false;
-  const { data: ok, error } = await admin.rpc("parent_unlocked_for", { p_parent: user.id, p_session: sessionKeyOf(req, user) });
+  const { data: ok, error } = await admin.rpc(opts.ownAccount ? "parent_account_unlocked_for" : "parent_unlocked_for", { p_parent: user.id, p_session: sessionKeyOf(req, user) });
   return !!error || ok !== true;
 }
 
