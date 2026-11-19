@@ -314,6 +314,10 @@
     return new URL(path, base).href;
   }
   const returnUrl = () => returnBase() + acqQuery();
+  // A sign-up with a birth year that may be under 18 (minor accounts on):
+  // M0 sends nothing about where it came from, no acq_* metadata and no tags
+  // in the link Auth sends back (returnBase() only).
+  const minorYear = (birthYear) => Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
   // As acq_source_clean() and acq_tag_clean() in the migration.
   const acqTag = (v) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) && !/[0-9]{7,}/.test(v) ? v : null);
   function acqClean(a) {
@@ -551,6 +555,10 @@
     // Supabase puts type=recovery in the URL hash of password-reset links and
     // clears the hash while starting, so it is read first.
     const recovery = /type=recovery/.test(location.hash);
+    // Emails signed up in this page with an under-18 birth year: their
+    // confirmation link, sent again, carries no tags either (minorYear).
+    const minorSignups = new Set();
+    const lowerEmail = (e) => String(e || "").trim().toLowerCase();
 
     const emit = (event, uid) => listeners.forEach(f => { try { f(event, uid); } catch (_) {} });
     const unwrap = ({ data, error }, fallback) => { if (error) throw toError(error, fallback); return data; };
@@ -593,13 +601,16 @@
       async signUp({ email, password, birthYear, country, grade, parentEmail }) {
         // The server refuses it too (profiles_adults_only): no account is made.
         if (refusedYear(birthYear)) throw adultsOnly();
+        // M0: an adult's sign-up carries the link's tags; the database keeps
+        // them only on an adult's new profile and never in the user metadata.
+        // An under-18's (minor accounts on) carries none (minorYear).
+        const minor = minorYear(birthYear);
+        if (minor) minorSignups.add(lowerEmail(email)); else minorSignups.delete(lowerEmail(email));
+        const acq = minor ? {} : Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v]));
         const data = unwrap(await sb.auth.signUp({
           email, password,
-          // M0: the link's tags go with the sign-up; the database keeps them
-          // only on an adult's new profile and never in the user metadata.
-          // The confirmation link comes back to the exam path they signed up on (returnUrl).
-          options: { emailRedirectTo: returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null,
-            ...Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v])) } },
+          // The confirmation link comes back to the exam path they signed up on (returnUrl; returnBase for an under-18).
+          options: { emailRedirectTo: minor ? returnBase() : returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null, ...acq } },
         }));
         return { needsVerification: !data.session };
       },
@@ -627,7 +638,7 @@
         unwrap(await sb.auth.updateUser({ password }));
       },
       async resendVerification(email) {
-        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: returnUrl() } }));
+        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: minorSignups.has(lowerEmail(email)) ? returnBase() : returnUrl() } }));
       },
       async signOut() {
         try { await sb.auth.signOut({ scope: "local" }); } catch (_) {}
@@ -756,7 +767,10 @@
       async signUpParent({ email, password, birthYear, country }) {
         // Switched off: the server would make an ordinary student account of it.
         if (!minorAccounts()) throw featureOff();
-        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        // An adult: 18 or over by the birth-year rule (is_minor_year() on the
+        // server), whatever the country's consent age.
+        if (!Number.isInteger(birthYear) || root.CONSENT.isUnder18(birthYear)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        // No ad tags (siteUrl(), not returnUrl()): parents aren't attributed (owner, 2026-11-19).
         const data = unwrap(await sb.auth.signUp({
           email, password,
           options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, timezone: browserTimeZone(), account_role: "parent" } },
@@ -1689,7 +1703,8 @@
           u.parentEmail = parentEmail ? normEmail(parentEmail) : null;
           db.profiles[id].birthYear = null;
           setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
-          acqSave(db, id, acqFromUrl());
+          // M0: nothing about where an under-18 came from is even looked at (acqSave refuses it too).
+          if (!minorYear(birthYear)) acqSave(db, id, acqFromUrl());
           authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
           return { needsVerification: true };
         });
@@ -1980,8 +1995,9 @@
       },
 
       // ── Family accounts (platform P3) ──
-      // A parent signs up with their own email (an adult: not under their
-      // country's consent age); like signUp, the email is confirmed by link.
+      // A parent signs up with their own email (an adult: 18 or over by the
+      // birth-year rule, whatever the country's consent age); like signUp, the
+      // email is confirmed by link. No ad tags are saved for a parent.
       async signUpParent({ email, password, birthYear, country }) {
         net();
         if (!minorAccounts()) throw featureOff();
@@ -1989,7 +2005,7 @@
         if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
         if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
         if (!root.CONSENT.isBirthYear(birthYear) || !root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Choose your birth year and country");
-        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        if (root.CONSENT.isUnder18(birthYear)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
         return tx(async (db) => {
           const existing = findUser(db, email);
           if (existing && existing.confirmed) return { needsVerification: true };

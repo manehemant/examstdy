@@ -721,7 +721,7 @@
       { id: "deleted", label: "Accounts deleted", value: int(t.deleted), cur: num(t.deleted), prev: ap ? num(ap.deleted) : null },
       { id: "unfinished", label: "Unfinished sign-ups deleted", value: int(t.unfinished_signups_deleted), note: "Google or email link, no birth year, deleted the same day" },
       { id: "accounts", label: "Accounts now", value: int(now.accounts), note: int(now.active_30d) + " active in the last 30 days" },
-      { id: "held", label: "Held (under-18 or family)", value: int(now.held) },
+      { id: "held", label: "Held (under-18 or family)", value: int(now.held), note: int(now.parents) + " parent and " + int(now.children) + " child accounts" },
       { id: "pending", label: "Sign-ups not finished", value: int(now.unfinished), note: "no birth year yet; deleted after a day" },
     ]);
     lineChart($("acTrend"), a.days, [

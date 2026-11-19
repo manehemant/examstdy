@@ -41,7 +41,8 @@
  *     and Settings: localStorage "examstdy.nocount" = "1");
  *   - the browser is known to be an under-18's: practising without an
  *     account (satprep:device-guest), an under-18 birth year entered on this
- *     device (satprep:age-entry), or account.js SATPREP_ACCOUNT.minorHere()
+ *     device (satprep:age-entry), a child who signed in here with their code
+ *     (satprep:known-minor), or account.js SATPREP_ACCOUNT.minorHere()
  *     (also an under-18 in this tab, or an under-18 or child account);
  *   - Do Not Track or Global Privacy Control is on;
  *   - the page is on a local test host (localhost, 127.0.0.1, [::1], file:),
@@ -93,7 +94,7 @@
   // this tab and a held account, and keeps its flags in memory for a test
   // sign-in); either one is enough.
   function minor() {
-    if (localStore("satprep:device-guest") === "1" || localStore("satprep:age-entry") !== null) return true;
+    if (localStore("satprep:device-guest") === "1" || localStore("satprep:known-minor") === "1" || localStore("satprep:age-entry") !== null) return true;
     const A = root.SATPREP_ACCOUNT;
     if (A && typeof A.minorHere === "function") { try { return !!A.minorHere(); } catch (_) { return true; } }
     return false;

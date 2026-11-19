@@ -228,6 +228,40 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   check(kin && Number(kin.learners) === 6 && Number(kin.answered) === 60 && Number(kin.correct) === 18 && !sig.struggle.some(x => x.chapter === "bio.cell"),
     "signals: accuracy per chapter only with 5+ learners (bio.cell has 4: left out), staff left out", sig.struggle);
   check(Array.isArray(sig.requests), "signals: the request queue (exam builder table present)", sig.requests);
+  // Parent accounts phase 0 (20261124000001_minors_phase0.sql; owner 2026-11-19): the content agents never read a
+  // child's or an under-18's data, in either switch position. Five children and under-18s practise a new chapter
+  // (enough learners to show) and report an item; neither appears, and the adults' numbers don't move.
+  {
+    await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
+    const PAR = (await db.query("insert into auth.users (email, raw_user_meta_data) values ('parent@example.com', $1) returning id", [JSON.stringify({ birth_year: Y - 40, country: "IN", account_role: "parent" })])).rows[0].id;
+    const young = [];
+    for (let i = 0; i < 3; i++) {
+      const kid = (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [`child-${i}0000000-0000-4000-8000-000000000000@children.invalid`, JSON.stringify({ birth_year: Y - 12, country: "IN" })])).rows[0].id;
+      const r = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['neet'], '4826', '2026-11-e') r", [PAR, kid, Y - 12])).r;
+      if (r.state === "ok") young.push(kid);
+    }
+    // Under-18 students (made while minor accounts were on; with them off they are held).
+    for (let i = 0; i < 2; i++) young.push((await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [`teen${i}@example.com`, JSON.stringify({ birth_year: Y - 16, country: "GB" })])).rows[0].id);
+    // Their reports go in directly (as if sent before the switch went off; the insert trigger checks the sender).
+    await db.exec("alter table public.content_reports disable trigger content_report_limit");
+    for (const u of young) {
+      await db.query("insert into public.progress (user_id, key, value) values ($1, 'xp.neet.practice', $2)", [u, JSON.stringify({ chapters: { "chem.mole": { n: 10, c: 1 }, "phy.kinematics": { n: 100, c: 100 } }, length: 10 })]);
+      await db.query("insert into public.content_reports (user_id, item_id, item_rev, pack, reason, app_version) values ($1, 'chem:bbbbbbbbbb', 1, 'neet', 'wrong-answer', '1')", [u]);
+    }
+    await db.exec("alter table public.content_reports enable trigger content_report_limit");
+    for (const on of [true, false]) {
+      await db.exec(`update public.app_settings set minor_accounts = ${on}, updated_at = now();`);
+      const s2 = (await svc("select public.agent_priority_signals(28) r")).rows[0].r;
+      const kin2 = s2.struggle.find(x => x.chapter === "phy.kinematics");
+      const rep2 = s2.open_reports.find(x => x.item_id === "phy:aaaaaaaaaa");
+      check(young.length === 5 && !s2.struggle.some(x => x.chapter === "chem.mole") && kin2 && Number(kin2.learners) === 6 && Number(kin2.answered) === 60 && Number(kin2.correct) === 18,
+        "phase 0 (minor accounts " + (on ? "on" : "off") + "): children's and under-18s' practice never reaches the agents' signals", s2.struggle);
+      check(!s2.open_reports.some(x => x.item_id === "chem:bbbbbbbbbb") && rep2 && Number(rep2.open) === nReports,
+        "phase 0 (minor accounts " + (on ? "on" : "off") + "): nor their reports", s2.open_reports);
+    }
+    await db.query("delete from auth.users where id = any($1)", [[PAR, ...young]]);
+    await db.exec("update public.app_settings set minor_accounts = false, updated_at = now();");
+  }
   // Exam requests on hold (20261121000001): 'queued' keeps a reason; the requester still sees no reason.
   const rq = (await db.query("insert into public.exam_build_requests (name_norm, display_name) values ('cuet ug', 'CUET UG') returning id")).rows[0].id;
   await db.query("insert into public.exam_build_waiters (request_id, user_id) values ($1, $2)", [rq, STUDENT]);

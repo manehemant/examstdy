@@ -297,6 +297,52 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await db.exec("alter table public.profiles enable trigger profiles_adults_only");
   ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
   check(ac.now.held === 1, "accounts: an under-18 account made before the switch counts as held", ac.now);
+  // Parent accounts, Phase 0 (20261124000001_minors_phase0.sql): an under-18's practice is never in the learning numbers.
+  const lnHeld = await learn(false), lnHeldOwn = await learn(true);
+  check(lnHeld.totals.questions === 25 && lnHeld.totals.learners === 1 && !lnHeld.by_exam.some(x => x.exam === "neet") && lnHeldOwn.totals.questions === 1025,
+    "phase 0: an under-18's practice (held) is left out of the learning numbers, include_own or not", { off: lnHeld.totals, own: lnHeldOwn.totals });
+  await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 30]);
+  check((await learn(false)).totals.questions === 35, "phase 0: back to an adult's birth year, their practice counts again");
+
+  // Phase 0, both switch positions: child profiles aren't sign-ups or deletions, aren't learners, and are counted as children.
+  // The account counters are put back afterwards, so the checks further down see the same numbers.
+  await db.exec("create temp table account_daily_p0 as select * from public.account_daily");
+  for (const on of [true, false]) {
+    await db.exec(`update public.app_settings set minor_accounts = ${on}, updated_at = now();`);
+    const tag = "phase 0 (minor accounts " + (on ? "on" : "off") + "): ";
+    const stats = async (own) => (await adm("select public.admin_account_stats($1::date, $1::date, $2) r", [today, !!own])).rows[0].r;
+    const st0 = await stats(false);
+    await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
+    const PAR = await mk(`parent-${on}@example.com`, { birth_year: Y - 41, country: "IN", account_role: "parent" }, "email");
+    const kidUser = await mk(`child-${on ? "a" : "b"}0000000-0000-4000-8000-000000000000@children.invalid`, { birth_year: Y - 12, country: "IN" }, "email");
+    const added = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['sat'], '4826', '2026-11-e') r", [PAR, kidUser, Y - 12])).r;
+    await db.exec(`update public.app_settings set minor_accounts = ${on}, updated_at = now();`);
+    await prog(kidUser, "sat-prep-daily", { [today]: { q: 40 } });
+    await prog(kidUser, "xp.neet.scores", { [today]: { irt: { bio: [0.4] } } });
+    const st1 = await stats(false);
+    const parentRole = (await one("select role from public.profiles where id = $1", [PAR])).role;
+    check(added.state === "ok" && parentRole === "parent" && st1.totals.signups - st0.totals.signups === 1 && st1.totals.email - st0.totals.email === 1,
+      tag + "the parent's sign-up counts; the child's auth user (@children.invalid) doesn't", { added, d: st1.totals.signups - st0.totals.signups });
+    check(st1.now.parents === st0.now.parents + 1 && st1.now.children === st0.now.children + 1 && typeof st1.now.parents === "number",
+      tag + "admin_account_stats: now.parents and now.children (counts only)", st1.now);
+    const lnKid = await learn(false), lnKidOwn = await learn(true);
+    check(lnKid.totals.questions === 35 && lnKid.totals.learners === 2 && lnKidOwn.totals.questions === 1035 && !lnKid.days.some(x => x.learners > 2),
+      tag + "a child's practice is never in the learning numbers, include_own or not", { off: lnKid.totals, own: lnKidOwn.totals });
+    const mnKid = (await adm("select public.admin_money_stats($1::date, $2::date, false) r", [day(-6), today])).rows[0].r;
+    check(mnKid.learners === 2, tag + "nor in the money page's learners", mnKid.learners);
+    // Removing the child (as remove_child / the family function: the auth user goes) isn't a deletion.
+    await db.query("delete from auth.users where id = $1", [kidUser]);
+    const st2 = await stats(false);
+    check(st2.totals.deleted === st1.totals.deleted && st2.now.children === st0.now.children, tag + "removing a child isn't counted as a deleted account", { before: st1.totals.deleted, after: st2.totals.deleted });
+    // A child profile made some other way (not @children.invalid) but marked 'child': not a deletion either.
+    const odd = await mk(`odd-child-${on}@example.com`, { birth_year: Y - 40, country: "IN" }, "email");
+    await db.query("update public.profiles set role = 'child' where id = $1", [odd]);
+    await db.query("delete from auth.users where id = $1", [odd]);
+    check((await stats(false)).totals.deleted === st1.totals.deleted, tag + "a profile with role child isn't counted as deleted");
+    await db.query("delete from auth.users where id = $1", [PAR]);
+  }
+  await db.exec("update public.app_settings set minor_accounts = false, updated_at = now();");
+  await db.exec("delete from public.account_daily; insert into public.account_daily select * from account_daily_p0; drop table account_daily_p0;");
 
   // ── Content: reports and the build queue ──
   await db.exec("alter table public.content_reports disable trigger content_report_limit");
@@ -364,6 +410,33 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   const isTeam = async (u) => (await one("select public.is_team_account($1) r", [u])).r;
   check(await isTeam(ADMIN) && await isTeam(T1) && !(await isTeam(T2)) && !(await isTeam(NOT)) && !(await isTeam(S1)),
     "team: staff and @examstdy.com addresses (any case) are team accounts; a look-alike domain and an ordinary account aren't");
+  // Phase 0: a team parent's children are team accounts too; their auth users were never counted, so nothing is taken off for them.
+  {
+    await db.exec("create temp table account_daily_p0 as select * from public.account_daily");
+    const signupsDiff = async () => {
+      const t = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r, o = (await adm("select public.admin_account_stats($1::date, $1::date, true) r", [today])).rows[0].r;
+      return { signups: o.totals.signups - t.totals.signups, children: o.now.children - t.now.children, tc: t.now.children };
+    };
+    const d0 = await signupsDiff();
+    await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
+    const TP = await mk("parent@examstdy.com", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
+    const OP = await mk("parent-other@example.com", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
+    const TK = await mk("child-c0000000-0000-4000-8000-000000000000@children.invalid", { birth_year: Y - 11, country: "IN" }, "email");
+    const OK = await mk("child-d0000000-0000-4000-8000-000000000000@children.invalid", { birth_year: Y - 11, country: "IN" }, "email");
+    const a1 = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['sat'], '4826', '2026-11-e') r", [TP, TK, Y - 11])).r;
+    const a2 = (await one("select public.add_child_profile($1, $2, 'Kid', $3, array['sat'], '4826', '2026-11-e') r", [OP, OK, Y - 11])).r;
+    for (const on of [true, false]) {
+      await db.exec(`update public.app_settings set minor_accounts = ${on}, updated_at = now();`);
+      const d1 = await signupsDiff();
+      check(a1.state === "ok" && a2.state === "ok" && await isTeam(TK) && await isTeam(TP) && !(await isTeam(OK)) && !(await isTeam(OP)),
+        "phase 0 (minor accounts " + (on ? "on" : "off") + "): a team parent's child is a team account; another parent's child isn't");
+      check(d1.signups - d0.signups === 1 && d1.children - d0.children === 1 && d1.tc - d0.tc === 1,
+        "phase 0 (minor accounts " + (on ? "on" : "off") + "): only the team parent's sign-up is taken off; the team child is left out of now.children unless own accounts are included", { d0, d1 });
+    }
+    await db.query("delete from auth.users where id = any($1)", [[TP, OP, TK, OK]]);
+    await db.exec("update public.app_settings set minor_accounts = false, updated_at = now();");
+    await db.exec("delete from public.account_daily; insert into public.account_daily select * from account_daily_p0; drop table account_daily_p0;");
+  }
   await prog(T1, "sat-prep-daily", { [today]: { q: 500 } });
   await prog(T2, "sat-prep-daily", { [today]: { q: 70 } });
   const lnBefore = await learn(false);

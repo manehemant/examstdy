@@ -183,6 +183,19 @@ async function mock() {
   check(await code(() => be3.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "ok" && (await be3.currentUser()).profile.consentStatus === "pending", "mock, flag on: a 15-year-old's account waits for consent, as before");
   check(await code(() => be3.requestConsent("mum@example.com")) === "ok", "mock, flag on: the consent request goes out");
   check(await code(() => be3.listChildren()) === "ok", "mock, flag on: the family calls answer");
+  // Parent accounts phase 0: a parent is an adult (not under 18), whatever the country's consent age.
+  await be3.signOut();
+  check(await code(() => be3.signUpParent({ email: "usteen-parent@example.com", password: "parent-pass-1", birthYear: Y - 15, country: "US" })) === "invalid",
+    "mock, flag on (phase 0): a 15-year-old in the US (over the consent age of 13) can't sign up as a parent");
+  check(await code(() => be3.signUpParent({ email: "eighteen-parent@example.com", password: "parent-pass-1", birthYear: Y - 18, country: "GB" })) === "invalid",
+    "mock, flag on (phase 0): nor someone turning 18 this year");
+  check(await code(() => be3.signUpParent({ email: "adult-parent@example.com", password: "parent-pass-1", birthYear: Y - 19, country: "US" })) === "ok",
+    "mock, flag on (phase 0): someone 19 by the birth-year rule can");
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+  const be4 = B.create();
+  await be4.init();
+  check(await code(() => be4.signUpParent({ email: "off-parent@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "US" })) === "feature-off",
+    "mock, flag off (phase 0): parent sign-up stays switched off");
 }
 
 // ── sql ──
@@ -803,6 +816,26 @@ async function gis() {
       await f.page.click('[data-panel="signin"] [data-act="google"]');
       await sleep(300);
       check(await f.page.evaluate(() => window.__oauth === 1), `GIS fallback (${mode}): our button starts the OAuth redirect (signInWithGoogle)`);
+    }
+
+    // 5. Parent accounts phase 0: a device where a child signed in with their code (satprep:known-minor, set by
+    // account.js after childSignIn) never loads Google's script, and its visit counts send nothing, after the
+    // child signed out too. With minor accounts on and off (the flag is the device's, whatever the switch).
+    for (const on of [true, false]) {
+      const k = await open({ supa: true });
+      await k.page.evaluateOnNewDocument((on) => {
+        try { localStorage.setItem("satprep:known-minor", "1"); } catch (_) {}
+        window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { minorAccounts: on } });
+      }, on);
+      await k.page.goto(HOST + "/", { waitUntil: "networkidle0" });
+      await L.waitScreen(k.page, "examPicker");
+      await k.page.evaluate(() => SATPREP_GUEST.signIn());
+      await panelShown(k.page, "signin");
+      await sleep(1200);
+      const b = await buttons(k.page, "signin");
+      const st = await k.page.evaluate(() => ({ minor: SATPREP_ACCOUNT.minorHere(), adult: SATPREP_ACCOUNT.adultHere(), blocked: window.TRACK ? TRACK.blocked() : "no TRACK" }));
+      check(k.seen.gsi.length === 0 && b.ours && !b.gis && st.minor === true && st.adult === false && st.blocked === "minor",
+        `phase 0, known minor (minor accounts ${on ? "on" : "off"}): no Google script, our own button; minorHere(), and the visit counts send nothing`, { gsi: k.seen.gsi, b, st });
     }
   } finally {
     for (const b of opened) await b.close().catch(() => {});

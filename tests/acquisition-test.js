@@ -358,6 +358,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: { getItem: () => null, setItem() { throw new Error("sessionStorage written"); }, removeItem() {} } };
     // track.js's opt-out rule (TRACK.declined()); "none": track.js not loaded.
     if (track !== "none") ctx.TRACK = { declined: () => track === "declined" };
+    // o.minors: FEATURES.minorAccounts on (the test hook), else off as in config.js.
+    if (o.minors !== undefined) ctx.SATPREP_TEST_HOOK = { features: { minorAccounts: !!o.minors } };
     ctx.self = ctx;
     vm.createContext(ctx);
     vm.runInContext(consentSrc, ctx);
@@ -404,6 +406,53 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     check(alias.every(u => u === "https://examstdy.com/upsc-pre/" + T), "client: an alias path (/upsc/) returns to its canonical exam path", alias);
     check(unknown.concat(rootP).every(u => u === "https://examstdy.com/" + T), "client: an unknown path, or the root, returns to the site's root", unknown.concat(rootP));
     check(off.every(u => u === "https://examstdy.com/upsc-pre/"), "client: with the opt-outs, the exam path but no tags", off);
+  }
+  // Parent accounts phase 0 (M0): an under-18's sign-up (minor accounts on) carries no acq_* metadata and no tags in
+  // its confirmation link or its resend (returnBase() only); a parent's sign-up never has tags; with minor accounts
+  // off the under-18's sign-up never reaches Auth at all.
+  {
+    const T = "?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1";
+    for (const on of [true, false]) {
+      const tag = "client, phase 0 (minor accounts " + (on ? "on" : "off") + "): ";
+      const { be, calls } = supaPage(T, undefined, { router: true, pathname: "/upsc-pre/", minors: on });
+      await be.init();
+      let refused = null;
+      try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { refused = e.code; }
+      await be.resendVerification("kid@b.c");
+      if (on) {
+        const k = calls.signUp[0];
+        check(refused === null && !Object.keys(k.options.data).some(x => /^acq_/.test(x)) && k.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" && !/utm_/.test(JSON.stringify(k)),
+          tag + "an under-18's sign-up: no acq_* metadata, and the confirmation link is the exam path with no tags", k && k.options);
+        check(calls.resend[0].options.emailRedirectTo === "https://examstdy.com/upsc-pre/", tag + "the under-18's confirmation sent again: no tags either", calls.resend[0].options);
+      } else {
+        check(refused === "adults-only" && calls.signUp.length === 0, tag + "an under-18's sign-up never reaches Auth (nor the tags)", refused);
+      }
+      // An adult signing up afterwards in the same page still carries the tags, and so does their resend.
+      await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "US" });
+      await be.resendVerification("adult@b.c");
+      const a = calls.signUp[calls.signUp.length - 1];
+      check(a.options.data.acq_source === "ig" && a.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T && calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T,
+        tag + "an adult's sign-up in the same page keeps its tags (sign-up and resend)", a.options);
+      // The same address signed up again as an adult: its resend has the tags again.
+      if (on) {
+        await be.signUp({ email: "kid@b.c", password: "longenough", birthYear: Y - 30, country: "US" });
+        await be.resendVerification("KID@b.c");
+        check(calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T, tag + "the address signed up again with an adult's birth year: its resend has the tags", calls.resend.slice(-1));
+      }
+      let parentErr = null;
+      try { await be.signUpParent({ email: "mum@b.c", password: "longenough", birthYear: Y - 40, country: "IN" }); } catch (e) { parentErr = e.code; }
+      if (on) {
+        const p = calls.signUp[calls.signUp.length - 1];
+        check(parentErr === null && p.options.data.account_role === "parent" && !Object.keys(p.options.data).some(x => /^acq_/.test(x)) && p.options.emailRedirectTo === "https://examstdy.com/",
+          tag + "a parent's sign-up: no acq_* metadata, and the link is the site's root with no tags (parents aren't attributed)", p.options);
+        let teenParent = null, usTeenParent = null;
+        try { await be.signUpParent({ email: "t@b.c", password: "longenough", birthYear: Y - 18, country: "IN" }); } catch (e) { teenParent = e.code; }
+        try { await be.signUpParent({ email: "u@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { usTeenParent = e.code; }
+        check(teenParent === "invalid" && usTeenParent === "invalid", tag + "a parent must be an adult (not under 18), whatever the country's consent age (a 15-year-old in the US is refused)", [teenParent, usTeenParent]);
+      } else {
+        check(parentErr === "feature-off", tag + "parent sign-up is switched off", parentErr);
+      }
+    }
   }
   for (const [mode, label] of [["declined", "Do Not Track, GPC or \"Don't count my visits\" (TRACK.declined())"], ["none", "track.js not loaded (the opt-outs can't be checked)"]]) {
     const { be, calls } = supaPage("?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1", mode);

@@ -253,6 +253,11 @@ function catalog(opts) {
       // Chapters with questions for this pack / chapters in its syllabus (the
       // picker's "Practice so far covers n of K chapters", compliance F4).
       ...(hasRunnableContent(id, opts) && id !== "sat" ? { coverage: coverageOf(id, p, opts) } : {}),
+      // Whether under-18s are expected (pack.json audience.minorsExpected), and
+      // whether its content is held back (contentHold; only that it is, never
+      // its reason): a parent's exam checklist offers neither kind (parent.js).
+      minorsExpected: !!(p.audience && p.audience.minorsExpected === true),
+      ...(p.contentHold ? { contentHold: true } : {}),
       // Its content hash: a changed pack is fetched again, not taken from the HTTP cache.
       script: "packs/" + id + "/pack.js?v=" + require("crypto").createHash("sha256").update(built(id, opts)).digest("hex").slice(0, 8),
     };

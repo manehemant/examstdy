@@ -46,6 +46,13 @@ if (!ENGINES.length) ENGINES.push("chrome", "firefox", "webkit");
 
 const VIOLATION_HOOK = `window.addEventListener("securitypolicyviolation", (e) => { console.error("CSPV " + JSON.stringify({ page: location.pathname + location.search, dir: e.effectiveDirective || e.violatedDirective, blocked: e.blockedURI, sample: e.sample })); });`;
 
+// Adults first: FEATURES.minorAccounts is off in config.js, so these parental
+// consent flows turn it on through the test hook (the mock backend, account.js
+// and the router all read SATPREP_TEST_HOOK.features).
+function minorsHook(ctx) {
+  return ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: Object.assign({}, (window.SATPREP_TEST_HOOK || {}).features, { minorAccounts: true }) }); });
+}
+
 async function launch(engine) {
   if (engine === "chrome") return PW.chromium.launch({ channel: "chrome", headless: true });
   return PW[engine].launch({ headless: true });
@@ -114,12 +121,16 @@ async function student(ctx, bag, tag, { email, birthYear, country, parentEmail }
   const page = await ctx.newPage();
   attach(page, bag, tag + "[student]");
   await page.goto(BASE, { waitUntil: "load" });
+  // Guest mode (P2): the site opens on practice; sign-in is one click away.
+  if (!(await waitPanel(page, "signin", 5000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
   check(await waitPanel(page, "signin", 20000), `${tag} sign-in screen`);
-  await page.click('[data-panel="signin"] [data-go="signup"]');
-  await waitPanel(page, "signup");
-  await fill(page, "signup", { email, password: "correct-horse-1", grade: "8", birthYear, country });
-  await page.click('[data-panel="signup"] .auth-submit');
-  check(await waitPanel(page, "check-email"), `${tag} sign-up: check your email`);
+  // The sign-up form no longer takes a student under their country's consent
+  // age (the age step sends them to a parent, P2), so the student's account
+  // is made through the backend as before that change; the consent pages and
+  // emails are what this suite checks.
+  const made = await page.evaluate(async (a) => { try { return await SATPREP_ACCOUNT.backend.signUp(a); } catch (e) { return { error: e.code }; } },
+    { email, password: "correct-horse-1", grade: 8, birthYear: Number(birthYear), country });
+  check(made && made.needsVerification === true, `${tag} sign-up: check your email`, made);
   const conf = await mail(page, email, /Confirm/);
   await page.goto(conf.links[0].url, { waitUntil: "load" });
   check(await waitPanel(page, "consent", 20000), `${tag} asked for a parent's email`);
@@ -168,6 +179,7 @@ async function cardFlow(engine, browser, bag) {
   const tag = `[${engine} card]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await require("./lib").satHook(ctx); // E1.8: SAT at the root
+  await minorsHook(ctx); // parent and child accounts and consent: on for these flows
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-card-${engine}@example.com`, mum = `mum-card-${engine}@example.com`, tutor = `tutor-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "US", parentEmail: mum });
@@ -413,6 +425,7 @@ async function plusFlow(engine, browser, bag) {
   const tag = `[${engine} plus]`;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await require("./lib").satHook(ctx); // E1.8: SAT at the root
+  await minorsHook(ctx); // parent and child accounts and consent: on for these flows
   await ctx.addInitScript(VIOLATION_HOOK);
   const kid = `kid-plus-${engine}@example.com`, dad = `dad-plus-${engine}@example.com`;
   const sp = await student(ctx, bag, tag, { email: kid, birthYear: YEAR - 12, country: "GB", parentEmail: dad });
@@ -458,6 +471,7 @@ async function privacyAndSignin(engine, browser, bag) {
   const tag = `[${engine} pages]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await require("./lib").satHook(ctx); // E1.8: SAT at the root
+  await minorsHook(ctx); // parent and child accounts and consent: on for these flows
   await ctx.addInitScript(VIOLATION_HOOK);
   const p = await ctx.newPage(); attach(p, bag, tag);
   await p.goto(BASE + "privacy.html", { waitUntil: "load" }); await sleep(500);

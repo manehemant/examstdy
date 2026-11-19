@@ -55,6 +55,22 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   check((await prof(S)).role === "student", "sign-up: an ordinary sign-up is a student");
   check((await prof(kidAsParent)).role === "student" && (await prof(kidAsParent)).consent_status === "pending", "sign-up: a 15-year-old in India can't make a parent account (student, pending)");
   check((await prof(fakeChild)).role === "student", "sign-up: 'child' is never taken from sign-up metadata");
+  // Parent accounts phase 0 (20261124000001_minors_phase0.sql): a parent is an adult (not is_minor_year(): 18 and
+  // over by the birth-year rule), not merely over their country's consent age.
+  const usTeen = await mk("usteen-parent@example.com", { birth_year: year - 15, country: "US", account_role: "parent" });
+  const turning18 = await mk("eighteen-parent@example.com", { birth_year: year - 18, country: "GB", account_role: "parent" });
+  const nineteen = await mk("nineteen-parent@example.com", { birth_year: year - 19, country: "US", account_role: "parent" });
+  check((await prof(usTeen)).role === "student" && (await prof(usTeen)).consent_status === "not_required",
+    "phase 0: a 15-year-old in the US (over the consent age of 13) asking for a parent account gets a student account");
+  check((await prof(turning18)).role === "student", "phase 0: someone turning 18 this year (may be 17) can't make a parent account");
+  check((await prof(nineteen)).role === "parent" && (await prof(nineteen)).consent_status === "not_required", "phase 0: someone 19 by the birth-year rule can");
+  await db.exec("update public.app_settings set minor_accounts = false, updated_at = now();");
+  const offAdult = await mk("off-parent@example.com", { birth_year: year - 45, country: "US", account_role: "parent" });
+  const offTeen = await q("insert into auth.users (email, raw_user_meta_data) values ('off-usteen@example.com', $1) returning id", [JSON.stringify({ birth_year: year - 15, country: "US", account_role: "parent" })]);
+  check((await prof(offAdult)).role === "student" && /adults_only/.test(offTeen.error || ""),
+    "phase 0, minor accounts off: an adult asking for a parent account still gets a student account; a 15-year-old in the US makes no account", offTeen.error);
+  await require("./lib").minorAccountsOn(db);
+  await db.query("delete from auth.users where id = any($1)", [[usTeen, turning18, nineteen, offAdult]]);
   check(((await db.query("select raw_user_meta_data m from auth.users where id = $1", [P])).rows[0].m || {}).account_role === "parent", "sign-up: account_role is kept in the metadata (strip_auth_profile)");
 
   // ── Adding children (service role, as the Edge Function) ──

@@ -615,10 +615,13 @@ scenarios.parent = async () => {
   check((await kidsOf(page)).find(k => k.id === asha.id).report === "daily", "parent: report setting (daily)");
   // Exams.
   await page.click(`[data-ph="exams"][data-id="${ravi.id}"]`);
-  await page.evaluate(() => { for (const c of document.querySelectorAll('[data-ph-form="exams"] input[name=exam]')) c.checked = c.value === "sat" || c.value === "gre"; });
+  // Parent accounts phase 0: only exams that expect under-18s (minorsExpected) and aren't on content hold are offered.
+  const offered = await page.$$eval('[data-ph-form="exams"] input[name=exam]', els => els.map(e => e.value));
+  check(offered.join() === "sat,jee-main,jee-adv,neet", "parent (phase 0): a child's exam checklist leaves out exams for adults (UPSC, MPSC, GRE) and held content (GRE)", offered);
+  await page.evaluate(() => { for (const c of document.querySelectorAll('[data-ph-form="exams"] input[name=exam]')) c.checked = c.value === "sat" || c.value === "neet"; });
   await page.click(`[data-ph-form="exams"] button[type=submit]`);
   await sleep(500);
-  check((await kidsOf(page)).find(k => k.id === ravi.id).exams.join() === "sat,gre", "parent: exams");
+  check((await kidsOf(page)).find(k => k.id === ravi.id).exams.join() === "sat,neet", "parent: exams");
   // Read-only child view.
   await page.click(`[data-ph="view"][data-id="${asha.id}"]`);
   await page.waitForSelector("#phViewTitle");
@@ -725,6 +728,9 @@ scenarios.child = async () => {
   check(ch.user.role === "child" && ch.user.email === null && ch.user.name === "Asha", "child: signed in as Asha (role child, no email)", ch.user);
   check(ch.ws === "neet" && ch.enrol.activeExam === "neet" && ch.enrol.exams.slice().sort().join() === "jee-main,neet", "child: the exams her parent chose are her exams; NEET opens", ch.enrol);
   check(ch.carried && ch.guest === null, "child: the guest answers given on this device before signing in are hers now");
+  // Parent accounts phase 0: the child's code sign-in marks this device as a known minor's (no visit counts, no Google script).
+  const km = await page.evaluate(() => ({ flag: localStorage.getItem("satprep:known-minor"), minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null }));
+  check(km.flag === "1" && km.minor === true && km.blocked === "minor", "child (phase 0): her code sign-in sets satprep:known-minor; minorHere() and the visit counts say minor", km);
   await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector("#acctEmail");
   const acct = await page.evaluate(() => ({ who: document.getElementById("acctEmail").textContent, meta: document.getElementById("acctMeta").textContent, del: document.getElementById("acctDelete").hidden, contacts: document.getElementById("acctAddForm").parentElement.hidden }));
@@ -757,6 +763,8 @@ scenarios.child = async () => {
   await page.click("#acctSignOut");
   await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
   await L.waitScreen(page, "examPicker");
+  const kmOut = await page.evaluate(() => ({ flag: localStorage.getItem("satprep:known-minor"), minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null }));
+  check(kmOut.flag === "1" && kmOut.minor === true && kmOut.blocked === "minor", "child signed out (phase 0): the device stays a known minor's (bare counts stay off)", kmOut);
   await page.click('#examPicker [data-guest-act="signin"]');
   await waitPanel(page, "signin");
   await fill(page, "signin", { email: "parent@example.com", password: "parent-pass-1" });

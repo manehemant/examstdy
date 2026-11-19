@@ -43,7 +43,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const F = () => root.FAMILY_CORE;
   const C = () => root.CONSENT;
-  const REGISTRY_SRC = "packs/registry.js?v=5";
+  const REGISTRY_SRC = "packs/registry.js?v=7";
 
   let ctx = null;            // { backend, user, brand, mockInbox }
   let kids = [];             // listChildren()
@@ -59,7 +59,9 @@
   let plans = null;          // { P: plans.json, rows: the children's entitlements, pays: this parent's payments } (P7)
   const plansOn = () => !!(root.PLANS && root.PLANS.flags().plans && root.PLANS_CORE);
 
-  // ── Exams (the pack registry: offered packs only, never hidden ones) ──
+  // ── Exams (the pack registry: offered packs only, never hidden ones; for
+  // a child, only packs that expect under-18s (minorsExpected: true) and whose
+  // content isn't held back (contentHold)) ──
   let registryLoad = null;
   function loadRegistry() {
     if (Array.isArray(root.EXAM_CATALOG)) return Promise.resolve();
@@ -75,7 +77,8 @@
     return registryLoad;
   }
   const OFFERED = ["live", "beta", "soon"];
-  const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status));
+  const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : [])
+    .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold);
   function examName(id) {
     const e = (root.EXAM_CATALOG || []).find(x => x.id === id);
     const name = e ? e.name : id;

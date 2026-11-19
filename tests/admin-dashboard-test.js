@@ -238,6 +238,9 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await adm.click("#tab-accounts");
     const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
     check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.unfinished_signups_deleted) && ac.rows === 30, "Accounts: sign-ups, held, unfinished sign-ups deleted and the days", ac);
+    // Parent accounts phase 0: admin_account_stats' now.parents and now.children, counts only, under the held tile.
+    const heldNote = await adm.$eval('#view-accounts [data-kpi="held"] .adm-kpi-note', e => e.textContent).catch(() => null);
+    check(heldNote === "0 parent and 0 child accounts", "Accounts (phase 0): the held tile notes the parent and child account counts", heldNote);
     // M0: where adult sign-ups came from (admin_acquisition_stats).
     const FA = FIX("acquisition", range);
     const aq = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acAcqTable tbody tr")].map(tr => [...tr.children].map(c => c.textContent)),
