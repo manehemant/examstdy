@@ -1,0 +1,153 @@
+family,items,easy,medium,hard,distinct_wordings,distinct_items_masked,domain,skill,my_toughness,verdict,keep_after,typed,distractors_with_rationale_pct,bare_off_by_one_pct,note
+arithmetic|arith-order,437,237,131,69,5,12,off-blueprint,Order of operations,1,RETIRE,0,75,43,30,not SAT content; hard tag on 69 items is wrong
+statistics|stat-mode,176,176,0,0,1,1,Problem-Solving and Data Analysis,One-variable data,easy:1,RETIRE,0,0,0,9,1 wording for 176; mode is not a tested SAT skill
+algebra|alg-like,154,154,0,0,2,5,Advanced Math,Equivalent expressions,1,RETIRE,0,0,66,0,"combine like terms, bare; pre-SAT"
+arithmetic|arith-signs,146,146,0,0,8,22,off-blueprint,Integer arithmetic,1,RETIRE,0,0,63,37,not SAT content
+numbers|num-rem,136,79,0,57,2,2,off-blueprint,Remainders,easy:1 hard:2,RETIRE,0,79,89,11,not SAT content
+numbers|num-prime,130,130,0,0,1,1,off-blueprint,Primes,1,RETIRE,0,0,100,0,not SAT content
+numbers|num-gcf,128,42,86,0,2,3,off-blueprint,GCF,1,RETIRE,0,41,0,11,not SAT content
+arithmetic|arith-abs,122,122,0,0,2,3,off-blueprint,Absolute value arithmetic,1,RETIRE,0,0,33,33,not SAT content
+numbers|num-lcm,89,20,69,0,5,5,off-blueprint,LCM,1,RETIRE,0,40,73,14,not SAT content
+algebra|alg-sub,67,67,0,0,4,4,Algebra,Evaluate expression,1,RETIRE,0,67,,,substitute and evaluate; pre-SAT
+arithmetic|arith-negsq,57,0,0,57,1,3,off-blueprint,Order of operations,1,RETIRE,0,0,92,8,"tagged hard; a sign trick, not SAT content"
+numbers|num-units,48,0,0,48,1,1,off-blueprint,Units digits,hard:2,RETIRE,0,0,100,0,not SAT content
+arithmetic|dec-mult,47,47,0,0,1,1,off-blueprint,Decimal arithmetic,1,RETIRE,0,47,,,not SAT content
+numbers|num-count,46,0,0,46,1,1,off-blueprint,Counting multiples,hard:2,RETIRE,0,0,67,33,not SAT content
+arithmetic|frac-add,38,0,38,0,1,1,off-blueprint,Fraction arithmetic,1,RETIRE,0,38,,,not SAT content
+arithmetic|arith-frac,34,0,34,0,1,5,off-blueprint,Fraction arithmetic,1,RETIRE,0,0,67,1,not SAT content
+exponents|exp-zero,6,6,0,0,1,1,off-blueprint,Zero exponent,1,RETIRE,0,0,67,6,
+probability|prob-cards,5,5,0,0,3,4,Problem-Solving and Data Analysis,Probability,1,RETIRE,0,0,0,0,card decks are not SAT contexts and assume cultural knowledge
+numbers|frac-dec,1,1,0,0,1,1,off-blueprint,Fractions,1,RETIRE,0,0,0,0,
+exponents|arith-order,1,1,0,0,1,1,off-blueprint,Arithmetic,1,RETIRE,0,0,0,0,
+exponents|pow-value,1,1,0,0,1,1,off-blueprint,Arithmetic,1,RETIRE,0,0,0,0,
+ratios|ratio-parts,288,65,118,105,5,5,Problem-Solving and Data Analysis,"Ratios, rates and proportions",easy:2 medium:2 hard:2,REWRITE,60,65,65,2,5 wordings for 288; hard tag wrong
+systems|sys-words,253,0,184,69,2,2,Algebra,Systems of linear equations,medium:2 hard:2,REWRITE,60,69,37,63,2 wordings for 253
+line-graphs|perp,210,0,0,210,1,1,Algebra,Linear equations in two variables,hard:4,REWRITE,40,210,,,"1 wording for 210 items; vary the ask (equation, x-intercept, parallel, point on k)"
+statistics|stat-mean,201,1,200,0,3,3,Problem-Solving and Data Analysis,One-variable data,easy:1 medium:1,REWRITE,30,65,0,66,"3 wordings for 201; tagged medium, is below level"
+percentages|pct-change,194,0,139,55,5,6,Problem-Solving and Data Analysis,Percentages,medium:2 hard:3,REWRITE,60,50,24,0,6 wordings; 'A value decreases' has no context
+probability|prob,169,6,163,0,8,10,Problem-Solving and Data Analysis,Probability,easy:1 medium:2,REWRITE,40,100,59,0,"bag of tiles; tagged medium, is easy"
+percentages|pct-discount,135,0,135,0,4,5,Problem-Solving and Data Analysis,Percentages,medium:2,REWRITE,40,45,61,13,
+probability|prob-cond,116,0,0,116,4,4,Problem-Solving and Data Analysis,Conditional probability,hard:3,REWRITE,60,0,98,0,4 wordings; hard tag is SAT medium
+functions|fn-linear,75,0,0,75,4,4,Algebra,Linear functions,hard:3,REWRITE,40,75,,,"two values -> h(0); hard tag is SAT medium; put in context (cost, temperature, savings)"
+geometry|geo-similar,71,0,0,71,1,3,Geometry and Trigonometry,"Lines, angles and triangles",hard:3,REWRITE,40,0,67,5,area scale factor; hard tag is SAT medium; give a figure or context
+probability|prob-not,66,0,66,0,1,1,Problem-Solving and Data Analysis,Probability,medium:2,REWRITE,20,66,,,1 wording for 66
+parabola-graphs|par-vertex,396,130,157,109,4,43,Advanced Math,Nonlinear functions,easy:2 medium:2 hard:3,CAP,90,109,65,0,
+functions|fn-eval,393,248,145,0,49,117,Advanced Math,Nonlinear functions,easy:1 medium:2,CAP,80,145,15,66,plug-in evaluation; 49 sub-templates
+two-way-tables|prob-cond,385,0,385,0,41,103,Problem-Solving and Data Analysis,Conditional probability,medium:3,CAP,100,112,99,0,
+systems|sys,317,0,2,315,9,113,Algebra,Systems of linear equations,medium:2 hard:2,CAP,80,69,30,0,"bare 2x2 system; 315 tagged hard, SAT easy"
+data-displays|bar-read,281,281,0,0,10,15,Problem-Solving and Data Analysis,One-variable data,easy:1,CAP,30,234,33,0,add bars; drop 'fictional'
+data-displays|stat-median,278,0,113,165,4,13,Problem-Solving and Data Analysis,One-variable data,medium:2 hard:3,CAP,60,48,30,12,median interval from histogram; hard tag is SAT medium
+line-graphs|line-eq,277,46,61,170,3,30,Algebra,Linear equations in two variables,easy:2 medium:2 hard:3,CAP,80,170,96,0,
+linear-equations|lin-undo,272,217,55,0,6,18,Algebra,Linear equations in one variable,easy:1 medium:2,CAP,40,55,33,66,"two-step equation, bare"
+two-way-tables|tw-missing,219,0,0,219,20,54,Problem-Solving and Data Analysis,Conditional probability,hard:3,CAP,60,90,66,0,hard tag is SAT medium
+linear-equations|lin-paren,216,84,132,0,6,10,Algebra,Linear equations in one variable,easy:1 medium:2,CAP,40,84,64,35,
+parabola-graphs|par-count,208,0,0,208,2,2,Advanced Math,Nonlinear equations in one variable,hard:3,CAP,40,0,0,35,format-native 0/1/2/Infinitely many; hard tag is SAT medium
+algebra|alg-dist,206,0,206,0,3,19,Advanced Math,Equivalent expressions,2,CAP,40,73,100,0,keep the ax+b / a+b typed form
+data-displays|hist-read,206,206,0,0,4,40,Problem-Solving and Data Analysis,One-variable data,easy:1,CAP,40,100,33,35,read a histogram
+quadratics|quad-sum,202,0,0,202,9,26,Advanced Math,Nonlinear equations in one variable,hard:3,CAP,60,73,64,34,
+parabola-graphs|par-shift,202,0,0,202,4,8,Advanced Math,Nonlinear functions,hard:3,CAP,50,202,,,
+two-way-tables|prob,196,196,0,0,21,52,Problem-Solving and Data Analysis,Probability,easy:2,CAP,60,46,100,0,
+line-graphs|shift,187,0,0,187,2,87,Algebra,Linear functions,hard:2,CAP,40,0,67,0,vertical shift of a line; hard tag is SAT easy
+statistics|stat-range,182,182,0,0,18,18,Problem-Solving and Data Analysis,One-variable data,easy:1,CAP,20,48,99,0,
+geo-figures|ext-angle,182,0,182,0,1,4,Geometry and Trigonometry,"Lines, angles and triangles",medium:2,CAP,40,58,51,1,exterior angle; 1 wording
+percentages|pct-of,178,79,99,0,5,6,Problem-Solving and Data Analysis,Percentages,easy:1 medium:2,CAP,30,62,10,0,
+two-way-tables|tw-read,178,178,0,0,20,29,Problem-Solving and Data Analysis,Two-variable data,easy:1,CAP,40,178,,,
+linear-equations|slope,172,0,172,0,25,36,Algebra,Linear equations in two variables,medium:2,CAP,40,61,33,66,
+algebra|alg-foil,172,0,80,92,8,27,Advanced Math,Equivalent expressions,medium:2 hard:2,CAP,50,80,67,0,binomial product; hard tag wrong (SAT easy)
+scatterplots|scat-assoc,166,166,0,0,4,12,Problem-Solving and Data Analysis,Two-variable data,easy:1,CAP,30,0,0,0,format-native choice set
+scatterplots|scat-eq,162,0,162,0,4,11,Problem-Solving and Data Analysis,Two-variable data,medium:2,CAP,50,0,33,0,
+statistics|stat-median,158,158,0,0,2,2,Problem-Solving and Data Analysis,One-variable data,easy:1,CAP,20,0,76,7,
+scatterplots|scat-count,158,0,158,0,1,10,Problem-Solving and Data Analysis,Two-variable data,medium:1,CAP,20,0,27,52,counting dots above a line; tagged medium
+quadratics|quad-factor,153,0,152,1,9,19,Advanced Math,Nonlinear equations in one variable,medium:2 hard:3,CAP,50,57,63,0,
+exponents|exp-mult,152,152,0,0,3,5,Advanced Math,Equivalent expressions,easy:1,CAP,20,69,97,0,3^6·3^3 bare; below level
+geo-figures|zigzag,152,0,0,152,1,2,Geometry and Trigonometry,"Lines, angles and triangles",hard:3,CAP,40,59,0,1,parallel-line bend; hard tag is SAT medium; 2 wordings
+parabola-graphs|par-minmax,152,152,0,0,1,2,Advanced Math,Nonlinear functions,easy:1,CAP,30,152,,,read the vertex height
+geo-figures|inscribed,151,0,151,0,1,2,Geometry and Trigonometry,Circles,medium:3,CAP,40,43,33,0,inscribed angle; 2 wordings
+scatterplots|scat-predict,150,76,74,0,4,17,Problem-Solving and Data Analysis,Two-variable data,easy:2 medium:2,CAP,50,19,1,3,
+algebra|alg-mono,147,0,147,0,5,10,Advanced Math,Equivalent expressions,medium:2,CAP,20,0,76,0,"monomial product; tagged medium, is easy"
+line-graphs|yint,144,144,0,0,2,3,Algebra,Linear equations in two variables,easy:1,CAP,30,77,33,0,
+scatterplots|scat-extend,144,0,0,144,4,12,Problem-Solving and Data Analysis,Two-variable data,hard:2,CAP,50,144,,,hard tag is SAT easy-medium
+linear-equations|lin-frac,143,0,143,0,6,11,Algebra,Linear equations in one variable,medium:2,CAP,40,0,33,0,
+geo-figures|parallel,139,66,73,0,1,2,Geometry and Trigonometry,"Lines, angles and triangles",easy:2 medium:2,CAP,40,37,33,0,
+linear-equations|yint,135,0,135,0,4,5,Algebra,Linear equations in two variables,medium:2,CAP,40,0,31,66,
+geo-figures|tri-angles,135,135,0,0,1,2,Geometry and Trigonometry,"Lines, angles and triangles",easy:1,CAP,25,34,98,0,angle sum; below level
+exponents|exp-pow,131,85,46,0,4,14,Advanced Math,Equivalent expressions,easy:1 medium:2,CAP,30,0,71,0,
+line-graphs|slope,119,0,119,0,1,12,Algebra,Linear equations in two variables,medium:2,CAP,40,77,65,3,
+linear-equations|lin-both,118,0,118,0,10,23,Algebra,Linear equations in one variable,medium:2,CAP,60,0,32,65,
+geometry|rect-perim,111,111,0,0,2,2,Geometry and Trigonometry,Area and volume,easy:1,CAP,10,47,67,0,formula plug; below level
+data-displays|stat-mean,111,0,111,0,5,10,Problem-Solving and Data Analysis,One-variable data,medium:2,CAP,40,31,91,2,mean of bars
+functions|fn-solve,109,0,109,0,8,16,Algebra,Linear functions,medium:2,CAP,40,0,32,66,
+geometry|comp-supp,107,107,0,0,1,2,Geometry and Trigonometry,"Lines, angles and triangles",easy:1,CAP,10,0,76,0,one subtraction; below level
+exponents|exp-solve,105,0,50,55,4,6,Advanced Math,Nonlinear equations in one variable,medium:2 hard:3,CAP,60,37,32,63,common-base equations
+geometry|tri-angles,99,99,0,0,3,3,Geometry and Trigonometry,"Lines, angles and triangles",easy:1,CAP,10,46,97,0,angle sum; below level
+functions|fn-abs,99,0,99,0,2,3,Advanced Math,Nonlinear functions,medium:2,CAP,20,0,27,67,"evaluate |x - a|; tagged medium, is easy"
+exponents|exp-div,89,89,0,0,2,3,Advanced Math,Equivalent expressions,easy:1,CAP,15,0,100,0,
+geo-figures|iso,87,0,87,0,1,2,Geometry and Trigonometry,"Lines, angles and triangles",medium:2,CAP,30,32,33,0,
+exponents|exp-sci,85,0,0,85,1,1,off-blueprint,Scientific notation,hard:2,CAP,15,0,100,0,not a digital SAT skill; hard tag wrong
+geometry|geo-dist,81,0,81,0,16,16,Geometry and Trigonometry,"Lines, angles and triangles",medium:2,CAP,40,0,67,0,
+data-displays|pct-change,80,0,0,80,5,10,Problem-Solving and Data Analysis,Percentages,hard:3,CAP,60,0,60,10,percent change from paired bars; hard tag is SAT medium
+geo-figures|l-perim,77,0,0,77,1,2,Geometry and Trigonometry,Area and volume,hard:3,CAP,30,31,33,2,L-shape perimeter; hard tag is SAT medium
+ratios|proportion,74,0,74,0,1,1,Problem-Solving and Data Analysis,"Ratios, rates and proportions",medium:1,CAP,20,74,,,x/11 = 3/4 bare; tagged medium
+statistics|stat-median-even,69,0,69,0,1,1,Problem-Solving and Data Analysis,One-variable data,medium:2,CAP,20,69,,,
+geo-figures|l-shape,68,0,68,0,1,2,Geometry and Trigonometry,Area and volume,medium:2,CAP,30,17,67,1,
+geometry|rect-area,64,64,0,0,2,2,Geometry and Trigonometry,Area and volume,easy:1,CAP,10,0,66,0,formula plug; below level
+geometry|tri-area,62,62,0,0,1,1,Geometry and Trigonometry,Area and volume,easy:1,CAP,10,0,67,0,formula plug; below level
+linear-equations|xint,60,0,0,60,4,4,Algebra,Linear equations in two variables,hard:2,CAP,30,60,,,hard tag is SAT easy
+geometry|trap,58,0,58,0,1,1,Geometry and Trigonometry,Area and volume,medium:2,CAP,15,58,,,
+percentages|pct-what,52,0,52,0,1,1,Problem-Solving and Data Analysis,Percentages,medium:1,CAP,15,0,30,0,tagged medium; is below level
+probability|prob-indep,52,3,2,47,4,4,Problem-Solving and Data Analysis,Probability,hard:3,CAP,30,3,44,0,
+geometry|box,45,45,0,0,1,1,Geometry and Trigonometry,Area and volume,easy:1,CAP,10,45,,,
+geometry|geo-cyl,44,0,1,43,2,2,Geometry and Trigonometry,Area and volume,medium:2 hard:2,CAP,30,0,65,0,cylinder volume plug; hard tag wrong
+geometry|square,40,21,19,0,2,3,Geometry and Trigonometry,Area and volume,easy:1 medium:2,CAP,10,0,48,2,
+probability|prob-noreplace,34,0,0,34,1,1,Problem-Solving and Data Analysis,Probability,hard:3,CAP,15,0,83,0,
+geometry|circle-circ,26,26,0,0,3,3,Geometry and Trigonometry,Circles,easy:1,CAP,10,11,89,0,
+quadratics|quad-sqrt,22,22,0,0,2,3,Advanced Math,Nonlinear equations in one variable,easy:1,CAP,10,13,96,0,
+geometry|cube,20,0,20,0,1,2,Geometry and Trigonometry,Area and volume,medium:1,CAP,5,0,78,2,tagged medium; is below level
+scatterplots|scat-slope,164,0,164,0,2,12,Problem-Solving and Data Analysis,Two-variable data,medium:3,KEEP,60,0,67,0,interpretation; SAT-like
+quadratics|quad-vertex,100,0,0,100,15,26,Advanced Math,Nonlinear functions,hard:3,KEEP,60,57,39,0,
+exponents|exp-rules,80,0,80,0,1,1,Advanced Math,Equivalent expressions,medium:2,KEEP,40,80,,,"x^k form, keep 40"
+percentages|pct-whole,72,43,0,29,2,2,Problem-Solving and Data Analysis,Percentages,easy:1 hard:3,KEEP,50,43,67,0,
+geo-figures|trig,67,0,67,0,2,12,Geometry and Trigonometry,Right triangles and trigonometry,medium:2,KEEP,67,17,100,0,"expand with special right triangles, sin=cos(90-x)"
+systems|sys-combo,62,0,62,0,1,1,Algebra,Systems of linear equations,medium:3,KEEP,40,62,,,1 wording; cap 40
+scatterplots|scat-resid,56,0,0,56,4,21,Problem-Solving and Data Analysis,Two-variable data,hard:3,KEEP,56,27,64,9,
+line-graphs|xint,43,0,43,0,1,1,Algebra,Linear equations in two variables,medium:2,KEEP,43,43,,,
+parabola-graphs|par-roots,42,0,0,42,1,20,Advanced Math,Nonlinear functions,hard:3,KEEP,42,0,65,0,
+geo-figures|sector,41,0,0,41,2,3,Geometry and Trigonometry,Circles,hard:3,KEEP,41,11,63,0,
+statistics|stat-mean-missing,39,0,0,39,2,2,Problem-Solving and Data Analysis,One-variable data,hard:2,KEEP,39,38,0,33,hard tag is SAT easy
+ratios|scale,34,0,34,0,1,1,Problem-Solving and Data Analysis,"Ratios, rates and proportions",medium:2,KEEP,34,34,,,
+geo-figures|pyth,34,18,16,0,1,2,Geometry and Trigonometry,Right triangles and trigonometry,easy:2 medium:2,KEEP,34,16,41,4,
+geo-figures|geo-arc,31,0,31,0,2,3,Geometry and Trigonometry,Circles,medium:3,KEEP,31,14,80,0,
+data-displays|pct-what,31,0,31,0,5,5,Problem-Solving and Data Analysis,Percentages,medium:2,KEEP,31,0,69,0,
+geometry|pyth,30,0,30,0,3,3,Geometry and Trigonometry,Right triangles and trigonometry,medium:2,KEEP,30,20,30,63,
+ratios|rate-speed,28,0,28,0,2,2,Problem-Solving and Data Analysis,"Ratios, rates and proportions",medium:2,KEEP,28,27,0,0,
+geo-figures|chord,28,0,0,28,1,2,Geometry and Trigonometry,Circles,hard:4,KEEP,28,9,33,5,
+geometry|circle-area,25,11,14,0,3,3,Geometry and Trigonometry,Circles,easy:1 medium:2,KEEP,25,13,58,0,
+ratios|ratio-rate,22,22,0,0,1,1,Problem-Solving and Data Analysis,"Ratios, rates and proportions",easy:1,KEEP,22,0,33,36,
+two-way-tables|pct-what,22,0,22,0,10,14,Problem-Solving and Data Analysis,Percentages,medium:2,KEEP,22,6,6,4,
+line-graphs|sys-graph,20,0,20,0,2,9,Algebra,Systems of linear equations,medium:2,KEEP,20,8,97,0,
+geometry|geo-arc,19,0,0,19,1,2,Geometry and Trigonometry,Circles,hard:3,KEEP,19,0,56,0,
+percentages|pct-compound,17,0,0,17,3,3,Problem-Solving and Data Analysis,Percentages,hard:3,KEEP,17,0,59,0,seed for exponential-model family
+exponents|exp-frac,15,0,0,15,1,1,Advanced Math,Equivalent expressions,hard:3,KEEP,15,0,49,18,rational exponents
+exponents|exp-neg,14,0,14,0,1,1,Advanced Math,Equivalent expressions,medium:2,KEEP,14,14,,,
+functions|fn-comp,13,0,1,12,2,2,Advanced Math,Nonlinear functions,medium:3 hard:3,KEEP,13,0,31,62,expand
+data-displays|hist-mean,13,0,0,13,2,9,Problem-Solving and Data Analysis,One-variable data,hard:3,KEEP,13,6,57,29,expand
+probability|prob-dice,11,0,0,11,1,1,Problem-Solving and Data Analysis,Probability,hard:3,KEEP,11,11,,,
+linear-equations|perp,8,0,1,7,3,3,Algebra,Linear equations in two variables,medium:3 hard:3,KEEP,8,0,88,0,
+geo-figures|shaded,8,0,0,8,1,1,Geometry and Trigonometry,Area and volume,hard:3,KEEP,8,0,63,0,expand
+geometry|geo-polygon,6,0,6,0,1,6,Geometry and Trigonometry,"Lines, angles and triangles",medium:3,KEEP,6,0,67,0,
+algebra|alg-identity,3,1,0,2,3,3,Advanced Math,Equivalent expressions,easy:3 hard:4,KEEP,3,0,0,0,seed for new identity family
+probability|prob-complement,3,0,0,3,2,2,Problem-Solving and Data Analysis,Probability,3,KEEP,3,0,100,0,
+algebra|consecutive,1,0,1,0,1,1,Algebra,Linear equations in one variable,2,KEEP,1,0,0,67,
+linear-equations|slope-std,1,0,1,0,1,1,Algebra,Linear equations in two variables,2,KEEP,1,0,0,33,
+linear-equations|proportion,1,1,0,0,1,1,Algebra,Linear equations in one variable,1,KEEP,1,0,0,0,
+functions|point-line,1,1,0,0,1,1,Algebra,Linear equations in two variables,2,KEEP,1,0,0,0,
+algebra|sqrt-eq,1,0,0,1,1,1,Advanced Math,Nonlinear equations in one variable,3,KEEP,1,0,0,0,seed for new radical-equation family
+percentages|pct-successive,1,0,0,1,1,1,Problem-Solving and Data Analysis,Percentages,3,KEEP,1,0,0,0,
+linear-equations|point-line,1,0,1,0,1,1,Algebra,Linear equations in two variables,2,KEEP,1,0,0,0,
+linear-equations|abs-eq,1,0,0,1,1,1,Advanced Math,Nonlinear equations in one variable,3,KEEP,1,0,0,0,seed
+geometry|trig,1,0,1,0,1,1,Geometry and Trigonometry,Right triangles and trigonometry,2,KEEP,1,0,0,0,
+linear-equations|ineq-int,1,0,0,1,1,1,Algebra,Linear inequalities,3,KEEP,1,0,0,67,seed
+geometry|parallel,1,0,1,0,1,1,Geometry and Trigonometry,"Lines, angles and triangles",2,KEEP,1,0,0,0,
+geometry|ratio-parts,1,0,1,0,1,1,Geometry and Trigonometry,"Lines, angles and triangles",2,KEEP,1,0,0,0,
+quadratics|disc,1,0,0,1,1,1,Advanced Math,Nonlinear equations in one variable,4,KEEP,1,0,0,0,seed
+linear-equations|ineq-flip,1,0,1,0,1,1,Algebra,Linear inequalities,2,KEEP,1,0,0,0,seed

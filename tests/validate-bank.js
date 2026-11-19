@@ -40,7 +40,7 @@ const SECTION_TOPICS = {
   writing: ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
   math: ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
          "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability",
-         "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
+         "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"],
 };
 const FIG_TOPICS = new Set(["evidence-data", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"]);
 const ID_RE = { reading: /^r[0-9a-f]{10}$/, writing: /^w[0-9a-f]{10}$/, math: /^m[0-9a-f]{10}$/ };
@@ -221,9 +221,13 @@ for (const s of SECTIONS) {
 console.log("TOTAL questions: " + total);
 console.log("Coaching: " + coaching.hints + " questions with a specific hint, " + coaching.withWhy + " with wrong-answer notes (" + coaching.whyCodes + " notes)");
 // Every topic has hard questions (Phase 3 added them where there were none).
+// Math: since the Math quality audit (2026-11-20) retagged difficulty by real
+// SAT effort, hard Math is rare until the content author's new families land;
+// a Math topic short of hard questions is a warning (the practice dialog greys
+// the cell out, script.js THIN_CELL), every other section still fails.
 for (const s of SECTIONS) for (const t of SECTION_TOPICS[s]) {
   const hard = data[s].filter(q => q.topic === t && q.difficulty === "hard").length;
-  if (hard < 20) fail(s + " topic " + t + " has only " + hard + " hard questions");
+  if (hard < 20) (s === "math" ? (msg) => warn("math topic short of hard questions (Math quality audit 2026-11-20; new families pending)", msg) : fail)(s + " topic " + t + " has only " + hard + " hard questions");
 }
 console.log("Math choices with malformed text: " + mathMalformed.questions + " questions, " + mathMalformed.options + " options");
 // Every reading topic has easy, medium and hard questions (difficulty is per question).
@@ -308,18 +312,20 @@ for (const q of data.math.filter(x => x.spr)) {
     break;
   }
 }
+// Minus signs: the bank writes U+2212 (Math quality audit 2026-11-20); the checks compute with "-".
+const asciiMinus = (s) => String(s).replace(/−/g, "-");
 for (const q of data.math.filter(x => !x.spr)) {
   for (const [re, f] of mathChecks) {
-    const m = re.exec(q.question);
+    const m = re.exec(q.question) || re.exec(asciiMinus(q.question));
     if (!m) continue;
     const expect = f(m);
     const key = re.source.slice(0, 40);
     mathStats.byTemplate[key] = (mathStats.byTemplate[key] || 0) + 1;
     mathStats.checked++;
-    if (q.options[q.correct] !== expect) {
+    if (asciiMinus(q.options[q.correct]) !== asciiMinus(expect)) {
       mathStats.wrong++;
       fail("math " + q.id + " " + JSON.stringify(q.question) + " keyed " + JSON.stringify(q.options[q.correct]) + " expected " + JSON.stringify(expect));
-    } else if (q.options.filter(o => o === expect).length !== 1) {
+    } else if (q.options.filter(o => asciiMinus(o) === asciiMinus(expect)).length !== 1) {
       fail("math " + q.id + " expected answer appears more than once");
     }
     break;

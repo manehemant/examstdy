@@ -88,7 +88,7 @@
         {
           "id": "math",
           "name": "Math",
-          "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"]
+          "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"]
         }
       ],
       "sections": [
@@ -150,8 +150,8 @@
               "topics": [
                 { "id": "linear-equations", "subject": "math", "name": "Linear Equations", "icon": "⚡", "tip": "⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check.", "difficulty": "medium" },
                 { "id": "systems", "subject": "math", "name": "Systems of Equations", "icon": "🤝", "tip": "🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.", "difficulty": "hard" },
-                { "id": "algebra", "subject": "math", "name": "Algebraic Expressions", "icon": "➕", "tip": "➕ Combine like terms only when both the variable and exponent match. When multiplying powers of the same base, ADD exponents.", "difficulty": "medium" },
-                { "id": "line-graphs", "subject": "math", "name": "Graphs of Lines", "icon": "📏", "tip": "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.", "difficulty": "medium" }
+                { "id": "line-graphs", "subject": "math", "name": "Graphs of Lines", "icon": "📏", "tip": "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.", "difficulty": "medium" },
+                { "id": "linear-functions", "subject": "math", "name": "Linear Functions", "icon": "📈", "tip": "📈 A linear function changes by the same amount for every step in x: f(x) = mx + b, where m is the rate and b is the value at x = 0.", "difficulty": "medium" }
               ]
             },
             {
@@ -159,6 +159,7 @@
               "name": "Advanced Math",
               "topics": [
                 { "id": "functions", "subject": "math", "name": "Functions", "icon": "🔁", "tip": "🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first.", "difficulty": "medium" },
+                { "id": "algebra", "subject": "math", "name": "Algebraic Expressions", "icon": "➕", "tip": "➕ Combine like terms only when both the variable and exponent match. When multiplying powers of the same base, ADD exponents.", "difficulty": "medium" },
                 { "id": "quadratics", "subject": "math", "name": "Quadratics", "icon": "📈", "tip": "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.", "difficulty": "hard" },
                 { "id": "exponents", "subject": "math", "name": "Exponents & Powers", "icon": "🔢", "tip": "🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.", "difficulty": "easy" },
                 { "id": "parabola-graphs", "subject": "math", "name": "Graphs of Parabolas", "icon": "🌙", "tip": "🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.", "difficulty": "hard" }
@@ -172,8 +173,6 @@
                 { "id": "ratios", "subject": "math", "name": "Ratios & Rates", "icon": "⚖️", "tip": "⚖️ Turn a ratio into \"parts.\" 3:5 = 3 parts + 5 parts = 8 total. Each part = total ÷ 8. Then multiply out.", "difficulty": "medium" },
                 { "id": "statistics", "subject": "math", "name": "Data & Statistics", "icon": "📊", "tip": "📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.", "difficulty": "easy" },
                 { "id": "probability", "subject": "math", "name": "Probability", "icon": "🎲", "tip": "🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.", "difficulty": "medium" },
-                { "id": "arithmetic", "subject": "math", "name": "Arithmetic", "icon": "🧮", "tip": "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).", "difficulty": "easy" },
-                { "id": "numbers", "subject": "math", "name": "Number Sense", "icon": "🔑", "tip": "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.", "difficulty": "easy" },
                 { "id": "scatterplots", "subject": "math", "name": "Scatterplots & Best Fit", "icon": "📍", "tip": "⚬ Predictions come from the line of best fit, not from the nearest dot.", "difficulty": "medium" },
                 { "id": "data-displays", "subject": "math", "name": "Bar Graphs & Histograms", "icon": "📶", "tip": "📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.", "difficulty": "easy" },
                 { "id": "two-way-tables", "subject": "math", "name": "Two-Way Tables", "icon": "🔲", "tip": "🔲 Find the group the person is chosen from first. Its total is the denominator.", "difficulty": "medium" }
@@ -185,6 +184,15 @@
               "topics": [
                 { "id": "geometry", "subject": "math", "name": "Geometry", "icon": "📐", "tip": "📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.", "difficulty": "medium" },
                 { "id": "geo-figures", "subject": "math", "name": "Geometry Figures", "icon": "🔺", "tip": "🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.", "difficulty": "medium" }
+              ]
+            },
+            {
+              "id": "foundations",
+              "name": "Foundations (warm-up, not scored)",
+              "unscored": true,
+              "topics": [
+                { "id": "arithmetic", "subject": "math", "name": "Arithmetic", "icon": "🧮", "tip": "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).", "difficulty": "easy" },
+                { "id": "numbers", "subject": "math", "name": "Number Sense", "icon": "🔑", "tip": "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.", "difficulty": "easy" }
               ]
             }
           ]
@@ -228,7 +236,7 @@
       const r2 = ["cross-text", "evidence-text", "evidence-data"];
       const m1 = ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability"];
-      const m2 = ["geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"];
+      const m2 = ["geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"];
       const names = [...r1, ...w, ...r2, ...m1, ...m2];
       const tips = [...r1, ...w, ...m1, ...r2, ...m2];
       return { name: names, icon: names, tip: tips, difficulty: tips };
@@ -248,7 +256,7 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "4d88329321a2",
+    "version": "ba9a08cd3d9c",
     "chunks": [
       {
         "id": "reading",
@@ -270,9 +278,9 @@
         "id": "math",
         "file": "math.json",
         "idPrefix": "m",
-        "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
-        "count": 15306,
-        "sha256": "ae9592c2305de9ffd3a8cf43486b7cb8b5219cba0a39f8eeccaee480ec677a4c"
+        "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"],
+        "count": 14924,
+        "sha256": "4ac17f2732cf4d2afea05a79d56f1007618c067dc4a01a9ef198dc8105ebb5cf"
       }
     ]
   };

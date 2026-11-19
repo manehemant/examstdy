@@ -709,7 +709,9 @@ function practicePool(section, opts) {
   const pool = [];
   for (const s of sectionsFor(section, opts)) {
     const data = sectionData[s];
-    const source = opts.topics.length ? opts.topics.flatMap(t => data.byTopic[t] || []) : data.questions;
+    // No topic chosen: every scored topic (the unscored Foundations topics only when chosen).
+    const unscored = unscoredTopics(activePack());
+    const source = opts.topics.length ? opts.topics.flatMap(t => data.byTopic[t] || []) : (unscored.size ? data.questions.filter(q => !unscored.has(q._topic)) : data.questions);
     for (const q of source) {
       if (opts.difficulty === "mixed" || opts.difficulty === "auto" || difficultyFor(q) === opts.difficulty) pool.push(q);
     }
@@ -988,12 +990,14 @@ const FINE_POINTER = !!(window.matchMedia && window.matchMedia("(pointer: fine)"
 // ctx: the set's variety rules (core/variety.js: one per template and per
 // choice set, skills spread, nothing from the last sets' templates), shared
 // by the parts of one set; a new one when not given.
-function pickRandomQuestions(pool, n, ctx) {
+// strict: keep one per template and per choice set even if that leaves the
+// set short (pickByLevel then fills the rest from the other difficulties).
+function pickRandomQuestions(pool, n, ctx, strict) {
   const V = window.VARIETY;
   const set = ctx || (V ? V.newSet(n, pool) : null);
   const isSeen = q => seenIds[q._section].has(q._id);
   const unseen = pool.filter(q => !isSeen(q));
-  const draw = (list, k) => (V ? V.take(shuffle(list), k, set) : sampleN(list, k));
+  const draw = (list, k) => (V ? V.take(shuffle(list), k, set, strict ? 2 : 4) : sampleN(list, k));
   let picked;
   if (unseen.length >= n) {
     picked = draw(unseen, n);
@@ -1071,7 +1075,20 @@ function pickByLevel(pool, n, ctx) {
     short--;
   }
   const set = ctx || (window.VARIETY ? window.VARIETY.newSet(n, pool) : null);
-  return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key], set) : [])));
+  if (!set) return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key]) : [])));
+  // Variety first (Math quality audit 2026-11-20: a small hard pool from one
+  // template must not fill a quarter of every set with copies): each part keeps
+  // one per template and choice set; what a part can't fill comes from the
+  // other difficulties the same way, and only then are the rules relaxed.
+  const got = Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key], set, true) : []));
+  const total = Math.min(n, pool.length);
+  if (got.length < total) {
+    const have = new Set(got.map(q => q._id));
+    const rest = pool.filter(q => !have.has(q._id));
+    got.push(...pickRandomQuestions(rest, total - got.length, set, true));
+    if (got.length < total) { const have2 = new Set(got.map(q => q._id)); got.push(...pickRandomQuestions(pool.filter(q => !have2.has(q._id)), total - got.length, set)); }
+  }
+  return shuffle(got);
 }
 
 // n random items without replacement, without shuffling the whole (large) pool.
@@ -1905,6 +1922,14 @@ function seriesNames(pack) {
   return out;
 }
 // Topics of each series (its syllabus section's subjects' topics, in subject order).
+// Topics in an unscored domain (SAT: "Foundations", arithmetic and numbers;
+// Math quality audit 2026-11-20): practice only when chosen, never in Auto or
+// Mixed sets, full tests, score estimates or the study plan.
+function unscoredTopics(pack) {
+  const out = new Set();
+  try { for (const sec of packSyllabus(pack).sections) for (const d of sec.domains || []) if (d.unscored) for (const t of d.topics) out.add(t.id || t); } catch (_) {}
+  return out;
+}
 function seriesTopics(pack) {
   const syl = packSyllabus(pack);
   const bySubject = Object.fromEntries(syl.subjects.map(x => [x.id, x.topics]));
@@ -1926,6 +1951,7 @@ function packTopicNames(pack) {
 // (SAT: math, everything else rw), else the syllabus section holding its
 // subject or topic.
 function scoreGroupOf(pack, topic, subject) {
+  if (unscoredTopics(pack).has(topic)) return null;
   if (pack.hooks.scoreGroupOf) return pack.hooks.scoreGroupOf(topic, subject);
   const keys = seriesKeys(pack);
   for (const sec of packSyllabus(pack).sections) {
@@ -3186,7 +3212,7 @@ const DIFF_RANK = { easy: 0, medium: 1, hard: 2 };
 
 function buildModule(mod, testKey, usedIds, usedPassages) {
   const isMath = mod.section === "math";
-  const domains = isMath ? MATH_DOMAINS : RW_DOMAINS;
+  const domains = (isMath ? MATH_DOMAINS : RW_DOMAINS).filter(d => !d.unscored);   // Foundations: never in a test
   const counts = IRT.domainCounts(mod.section, testKey, mod.n);
   // Pretest questions go to domains at random, weighted by the operational counts.
   const pretestPer = {};
@@ -3873,7 +3899,7 @@ function showTestReport(entry) {
   document.getElementById("trSections").innerHTML = sectionHtml("rw", rw) + sectionHtml("math", math);
 
   // Per-domain performance across both modules of each section (scored questions only).
-  const domainRows = (domains, key) => domains.map(d => {
+  const domainRows = (domains, key) => domains.filter(d => !d.unscored).map(d => {
     let right = 0, total = 0;
     entry.modules.filter(m => m.section === key).forEach(m => m.topics.forEach((topic, i) => {
       if (!d.topics.includes(topic) || (m.pretest || []).includes(i)) return;
@@ -5166,7 +5192,7 @@ function planState(pack) {
     today, testDate: daysLeft === null ? null : p.testDate, daysLeft, targetScore: p.targetScore,
     schedule: goal.schedule, goal, due: dueItems().length, lastTestDate: dates.length ? dates[dates.length - 1] : null,
     testInProgress: !!(pack.hooks.legacyFullTests && fullTest), setsTotal: stats.sets, topics,
-    sectionTopics: seriesTopics(pack), sectionNames: names, topicNames: packTopicNames(pack),
+    sectionTopics: ((st, un) => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, v.filter(t => !un.has(t))])))(seriesTopics(pack), unscoredTopics(pack)), sectionNames: names, topicNames: packTopicNames(pack),
     gapSection, gapWhy, level, skill: skillLevels(pack),
   };
 }

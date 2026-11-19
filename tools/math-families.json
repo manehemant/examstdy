@@ -1,0 +1,1339 @@
+{
+ "format": 1,
+ "source": "reports/content/2026-11-20-math-quality-audit.families.csv",
+ "families": {
+  "arithmetic|arith-order": {
+   "verdict": "RETIRE",
+   "skill": "Order of operations",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "statistics|stat-mode": {
+   "verdict": "RETIRE",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 0
+  },
+  "algebra|alg-like": {
+   "verdict": "RETIRE",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": 1,
+   "keep": 0
+  },
+  "arithmetic|arith-signs": {
+   "verdict": "RETIRE",
+   "skill": "Integer arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "numbers|num-rem": {
+   "verdict": "RETIRE",
+   "skill": "Remainders",
+   "domain": "off-blueprint",
+   "toughness": {
+    "easy": 1,
+    "hard": 2
+   },
+   "keep": 0
+  },
+  "numbers|num-prime": {
+   "verdict": "RETIRE",
+   "skill": "Primes",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "numbers|num-gcf": {
+   "verdict": "RETIRE",
+   "skill": "GCF",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "arithmetic|arith-abs": {
+   "verdict": "RETIRE",
+   "skill": "Absolute value arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "numbers|num-lcm": {
+   "verdict": "RETIRE",
+   "skill": "LCM",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "algebra|alg-sub": {
+   "verdict": "RETIRE",
+   "skill": "Evaluate expression",
+   "domain": "Algebra",
+   "toughness": 1,
+   "keep": 0
+  },
+  "arithmetic|arith-negsq": {
+   "verdict": "RETIRE",
+   "skill": "Order of operations",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "numbers|num-units": {
+   "verdict": "RETIRE",
+   "skill": "Units digits",
+   "domain": "off-blueprint",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 0
+  },
+  "arithmetic|dec-mult": {
+   "verdict": "RETIRE",
+   "skill": "Decimal arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "numbers|num-count": {
+   "verdict": "RETIRE",
+   "skill": "Counting multiples",
+   "domain": "off-blueprint",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 0
+  },
+  "arithmetic|frac-add": {
+   "verdict": "RETIRE",
+   "skill": "Fraction arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "arithmetic|arith-frac": {
+   "verdict": "RETIRE",
+   "skill": "Fraction arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "exponents|exp-zero": {
+   "verdict": "RETIRE",
+   "skill": "Zero exponent",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "probability|prob-cards": {
+   "verdict": "RETIRE",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": 1,
+   "keep": 0
+  },
+  "numbers|frac-dec": {
+   "verdict": "RETIRE",
+   "skill": "Fractions",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "exponents|arith-order": {
+   "verdict": "RETIRE",
+   "skill": "Arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "exponents|pow-value": {
+   "verdict": "RETIRE",
+   "skill": "Arithmetic",
+   "domain": "off-blueprint",
+   "toughness": 1,
+   "keep": 0
+  },
+  "ratios|ratio-parts": {
+   "verdict": "REWRITE",
+   "skill": "Ratios, rates and proportions",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 2,
+    "medium": 2,
+    "hard": 2
+   },
+   "keep": 60
+  },
+  "systems|sys-words": {
+   "verdict": "REWRITE",
+   "skill": "Systems of linear equations",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2,
+    "hard": 2
+   },
+   "keep": 60
+  },
+  "line-graphs|perp": {
+   "verdict": "REWRITE",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "hard": 4
+   },
+   "keep": 40
+  },
+  "statistics|stat-mean": {
+   "verdict": "REWRITE",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1,
+    "medium": 1
+   },
+   "keep": 30
+  },
+  "percentages|pct-change": {
+   "verdict": "REWRITE",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2,
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "probability|prob": {
+   "verdict": "REWRITE",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "percentages|pct-discount": {
+   "verdict": "REWRITE",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "probability|prob-cond": {
+   "verdict": "REWRITE",
+   "skill": "Conditional probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "functions|fn-linear": {
+   "verdict": "REWRITE",
+   "skill": "Linear functions",
+   "domain": "Algebra",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 40
+  },
+  "geometry|geo-similar": {
+   "verdict": "REWRITE",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 40
+  },
+  "probability|prob-not": {
+   "verdict": "REWRITE",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 20
+  },
+  "parabola-graphs|par-vertex": {
+   "verdict": "CAP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 2,
+    "medium": 2,
+    "hard": 3
+   },
+   "keep": 90
+  },
+  "functions|fn-eval": {
+   "verdict": "CAP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 80
+  },
+  "two-way-tables|prob-cond": {
+   "verdict": "CAP",
+   "skill": "Conditional probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 3
+   },
+   "keep": 100
+  },
+  "systems|sys": {
+   "verdict": "CAP",
+   "skill": "Systems of linear equations",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2,
+    "hard": 2
+   },
+   "keep": 80
+  },
+  "data-displays|bar-read": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 30
+  },
+  "data-displays|stat-median": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2,
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "line-graphs|line-eq": {
+   "verdict": "CAP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "easy": 2,
+    "medium": 2,
+    "hard": 3
+   },
+   "keep": 80
+  },
+  "linear-equations|lin-undo": {
+   "verdict": "CAP",
+   "skill": "Linear equations in one variable",
+   "domain": "Algebra",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "two-way-tables|tw-missing": {
+   "verdict": "CAP",
+   "skill": "Conditional probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "linear-equations|lin-paren": {
+   "verdict": "CAP",
+   "skill": "Linear equations in one variable",
+   "domain": "Algebra",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "parabola-graphs|par-count": {
+   "verdict": "CAP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 40
+  },
+  "algebra|alg-dist": {
+   "verdict": "CAP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": 2,
+   "keep": 40
+  },
+  "data-displays|hist-read": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 40
+  },
+  "quadratics|quad-sum": {
+   "verdict": "CAP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "parabola-graphs|par-shift": {
+   "verdict": "CAP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 50
+  },
+  "two-way-tables|prob": {
+   "verdict": "CAP",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 2
+   },
+   "keep": 60
+  },
+  "line-graphs|shift": {
+   "verdict": "CAP",
+   "skill": "Linear functions",
+   "domain": "Algebra",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 40
+  },
+  "statistics|stat-range": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 20
+  },
+  "geo-figures|ext-angle": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "percentages|pct-of": {
+   "verdict": "CAP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 30
+  },
+  "two-way-tables|tw-read": {
+   "verdict": "CAP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 40
+  },
+  "linear-equations|slope": {
+   "verdict": "CAP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "algebra|alg-foil": {
+   "verdict": "CAP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2,
+    "hard": 2
+   },
+   "keep": 50
+  },
+  "scatterplots|scat-assoc": {
+   "verdict": "CAP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 30
+  },
+  "scatterplots|scat-eq": {
+   "verdict": "CAP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 50
+  },
+  "statistics|stat-median": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 20
+  },
+  "scatterplots|scat-count": {
+   "verdict": "CAP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 1
+   },
+   "keep": 20
+  },
+  "quadratics|quad-factor": {
+   "verdict": "CAP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2,
+    "hard": 3
+   },
+   "keep": 50
+  },
+  "exponents|exp-mult": {
+   "verdict": "CAP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 20
+  },
+  "geo-figures|zigzag": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 40
+  },
+  "parabola-graphs|par-minmax": {
+   "verdict": "CAP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 30
+  },
+  "geo-figures|inscribed": {
+   "verdict": "CAP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 3
+   },
+   "keep": 40
+  },
+  "scatterplots|scat-predict": {
+   "verdict": "CAP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 2,
+    "medium": 2
+   },
+   "keep": 50
+  },
+  "algebra|alg-mono": {
+   "verdict": "CAP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 20
+  },
+  "line-graphs|yint": {
+   "verdict": "CAP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 30
+  },
+  "scatterplots|scat-extend": {
+   "verdict": "CAP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 50
+  },
+  "linear-equations|lin-frac": {
+   "verdict": "CAP",
+   "skill": "Linear equations in one variable",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "geo-figures|parallel": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 2,
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "linear-equations|yint": {
+   "verdict": "CAP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "geo-figures|tri-angles": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 25
+  },
+  "exponents|exp-pow": {
+   "verdict": "CAP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 30
+  },
+  "line-graphs|slope": {
+   "verdict": "CAP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "linear-equations|lin-both": {
+   "verdict": "CAP",
+   "skill": "Linear equations in one variable",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 60
+  },
+  "geometry|rect-perim": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "data-displays|stat-mean": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "functions|fn-solve": {
+   "verdict": "CAP",
+   "skill": "Linear functions",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "geometry|comp-supp": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "exponents|exp-solve": {
+   "verdict": "CAP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2,
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "geometry|tri-angles": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "functions|fn-abs": {
+   "verdict": "CAP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 20
+  },
+  "exponents|exp-div": {
+   "verdict": "CAP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 15
+  },
+  "geo-figures|iso": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 30
+  },
+  "exponents|exp-sci": {
+   "verdict": "CAP",
+   "skill": "Scientific notation",
+   "domain": "off-blueprint",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 15
+  },
+  "geometry|geo-dist": {
+   "verdict": "CAP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "data-displays|pct-change": {
+   "verdict": "CAP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "geo-figures|l-perim": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 30
+  },
+  "ratios|proportion": {
+   "verdict": "CAP",
+   "skill": "Ratios, rates and proportions",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 1
+   },
+   "keep": 20
+  },
+  "statistics|stat-median-even": {
+   "verdict": "CAP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 20
+  },
+  "geo-figures|l-shape": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 30
+  },
+  "geometry|rect-area": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "geometry|tri-area": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "linear-equations|xint": {
+   "verdict": "CAP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 30
+  },
+  "geometry|trap": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 15
+  },
+  "percentages|pct-what": {
+   "verdict": "CAP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 1
+   },
+   "keep": 15
+  },
+  "probability|prob-indep": {
+   "verdict": "CAP",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 30
+  },
+  "geometry|box": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "geometry|geo-cyl": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2,
+    "hard": 2
+   },
+   "keep": 30
+  },
+  "geometry|square": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 10
+  },
+  "probability|prob-noreplace": {
+   "verdict": "CAP",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 15
+  },
+  "geometry|circle-circ": {
+   "verdict": "CAP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "quadratics|quad-sqrt": {
+   "verdict": "CAP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 10
+  },
+  "geometry|cube": {
+   "verdict": "CAP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 1
+   },
+   "keep": 5
+  },
+  "scatterplots|scat-slope": {
+   "verdict": "KEEP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 3
+   },
+   "keep": 60
+  },
+  "quadratics|quad-vertex": {
+   "verdict": "KEEP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 60
+  },
+  "exponents|exp-rules": {
+   "verdict": "KEEP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 40
+  },
+  "percentages|pct-whole": {
+   "verdict": "KEEP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1,
+    "hard": 3
+   },
+   "keep": 50
+  },
+  "geo-figures|trig": {
+   "verdict": "KEEP",
+   "skill": "Right triangles and trigonometry",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 67
+  },
+  "systems|sys-combo": {
+   "verdict": "KEEP",
+   "skill": "Systems of linear equations",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 3
+   },
+   "keep": 40
+  },
+  "scatterplots|scat-resid": {
+   "verdict": "KEEP",
+   "skill": "Two-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 56
+  },
+  "line-graphs|xint": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 43
+  },
+  "parabola-graphs|par-roots": {
+   "verdict": "KEEP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 42
+  },
+  "geo-figures|sector": {
+   "verdict": "KEEP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 41
+  },
+  "statistics|stat-mean-missing": {
+   "verdict": "KEEP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 2
+   },
+   "keep": 39
+  },
+  "ratios|scale": {
+   "verdict": "KEEP",
+   "skill": "Ratios, rates and proportions",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 34
+  },
+  "geo-figures|pyth": {
+   "verdict": "KEEP",
+   "skill": "Right triangles and trigonometry",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 2,
+    "medium": 2
+   },
+   "keep": 34
+  },
+  "geo-figures|geo-arc": {
+   "verdict": "KEEP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 3
+   },
+   "keep": 31
+  },
+  "data-displays|pct-what": {
+   "verdict": "KEEP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 31
+  },
+  "geometry|pyth": {
+   "verdict": "KEEP",
+   "skill": "Right triangles and trigonometry",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 30
+  },
+  "ratios|rate-speed": {
+   "verdict": "KEEP",
+   "skill": "Ratios, rates and proportions",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 28
+  },
+  "geo-figures|chord": {
+   "verdict": "KEEP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 4
+   },
+   "keep": 28
+  },
+  "geometry|circle-area": {
+   "verdict": "KEEP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "easy": 1,
+    "medium": 2
+   },
+   "keep": 25
+  },
+  "ratios|ratio-rate": {
+   "verdict": "KEEP",
+   "skill": "Ratios, rates and proportions",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "easy": 1
+   },
+   "keep": 22
+  },
+  "two-way-tables|pct-what": {
+   "verdict": "KEEP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 22
+  },
+  "line-graphs|sys-graph": {
+   "verdict": "KEEP",
+   "skill": "Systems of linear equations",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 20
+  },
+  "geometry|geo-arc": {
+   "verdict": "KEEP",
+   "skill": "Circles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 19
+  },
+  "percentages|pct-compound": {
+   "verdict": "KEEP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 17
+  },
+  "exponents|exp-frac": {
+   "verdict": "KEEP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 15
+  },
+  "exponents|exp-neg": {
+   "verdict": "KEEP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 2
+   },
+   "keep": 14
+  },
+  "functions|fn-comp": {
+   "verdict": "KEEP",
+   "skill": "Nonlinear functions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "medium": 3,
+    "hard": 3
+   },
+   "keep": 13
+  },
+  "data-displays|hist-mean": {
+   "verdict": "KEEP",
+   "skill": "One-variable data",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 13
+  },
+  "probability|prob-dice": {
+   "verdict": "KEEP",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 11
+  },
+  "linear-equations|perp": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": {
+    "medium": 3,
+    "hard": 3
+   },
+   "keep": 8
+  },
+  "geo-figures|shaded": {
+   "verdict": "KEEP",
+   "skill": "Area and volume",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "hard": 3
+   },
+   "keep": 8
+  },
+  "geometry|geo-polygon": {
+   "verdict": "KEEP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": {
+    "medium": 3
+   },
+   "keep": 6
+  },
+  "algebra|alg-identity": {
+   "verdict": "KEEP",
+   "skill": "Equivalent expressions",
+   "domain": "Advanced Math",
+   "toughness": {
+    "easy": 3,
+    "hard": 4
+   },
+   "keep": 3
+  },
+  "probability|prob-complement": {
+   "verdict": "KEEP",
+   "skill": "Probability",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": 3,
+   "keep": 3
+  },
+  "algebra|consecutive": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in one variable",
+   "domain": "Algebra",
+   "toughness": 2,
+   "keep": 1
+  },
+  "linear-equations|slope-std": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": 2,
+   "keep": 1
+  },
+  "linear-equations|proportion": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in one variable",
+   "domain": "Algebra",
+   "toughness": 1,
+   "keep": 1
+  },
+  "functions|point-line": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": 2,
+   "keep": 1
+  },
+  "algebra|sqrt-eq": {
+   "verdict": "KEEP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": 3,
+   "keep": 1
+  },
+  "percentages|pct-successive": {
+   "verdict": "KEEP",
+   "skill": "Percentages",
+   "domain": "Problem-Solving and Data Analysis",
+   "toughness": 3,
+   "keep": 1
+  },
+  "linear-equations|point-line": {
+   "verdict": "KEEP",
+   "skill": "Linear equations in two variables",
+   "domain": "Algebra",
+   "toughness": 2,
+   "keep": 1
+  },
+  "linear-equations|abs-eq": {
+   "verdict": "KEEP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": 3,
+   "keep": 1
+  },
+  "geometry|trig": {
+   "verdict": "KEEP",
+   "skill": "Right triangles and trigonometry",
+   "domain": "Geometry and Trigonometry",
+   "toughness": 2,
+   "keep": 1
+  },
+  "linear-equations|ineq-int": {
+   "verdict": "KEEP",
+   "skill": "Linear inequalities",
+   "domain": "Algebra",
+   "toughness": 3,
+   "keep": 1
+  },
+  "geometry|parallel": {
+   "verdict": "KEEP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": 2,
+   "keep": 1
+  },
+  "geometry|ratio-parts": {
+   "verdict": "KEEP",
+   "skill": "Lines, angles and triangles",
+   "domain": "Geometry and Trigonometry",
+   "toughness": 2,
+   "keep": 1
+  },
+  "quadratics|disc": {
+   "verdict": "KEEP",
+   "skill": "Nonlinear equations in one variable",
+   "domain": "Advanced Math",
+   "toughness": 4,
+   "keep": 1
+  },
+  "linear-equations|ineq-flip": {
+   "verdict": "KEEP",
+   "skill": "Linear inequalities",
+   "domain": "Algebra",
+   "toughness": 2,
+   "keep": 1
+  }
+ }
+}

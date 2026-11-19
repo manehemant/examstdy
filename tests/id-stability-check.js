@@ -143,7 +143,7 @@ function sCurveGain(pts) {
 // name-swap clones and capped low-variety templates, listed by the build.
 const REPETITION_RETIRED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", "retired-repetition.json"), "utf8")).ids); } catch (_) { return new Set(); } })();
 function removalClass(q) {
-  if (REPETITION_RETIRED.has(q.id)) return "repetition audit 2026-11-19: name-swap clone or capped template (retired-repetition.json)";
+  if (REPETITION_RETIRED.has(q.id)) return q.section === "math" ? "Math quality audit 2026-11-20: off-blueprint family (retired-repetition.json)" : "repetition audit 2026-11-19: name-swap clone or capped template (retired-repetition.json)";
   // 2026-10 re-audit 3: an association keyed "linear" whose points curve.
   if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && curveGain(q.fig.pts) >= 0.05) return "scatterplots: points keyed linear curve (retired draws)";
   // 2026-10 re-audit 4: or bend in an S (cubic gain at or above 0.10).
@@ -193,7 +193,9 @@ for (const s of SECTIONS) {
     if (to) {
       const n = nowById.get(to);
       if (!n) { fail(`${q.id} renamed to missing ${to}`); continue; }
-      if (n.topic !== q.topic && TOPIC_MOVES[q.id] !== n.topic) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
+      // SAT Math quality audit (2026-11-20, fix 3): linear functions (fn-linear, fn-solve) moved from "functions" to "linear-functions".
+      const topicMoveOk = TOPIC_MOVES[q.id] === n.topic || (q.section === "math" && q.topic === "functions" && n.topic === "linear-functions");
+      if (n.topic !== q.topic && !topicMoveOk) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
       if (!q.spr && n.correct !== q.correct) fail(`${q.id} -> ${to}: keyed choice moved from ${q.correct} to ${n.correct}`);
       if (!q.spr && n.options.length !== q.options.length) fail(`${q.id} -> ${to}: number of choices changed`);
       const what = [P(q) !== P(n) && "text", q.question !== n.question && "question", !q.spr && key(q) !== key(n) && "key",

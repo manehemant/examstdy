@@ -50,6 +50,19 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     check(r.module.n > 20 && r.module.tfDup === 0, "a full test's Reading and Writing module: no template twice", r.module);
     check(Array.isArray(r.stored.writing) && r.stored.writing.length > 0 && r.stored.writing.every(k => /^[tc]:/.test(k)), "the across-sets window is kept on the device (template and choice-set keys only)");
 
+    // Math quality (2026-11-20): Foundations unscored; Auto Math keeps one per template even with a small hard pool.
+    const mq = await page.evaluate(() => {
+      const pool = practicePool("math", { topics: [], difficulty: "auto", length: 20 });
+      const set = pickPracticeSet(pool, 20, "math", true);
+      const mod = buildModule({ section: "math", n: 1, tier: "standard", minutes: 35 }, "sat", new Set(), new Set());
+      return { inAuto: pool.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, group: scoreGroupOf(activePack(), "arithmetic", "math"), groupLinear: scoreGroupOf(activePack(), "linear-functions", "math"),
+        chosen: practicePool("math", { topics: ["arithmetic"], difficulty: "auto", length: 10 }).length, foundations: MATH_DOMAINS.filter(d => d.unscored).map(d => d.key),
+        tfDup: set.length - new Set(set.map(q => VARIETY.familyOf(q))).size, modFound: mod.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, modN: mod.length };
+    });
+    check(mq.inAuto === 0 && mq.chosen > 0 && mq.group === null && mq.groupLinear === "math" && mq.foundations.join() === "foundations" && mq.modFound === 0 && mq.modN > 15,
+      "Foundations (arithmetic, numbers): not in Auto Math or full tests, not scored, available when chosen", mq);
+    check(mq.tfDup === 0, "Math Auto 20 after the retag: no template twice (variety first across difficulties)", mq.tfDup);
+
     // Fix 7: the practice dialog
     for (const [w, h] of [[1280, 800], [360, 740]]) {
       await page.setViewport({ width: w, height: h });

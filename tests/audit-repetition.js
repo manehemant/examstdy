@@ -195,9 +195,9 @@ function apportion(want, n) {
   for (let i = 0; i < left; i++) base[order[i][1]]++;
   return Object.fromEntries(keys.map((k, i) => [k, base[i]]));
 }
-function pickRandom(pool, n, seen, ctx) {
+function pickRandom(pool, n, seen, ctx, strict) {
   const unseen = pool.filter(q => !seen.has(q.id));
-  const draw = (list, k) => (ctx ? V.take(shuffle(list), k, ctx) : sampleN(list, k));
+  const draw = (list, k) => (ctx ? V.take(shuffle(list), k, ctx, strict ? 2 : 4) : sampleN(list, k));
   let picked;
   if (unseen.length >= n) picked = draw(unseen, n);
   else { const rest = pool.filter(q => seen.has(q.id)); for (const q of pool) seen.delete(q.id); const first = draw(unseen, unseen.length); picked = shuffle(first.concat(draw(rest, Math.min(n - first.length, rest.length)))); }
@@ -214,7 +214,16 @@ function pickByLevel(pool, n, seen, ctx) {
   let short = 0;
   for (const k of Object.keys(counts)) if (counts[k] > parts[k].length) { short += counts[k] - parts[k].length; counts[k] = parts[k].length; }
   while (short > 0) { const room = Object.keys(counts).filter(k => counts[k] < parts[k].length).sort((a, b) => want[b] - want[a]); if (!room.length) break; counts[room[0]]++; short--; }
-  return shuffle(Object.keys(counts).flatMap(d => counts[d] ? pickRandom(parts[d], counts[d], seen, ctx) : []));
+  if (!ctx) return shuffle(Object.keys(counts).flatMap(d => counts[d] ? pickRandom(parts[d], counts[d], seen) : []));
+  // As script.js pickByLevel since the Math quality fixes: variety first, then the other difficulties, then relax.
+  const got = Object.keys(counts).flatMap(d => counts[d] ? pickRandom(parts[d], counts[d], seen, ctx, true) : []);
+  const want2 = Math.min(n, pool.length);
+  if (got.length < want2) {
+    const have = new Set(got.map(q => q.id));
+    got.push(...pickRandom(pool.filter(q => !have.has(q.id)), want2 - got.length, seen, ctx, true));
+    if (got.length < want2) { const h2 = new Set(got.map(q => q.id)); got.push(...pickRandom(pool.filter(q => !h2.has(q.id)), want2 - got.length, seen, ctx)); }
+  }
+  return shuffle(got);
 }
 function practiceSet(pool, n, seen) {
   const ctx = USE_V ? V.newSet(n, pool) : null;
