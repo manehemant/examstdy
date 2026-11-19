@@ -95,8 +95,14 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
           none: p("auth/confirm/?token_hash=abcdef123456&type=email"),
           badType: p("auth/confirm/?token_hash=abcdef123456&type=admin&next=/"),
           badToken: p("auth/confirm/?token_hash=a%3Cb&type=signup&next=/"),
+          // Tester B1 (2026-11-20): paths that read as another host ("//host") once used as a relative URL.
+          tricks: ["/.//example.org/phish", b + "/example.org/phish", b.replace(/\/$/, "") + "//example.org/phish", b + "..//example.org/phish", "//example.org/phish",
+            "/\\example.org/phish", "/%5C%5Cexample.org", "%2F%2Fexample.org%2Fphish", "https:%2F%2Fexample.org", "/./..//example.org", b + "%2F%2Fexample.org", "/\texample.org"]
+            .map(n => { const r = p("auth/confirm/?token_hash=abcdef123456&type=magiclink&next=" + n); return { n, next: r && r.next, host: r && new URL(r.next, b).host }; }),
         };
       }, BASE);
+      const host = new URL(BASE).host;
+      check(P.tricks.every(t => t.host === host && /^\/(?![\/\\])/.test(t.next)), `${tag} parseEmailLink: no next that reads as another host ("//", "/\\", dot segments, encoded) gets through; they go to this site`, P.tricks.filter(t => t.host !== host || !/^\/(?![\/\\])/.test(t.next)));
       check(P.plain && P.plain.type === "signup" && P.plain.next === "/upsc-pre/?utm_source=fb&utm_campaign=in-launch&utm_content=a-v1" && P.encoded && P.encoded.next === "/neet/?utm_source=ig" &&
         P.evil && P.evil.next === "/" && P.none && P.none.next === "/" && P.badType === null && P.badToken === null,
         `${tag} parseEmailLink: next read whole (encoded or not, ad tags kept), another site's next goes to the root, bad type or token refused`, P);
@@ -149,6 +155,26 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
       check(st.button === "Sign in", `${tag} the sign-in link's page: "Sign in"`, st);
       await press(page);
       check(await waitPanel(page, "app", 30000), `${tag} signed in by the email link`);
+
+      // A real token with a next that would leave the site: the button and the "Go to" link stay here (tester B1)
+      await page.evaluate(() => SATPREP_ACCOUNT.backend.signOut());
+      const tB = Date.now();
+      await page.evaluate((e) => SATPREP_ACCOUNT.backend.signInWithMagicLink({ email: e }), EMAIL);
+      const mB = await mail(page, EMAIL, /sign-in link/, tB - 1000);
+      const evil = mB.links[0].url.replace(/&next=.*$/, "&next=/.//example.org/phish");
+      await page.goto(evil, { waitUntil: "networkidle0" });
+      await confirmState(page);
+      const homeHref = await page.evaluate(() => document.getElementById("acHome").getAttribute("href"));
+      await press(page);
+      check(new URL(page.url()).host === new URL(BASE).host && homeHref === "/" && await waitPanel(page, "app", 30000), `${tag} a real link with next=/.//example.org: the button lands on this site (signed in), the "Go to" link is "/"`, { url: page.url(), homeHref });
+      await page.goto(BASE + "auth/confirm/?backend=mock&token_hash=deadbeefdeadbeef&type=signup&next=" + encodeURIComponent(BASE.replace(/\/$/, "") + "//example.org/phish"), { waitUntil: "networkidle0" });
+      await confirmState(page);
+      await page.click("#acGo");
+      await page.waitForFunction(() => document.body.dataset.authConfirm === "failed", { timeout: 15000 }).catch(() => {});
+      const failHref = await page.evaluate(() => document.getElementById("acHome").getAttribute("href"));
+      check(failHref === "/" && new URL(failHref, BASE).host === new URL(BASE).host, `${tag} an expired link with a host-like next: "Go to ExamStdy" points to this site`, failHref);
+      await page.goto(BASE, { waitUntil: "networkidle0" });
+      await waitPanel(page, "app", 30000);
 
       // Password reset
       await page.evaluate(() => SATPREP_ACCOUNT.backend.signOut());

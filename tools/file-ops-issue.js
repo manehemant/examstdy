@@ -18,7 +18,7 @@
  *
  * The token: OPS_ISSUE_TOKEN from the environment or from ops/.env (gitignored;
  * KEY=value lines). The address: OPS_ISSUE_URL, default the production
- * project's function. The token is sent only in the Authorization header and
+ * project's function; https only (http only for localhost or 127.0.0.1). The token is sent only in the Authorization header and
  * never printed. Exit 0 when filed (prints "filed #<id>" or "already open
  * #<id>"), 1 on a refusal (prints the function's code and message), 2 on a
  * usage error.
@@ -78,6 +78,10 @@ async function main(argv, extraEnv) {
   const token = String(env.OPS_ISSUE_TOKEN || "");
   if (!token) usage("OPS_ISSUE_TOKEN isn't set (environment or ops/.env)");
   const url = String(env.OPS_ISSUE_URL || DEFAULT_URL);
+  // The token goes only to an https address (or a local test server).
+  let u;
+  try { u = new URL(url); } catch (_) { usage("OPS_ISSUE_URL isn't a URL"); }
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname))) usage("OPS_ISSUE_URL must be https:// (http only for localhost)");
   let res;
   try {
     res = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(issue) });

@@ -387,13 +387,23 @@
     return { tokenHash, type, next: safeNext(rawNext, u.origin) };
   }
   // A page on this site (same origin as the link), as a path with its query; else the site root.
+  // The result is used as a URL relative to this page (location.replace, the
+  // "Go to" link), so it must also stay on this site when read again: a path
+  // starting with "//" or "/\\" is another host there (tester B1, 2026-11-20:
+  // "/.//example.org", "https://<site>//example.org", "/..//example.org").
+  // Backslashes and control characters are refused outright.
   function safeNext(raw, origin) {
-    const fallback = new URL(siteUrl()).pathname || "/";
-    if (!raw) return fallback;
+    let fallback = "/";
+    try { fallback = new URL(siteUrl()).pathname || "/"; } catch (_) {}
+    if (!/^\/(?![\/\\])/.test(fallback)) fallback = "/";
+    if (!raw || /[\\\u0000-\u001f\u007f]/.test(raw)) return fallback;
     try {
       const n = new URL(raw, origin + "/");
       if (n.origin !== origin) return fallback;
-      return n.pathname + n.search;
+      const out = n.pathname + n.search;
+      if (!/^\/(?![\/\\])/.test(out)) return fallback;
+      if (new URL(out, origin + "/").origin !== origin) return fallback;
+      return out;
     } catch (_) { return fallback; }
   }
   // A sign-up with a birth year that may be under 18 (minor accounts on):

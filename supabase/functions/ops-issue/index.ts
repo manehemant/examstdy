@@ -10,8 +10,8 @@
 //   201 { id, duplicate: false }: filed; 200 { id, duplicate: true }: the same
 //   open issue (kind, release, commit, title) was already filed: its id.
 //   400 invalid (the database's reason), 401 wrong or missing token, 413 too
-//   large, 429 too many (20 issues an hour, 100 a day, across all callers; or
-//   too many wrong tokens), 503 OPS_ISSUE_TOKEN not set.
+//   large, 429 too many (20 issues an hour, 100 a day, across all callers; or,
+//   for a wrong token, 20 wrong tokens in a minute), 503 OPS_ISSUE_TOKEN not set.
 //
 // OPS_ISSUE_TOKEN is a function secret (at least 32 characters), set once by
 // the owner and kept by the deployer in the gitignored ops/.env; it is never
@@ -24,7 +24,8 @@ const env = (name: string): string => Deno.env.get(name) ?? "";
 const MAX_BODY = 65536;
 const FIELDS = ["kind", "release", "commit", "title", "body_md", "options", "recommendation"];
 
-// Wrong tokens, per instance: after 20 in a minute every call waits out the minute (429).
+// Wrong tokens, per instance: after 20 in a minute every wrong token gets 429
+// until the minute is over; a right token is never refused for it.
 let wrong = { minute: 0, n: 0 };
 function tooManyWrong(): boolean {
   const minute = Math.floor(Date.now() / 60000);
@@ -58,9 +59,13 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return fail(req, 405, "invalid", "POST only");
   const secret = env("OPS_ISSUE_TOKEN");
   if (secret.length < 32) return fail(req, 503, "not-configured", "OPS_ISSUE_TOKEN isn't set");
-  if (tooManyWrong()) return fail(req, 429, "rate-limited", "Too many wrong tokens; wait a minute");
   const given = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!(await tokenMatches(given, secret))) { wrong.n++; return fail(req, 401, "unauthorized", "Wrong or missing token"); }
+  // Wrong tokens are slowed (429 after 20 in a minute); the right token always gets through (tester L, 2026-11-20).
+  if (!(await tokenMatches(given, secret))) {
+    if (tooManyWrong()) return fail(req, 429, "rate-limited", "Too many wrong tokens; wait a minute");
+    wrong.n++;
+    return fail(req, 401, "unauthorized", "Wrong or missing token");
+  }
   const length = Number(req.headers.get("Content-Length") ?? "0");
   if (!Number.isFinite(length) || length > MAX_BODY) return fail(req, 413, "too-large", "64 KB at most");
   let text = "";

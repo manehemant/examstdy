@@ -122,13 +122,17 @@ globalThis.fetch = async (url) => { throw new Error("unexpected fetch " + url); 
   check(sentAuth.every(a => /^Bearer /.test(a)) && !logs.some(l => l.includes(TOKEN)), "the tool sends the token only in the Authorization header and never prints it");
   const dry = spawnSync(process.execPath, [path.join(ROOT, "tools", "file-ops-issue.js"), "--kind", "info", "--title", "Dry run", "--dry-run"], { encoding: "utf8", env: { PATH: process.env.PATH } });
   const badKind = spawnSync(process.execPath, [path.join(ROOT, "tools", "file-ops-issue.js"), "--kind", "panic", "--title", "x"], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  const plain = spawnSync(process.execPath, [path.join(ROOT, "tools", "file-ops-issue.js"), "--kind", "info", "--title", "Plain http"], { encoding: "utf8", env: { PATH: process.env.PATH, OPS_ISSUE_TOKEN: TOKEN, OPS_ISSUE_URL: "http://example.org/functions/v1/ops-issue" } });
+  check(plain.status === 2 && /must be https/.test(plain.stderr) && !plain.stderr.includes(TOKEN), "the tool refuses a non-https OPS_ISSUE_URL (http only for localhost) before sending anything", [plain.status, plain.stderr]);
   check(dry.status === 0 && JSON.parse(dry.stdout).title === "Dry run" && badKind.status === 2, "the tool: --dry-run prints the JSON; a bad --kind is a usage error (exit 2)", [dry.status, badKind.status, badKind.stderr]);
   globalThis.fetch = async (url) => { throw new Error("unexpected fetch " + url); };
 
-  // ── Wrong tokens: 20 a minute, then 429 for everyone until the minute ends ──
+  // ── Wrong tokens: 20 a minute, then 429 for wrong tokens; the right token still works ──
   for (let i = 0; i < 25; i++) await call(ISSUE, { token: "wrong-" + i });
+  const wrongAfter = await call(ISSUE, { token: "wrong-again" });
+  await db.exec("delete from public.ops_issues");
   r = await call({ kind: "info", title: "After guessing" });
-  check(r.status === 429 && /wrong tokens/i.test(r.body.error.message), "after 20 wrong tokens in a minute, even the right token waits (429)", r);
+  check(wrongAfter.status === 429 && /wrong tokens/i.test(wrongAfter.body.error.message) && r.status === 201, "after 20 wrong tokens in a minute, wrong tokens get 429 but the right token still files (201)", [wrongAfter.status, r.status]);
 
   process.exit(summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
