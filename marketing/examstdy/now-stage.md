@@ -47,11 +47,11 @@ privacy@examstdy.com
 **3. Bios.**
 - Facebook: Page > **Edit** > **Intro / Bio** > paste > Save.
 ```
-Early practice for UPSC & MPSC Prelims, JEE Main and NEET-UG. Try 10 questions free, no account.
+Practice for competitive exams. Now: UPSC & MPSC Prelims, JEE Main, NEET-UG. More coming.
 ```
 - Instagram: Edit profile > **Bio** > paste > Done. Leave the Name as it is (`ExamStdy · Daily Exam Practice`).
 ```
-Early practice for UPSC & MPSC Prelims, JEE Main and NEET-UG. Try 10 questions free. Accounts 18+. Independent: not affiliated with any exam body.
+Practice for competitive exams. Now: UPSC & MPSC Prelims, JEE Main, NEET-UG. More exams coming. Not affiliated with any exam body.
 ```
 
 **4. Instagram links.** Edit profile > **Links** > **Add external link**. Add Link 1 first so it shows first.
