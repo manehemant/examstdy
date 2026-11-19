@@ -308,6 +308,22 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     await db.query("update public.parent_pin_reset_log set at = now() - interval '91 days' where parent_id = $1", [PR]);
     await svc("select public.purge_parent_pin_resets()");
     check(!(await one("select 1 x from public.parent_pin_reset_tokens where token_hash = $1", ["d".repeat(64)])) && (await one("select count(*)::int n from public.parent_pin_reset_log where parent_id = $1", [PR])).n === 0, "reset: links a day after expiry and the log after 90 days are purged");
+    // Round 3 (20261128000001): attempts are claimed atomically, before the password is checked or the email sent.
+    const PC2 = await id("claim-parent@example.com", { birth_year: Y - 44, country: "IN", account_role: "parent" });
+    const claims = await Promise.all(Array.from({ length: 12 }, () => svc("select public.parent_pin_reset_claim($1, 'password') r", [PC2])));
+    const got = claims.map(val).filter(x => x !== null && x !== undefined && typeof x !== "string");
+    check(got.length === 5, "claim: 12 at once, at most 5 password attempts claimed (pending ones count)", claims.map(val));
+    const ec = await Promise.all(Array.from({ length: 6 }, () => svc("select public.parent_pin_reset_claim($1, 'email') r", [PC2])));
+    check(ec.map(val).filter(x => x !== null && typeof x !== "string").length === 3, "claim: at most 3 emailed links an hour", ec.map(val));
+    const pend = await one("select count(*)::int n from public.parent_pin_reset_log where parent_id = $1 and outcome = 'pending'", [PC2]);
+    const lim = await one("select count(*)::int n from public.parent_pin_reset_log where parent_id = $1 and outcome = 'rate-limited'", [PC2]);
+    check(pend.n === 8 && lim.n === 10, "claim: the claimed attempts are pending, the refused ones logged as rate-limited", { pend, lim });
+    await svc("select public.parent_pin_reset_finish($1, 'wrong-password')", [got[0]]);
+    await svc("select public.parent_pin_reset_finish($1, 'ok')", [got[0]]);
+    check((await one("select outcome from public.parent_pin_reset_log where id = $1", [got[0]])).outcome === "wrong-password", "claim: an attempt's outcome is set once (a finished one doesn't change)");
+    check(val(await svc("select public.parent_pin_reset_claim($1, 'password') r", [S])) === null, "claim: not for an adult student");
+    const exb = fs.readFileSync(path.join(MIG, "20261128000001_family_limits_atomic.sql"), "utf8");
+    check(/pg_advisory_xact_lock\(hashtext\('exam_build_rate:'/.test(exb), "request_exam_build: a lock per caller before its daily count");
     await setOn(false);
     check((await apply("9753", SESS(PR))).state === "feature-off" && val(await svc("select public.parent_pin_reset_allowed($1, 'password') r", [PR])) === false, "reset, minor accounts off: nothing");
     await setOn(true);

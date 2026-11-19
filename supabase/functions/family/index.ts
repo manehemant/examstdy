@@ -105,16 +105,19 @@ Deno.serve(async (req) => {
   if (body.action === "pin-reset-password") {
     const parent = await userFromRequest(req, admin);
     if (!parent || !parent.email) return fail(req, 401, "not-signed-in", "Sign in first");
-    const { data: allowed } = await admin.rpc("parent_pin_reset_allowed", { p_parent: parent.id, p_route: "password" });
-    if (allowed !== true) { await admin.rpc("parent_pin_reset_log_add", { p_parent: parent.id, p_route: "password", p_outcome: "rate-limited" }); return fail(req, 429, "rate-limited", "Too many tries. Wait an hour, or use the emailed link."); }
+    // The attempt is claimed before the password is checked (atomically, a lock
+    // per parent and route; 20261128000001), so requests sent together can't
+    // all pass the limit.
+    const { data: claim, error: cErr } = await admin.rpc("parent_pin_reset_claim", { p_parent: parent.id, p_route: "password" });
+    if (cErr || claim == null) return fail(req, 429, "rate-limited", "Too many tries. Wait an hour, or use the emailed link.");
     const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: signed, error: sErr } = await anon.auth.signInWithPassword({ email: parent.email, password: String(body.password ?? "") });
     if (sErr || !signed?.user || signed.user.id !== parent.id) {
-      await admin.rpc("parent_pin_reset_log_add", { p_parent: parent.id, p_route: "password", p_outcome: "wrong-password" });
+      await admin.rpc("parent_pin_reset_finish", { p_claim: claim, p_outcome: "wrong-password" });
       return fail(req, 401, "invalid-credentials", "That password isn't right");
     }
     await anon.auth.signOut({ scope: "local" }).catch(() => null);
-    const { data: r } = await admin.rpc("parent_pin_reset_apply", { p_parent: parent.id, p_session: sessionKeyOf(req, parent), p_pin: String(body.pin ?? ""), p_route: "password" });
+    const { data: r } = await admin.rpc("parent_pin_reset_apply", { p_parent: parent.id, p_session: sessionKeyOf(req, parent), p_pin: String(body.pin ?? ""), p_route: "password", p_claim: claim });
     const bad = pinAnswer(r);
     if (bad) return bad;
     await pinChangedMail(parent.email, "password");
@@ -124,11 +127,11 @@ Deno.serve(async (req) => {
   if (body.action === "pin-reset-email") {
     const parent = await userFromRequest(req, admin);
     if (!parent || !parent.email || !parent.email_confirmed_at) return fail(req, 401, "not-signed-in", "Sign in first");
-    const { data: allowed } = await admin.rpc("parent_pin_reset_allowed", { p_parent: parent.id, p_route: "email" });
-    if (allowed !== true) { await admin.rpc("parent_pin_reset_log_add", { p_parent: parent.id, p_route: "email", p_outcome: "rate-limited" }); return fail(req, 429, "rate-limited", "We've sent a few links already. Check your email, or wait an hour."); }
+    const { data: claim, error: cErr } = await admin.rpc("parent_pin_reset_claim", { p_parent: parent.id, p_route: "email" });
+    if (cErr || claim == null) return fail(req, 429, "rate-limited", "We've sent a few links already. Check your email, or wait an hour.");
     const token = randomToken() + randomToken();
-    const { error: tErr } = await admin.rpc("parent_pin_reset_token_add", { p_parent: parent.id, p_hash: await sha256Hex(token) });
-    if (tErr) return fail(req, 500, "unknown", "Couldn't make the link");
+    const { error: tErr } = await admin.rpc("parent_pin_reset_token_add", { p_parent: parent.id, p_hash: await sha256Hex(token), p_claim: claim });
+    if (tErr) { await admin.rpc("parent_pin_reset_finish", { p_claim: claim, p_outcome: "failed" }); return fail(req, 500, "unknown", "Couldn't make the link"); }
     const site = siteUrl();
     // The token rides in the address's fragment (never sent to a server in logs).
     const sent = await sendEmail({ to: parent.email, ...parentPinResetEmail({ link: `${site}#pinreset=${token}`, privacyUrl: `${site}privacy.html` }) });
