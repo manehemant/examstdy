@@ -34,6 +34,7 @@ Work branch is `phase-4c`. Never push to `master` (old site). Never switch the m
 Write one issue per problem with: what release/commit, what failed or conflicts, what you tried, the options, and your recommendation. Put it on the admin page's review queue (the coordinator will tell you the mechanism once the admin "Deploys" panel exists); until then write `reports/deploy/issues/<date>-<slug>.md` and send it to the coordinator, who surfaces it to the owner.
 
 ## Never
+- Paste learner data, real email addresses, child names, tokens, IP addresses or secrets into an issue body or report (compliance N6).
 - Deploy without both passes for the exact commit; skip staging; force-push `production`.
 - Run hosted Supabase writes, change Auth settings, rotate or print secrets (service_role, DB password, Meta tokens), or put them in the repo.
 - Edit application code beyond trivial merge-conflict cache numbers.
