@@ -41,8 +41,8 @@
  *     and Settings: localStorage "examstdy.nocount" = "1");
  *   - the browser is known to be an under-18's: practising without an
  *     account (satprep:device-guest), an under-18 birth year entered on this
- *     device (satprep:age-entry), a child who signed in here with their code
- *     (satprep:known-minor), or account.js SATPREP_ACCOUNT.minorHere()
+ *     device (satprep:age-entry), a child who practised here (the family
+ *     picker; satprep:known-minor), or account.js SATPREP_ACCOUNT.minorHere()
  *     (also an under-18 in this tab, or an under-18 or child account);
  *   - Do Not Track or Global Privacy Control is on;
  *   - the page is on a local test host (localhost, 127.0.0.1, [::1], file:),
@@ -276,12 +276,15 @@
     const d = root.document;
     if (!d || !d.querySelectorAll) return;
     const off = optedOut();
+    // A known minor's device (a child's practice): nothing is counted, so no switch to offer.
+    const child = minor();
     for (const b of d.querySelectorAll("[data-count-optout]")) {
       b.textContent = off ? "Count my visits again" : "Don't count my visits";
       b.setAttribute("aria-pressed", String(off));
+      b.hidden = child;
     }
     for (const s of d.querySelectorAll("[data-count-status]")) {
-      s.textContent = off ? "Visits from this browser aren't counted." : "Visits are counted without cookies (see the privacy notice).";
+      s.textContent = child ? "Visits aren't counted on this device." : off ? "Visits from this browser aren't counted." : "Visits are counted without cookies (see the privacy notice).";
     }
   }
 
@@ -325,7 +328,7 @@
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   }
 
-  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
+  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, render: renderOptOut, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
   root.TRACK = TRACK;
   if (typeof module !== "undefined" && module.exports) module.exports = TRACK;
   else start();

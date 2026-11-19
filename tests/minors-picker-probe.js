@@ -60,6 +60,7 @@ async function addChild(page, { name, pin, ppin }) {
     if (f.elements.ppin) { f.elements.ppin.value = v.ppin; f.elements.ppin2.value = v.ppin; }
     const ex = f.querySelector("input[name=exam]"); if (ex) ex.checked = true;
     f.elements.pin.value = v.pin; f.elements.pin2.value = v.pin; f.elements.agree.checked = true;
+    if (f.elements.age1317) f.elements.age1317.checked = true; // (developer, fix round: the 13-to-17 attestation, B3)
   }, { name, pin, ppin });
   await page.click('#phAdd button[type=submit]');
   await page.waitForSelector(".parent-added", { timeout: 10000 });
@@ -124,6 +125,7 @@ const layout = (page) => page.evaluate(() => {
     await page.evaluate((pin) => {
       const f = document.getElementById("phAdd");
       f.elements.name.value = "Mira"; f.elements.pin.value = pin; f.elements.pin2.value = pin; f.elements.agree.checked = true;
+      if (f.elements.age1317) f.elements.age1317.checked = true; // (developer, fix round: the 13-to-17 attestation)
       const ex = f.querySelector("input[name=exam]"); if (ex) ex.checked = true;
     }, PPIN);
     await page.click('#phAdd button[type=submit]');
@@ -213,6 +215,15 @@ const layout = (page) => page.evaluate(() => {
     // Even without the unlock: dropping the active profile alone leaves child mode (to the picker) without the parent PIN.
     await page.evaluate(() => sessionStorage.clear());
     if (by === "parent") { await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]); await settle(page); }
+    // (Developer, fix round: child mode now survives the storage edits, so leave it the real way: Settings, the parent PIN.)
+    if (by === "app") {
+      await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]").catch(() => {});
+      await page.evaluate(() => document.getElementById("acctSignOut").click());
+      await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 5000 }).catch(() => {});
+      await page.$eval("#pinDialogInput", (el, v) => { el.value = v; }, PPIN);
+      await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click("#pinDialogForm button[type=submit]")]);
+      await settle(page);
+    }
 
     // ── Back into child mode; leave with the child's PIN fails; window.open copies the unlock? ──
     await pick(page, "parent", PPIN);

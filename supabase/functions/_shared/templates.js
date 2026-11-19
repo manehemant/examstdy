@@ -131,7 +131,7 @@ export function consentNotice(p) {
  * 312.4): on the parent's sign-up form and the "Add a child" form (parent.js
  * shows it from here through the page's copy in account.js), and in the
  * confirmation email (childAddedEmail). Plain text items.
- * Verifiable parental consent: PENDING LEGAL (supabase/README.md, "Family
+ * Parental consent method: PENDING LEGAL (supabase/README.md, "Family
  * accounts"); for now the parent's confirmed email plus this notice and the
  * confirmation email ("email_plus").
  * @param {{ countryName?: string, consentAge?: number, privacyUrl: string }} p
@@ -176,6 +176,27 @@ export function childAddedEmail(p) {
   const html = layout({
     heading: `${p.childName} is set up`,
     paragraphs: [esc(intro), esc(code), esc(revoke)],
+    button: { label: `Open ${BRAND}`, url: p.appUrl },
+    footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
+  });
+  return { subject, text, html };
+}
+
+/**
+ * The identity check notice (the family lock, 20261126000001; compliance C1/C2):
+ * sent once to a parent with child profiles and no identity check recorded,
+ * from 45 days before app_settings.parent_verify_by. Never says "verified".
+ * @param {{ verifyBy: string, deleteAfter: string, appUrl: string, privacyUrl: string }} p
+ */
+export function parentIdentityCheckEmail(p) {
+  const by = formatDay(String(p.verifyBy).slice(0, 10)), del = formatDay(String(p.deleteAfter).slice(0, 10));
+  const subject = `Action needed: confirm your identity for your children's ${BRAND} profiles`;
+  const intro = `Indian law will soon require a stronger check that the parent or guardian of a child under 18 is an identifiable adult. Please complete our identity and age check on your parent page by ${by}.`;
+  const what = `If it isn't done by then, your children's profiles are paused (read only, no report emails). If it still isn't done, we delete them and all their progress after ${del}. Your own account stays.`;
+  const text = [intro, "", what, "", `Open ${BRAND}: ${p.appUrl}`, `Questions: ${PRIVACY_CONTACT}`, `Privacy notice: ${p.privacyUrl}`, ...textEnd()].join("\n");
+  const html = layout({
+    heading: "Confirm your identity",
+    paragraphs: [esc(intro), esc(what)],
     button: { label: `Open ${BRAND}`, url: p.appUrl },
     footer: [`Questions: ${esc(PRIVACY_CONTACT)}`, footLink(p.privacyUrl, "Privacy notice")],
   });

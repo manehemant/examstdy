@@ -43,6 +43,36 @@ export function adminClient(): SupabaseClient {
   });
 }
 
+// The session behind the request's JWT, as family_session_key() reads it in the
+// database: its session_id claim (Supabase sets one per sign-in), else
+// "uid:<user id>". The token itself was checked by userFromRequest().
+export function sessionKeyOf(req: Request, user: User): string {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  try {
+    const part = jwt.split(".")[1];
+    if (part) {
+      const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")));
+      if (claims && typeof claims.session_id === "string" && claims.session_id) return claims.session_id;
+    }
+  } catch (_) { /* not a JWT: the user id */ }
+  return "uid:" + user.id;
+}
+
+// The family lock (20261126000001_family_lock.sql): a parent's action from the
+// pages needs their session unlocked with the parent PIN (not in a child's
+// practice). True when the request must be refused: a parent account, minor
+// accounts on, and the session not unlocked. Any error reading it refuses.
+export async function parentLocked(req: Request, admin: SupabaseClient, user: User): Promise<boolean> {
+  const { data: prof, error: pErr } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (pErr) return true;
+  if (!prof || prof.role !== "parent") return false;
+  const { data: on, error: oErr } = await admin.rpc("minor_accounts_enabled");
+  if (oErr) return true;
+  if (on !== true) return false;
+  const { data: ok, error } = await admin.rpc("parent_unlocked_for", { p_parent: user.id, p_session: sessionKeyOf(req, user) });
+  return !!error || ok !== true;
+}
+
 // The signed-in user behind the request's Authorization header, or null.
 export async function userFromRequest(req: Request, admin: SupabaseClient): Promise<User | null> {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");

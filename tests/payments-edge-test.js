@@ -160,6 +160,9 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
     const r = (await db.query("select public.add_child_profile($1, $2, $3, $4, '{neet}', '2580', $5, 'weekly') r", [parent, u, name, by, NOTICE])).rows[0].r;
     return { u, id: r.id };
   };
+  // Parent actions need a session unlocked with the parent PIN (20261126000001_family_lock.sql; tests/lib.js unlockParent).
+  const unlock = (id) => require("./lib").unlockParent(db, id);
+  await unlock(P); await unlock(P2);
   const C = await addChild(P, "Asha", Y - 12);
   const C2 = await addChild(P, "Ravi", Y - 10);
   const D = await addChild(P2, "Bina", Y - 14);
@@ -387,6 +390,27 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   const cSub = rz.subs.get(r.body.subscription_id);
   await webhook(chargedEvent(cSub, payAtRazorpay({ sub: cSub }), end1));
   check((await q1("select auto_renew from public.entitlements where source_ref = $1", [cSub.id])).auto_renew === true, "setup: a parent's renewing monthly plan for Asha");
+  // ── The family lock: from a child's practice on the parent's session, every parent action is refused (403 parent-locked) ──
+  {
+    await db.query("update public.family_sessions set unlocked_until = null, active_child = (select id from public.child_profiles where user_id = $2) where parent_id = $1", [P, C.u]);
+    const kidsBefore = (await q1("select count(*)::int n from public.child_profiles where parent_id = $1", [P])).n;
+    const asP = (name, body) => post(name, { body, headers: { Authorization: "Bearer " + P } });
+    const rs = {
+      removeChild: await asP("family", { action: "remove-child", child: C2.id }),
+      addChild: await asP("family", { action: "add-child", name: "Sneaky", exams: [], pin: "2468", notice_version: NOTICE, report: "weekly", age_band: "13-17" }),
+      deleteAccount: await asP("account", { action: "delete-account" }),
+      createOrder: await payments(P, { action: "create-order", plan: "exam-yearly", pack: "neet", child: C2.u }),
+      cancel: await payments(P, { action: "cancel", subscription: "sub_x" }),
+    };
+    check(Object.values(rs).every(x => x.status === 403 && x.body && x.body.error && x.body.error.code === "parent-locked"),
+      "family lock: in child mode, remove-child, add-child, delete-account, create-order and cancel are refused (403 parent-locked)", Object.fromEntries(Object.entries(rs).map(([k, v]) => [k, v.status + " " + JSON.stringify(v.body).slice(0, 80)])));
+    check(!!(await q1("select 1 x from auth.users where id = $1", [P])) && (await q1("select count(*)::int n from public.child_profiles where parent_id = $1", [P])).n === kidsBefore, "family lock: nothing was deleted or added", kidsBefore);
+    // Another session of the same parent, never unlocked: refused too.
+    await db.query("delete from public.family_sessions where parent_id = $1", [P]);
+    const r0 = await asP("account", { action: "delete-account" });
+    check(r0.status === 403 && r0.body.error.code === "parent-locked", "family lock: a session never unlocked with the parent PIN can't delete the parent's account", r0);
+    await unlock(P);
+  }
   check((await post("family", { body: { action: "remove-child", child: D.id }, headers: { Authorization: "Bearer " + P } })).status === 400, "family remove-child: a parent can't remove another family's child");
   // N3: if Razorpay refuses the cancellation, nothing is removed and the parent is told.
   rz.failNext = "temporary failure";
@@ -417,6 +441,7 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   // N2: the 24-month inactivity purge keeps paying accounts (and a paying parent's children).
   const old = "now() - interval '25 months'";
   const P4 = await mk("parent4@example.com", { birth_year: Y - 45, country: "IN", account_role: "parent" });
+  await unlock(P4);
   const K4 = await addChild(P4, "Isha", Y - 12);
   const LAZY = await mk("lazy@example.com", { birth_year: Y - 30, country: "IN" });
   const PAYS = await mk("pays@example.com", { birth_year: Y - 30, country: "IN" });
@@ -439,9 +464,10 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   // ── E2E fixes (live run 2026-11-16): add-child idempotent, the confirmation email's result, B1 ──
   {
     const P5 = await mk("parent5@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
+    await unlock(P5);
     // Family picker: the parent's PIN first (set_parent_pin(); here straight into family_pins); a child is a name and a PIN.
     await db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('3691', extensions.gen_salt('bf', 4)))", [P5]);
-    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", request_id: rid });
+    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", age_band: "13-17", request_id: rid });
     const asP5 = (body) => post("family", { body, headers: { Authorization: "Bearer " + P5 } });
     const rid = crypto.randomUUID();
     const m0 = mails.filter(m => m.to === "parent5@example.com").length;

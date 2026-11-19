@@ -111,6 +111,14 @@ begin
     'child', case when cp.id is null then null else jsonb_build_object('id', cp.id, 'user_id', cp.user_id, 'name', cp.display_name, 'exams', to_jsonb(cp.exams)) end);
 end $$;
 
+-- "Who's practising?" from the parent page: this session is locked again (the
+-- parent's tile needs the parent PIN). Child mode isn't touched (only the parent PIN ends it).
+create or replace function public.lock_family_session()
+returns void language sql security definer set search_path = '' as $$
+  update public.family_sessions set unlocked_until = null, updated_at = now()
+   where parent_id = auth.uid() and session_key = public.family_session_key()
+$$;
+
 -- ── PINs ─────────────────────────────────────────────────────
 
 -- Does p_pin match the hash (bcrypt)?
@@ -510,6 +518,8 @@ revoke execute on function public.require_parent_unlocked() from public, anon, a
 revoke execute on function public.family_session_set(uuid, text, boolean, uuid) from public, anon, authenticated;
 revoke execute on function public.family_session_state() from public, anon;
 grant execute on function public.family_session_state() to authenticated;
+revoke execute on function public.lock_family_session() from public, anon;
+grant execute on function public.lock_family_session() to authenticated;
 revoke execute on function public.pin_matches(text, text) from public, anon, authenticated;
 revoke execute on function public.add_family_child(uuid, uuid, text, text, text[], text, text, text, text) from public, anon, authenticated;
 grant execute on function public.add_family_child(uuid, uuid, text, text, text[], text, text, text, text) to service_role;

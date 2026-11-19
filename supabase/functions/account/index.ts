@@ -32,7 +32,7 @@
 import { contactApprovalEmail, contactInviteEmail, consentRequestEmail } from "../_shared/templates.js";
 import { planContacts } from "../_shared/contacts-core.js";
 import {
-  adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
+  adminClient, corsHeaders, countryName, fail, isEmail, json, mintLink, normEmail, parentLinks, parentLocked, randomToken, sendEmail, sha256Hex, siteUrl, userFromRequest,
 } from "../_shared/util.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
 
@@ -146,6 +146,9 @@ Deno.serve(async (req) => {
   if (profile.role === "child" && minorAccounts) return fail(req, 403, "invalid", "Ask your parent or guardian: they manage your profile");
 
   if (body.action === "delete-account") {
+    // The family lock (20261126000001): a parent's account (and with it every
+    // child) is deleted only from a session unlocked with the parent PIN.
+    if (await parentLocked(req, admin, user)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
     // Plans (P7, compliance F2): every monthly plan this account pays for (a
     // parent's: their children's too) is cancelled at Razorpay first, at
     // once, so nothing is charged after the account is gone.

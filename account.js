@@ -611,7 +611,14 @@
         checkEmail(email, `We sent a sign-in link to ${email}. Open it on this device to sign in. If you're new, you'll set up your account next.`, false);
       } catch (e) { showError("signin", errorText(e)); }
     },
-    signout: () => signOut(),
+    // From "Who's practising?" (a child may be at the keyboard) signing out needs the parent PIN.
+    signout: async () => {
+      if (pickerOf && !panel("picker").hidden) {
+        const ok = await askParentPin("Signing out of this family's account needs your parent PIN.");
+        if (!ok) return;
+      }
+      return signOut();
+    },
     // Back from the sign-in screens to the exams (guest mode, P2).
     "guest-back": () => { if (guestBooted || deviceGuest) hideAuth(); },
     // Adults first: an under-18 keeps practising on this device (see the top).
@@ -714,7 +721,7 @@
   // each child added.
   let templatesLoad = null;
   function loadTemplates() {
-    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=7", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
+    if (!templatesLoad) templatesLoad = import(new URL("supabase/functions/_shared/templates.js?v=8", document.baseURI).href).catch((err) => { templatesLoad = null; throw err; });
     return templatesLoad;
   }
   function renderFamilyNotice(box, country) {
@@ -757,6 +764,13 @@
     if (C.isUnder18(birthYear)) { showError("parent-signup", `A parent or guardian signing up must be 18 or older (born in ${new Date().getFullYear() - 19} or earlier).`); return; }
     if (country !== PARENT_COUNTRY) { showError("parent-signup", "Parent accounts are for parents and guardians in India for now."); return; }
     if (!f.elements.agree.checked) { showError("parent-signup", "Tick the box to confirm you're the parent or guardian and have read the notice."); return; }
+    // India only: a device whose time zone isn't India's is flagged once (not refused).
+    const tz = B.browserTimeZone();
+    if (tz && !/^Asia\/(Kolkata|Calcutta)$/.test(tz) && f.dataset.tzWarned !== "1") {
+      f.dataset.tzWarned = "1";
+      showError("parent-signup", "This device's time zone isn't India's. Parent accounts are for families living in India. If you live in India, press Create parent account again.");
+      return;
+    }
     try {
       const res = await busy(f, () => backend.signUpParent({ email, password, birthYear, country }));
       f.elements.password.value = "";
@@ -1176,8 +1190,12 @@
   // ── The family picker (owner, 2026-11-19; 20261125000001_family_picker.sql) ──
   // A parent account opens "Who's practising?" once it has children and a
   // parent PIN: each child's name and the parent. A child taps their name and
-  // enters their PIN: child mode, on the parent's session (the device
-  // remembers which child, ACTIVE_KEY, so a reload stays in it). The child's
+  // enters their PIN: child mode, on the parent's session. Which screen opens
+  // is the server's answer (familySessionState(): the family lock,
+  // 20261126000001), never this browser's storage: the session is either in
+  // child mode for one child, unlocked for the parent (the parent PIN, 30
+  // minutes, renewed by parent actions), or locked (the picker). ACTIVE_KEY
+  // only lets a child carry on practising offline. The child's
   // progress syncs to their own profile on the server (childSyncBackend), so
   // they pick up where they left off on any device their parent signs in on;
   // on this device it is kept per profile like any account's (the owner tag
@@ -1186,13 +1204,10 @@
   // deletion, sign-out or another child without the parent PIN (leaveChild).
   // It never counts visits, loads Google's script or sends ad tags (the device
   // is a known minor's from the first child sign-in, KNOWN_MINOR_KEY).
-  // The parent's own tile needs the parent PIN too; this tab then stays
-  // unlocked for the parent (sessionStorage) until "Who's practising?".
+  // The parent's own tile needs the parent PIN too, and so does signing out
+  // from the picker. The server refuses every parent action from a session
+  // that isn't unlocked (and from child mode).
   const ACTIVE_KEY = "active-profile";
-  const UNLOCK_KEY = "satprep:parent-unlocked";
-  const parentUnlocked = (u) => { try { return sessionStorage.getItem(UNLOCK_KEY) === u.id; } catch (_) { return false; } };
-  const unlockParent = (u) => { try { sessionStorage.setItem(UNLOCK_KEY, u.id); } catch (_) {} };
-  const lockParent = () => { try { sessionStorage.removeItem(UNLOCK_KEY); } catch (_) {} };
   let pickerOf = null; // { u, kids, pick } while the picker shows
 
   async function enterFamily(u) {
@@ -1201,20 +1216,19 @@
     const active = readJson(ACTIVE_KEY);
     const mine = active && active.parent === u.id ? active : null;
     if (active && !mine) device.remove(ACTIVE_KEY);
-    let kids, pinSet;
+    let kids, pinSet, st;
     try {
-      [kids, pinSet] = await Promise.all([backend.listChildren(), backend.parentPinSet()]);
+      [kids, pinSet, st] = await Promise.all([backend.listChildren(), backend.parentPinSet(), backend.familySessionState()]);
     } catch (e) {
-      // Offline in child mode: the child keeps practising; sync waits.
+      // Offline in child mode: the child keeps practising; sync waits (the server checks the session again then).
       if (mine && e && e.code === "network") return enterChild(u, mine, { offline: true });
       return notice({ icon: "📡", title: "You're offline", text: "Connect to the internet to see your family's profiles.", primary: "Try again", onPrimary: () => resolve() });
     }
-    if (mine) {
-      const k = kids.find(x => x.id === mine.id);
-      if (k) return enterChild(u, { id: k.id, userId: k.userId, name: k.name, exams: k.exams });
-      device.remove(ACTIVE_KEY); // removed by the parent meanwhile
-    }
-    if (!kids.length || !pinSet || parentUnlocked(u)) return enterParent(u);
+    // Child mode, as the server has it for this session.
+    if (st.child) return enterChild(u, st.child);
+    device.remove(ACTIVE_KEY);
+    // No parent PIN yet (a new parent): their page, where the first child sets it.
+    if (st.unlocked || !pinSet) return enterParent(u);
     return showPicker(u, kids);
   }
 
@@ -1262,16 +1276,14 @@
     const { u, pick } = pickerOf;
     try {
       if (pick.kind === "parent") {
-        await busy(f, () => backend.checkParentPin(pin));
-        unlockParent(u);
+        await busy(f, () => backend.checkParentPin(pin)); // unlocks this session on the server
         pickerOf = null;
         return enterParent(u);
       }
       const c = await busy(f, () => backend.checkChildPin({ id: pick.kid.id, pin }));
       device.set(KNOWN_MINOR_KEY, "1");
       device.set(ACTIVE_KEY, JSON.stringify({ parent: u.id, id: c.id, userId: c.userId, name: c.name, exams: c.exams || [] }));
-      lockParent();
-      // A clean start for the child (the parent page may be loaded in this tab).
+      // The server now has this session in child mode. A clean start for the child (the parent page may be loaded in this tab).
       location.replace(location.pathname);
     } catch (err) {
       f.elements.pin.value = "";
@@ -1280,6 +1292,7 @@
   });
   function pinErrorText(err, parent) {
     if (err && err.code === "invalid-credentials") return "That PIN isn't right.";
+    if (err && err.code === "parent-locked") return "Another child's practice is open on this device: the parent PIN ends it first.";
     if (err && err.code === "locked") return "Too many wrong PINs, so " + (parent ? "the parent PIN" : "this profile") + " is locked for " + (err.minutes || 15) + (err.minutes === 1 ? " minute" : " minutes") + "." + (parent ? "" : " Your parent or guardian can set a new PIN, which unlocks it.");
     return errorText(err);
   }
@@ -1287,7 +1300,9 @@
   // Child mode: the app as the child, on the parent's session.
   function enterChild(u, c, { offline = false } = {}) {
     device.set(KNOWN_MINOR_KEY, "1");
+    device.set(ACTIVE_KEY, JSON.stringify({ parent: u.id, id: c.id, userId: c.userId, name: c.name, exams: c.exams || [] }));
     document.body.dataset.childMode = "1";
+    try { if (self.TRACK && self.TRACK.render) self.TRACK.render(); } catch (_) {}
     const cu = {
       id: c.userId, childId: c.id, parentId: u.id, childMode: true, role: "child", email: null, provider: "child",
       displayName: c.name, exams: Array.isArray(c.exams) ? c.exams : [], consent: null, contacts: [],
@@ -1303,7 +1318,8 @@
       saveProgress: (o) => backend.childSaveProgress({ ...o, id: cu.childId }),
     };
   }
-  // Leaving child mode needs the parent PIN; then the picker (or the parent page) opens.
+  // Leaving child mode needs the parent PIN (the server ends child mode with
+  // it); then "Who's practising?" opens, locked again.
   async function leaveChild() {
     if (!user || !user.childMode) return;
     const ok = await askParentPin(`Leaving ${user.displayName || "this child"}'s practice needs your parent PIN.`);
@@ -1311,6 +1327,7 @@
     signingOut = true;
     await releaseData();
     device.remove(ACTIVE_KEY);
+    await backend.lockFamilySession().catch(() => {});
     location.replace(location.pathname);
   }
   self.SATPREP_ACCOUNT.leaveChild = () => leaveChild();
@@ -1337,12 +1354,14 @@
       input.focus();
     });
   }
-  // The parent page's "Who's practising?" (parent.js): locks this tab for the parent again.
+  // The parent page's "Who's practising?" (parent.js): locks this session again (server-side).
   self.SATPREP_ACCOUNT.showPicker = async () => {
     if (!user || user.role !== "parent") return;
-    lockParent();
+    await backend.lockFamilySession().catch(() => {});
     location.replace(location.pathname);
   };
+  // The parent page after a "parent-locked" answer (the unlock ran out): the picker.
+  self.SATPREP_ACCOUNT.parentLockedAgain = () => location.replace(location.pathname);
 
   // ── The parent dashboard (P4) ──
   // A parent has no progress of their own: nothing is synced or stashed for
@@ -1640,7 +1659,6 @@
     await releaseData();
     device.remove("account");
     device.remove(ACTIVE_KEY);
-    lockParent();
     await backend.signOut().catch(() => {});
     location.replace(location.pathname);
   }

@@ -30,8 +30,8 @@
  *                   your data, delete your account (and with it every child
  *                   profile), after the same kind of confirmation
  *
- * Verifiable parental consent: PENDING LEGAL (supabase/README.md, "Family
- * accounts"); for now email_plus (confirmed email, the consent box per child,
+ * Parental consent method: PENDING LEGAL (supabase/README.md, "Family
+ * accounts"; never call it "verified" in copy); for now email_plus (confirmed email, the consent box per child,
  * and a confirmation email each time a child is added).
  *
  * Child data is shown to their parent only; it is never used for marketing,
@@ -176,6 +176,8 @@
     // add-child with a request id another request is still handling.
     if (code === "busy") return "This child is still being added. Check your children in a moment.";
     if (code === "invalid-credentials") return "That parent PIN isn't right.";
+    // The family lock: the parent unlock ran out (30 minutes without parent actions).
+    if (code === "parent-locked") { setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return "Your parent PIN is needed again. Opening “Who's practising?”…"; }
     if (code === "locked") return "Too many wrong PINs, so the parent PIN is locked for " + (e.minutes || 15) + " minutes.";
     if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
     return "Something went wrong. Please try again.";
@@ -213,7 +215,8 @@
     const demo = ctx.backend.isMock ? `<p class="parent-demo">Demo: these accounts and emails stay in this browser. <button type="button" class="link-btn" data-ph="inbox">Open mock inbox</button></p>` : "";
     home.innerHTML =
       `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">Your children</h1>` +
-      `<p class="picker-sub">Add each child here with their name and a 4-digit PIN. They practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.</p>${demo}</div>` +
+      `<p class="picker-sub">Add each child here with their name and a 4-digit PIN. They practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.</p>` +
+      `<p class="field-note" data-identity-note>Coming soon: Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>${demo}</div>` +
       (justAdded ? addedHtml(justAdded) : "") +
       `<ul class="parent-kids" id="phKids">${kids.map(cardHtml).join("")}</ul>` +
       (addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +
@@ -337,7 +340,7 @@
       `<div class="auth-grid"><label class="field"><span class="field-sub">Parent PIN</span><input name="ppin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
       `<label class="field"><span class="field-sub">Type it again</span><input name="ppin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div></fieldset>`;
     return `<form class="eh-card ph-add" id="phAdd" data-ph-form="add" novalidate aria-labelledby="phAddTitle"><h2 id="phAddTitle" class="eh-card-title">Add a child</h2>` +
-      `<p class="field-note">For your children under 18. We only ask for a name or nickname: never your child's email, phone number or photo.</p>` +
+      `<p class="field-note">For your children aged 13 to 17. We only ask for a name or nickname: never your child's email, phone number or photo.</p>` +
       parentPin +
       `<label class="field"><span class="field-sub">Name or nickname</span><input name="name" class="field-input" maxlength="30" autocomplete="off" /></label>` +
       examChecks([], "exam") +
@@ -345,6 +348,7 @@
       `<label class="field"><span class="field-sub">Type the PIN again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
       `<label class="field ph-inline"><span class="field-sub">Progress emails to you</span><select name="report" class="field-input"><option value="weekly" selected>Weekly (Mondays)</option><option value="daily">Daily</option><option value="off">None</option></select></label>` +
       `<details class="auth-notice" open><summary>What you agree to (notice ${esc(C().CONSENT_NOTICE_VERSION)})</summary><div data-family-notice-body></div></details>` +
+      `<label class="auth-check"><input type="checkbox" name="age1317" /> <span>My child is between 13 and 17 years old.</span></label>` +
       `<label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm this child's parent or legal guardian, and I consent to ${esc(ctx.brand.name)} processing their data as the notice says.</span></label>` +
       `<p class="field-error" data-error role="alert" hidden></p>` +
       `<div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Add child</button>${kids.length ? `<button type="button" class="link-btn" data-ph="add-cancel">Cancel</button>` : ""}</div></form>`;
@@ -485,13 +489,14 @@
         const pins = pinsOf(f);
         if (pins.error) return formError(f, pins.error);
         if (ppin && pins.pin === ppin) return formError(f, "Use a child's PIN that isn't your parent PIN.");
+        if (!f.elements.age1317.checked) return formError(f, "Profiles are for children aged 13 to 17: tick the box to confirm your child's age.");
         if (!f.elements.agree.checked) return formError(f, "Tick the consent box to add your child.");
         const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
         // The parent PIN first (set_parent_pin()); then the child.
         if (ppin) { await busy(f, () => ctx.backend.setParentPin({ pin: ppin })); pinSet = true; }
         // One request id per submission (E2E 2026-11-16): a retry of it returns the first child.
         if (!addRequestId) addRequestId = newRequestId();
-        const k = await busy(f, () => ctx.backend.addChild({ name, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION, requestId: addRequestId }));
+        const k = await busy(f, () => ctx.backend.addChild({ name, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION, requestId: addRequestId, ageBand: "13-17" }));
         addRequestId = null;
         justAdded = k;
         addOpen = false;

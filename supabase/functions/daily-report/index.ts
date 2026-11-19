@@ -23,6 +23,9 @@
 // It also deletes sign-ups never finished within a day (no birth year given;
 // purge_unfinished_signups(), 20261118000003_purge_unfinished_signups.sql).
 //
+// It emails parents whose children's profiles need the coming identity check
+// (families_to_notify(), 20261126000001_family_lock.sql: "identityNotices").
+//
 // And it sends the exam builder's "ready" emails: once to each adult who asked
 // to be emailed about an exam the owner has set live, then removes that link
 // (_shared/exam-build-mail.ts; waiters older than 180 days go too,
@@ -36,7 +39,7 @@ import { reportRecipients } from "../_shared/contacts-core.js";
 import { adminClient, json, mintLink, parentLinks, sendEmail, siteUrl, sleep } from "../_shared/util.ts";
 import { sendConsentMails } from "../_shared/consent-mail.ts";
 import { alertStuckRefunds, retryRefunds } from "../_shared/stripe.ts";
-import { retryChildConfirmations } from "../_shared/family-mail.ts";
+import { notifyUnverifiedFamilies, retryChildConfirmations } from "../_shared/family-mail.ts";
 import { notifyExamBuilds } from "../_shared/exam-build-mail.ts";
 
 const PAGE = 500;
@@ -67,6 +70,8 @@ Deno.serve(async (req) => {
     // add-child request ids older than a day (20261117000002_family_requests.sql).
     (out as Record<string, unknown>).childConfirmations = await retryChildConfirmations(admin, { now });
     await admin.rpc("purge_child_add_requests").then(() => null, () => null);
+    // The identity check notice to parents before the re-verification cut-off (20261126000001).
+    (out as Record<string, unknown>).identityNotices = await notifyUnverifiedFamilies(admin).catch((e) => ({ error: String(e) }));
     // Google or email-link sign-ups with no birth year after a day: among
     // them an under-18's whose deletion from the page failed.
     const { data: unfinished } = await admin.rpc("purge_unfinished_signups").then((r) => r, () => ({ data: null }));

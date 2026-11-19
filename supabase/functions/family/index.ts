@@ -2,7 +2,10 @@
 // 20261116000001_family.sql, the family picker 20261125000001_family_picker.sql).
 // Every action checks the parent's JWT itself.
 //
-//   { action: "add-child", name, exams, pin, notice_version, report, request_id }
+//   { action: "add-child", name, exams, pin, notice_version, report, age_band: "13-17", request_id }
+//       (the family lock, 20261126000001: add-child and remove-child need the
+//       parent's session unlocked with the parent PIN; a child's practice on
+//       the same session is refused, 403 parent-locked)
 //       request_id (a UUID per form submission): a repeat returns the first child
 //       ({ repeated: true }) instead of adding another. -> { child, emailed }:
 //       emailed false when the confirmation email couldn't be sent now (the page
@@ -38,7 +41,7 @@
 import "../_shared/family-core.js";
 import "../_shared/brand.js";
 import { CONSENT_NOTICE_VERSION } from "../_shared/templates.js";
-import { adminClient, corsHeaders, fail, json, userFromRequest } from "../_shared/util.ts";
+import { adminClient, corsHeaders, fail, json, parentLocked, sessionKeyOf, userFromRequest } from "../_shared/util.ts";
 import { sendChildConfirmation } from "../_shared/family-mail.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
 
@@ -82,6 +85,7 @@ Deno.serve(async (req) => {
     // F3 (compliance P2): the "plus" step of email_plus rests on the parent's
     // confirmed address. The hosted project must have Auth > Email > Confirm email on.
     if (!parent.email_confirmed_at) return fail(req, 403, "invalid", "Confirm your email address first, then add your child.");
+    if (await parentLocked(req, admin, parent)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
     const name = F.cleanName(body.name);
     const bad = F.nameProblem(name) || F.pinProblem(body.pin);
     if (bad) return fail(req, 400, "invalid", bad);
@@ -115,6 +119,8 @@ Deno.serve(async (req) => {
       p_parent: parent.id, p_user: created.user.id, p_name: name, p_pin: String(body.pin),
       p_exams: Array.isArray(body.exams) ? body.exams.map(String) : [], p_notice_version: String(body.notice_version),
       p_report: ["off", "daily", "weekly"].includes(body.report) ? body.report : "weekly",
+      // The family lock: this session must be unlocked with the parent PIN; the parent confirms 13 to 17.
+      p_session: sessionKeyOf(req, parent), p_age_band: body.age_band === "13-17" ? "13-17" : null,
     });
     if (aErr || !res || res.state !== "ok") {
       await admin.auth.admin.deleteUser(created.user.id);
@@ -122,6 +128,8 @@ Deno.serve(async (req) => {
       const why: Record<string, string> = {
         "too-many": `You can add up to ${F.MAX_CHILDREN} children`, "parent-pin": "Set your parent PIN first",
         "not-a-parent": "Parent accounts are for adults in India", name: "Use a name or nickname", pin: "Use a PIN of 4 digits, not 1111 or 1234",
+        "pin-parent": "Use a child's PIN that isn't your parent PIN", "parent-locked": "Enter your parent PIN first",
+        age: "Confirm your child is between 13 and 17",
       };
       return fail(req, 400, "invalid", why[res?.reason] ?? "Couldn't add the child");
     }
@@ -139,6 +147,7 @@ Deno.serve(async (req) => {
     // remove_child() does).
     const parent = await userFromRequest(req, admin);
     if (!parent) return fail(req, 401, "not-signed-in", "Sign in first");
+    if (await parentLocked(req, admin, parent)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
     const { data: kid } = await admin.from("child_profiles").select("id,user_id").eq("id", String(body.child ?? "")).eq("parent_id", parent.id).maybeSingle();
     if (!kid) return fail(req, 400, "invalid", "invalid child");
     // If a cancellation fails, the child isn't removed and the parent is told (compliance N3).
