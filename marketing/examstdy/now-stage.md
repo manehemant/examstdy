@@ -33,8 +33,9 @@ whatsapp me, dm me, call me, my number, contact me on, +91, paper leak, leaked p
 
 Instant reply and Away message:
 ```
-Thanks for writing. We reply within 1 working day. Please don't share your or a student's personal details (phone, school, marks, address) here. Privacy notice: examstdy.com/privacy.html
+Thanks for writing. We reply within 1 working day. Please don't share your or a student's personal details (phone, school, marks, address) here. Our privacy notice is on our website.
 ```
+(2026-11-19: Meta refused to save the version with the privacy link on this new Page, so the live text says "Our privacy notice is on our website." Facebook Moderation Assist is on with 4 hide rules: keywords (K1, 52 words), no friends/followers, no profile picture, link. Page age restriction 18+.)
 
 **2. Contact email (both profiles).**
 - Instagram: Profile > **Edit profile** > **Contact options** (sometimes under "Business information") > Email > delete `support@examstdy.com` and paste `privacy@examstdy.com` > Save. No phone or call button.
