@@ -1757,8 +1757,8 @@
     await releaseData();
     device.remove("account");
     device.remove(ACTIVE_KEY);
-    // The across-sets window of recent templates (core/variety.js) is this person's: it goes too (compliance V1).
-    device.remove("variety");
+    // The across-sets window of recent templates (core/variety.js, always in localStorage) is this person's: it goes too (compliance V1).
+    try { localStorage.removeItem("satprep:variety"); } catch (_) {}
     await backend.signOut().catch(() => {});
     location.replace(location.pathname);
   }
@@ -2147,7 +2147,7 @@
     device.remove("owner:sat-prep-settings");
     device.remove("stash:" + user.id);
     device.remove("account");
-    device.remove("variety");
+    try { localStorage.removeItem("satprep:variety"); } catch (_) {}
     location.replace(location.pathname + "?deleted=1");
   });
 
