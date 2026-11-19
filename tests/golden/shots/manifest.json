@@ -21,12 +21,12 @@
    "bytes": 39451
   },
   "360-score-report": {
-   "sha256": "0f96ac6c69ac0e4a37aa05cefcfeec98c5b5ca2b09c9d515473d5396f3b26945",
-   "bytes": 215498
+   "sha256": "3a7503ec7390b7c326524495ee1bc11c3e080ba1176a84f9739d2b79fc8a9d14",
+   "bytes": 242146
   },
   "360-dashboard": {
-   "sha256": "7a55900f0c4adab92494c019f30bfdbdc854ced43fa6ea7609590a11e2875a89",
-   "bytes": 430964
+   "sha256": "496c7ac93c2a42550f023ed780cac329512efde40d3b0bb4cd78593956e45757",
+   "bytes": 433421
   },
   "390-onboarding": {
    "sha256": "ec92e035a483f8bdec3607d5afaa1987bcac95585db75befe7a0649c53345e9b",
@@ -49,12 +49,12 @@
    "bytes": 40120
   },
   "390-score-report": {
-   "sha256": "5a90ef885883084cb647282337dcfa84f0dc17107f55b03a49c9c29c67ae399d",
-   "bytes": 213537
+   "sha256": "5cf054222a72fb090379215c4b83b7f2e766b91220ec93d53428d39b79eabb37",
+   "bytes": 240694
   },
   "390-dashboard": {
-   "sha256": "1025b0e20a15c9f99fed23c61d8a22edddcbade119cbb22c146540750205182c",
-   "bytes": 424834
+   "sha256": "24393aa537ae284b864d9f39590f72184235ddbfd0e71c140e618527e6c6c477",
+   "bytes": 426913
   },
   "1280-onboarding": {
    "sha256": "85728447df54a3b1e2165ddef9fbbb2b69ae110aa7699123149d8ddf4e6aa7a3",
@@ -77,12 +77,12 @@
    "bytes": 48606
   },
   "1280-score-report": {
-   "sha256": "b6b0c9eaaef5dc19a41c421899588f2164686f4d1e350d43c57bfdb5a4aff396",
-   "bytes": 218527
+   "sha256": "9e1c5030f21afe65177284cda0d6b7fb6b110ae0354cce4e8c65732dfa639a70",
+   "bytes": 239646
   },
   "1280-dashboard": {
-   "sha256": "c02dd37e4b9aecf78a3c59f2161e5a0a028da2b006d5d0acf64bd08e174ba2ab",
-   "bytes": 280412
+   "sha256": "e73ca54707dae59ed1cf1f4e890ef2b9ac41544d0cf5c0a840de838ebc913676",
+   "bytes": 281341
   },
   "1920-onboarding": {
    "sha256": "6d8df5b470f7b8ceca30eb790f8246df924496cdb3333b3015a47e8788b7aece",
@@ -105,12 +105,12 @@
    "bytes": 53711
   },
   "1920-score-report": {
-   "sha256": "84d3519ced986985c4a6eca9589d37abc06cac0acf72df792cc899441a65318e",
-   "bytes": 227302
+   "sha256": "b771b81fb61817acb94e5cba6d32cc98e5446f534dcd85a3197cf2837f002a92",
+   "bytes": 248989
   },
   "1920-dashboard": {
-   "sha256": "30a3c08706488eb0fe4281d573bbe5ab96cd3691fc710fcde0fdc67b498dfd56",
-   "bytes": 285125
+   "sha256": "b285ae0dd4aa6cf1b67ac3f90bb4ac3dec54ae087921a7167004f82098c602f0",
+   "bytes": 287063
   }
  },
  "env": {

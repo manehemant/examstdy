@@ -3233,6 +3233,8 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   const diffs = shuffle(Object.entries(apportion(mix, total)).flatMap(([diff, k]) => Array(k).fill(diff)));
   let dealt = 0;
   const picked = [];
+  // Slots the bank couldn't fill at the planned difficulty (filled at the nearest one instead).
+  const asked = {}, short = {};
   for (const d of domains) {
     const n = slots[d.key];
     const domainDiffs = diffs.slice(dealt, dealt + n);
@@ -3242,6 +3244,8 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
       const wantSpr = isMath ? k < (sprPlan[d.key] || 0) : null;
       const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages, variety);
       if (!q) return;
+      asked[diff] = (asked[diff] || 0) + 1;
+      if (difficultyFor(q) !== diff) short[diff] = (short[diff] || 0) + 1;
       usedIds.add(q._id);
       if (q.passage) usedPassages.add(q.passage);
       got.push(q);
@@ -3258,6 +3262,9 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   }
   const out = ranked.map(x => x.q);
   out.pretest = ranked.map((x, i) => (x.pretest ? i : -1)).filter(i => i >= 0);
+  // The module's difficulty plan as met: { hard: [asked, short] } where some slots had to move (shown in the report).
+  const miss = Object.keys(short).filter(d => short[d] > 0);
+  if (miss.length) out.mixShort = Object.fromEntries(miss.map(d => [d, [asked[d], short[d]]]));
   return out;
 }
 
@@ -3275,15 +3282,22 @@ function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages, variety) {
     const data = sectionData[TOPIC_SECTION[t]];
     return (data && data.byTopic[t]) || [];
   };
+  // Short of the asked difficulty (Math hard is thin since the 2026-11-20 retag):
+  // the nearest difficulty first (hard -> medium, easy -> medium, medium -> hard,
+  // then easy), before any difficulty at all.
+  const near = { hard: ["medium", "easy"], easy: ["medium", "hard"], medium: ["hard", "easy"] }[diff] || [];
   const tiers = [
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr) && !seenIds[q._section].has(q._id),
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr),
+    ...near.map(d => (q) => difficultyFor(q) === d && (wantSpr === null || isSpr(q) === wantSpr)),
     (q) => wantSpr === null || isSpr(q) === wantSpr,
     () => true,
   ];
   const V = window.VARIETY;
-  const levels = V && variety ? [1, 2, 3, 4] : [4];
-  for (const ok of tiers) {
+  // Variety before difficulty: a question at the nearest difficulty from a new
+  // template beats another copy of a template already in the module.
+  const passes = V && variety ? [[1, 2], [3, 4]] : [[4]];
+  for (const levels of passes) for (const ok of tiers) {
     for (const level of levels) {
       const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q) && (level >= 4 || V.allows(variety, q, level))))
         .filter(list => list.length > 0);
@@ -3450,6 +3464,7 @@ function beginModule() {
       mod.ids = qs.map(q => q._id);
       mod.topics = qs.map(q => q._topic);
       mod.pretest = qs.pretest || [];
+      if (qs.mixShort) mod.mixShort = qs.mixShort;
       mod.params = qs.map(compactParams);
       mod.answers = qs.map(() => null);
       mod.flagged = qs.map(() => false);
@@ -3832,7 +3847,7 @@ function finishFullTest() {
     modules: t.modules.map(m => ({
       section: m.section, n: m.n, tier: m.tier, ids: m.ids, topics: m.topics, answers: m.answers,
       flagged: m.flagged, results: m.results, usedMs: Math.round(m.usedMs), limitMs: m.limitMs, timeUp: m.timeUp,
-      pretest: m.pretest || [], params: m.params || [], theta: m.theta,
+      pretest: m.pretest || [], params: m.params || [], theta: m.theta, ...(m.mixShort ? { mixShort: m.mixShort } : {}),
     })),
   };
   // Every missed or unanswered question goes to spaced review; a right answer
@@ -3880,10 +3895,14 @@ function showTestReport(entry) {
   const trRange = document.getElementById("trRange");
   trRange.textContent = rr && mr ? "Likely range " + (rr[0] + mr[0]) + "–" + (rr[1] + mr[1]) + " (about ±1 standard error of each section estimate)" : "";
   trRange.hidden = !(rr && mr);
-  document.getElementById("trNote").textContent = irt
+  // A module the bank couldn't build at its planned difficulty (buildModule mixShort): said plainly.
+  const shortMods = (entry.modules || []).filter(m => m.mixShort && m.mixShort.hard && m.mixShort.hard[1] > 0);
+  const shortNote = shortMods.length ? " " + shortMods.map(m => SECTION_LABELS[m.section] + " Module " + m.n + (m.tier === "harder" ? " (Harder)" : "") + " had " + m.mixShort.hard[1] + " of its " + m.mixShort.hard[0] + " hard questions replaced by easier ones").join("; ") +
+    ": our bank has few hard questions there for now, so that part was easier than the real test and the estimate is less precise." : "";
+  document.getElementById("trNote").textContent = (irt
     ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
     : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
-      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.";
+      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.") + shortNote;
   document.getElementById("trHow").hidden = !irt;
   const sectionHtml = (key, score) => {
     const s = entry.sections[key];
