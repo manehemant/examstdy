@@ -21,6 +21,14 @@
  *         tab until consent is confirmed; used links reopened in the same tab work
  *   plus  student in the UK aged 12: email plus, the follow-up email with manage
  *         and withdraw links, manage page without sharing, sharing refused
+ *   (card and plus: the student-consent path, which only accounts made before
+ *   the family picker go through; the mock runs its earlier rules for them,
+ *   SATPREP_TEST_HOOK.legacyMinorRules)
+ *   picker the family picker (20261125000001), desktop and phone: a parent in
+ *         India signs up in the UI, sets the parent PIN and adds a child (name and
+ *         PIN), "Who's practising?", the child's PIN opens child mode (the app
+ *         with a practice set and the Desmos calculator), leaving needs the
+ *         parent PIN
  *   Every page of every flow, plus the app with a practice set, the Desmos
  *   calculator, results, Settings and the full-test intro, must cause no CSP
  *   violation (report-uri reports and securitypolicyviolation events).
@@ -49,8 +57,10 @@ const VIOLATION_HOOK = `window.addEventListener("securitypolicyviolation", (e) =
 // Adults first: FEATURES.minorAccounts is off in config.js, so these parental
 // consent flows turn it on through the test hook (the mock backend, account.js
 // and the router all read SATPREP_TEST_HOOK.features).
-function minorsHook(ctx) {
-  return ctx.addInitScript(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: Object.assign({}, (window.SATPREP_TEST_HOOK || {}).features, { minorAccounts: true }) }); });
+// legacy: the mock's rules from before the family picker (backend.js legacyMinors),
+// for the student-consent flows (card, plus) that accounts made before still use.
+function minorsHook(ctx, legacy = true) {
+  return ctx.addInitScript((legacy) => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { legacyMinorRules: legacy, features: Object.assign({}, (window.SATPREP_TEST_HOOK || {}).features, { minorAccounts: true }) }); }, legacy);
 }
 
 async function launch(engine) {
@@ -467,6 +477,72 @@ async function plusFlow(engine, browser, bag) {
   await ctx.close();
 }
 
+// The family picker, end to end in the UI (mock), under the production CSP.
+async function pickerFlow(engine, browser, bag) {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const tag = `[${engine} picker ${vp.width}]`;
+    const ctx = await browser.newContext({ viewport: vp });
+    await require("./lib").satHook(ctx);
+    await minorsHook(ctx, false);
+    await ctx.addInitScript(VIOLATION_HOOK);
+    const page = await ctx.newPage();
+    attach(page, bag, tag);
+    const mum = `mum-picker-${engine}-${vp.width}@example.com`;
+    await page.goto(BASE, { waitUntil: "load" });
+    if (!(await waitPanel(page, "signin", 5000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
+    await waitPanel(page, "signin", 20000);
+    await page.click('[data-panel="signin"] [data-go="signup"]');
+    if (await waitPanel(page, "age", 5000)) {
+      await fill(page, "age", { birthYear: YEAR - 12, country: "IN" });
+      await page.click('[data-panel="age"] .auth-submit');
+      check(await waitPanel(page, "parent-needed"), `${tag} a 12-year-old in India is sent to a parent`);
+      await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
+    } else await page.evaluate(() => document.querySelector('[data-go="parent-signup"]') && document.querySelector('[data-go="parent-signup"]').click());
+    check(await waitPanel(page, "parent-signup"), `${tag} parent sign-up`);
+    await fill(page, "parent-signup", { email: mum, password: "parent-pass-1", birthYear: YEAR - 40, country: "IN" });
+    await page.$eval('[data-panel="parent-signup"] [name=agree]', el => { el.checked = true; });
+    await page.click('[data-panel="parent-signup"] .auth-submit');
+    check(await waitPanel(page, "check-email"), `${tag} confirm your email`);
+    const conf = await mail(page, mum, /Confirm/);
+    await page.goto(conf.links[0].url, { waitUntil: "load" });
+    const onParent = await page.waitForFunction(() => !document.getElementById("parentMain").hidden && !!document.getElementById("phAdd"), null, { timeout: 20000 }).then(() => true).catch(() => false);
+    check(onParent, `${tag} the parent page, with the add-a-child form`);
+    await page.evaluate(() => {
+      const f = document.getElementById("phAdd");
+      f.elements.ppin.value = "3691"; f.elements.ppin2.value = "3691";
+      f.elements.name.value = "Asha";
+      for (const c of f.querySelectorAll("input[name=exam]")) c.checked = c.value === "sat";
+      f.elements.pin.value = "2580"; f.elements.pin2.value = "2580"; f.elements.agree.checked = true;
+    });
+    await page.click("#phAdd button[type=submit]");
+    check(await page.waitForSelector(".parent-added", { timeout: 15000 }).then(() => true).catch(() => false), `${tag} Asha is added`);
+    const o1 = await overflow(page);
+    check(o1.sw <= o1.vw + 1, `${tag} the parent page fits`, o1);
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]);
+    check(await waitPanel(page, "picker", 20000), `${tag} "Who's practising?"`);
+    const o2 = await overflow(page);
+    check(o2.sw <= o2.vw + 1, `${tag} the picker fits`, o2);
+    await page.screenshot({ path: path.join(SHOTS, `p4c-final-picker-${engine}-${vp.width}.png`) });
+    const kid = await page.$eval('[data-panel="picker"] [data-pick]:not([data-pick="parent"])', b => b.dataset.pick);
+    await page.click(`[data-panel="picker"] [data-pick="${kid}"]`);
+    await page.fill('[data-picker-pin] [name=pin]', "2580");
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click('[data-picker-pin] button[type=submit]')]);
+    check(await waitPanel(page, "app", 30000), `${tag} Asha's PIN opens child mode`);
+    check(await page.evaluate(() => document.body.dataset.childMode === "1" && SATPREP_ACCOUNT.user().displayName === "Asha"), `${tag} child mode as Asha`);
+    if (vp.width > 400) {
+      await page.waitForFunction(() => typeof showScreen === "function", null, { timeout: 20000 }).catch(() => {});
+      await page.evaluate(() => showScreen("landing"));
+      await practiceWithDesmos(page, tag);
+    }
+    await page.evaluate(() => { const b = document.getElementById("acctSignOut"); b.click(); });
+    await page.waitForFunction(() => document.getElementById("pinDialog").open, null, { timeout: 10000 }).catch(() => {});
+    await page.fill("#pinDialogInput", "3691");
+    await Promise.all([page.waitForNavigation({ waitUntil: "load", timeout: 15000 }).catch(() => {}), page.click('#pinDialogForm button[type=submit]')]);
+    check(await waitPanel(page, "picker", 20000), `${tag} the parent PIN ends child mode: back to "Who's practising?"`);
+    await ctx.close();
+  }
+}
+
 async function privacyAndSignin(engine, browser, bag) {
   const tag = `[${engine} pages]`;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -492,6 +568,7 @@ async function privacyAndSignin(engine, browser, bag) {
       const browser = await launch(engine);
       const r0 = reports.length;
       try {
+        if (!only || only === "picker") await pickerFlow(engine, browser, bag);
         if (!only || only === "card") await cardFlow(engine, browser, bag);
         if (!only || only === "plus") await plusFlow(engine, browser, bag);
         await privacyAndSignin(engine, browser, bag);

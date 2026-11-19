@@ -17,6 +17,7 @@ is the server side:
 | `migrations/20261120000001_content_agents.sql` | The content agents on Render (`workers/`): `content_priorities` (nightly ranked work, 60 days), `content_batches` (batches waiting for the owner; only `admin_decide_batch()` can approve or reject, a trigger refuses every other way, the service role's included), `agent_runs` (each job run: cost, tokens, summary; 400 days), `agent_locks` (the publish lease); service role: `agent_priority_signals()` (aggregates only, no report comments), `agent_spend()`, `agent_sync_cost()` (one `cost_entries` AI row per day), `agent_try_lock()`, `agent_unlock()`, `agent_batch_transition()`, `purge_content_agents()` (pg_cron `examstdy-content-agents-retention`, daily 04:00 UTC); admin role (two-step session when set up): `admin_list_batches()`, `admin_get_batch()`, `admin_decide_batch()` |
 | `migrations/20261123000001_acquisition.sql` | M0 launch measurement: `profiles.acq_source` (facebook/instagram), `acq_campaign`, `acq_content` (our link's utm tags, whitelisted), saved only on a new adult student's profile by `save_acquisition()` (service role): from the email sign-up's metadata (`auth_users_take_acq` holds them, `strip_auth_profile` drops them from the metadata) or the `account` function's `acquisition` action (Google / email link); in the export, deleted with the account, cleared 90 days after sign-up by `purge_acquisition()` (pg_cron `examstdy-acquisition-retention`, daily 03:55 UTC); `admin_acquisition_stats()` (admin role only; activation for tagged sign-ups only). Also redefines `admin_aal_ok()` / `admin_require()` to fail closed without an `aal` claim. Deploy after the privacy notice row (consent notice 2026-11-e) |
 | `migrations/20261124000001_minors_phase0.sql` | Parent accounts, Phase 0 (no change while `app_settings.minor_accounts` is off): `handle_new_user()` gives role parent only to an adult birth year (not `is_minor_year()`); `count_signup()` / `count_account_deleted()` skip child profiles (`@children.invalid`, role child; `is_child_user()`); `admin_learning_stats()` leaves out children and under-18s; `admin_account_stats()` adds `now.parents` and `now.children` (counts); `agent_priority_signals()` never reads a child's or an under-18's practice or reports; `is_team_account()` also covers a team parent's children (`account_daily_net()` doesn't subtract them) |
+| `migrations/20261125000001_family_picker.sql` | Parent accounts, stage 2 (the family picker; nothing changes while `app_settings.minor_accounts` is off, except that under-18s are refused in either position): under-18s never own an account (`consent_status_for`, `profiles_adults_only`, `can_sync`, `account_held`); parents India-only adults (`handle_new_user`); 4-digit PINs (`child_pin_ok`, `pin_lock_minutes`); `family_pins` with `set_parent_pin()`, `check_parent_pin()`, `parent_pin_set()`; `add_family_child()` (service role: name + PIN, no birth year or code; `child_profiles.code` and `birth_year` nullable); `check_child_pin()` and `child_save_progress()` on the parent's session; `add_child_profile()` and `child_signin_check()` removed |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -524,6 +525,24 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
 `run_retention()`.
 
 ## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
+
+**The family picker (20261125000001_family_picker.sql; owner decisions
+2026-11-19) replaces the sign-in described below for new children.** Under-18s
+never have an account of their own, in any country and either switch position
+(`consent_status_for()` says `not_allowed`, `profiles_adults_only` refuses the
+birth year). Parents are adults in India only (`handle_new_user()`). A child is a
+name and a 4-digit PIN (`add_family_child()`, service role, called by `family`
+`add-child`; no birth year, no code, no email). The parent sets a parent PIN
+first (`family_pins`; `set_parent_pin()`, `check_parent_pin()`,
+`parent_pin_set()`). A child practises only on a device where the parent is
+signed in: "Who's practising?" on the page, `check_child_pin(child, pin)` under
+the parent's session (5 wrong in a row lock, 15 minutes doubling to a day), and
+`child_save_progress()` writes the child's rows (reading them was already
+allowed, `progress_read_children`). The linked auth user per child stays, as the
+owner of the child's progress, plans, reports and deletion; nobody signs in to it
+any more. Child-code sign-in is removed (`family` `child-signin` answers 410,
+`child_signin_check()` and `add_child_profile()` answer `removed`). The rest of
+this section describes profiles made before.
 
 Behind `FEATURES.firstVisit` in `config.js` (null: on only in a demo deployment).
 Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in

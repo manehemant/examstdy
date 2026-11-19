@@ -87,6 +87,26 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
 8. **Phase 4b: PSAT/NMSQT- and SAT-level content.** SAT-hard (toughness 4 to 5) items in every reading and writing topic, plus deeper hard pools. Gate: content reviewer every batch.
 9. **AI explanations** (needs a backend endpoint and API budget: add an `[owner]` item for the budget decision before building).
 
+## Parent accounts: the family picker (owner decisions 2026-11-19; branch minors-picker)
+
+- [ ] **Re-verify every existing parent by March 2027** with the stronger method
+  (verified adult, e.g. DigiLocker token) before DPDP Rule 10 applies on
+  13 May 2027. Until then: email_plus (confirmed email + notice tick box), as
+  the owner accepted.
+- [ ] Compliance review of docs/parked/privacy-minor-accounts.html and
+  docs/parked/family-consent-notice-draft.md; then bump CONSENT_NOTICE_VERSION
+  (consent.js, templates.js) with the new notice text (TODO in templates.js)
+  before switching minor accounts on.
+- [ ] Later (not now): "move [child] to their own account" when they turn 18.
+- [ ] Child mode is a lock on the page, not on the server: the session is the
+  parent's, so a determined child with developer tools could call the parent's
+  APIs. Consider requiring the parent PIN server-side for deletion, plans and
+  child switching (a short-lived "parent unlocked" claim).
+- [ ] Server-side check that a child's exams are packs with minorsExpected true
+  (today only the parent page filters them).
+- [ ] Child mode offline: a child can't start practising while offline (the
+  picker needs the server); once open it keeps working and syncs later.
+
 ## Owner (blocked on a third party; see reports/ops/needs-owner.md)
 - [owner] Umbrella brand name and domain (no exam marks in it; needed before Phase 1 ends); then Google OAuth app, Resend sender and Stripe statement descriptor under it.
 - [owner] Operator identity, address, phone, privacy email, and where the operator is established.

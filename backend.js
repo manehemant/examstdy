@@ -269,7 +269,15 @@
   // An under-18 birth year: no account of one's own, in either switch position
   // (the family picker, 20261125000001; is_minor_year() on the server). An
   // under-18 in India practises in a parent's account; elsewhere, as a guest.
-  const refusedYear = (birthYear) => Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
+  const refusedYear = (birthYear) => Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear) && !legacyMinors();
+  // Tests only, the mock only: SATPREP_TEST_HOOK.legacyMinorRules (with minor
+  // accounts on) gives the mock the rules from before the family picker, so the
+  // suites for the student-consent path can make the under-18 accounts it was
+  // for (as tests/lib.js legacyMinorRules does for the SQL suites).
+  function legacyMinors() {
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    return hook.legacyMinorRules === true && minorAccounts() && choose().kind === "mock";
+  }
   // Parent accounts are for adults in India (handle_new_user() on the server).
   const PARENT_COUNTRY = "IN";
 
@@ -1371,6 +1379,7 @@
       const p = db.profiles[uid], role = db.users[uid].role;
       if (!canSyncStatus(p.consentStatus) || role === "parent") return false;
       if (role === "child") return minorAccounts();
+      if (legacyMinors()) return true;
       return Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear);
     }
 

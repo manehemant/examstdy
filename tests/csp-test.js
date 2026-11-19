@@ -198,7 +198,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       const { page: cp, log: clog } = await open3(BASE + "confirm.html?a=parent&backend=mock");
       const links = await cp.evaluate(async () => {
         // A consent request needs minor accounts on (adults first: FEATURES.minorAccounts is off by default).
-        window.SATPREP_TEST_HOOK = { features: { minorAccounts: true } };
+        // The student-consent path is for accounts made before the family picker: the mock's earlier rules (backend.js legacyMinors).
+        window.SATPREP_TEST_HOOK = { features: { minorAccounts: true }, legacyMinorRules: true };
         const be = SATPREP_BACKEND.create();
         await be.init();
         await be.signInWithGoogle({ email: "csp-kid@example.com" });

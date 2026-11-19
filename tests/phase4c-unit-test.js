@@ -448,7 +448,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
   // ── The mock backend, driven from node (memory only) ──
   global.location = { protocol: "file:", hostname: "", origin: "file://", pathname: ROOT + "/index.html", search: "", hash: "" };
   // Parental consent is what the mock tests below exercise: minor accounts on (FEATURES.minorAccounts; adults-first-test.js covers off).
-  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true } };
+  // The student-consent path (accounts made before the family picker): the mock's legacy rules (backend.js legacyMinors).
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true }, legacyMinorRules: true };
   require(path.join(ROOT, "backend.js"));
   const be = globalThis.SATPREP_BACKEND.create();
   await be.init();

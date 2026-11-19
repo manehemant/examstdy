@@ -81,6 +81,13 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   check((await prof(Poff)).role === "student", "parents, minor accounts off: an ordinary student account");
   await setOn(true);
 
+  // ── PINs: the SQL rule is family-core's ──
+  const F = require(path.join(ROOT, "supabase", "functions", "_shared", "family-core.js"));
+  const pinList = ["2580", "135790", "1234", "4321", "0000", "123", "1234567", "12a4", "", "7890", "56789", "987654", "1111", "0101", "9999", "3691"];
+  const pdiff = [];
+  for (const p of pinList) if ((await one("select public.child_pin_ok($1) ok", [p])).ok !== (F.pinProblem(p) === null)) pdiff.push(p);
+  check(pdiff.length === 0, "child_pin_ok() equals family-core pinProblem() on " + pinList.length + " PINs (exactly 4 digits)", pdiff);
+
   // ── The parent PIN ──
   check(val(await r("authenticated", P, "select public.parent_pin_set() r")) === false, "parent PIN: not set at first");
   check(val(await r("authenticated", P, "select public.check_parent_pin('2580') r")).state === "unset", "parent PIN: checking before it is set says unset");

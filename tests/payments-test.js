@@ -384,16 +384,17 @@ async function family(browser, BASE) {
     await be.signUpParent({ email: "p7-parent@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "IN" });
     await confirm("p7-parent@example.com");
     await be.signInWithPassword({ email: "p7-parent@example.com", password: "parent-pass-1" }).catch(() => null);
-    const kid = await be.addChild({ name: "Asha", birthYear: Y - 12, exams: ["neet"], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+    // The family picker: the parent PIN, then a child is a name and a PIN.
+    await be.setParentPin({ pin: "3691" });
+    const kid = await be.addChild({ name: "Asha", exams: ["neet"], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
     out.parentSelf = await code(() => be.createOrder({ plan: "exam-yearly", pack: "neet" }));
     out.otherChild = await code(() => be.createOrder({ plan: "exam-yearly", pack: "neet", child: "mock-nope" }));
     const o = await be.createOrder({ plan: "all-yearly", child: kid.userId });
     out.paid = (await be.mockPayOrder(o.order_id, true)).state;
     out.rows = (await be.loadEntitlements()).map(x => ({ user: x.user_id === kid.userId, pack: x.pack_id, plan: x.plan }));
     out.payments = (await be.loadPayments()).map(x => ({ status: x.status, mine: x.payer_id !== kid.userId, forKid: x.beneficiary_id === kid.userId }));
-    out.code = kid.code;
     // A second child with a monthly plan, then removed: it is cancelled at "Razorpay" first (F2).
-    const kid2 = await be.addChild({ name: "Ravi", birthYear: Y - 10, exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
+    const kid2 = await be.addChild({ name: "Ravi", exams: ["neet"], pin: "4826", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION });
     const o2 = await be.createOrder({ plan: "exam-monthly", pack: "neet", child: kid2.userId });
     await be.mockPayOrder(o2.subscription_id, true);
     be.mockFailRazorpay(true);
@@ -407,11 +408,11 @@ async function family(browser, BASE) {
     const o3 = await be.createOrder({ plan: "exam-monthly", pack: "jee-main", child: kid.userId });
     await be.mockPayOrder(o3.subscription_id, true);
     out.sub3 = o3.subscription_id;
-    await be.signOut();
-    await be.childSignIn({ code: kid.code, pin: "2580" });
-    out.childBuys = await code(() => be.createOrder({ plan: "exam-yearly", pack: "neet" }));
-    out.childRows = (await be.loadEntitlements()).length;
-    out.childPays = (await be.loadPayments()).length;
+    // Child mode is the parent's session (the family picker): a child is never offered plans (PLANS_CORE.noOffers,
+    // purchaseProblem for role child); the child's plans are read with the parent's.
+    out.childBuys = PLANS_CORE.purchaseProblem({ role: "child", birthYear: null }, null);
+    out.childRows = (await be.loadEntitlements()).filter(x => x.user_id === kid.userId).length;
+    out.childPays = 0;
     await be.signOut();
     await be.signUp({ email: "p7-teen@example.com", password: "teen-pass-1", birthYear: Y - 16, country: "US", grade: 10 });
     await confirm("p7-teen@example.com");
@@ -425,7 +426,7 @@ async function family(browser, BASE) {
   check(r.removeCancel && r.kid2Payments.length >= 1 && r.kid2Payments.every(b => b === null), "removing a child cancels the parent's monthly plan for them at once (cancel_at_cycle_end 0); the parent keeps the payment row", r);
   check(r.paid === "granted" && r.rows.length === 1 && r.rows[0].user && r.rows[0].pack === null && r.payments.length === 1 && r.payments[0].forKid && r.payments[0].status === "paid",
     "parent buys the all-exams bundle for their child: the child's plan; the parent's payment", r);
-  check(r.childBuys === "purchase-refused:child" && r.childRows === 2 && r.childPays === 0, "child: can't buy; sees their own plan, not the parent's payments", r);
+  check(/child/.test(String(r.childBuys)) && r.childRows === 2, "child: can't buy (role child); their two plans are on their profile", r);
   check(r.teen === "not_required" && r.teenBuys === "purchase-refused:under-18", "a 16-year-old (no consent needed in the US) still can't buy: under 18", r);
 
   check(await page.evaluate(() => /couldn't send the email/.test(SATPREP_ACCOUNT.errorText({ code: "email-failed", message: "x" })) && !/x$/.test(SATPREP_ACCOUNT.errorText({ code: "email-failed", message: "x" }))),
@@ -433,6 +434,11 @@ async function family(browser, BASE) {
   // UI: the parent's dashboard, then a child's view, then the 16-year-old's.
   await page.evaluate(async () => { const be = SATPREP_BACKEND.create(); await be.init(); await be.signOut().catch(() => null); await be.signInWithPassword({ email: "p7-parent@example.com", password: "parent-pass-1" }); });
   await page.goto(BASE, { waitUntil: "load" });
+  // The family picker: with a child and a parent PIN, "Who's practising?" comes first; the parent's tile and PIN open the parent page.
+  await page.waitForSelector('[data-panel="picker"]:not([hidden]) [data-pick="parent"]', { timeout: 20000 });
+  await page.click('[data-panel="picker"] [data-pick="parent"]');
+  await page.$eval('[data-picker-pin] [name=pin]', el => { el.value = "3691"; });
+  await page.click('[data-picker-pin] button[type=submit]');
   await page.waitForSelector(".ph-plan", { timeout: 20000 });
   const card = await page.$eval(".ph-plan", e => e.innerText);
   check(/Plan: All exams, yearly · until/.test(card) && /Cancel monthly plan/.test(card), "parent page: the child's card shows the plan bought for them, and Cancel for the monthly plan the parent pays for", card);
@@ -463,7 +469,6 @@ async function family(browser, BASE) {
   await page.click('[data-ph="add-open"]');
   await page.waitForSelector("#phAdd");
   await page.type('#phAdd input[name="name"]', "Noor");
-  await page.select('#phAdd select[name="birthYear"]', String(Y - 11));
   await page.click('#phAdd input[name="exam"][value="neet"]');
   await page.type('#phAdd input[name="pin"]', "2580");
   await page.type('#phAdd input[name="pin2"]', "2580");
@@ -621,7 +626,8 @@ async function browserChecks() {
     const b = await L.launch({ exam: null, autologin: false, viewport: { width: 1280, height: 900 } });
     // No autologin: the family accounts are made on the mock (kept in IndexedDB).
     const np = b.browser.newPage.bind(b.browser);
-    b.browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
+    b.browser.newPage = async () => { const p = await np(); await p.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { backend: "mock", persist: true, legacyMinorRules: true, features: { plans: true, paywall: true, firstVisit: true } }; }); return p; };
+    // legacyMinorRules (backend.js legacyMinors): the 16-year-old's account below is one made before the family picker.
     try { await family(b.browser, BASE); } finally { await b.browser.close(); }
   } finally { server.close(); }
   await demo();

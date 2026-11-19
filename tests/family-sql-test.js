@@ -106,8 +106,10 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   // The SQL PIN and name rules equal family-core.js.
   const pins = ["2580", "135790", "1234", "4321", "0000", "123", "1234567", "12a4", "", "7890", "56789", "987654", "1111", "0101", "9999"];
   const pdiff = [];
-  for (const p of pins) if ((await db.query("select public.child_pin_ok($1) ok", [p])).rows[0].ok !== (F.pinProblem(p) === null)) pdiff.push(p);
-  check(pdiff.length === 0, "child_pin_ok() equals family-core pinProblem() on " + pins.length + " PINs", pdiff);
+  // This suite runs the rules from before the family picker (4 to 6 digits); family-picker-test checks today's (4 digits) against family-core.
+  const legacyPinOk = (p) => /^[0-9]{4,6}$/.test(p) && !/^(\d)\1+$/.test(p) && !"0123456789".includes(p) && !"9876543210".includes(p);
+  for (const p of pins) if ((await db.query("select public.child_pin_ok($1) ok", [p])).rows[0].ok !== legacyPinOk(p)) pdiff.push(p);
+  check(pdiff.length === 0, "child_pin_ok() (profiles made before: 4 to 6 digits) on " + pins.length + " PINs", pdiff);
   const names = ["Asha", "Ravi K.", "", "   ", "kid@example.com", "9876543210", "x".repeat(31), "www.x.com", "<b>", "Kiran Kumar Deshpande"];
   const ndiff = [];
   for (const n of names) if ((await db.query("select public.child_name_ok($1) ok", [n])).rows[0].ok !== (F.nameProblem(n) === null)) ndiff.push(n);

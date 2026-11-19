@@ -409,9 +409,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     check(unknown.concat(rootP).every(u => u === "https://examstdy.com/" + T), "client: an unknown path, or the root, returns to the site's root", unknown.concat(rootP));
     check(off.every(u => u === "https://examstdy.com/upsc-pre/"), "client: with the opt-outs, the exam path but no tags", off);
   }
-  // Parent accounts phase 0 (M0): an under-18's sign-up (minor accounts on) carries no acq_* metadata and no tags in
-  // its confirmation link or its resend (returnBase() only); a parent's sign-up never has tags; with minor accounts
-  // off the under-18's sign-up never reaches Auth at all.
+  // Parent accounts (M0): an under-18's sign-up never reaches Auth in either switch position (the family picker; so
+  // no acq_* metadata or tags); a parent's sign-up never has tags; an adult's keeps them.
   {
     const T = "?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1";
     for (const on of [true, false]) {
@@ -421,26 +420,14 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       let refused = null;
       try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { refused = e.code; }
       await be.resendVerification("kid@b.c");
-      if (on) {
-        const k = calls.signUp[0];
-        check(refused === null && !Object.keys(k.options.data).some(x => /^acq_/.test(x)) && k.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" && !/utm_/.test(JSON.stringify(k)),
-          tag + "an under-18's sign-up: no acq_* metadata, and the confirmation link is the exam path with no tags", k && k.options);
-        check(calls.resend[0].options.emailRedirectTo === "https://examstdy.com/upsc-pre/", tag + "the under-18's confirmation sent again: no tags either", calls.resend[0].options);
-      } else {
-        check(refused === "adults-only" && calls.signUp.length === 0, tag + "an under-18's sign-up never reaches Auth (nor the tags)", refused);
-      }
+      // Family picker: an under-18 never signs up themselves, switch on or off.
+      check(refused === "adults-only" && calls.signUp.length === 0, tag + "an under-18's sign-up never reaches Auth (nor the tags)", refused);
       // An adult signing up afterwards in the same page still carries the tags, and so does their resend.
       await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "US" });
       await be.resendVerification("adult@b.c");
       const a = calls.signUp[calls.signUp.length - 1];
       check(a.options.data.acq_source === "ig" && a.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T && calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T,
         tag + "an adult's sign-up in the same page keeps its tags (sign-up and resend)", a.options);
-      // The same address signed up again as an adult: its resend has the tags again.
-      if (on) {
-        await be.signUp({ email: "kid@b.c", password: "longenough", birthYear: Y - 30, country: "US" });
-        await be.resendVerification("KID@b.c");
-        check(calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T, tag + "the address signed up again with an adult's birth year: its resend has the tags", calls.resend.slice(-1));
-      }
       let parentErr = null;
       try { await be.signUpParent({ email: "mum@b.c", password: "longenough", birthYear: Y - 40, country: "IN" }); } catch (e) { parentErr = e.code; }
       if (on) {
