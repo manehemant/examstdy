@@ -21,7 +21,12 @@
  *     needs a note, a new exam's Approve needs a display name; decisions saved;
  *     a new exam's file list and pack.json shown (as text), the patch hash;
  *     #approvals opens the tab;
- *   - every tab at 1440×900 and 390×844 (screenshots: ADMIN_SHOTS, default
+ *   - Deploys (tests/fixtures/admin-ops-issues-fixture.js): open issues first,
+ *     oldest first, with release, commit, options and recommendation; the
+ *     agent's body, title and options with markup show as text (no element, no
+ *     script) and wrap; Resolve with a note and Dismiss save and move the issue
+ *     to Decided (the note as text); #deploys opens the tab; no dates there;
+ *   - every tab at 1440×900, 1280×800 and 390×844 (screenshots: ADMIN_SHOTS, default
  *     tests/screenshots/admin) with no sideways scroll, also at 360 px;
  *     no console errors, failed requests or CSP violations.
  *   node tests/admin-dashboard-test.js
@@ -38,15 +43,16 @@ const SHOTDIR = process.env.ADMIN_SHOTS || path.join(L.SHOTS, "admin");
 const FIXTURE_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-stats-fixture.js"), "utf8");
 const FIX = require("./fixtures/admin-stats-fixture.js");
 const BATCH_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-batches-fixture.js"), "utf8");
-const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals"];
+const OPS_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-ops-issues-fixture.js"), "utf8");
+const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals", "deploys"];
 const cleanLog = (log) => log.errors.concat(log.console.filter(m => !/Desmos|desmos/.test(m)), log.failed.filter(f => !/favicon|desmos/i.test(f)));
 const nf = new Intl.NumberFormat("en-IN");
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 // The fixture as the mock's numbers, and the events into window.__trackSent.
-const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + ";\n" + BATCH_SRC + `;
-  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES() }" : "{}"});
+const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + ";\n" + BATCH_SRC + ";\n" + OPS_SRC + `;
+  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES(), adminOpsIssues: ADMIN_OPS_ISSUES() }" : "{}"});
   ${sink ? "window.SATPREP_TEST_HOOK.track = { sink: (e) => { (window.__trackSent = window.__trackSent || []).push(e); } };" : ""}`);
 
 async function mcqIds(page, pack, n) {
@@ -383,11 +389,63 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     ready = await statsReady(adm, 0);
     check(await adm.evaluate(() => document.getElementById("admControls").hidden), "Approvals: the dates and filters (for the numbers) are hidden on this tab");
 
-    // ── Every tab at 1440×900 and 390×844 ──
+    // ── Deploys ──
+    const dpReady = (n) => adm.waitForFunction((x) => Number(document.body.dataset.deploysReady || 0) > x, { timeout: 30000 }, n).then(() => adm.evaluate(() => Number(document.body.dataset.deploysReady)));
+    await adm.click("#tab-deploys");
+    let dpn = await dpReady(0);
+    const dp = await adm.evaluate(() => ({
+      hash: location.hash, controls: document.getElementById("admControls").hidden, cards: [...document.querySelectorAll("#dpOpen [data-issue]")].map(c => c.dataset.issue),
+      open: (document.querySelector('#dpKpis [data-kpi="open"] .adm-kpi-value') || {}).textContent, blocked: (document.querySelector('#dpKpis [data-kpi="blocked"] .adm-kpi-value') || {}).textContent,
+      decided: (document.querySelector('#dpKpis [data-kpi="decided"] .adm-kpi-value') || {}).textContent,
+      title1: (document.querySelector('#dpOpen [data-issue="1"] h3') || {}).textContent, meta1: (document.querySelector('#dpOpen [data-issue="1"] .adm-meta') || {}).textContent,
+      body1: (document.querySelector('[data-issue-body="1"]') || {}).textContent, opts1: [...document.querySelectorAll('[data-issue-options="1"] li')].map(l => l.textContent),
+      rec1: (document.querySelector('#dpOpen [data-issue="1"] .dp-rec') || {}).textContent, tag1: (document.querySelector('#dpOpen [data-issue="1"] .adm-tag') || {}).textContent,
+      bad: document.querySelectorAll("#view-deploys img, #view-deploys script, #view-deploys h2 ~ div b b, #view-deploys li b, #view-deploys td i, #view-deploys strong").length,
+      closed: [...document.querySelectorAll("#dpClosedTable tbody tr")].map(r => r.children[3].textContent), closedNote: [...document.querySelectorAll("#dpClosedTable tbody td")].some(t => t.textContent === "Seen <i>thanks</i>"),
+      forms: document.querySelectorAll("#dpOpen [data-resolve]").length }));
+    check(dp.hash === "#deploys" && dp.controls && dp.cards.join() === "1,2" && dp.open === "2" && dp.blocked === "1" && dp.decided === "2" && dp.forms === 2,
+      "Deploys: open issues first, oldest first, with counts (open, blocked, decided in 7 days); the #deploys address; no dates or filters", dp);
+    check(/release blocked/.test(dp.tag1) && /minors-launch/.test(dp.meta1) && /6dc6c04/.test(dp.meta1) && dp.opts1.length === 2 && /re-run/.test(dp.rec1),
+      "Deploys: an issue shows its kind, release, commit, options and recommendation", dp);
+    check(dp.bad === 0 && /<script>/.test(dp.title1) && /<img src=x/.test(dp.body1) && /\*\*bold\?\*\*/.test(dp.body1) && dp.opts1[1].includes("<b>off</b>") && !(await adm.evaluate(() => window.__alerted)),
+      "Deploys: the agent's title, body (markdown source) and options with markup show as text (no element, no script)", { t: dp.title1, b: (dp.body1 || "").slice(0, 80) });
+    check(dp.closed.join() === "dismissed,resolved" && dp.closedNote, "Deploys: decided issues below, newest first, the owner's note as text", dp.closed);
+    // The open issues (a long unbroken line in a body) at 1280 and 360 px: no sideways scroll; screenshots.
+    for (const [w, h] of [[1280, 800], [360, 740]]) {
+      await adm.setViewport({ width: w, height: h });
+      await sleep(300);
+      const o = await overflow(adm);
+      const wrapped = await adm.evaluate(() => { const b = document.querySelector('[data-issue-body="1"]'); const c = document.querySelector('#dpOpen [data-issue="1"]'); return !!b && b.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1; });
+      check(o.sw <= o.vw && wrapped, `Deploys with open issues at ${w} px: no sideways scroll, the body wraps inside its card`, o);
+      await adm.screenshot({ path: path.join(SHOTDIR, `deploys-open-${w}x${h}.png`), fullPage: true });
+    }
+    await adm.setViewport({ width: 1440, height: 900 });
+    // Resolve with a note; dismiss without one.
+    await adm.type('[data-resolve="2"] [name=note]', "Secret set <b>today</b>");
+    await adm.click('[data-resolve="2"] [data-status=resolved]');
+    dpn = await dpReady(dpn);
+    await adm.click('[data-resolve="1"] [data-status=dismissed]');
+    dpn = await dpReady(dpn);
+    const dpAfter = await adm.evaluate(async () => {
+      const d = await SATPREP_BACKEND.createAdmin().listOpsIssues();
+      return { open: d.open.length, i2: d.closed.find(i => i.id === 2), i1: d.closed.find(i => i.id === 1), none: !!document.getElementById("dpNone"),
+        rows: [...document.querySelectorAll("#dpClosedTable tbody tr")].length, noteShown: [...document.querySelectorAll("#dpClosedTable tbody td")].some(t => t.textContent === "Secret set <b>today</b>"),
+        decided: (document.querySelector('#dpKpis [data-kpi="decided"] .adm-kpi-value') || {}).textContent };
+    });
+    check(dpAfter.open === 0 && dpAfter.i2 && dpAfter.i2.status === "resolved" && dpAfter.i2.owner_note === "Secret set <b>today</b>" && dpAfter.i2.resolved_by_me && dpAfter.i1 && dpAfter.i1.status === "dismissed" && dpAfter.i1.owner_note === null &&
+      dpAfter.none && dpAfter.rows === 4 && dpAfter.noteShown && dpAfter.decided === "4", "Deploys: Resolve (with its note) and Dismiss saved; both move to Decided, nothing left open", dpAfter);
+    const twice = await adm.evaluate(async () => { try { await SATPREP_BACKEND.createAdmin().resolveOpsIssue({ id: 2, status: "dismissed" }); return "saved"; } catch (e) { return e.code; } });
+    check(twice === "invalid", "Deploys: a decided issue can't be decided again", twice);
+    await adm.goto(BASE + "admin.html#deploys", { waitUntil: "load" });
+    await adm.waitForFunction(() => Number(document.body.dataset.deploysReady || 0) > 0, { timeout: 30000 });
+    check(await adm.evaluate(() => !document.getElementById("view-deploys").hidden && document.getElementById("tab-deploys").getAttribute("aria-selected") === "true"), "Deploys: admin.html#deploys opens the tab");
+    ready = await statsReady(adm, 0);
+
+    // ── Every tab at 1440×900, 1280×800 and 390×844 ──
     await adm.click("#tab-overview");
     await adm.click('[data-range="30"]');
     ready = await statsReady(adm, ready);
-    for (const [w, h] of [[1440, 900], [390, 844]]) {
+    for (const [w, h] of [[1440, 900], [1280, 800], [390, 844]]) {
       await adm.setViewport({ width: w, height: h });
       await sleep(400);
       for (const v of VIEWS) {

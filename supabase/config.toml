@@ -41,3 +41,8 @@ verify_jwt = false
 # visitors aren't signed in. It drops other sites' pages and bots itself.
 [functions.track]
 verify_jwt = false
+
+# The deployer's issues for the owner (Deploys tab; 20261201000001_ops_issues.sql):
+# a script, not a signed-in user. It checks the OPS_ISSUE_TOKEN secret itself.
+[functions.ops-issue]
+verify_jwt = false
