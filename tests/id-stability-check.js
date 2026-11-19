@@ -177,6 +177,10 @@ for (const s of SECTIONS) for (const q of base[s]) if (!nowById.has(q.id) && ren
 // ── Classify every baseline ID ──
 const report = {};
 const bump = (s, k) => { report[s] = report[s] || {}; report[s][k] = (report[s][k] || 0) + 1; };
+// Deliberate, reviewed topic moves (old ID -> new topic); any other topic change fails.
+//  w5327d9f6d5: the hand-written its/it's item (now the bridge sentence), retagged
+//  grammar like the generated its items (content review 2026-11-20, D4).
+const TOPIC_MOVES = { w5327d9f6d5: "grammar" };
 const renameKinds = {};
 for (const s of SECTIONS) {
   for (const q of base[s]) {
@@ -185,7 +189,7 @@ for (const s of SECTIONS) {
     if (to) {
       const n = nowById.get(to);
       if (!n) { fail(`${q.id} renamed to missing ${to}`); continue; }
-      if (n.topic !== q.topic) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
+      if (n.topic !== q.topic && TOPIC_MOVES[q.id] !== n.topic) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
       if (!q.spr && n.correct !== q.correct) fail(`${q.id} -> ${to}: keyed choice moved from ${q.correct} to ${n.correct}`);
       if (!q.spr && n.options.length !== q.options.length) fail(`${q.id} -> ${to}: number of choices changed`);
       const what = [P(q) !== P(n) && "text", q.question !== n.question && "question", !q.spr && key(q) !== key(n) && "key",

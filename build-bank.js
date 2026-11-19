@@ -1458,6 +1458,12 @@ function transitionCode(word) {
   return t ? { contrast: "tr-contrast", "cause-effect": "tr-cause", addition: "tr-addition", time: "tr-sequence" }[t.meaning] : null;
 }
 
+// Things in NOUNS_S that don't win awards, with what happens to them instead
+// in the whose template (review 2026-11-20, D5). No random draw.
+const AWARD_UNLIKELY = { spreadsheet: "was shown on the screen", outline: "was printed in the program", questionnaire: "was handed to every guest",
+  syllabus: "was posted online", resume: "was printed in the program", invoice: "was paid late", memo: "was read aloud",
+  itinerary: "was changed at the last minute", budget: "was approved this morning", schedule: "was changed at the last minute" };
+
 G.grammar = [
   // Subject-verb with intervening phrase
   () => {
@@ -1525,8 +1531,9 @@ G.grammar = [
     if (n !== "dog") q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."` });
     // 2026-11 (F3): "its'" isn't a word; "they're" (the plural contraction) is the
     // other half of the its / it's / their / they're confusion.
-    return reviseChoices(q, new Map([["its'", why("they're", "theyre")]]), {
-      explanation: `The blank needs a word showing that the ${n} owns something, so use the possessive "its" (no apostrophe). "It's" means "it is," "they're" means "they are," and "theirs" stands alone and can't come before a noun.` });
+    // Review 2026-11-20 (D2): "their" in place of "theirs", the full its / it's / their / they're grid.
+    return reviseChoices(q, new Map([["its'", why("they're", "theyre")], ["theirs", why("their", "their-number")]]), {
+      explanation: `The blank needs a word showing that the ${n} owns something, so use the singular possessive "its" (no apostrophe). "It's" means "it is," "their" refers to more than one owner, and "they're" means "they are."` });
   },
   // Who vs whom
   () => {
@@ -1604,8 +1611,8 @@ G.grammar = [
       "grammar", { wrongs: [why("accept", "accept"), "excepting", "accepting"] }
     );
     // 2026-11 (F3): "excepted" fits nowhere; "expect" is the sound-alike students write.
-    return reviseChoices(q, new Map([["excepted", why("expect", "expect")]]), {
-      explanation: `"Except" means "excluding," which is what the sentence needs: everyone came but one. "Accept" (and "accepting") means "to receive or agree to," and "expect" means "to look forward to."` });
+    return reviseChoices(q, new Map([["excepted", why("expect", "expect")], ["accepting", why("accepting", "accept")]]), {
+      explanation: `"Except" means "excluding," which is what the sentence needs: everyone came but one. "Accept" (and "accepting") means "to receive or agree to," and "expect" means "to think something will happen."` });
   },
   // Who's vs whose
   () => {
@@ -1619,7 +1626,11 @@ G.grammar = [
     );
     // 2026-11 (F3): "whom's" isn't a word, and "who is" meant the same as "who's".
     // "who" and "whom" are the case forms students reach for instead of "whose".
+    // Review 2026-11-20 (D5): only a work that can win an award "won the award";
+    // the other things in NOUNS_S get something that can happen to them instead.
+    const did = AWARD_UNLIKELY[n];
     return reviseChoices(q, new Map([["who is", why("who", "needs-poss")], ["whom's", why("whom", "needs-poss")]]), {
+      question: did ? `Choose the correct word:\n\n"The author ___ ${n} ${did} will speak tonight."` : undefined,
       explanation: `The ${n} belongs to the author, so the blank needs the possessive "whose." "Who's" means "who is" or "who has," and "who" and "whom" name a person without showing ownership.` });
   },
   // Could have vs could of
@@ -1636,12 +1647,11 @@ G.grammar = [
       `"Could have" (not "could of") is the correct modal construction — "of" is never a helping verb.`,
       "grammar"
     );
-    // 2026-11 (F3): tense and helping-verb errors after "could" in place of
-    // "could of" / "have finish".
+    // 2026-11 (F3): a missing helping verb in place of "have finish".
+    // Review 2026-11-20 (D1): "could of" is the error students really write, so it stays.
     return reviseChoices(q, new Map([
-      [`${p} could of finished earlier if the printer had worked.`, why(`${p} could finished earlier if the printer had worked.`, "modal-past")],
-      [`${p} could have finish earlier if the printer had worked.`, why(`${p} could has finished earlier if the printer had worked.`, "modal-has")],
-    ]), { explanation: `The sentence describes something that didn't happen in the past, so "could" takes "have" plus the past participle: "could have finished." After "could," the helping verb is always "have," never "had" or "has," and "could finished" leaves the helping verb out.` });
+      [`${p} could have finish earlier if the printer had worked.`, why(`${p} could finished earlier if the printer had worked.`, "modal-past")],
+    ]), { explanation: `Here "could" describes a past action that didn't happen, so it takes "have" plus the past participle: "could have finished." "Could of" is a mishearing of "could've," "could had" uses the wrong helping verb, and "could finished" leaves the helping verb out.` });
   },
   // Between vs among
   () => {
@@ -1657,7 +1667,7 @@ G.grammar = [
     );
     q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."` });
     // 2026-11 (F3): "betwixt" and "amongst each" in place of the "each of" forms students write.
-    return reviseChoices(q, new Map([["amongst each", why("between each of", "between")], ["betwixt", why("among each of", "among-each")]]), {
+    return reviseChoices(q, new Map([["amongst each", why("between each of", "between-each")], ["betwixt", why("among each of", "among-each")]]), {
       explanation: `The money is shared by a group of more than two, so "among" is the word to use; "between" is for two. Adding "each of" doesn't work with either word: the money is divided among the group as a whole, not among each single person.` });
   },
   // Subject-verb with "one of the"

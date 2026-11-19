@@ -2019,6 +2019,7 @@ module.exports = function replacements(h) {
   }
   for (const [text, key, wrongs] of STYLE_NEED) if (!text.includes(B) || new Set([key].concat(wrongs)).size !== 4) throw new Error("style item: bad entry " + text.slice(0, 60));
   const Q_FOR = { punctuation: Q_CONVENTIONS, structure: Q_CONVENTIONS, "word-choice": Q_PRECISE };
+  const HARD_WRITING_EASY = new Set([`The fictional Harlow Library celebrated ${B} hundredth birthday with a free concert in the reading room.`]);
   const HARD_WRITING_BEFORE = new Map([
     [`The fictional Harlow Library celebrated ${B} hundredth birthday with a free concert in the reading room.`, ["it's", "its'", "their"]],
   ]);
@@ -2035,7 +2036,8 @@ module.exports = function replacements(h) {
         const now = wrongs.map(w => (w && w.__why ? w.v : w));
         q._before = { options: q.options.map(o => (o === key ? key : was[now.indexOf(o)])) };
       }
-      return tag(q, "hard", hint);
+      // Review 2026-11-20 (D3): its / it's / their / they're is one recognition step.
+      return tag(q, HARD_WRITING_EASY.has(text) ? "easy" : "hard", hint);
     }
     const k = hardWritingNext++ - HARD_WRITING_B.length;
     if (k >= STYLE_NEED.length) return null;
