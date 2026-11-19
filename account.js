@@ -281,7 +281,17 @@
   // 2026-11-17), even after the child signs out. Our own button stays;
   // Google is reached only if they click it.
   const KNOWN_MINOR_KEY = "known-minor";
-  const knownMinor = () => device.get("device-guest") === "1" || device.get(KNOWN_MINOR_KEY) === "1" ||
+  // Compliance C3 (2026-11-20): an under-18 birth year entered on this device
+  // sets satprep:minor-seen = "1" (no year, no country). It only switches
+  // tracking off on this browser (no Google script here, no full visit events;
+  // track.js reads it too); it never blocks the age step or a sign-up. An
+  // adult account signing in here clears it (adultSignedIn).
+  const MINOR_SEEN_KEY = "minor-seen";
+  function adultSignedIn(u) {
+    const adult = !!u && !u.childMode && (u.role === "parent" || (u.role !== "child" && !!u.profile && Number.isInteger(u.profile.birthYear) && !C.isUnder18(u.profile.birthYear)));
+    if (adult) device.remove(MINOR_SEEN_KEY);
+  }
+  const knownMinor = () => device.get("device-guest") === "1" || device.get(KNOWN_MINOR_KEY) === "1" || device.get(MINOR_SEEN_KEY) === "1" ||
     !!(ageStep && C.isUnder18(ageStep.birthYear));
   // The visit counts (track.js) send nothing for a known minor: the above,
   // practising without an account in this tab, or an under-18 or child
@@ -555,6 +565,7 @@
   // parent to sign up; India, 12 or under, and anywhere else: practise without
   // an account on this device.
   function showUnderage(country, { started = false, birthYear = null } = {}) {
+    device.set(MINOR_SEEN_KEY, "1");
     if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
     panel("parent-needed").querySelector("[data-parent-why]").textContent = started
       ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`
@@ -1453,6 +1464,7 @@
   // them, and the app's scripts never load. parent.js renders #parentMain.
   async function enterParent(u) {
     user = u;
+    adultSignedIn(u);
     cacheAccount(u);
     clearTimeout(loadingTimer);
     authScreen.hidden = true;
@@ -1486,6 +1498,7 @@
 
   async function enterApp(u, { offline = false } = {}) {
     user = u;
+    adultSignedIn(u);
     offlineStart = offline;
     if (appBooted) {
       hideAuth();

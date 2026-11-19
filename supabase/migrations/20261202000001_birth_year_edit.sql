@@ -17,13 +17,16 @@
 --   birth_year_changes  one row per change: the account, the old and the new
 --                       year, when. Deleted with the account; the account
 --                       reads its own rows (the data export). At most 5
---                       changes in 24 hours.
+--                       changes in 24 hours. Kept 24 months (run_retention(),
+--                       below; compliance N3), so questions about the account
+--                       can be answered and misuse spotted.
 --   A parent changes it only from a session the family lock lets through for
 --   the parent's own account actions (parent_account_unlocked_for(): unlocked
 --   with the parent PIN, or no PIN and no children yet), never from a child's
 --   practice.
 --
 -- Reverting:
+--   run run_retention() from 20261129000001_consent_record_retention.sql again;
 --   drop function if exists public.update_my_birth_year(int);
 --   drop table if exists public.birth_year_changes;
 
@@ -75,3 +78,47 @@ end $$;
 
 revoke execute on function public.update_my_birth_year(int) from public, anon;
 grant execute on function public.update_my_birth_year(int) to authenticated;
+
+-- Retention (compliance N3, 2026-11-20): as in 20261129000001, plus the
+-- birth-year change records after 24 months.
+create or replace function public.run_retention()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  n_logs int; n_invites int; n_unconfirmed int; n_inactive int; n_kept int; n_consents int; n_birth int;
+begin
+  delete from public.report_log where created_at < now() - interval '90 days';
+  get diagnostics n_logs = row_count;
+  delete from public.link_requests where created_at < now() - interval '1 day';
+  delete from public.link_tokens where expires_at < now() - interval '1 day';
+  delete from public.parent_contacts
+   where kind = 'contact' and confirmed_at is null
+     and coalesce(approved_at, created_at) < now() - interval '14 days';
+  get diagnostics n_invites = row_count;
+  delete from auth.users u using public.profiles p
+   where p.id = u.id and p.consent_status in ('pending', 'incomplete') and p.created_at < now() - interval '30 days';
+  get diagnostics n_unconfirmed = row_count;
+  select count(*) into n_kept from auth.users u join public.profiles p on p.id = u.id
+   where p.last_active_at < now() - interval '24 months'
+     and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '24 months'
+     and public.has_paid_plan(u.id);
+  if n_kept > 0 then raise log 'run_retention: kept % inactive account(s) with a paid plan', n_kept; end if;
+  delete from auth.users u using public.profiles p
+   where p.id = u.id and p.last_active_at < now() - interval '24 months'
+     and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '24 months'
+     and not public.has_paid_plan(u.id)
+     -- A child whose parent is kept for a paid plan stays with the parent.
+     and not exists (select 1 from public.child_profiles c where c.user_id = u.id and public.has_paid_plan(c.parent_id));
+  get diagnostics n_inactive = row_count;
+  -- Consent records (pseudonymous evidence that a parent agreed): 3 years
+  -- after the profile was deleted or consent was withdrawn (privacy.html).
+  delete from public.consent_records
+   where coalesce(deleted_at, withdrawn_at) is not null and coalesce(deleted_at, withdrawn_at) < now() - interval '3 years';
+  get diagnostics n_consents = row_count;
+  -- Birth-year change records (20261202000001): 24 months (privacy.html).
+  delete from public.birth_year_changes where changed_at < now() - interval '24 months';
+  get diagnostics n_birth = row_count;
+  return jsonb_build_object('report_logs', n_logs, 'expired_invites', n_invites, 'unconfirmed_accounts', n_unconfirmed, 'inactive_accounts', n_inactive,
+    'inactive_kept_paying', n_kept, 'consent_records', n_consents, 'birth_year_changes', n_birth);
+end $$;
+
+revoke execute on function public.run_retention() from public, anon, authenticated;

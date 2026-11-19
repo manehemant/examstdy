@@ -41,7 +41,9 @@
  *     and Settings: localStorage "examstdy.nocount" = "1");
  *   - the browser is known to be an under-18's: practising without an
  *     account (satprep:device-guest), a child who practised here (the family
- *     picker; satprep:known-minor), or account.js SATPREP_ACCOUNT.minorHere()
+ *     picker; satprep:known-minor), an under-18 birth year entered here
+ *     (satprep:minor-seen: no year or country; cleared when an adult account
+ *     signs in; compliance C3), or account.js SATPREP_ACCOUNT.minorHere()
  *     (also an under-18 birth year entered in this tab, or an under-18 or
  *     child account). (The device's remembered under-18 entry,
  *     satprep:age-entry, is gone: account.js removes it, owner 2026-11-19.)
@@ -95,7 +97,7 @@
   // this tab and a held account, and keeps its flags in memory for a test
   // sign-in); either one is enough.
   function minor() {
-    if (localStore("satprep:device-guest") === "1" || localStore("satprep:known-minor") === "1") return true;
+    if (localStore("satprep:device-guest") === "1" || localStore("satprep:known-minor") === "1" || localStore("satprep:minor-seen") === "1") return true;
     const A = root.SATPREP_ACCOUNT;
     if (A && typeof A.minorHere === "function") { try { return !!A.minorHere(); } catch (_) { return true; } }
     return false;

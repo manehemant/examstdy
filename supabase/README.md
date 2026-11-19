@@ -23,7 +23,7 @@ is the server side:
 | `migrations/20261128000001_family_limits_atomic.sql` | Round 3 fix (tester r3 B1): "Forgot PIN?" attempts are claimed atomically before the password check or the email (`parent_pin_reset_claim()`: a transaction lock per parent and route, pending attempts count; `parent_pin_reset_finish()`), so parallel requests can't pass the hourly limits; `parent_pin_reset_apply()` / `parent_pin_reset_token_add()` take the claim; `request_exam_build()` locks per caller before its daily count |
 | `migrations/20261129000001_consent_record_retention.sql` | Parent accounts launch: `run_retention()` now deletes `consent_records` 3 years after the profile was deleted or consent withdrawn (privacy.html) |
 | `migrations/20261129000002_parent_no_pin_account.sql` | Parent accounts launch (tester B1): a parent with no parent PIN and no children counts as unlocked for their own account actions (delete account, data export, change password, cancel a plan), never for child actions: `parent_account_unlocked_for()` (service role; the account and payments functions) and `family_session_state().account_unlocked` (the page) |
-| `migrations/20261202000001_birth_year_edit.sql` | Birth year editable in the account (owner, 2026-11-19): `update_my_birth_year(year)` (signed in; an adult student or parent, to another adult year only; an under-18 year, or an account whose year is an under-18's, refused with "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; a parent through the family lock's own-account rule; 5 changes a day); `birth_year_changes` (old, new, when; read by its account and in the data export; deleted with the account). Country stays locked; still no client update grant on `profiles.birth_year`. Runs after 20261201000001 (ops_issues, on its own branch) |
+| `migrations/20261202000001_birth_year_edit.sql` | Birth year editable in the account (owner, 2026-11-19): `update_my_birth_year(year)` (signed in; an adult student or parent, to another adult year only; an under-18 year, or an account whose year is an under-18's, refused with "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; a parent through the family lock's own-account rule; 5 changes a day); `birth_year_changes` (old, new, when; read by its account and in the data export; kept 24 months by `run_retention()`, redefined here; deleted with the account). Country stays locked; still no client update grant on `profiles.birth_year`. Runs after 20261201000001 (ops_issues, on its own branch) |
 | `migrations/20261130000001_switch_on_minor_accounts.sql` | **SWITCH-ON**: `app_settings.minor_accounts = true` (parent accounts for everyone). Only this; hold it back to ship the rest with parent accounts off. Pair with config.js production `FEATURES.minorAccounts: true`. Off again: `update public.app_settings set minor_accounts = false` |
 | `migrations/20261201000001_ops_issues.sql` | The admin page's Deploys tab: `ops_issues` (the deployer agent's issues for the owner: kind, release, commit, title, body as text, options, recommendation; open, resolved or dismissed with the owner's note; staff read only, two-step session when set up); `ops_issue_file()` (service role, the `ops-issue` function: validates every field, 20 an hour and 100 a day, the same open issue returns its id); admin role: `admin_list_ops_issues()`, `admin_resolve_ops_issue()`; `purge_ops_issues()` (decided issues after 400 days; pg_cron `examstdy-ops-issues-retention`, daily 04:15 UTC) |
 | `functions/ops-issue` | Public (`--no-verify-jwt`), for the deployer's script only (`tools/file-ops-issue.js`): `Authorization: Bearer <OPS_ISSUE_TOKEN>` (a function secret of 32+ characters, compared in constant time; 503 until it is set; 20 wrong tokens a minute block it for the minute), a JSON body of at most 64 KB; files through `ops_issue_file()` |
@@ -250,9 +250,12 @@ so no new way to test addresses is opened. A Google sign-in with an address
 that already has an account signs in to that account (Supabase links a verified
 email identity), so it never makes a second one either.
 
-The age screen keeps nothing on the device any more: the visitor enters a birth
-year and country each time, and the routing decides (account.js removes the
-old `satprep:age-entry` key on load).
+The age screen keeps no birth year or country on the device any more: the
+visitor enters them each time, and the routing decides (account.js removes the
+old `satprep:age-entry` key on load). An under-18 entry leaves only
+`satprep:minor-seen` = "1" (compliance C3): it switches tracking off on that
+browser (no Google script, no full visit events) and never blocks the age step
+or a sign-up; an adult account signing in clears it.
 
 ## 5. Auth settings and redirect URLs
 

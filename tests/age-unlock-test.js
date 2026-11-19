@@ -73,6 +73,8 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     await fill(page, "age", { birthYear: year - 16, country: "US" });
     await submit(page, "age");
     check(await waitPanel(page, "adult-only"), "an under-18 year (US): practise without an account (routing unchanged)");
+    const seen = await page.evaluate(() => ({ flag: localStorage.getItem("satprep:minor-seen"), minor: SATPREP_ACCOUNT.minorHere(), keys: Object.keys(localStorage).filter(k => /age|birth|minor/i.test(k)) }));
+    check(seen.flag === "1" && seen.minor === true && seen.keys.join() === "satprep:minor-seen", "compliance C3: an under-18 entry leaves only satprep:minor-seen = \"1\" (no year or country); tracking treats the browser as a minor's", seen);
     await page.click("[data-act=guest-back]");
     check(await startSignUp(page), "Sign up again asks for the birth year again (an under-18 entry doesn't stick)");
     await fill(page, "age", { birthYear: year - 30, country: "GB" });
@@ -88,6 +90,7 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const m = await mailLink(page, EMAIL, /Confirm your ExamStdy email/);
     await page.goto(m.links[0].url, { waitUntil: "networkidle0" });
     check(await waitPanel(page, "app", 30000), "confirmed and signed in");
+    check(await page.evaluate(() => localStorage.getItem("satprep:minor-seen")) === null, "compliance C3: the flag never blocked the sign-up, and an adult account signing in clears it");
 
     // ── 2. The same email again: no second account ──
     await page.evaluate(() => SATPREP_ACCOUNT.backend.signOut());

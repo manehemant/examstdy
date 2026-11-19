@@ -9,6 +9,7 @@
  *   - still no direct update of profiles.birth_year or country;
  *   - birth_year_changes: one row per change (old, new, when), read only by its
  *     account, deleted with the account;
+ *   - kept 24 months (run_retention);
  *   - a parent: refused from a locked session once a parent PIN exists;
  *     allowed with no PIN and no children, or unlocked.
  *   node tests/birth-year-sql-test.js   (PGlite: PGLITE_DIR, tests/node_modules or SATPREP_TOOLS)
@@ -101,6 +102,13 @@ const LINE = "If your birth year is wrong and you're under 18, email privacy@exa
   check(r.rows && r.rows[0].r.birth_year === Y - 42, "unlocked with the PIN: saved", r);
   r = await set(P, Y - 16);
   check((r.error || "").includes(LINE), "a parent's under-18 year: refused with the privacy@ line", r.error);
+
+  // Retention: 24 months (run_retention; compliance N3)
+  await db.query("insert into public.birth_year_changes (user_id, old_year, new_year, changed_at) values ($1, 1980, 1981, now() - interval '25 months')", [B]);
+  await db.query("insert into public.birth_year_changes (user_id, old_year, new_year, changed_at) values ($1, 1981, 1982, now() - interval '23 months')", [B]);
+  const ret = (await one("select public.run_retention() r")).r;
+  const leftB = (await db.query("select new_year from public.birth_year_changes where user_id = $1 order by new_year", [B])).rows.map(x => x.new_year);
+  check(ret.birth_year_changes === 1 && leftB.join() === "1982", "run_retention: change records go after 24 months, newer ones stay", { ret: ret.birth_year_changes, leftB });
 
   // Deleted with the account
   await db.query("delete from auth.users where id = $1", [A]);
