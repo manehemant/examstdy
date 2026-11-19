@@ -1,0 +1,29 @@
+{
+ "ad_name": "a-v1",
+ "daily_budget_inr": 150,
+ "headline": "Daily practice for UPSC Prelims",
+ "primary_text": "For students 18 and over: one short practice set a day for UPSC Prelims, with a hint and an explanation for every question. With an account you also get a study plan and a progress chart. Early practice: about 90 questions so far, on modern Indian history, polity and CSAT. Geography, economy, environment, science and current affairs aren't covered yet. Free account, no card needed. Independent practice, not affiliated with or endorsed by UPSC.",
+ "description": "For students 18 and over",
+ "image": "marketing/examstdy/ads/artwork/upsc-v1-feed-1080x1350.png",
+ "link": "https://examstdy.com/upsc-pre/?utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=in-starter-upsc-2612&utm_content=a-v1",
+ "age_min": 21,
+ "age_max": 35,
+ "geo": {
+  "countries": [
+   "IN"
+  ]
+ },
+ "start_time": "2026-11-23T00:00:00+0530",
+ "end_time": "2026-12-06T23:59:00+0530",
+ "name": "in-starter-upsc-2612-fb",
+ "placements": {
+  "publisher_platforms": [
+   "facebook"
+  ],
+  "facebook_positions": [
+   "feed",
+   "story",
+   "facebook_reels"
+  ]
+ }
+}
