@@ -31,7 +31,22 @@ Work branch is `phase-4c`. Never push to `master` (old site). Never switch the m
 6. **Rollback:** if a live check fails, revert `production` to the previous commit at once (`git revert` or push the previous commit), verify, and file an issue. Data rollbacks (database) are owner actions: describe them, don't run them.
 
 ## When stuck: file it for the owner
-Write one issue per problem with: what release/commit, what failed or conflicts, what you tried, the options, and your recommendation. Put it on the admin page's review queue (the coordinator will tell you the mechanism once the admin "Deploys" panel exists); until then write `reports/deploy/issues/<date>-<slug>.md` and send it to the coordinator, who surfaces it to the owner.
+Write one issue per problem with: what release/commit, what failed or conflicts, what you tried, the options, and your recommendation. Write it first as `reports/deploy/issues/<date>-<slug>.md` (the record), then file it on the admin page's **Deploys** tab (admin.html#deploys; the `ops-issue` Edge Function, `20261201000001_ops_issues.sql`):
+
+```sh
+node tools/file-ops-issue.js --kind deploy-blocked \
+  --release <release-branch> --commit <short-sha> \
+  --title "<one line, 3-200 characters>" \
+  --body reports/deploy/issues/<date>-<slug>.md \
+  --option "<option 1>" --option "<option 2>" \
+  --recommendation "<what you recommend and why>"
+```
+
+- `--kind`: `deploy-blocked` (a release you stopped), `owner-action` (something only the owner can do: `supabase db push`, `functions deploy`, a secret, an Auth setting; put the exact commands in the body) or `info` (e.g. "production deployed: <release>").
+- Limits: body 20000 characters, up to 10 options of 300, recommendation 2000; 20 issues an hour and 100 a day in total. Filing the same open issue again (same kind, release, commit, title) answers `already open #<id>` and adds nothing.
+- The token is `OPS_ISSUE_TOKEN` in the gitignored `ops/.env` (one line `OPS_ISSUE_TOKEN=...`; the owner sets the same value as the function secret). Never print it, pass it on a command line, commit it or copy it into a report. `--dry-run` shows the JSON without sending.
+- Exit 0: filed (`filed #<id>`). Exit 1: refused, with the function's code (401 wrong token, 400 invalid with the reason, 413 too large, 429 rate-limited, 503 the secret isn't set yet). If filing fails, send the issue file to the coordinator instead; don't retry in a loop.
+- The owner resolves or dismisses each issue with a note on that tab. Before retrying a blocked release, check the note (ask the coordinator to read it on the admin page; you have no admin session).
 
 ## Never
 - Deploy without both passes for the exact commit; skip staging; force-push `production`.

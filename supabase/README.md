@@ -24,6 +24,8 @@ is the server side:
 | `migrations/20261129000001_consent_record_retention.sql` | Parent accounts launch: `run_retention()` now deletes `consent_records` 3 years after the profile was deleted or consent withdrawn (privacy.html) |
 | `migrations/20261129000002_parent_no_pin_account.sql` | Parent accounts launch (tester B1): a parent with no parent PIN and no children counts as unlocked for their own account actions (delete account, data export, change password, cancel a plan), never for child actions: `parent_account_unlocked_for()` (service role; the account and payments functions) and `family_session_state().account_unlocked` (the page) |
 | `migrations/20261130000001_switch_on_minor_accounts.sql` | **SWITCH-ON**: `app_settings.minor_accounts = true` (parent accounts for everyone). Only this; hold it back to ship the rest with parent accounts off. Pair with config.js production `FEATURES.minorAccounts: true`. Off again: `update public.app_settings set minor_accounts = false` |
+| `migrations/20261201000001_ops_issues.sql` | The admin page's Deploys tab: `ops_issues` (the deployer agent's issues for the owner: kind, release, commit, title, body as text, options, recommendation; open, resolved or dismissed with the owner's note; staff read only, two-step session when set up); `ops_issue_file()` (service role, the `ops-issue` function: validates every field, 20 an hour and 100 a day, the same open issue returns its id); admin role: `admin_list_ops_issues()`, `admin_resolve_ops_issue()`; `purge_ops_issues()` (decided issues after 400 days; pg_cron `examstdy-ops-issues-retention`, daily 04:15 UTC) |
+| `functions/ops-issue` | Public (`--no-verify-jwt`), for the deployer's script only (`tools/file-ops-issue.js`): `Authorization: Bearer <OPS_ISSUE_TOKEN>` (a function secret of 32+ characters, compared in constant time; 503 until it is set; 20 wrong tokens a minute block it for the minute), a JSON body of at most 64 KB; files through `ops_issue_file()` |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -278,13 +280,30 @@ supabase functions deploy family --no-verify-jwt
 supabase functions deploy payments
 supabase functions deploy razorpay-webhook --no-verify-jwt
 supabase functions deploy track --no-verify-jwt
+supabase functions deploy ops-issue --no-verify-jwt
 ```
 
 `links` has no user (parents aren't signed in), `daily-report` checks
 `x-cron-secret` itself, `stripe-webhook` checks Stripe's signature and `family`
 runs the child sign-in before anyone is signed in (its "add-child" checks the
 parent's JWT itself), hence
-`--no-verify-jwt` (also set in `config.toml`).
+`--no-verify-jwt` (also set in `config.toml`). `ops-issue` is called by the
+deployer's script, not a signed-in user; it checks `OPS_ISSUE_TOKEN` itself.
+
+**The Deploys tab's filing secret (owner, once):** make a random token, set it
+as the function secret, and give the same value to the deployer in the
+gitignored `ops/.env` (never in the repo, a report or a chat):
+
+```sh
+TOKEN=$(openssl rand -hex 32)
+supabase secrets set OPS_ISSUE_TOKEN="$TOKEN" --project-ref oegcdncigoicbfofmocl
+printf 'OPS_ISSUE_TOKEN=%s\n' "$TOKEN" > ops/.env && chmod 600 ops/.env
+unset TOKEN
+```
+
+Then `node tools/file-ops-issue.js --kind info --title "Filing works"` should
+print `filed #1`, and the issue shows on admin.html#deploys. To rotate, run the
+same lines again (the old token stops working at once).
 
 Check the report job without sending anything (dry run for every student, ignoring
 the hour):

@@ -12,3 +12,6 @@ supabase/.temp/
 marketing/examstdy/.env
 marketing/examstdy/.venv/
 marketing/examstdy/**/__pycache__/
+
+# Ops tools (the deployer's OPS_ISSUE_TOKEN for the ops-issue function): never committed
+ops/.env

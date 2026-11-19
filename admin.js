@@ -1,5 +1,5 @@
 /*
- * The owner's admin dashboard (admin.html). Six tabs:
+ * The owner's admin dashboard (admin.html). Eight tabs:
  *   Overview   the key numbers with the change on the period before, visits,
  *              learners and sign-ups per day, the funnel
  *   Traffic    first-party visit counts (track.js, the "track" Edge
@@ -24,6 +24,12 @@
  *              (20261120000001_content_agents.sql, admin_list_batches and
  *              admin_decide_batch). The only place batches are approved: the
  *              digest email has no approve links, and the agents never approve.
+ *   Deploys    (#deploys) the deployer agent's issues for the owner (the
+ *              ops-issue Edge Function; 20261201000001_ops_issues.sql): open
+ *              ones first (oldest first, blocked releases marked), each with
+ *              its release and commit, the body as plain text (never HTML),
+ *              the options and the recommendation; Resolve or Dismiss with a
+ *              note (admin_resolve_ops_issue); the decided ones below.
  * Numbers come from the admin RPCs (supabase/migrations/20261119000001_site_stats.sql),
  * which refuse anyone without the admin role (public.staff) and return
  * totals only. Our own admin browsers' visits and staff and team accounts
@@ -60,7 +66,9 @@
   const REFRESH_MS = 5 * 60 * 1000;
   const IST_MS = 5.5 * 3600 * 1000;
   const NOT_AVAILABLE = "This page isn't available.";
-  const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals"];
+  const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals", "deploys"];
+  // The tabs with their own address (#approvals, #deploys) and no dates or filters.
+  const QUEUES = ["approvals", "deploys"];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const P = self.EXAM_PACKS, L = self.LOADER, B = self.SATPREP_BACKEND;
@@ -272,10 +280,11 @@
     if (!VIEWS.includes(v)) v = "overview";
     if (current && !current.stats) v = "content";
     state.view = v;
-    try { history.replaceState(null, "", v === "approvals" ? "#approvals" : location.pathname + location.search); } catch (_) {}
+    try { history.replaceState(null, "", QUEUES.includes(v) ? "#" + v : location.pathname + location.search); } catch (_) {}
     if (v === "approvals") loadApprovals();
-    // The dates and filters belong to the numbers, not to the batches.
-    if (current && current.stats) $("admControls").hidden = v === "approvals";
+    if (v === "deploys") loadDeploys();
+    // The dates and filters belong to the numbers, not to the batches or issues.
+    if (current && current.stats) $("admControls").hidden = QUEUES.includes(v);
     for (const n of VIEWS) {
       $("view-" + n).hidden = n !== v;
       $("tab-" + n).setAttribute("aria-selected", String(n === v));
@@ -1183,6 +1192,94 @@
     }
   });
 
+  // ── Deploys (the deployer's issues for the owner) ──
+  const ISSUE_KIND = { "deploy-blocked": "release blocked", "owner-action": "needs you", info: "for your information" };
+  const ISSUE_STATUS = { open: "open", resolved: "resolved", dismissed: "dismissed" };
+  const when = (v) => String(v || "").slice(0, 16).replace("T", " ");
+  function issueNode(i) {
+    const id = String(i.id);
+    const opts = Array.isArray(i.options) ? i.options : [];
+    const card = el("article", { class: "dp-issue is-" + (ISSUE_KIND[i.kind] ? i.kind : "info"), "data-issue": id }, [
+      el("h3", {}, [String(i.title || ""), " ", el("span", { class: "adm-tag is-" + (ISSUE_KIND[i.kind] ? i.kind : "info"), text: ISSUE_KIND[i.kind] || String(i.kind) })]),
+      el("div", { class: "adm-meta" }, [
+        el("span", {}, ["Filed: ", el("b", { text: when(i.created_at) })]),
+        i.release ? el("span", {}, ["Release: ", el("b", { class: "ap-mono", text: String(i.release) })]) : null,
+        i.commit ? el("span", {}, ["Commit: ", el("b", { class: "ap-mono", text: String(i.commit) })]) : null,
+      ]),
+      // The body is the agent's markdown source, shown as text: never parsed as HTML.
+      i.body_md ? el("pre", { class: "dp-body", "data-issue-body": id, text: String(i.body_md) }) : null,
+      opts.length ? el("div", {}, [el("b", { text: "Options" }), el("ol", { "data-issue-options": id }, opts.map(o => el("li", { text: String(o) })))]) : null,
+      i.recommendation ? el("p", { class: "dp-rec" }, [el("b", { text: "Recommendation: " }), String(i.recommendation)]) : null,
+    ]);
+    if (i.status === "open") {
+      card.appendChild(el("form", { class: "ap-decide", "data-resolve": id, novalidate: true }, [
+        el("label", {}, ["Note for the deployer (optional; what you did or decided)", el("textarea", { name: "note", maxlength: "2000" })]),
+        el("div", { class: "adm-btn-row" }, [
+          el("button", { type: "submit", class: "btn btn-primary btn-small", "data-status": "resolved", text: "Resolve" }),
+          el("button", { type: "submit", class: "btn btn-secondary btn-small", "data-status": "dismissed", text: "Dismiss" }),
+          el("span", { role: "status", "data-resolve-msg": id }),
+        ]),
+      ]));
+    }
+    return card;
+  }
+  function renderDeploys(d) {
+    const c = d.counts || {};
+    kpis($("dpKpis"), [
+      { id: "open", label: "Open issues", value: int(c.open) },
+      { id: "blocked", label: "Releases blocked", value: int(c.blocked) },
+      { id: "decided", label: "Decided in 7 days", value: int(c.decided_7d) },
+    ]);
+    const box = clear($("dpOpen"));
+    const open = d.open || [];
+    if (!open.length) box.appendChild(el("p", { class: "adm-empty", id: "dpNone", text: "Nothing waiting. The deployer files an issue here when a release needs you." }));
+    for (const i of open) box.appendChild(issueNode(i));
+    table($("dpClosed"), "dpClosedTable", [
+      { key: "title", label: "Issue" },
+      { key: "kind", label: "Kind", fmt: v => ISSUE_KIND[v] || String(v) },
+      { key: "release", label: "Release", fmt: v => String(v || "–") },
+      { key: "status", label: "Decision", fmt: (v) => el("span", { class: "adm-tag is-" + (ISSUE_STATUS[v] ? v : "dismissed"), text: ISSUE_STATUS[v] || String(v) }) },
+      { key: "resolved_at", label: "When", fmt: v => when(v) },
+      { key: "owner_note", label: "Your note", nosort: true, fmt: v => String(v || "") }],
+      d.closed || [], { sort: { key: "resolved_at", dir: -1 }, empty: "Nothing decided yet." });
+    document.body.dataset.deploysReady = String(++deploysSeq);
+  }
+  let deploysSeq = 0, deploysLoading = false;
+  async function loadDeploys() {
+    if (!current || !current.stats || !current.backend || !current.backend.listOpsIssues || deploysLoading) return;
+    deploysLoading = true;
+    const m = $("dpMsg");
+    try {
+      renderDeploys(await current.backend.listOpsIssues());
+      m.hidden = true;
+    } catch (e) {
+      if (e && e.code === "not-signed-in" && current.mode === "server") { showSignIn(current.backend, errorText(e)); return; }
+      if (e && e.code === "aal2-required" && current.mode === "server") { showSignIn(current.backend, "", await mfaOf(current.backend)); return; }
+      m.textContent = "The issues couldn't load (" + (e && e.code || "error") + "). Try again.";
+      m.hidden = false;
+    } finally { deploysLoading = false; }
+  }
+  $("dpOpen").addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-resolve]");
+    if (!form) return;
+    e.preventDefault();
+    const status = e.submitter && e.submitter.dataset.status;
+    if (status !== "resolved" && status !== "dismissed") return;
+    const id = Number(form.dataset.resolve);
+    const msg = form.querySelector("[data-resolve-msg]");
+    const note = form.elements.note.value.trim();
+    if (note.length > 2000) { msg.textContent = "Keep the note to 2000 characters."; return; }
+    for (const b of form.querySelectorAll("button")) b.disabled = true;
+    try {
+      await current.backend.resolveOpsIssue({ id, status, note });
+      msg.textContent = status === "resolved" ? "Resolved." : "Dismissed.";
+      await loadDeploys();
+    } catch (err) {
+      msg.textContent = "That didn't save (" + (err && err.code || "error") + ").";
+      for (const b of form.querySelectorAll("button")) b.disabled = false;
+    }
+  });
+
   // ── Start ──
   let current = null;
   let contentShown = false;
@@ -1197,7 +1294,7 @@
     if (a.mode === "server") $("admWho").textContent = "Signed in with the admin role, in this tab only" + (a.mfa && a.mfa.current === "aal2" ? ", with two-step sign-in." : ".");
     renderMfa(a.mfa);
     $("admBody").hidden = false;
-    if (location.hash === "#approvals" && a.stats) state.view = "approvals";
+    if (a.stats && QUEUES.includes(location.hash.slice(1))) state.view = location.hash.slice(1);
     showView(state.view);
     if (a.stats) {
       // This browser is ours: its visits are tagged and left out (unless the admin stopped it).
@@ -1221,5 +1318,5 @@
   })();
 
   // Tests: the renderers on their own (tests/admin-dashboard-test.js).
-  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals };
+  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals, loadDeploys };
 })();

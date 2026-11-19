@@ -68,7 +68,10 @@
  *          listReports, setReportStatus, and the Approvals tab's listBatches,
  *          getBatch, decideBatch({ id, decision: approve | reject, note,
  *          displayName }) (20261120000001_content_agents.sql; the mock reads
- *          SATPREP_TEST_HOOK.adminBatches)
+ *          SATPREP_TEST_HOOK.adminBatches), and the Deploys tab's listOpsIssues
+ *          -> { open, closed, counts }, resolveOpsIssue({ id, status: resolved |
+ *          dismissed, note }) (20261201000001_ops_issues.sql; the mock reads
+ *          SATPREP_TEST_HOOK.adminOpsIssues)
  *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
  *          Function) loadEntitlements (own, and a parent's children's),
  *          loadPayments (the payer's), createOrder({ plan, pack, child })
@@ -468,6 +471,17 @@
     return row;
   }
 
+  // The Deploys tab (20261201000001_ops_issues.sql): the owner resolves or
+  // dismisses one of the deployer's open issues, with an optional note.
+  function opsResolveFields(d) {
+    const x = d || {};
+    const row = { p_id: Number(x.id), p_status: String(x.status || ""), p_note: String(x.note || "").trim() || null };
+    if (!Number.isInteger(row.p_id) || row.p_id < 1 || !["resolved", "dismissed"].includes(row.p_status) || (row.p_note && row.p_note.length > 2000)) {
+      throw new BackendError("invalid", "invalid issue decision");
+    }
+    return row;
+  }
+
   // The Approvals tab (20261120000001_content_agents.sql): the owner's decision
   // on a content batch the agents built. approve (a new exam's batch needs the
   // name to show for it) or reject (with a note for the next author).
@@ -555,6 +569,9 @@
         return unwrap(await sb.rpc("admin_get_batch", { p_id: id }), "forbidden");
       },
       async decideBatch(d) { return unwrap(await sb.rpc("admin_decide_batch", decisionFields(d)), "forbidden"); },
+      // The Deploys tab: { open, closed, counts }, and the owner's decision on one issue.
+      async listOpsIssues() { return unwrap(await sb.rpc("admin_list_ops_issues", { p_limit: 50 }), "forbidden"); },
+      async resolveOpsIssue(d) { return unwrap(await sb.rpc("admin_resolve_ops_issue", opsResolveFields(d)), "forbidden"); },
     };
   }
   // The backend of the admin page: with the real project, the tab-only session above;
@@ -3050,6 +3067,43 @@
           if (b.kind === "new-exam" && row.p_decision === "approve") b.display_name = row.p_display_name;
           if (b.status === "rejected") { db.batches.pending = db.batches.pending.filter(x => x.id !== b.id); db.batches.history = db.batches.history.filter(x => x.id !== b.id); db.batches.history.unshift(b); }
           return JSON.parse(JSON.stringify(b));
+        });
+      },
+      // The Deploys tab on the mock: issues from the test hook
+      // (SATPREP_TEST_HOOK.adminOpsIssues: a list of issues as ops_issue_file()
+      // stores them), copied into the mock's own store once; listed and decided
+      // as admin_list_ops_issues() / admin_resolve_ops_issue() do.
+      async listOpsIssues() {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!(db.staff && db.staff[uid] === "admin")) throw new BackendError("forbidden", "not_admin");
+          if (!db.opsIssues) {
+            const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminOpsIssues;
+            db.opsIssues = (Array.isArray(hook) ? hook : []).map((x, n) => ({ id: n + 1, created_at: stamp(db), kind: "info", release: null, commit: null, title: "", body_md: "",
+              options: [], recommendation: null, status: "open", resolved_at: null, owner_note: null, resolved_by: null, ...JSON.parse(JSON.stringify(x)) }));
+          }
+          const out = (i) => { const o = JSON.parse(JSON.stringify(i)); o.resolved_by_me = o.resolved_by === uid; delete o.resolved_by; return o; };
+          const open = db.opsIssues.filter(i => i.status === "open").sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || a.id - b.id);
+          const closed = db.opsIssues.filter(i => i.status !== "open").sort((a, b) => String(b.resolved_at).localeCompare(String(a.resolved_at)) || b.id - a.id).slice(0, 50);
+          const week = Date.now() - 7 * 86400000;
+          return { open: open.map(out), closed: closed.map(out), counts: { open: open.length, blocked: open.filter(i => i.kind === "deploy-blocked").length,
+            decided_7d: db.opsIssues.filter(i => i.status !== "open" && Date.parse(i.resolved_at) > week).length } };
+        });
+      },
+      async resolveOpsIssue(d) {
+        net();
+        const row = opsResolveFields(d);
+        await this.listOpsIssues();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!(db.staff && db.staff[uid] === "admin")) throw new BackendError("forbidden", "not_admin");
+          const i = db.opsIssues.find(x => x.id === row.p_id);
+          if (!i) throw new BackendError("invalid", "no such issue");
+          if (i.status !== "open") throw new BackendError("invalid", "nothing to decide");
+          i.status = row.p_status; i.resolved_at = new Date().toISOString(); i.owner_note = row.p_note; i.resolved_by = uid;
+          const o = JSON.parse(JSON.stringify(i)); o.resolved_by_me = true; delete o.resolved_by;
+          return o;
         });
       },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
