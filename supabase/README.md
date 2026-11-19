@@ -530,9 +530,19 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
 
 ## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
 
-**Hosted Auth setting needed before parent accounts open: Authentication >
-Providers > Email > "Secure password change" ON** (a password change needs a
-recent sign-in). The family lock refuses a parent's password change from the
+**Hosted Auth settings on examstdy-prod (owner, 2026-11-19): "Secure email
+change" ON and "Secure password change" ON.** "Require current password when
+updating" is OFF; it can be turned on (checked against our code, 2026-11-19):
+the family parent's change-password (account function) and a parent's or
+anyone's reset by the `recovery-password` fallback use the service role's
+admin API, which that setting doesn't apply to; the Forgot-PIN password check
+is a sign-in, also unaffected; and a password-reset link's session tries
+Supabase Auth's `updateUser` first and, if Auth answers that the current
+password is needed, falls back to the account function's `recovery-password`
+(only for a session a reset link opened in the last hour: the JWT's `amr`
+has `recovery`). After turning it on, test a password reset once on the live
+site. (Earlier note: "Secure password change" means a change needs a recent
+sign-in.) The family lock refuses a parent's password change from the
 page unless the session is unlocked with the parent PIN, but Supabase Auth's
 `updateUser` can't read that lock, so this setting is the server-side guard
 against a child changing the parent's password from child mode. Same for an

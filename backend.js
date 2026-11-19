@@ -681,7 +681,15 @@
           const { data: prof } = await sb.from("profiles").select("role").eq("id", await uid()).maybeSingle();
           if (prof && prof.role === "parent") { await invoke("account", { action: "change-password", password, current: current == null ? "" : String(current) }); return; }
         }
-        unwrap(await sb.auth.updateUser({ password }));
+        const { error } = await sb.auth.updateUser({ password });
+        if (!error) return;
+        // A reset link's session, with hosted Auth's "Require current password
+        // when updating" on: the account function sets it (the link proved the mailbox).
+        if (recovery && /current password|current_password|reauthenticat/i.test(String(error.message || error.msg || ""))) {
+          await invoke("account", { action: "recovery-password", password });
+          return;
+        }
+        throw toError(error);
       },
       async resendVerification(email) {
         unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: minorSignups.has(lowerEmail(email)) ? returnBase() : returnUrl() } }));

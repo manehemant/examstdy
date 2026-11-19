@@ -96,6 +96,9 @@ globalThis.fetch = async (url, init = {}) => {
   r = await post("account", { action: "change-password", password: "new-adult-pass" }, S);
   check(r.status === 403 && r.body.error.code === "use-reset-link", "R1: an adult student's password changes only through the reset link (Supabase Auth)", r);
 
+  r = await post("account", { action: "recovery-password", password: "child-chose-1" }, P);
+  check(r.status === 403 && r.body.error.code === "use-reset-link", "recovery-password: refused for a session that no password-reset link opened (no recent 'recovery' in the JWT's amr)", r);
+
   // ── R3: contacts ──
   r = await post("account", { action: "set-contacts", emails: ["tutor@example.com"] }, P);
   check(r.status === 403 && !(await q1("select 1 x from public.parent_contacts where user_id = $1", [P])), "R3: a parent account can't add report contacts (child mode or not)", r);

@@ -58,6 +58,16 @@ export function sessionKeyOf(req: Request, user: User): string {
   return "uid:" + user.id;
 }
 
+// The request JWT's claims (the token itself was checked by userFromRequest()), or {}.
+export function jwtClaims(req: Request): Record<string, unknown> {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  try {
+    const part = jwt.split(".")[1];
+    if (!part) return {};
+    return JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="))) || {};
+  } catch (_) { return {}; }
+}
+
 // The family lock (20261126000001_family_lock.sql): a parent's action from the
 // pages needs their session unlocked with the parent PIN (not in a child's
 // practice). True when the request must be refused: a parent account, minor
