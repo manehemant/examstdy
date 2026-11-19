@@ -49,6 +49,7 @@ node tools/file-ops-issue.js --kind deploy-blocked \
 - The owner resolves or dismisses each issue with a note on that tab. Before retrying a blocked release, check the note (ask the coordinator to read it on the admin page; you have no admin session).
 
 ## Never
+- Paste learner data, real email addresses, child names, tokens, IP addresses or secrets into an issue body or report (compliance N6).
 - Deploy without both passes for the exact commit; skip staging; force-push `production`.
 - Run hosted Supabase writes, change Auth settings, rotate or print secrets (service_role, DB password, Meta tokens), or put them in the repo.
 - Edit application code beyond trivial merge-conflict cache numbers.

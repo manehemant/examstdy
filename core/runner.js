@@ -206,7 +206,20 @@
     return a;
   }
   // n questions from pool: unseen first; a set's questions stay together, in order.
-  function pick(C, pool, n, difficulty, series) {
+  // Variety (core/variety.js; repetition audit fix 1): one per template and per
+  // choice set (statement codes and Assertion-Reason: 2 in 10, 3 in 20), skills
+  // spread, nothing from the last sets' templates; relaxed only when needed.
+  // guest: a guest session stores nothing, the across-sets window included.
+  function pick(C, pool, n, difficulty, series, guest) {
+    const out = pickUnits(C, pool, n, difficulty, series);
+    if (root.VARIETY && !guest) root.VARIETY.remember(out);
+    return out;
+  }
+  function pickUnits(C, pool, n, difficulty, series) {
+    const V = root.VARIETY;
+    const ctx = V ? V.newSet(n, pool) : null;
+    const fits = (u, level) => !V || u.every(q => V.allows(ctx, q, level));
+    const took = (u) => { if (V) for (const q of u) V.add(ctx, q); };
     const seen = seenSet(C);
     const groups = new Map();
     for (const q of pool) {
@@ -227,26 +240,33 @@
       want.medium += left - sum;
     } else if (difficulty && difficulty !== "mixed") {
       const only = units.filter(u => bucketOf(u) === difficulty);
-      if (only.length) return take(only, n);
+      if (only.length) return take(only, n, fits, took);
     }
-    if (!want) return take(units, n);
+    if (!want) return take(units, n, fits, took);
     const out = [], used = new Set();
-    for (const k of ["easy", "medium", "hard"]) {
-      let need = want[k];
-      for (const u of units) {
-        if (need <= 0 || used.has(u) || bucketOf(u) !== k || out.length + u.length > n + 1) continue;
-        out.push(...u); used.add(u); need -= u.length;
+    for (const level of [0, 1, 2, 3, 4]) {
+      for (const k of ["easy", "medium", "hard"]) {
+        let need = want[k] - out.filter(q => bucketOf([q]) === k).length;
+        for (const u of units) {
+          if (need <= 0 || used.has(u) || bucketOf(u) !== k || out.length + u.length > n + 1 || !fits(u, level)) continue;
+          out.push(...u); used.add(u); took(u); need -= u.length;
+        }
       }
     }
-    for (const u of units) { if (out.length >= n) break; if (!used.has(u)) { out.push(...u); used.add(u); } }
+    for (const level of [0, 1, 2, 3, 4]) {
+      for (const u of units) { if (out.length >= n) break; if (!used.has(u) && fits(u, level)) { out.push(...u); used.add(u); took(u); } }
+    }
     return out.slice(0, n);
   }
-  function take(units, n) {
-    const out = [];
-    for (const u of units) {
-      if (out.length >= n) break;
-      if (out.length && out.length + u.length > n + 1) continue;   // a set may run one over
-      out.push(...u);
+  function take(units, n, fits, took) {
+    const out = [], used = new Set();
+    for (const level of [0, 1, 2, 3, 4]) {
+      for (const u of units) {
+        if (out.length >= n) break;
+        if (used.has(u) || (out.length && out.length + u.length > n + 1)) continue;   // a set may run one over
+        if (fits && !fits(u, level)) continue;
+        out.push(...u); used.add(u); if (took) took(u);
+      }
     }
     return out;
   }
@@ -284,7 +304,14 @@
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
     const load = s.ids
       ? C.store.locate(s.ids).then(where => loadChapters(C, [...new Set(where.filter(Boolean))]).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean)))
-      : loadChapters(C, chapters).then(pool => pick(C, pool, s.length, s.difficulty, s.series));
+      : loadChapters(C, chapters).then(pool => {
+        // A chosen chapter with fewer new questions than the set (repetition audit fix 7): the set says so.
+        const seen = seenSet(C);
+        const fresh = pool.filter(q => !seen.has(q._id)).length;
+        s.usedUp = !!(s.chapters && s.chapters.length) && pool.length > 0 && fresh < Math.min(s.length, pool.length);
+        s.usedUpAll = s.usedUp && fresh === 0;
+        return pick(C, pool, s.length, s.difficulty, s.series, !!s.guest);
+      });
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
       if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
@@ -313,6 +340,12 @@
     // Study time counts toward the one daily goal across all exams (not for guests).
     if (!run.spec.guest) { run.studyAt = document.hidden ? 0 : Date.now(); run.studyTimer = setInterval(commitStudy, 5000); }
     $("pfQuizTitle").textContent = run.spec.label || "Practice set";
+    const usedUp = $("pfQuizNote");
+    if (usedUp) {
+      usedUp.textContent = run.spec.usedUpAll ? "You've answered every question in this chapter, so this set repeats questions. More questions are on the way; try another chapter for new ones."
+        : run.spec.usedUp ? "This chapter has only a few questions you haven't seen, so some repeat. Try another chapter for new ones." : "";
+      usedUp.hidden = !run.spec.usedUp;
+    }
     $("pfQuizExam").textContent = "Back";
     $("pfBack").setAttribute("aria-label", "Back to " + examName() + " (Esc)");
     tick();

@@ -314,7 +314,39 @@ function mathValue(s) {
 // template whose wrong choices were rewritten keeps the same de-duplication
 // decisions (and every later question keeps its position).
 // A question fixed in 2026-10 is fingerprinted as it was (_before), likewise.
-function fingerprint(q) { return q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(","); }
+// A question revised in 2026-11 (reviseChoices) keeps the fingerprint it had, _fp.
+function fingerprint(q) { return q._fp || (q._topic + "|" + ((q._before && q._before.question) || q.question) + "|" + (q._fpOptions || q.options).join(",")); }
+
+// 2026-11 repetition audit (F3): wrong choices that no student would pick
+// ("betwixt", "gooder", "Hana's'") are replaced, after makeQ, by errors students
+// really make. The draw, the keyed choice's place and the de-duplication are
+// untouched (_fp keeps the fingerprint the question had), so no other question
+// moves. _before becomes the question as the live bank has it, so the build
+// renames that ID (data/legacy/renames.json) and saved progress follows it.
+// swap: Map of wrong choice -> replacement (text or why()); every entry must be
+// used exactly once. opts.question / opts.explanation replace those texts.
+function reviseChoices(q, swap, opts) {
+  opts = opts || {};
+  const fp = fingerprint(q);
+  const live = { question: q.question, options: q.options.slice() };
+  const used = new Set();
+  const next = q.options.map((o, i) => {
+    if (i === q.correct || !swap.has(o)) return null;
+    used.add(o);
+    return swap.get(o);
+  });
+  if (used.size !== swap.size) throw new Error("reviseChoices: unused swap for " + JSON.stringify(q.question).slice(0, 80) + ": " + [...swap.keys()].filter(k => !used.has(k)).join(" / "));
+  const whys = q.options.map((o, i) => (next[i] === null ? (q._why ? q._why[i] : "") : (next[i] && next[i].__why ? next[i].code || "" : "")));
+  q.options = q.options.map((o, i) => (next[i] === null ? o : String(wv(next[i]))));
+  if (new Set(q.options).size !== 4) throw new Error("reviseChoices: repeated choice in " + JSON.stringify(q.options));
+  if (whys.some(Boolean)) q._why = whys; else delete q._why;
+  if (opts.question) q.question = opts.question;
+  if (opts.explanation) q.explanation = opts.explanation;
+  q._fp = fp;
+  q._before = live;
+  delete q._fpOptions;
+  return q;
+}
 
 // ── Math generators ─────────────────────────────────────────
 
@@ -1426,6 +1458,12 @@ function transitionCode(word) {
   return t ? { contrast: "tr-contrast", "cause-effect": "tr-cause", addition: "tr-addition", time: "tr-sequence" }[t.meaning] : null;
 }
 
+// Things in NOUNS_S that don't win awards, with what happens to them instead
+// in the whose template (review 2026-11-20, D5). No random draw.
+const AWARD_UNLIKELY = { spreadsheet: "was shown on the screen", outline: "was printed in the program", questionnaire: "was handed to every guest",
+  syllabus: "was posted online", resume: "was printed in the program", invoice: "was paid late", memo: "was read aloud",
+  itinerary: "was changed at the last minute", budget: "was approved this morning", schedule: "was changed at the last minute" };
+
 G.grammar = [
   // Subject-verb with intervening phrase
   () => {
@@ -1491,7 +1529,11 @@ G.grammar = [
       "grammar", { wrongs: [why("it's", "its"), why("its'", "not-word"), "his"] }
     );
     if (n !== "dog") q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The ${n} wagged ___ tail happily."` });
-    return q;
+    // 2026-11 (F3): "its'" isn't a word; "they're" (the plural contraction) is the
+    // other half of the its / it's / their / they're confusion.
+    // Review 2026-11-20 (D2): "their" in place of "theirs", the full its / it's / their / they're grid.
+    return reviseChoices(q, new Map([["its'", why("they're", "theyre")], ["theirs", why("their", "their-number")]]), {
+      explanation: `The blank needs a word showing that the ${n} owns something, so use the singular possessive "its" (no apostrophe). "It's" means "it is," "their" refers to more than one owner, and "they're" means "they are."` });
   },
   // Who vs whom
   () => {
@@ -1560,7 +1602,7 @@ G.grammar = [
   // Accept vs except
   () => {
     const n = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"Every one of the ${n} attended the ceremony ___ one, who was sick."`,
       "except",
       // 2026-10 re-audit: "excepting" is itself a preposition meaning "except".
@@ -1568,22 +1610,33 @@ G.grammar = [
       `"Except" means "excluding." "Accept" means "to receive or agree to."`,
       "grammar", { wrongs: [why("accept", "accept"), "excepting", "accepting"] }
     );
+    // 2026-11 (F3): "excepted" fits nowhere; "expect" is the sound-alike students write.
+    return reviseChoices(q, new Map([["excepted", why("expect", "expect")], ["accepting", why("accepting", "accept")]]), {
+      explanation: `"Except" means "excluding," which is what the sentence needs: everyone came but one. "Accept" (and "accepting") means "to receive or agree to," and "expect" means "to think something will happen."` });
   },
   // Who's vs whose
   () => {
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"The author ___ ${n} won the award will speak tonight."`,
       "whose",
       [why("who's", "needs-poss"), why("who is", "needs-poss"), why("whom's", "not-word")],
       `"Whose" is the possessive form. "Who's" always means "who is" or "who has."`,
       "grammar"
     );
+    // 2026-11 (F3): "whom's" isn't a word, and "who is" meant the same as "who's".
+    // "who" and "whom" are the case forms students reach for instead of "whose".
+    // Review 2026-11-20 (D5): only a work that can win an award "won the award";
+    // the other things in NOUNS_S get something that can happen to them instead.
+    const did = AWARD_UNLIKELY[n];
+    return reviseChoices(q, new Map([["who is", why("who", "needs-poss")], ["whom's", why("whom", "needs-poss")]]), {
+      question: did ? `Choose the correct word:\n\n"The author ___ ${n} ${did} will speak tonight."` : undefined,
+      explanation: `The ${n} belongs to the author, so the blank needs the possessive "whose." "Who's" means "who is" or "who has," and "who" and "whom" name a person without showing ownership.` });
   },
   // Could have vs could of
   () => {
     const p = choose(NAMES);
-    return makeQ(
+    const q = makeQ(
       `Choose the correctly written sentence.`,
       `${p} could have finished earlier if the printer had worked.`,
       [
@@ -1594,6 +1647,11 @@ G.grammar = [
       `"Could have" (not "could of") is the correct modal construction — "of" is never a helping verb.`,
       "grammar"
     );
+    // 2026-11 (F3): a missing helping verb in place of "have finish".
+    // Review 2026-11-20 (D1): "could of" is the error students really write, so it stays.
+    return reviseChoices(q, new Map([
+      [`${p} could have finish earlier if the printer had worked.`, why(`${p} could finished earlier if the printer had worked.`, "modal-past")],
+    ]), { explanation: `Here "could" describes a past action that didn't happen, so it takes "have" plus the past participle: "could have finished." "Could of" is a mishearing of "could've," "could had" uses the wrong helping verb, and "could finished" leaves the helping verb out.` });
   },
   // Between vs among
   () => {
@@ -1608,7 +1666,9 @@ G.grammar = [
       "grammar"
     );
     q._before = Object.assign({}, q._before, { question: `Choose the correct word:\n\n"The prize money was divided ___ the ${n} ${grp} on the winning team."` });
-    return q;
+    // 2026-11 (F3): "betwixt" and "amongst each" in place of the "each of" forms students write.
+    return reviseChoices(q, new Map([["amongst each", why("between each of", "between-each")], ["betwixt", why("among each of", "among-each")]]), {
+      explanation: `The money is shared by a group of more than two, so "among" is the word to use; "between" is for two. Adding "each of" doesn't work with either word: the money is divided among the group as a whole, not among each single person.` });
   },
   // Subject-verb with "one of the"
   () => {
@@ -1624,7 +1684,7 @@ G.grammar = [
   // Good vs well
   () => {
     const p = choose(NAMES);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct word:\n\n"${p} performed ___ on the final exam."`,
       "well",
       // 2026-10 re-audit: "performed best" is grammatical too; "more good" isn't.
@@ -1632,6 +1692,11 @@ G.grammar = [
       `"Well" is the adverb form used to describe how an action is performed. "Good" is an adjective describing a noun.`,
       "grammar", { wrongs: [why("good", "good"), why("gooder", "not-word"), "best"] }
     );
+    // 2026-11 (F3): "gooder" and "more good" in place of "better" and "best", which
+    // the "as ___ as" frame rules out ("performed better" alone would be right).
+    return reviseChoices(q, new Map([["gooder", why("better", "as-plain")], ["more good", why("best", "as-plain")]]), {
+      question: `Choose the correct word:\n\n"${p} performed as ___ on the final exam as on the midterm."`,
+      explanation: `The blank describes how ${p} performed, so it needs the adverb "well"; "good" is an adjective. Between "as" and "as," a comparison of equals takes the plain form, so "better" and "best" don't fit.` });
   },
 ];
 
@@ -1710,7 +1775,13 @@ G.punctuation = [
     );
     q._fpOptions = q.options.map(o => o.replace(/^All three /, "The "));
     q._fixed = true;
-    return q;
+    // 2026-11 (F3): "witnesse's" and "witnessess'" in place of the singular
+    // possessive (wrong with "All three") and the missing apostrophe.
+    const one = { witnesses: "witness", employees: "employee", teachers: "teacher", students: "student", athletes: "athlete" }[n];
+    return reviseChoices(q, new Map([
+      [`All three ${n.slice(0, -1)}'s testimony was consistent.`, why(`All three ${one}'s testimony was consistent.`, "apos-singular")],
+      [`All three ${n}s' testimony was consistent.`, why(`All three ${n} testimony was consistent.`, "apos-missing")],
+    ]), { explanation: `"All three" means several owners, so the owner is the plural "${n}," and a plural noun ending in -s takes the apostrophe after the s: "${n}'." The singular possessive "${one}'s" names one owner, the plural with no apostrophe shows no ownership, and the apostrophe belongs on the owners, not on "testimony."` });
   },
   // Comma in a list
   () => {
@@ -1776,7 +1847,7 @@ G.punctuation = [
   () => {
     const p = choose(NAMES);
     const n = choose(NOUNS_S);
-    return makeQ(
+    const q = makeQ(
       `Which sentence uses the apostrophe correctly?`,
       `${p}'s ${n} was returned with detailed comments.`,
       [
@@ -1787,6 +1858,19 @@ G.punctuation = [
       `A singular noun (${p}) takes 's to show possession.`,
       "punctuation"
     );
+    // 2026-11 (F3): "${p}'s'" in place of the apostrophe on the thing owned. A
+    // name ending in s, x or z ("Ines", "Jax") has no plural-looking "Iness'" or
+    // "Jaxs" either: its wrong choices drop the apostrophe, move it, or add one.
+    const S = (t) => `${t} was returned with detailed comments.`;
+    const sib = /[sxz]$/.test(p);
+    const swap = sib
+      ? [[S(`${p}s' ${n}`), why(S(`${p} ${n}`), "apos-missing")], [S(`${p}s ${n}`), why(S(`${p} ${n}'s`), "apos-thing")], [S(`${p}'s' ${n}`), why(S(`${p}'s ${n}'s`), "apos-extra")]]
+      : [[S(`${p}'s' ${n}`), why(S(`${p} ${n}'s`), "apos-thing")]];
+    return reviseChoices(q, new Map(swap), {
+      explanation: `The ${n} belongs to one person, ${p}, so the singular possessive "${p}'s" goes right before "${n}." ` +
+        (sib ? `Leaving the apostrophe out shows no ownership, the apostrophe belongs on the owner, not on the ${n}, and the ${n} owns nothing, so "${n}'s" is wrong in every choice that has it.` +
+               (/s$/.test(p) ? ` (Some style guides write "${p}'" for a name ending in s, but that form isn't a choice here.)` : "")
+             : `"${p}s'" is the form for several owners, "${p}s" has no apostrophe, and the apostrophe belongs on the owner, not on the ${n}.`) });
   },
   // Comma splice fix
   () => {
@@ -4415,6 +4499,7 @@ function generateForTopic(section, topic, target, generators) {
     if (!q) continue;
     const fp = fingerprint(q);
     delete q._fpOptions;
+    delete q._fp;
     if (seen.has(fp)) continue;
     seen.add(fp);
     bucket.push(q);
@@ -5082,6 +5167,101 @@ const liveIds = new Set();
 let grandTotal = 0;
 // Files are written only after every section has been built and validated, so a
 // failing check never leaves a half-updated data directory.
+// ── Repetition (2026-11-19 audit) ──
+// Fix 2: a Writing template whose sentence changes only by a name (at least
+//   NAME_SWAP_MIN items, at most NAME_SWAP_VARIANTS sentences once names and
+//   numbers are masked) keeps 3 items per sentence ("name-swap-clone").
+// Fix 4: the audit's low-variety fill-in templates (LOW_VARIETY: one
+//   generator sentence frame with a few swapped words; a family of more than
+//   LOW_VARIETY_MIN items in one difficulty) are capped at TEMPLATE_CAP items
+//   per difficulty (the two medium comma-splice "morning" frames at
+//   TEMPLATE_CAP_SPLICE), retiring the most repeated sentences first, but
+//   only while the topic × difficulty cell keeps at least CELL_FLOOR items
+//   ("template-cap"). Retiring never changes another question's ID; saved
+//   progress on a retired ID is dropped by script.js (reconcileMissing), and
+//   data/legacy/retired-repetition.json lists them (tests/id-stability-check.js).
+// Every question gets _tf, its template's index in this file (row f; core/variety.js).
+// Build guards (tools/repetition-baseline.json, a ratchet): no template above
+//   40 per difficulty, no exact choice set above 10 per bank (format-native: 40),
+//   no template above 15% of a topic × difficulty cell. Counts already over a
+//   limit when the guard came in are recorded and may only go down; a new
+//   breach, or a recorded one growing, fails the build.
+//   node build-bank.js --repetition-baseline   rewrites the baseline (review the diff).
+const REP = require("./tools/repetition-lib.js");
+const NAME_SWAP_MIN = 50, NAME_SWAP_VARIANTS = 5, NAME_SWAP_KEEP = 3;
+const TEMPLATE_CAP = 40, TEMPLATE_CAP_SPLICE = 80, CELL_FLOOR = 300, LOW_VARIETY_MIN = 200;
+// topic/hint of the audit's F2 templates (reports/content/2026-11-19-repetition-audit.md, fault F2).
+const LOW_VARIETY = new Set(["punctuation/punct-apos", "punctuation/punct-appos", "structure/faulty-comp", "structure/combine", "grammar/comparison",
+  "punctuation/punct-splice", "grammar/word-pair", "structure/parallel-form", "structure/modifier", "structure/transition"]);
+const GUARD = { perTemplateCell: 40, perChoiceSet: 10, perChoiceSetNative: 40, cellShare: 0.15 };
+const REP_RETIRED = {};
+const REP_GUARD = {};
+function repetitionPass(section, merged, removed) {
+  const fam = (q) => REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question, passage: q.passage });
+  const diffOf = (q) => q._difficulty || "medium";
+  const retire = (q, why) => { q._repRetire = why; removed[why] = (removed[why] || 0) + 1; (REP_RETIRED[section] = REP_RETIRED[section] || []).push(questionId(section, q)); };
+  if (section === "writing") {
+    // Fix 2
+    const byFam = new Map();
+    for (const q of merged) { const k = fam(q); if (!byFam.has(k)) byFam.set(k, []); byFam.get(k).push(q); }
+    for (const arr of byFam.values()) {
+      if (arr.length < NAME_SWAP_MIN) continue;
+      const byClone = new Map();
+      for (const q of arr) { const c = REP.cloneKey(q); if (!byClone.has(c)) byClone.set(c, []); byClone.get(c).push(q); }
+      if (byClone.size > NAME_SWAP_VARIANTS) continue;
+      for (const group of byClone.values()) for (const q of group.slice(NAME_SWAP_KEEP)) retire(q, "name-swap-clone");
+    }
+    // Fix 4
+    const live = merged.filter(q => !q._repRetire);
+    const cellCount = new Map();
+    for (const q of live) { const c = q._topic + "|" + diffOf(q); cellCount.set(c, (cellCount.get(c) || 0) + 1); }
+    const byFamDiff = new Map();
+    for (const q of live) { const k = fam(q) + "\u0001" + diffOf(q); if (!byFamDiff.has(k)) byFamDiff.set(k, []); byFamDiff.get(k).push(q); }
+    // Largest templates first; inside one, the most repeated sentences lose items first, latest first.
+    const capOf = (a) => (a[0]._topic === "punctuation" && a[0]._hint === "punct-splice" && diffOf(a[0]) === "medium" ? TEMPLATE_CAP_SPLICE : TEMPLATE_CAP);
+    const over = [...byFamDiff.values()].filter(a => a.length > LOW_VARIETY_MIN && LOW_VARIETY.has(a[0]._topic + "/" + (a[0]._hint || "")))
+      .sort((a, b) => b.length - a.length);
+    for (const arr of over) {
+      const cap = capOf(arr);
+      const cell = arr[0]._topic + "|" + diffOf(arr[0]);
+      const byClone = new Map();
+      for (const q of arr) { const c = REP.cloneKey(q); if (!byClone.has(c)) byClone.set(c, []); byClone.get(c).push(q); }
+      let n = arr.length;
+      while (n > cap && cellCount.get(cell) > CELL_FLOOR) {
+        let biggest = null;
+        for (const g of byClone.values()) if (g.length && (!biggest || g.length > biggest.length)) biggest = g;
+        retire(biggest.pop(), "template-cap");
+        n--;
+        cellCount.set(cell, cellCount.get(cell) - 1);
+      }
+    }
+  }
+  const out = merged.filter(q => !q._repRetire);
+  // Template ids, in order of first appearance.
+  const famIndex = new Map();
+  for (const q of out) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); q._tf = famIndex.get(k); }
+  // Guard counts.
+  const g = REP_GUARD[section] = {};
+  const tally = (k) => { g[k] = (g[k] || 0) + 1; };
+  const cells = new Map();
+  for (const q of out) {
+    tally("template " + section + " " + q._tf + " " + diffOf(q));
+    if (!q._spr) tally("choices " + section + " " + REP.choiceKey(q.options));
+    const c = q._topic + "|" + diffOf(q);
+    cells.set(c, (cells.get(c) || 0) + 1);
+    tally("share " + section + " " + c + " " + q._tf);
+  }
+  for (const k of Object.keys(g)) {
+    const v = g[k];
+    let bad;
+    if (k.startsWith("template ")) bad = v > GUARD.perTemplateCell;
+    else if (k.startsWith("choices ")) bad = v > (REP.isFormatNative(k.slice(("choices " + section + " ").length)) ? GUARD.perChoiceSetNative : GUARD.perChoiceSet);
+    else { const cell = k.split(" ")[2]; bad = v > GUARD.cellShare * cells.get(cell) && cells.get(cell) >= 20; }
+    if (!bad) delete g[k];
+  }
+  return out;
+}
+
 const pendingWrites = [];
 console.log("\n[DATA FILES]");
 
@@ -5123,6 +5303,10 @@ for (const section of Object.keys(output)) {
     firstCopy.set(k, q);
     return true;
   });
+  // Repetition fixes (reports/content/2026-11-19-repetition-audit.md, fixes 2
+  // and 4): name-swap clones and low-variety Writing templates retired, a
+  // template id per question (row f), and the build guards. tools/repetition-lib.js.
+  merged = repetitionPass(section, merged, removed);
   console.log(`  ${section}: left out ${Object.entries(removed).map(([k, n]) => k + " " + n).join(", ") || "nothing"}`);
 
   const passages = [];
@@ -5155,8 +5339,12 @@ for (const section of Object.keys(output)) {
     delete q._oldId;
     delete q._shape;
     delete q._fpOptions;
+    delete q._fp;
     delete q._repl;
+    const tf = q._tf;
+    delete q._tf;
     validateQuestion(q, section + "[" + i + "]", section);
+    q._tf = tf;
     const id = questionId(section, q);
     if (oldId && oldId !== id) addRename(renames, oldId, id);
     if (seenIds.has(id)) {
@@ -5181,6 +5369,9 @@ for (const section of Object.keys(output)) {
     row.e = intern(q.explanation);
     if (q.tip) row.tip = q.tip;
     if (q.fig) row.fig = q.fig;
+    // The question's template (repetitionPass): an index into this file's
+    // families, the same number for every question of one generator template.
+    if (Number.isInteger(q._tf)) row.f = q._tf;
     if (q._hint || (q._why && q._why.some(Boolean))) {
       row.k = internKit([internCode(q._hint || "")].concat(q._why && q._why.some(Boolean) ? q._why.map(internCode) : []));
     }
@@ -5236,11 +5427,49 @@ for (const section of Object.keys(output)) {
 }
 console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 
+// Older IDs renamed to a question the repetition fixes retired go too (their
+// renames are dropped below): listed with it in retired-repetition.json.
+{
+  const gone = new Set([].concat(...Object.values(REP_RETIRED)));
+  const add = [];
+  for (const [from, to] of Object.entries(renames)) if (gone.has(to)) add.push(from);
+  (REP_RETIRED.renamed = REP_RETIRED.renamed || []).push(...add);
+}
 const renamesDropped = foldRenames(renames, liveIds);
 if (renamesDropped) console.log("legacy/renames.json: " + renamesDropped + " earlier renames dropped (their questions were removed)");
 const sortedRenames = {};
 for (const k of Object.keys(renames).sort()) sortedRenames[k] = renames[k];
 const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
+// Repetition guards (see repetitionPass): compared with the recorded baseline.
+{
+  const BASE_FILE = process.env.REPETITION_BASELINE || path.join(__dirname, "tools", "repetition-baseline.json");   // (env: tests only)
+  const now = {};
+  for (const sec of Object.keys(REP_GUARD)) Object.assign(now, REP_GUARD[sec]);
+  if (process.argv.includes("--repetition-baseline") || !fs.existsSync(BASE_FILE)) {
+    const sorted = {};
+    for (const k of Object.keys(now).sort()) sorted[k] = now[k];
+    fs.writeFileSync(BASE_FILE, JSON.stringify({ format: 1, note: "Repetition limits already exceeded when the build guard came in (2026-11-20); counts may only go down. build-bank.js repetitionPass.", limits: GUARD, over: sorted }, null, 1) + "\n");
+    console.log("tools/repetition-baseline.json: written (" + Object.keys(sorted).length + " recorded breaches)");
+  } else {
+    const base = JSON.parse(fs.readFileSync(BASE_FILE, "utf8")).over || {};
+    const grown = Object.entries(now).filter(([k, v]) => !(k in base) || v > base[k]);
+    const shrunk = Object.keys(base).filter(k => !(k in now) || now[k] < base[k]).length;
+    if (grown.length) {
+      console.error("\nREPETITION GUARD: " + grown.length + " new or larger breach(es):\n  " + grown.slice(0, 20).map(([k, v]) => k.slice(0, 160) + " = " + v + (k in base ? " (was " + base[k] + ")" : " (new)")).join("\n  "));
+      console.error("Fix the generator (cap the template, vary the choices), or, after review, node build-bank.js --repetition-baseline");
+      process.exit(1);
+    }
+    console.log("repetition guard: " + Object.keys(now).length + " recorded breaches, none new or larger" + (shrunk ? "; " + shrunk + " got smaller (node build-bank.js --repetition-baseline to lower the record)" : ""));
+  }
+  // Cumulative, like renames.json: IDs listed by an earlier build stay listed (unless back in the data).
+  const retired = {};
+  try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) retired[id] = 1; } catch (_) {}
+  for (const sec of Object.keys(REP_RETIRED)) for (const id of REP_RETIRED[sec]) retired[id] = 1;
+  for (const id of liveIds) delete retired[id];
+  const ids = Object.keys(retired).sort();
+  pendingWrites.push([path.join(LEGACY_DIR, "retired-repetition.json"), JSON.stringify({ format: 1, note: "Question IDs retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass); script.js drops saved progress on them.", ids })]);
+  console.log("legacy/retired-repetition.json: " + ids.length + " retired IDs");
+}
 fs.mkdirSync(DATA_DIR, { recursive: true });
 for (const [file, json] of pendingWrites) fs.writeFileSync(file, json);
 // Old data paths are removed, never reused (see DATA_RELEASE).
