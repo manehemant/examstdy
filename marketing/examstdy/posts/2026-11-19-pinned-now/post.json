@@ -2,10 +2,21 @@
  "slug": "pinned-now",
  "date": "2026-11-19",
  "kind": "pinned",
- "status": "draft",
+ "status": "published",
  "image": "image.png",
  "source_image": "marketing/examstdy/assets/pinned-post-now-1080x1350.png",
  "source_text": "marketing/examstdy/now-stage.md step 9 (2026-11-19, no 18+ line)",
  "notes": "Pin on both platforms after publishing (manual: the API can't pin). Never boost, never use in an ad.",
- "published": {}
+ "published": {
+  "facebook": {
+   "id": "1534352046421182_122108243547544918",
+   "at": "2026-11-19T14:27:10"
+  },
+  "instagram": {
+   "id": "17976524706184143",
+   "at": "2026-11-19T14:27:29"
+  }
+ },
+ "approved": "2026-11-19T14:27:04",
+ "approved_hash": "9871f2fb9562021081c594153b679eeb67b4a095335fcb5ee358bc3ee6d2068a"
 }
