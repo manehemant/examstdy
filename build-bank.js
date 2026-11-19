@@ -4788,6 +4788,16 @@ REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
   if (n < Math.min(target, 20)) throw new Error(gen.name + ": only " + n + " questions");
 });
 
+// ── 2026-11-20 Writing refill (repetition audit fix 5) ──
+// Hand-written items for the cells the repetition fixes left thin
+// (grammar/medium, style/medium, hard Writing), each its own sentence and
+// choice set (build-writing-refill.js). Appended after everything above from
+// their own seeded stream (only the keyed choice's place is drawn), so no
+// earlier question moves.
+const REFILL = require("./build-writing-refill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261120);
+for (const q of REFILL.build()) replacements.writing.push(q);
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {

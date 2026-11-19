@@ -1,0 +1,4798 @@
+{
+ "note": "New SAT Writing items from build-writing-refill.js (branch writing-refill), for xp-item-solver and the content reviewer. cell = topic/difficulty, rule = group in build-writing-refill.js, f = template id (row f).",
+ "count": 797,
+ "byCell": {
+  "grammar/medium": 171,
+  "style/medium": 259,
+  "grammar/hard": 101,
+  "punctuation/hard": 90,
+  "structure/hard": 94,
+  "word-choice/hard": 41,
+  "word-choice/medium": 18,
+  "style/hard": 23
+ },
+ "items": [
+  {
+   "id": "w5711889237",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 588
+  },
+  {
+   "id": "w3fac372a65",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 589
+  },
+  {
+   "id": "w11ced50bc5",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 590
+  },
+  {
+   "id": "w2f0763794b",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 591
+  },
+  {
+   "id": "wee5a58127c",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 592
+  },
+  {
+   "id": "w480e5f4684",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 593
+  },
+  {
+   "id": "wb4fe6f9aa7",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 594
+  },
+  {
+   "id": "wa20269ad0f",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 595
+  },
+  {
+   "id": "wb1f48e3b8d",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 596
+  },
+  {
+   "id": "w7030139e9a",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 597
+  },
+  {
+   "id": "w07406b588d",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 598
+  },
+  {
+   "id": "w9a6eeb8b6c",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 599
+  },
+  {
+   "id": "wfbdf220e53",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 600
+  },
+  {
+   "id": "weedeef05c8",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 601
+  },
+  {
+   "id": "wf377e07570",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 602
+  },
+  {
+   "id": "we71fc158ca",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 603
+  },
+  {
+   "id": "w16fb031ecd",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 604
+  },
+  {
+   "id": "w77da8d6ee7",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 605
+  },
+  {
+   "id": "w2540c40904",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 606
+  },
+  {
+   "id": "w908d5862fd",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 607
+  },
+  {
+   "id": "w9a1f6f4534",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 608
+  },
+  {
+   "id": "w764d435fcd",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 609
+  },
+  {
+   "id": "w5c8e889bb4",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 610
+  },
+  {
+   "id": "w2f0923fee1",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 611
+  },
+  {
+   "id": "wa1143de414",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 612
+  },
+  {
+   "id": "wd477971057",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 613
+  },
+  {
+   "id": "w15f10b7f70",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 614
+  },
+  {
+   "id": "w80fa35c66b",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 615
+  },
+  {
+   "id": "w631bf7cf16",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 616
+  },
+  {
+   "id": "w77d5676281",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 617
+  },
+  {
+   "id": "w065ddd14df",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 618
+  },
+  {
+   "id": "wffa9b7afcb",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 619
+  },
+  {
+   "id": "wb4130b2db6",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 620
+  },
+  {
+   "id": "w9d1857d955",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 621
+  },
+  {
+   "id": "wbeaa35a3bc",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 622
+  },
+  {
+   "id": "wd9e0f0a9c5",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 623
+  },
+  {
+   "id": "wb1bb5d59fb",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 624
+  },
+  {
+   "id": "w3345c36488",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 625
+  },
+  {
+   "id": "wa7156dee3c",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 626
+  },
+  {
+   "id": "w2fcf4f4193",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 627
+  },
+  {
+   "id": "w9a1adb655f",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 628
+  },
+  {
+   "id": "wf8c67fead8",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 629
+  },
+  {
+   "id": "w0273da6872",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 630
+  },
+  {
+   "id": "w71fb67f7f2",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 631
+  },
+  {
+   "id": "wc3dc1fcc7f",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 632
+  },
+  {
+   "id": "w842b5d674a",
+   "cell": "grammar/medium",
+   "rule": "sv-intervening",
+   "f": 633
+  },
+  {
+   "id": "w567be9d07f",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 634
+  },
+  {
+   "id": "w069c638093",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 635
+  },
+  {
+   "id": "we3f20315a7",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 636
+  },
+  {
+   "id": "w03ec34ce93",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 637
+  },
+  {
+   "id": "wd50c752af8",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 638
+  },
+  {
+   "id": "w9c97cc577a",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 639
+  },
+  {
+   "id": "w1754fecfb1",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 640
+  },
+  {
+   "id": "wd2165a49a3",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 641
+  },
+  {
+   "id": "wfb440f0a4e",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 642
+  },
+  {
+   "id": "w830f44072f",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 643
+  },
+  {
+   "id": "w9452ef6c4b",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 644
+  },
+  {
+   "id": "w63c7986ec2",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 645
+  },
+  {
+   "id": "w66b11a5f7a",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 646
+  },
+  {
+   "id": "wece4d59047",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 647
+  },
+  {
+   "id": "w3b29b0cdb6",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 648
+  },
+  {
+   "id": "w6e5420c18f",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 649
+  },
+  {
+   "id": "w80f9bb3d5c",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 650
+  },
+  {
+   "id": "wb87b0fa453",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 651
+  },
+  {
+   "id": "wbfdf0fc52f",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 652
+  },
+  {
+   "id": "wb51ef1b8a6",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 653
+  },
+  {
+   "id": "wdfb25ca8e0",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 654
+  },
+  {
+   "id": "w5ec3765fe4",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 655
+  },
+  {
+   "id": "w9da982e1a0",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 656
+  },
+  {
+   "id": "w77a7ba74b2",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 657
+  },
+  {
+   "id": "w79c8869f0b",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 658
+  },
+  {
+   "id": "wcb59ee30ea",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 659
+  },
+  {
+   "id": "we6573a2a1c",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 660
+  },
+  {
+   "id": "wacdf00b4c1",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 661
+  },
+  {
+   "id": "w1cb4dbd558",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 662
+  },
+  {
+   "id": "wa103186a05",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 663
+  },
+  {
+   "id": "w1ab09a612e",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 664
+  },
+  {
+   "id": "w52e1fa4b80",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 665
+  },
+  {
+   "id": "w4111b17ce4",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 666
+  },
+  {
+   "id": "wce6af8ca83",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 667
+  },
+  {
+   "id": "wba3283f020",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 668
+  },
+  {
+   "id": "w1eb8e4d515",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 669
+  },
+  {
+   "id": "wcb89ddc43c",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 670
+  },
+  {
+   "id": "w6c11aa1510",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 671
+  },
+  {
+   "id": "w4746224ab1",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 672
+  },
+  {
+   "id": "wcb69be6942",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 659
+  },
+  {
+   "id": "w6fe12e896f",
+   "cell": "grammar/medium",
+   "rule": "sv-inverted-collective",
+   "f": 673
+  },
+  {
+   "id": "w11f71e820a",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 674
+  },
+  {
+   "id": "w6808b6882f",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 675
+  },
+  {
+   "id": "w8750bd94d3",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 676
+  },
+  {
+   "id": "w602db88523",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 677
+  },
+  {
+   "id": "wd35eba7b0a",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 678
+  },
+  {
+   "id": "wffbd47ad11",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 679
+  },
+  {
+   "id": "wa506cd5022",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 680
+  },
+  {
+   "id": "w3892a7a800",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 681
+  },
+  {
+   "id": "w37b0ee3337",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 682
+  },
+  {
+   "id": "w9b86060d17",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 683
+  },
+  {
+   "id": "wdf92709c1b",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 684
+  },
+  {
+   "id": "we7628ea273",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 685
+  },
+  {
+   "id": "w81889a64b5",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 686
+  },
+  {
+   "id": "w0df770874e",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 687
+  },
+  {
+   "id": "wca64b2604f",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 688
+  },
+  {
+   "id": "wdaca515a01",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 689
+  },
+  {
+   "id": "w789b8ba260",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 690
+  },
+  {
+   "id": "w1308d9e9e0",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 691
+  },
+  {
+   "id": "w27bbb8d3ce",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 692
+  },
+  {
+   "id": "w271983ee42",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 693
+  },
+  {
+   "id": "w89cb8a1c2d",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 694
+  },
+  {
+   "id": "w1169c30224",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 695
+  },
+  {
+   "id": "w7e44420907",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 696
+  },
+  {
+   "id": "wae5242a0b2",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 697
+  },
+  {
+   "id": "w2a0b895105",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 698
+  },
+  {
+   "id": "w53ccf7ef2b",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 699
+  },
+  {
+   "id": "wa0082c43e1",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 700
+  },
+  {
+   "id": "w5f7110e4bb",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 701
+  },
+  {
+   "id": "wa0f3611813",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 702
+  },
+  {
+   "id": "w38a22db0e8",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 703
+  },
+  {
+   "id": "w4749d565c6",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 704
+  },
+  {
+   "id": "web1d1d2be0",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 705
+  },
+  {
+   "id": "w9eed4afa09",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 706
+  },
+  {
+   "id": "w3e02dfbf05",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 707
+  },
+  {
+   "id": "wcdfb1b0362",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 708
+  },
+  {
+   "id": "wf5bdea19f8",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 709
+  },
+  {
+   "id": "w5626e783af",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 710
+  },
+  {
+   "id": "w234ad25672",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 711
+  },
+  {
+   "id": "w9dd3c338f0",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 712
+  },
+  {
+   "id": "w82498c3faf",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 713
+  },
+  {
+   "id": "w4872f43467",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 714
+  },
+  {
+   "id": "w75694f3308",
+   "cell": "grammar/medium",
+   "rule": "tense",
+   "f": 715
+  },
+  {
+   "id": "wf1d186d57a",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 716
+  },
+  {
+   "id": "w4b157238b5",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 717
+  },
+  {
+   "id": "wc43d9ec4cd",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 718
+  },
+  {
+   "id": "wd22749fbcb",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 719
+  },
+  {
+   "id": "w5f4cfb4fff",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 720
+  },
+  {
+   "id": "w377bfec9fa",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 721
+  },
+  {
+   "id": "w313eb6cd94",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 722
+  },
+  {
+   "id": "w1303c55056",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 723
+  },
+  {
+   "id": "w3f71d80bb6",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 724
+  },
+  {
+   "id": "w56203a2b1a",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 725
+  },
+  {
+   "id": "w7a4d3b35a5",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 726
+  },
+  {
+   "id": "w09a2e16780",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 727
+  },
+  {
+   "id": "wc3153bde27",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 728
+  },
+  {
+   "id": "we7d0b49045",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 729
+  },
+  {
+   "id": "w4c75f05ff5",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 730
+  },
+  {
+   "id": "w3af9016547",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 731
+  },
+  {
+   "id": "w77b1164a10",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 732
+  },
+  {
+   "id": "w9734c1e9fe",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 733
+  },
+  {
+   "id": "w79231560bc",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 734
+  },
+  {
+   "id": "w0049d80903",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 735
+  },
+  {
+   "id": "wc1d7d92734",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 736
+  },
+  {
+   "id": "wf3ffd1f2b7",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 737
+  },
+  {
+   "id": "w9e802d6777",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 738
+  },
+  {
+   "id": "w5bd43e61a1",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 739
+  },
+  {
+   "id": "w66ae00f249",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 740
+  },
+  {
+   "id": "w7e3bb77b9a",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 741
+  },
+  {
+   "id": "wa4fcca88ed",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 742
+  },
+  {
+   "id": "wb8c34fb189",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 743
+  },
+  {
+   "id": "wc1e28da1a6",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 744
+  },
+  {
+   "id": "w627f6fac90",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 745
+  },
+  {
+   "id": "w7676e56e79",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 746
+  },
+  {
+   "id": "wc7b9c30040",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 747
+  },
+  {
+   "id": "w35f75139da",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 748
+  },
+  {
+   "id": "w10f178af98",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 749
+  },
+  {
+   "id": "wf670b6f71f",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 750
+  },
+  {
+   "id": "wd693ddf48e",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 751
+  },
+  {
+   "id": "wcbef76f903",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 752
+  },
+  {
+   "id": "w15be746f9d",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 753
+  },
+  {
+   "id": "wde629515e1",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 754
+  },
+  {
+   "id": "w0cb9b51206",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 755
+  },
+  {
+   "id": "w01e54267f1",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 756
+  },
+  {
+   "id": "wefe1058d9e",
+   "cell": "grammar/medium",
+   "rule": "pron-agree",
+   "f": 757
+  },
+  {
+   "id": "w4f9882ad08",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 758
+  },
+  {
+   "id": "w7f5304b4e0",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 759
+  },
+  {
+   "id": "w5409705303",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 760
+  },
+  {
+   "id": "w9bc046a414",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 761
+  },
+  {
+   "id": "w2167d38731",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 762
+  },
+  {
+   "id": "w1d72cea328",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 763
+  },
+  {
+   "id": "wb000381de9",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 764
+  },
+  {
+   "id": "w53f25d0f22",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 765
+  },
+  {
+   "id": "wb02f2c3dbf",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 766
+  },
+  {
+   "id": "w781864a065",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 767
+  },
+  {
+   "id": "w6cbb0b98e9",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 768
+  },
+  {
+   "id": "wbca9cf5403",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 769
+  },
+  {
+   "id": "w1c081340ff",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 770
+  },
+  {
+   "id": "w37bf548b1c",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 771
+  },
+  {
+   "id": "w4897113221",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 772
+  },
+  {
+   "id": "w3c08eb4ac7",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 773
+  },
+  {
+   "id": "w38df2ff101",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 774
+  },
+  {
+   "id": "w0c582c6c78",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 775
+  },
+  {
+   "id": "wfc6e85ce87",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 776
+  },
+  {
+   "id": "w5c9022a4c3",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 777
+  },
+  {
+   "id": "w2fec9937ff",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 778
+  },
+  {
+   "id": "wda0c5c36a5",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 779
+  },
+  {
+   "id": "w6418b632f3",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 780
+  },
+  {
+   "id": "wbf186f8211",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 781
+  },
+  {
+   "id": "w971606e7ef",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 782
+  },
+  {
+   "id": "w075919fb2b",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 783
+  },
+  {
+   "id": "w3a94e41c2d",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 784
+  },
+  {
+   "id": "w1c89a727f7",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 785
+  },
+  {
+   "id": "w0e8a0c9ae8",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 786
+  },
+  {
+   "id": "w5f8c34e8c9",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 787
+  },
+  {
+   "id": "w85adc03e8f",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 788
+  },
+  {
+   "id": "wa2f4c93f2f",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 789
+  },
+  {
+   "id": "w18d713a700",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 790
+  },
+  {
+   "id": "w8fdfba2507",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 791
+  },
+  {
+   "id": "w312dc00a2a",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 792
+  },
+  {
+   "id": "w68a1b7c66e",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 793
+  },
+  {
+   "id": "w613f3aab1c",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 794
+  },
+  {
+   "id": "w256ef07fc1",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 795
+  },
+  {
+   "id": "w528b462af3",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 796
+  },
+  {
+   "id": "we5ab653b17",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 797
+  },
+  {
+   "id": "wf6fda2fff5",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 798
+  },
+  {
+   "id": "w527b5e2ef2",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 799
+  },
+  {
+   "id": "w5a5cd45ddd",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 800
+  },
+  {
+   "id": "w6381d45a1d",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 801
+  },
+  {
+   "id": "we8001805f4",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 802
+  },
+  {
+   "id": "wf239c662b4",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 803
+  },
+  {
+   "id": "w376e85e251",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 804
+  },
+  {
+   "id": "wfe6ab341f0",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 805
+  },
+  {
+   "id": "w3af345d968",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 806
+  },
+  {
+   "id": "we04324556c",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 807
+  },
+  {
+   "id": "w7da66cc921",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 808
+  },
+  {
+   "id": "w2e8a6bfc12",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 809
+  },
+  {
+   "id": "wf7c6d6f9c6",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 810
+  },
+  {
+   "id": "w97f89d6839",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 811
+  },
+  {
+   "id": "w80c0d6722e",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 812
+  },
+  {
+   "id": "w923ec9dd8e",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 813
+  },
+  {
+   "id": "w24dac73aad",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 814
+  },
+  {
+   "id": "w400915aea0",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 815
+  },
+  {
+   "id": "wb158a29b76",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 816
+  },
+  {
+   "id": "wa5994c637d",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 817
+  },
+  {
+   "id": "w640f96650b",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 818
+  },
+  {
+   "id": "w5a8bc23b8c",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 819
+  },
+  {
+   "id": "wf378b7fdaa",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 820
+  },
+  {
+   "id": "w1a634d7a96",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 821
+  },
+  {
+   "id": "wc129fd7026",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 822
+  },
+  {
+   "id": "w566fbff18e",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 823
+  },
+  {
+   "id": "w23f5dab70a",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 824
+  },
+  {
+   "id": "wc0555fee44",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 825
+  },
+  {
+   "id": "wf65a872a73",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 826
+  },
+  {
+   "id": "w2d49e3bddb",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 827
+  },
+  {
+   "id": "w4840bc2be5",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 828
+  },
+  {
+   "id": "w6e6eb38618",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 829
+  },
+  {
+   "id": "w9424124ead",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 830
+  },
+  {
+   "id": "we20eeb93ce",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 831
+  },
+  {
+   "id": "w6db1c9a4a4",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 832
+  },
+  {
+   "id": "w582d3d1bae",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 833
+  },
+  {
+   "id": "w2ae650bb62",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 834
+  },
+  {
+   "id": "w3be75812ca",
+   "cell": "style/medium",
+   "rule": "redundant-context",
+   "f": 835
+  },
+  {
+   "id": "w4ad01b4a76",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 836
+  },
+  {
+   "id": "w780abb9534",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 837
+  },
+  {
+   "id": "w3a8cbfc910",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 838
+  },
+  {
+   "id": "w4ec827aa56",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 839
+  },
+  {
+   "id": "wae3f708b02",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 840
+  },
+  {
+   "id": "w5f4cd68012",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 841
+  },
+  {
+   "id": "wb2542efb3c",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 842
+  },
+  {
+   "id": "w12f0deeb6e",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 843
+  },
+  {
+   "id": "w6f9366b121",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 844
+  },
+  {
+   "id": "w7308d08d20",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 845
+  },
+  {
+   "id": "wb0a7c7682b",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 846
+  },
+  {
+   "id": "we057904547",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 847
+  },
+  {
+   "id": "w462d12dfc4",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 848
+  },
+  {
+   "id": "w9e22dd8076",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 849
+  },
+  {
+   "id": "wffe81a14f7",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 850
+  },
+  {
+   "id": "w67759f8282",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 851
+  },
+  {
+   "id": "w7b3b2cb2f5",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 852
+  },
+  {
+   "id": "wfd4be3f44c",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 853
+  },
+  {
+   "id": "w2a8e570ace",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 854
+  },
+  {
+   "id": "w0162cadd4b",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 855
+  },
+  {
+   "id": "wc9766c790c",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 856
+  },
+  {
+   "id": "we8c135bca0",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 857
+  },
+  {
+   "id": "w8a0c523923",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 858
+  },
+  {
+   "id": "w51108ef032",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 859
+  },
+  {
+   "id": "wc8eda5f7fd",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 860
+  },
+  {
+   "id": "w27a8bfd668",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 861
+  },
+  {
+   "id": "w6b16d8697c",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 862
+  },
+  {
+   "id": "wad069ee791",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 863
+  },
+  {
+   "id": "w188f96663e",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 864
+  },
+  {
+   "id": "wcdcb680d37",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 865
+  },
+  {
+   "id": "w0982ea57d2",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 866
+  },
+  {
+   "id": "web6bbaf760",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 867
+  },
+  {
+   "id": "wb9d625e247",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 868
+  },
+  {
+   "id": "wed34b3d08e",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 869
+  },
+  {
+   "id": "w30655c0950",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 870
+  },
+  {
+   "id": "w7cad6dd112",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 871
+  },
+  {
+   "id": "w574867cfaf",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 872
+  },
+  {
+   "id": "w9f5ac9a9de",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 873
+  },
+  {
+   "id": "w5f5c3024c8",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 874
+  },
+  {
+   "id": "w5a7d1fc34e",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 875
+  },
+  {
+   "id": "wa07a0664d4",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 876
+  },
+  {
+   "id": "w3bb97a0510",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 877
+  },
+  {
+   "id": "w7d5d248364",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 878
+  },
+  {
+   "id": "w4a5a0c0308",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 879
+  },
+  {
+   "id": "wb88b964e94",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 880
+  },
+  {
+   "id": "wfb5e3c2b69",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 881
+  },
+  {
+   "id": "wf32567ad46",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 882
+  },
+  {
+   "id": "w23279d97f6",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 883
+  },
+  {
+   "id": "wd2656f4036",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 884
+  },
+  {
+   "id": "wde452f002b",
+   "cell": "style/medium",
+   "rule": "redundant-in-sentence",
+   "f": 885
+  },
+  {
+   "id": "wc4196190e1",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 886
+  },
+  {
+   "id": "we3b145d795",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 887
+  },
+  {
+   "id": "we5750a4923",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 888
+  },
+  {
+   "id": "wf732d9e954",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 889
+  },
+  {
+   "id": "w98c88792a2",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 890
+  },
+  {
+   "id": "w38b209c5de",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 891
+  },
+  {
+   "id": "w2b1426455d",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 892
+  },
+  {
+   "id": "wae1287a3c7",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 893
+  },
+  {
+   "id": "w8d870a9d5e",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 894
+  },
+  {
+   "id": "wbcaec80d11",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 895
+  },
+  {
+   "id": "wed22e8a502",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 896
+  },
+  {
+   "id": "w16ab5ab30b",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 897
+  },
+  {
+   "id": "w395320d94e",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 898
+  },
+  {
+   "id": "w65d55f83e9",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 899
+  },
+  {
+   "id": "wfb72d8159a",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 900
+  },
+  {
+   "id": "w65324552f6",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 901
+  },
+  {
+   "id": "w9cf99acc9e",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 902
+  },
+  {
+   "id": "w4ea89b90c4",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 903
+  },
+  {
+   "id": "wbfb019573b",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 904
+  },
+  {
+   "id": "wc48fab9d5c",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 905
+  },
+  {
+   "id": "w49d905d8fb",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 906
+  },
+  {
+   "id": "wffd022e24e",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 907
+  },
+  {
+   "id": "w8117caab6e",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 908
+  },
+  {
+   "id": "w3fd808e5f0",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 909
+  },
+  {
+   "id": "w7f7e88657f",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 910
+  },
+  {
+   "id": "w8d2300f2fb",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 911
+  },
+  {
+   "id": "wb53bc82642",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 912
+  },
+  {
+   "id": "wc2df3ee5b4",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 913
+  },
+  {
+   "id": "w12f77d0150",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 914
+  },
+  {
+   "id": "w69c9cb8865",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 915
+  },
+  {
+   "id": "w1dbc411358",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 916
+  },
+  {
+   "id": "wf83bdebeea",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 917
+  },
+  {
+   "id": "w68bd4e03b0",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 918
+  },
+  {
+   "id": "w4664fb594b",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 919
+  },
+  {
+   "id": "weac6c55991",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 920
+  },
+  {
+   "id": "w1b616925d2",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 921
+  },
+  {
+   "id": "waeacb23910",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 922
+  },
+  {
+   "id": "w744ecbe72a",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 923
+  },
+  {
+   "id": "wbe704552a3",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 924
+  },
+  {
+   "id": "w4fa5732295",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 925
+  },
+  {
+   "id": "w723a50a5bf",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 926
+  },
+  {
+   "id": "w6bb2c5eddc",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 927
+  },
+  {
+   "id": "w2f4de615b8",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 928
+  },
+  {
+   "id": "wf3b86b53ac",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 929
+  },
+  {
+   "id": "w169db4b13d",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 930
+  },
+  {
+   "id": "w64ebfb1c99",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 931
+  },
+  {
+   "id": "w8995087899",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 932
+  },
+  {
+   "id": "wd03e8397f6",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 933
+  },
+  {
+   "id": "we18073e7f2",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 934
+  },
+  {
+   "id": "w0328ee8567",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 935
+  },
+  {
+   "id": "w837d3c8c38",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 936
+  },
+  {
+   "id": "w478b28fdb1",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 937
+  },
+  {
+   "id": "w8d5357b98b",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 938
+  },
+  {
+   "id": "webca257534",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 939
+  },
+  {
+   "id": "wa375c4fd7b",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 940
+  },
+  {
+   "id": "w5ef343073f",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 941
+  },
+  {
+   "id": "wf4b20ded26",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 942
+  },
+  {
+   "id": "w0d809f37ad",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 943
+  },
+  {
+   "id": "w1ca66e3aa4",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 944
+  },
+  {
+   "id": "w3631435eb6",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 945
+  },
+  {
+   "id": "w4ed8612677",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 946
+  },
+  {
+   "id": "w12c8159d14",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 947
+  },
+  {
+   "id": "w7833728185",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 948
+  },
+  {
+   "id": "wd6135f875f",
+   "cell": "style/medium",
+   "rule": "register",
+   "f": 949
+  },
+  {
+   "id": "w7bba00ec19",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 950
+  },
+  {
+   "id": "w5aed65a78b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 951
+  },
+  {
+   "id": "w83f987ba03",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 952
+  },
+  {
+   "id": "wcf6ab8bfe6",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 953
+  },
+  {
+   "id": "w1911222a7b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 557
+  },
+  {
+   "id": "w71f9366f2e",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 954
+  },
+  {
+   "id": "w0a3323517b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 955
+  },
+  {
+   "id": "w106dce131f",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 956
+  },
+  {
+   "id": "w5127b1d548",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 957
+  },
+  {
+   "id": "w8dcd52c21e",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 958
+  },
+  {
+   "id": "wfaa8bb6149",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 959
+  },
+  {
+   "id": "wa9b0ea3c94",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 956
+  },
+  {
+   "id": "w1073e3f88a",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 960
+  },
+  {
+   "id": "wd5c1b66b87",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 961
+  },
+  {
+   "id": "w5273ed76e1",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 962
+  },
+  {
+   "id": "w6606b08177",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 963
+  },
+  {
+   "id": "wfac9c0be59",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 964
+  },
+  {
+   "id": "w468b6ea9d4",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 965
+  },
+  {
+   "id": "wa0d7ff0cda",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 966
+  },
+  {
+   "id": "wadab40c8b5",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 967
+  },
+  {
+   "id": "wbbf4ef4d7b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 968
+  },
+  {
+   "id": "wdc8f147b34",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 969
+  },
+  {
+   "id": "wa42876ee90",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 970
+  },
+  {
+   "id": "wfc33289883",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 971
+  },
+  {
+   "id": "w50450669c6",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 972
+  },
+  {
+   "id": "w65b14242ee",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 973
+  },
+  {
+   "id": "w7cfcd555a8",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 974
+  },
+  {
+   "id": "w4211b44f89",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 975
+  },
+  {
+   "id": "w826e8f82e5",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 976
+  },
+  {
+   "id": "w645b98d29c",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 977
+  },
+  {
+   "id": "wb672cdf543",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 955
+  },
+  {
+   "id": "w699e9c77b1",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 978
+  },
+  {
+   "id": "w915ceb2b94",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 979
+  },
+  {
+   "id": "w8d6078b6ba",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 980
+  },
+  {
+   "id": "w3a4a1ea58e",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 981
+  },
+  {
+   "id": "w7829ec3e56",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 982
+  },
+  {
+   "id": "wa77db76b04",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 983
+  },
+  {
+   "id": "w744c0bddd0",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 984
+  },
+  {
+   "id": "w816ff064b6",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 955
+  },
+  {
+   "id": "w85a538934e",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 985
+  },
+  {
+   "id": "wf1c17f3bc7",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 986
+  },
+  {
+   "id": "w5c62b07b7d",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 987
+  },
+  {
+   "id": "w05b66a3769",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 988
+  },
+  {
+   "id": "wcab403f95b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 989
+  },
+  {
+   "id": "w78bbab9fea",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 990
+  },
+  {
+   "id": "wbd7cda0002",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 991
+  },
+  {
+   "id": "wbe965d4b27",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 992
+  },
+  {
+   "id": "w0d29c686b6",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 993
+  },
+  {
+   "id": "w58294c04e5",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 994
+  },
+  {
+   "id": "w8e47cc17c0",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 995
+  },
+  {
+   "id": "wc444d245f5",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 996
+  },
+  {
+   "id": "wd3a5c9befe",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 955
+  },
+  {
+   "id": "w98535072d7",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 997
+  },
+  {
+   "id": "wdf309d0b84",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 998
+  },
+  {
+   "id": "wf1452c4b3a",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 999
+  },
+  {
+   "id": "w8d34bbbc17",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 955
+  },
+  {
+   "id": "w53ddf3a971",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1000
+  },
+  {
+   "id": "w5ff6c6cadf",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1001
+  },
+  {
+   "id": "wdcecee260b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1002
+  },
+  {
+   "id": "wf4e0b0ca28",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1003
+  },
+  {
+   "id": "w617ac925aa",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1004
+  },
+  {
+   "id": "w2eac545d1b",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1005
+  },
+  {
+   "id": "wf22429e964",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1006
+  },
+  {
+   "id": "wcfc82e1b29",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1007
+  },
+  {
+   "id": "w17cfaa3547",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1008
+  },
+  {
+   "id": "we0d6954546",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 997
+  },
+  {
+   "id": "w33c66c4468",
+   "cell": "style/medium",
+   "rule": "concise-needed",
+   "f": 1000
+  },
+  {
+   "id": "w316cb21f45",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1009
+  },
+  {
+   "id": "wf072a44156",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1010
+  },
+  {
+   "id": "w3bc08c9fb8",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1011
+  },
+  {
+   "id": "wa1660d8fda",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1012
+  },
+  {
+   "id": "w14d6f4d190",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1013
+  },
+  {
+   "id": "w1bf2302d97",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1014
+  },
+  {
+   "id": "w82b9a4bc3d",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1015
+  },
+  {
+   "id": "w3e9f3bc3b0",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1016
+  },
+  {
+   "id": "w6e180dd26b",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1017
+  },
+  {
+   "id": "w957c526543",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1018
+  },
+  {
+   "id": "w521a86abe5",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1019
+  },
+  {
+   "id": "w7740b07ec5",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1020
+  },
+  {
+   "id": "w6cbbbacf73",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1021
+  },
+  {
+   "id": "wb7217b772f",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1022
+  },
+  {
+   "id": "weea7c820cd",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1023
+  },
+  {
+   "id": "wfb83cbe63f",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1024
+  },
+  {
+   "id": "wf8c6f08429",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1025
+  },
+  {
+   "id": "w277aa3fe54",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1026
+  },
+  {
+   "id": "wc5c16e4225",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1027
+  },
+  {
+   "id": "w5ca734059b",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1028
+  },
+  {
+   "id": "w297dd27775",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1029
+  },
+  {
+   "id": "w302908595b",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1030
+  },
+  {
+   "id": "w131309263f",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1031
+  },
+  {
+   "id": "w020b7a1270",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1032
+  },
+  {
+   "id": "wd72be57f8a",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1033
+  },
+  {
+   "id": "wa6949eecfc",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1034
+  },
+  {
+   "id": "wbc34c67b8b",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1035
+  },
+  {
+   "id": "w0428b16ce1",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1036
+  },
+  {
+   "id": "we522cc9aa3",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1037
+  },
+  {
+   "id": "w13a2da1bd6",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1038
+  },
+  {
+   "id": "w780882c9f6",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1039
+  },
+  {
+   "id": "wd81205a969",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1040
+  },
+  {
+   "id": "wd87a5ab4c7",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1041
+  },
+  {
+   "id": "w825e07863c",
+   "cell": "grammar/hard",
+   "rule": "sv-hard",
+   "f": 1042
+  },
+  {
+   "id": "wabddac0e8d",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1043
+  },
+  {
+   "id": "w22165969fe",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1044
+  },
+  {
+   "id": "w02239f93b5",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1045
+  },
+  {
+   "id": "wf0bef36f0e",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1046
+  },
+  {
+   "id": "we6f77b9464",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1047
+  },
+  {
+   "id": "wed0463b32f",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1048
+  },
+  {
+   "id": "wa09e683bb1",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1049
+  },
+  {
+   "id": "wde1f03651c",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1050
+  },
+  {
+   "id": "w210fc8c77c",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1051
+  },
+  {
+   "id": "wad1d96a824",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1052
+  },
+  {
+   "id": "w90040ca2f8",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1053
+  },
+  {
+   "id": "we69fb183ef",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1054
+  },
+  {
+   "id": "w238507bbb3",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1055
+  },
+  {
+   "id": "w4c2132046a",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1056
+  },
+  {
+   "id": "we94af47bca",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1057
+  },
+  {
+   "id": "w3831b3c531",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1058
+  },
+  {
+   "id": "w045b2b7236",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1059
+  },
+  {
+   "id": "w3d55812e65",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1060
+  },
+  {
+   "id": "w3794a9cb68",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1061
+  },
+  {
+   "id": "wf935f44e57",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1062
+  },
+  {
+   "id": "wa0a86007d2",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1063
+  },
+  {
+   "id": "wd080121fac",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1064
+  },
+  {
+   "id": "wbb8fc51962",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1065
+  },
+  {
+   "id": "wb88d6a8821",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1066
+  },
+  {
+   "id": "wed84d5724e",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1067
+  },
+  {
+   "id": "w14d13ddea2",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1068
+  },
+  {
+   "id": "w761e4c1fb0",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1069
+  },
+  {
+   "id": "wdf8dc1d664",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1070
+  },
+  {
+   "id": "w84f66a638d",
+   "cell": "grammar/hard",
+   "rule": "pron-agree-hard",
+   "f": 1071
+  },
+  {
+   "id": "w144f10f794",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1072
+  },
+  {
+   "id": "waad3593a64",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1073
+  },
+  {
+   "id": "w8804094b0a",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1074
+  },
+  {
+   "id": "weccbe56a7e",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1075
+  },
+  {
+   "id": "wde0c74eb09",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1076
+  },
+  {
+   "id": "wbda5bd89ab",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1077
+  },
+  {
+   "id": "w3c1b3fbe58",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1078
+  },
+  {
+   "id": "wf3e024187e",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1079
+  },
+  {
+   "id": "w2caae8bfe3",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1080
+  },
+  {
+   "id": "w4caef5fa34",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1081
+  },
+  {
+   "id": "w855a57fff0",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1082
+  },
+  {
+   "id": "w504a6ab3d8",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1083
+  },
+  {
+   "id": "w774ea50950",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1084
+  },
+  {
+   "id": "wb93bec4ba3",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1085
+  },
+  {
+   "id": "wd9f492eb9c",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1086
+  },
+  {
+   "id": "w2ad0dee29b",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1087
+  },
+  {
+   "id": "w485b4645f3",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1088
+  },
+  {
+   "id": "waeade89c35",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1089
+  },
+  {
+   "id": "w7eec1bdaeb",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1090
+  },
+  {
+   "id": "w959705940e",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1091
+  },
+  {
+   "id": "w93dcbd8bfd",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1092
+  },
+  {
+   "id": "w206f579469",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1093
+  },
+  {
+   "id": "wbd9dc24af6",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1094
+  },
+  {
+   "id": "wc5927e40ba",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1095
+  },
+  {
+   "id": "w2b97418391",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1096
+  },
+  {
+   "id": "wb2d83efa8a",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1097
+  },
+  {
+   "id": "wed598c8009",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1098
+  },
+  {
+   "id": "w6504dacf48",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1099
+  },
+  {
+   "id": "wcec2b66c6e",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1100
+  },
+  {
+   "id": "wb01e7f8f78",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1101
+  },
+  {
+   "id": "wf9293bc54e",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1102
+  },
+  {
+   "id": "w3cd63a36e4",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1103
+  },
+  {
+   "id": "w1f98923823",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1104
+  },
+  {
+   "id": "w995a1569d5",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1105
+  },
+  {
+   "id": "wf74d2b05d9",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1106
+  },
+  {
+   "id": "wbbd98e46f3",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1107
+  },
+  {
+   "id": "wcda4b4a66b",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1108
+  },
+  {
+   "id": "w8017d947ee",
+   "cell": "grammar/hard",
+   "rule": "tense-hard",
+   "f": 1109
+  },
+  {
+   "id": "we0156ac281",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1110
+  },
+  {
+   "id": "w230754ca68",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1111
+  },
+  {
+   "id": "wc7e44ab60a",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1112
+  },
+  {
+   "id": "w1c959f5e06",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1113
+  },
+  {
+   "id": "wab2b56558d",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1114
+  },
+  {
+   "id": "w5b1c203d1f",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1115
+  },
+  {
+   "id": "wbe47f9b300",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1116
+  },
+  {
+   "id": "w1bbcf7df57",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1117
+  },
+  {
+   "id": "wd3ac636ab8",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1118
+  },
+  {
+   "id": "w87c1d505ec",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1119
+  },
+  {
+   "id": "w252d0bc228",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1120
+  },
+  {
+   "id": "wba98c8c270",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1121
+  },
+  {
+   "id": "wb0b207aef6",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1122
+  },
+  {
+   "id": "w0ffb5a7d4d",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1123
+  },
+  {
+   "id": "w93c40f992f",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1124
+  },
+  {
+   "id": "w897b3e7e35",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1125
+  },
+  {
+   "id": "w33afcb0eb5",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1126
+  },
+  {
+   "id": "wc5a9054eef",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1127
+  },
+  {
+   "id": "w42f7bf984d",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1128
+  },
+  {
+   "id": "w191f74394f",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1129
+  },
+  {
+   "id": "w86880a7733",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1130
+  },
+  {
+   "id": "w707a123a6e",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1131
+  },
+  {
+   "id": "w061c771eba",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1132
+  },
+  {
+   "id": "w3f5e170f08",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1133
+  },
+  {
+   "id": "w1758073059",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1134
+  },
+  {
+   "id": "w8dca74e5e2",
+   "cell": "punctuation/hard",
+   "rule": "appositive-hard",
+   "f": 1135
+  },
+  {
+   "id": "w81fb196ebe",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1136
+  },
+  {
+   "id": "w0bce79970d",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1137
+  },
+  {
+   "id": "wf843517401",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1138
+  },
+  {
+   "id": "w50739b17fe",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1139
+  },
+  {
+   "id": "w9fff7a0544",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1140
+  },
+  {
+   "id": "wf0a8cb1499",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1141
+  },
+  {
+   "id": "w6f58d2aba2",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1142
+  },
+  {
+   "id": "w6e3ae4446d",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1143
+  },
+  {
+   "id": "w6c92e85c17",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1144
+  },
+  {
+   "id": "w8df16217ac",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1145
+  },
+  {
+   "id": "w8b51574d83",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1146
+  },
+  {
+   "id": "wd644624012",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1147
+  },
+  {
+   "id": "we071a3630c",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1148
+  },
+  {
+   "id": "w75b217854b",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1149
+  },
+  {
+   "id": "waf5ba98cdd",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1150
+  },
+  {
+   "id": "w491a270f50",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1151
+  },
+  {
+   "id": "w4e6ce3eb45",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1152
+  },
+  {
+   "id": "w019cd0fbc0",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1153
+  },
+  {
+   "id": "wb596c63c15",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1154
+  },
+  {
+   "id": "w3b24550544",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1155
+  },
+  {
+   "id": "wc646da0a9c",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1156
+  },
+  {
+   "id": "w263c491321",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1157
+  },
+  {
+   "id": "w6dbe75f246",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1158
+  },
+  {
+   "id": "w81e4214a1d",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1159
+  },
+  {
+   "id": "w02bccbea18",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1160
+  },
+  {
+   "id": "w1c3e8e4c08",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1161
+  },
+  {
+   "id": "wd8ca29743e",
+   "cell": "punctuation/hard",
+   "rule": "boundary-hard",
+   "f": 1162
+  },
+  {
+   "id": "wf17319c985",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1163
+  },
+  {
+   "id": "w6be49dbce5",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1164
+  },
+  {
+   "id": "w29b0eb14a3",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1165
+  },
+  {
+   "id": "we18b4cea26",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1166
+  },
+  {
+   "id": "w2de49fc019",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1167
+  },
+  {
+   "id": "waad52dbfb7",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1168
+  },
+  {
+   "id": "w2f6b821b6a",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1169
+  },
+  {
+   "id": "wecbd379c84",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1170
+  },
+  {
+   "id": "w335fd6cfa8",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1171
+  },
+  {
+   "id": "w9fa6f5ccad",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1172
+  },
+  {
+   "id": "w21c57276a5",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1173
+  },
+  {
+   "id": "w61417a6155",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1174
+  },
+  {
+   "id": "w516b7be5e4",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1175
+  },
+  {
+   "id": "wc060e7fec8",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1176
+  },
+  {
+   "id": "w30f1098e7e",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1177
+  },
+  {
+   "id": "w76518ed3c5",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1178
+  },
+  {
+   "id": "wa866a0f503",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1179
+  },
+  {
+   "id": "we17d71dfa9",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1180
+  },
+  {
+   "id": "wb046311b45",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1181
+  },
+  {
+   "id": "w257c53815d",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1182
+  },
+  {
+   "id": "w2176bd88df",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1183
+  },
+  {
+   "id": "w75aaed5a32",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1184
+  },
+  {
+   "id": "wc7356e9e1a",
+   "cell": "punctuation/hard",
+   "rule": "no-punct-hard",
+   "f": 1185
+  },
+  {
+   "id": "w778f53cfa7",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1186
+  },
+  {
+   "id": "wb76797aca9",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1187
+  },
+  {
+   "id": "w03d846811c",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1188
+  },
+  {
+   "id": "w06e57beb4a",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1189
+  },
+  {
+   "id": "wd96216d65a",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1190
+  },
+  {
+   "id": "w0b197e0b25",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1191
+  },
+  {
+   "id": "w8cb23f523c",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1192
+  },
+  {
+   "id": "w11c9a69d41",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1193
+  },
+  {
+   "id": "w7505211549",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1194
+  },
+  {
+   "id": "w9a7edad953",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1195
+  },
+  {
+   "id": "wc740737ea8",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1196
+  },
+  {
+   "id": "w6042ae83ad",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1197
+  },
+  {
+   "id": "w5cf5b0554f",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1198
+  },
+  {
+   "id": "w447b542644",
+   "cell": "punctuation/hard",
+   "rule": "possessive-hard",
+   "f": 1199
+  },
+  {
+   "id": "w69e880b26b",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1200
+  },
+  {
+   "id": "w27f60cabd8",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1201
+  },
+  {
+   "id": "w087dac4e73",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1202
+  },
+  {
+   "id": "w6f6ca566e6",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1203
+  },
+  {
+   "id": "w040dff9733",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1204
+  },
+  {
+   "id": "w81eb92733e",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1205
+  },
+  {
+   "id": "w031d07b8ff",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1206
+  },
+  {
+   "id": "waf7d1329cf",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1207
+  },
+  {
+   "id": "wab3705cc90",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1208
+  },
+  {
+   "id": "wc854831458",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1209
+  },
+  {
+   "id": "w26badf2330",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1210
+  },
+  {
+   "id": "w2888028b24",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1211
+  },
+  {
+   "id": "wb199bbe8be",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1212
+  },
+  {
+   "id": "wd9fec4227b",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 500
+  },
+  {
+   "id": "w8059f179cf",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1213
+  },
+  {
+   "id": "wc52460de30",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1214
+  },
+  {
+   "id": "w493a0dc0f9",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1215
+  },
+  {
+   "id": "w6d76ef6d5f",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1216
+  },
+  {
+   "id": "wac5e452731",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1217
+  },
+  {
+   "id": "w4fc0f32be1",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1218
+  },
+  {
+   "id": "w515030f431",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1219
+  },
+  {
+   "id": "we16993c2ed",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1220
+  },
+  {
+   "id": "wa034c56948",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1221
+  },
+  {
+   "id": "w85faa77115",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1222
+  },
+  {
+   "id": "w2c2432b1fc",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1223
+  },
+  {
+   "id": "we7c4e3adf1",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1224
+  },
+  {
+   "id": "w69191f2bba",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1225
+  },
+  {
+   "id": "w9a20e6ee67",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1226
+  },
+  {
+   "id": "w82811fce65",
+   "cell": "structure/hard",
+   "rule": "modifier-hard",
+   "f": 1227
+  },
+  {
+   "id": "w04ff19c659",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1228
+  },
+  {
+   "id": "w15d2ca404e",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1229
+  },
+  {
+   "id": "w2f89e04405",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1230
+  },
+  {
+   "id": "w1df87cdc82",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1231
+  },
+  {
+   "id": "wed0c5d16f6",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1232
+  },
+  {
+   "id": "w032e7d636f",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1233
+  },
+  {
+   "id": "wab0c9180a5",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1234
+  },
+  {
+   "id": "wf1a46ac1c2",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1235
+  },
+  {
+   "id": "w39d06028a5",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1236
+  },
+  {
+   "id": "w024b633fe3",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1237
+  },
+  {
+   "id": "w8caa16a486",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1238
+  },
+  {
+   "id": "w1cb06bab1f",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1239
+  },
+  {
+   "id": "w055ef78328",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1240
+  },
+  {
+   "id": "wec97d28ec7",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1241
+  },
+  {
+   "id": "wcf717006d9",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1242
+  },
+  {
+   "id": "wf781b3a899",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1243
+  },
+  {
+   "id": "w9f812da60f",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1244
+  },
+  {
+   "id": "wcc99e7a366",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1245
+  },
+  {
+   "id": "w18eeb1927d",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1246
+  },
+  {
+   "id": "wca8a7aca96",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1247
+  },
+  {
+   "id": "w9833cd9301",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1248
+  },
+  {
+   "id": "wf0019aed84",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1249
+  },
+  {
+   "id": "w1ad75f9bef",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1250
+  },
+  {
+   "id": "w3aba41147b",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1251
+  },
+  {
+   "id": "wd8d2529d4a",
+   "cell": "structure/hard",
+   "rule": "parallel-hard",
+   "f": 1252
+  },
+  {
+   "id": "w756bfc186f",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1253
+  },
+  {
+   "id": "w9d5bff42f2",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1254
+  },
+  {
+   "id": "wc989834f69",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 506
+  },
+  {
+   "id": "wb8c7a2a8a8",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1255
+  },
+  {
+   "id": "waa79705e90",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1256
+  },
+  {
+   "id": "w4e785cdbc5",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1257
+  },
+  {
+   "id": "wefb0b96b31",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1258
+  },
+  {
+   "id": "w720ce935f2",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1259
+  },
+  {
+   "id": "wb0dcab5dda",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1260
+  },
+  {
+   "id": "w8dde57cab8",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1261
+  },
+  {
+   "id": "wc2cd1ddc02",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1262
+  },
+  {
+   "id": "wd78b015ea0",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1263
+  },
+  {
+   "id": "w0426ab44be",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1264
+  },
+  {
+   "id": "w8c434ea54a",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1265
+  },
+  {
+   "id": "wac1b307e4e",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1266
+  },
+  {
+   "id": "w6054b27eca",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1267
+  },
+  {
+   "id": "wff082f6eb3",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1268
+  },
+  {
+   "id": "w16a0fbf5f0",
+   "cell": "structure/hard",
+   "rule": "comparison-hard",
+   "f": 1269
+  },
+  {
+   "id": "wf993657500",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1270
+  },
+  {
+   "id": "w48f76e48e2",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1271
+  },
+  {
+   "id": "w1654ee80e9",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1272
+  },
+  {
+   "id": "web5e6f2fcc",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1273
+  },
+  {
+   "id": "wa3a28367c1",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1274
+  },
+  {
+   "id": "w8c4bb37d64",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1275
+  },
+  {
+   "id": "we27fcfdbda",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1276
+  },
+  {
+   "id": "wf23911ddc4",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1277
+  },
+  {
+   "id": "wba1d1089f2",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1278
+  },
+  {
+   "id": "wf9f35e59cf",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1279
+  },
+  {
+   "id": "w8aa5ec6562",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1280
+  },
+  {
+   "id": "wad4ddfd2ca",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1281
+  },
+  {
+   "id": "w24e53c166f",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1282
+  },
+  {
+   "id": "w22ed763acc",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1283
+  },
+  {
+   "id": "w65ad371c80",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1284
+  },
+  {
+   "id": "w0d8f2a6f7e",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1285
+  },
+  {
+   "id": "w7d2e3c19d0",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1286
+  },
+  {
+   "id": "w9540420220",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1287
+  },
+  {
+   "id": "w53c55892f7",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1288
+  },
+  {
+   "id": "w5c04e05922",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1289
+  },
+  {
+   "id": "w507e915ac4",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1290
+  },
+  {
+   "id": "w1532b47059",
+   "cell": "structure/hard",
+   "rule": "finite-hard",
+   "f": 1291
+  },
+  {
+   "id": "w567c290c07",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1292
+  },
+  {
+   "id": "w981c9dbfd8",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1293
+  },
+  {
+   "id": "w5d51e958b6",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1294
+  },
+  {
+   "id": "w55beefbbea",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1295
+  },
+  {
+   "id": "w385dbbf295",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1296
+  },
+  {
+   "id": "wc35670967b",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1297
+  },
+  {
+   "id": "wca773720f4",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1298
+  },
+  {
+   "id": "w51c854c261",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1299
+  },
+  {
+   "id": "wce80560f43",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1300
+  },
+  {
+   "id": "w6975969bae",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1301
+  },
+  {
+   "id": "w7c7ecdd14d",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1302
+  },
+  {
+   "id": "w88251b6292",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1303
+  },
+  {
+   "id": "wa4e6fad86d",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1304
+  },
+  {
+   "id": "w7cfc35c838",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1305
+  },
+  {
+   "id": "w34328e402b",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1306
+  },
+  {
+   "id": "wc1bf34c0f5",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1307
+  },
+  {
+   "id": "wf53361a8a5",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1308
+  },
+  {
+   "id": "w5b03bfccc0",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1309
+  },
+  {
+   "id": "w5cbfe4575d",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1310
+  },
+  {
+   "id": "w4aa4dbf3d7",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1311
+  },
+  {
+   "id": "w81a830508c",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1312
+  },
+  {
+   "id": "wf3f73dcc5b",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1313
+  },
+  {
+   "id": "wb76b004c77",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1314
+  },
+  {
+   "id": "w3ee0dc92c6",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1315
+  },
+  {
+   "id": "w94a7476260",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1316
+  },
+  {
+   "id": "w700bd3bbb1",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1317
+  },
+  {
+   "id": "w4397b408d3",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1318
+  },
+  {
+   "id": "wfb8d5db5a7",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1319
+  },
+  {
+   "id": "w32b50ac6d6",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1320
+  },
+  {
+   "id": "w276a90a760",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1321
+  },
+  {
+   "id": "w85f25b8bbc",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1322
+  },
+  {
+   "id": "wad0416a761",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1323
+  },
+  {
+   "id": "wa9ff0f2c5b",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1324
+  },
+  {
+   "id": "w8014a75083",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1325
+  },
+  {
+   "id": "wa2a506caa0",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1326
+  },
+  {
+   "id": "w71517ff4fe",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1327
+  },
+  {
+   "id": "wcdd2e2bb38",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1328
+  },
+  {
+   "id": "wa1176e4850",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1329
+  },
+  {
+   "id": "w8f30007b16",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1330
+  },
+  {
+   "id": "wf440603ca4",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1331
+  },
+  {
+   "id": "wd2b09eec2e",
+   "cell": "word-choice/hard",
+   "rule": "precise-hard",
+   "f": 1332
+  },
+  {
+   "id": "we22c00b0ce",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1333
+  },
+  {
+   "id": "w7057db5a33",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1334
+  },
+  {
+   "id": "wb16222d3bc",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1335
+  },
+  {
+   "id": "w25e77f59c8",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1336
+  },
+  {
+   "id": "w090bee03e7",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1337
+  },
+  {
+   "id": "w0b21af613b",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1338
+  },
+  {
+   "id": "wae7a86be97",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1339
+  },
+  {
+   "id": "w55760d09ad",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1340
+  },
+  {
+   "id": "w2bb58e1eb6",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1341
+  },
+  {
+   "id": "w18848fc894",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1342
+  },
+  {
+   "id": "wd5da86327e",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1343
+  },
+  {
+   "id": "w19c886d096",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1344
+  },
+  {
+   "id": "wf083c1d0e0",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1345
+  },
+  {
+   "id": "wcbd38743ff",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1346
+  },
+  {
+   "id": "wdc809e23df",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1347
+  },
+  {
+   "id": "w60899bb787",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1348
+  },
+  {
+   "id": "wdf355074df",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1349
+  },
+  {
+   "id": "wb5605ada41",
+   "cell": "word-choice/medium",
+   "rule": "precise-medium",
+   "f": 1350
+  },
+  {
+   "id": "w46d1df483b",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1351
+  },
+  {
+   "id": "w18ed0c156e",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1352
+  },
+  {
+   "id": "w2c24c2585a",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1353
+  },
+  {
+   "id": "wd0b2be1baf",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1354
+  },
+  {
+   "id": "w94b06af120",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1355
+  },
+  {
+   "id": "wf20f112792",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 557
+  },
+  {
+   "id": "w1c4282da6e",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1356
+  },
+  {
+   "id": "w55ad55d3ad",
+   "cell": "style/hard",
+   "rule": "concise-needed-hard",
+   "f": 1357
+  },
+  {
+   "id": "w094aea2e9f",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1358
+  },
+  {
+   "id": "wff1bd86e8f",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1359
+  },
+  {
+   "id": "w2897f3093a",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1360
+  },
+  {
+   "id": "w108a00301b",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1361
+  },
+  {
+   "id": "w0aa5ce7e8f",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1362
+  },
+  {
+   "id": "w0a32421c82",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1363
+  },
+  {
+   "id": "w849fb3e2fc",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1364
+  },
+  {
+   "id": "w3c55457f95",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1365
+  },
+  {
+   "id": "w85d94b20bc",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1366
+  },
+  {
+   "id": "wa855f6a9e4",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1367
+  },
+  {
+   "id": "we3a3e04e98",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1368
+  },
+  {
+   "id": "wa88c34e1c9",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1369
+  },
+  {
+   "id": "wf452756e14",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1370
+  },
+  {
+   "id": "w3ae71fa464",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1371
+  },
+  {
+   "id": "w7c670e21fe",
+   "cell": "style/hard",
+   "rule": "redundant-context-hard",
+   "f": 1372
+  }
+ ]
+}

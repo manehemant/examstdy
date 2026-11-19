@@ -9,7 +9,7 @@
 (function (root) {
   "use strict";
   root.EXAM_CATALOG = [
-    {"id":"sat","name":"PSAT and SAT practice","description":"Reading and Writing, and Math practice for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests.","status":"live","practice":"ready","minorsExpected":true,"script":"packs/sat/pack.js?v=3ff42b8c"},
+    {"id":"sat","name":"PSAT and SAT practice","description":"Reading and Writing, and Math practice for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests.","status":"live","practice":"ready","minorsExpected":true,"script":"packs/sat/pack.js?v=6a307a08"},
     {"id":"jee-main","name":"JEE Main","description":"Physics, Chemistry and Mathematics practice for JEE (Main) Paper 1 (B.E./B.Tech.).","status":"beta","practice":"ready","coverage":{"chapters":7,"of":65},"minorsExpected":true,"script":"packs/jee-main/pack.js?v=2d8f440c"},
     {"id":"jee-adv","name":"JEE Advanced","description":"Physics, Chemistry and Mathematics practice for JEE (Advanced) Papers 1 and 2.","status":"beta","practice":"ready","coverage":{"chapters":6,"of":74},"minorsExpected":true,"script":"packs/jee-adv/pack.js?v=ed896655"},
     {"id":"neet","name":"NEET-UG","description":"Physics, Chemistry and Biology practice for NEET (UG).","status":"beta","practice":"ready","coverage":{"chapters":7,"of":75},"minorsExpected":true,"script":"packs/neet/pack.js?v=a4214e36"},
