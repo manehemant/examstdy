@@ -156,6 +156,41 @@ async function minorAccountsOn(db) {
   await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
   return true;
 }
+// The family picker (20261125000001_family_picker.sql) ended the student-consent
+// path: under-18s no longer get an account of their own in any switch position,
+// children are added with add_family_child() and child-code sign-in is gone.
+// Suites written for that earlier path (an under-18's own account waiting for a
+// parent's email or card check, child codes) test what accounts made before
+// still go through (consent pages, contacts, withdrawal, reports): legacyMinorRules
+// puts back the earlier definitions of the functions that migration replaced,
+// read from the earlier migrations, in this test database only. The shipped
+// rules are tested in tests/family-sql-test.js and tests/family-picker-test.js.
+const LEGACY_FUNCTIONS = [
+  ["20261118000001_adults_first.sql", ["consent_status_for", "can_sync", "profiles_adults_only", "add_child_profile", "child_signin_check"]],
+  ["20261118000002_reports_skip_held.sql", ["account_held"]],
+  ["20261124000001_minors_phase0.sql", ["handle_new_user"]],
+  ["20261116000001_family.sql", ["child_pin_ok"]],
+];
+function migrationFunction(file, name) {
+  const text = fs.readFileSync(path.join(ROOT, "supabase", "migrations", file), "utf8");
+  const start = text.indexOf("create or replace function public." + name + "(");
+  if (start < 0) throw new Error(name + " not in " + file);
+  const end = text.indexOf("$$;", text.indexOf(" as $$", start) + 6);
+  return text.slice(start, end + 3);
+}
+async function legacyMinorRules(db) {
+  for (const [file, names] of LEGACY_FUNCTIONS) for (const n of names) await db.exec(migrationFunction(file, n));
+  await db.exec(`drop trigger if exists profiles_adults_only on public.profiles;
+    create trigger profiles_adults_only before insert or update of birth_year on public.profiles for each row execute function public.profiles_adults_only();`);
+}
+// The family lock (20261126000001_family_lock.sql): parent actions need a session
+// unlocked with the parent PIN. Tests that drive the parent's functions directly
+// (the session key is "uid:<id>" without a session_id claim) unlock it as the
+// parent PIN would. family-picker-sql-test.js tests the unlock itself.
+async function unlockParent(db, parentId) {
+  await db.query(`insert into public.family_sessions (parent_id, session_key, unlocked_until, active_child) values ($1::uuid, 'uid:' || $1::uuid::text, now() + interval '1 hour', null)
+    on conflict (parent_id, session_key) do update set unlocked_until = excluded.unlocked_until, active_child = null`, [parentId]);
+}
 // config.js text with FEATURES.minorAccounts set to on (true/false) in both profiles.
 function configWithMinorAccounts(text, on) {
   return text.replace(/(\n\s*minorAccounts:\s*)(true|false|null)(\s*,)/g, "$1" + (on ? "true" : "false") + "$3");
@@ -415,4 +450,4 @@ async function clickVisible(page, sel) {
 module.exports = { clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
-  minorAccountsMode, minorAccountsOn, configWithMinorAccounts, configAsDemo };
+  minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };

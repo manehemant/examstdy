@@ -21,7 +21,7 @@
 // Errors: { error: { code, message } }: not-signed-in, payments-off,
 // prices-not-set, purchase-refused (error.reason: plans-core.js codes),
 // price-mismatch, bad-signature, invalid.
-import { adminClient, corsHeaders, fail, json, userFromRequest } from "../_shared/util.ts";
+import { adminClient, corsHeaders, fail, json, parentLocked, userFromRequest } from "../_shared/util.ts";
 import { ctxFor, PAY } from "../_shared/razorpay.ts";
 
 Deno.serve(async (req) => {
@@ -33,6 +33,9 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const ctx = ctxFor(admin);
   try {
+    // The family lock (20261126000001): a parent buys and cancels only from a
+    // session unlocked with the parent PIN (never from a child's practice).
+    if ((body.action === "create-order" || body.action === "cancel") && await parentLocked(req, admin, user)) return fail(req, 403, "parent-locked", "Enter your parent PIN first");
     if (body.action === "create-order") return json(req, await PAY.createOrder(ctx, user, body));
     if (body.action === "confirm") return json(req, await PAY.confirmCheckout(ctx, user, body));
     if (body.action === "cancel") return json(req, await PAY.cancelSubscription(ctx, user, body));

@@ -383,6 +383,12 @@ const COACH = require(path.join(ROOT, "coach.js"));
   // ── Fix round 2: consent notice, methods, contact approval (B1, B2, B3) ──
   {
   check(tpl.CONSENT_NOTICE_VERSION === C.CONSENT_NOTICE_VERSION && /^\d{4}-\d{2}-[a-z]$/.test(C.CONSENT_NOTICE_VERSION), "notice version: templates.js and consent.js agree", [tpl.CONSENT_NOTICE_VERSION, C.CONSENT_NOTICE_VERSION]);
+  // The family picker's notice, prepared but not live (compliance B4): the next version agrees too, and isn't the live one yet.
+  check(tpl.FAMILY_NOTICE_NEXT_VERSION === C.FAMILY_NOTICE_NEXT_VERSION && C.FAMILY_NOTICE_NEXT_VERSION !== C.CONSENT_NOTICE_VERSION && /^\d{4}-\d{2}-[a-z]$/.test(C.FAMILY_NOTICE_NEXT_VERSION),
+    "family notice: the prepared version agrees in templates.js and consent.js, and isn't live yet", [tpl.FAMILY_NOTICE_NEXT_VERSION, C.FAMILY_NOTICE_NEXT_VERSION]);
+  const nextNotice = tpl.familyConsentNoticeNext({ privacyUrl: "https://x/privacy.html" }).map(x => x.title + " " + x.text).join(" ");
+  check(/13 to 17/.test(nextNotice) && /Data Protection Board of India/.test(nextNotice) && /DigiLocker/.test(nextNotice) && /Desmos/.test(nextNotice) && /Supabase/.test(nextNotice) && /Resend/.test(nextNotice) && !/verif(ied|iable)/i.test(nextNotice) && !/\[/.test(nextNotice) && /founder/.test(nextNotice),
+    "family notice (prepared): 13 to 17, processors incl. Desmos, rights and the Data Protection Board, the identity check to come; no 'verified', no bracketed notes, no names");
   check(C.consentMethod("US") === "card" && C.consentMethod("IN") === "email_plus" && C.consentMethod("GB") === "email_plus" && C.consentMethod("DE") === "email_plus", "consent method: card for US, email plus elsewhere");
   for (const method of ["card", "email_plus"]) {
     const n = tpl.consentNotice({ studentEmail: "kid@example.com", consentAge: 13, countryName: "United States", method, privacyUrl: "https://app/privacy.html" });
@@ -448,7 +454,8 @@ const COACH = require(path.join(ROOT, "coach.js"));
   // ── The mock backend, driven from node (memory only) ──
   global.location = { protocol: "file:", hostname: "", origin: "file://", pathname: ROOT + "/index.html", search: "", hash: "" };
   // Parental consent is what the mock tests below exercise: minor accounts on (FEATURES.minorAccounts; adults-first-test.js covers off).
-  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true } };
+  // The student-consent path (accounts made before the family picker): the mock's legacy rules (backend.js legacyMinors).
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true }, legacyMinorRules: true };
   require(path.join(ROOT, "backend.js"));
   const be = globalThis.SATPREP_BACKEND.create();
   await be.init();

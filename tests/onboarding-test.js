@@ -158,16 +158,20 @@ async function parentSignUp(page, email, opts = {}) {
   if (!(await confirmEmail(page, email))) return false;
   return waitPanel(page, "parent", 20000);
 }
-async function addChild(page, { name, birthYear, exams = [], pin, pin2, report = "weekly", agree = true }) {
+// The family picker: a child is a name and a 4-digit PIN; the first add also sets the parent PIN (ppin).
+const PARENT_PIN = "3691";
+async function addChild(page, { name, exams = [], pin, pin2, report = "weekly", agree = true, ppin = PARENT_PIN, ppin2, age = true }) {
   if (!(await page.$("#phAdd"))) await page.click('[data-ph="add-open"]');
   await page.waitForSelector("#phAdd");
   await page.evaluate((v) => {
     const f = document.getElementById("phAdd");
-    f.elements.name.value = v.name; f.elements.birthYear.value = String(v.birthYear);
+    f.elements.name.value = v.name;
+    if (f.elements.ppin) { f.elements.ppin.value = v.ppin; f.elements.ppin2.value = v.ppin2 === undefined ? v.ppin : v.ppin2; }
     for (const c of f.querySelectorAll("input[name=exam]")) c.checked = v.exams.includes(c.value);
     f.elements.pin.value = v.pin; f.elements.pin2.value = v.pin2 === undefined ? v.pin : v.pin2;
     f.elements.report.value = v.report; f.elements.agree.checked = v.agree;
-  }, { name, birthYear, exams, pin, pin2, report, agree });
+    if (f.elements.age1317) f.elements.age1317.checked = v.age;
+  }, { name, exams, pin, pin2, report, agree, ppin, ppin2, age });
   await page.click('#phAdd button[type=submit]');
   await sleep(400);
 }
@@ -183,15 +187,17 @@ async function settle(page) {
     try { await page.waitForFunction(() => document.readyState === "complete" && !!window.SATPREP_ACCOUNT, { timeout: 3000 }); await sleep(300); return; } catch (_) { await sleep(300); }
   }
 }
-async function childSignIn(page, code, pin) {
-  if ((await panelOf(page)) !== "child-signin") {
-    const g = await page.$('#examPicker [data-guest-act="signin"]');
-    if (g && await L.visible(page, '#examPicker [data-guest-act="signin"]')) { await g.click(); await waitPanel(page, "signin"); }
-    await page.click('[data-panel="signin"] [data-go="child-signin"]');
-    await waitPanel(page, "child-signin");
+// "Who's practising?": opens the picker (from the parent page when it shows), picks a profile and enters its PIN.
+async function pick(page, who, pin) {
+  if ((await panelOf(page)) === "parent") {
+    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]);
+    await settle(page);
   }
-  await fill(page, "child-signin", { code, pin });
-  await submit(page, "child-signin");
+  await waitPanel(page, "picker", 20000);
+  const sel = who === "parent" ? '[data-panel="picker"] [data-pick="parent"]' : `[data-panel="picker"] [data-pick="${who}"]`;
+  await page.click(sel);
+  await page.$eval('[data-picker-pin] [name=pin]', (el, v) => { el.value = v; }, pin);
+  await page.click('[data-picker-pin] button[type=submit]');
   await sleep(500);
 }
 
@@ -245,8 +251,8 @@ scenarios.unit = async () => {
   check(Object.keys(counts).length === 31 && Math.min(...Object.values(counts)) > 350, "child code: every character is used (no bias against the end of the alphabet)", counts);
   check(F.normalizeCode(" abcd-efgh ") === "ABCDEFGH" && F.normalizeCode("abcd efgh") === "ABCDEFGH" && F.normalizeCode("ABCD-EFG1") === null && F.normalizeCode("ABC") === null && F.formatCode("abcdefgh") === "ABCD-EFGH",
     "child code: typed in any case, with spaces or a hyphen; look-alike characters are refused");
-  const pins = { "2580": null, "135790": null, "1234": "run", "4321": "run", "0000": "repeat", "123": "digits", "1234567": "digits", "12a4": "digits", "": "digits", "0123456": "digits", "7890": null, "56789": "run", "987654": "run" };
-  check(Object.entries(pins).every(([p, w]) => (w === null) === (F.pinProblem(p) === null)), "PIN: 4-6 digits, not one digit repeated, not a run", Object.fromEntries(Object.keys(pins).map(p => [p, F.pinProblem(p)])));
+  const pins = { "2580": null, "135790": "digits", "1234": "run", "4321": "run", "0000": "repeat", "123": "digits", "1234567": "digits", "12a4": "digits", "": "digits", "0123456": "digits", "7890": null, "56789": "digits", "3691": null };
+  check(Object.entries(pins).every(([p, w]) => (w === null) === (F.pinProblem(p) === null)), "PIN (family picker): exactly 4 digits, not one digit repeated, not a run", Object.fromEntries(Object.keys(pins).map(p => [p, F.pinProblem(p)])));
   check(F.nameProblem("Asha") === null && F.nameProblem("Ravi K.") === null && !!F.nameProblem("") && !!F.nameProblem("kid@example.com") && !!F.nameProblem("9876543210") && !!F.nameProblem("x".repeat(31)) && !!F.nameProblem("www.x.com"),
     "child name: a name or nickname; no email, phone number or web address");
   check([1, 2, 3, 4].every(n => F.lockMinutes(n) === 0) && F.lockMinutes(5) === 15 && F.lockMinutes(6) === 0 && F.lockMinutes(10) === 30 && F.lockMinutes(15) === 60 && F.lockMinutes(100) === 1440,
@@ -322,7 +328,9 @@ scenarios.unit = async () => {
     "P2 F7: both consent notices name problem reports; the family notice names the providers' logs and that mocks stay on the device");
   check(/never ask for your child's email/.test(fn) && /hashed/.test(fn) && /marketing/.test(fn) && /remove a child/.test(fn) && /under 18 in India/.test(fn), "family consent notice: no child email, hashed PIN, no marketing, parent controls, India's age", fn.slice(0, 160));
   const ca = T.childAddedEmail({ childName: "Asha", code: "ABCD-EFGH", addedAt: new Date().toISOString(), appUrl: "https://x/", privacyUrl: "https://x/privacy.html" });
-  check(/You added Asha/.test(ca.subject) && /ABCD-EFGH/.test(ca.text) && /remove Asha/.test(ca.text), "child-added email: the code and how to remove the child");
+  check(/You added Asha/.test(ca.subject) && /ABCD-EFGH/.test(ca.text) && /remove Asha/.test(ca.text), "child-added email (a profile made before): the code and how to remove the child");
+  const cp = T.childAddedEmail({ childName: "Asha", code: null, addedAt: new Date().toISOString(), appUrl: "https://x/", privacyUrl: "https://x/privacy.html" });
+  check(/Who's practising/.test(cp.text) && /parent PIN/.test(cp.text) && !/child code/.test(cp.text) && /remove Asha/.test(cp.text), "child-added email (family picker): how Asha practises on the parent's device, no code");
   const RC = await import(L.fileUrl(path.join(ROOT, "supabase", "functions", "_shared", "report-core.js")));
   const day = "2026-11-15";
   const w = RC.buildWeekSummary({ days: { "2026-11-15": { q: 10, c: 7, secs: 600 }, "2026-11-10": { q: 5, c: 5, secs: 120 }, "2026-11-01": { q: 99, c: 0, secs: 0 } } }, day);
@@ -437,7 +445,7 @@ scenarios.guest = async () => {
   // Sign in from guest mode, and back.
   await page.click('#examHome [data-guest-act="signin"]');
   check(await waitPanel(page, "signin"), "guest: Sign in opens the sign-in screen");
-  check(await L.visible(page, "[data-act=guest-back]") && await L.visible(page, '[data-panel="signin"] [data-go="child-signin"]'), "sign-in: Back to the exams, and I have a child code");
+  check(await L.visible(page, "[data-act=guest-back]") && !(await page.$('[data-go="child-signin"]')), "sign-in: Back to the exams (no child-code link: children practise on a parent's device)");
   await page.click("[data-act=guest-back]");
   check((await panelOf(page)) === "app" && await page.evaluate(() => !document.getElementById("examHome").hidden), "guest: back from sign-in to the exam page");
   check(errs(log).length === 0, "guest: no console errors", errs(log));
@@ -535,7 +543,7 @@ scenarios.parent = async () => {
   check(await waitPanel(page, "parent-needed"), "under 18: a 12-year-old in India is sent to a parent");
   const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
   check(/hand them the device/.test(why) && /their own phone or computer/.test(why), "under 18 (P2 F8): the panel says to hand the device to a parent who is there");
-  check(/under 18 use ExamStdy through a parent or guardian/.test(why) && /never ask for your email/.test(why), "under 18: the panel explains (India 18) and says no email is asked", why.slice(0, 200));
+  check(/under 18 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /Who's practising/.test(why) && !/child code/.test(why), "under 18 (family picker): the panel explains, says no email or phone is asked and how the child practises (no child code)", why.slice(0, 300));
   // The age step is remembered: an older year now is refused.
   await page.click("[data-act=guest-back]");
   await page.click('#examPicker [data-guest-act="signup"]');
@@ -547,7 +555,11 @@ scenarios.parent = async () => {
   check((await page.$eval('[data-panel="parent-signup"] [name=birthYear]', el => el.value)) === "", "parent sign-up (P2 F8): the parent's birth year isn't prefilled");
   await fill(page, "parent-signup", { email: "parent@example.com", password: "parent-pass-1", birthYear: year - 15, country: "IN", agree: "true" });
   await submit(page, "parent-signup");
-  check(/must be an adult/.test(await panelError(page, "parent-signup")), "parent sign-up: a parent must be an adult");
+  check(/must be 18 or older/.test(await panelError(page, "parent-signup")), "parent sign-up: a parent must be an adult");
+  await fill(page, "parent-signup", { birthYear: year - 40, country: "GB" });
+  await submit(page, "parent-signup");
+  check(/in India/.test(await panelError(page, "parent-signup")), "parent sign-up (family picker): parents in India only");
+  await fill(page, "parent-signup", { country: "IN" });
   await fill(page, "parent-signup", { birthYear: year - 40, agree: "false" });
   await submit(page, "parent-signup");
   check(/Tick the box/.test(await panelError(page, "parent-signup")), "parent sign-up: the consent box is required");
@@ -564,45 +576,72 @@ scenarios.parent = async () => {
   const f3 = await page.evaluate(async () => {
     const be = SATPREP_ACCOUNT.backend, me = (await be.currentUser()).id;
     await be.mockSetConfirmed(me, false);
-    let r; try { await be.addChild({ name: "Early", birthYear: new Date().getFullYear() - 10, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); r = "added"; } catch (e) { r = e.code + ": " + e.message; }
+    let r; try { await be.addChild({ name: "Early", exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); r = "added"; } catch (e) { r = e.code + ": " + e.message; }
     await be.mockSetConfirmed(me, true);
     return r;
   });
   check(/^invalid: Confirm your email/.test(f3), "add child (P2 F3): refused while the parent's email isn't confirmed", f3);
-  // Add-a-child checks.
-  await addChild(page, { name: "Asha", birthYear: year - 12, exams: ["neet", "jee-main"], pin: "1234" });
+  // Add-a-child checks. The first add asks for the parent PIN too; no birth year.
+  const form0 = await page.evaluate(() => { const f = document.getElementById("phAdd"); return { ppin: !!f.elements.ppin, by: !!f.elements.birthYear, text: f.textContent }; });
+  check(form0.ppin && !form0.by && /never your child's email, phone number or photo/.test(form0.text), "add child (family picker): name and PIN only (no birth year); the parent PIN with the first child", form0);
+  const noPin = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Early", exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); return "added"; } catch (e) { return e.code + ": " + e.message; } });
+  check(/parent PIN first/.test(noPin), "add child: refused until the parent PIN is set", noPin);
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", ppin: "1111" });
+  check(/Parent PIN/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: a trivial parent PIN is refused");
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: PARENT_PIN });
+  check(/isn't your parent PIN/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the child's PIN can't be the parent PIN");
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "25801" });
+  check(/4 digits/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the PIN is exactly 4 digits");
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "1234" });
   check(/run of digits/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: a PIN like 1234 is refused");
-  await addChild(page, { name: "Asha", birthYear: year - 12, exams: ["neet", "jee-main"], pin: "2580", pin2: "2581" });
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", pin2: "2581" });
   check(/don't match/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the two PINs must match");
-  await addChild(page, { name: "Asha", birthYear: year - 12, exams: ["neet", "jee-main"], pin: "2580", agree: false });
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", age: false });
+  check(/aged 13 to 17/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child (B3): the parent confirms the child is 13 to 17");
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580", agree: false });
   check(/consent box/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: the consent box is required");
-  await addChild(page, { name: "asha@example.com", birthYear: year - 12, exams: [], pin: "2580" });
+  await addChild(page, { name: "asha@example.com", exams: [], pin: "2580" });
   check(/not an email/.test(await page.$eval("#phAdd [data-error]", e => e.textContent)), "add child: no email as a name");
-  await addChild(page, { name: "Asha", birthYear: year - 12, exams: ["neet", "jee-main"], pin: "2580" });
+  await addChild(page, { name: "Asha", exams: ["neet", "jee-main"], pin: "2580" });
   await page.waitForSelector(".parent-added", { timeout: 10000 });
   const kids1 = await kidsOf(page);
   const asha = kids1[0];
   const added = await page.$eval(".parent-added", e => e.textContent);
-  check(kids1.length === 1 && asha.name === "Asha" && /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/.test(asha.code) && added.includes(asha.code) && asha.exams.slice().sort().join() === "jee-main,neet" && asha.report === "weekly",
-    "add child: Asha is added; her code (ABCD-EFGH form) is shown", { asha, added: added.slice(0, 120) });
+  const pinNow = await page.evaluate(() => SATPREP_ACCOUNT.backend.parentPinSet());
+  check(kids1.length === 1 && asha.name === "Asha" && !asha.code && !asha.birthYear && /Who's practising/.test(added) && asha.exams.slice().sort().join() === "jee-main,neet" && asha.report === "weekly" && pinNow === true,
+    "add child: Asha is added (no code, no birth year); the page says how she practises; the parent PIN is set", { asha, added: added.slice(0, 160), pinNow });
   const mail = await mailLink(page, "parent@example.com", "You added Asha");
-  check(!!mail && mail.text.includes(asha.code) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email with the code (email_plus)");
+  check(!!mail && /Who's practising/.test(mail.text) && !/child code/.test(mail.text) && /remove Asha/.test(mail.text), "add child: the parent gets the confirmation email (email_plus), with how she practises, no code");
   const server = await page.evaluate(async (id) => ({ child: await SATPREP_ACCOUNT.backend.mockChild(id), recs: await SATPREP_ACCOUNT.backend.consentRecords() }), asha.id);
-  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-e" && r.ageBand === "under-13" && r.country === "IN"),
-    "add child: no child email; a consent record (email_plus, notice 2026-11-e, age band, country)", server);
-  const adultTry = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Big", birthYear: new Date().getFullYear() - 25, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION }); return "added"; } catch (e) { return e.code + ": " + e.message; } });
-  check(/^invalid: Child profiles are for students under 18/.test(adultTry), "add child: an adult can't be added as a child", adultTry);
-  const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", birthYear: new Date().getFullYear() - 10, exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });
+  check(server.child && server.child.email === null && server.child.role === "child" && !("pinHash" in server.child) && server.recs.some(r => r.method === "email_plus" && r.noticeVersion === "2026-11-e" && r.ageBand === "13-17" && r.ageSource === "parent-attested" && r.country === "IN"),
+    "add child: no child email; a consent record (email_plus, notice 2026-11-e, country, 13 to 17 as the parent confirmed)", server);
+  const oldNotice = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.addChild({ name: "Old", exams: [], pin: "2580", noticeVersion: "2026-10-c" }); return "added"; } catch (e) { return e.code; } });
   check(oldNotice === "invalid", "add child: consent to an old notice version is refused");
   await page.click('[data-ph="added-ok"]');
-  await addChild(page, { name: "Ravi", birthYear: year - 10, exams: ["sat"], pin: "135790", report: "off" });
+  await page.click('[data-ph="add-open"]');
+  await page.waitForSelector("#phAdd");
+  const form1 = await page.evaluate(() => !!document.getElementById("phAdd").elements.ppin);
+  await addChild(page, { name: "Ravi", exams: ["sat"], pin: "3579", report: "off" });
   await page.waitForSelector(".parent-added");
   const kids2 = await kidsOf(page);
   const ravi = kids2.find(k => k.name === "Ravi");
-  check(kids2.length === 2 && ravi && ravi.code !== asha.code && ravi.report === "off", "add child: a second child (Ravi) with his own code", kids2.map(k => k.name + " " + k.code));
+  check(kids2.length === 2 && ravi && ravi.report === "off" && form1 === false, "add child: a second child (Ravi); the parent PIN isn't asked again", { kids: kids2.map(k => k.name), form1 });
   // Card content.
   const card = await page.$eval(`[data-kid="${asha.id}"]`, e => e.textContent);
-  check(card.includes(asha.code) && /NEET/.test(card) && /JEE Main/.test(card) && /day streak/.test(card) && /questions, 7 days/.test(card), "parent card: code, exams, streak and the last 7 days");
+  check(!/Code|Born/.test(card) && /NEET/.test(card) && /JEE Main/.test(card) && /day streak/.test(card) && /questions, 7 days/.test(card), "parent card: exams, streak and the last 7 days (no code, no birth year)");
+  check(await L.visible(page, "#parentPicker"), "parent page: \"Who's practising?\" in the header once there's a child and a parent PIN");
+  // Change the parent PIN: needs the current one.
+  await page.click('[data-ph="ppin-open"]');
+  await page.$eval('[data-ph-form="ppin"]', (f) => { f.elements.current.value = "0000"; f.elements.pin.value = "4682"; f.elements.pin2.value = "4682"; });
+  await page.click('[data-ph-form="ppin"] button[type=submit]');
+  await sleep(400);
+  check(/isn't right/.test(await page.$eval('[data-ph-form="ppin"] [data-error]', e => e.textContent)), "parent PIN: changing it needs the current PIN");
+  await page.$eval('[data-ph-form="ppin"]', (f, cur) => { f.elements.current.value = cur; f.elements.pin.value = "4682"; f.elements.pin2.value = "4682"; }, PARENT_PIN);
+  await page.click('[data-ph-form="ppin"] button[type=submit]');
+  await sleep(400);
+  const changed = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.checkParentPin("4682"); return "ok"; } catch (e) { return e.code; } });
+  check(changed === "ok" && /parent PIN is changed/.test(await page.$eval("#parentHome", e => e.textContent)), "parent PIN: changed with the current one", changed);
+  await page.evaluate(async (cur) => { await SATPREP_ACCOUNT.backend.setParentPin({ pin: cur, current: "4682" }); }, PARENT_PIN);
   // Rename.
   await page.click(`[data-ph="rename"][data-id="${ravi.id}"]`);
   await page.$eval(`[data-ph-form="rename"] input[name=name]`, el => { el.value = "Ravi K"; });
@@ -615,10 +654,13 @@ scenarios.parent = async () => {
   check((await kidsOf(page)).find(k => k.id === asha.id).report === "daily", "parent: report setting (daily)");
   // Exams.
   await page.click(`[data-ph="exams"][data-id="${ravi.id}"]`);
-  await page.evaluate(() => { for (const c of document.querySelectorAll('[data-ph-form="exams"] input[name=exam]')) c.checked = c.value === "sat" || c.value === "gre"; });
+  // Parent accounts phase 0: only exams that expect under-18s (minorsExpected) and aren't on content hold are offered.
+  const offered = await page.$$eval('[data-ph-form="exams"] input[name=exam]', els => els.map(e => e.value));
+  check(offered.join() === "sat,jee-main,jee-adv,neet", "parent (phase 0): a child's exam checklist leaves out exams for adults (UPSC, MPSC, GRE) and held content (GRE)", offered);
+  await page.evaluate(() => { for (const c of document.querySelectorAll('[data-ph-form="exams"] input[name=exam]')) c.checked = c.value === "sat" || c.value === "neet"; });
   await page.click(`[data-ph-form="exams"] button[type=submit]`);
   await sleep(500);
-  check((await kidsOf(page)).find(k => k.id === ravi.id).exams.join() === "sat,gre", "parent: exams");
+  check((await kidsOf(page)).find(k => k.id === ravi.id).exams.join() === "sat,neet", "parent: exams");
   // Read-only child view.
   await page.click(`[data-ph="view"][data-id="${asha.id}"]`);
   await page.waitForSelector("#phViewTitle");
@@ -658,6 +700,7 @@ scenarios.child = async () => {
   await signOutParent(page);
   await L.waitScreen(page, "examPicker");
   check((await page.evaluate(() => document.body.dataset.guest)) === "1", "parent sign-out: the device is back to the first page");
+  check(!(await page.$('[data-guest-act="child"]')) && !(await page.$('[data-go="child-signin"]')) && !(await page.$('[data-panel="child-signin"]')), "family picker: no child-code sign-in anywhere");
   // As a guest, two answers on NEET (carried into the child later).
   await page.click('.exam-option[data-exam="neet"]');
   await page.waitForSelector("[data-pf-guest-try]");
@@ -668,37 +711,29 @@ scenarios.child = async () => {
   page._dialogAction = "accept";
   await page.click("#pfBack");
   await L.waitScreen(page, "examHome");
-  await page.click('#pfGuest [data-guest-act="child"]');
-  check(await waitPanel(page, "child-signin"), "child: I have a child code opens the code + PIN screen");
-  // Wrong PINs: 4 x "don't match", the 5th locks.
-  for (let i = 0; i < 4; i++) {
-    await fill(page, "child-signin", { code: asha.code.toLowerCase().replace("-", " "), pin: "1111" + "" });
-    await submit(page, "child-signin");
-    await sleep(300);
-  }
-  // PIN 1111 is refused by the format check? No: 4 digits are accepted at sign-in (only setting a PIN refuses 1111).
-  const e4 = await panelError(page, "child-signin");
-  check(/don't match/.test(e4), "child: a wrong PIN says the code and PIN don't match (same as an unknown code)", e4);
-  const before = await page.evaluate(async (id) => (await SATPREP_ACCOUNT.backend.mockChild(id)), asha.id);
-  check(before.failed === 4 && !before.lockedUntil, "child: the server counts failed attempts (4)", { failed: before.failed });
-  await fill(page, "child-signin", { code: asha.code, pin: "9999" });
-  await submit(page, "child-signin");
-  await sleep(300);
-  const e5 = await panelError(page, "child-signin");
-  check(/locked for 15 minutes/.test(e5), "child: the 5th wrong PIN locks the profile for 15 minutes", e5);
-  await fill(page, "child-signin", { code: asha.code, pin: "2580" });
-  await submit(page, "child-signin");
-  await sleep(300);
-  check(/locked/.test(await panelError(page, "child-signin")) && (await panelOf(page)) === "child-signin", "child: while locked even the right PIN is refused");
-  const unknown = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.childSignIn({ code: "ZZZZ-ZZZZ", pin: "2580" }); return "in"; } catch (e) { return e.code; } });
-  check(unknown === "invalid-credentials", "child: an unknown code gets the same answer as a wrong PIN");
-  // The parent resets the PIN, which unlocks.
-  await page.click("[data-panel=child-signin] [data-go=signin]");
+  // The parent signs in on this device: "Who's practising?" (children and a parent PIN).
+  await page.click('#pfGuest [data-guest-act="signin"]');
   await waitPanel(page, "signin");
   await fill(page, "signin", { email: "parent@example.com", password: "parent-pass-1" });
   await submit(page, "signin");
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {});
-  check(await waitPanel(page, "parent", 20000), "parent: signs in again from the guest page (the page restarts for the account)");
+  check(await waitPanel(page, "picker", 20000), "picker: the parent signs in; \"Who's practising?\" opens (not the parent page)");
+  const tiles = await page.$$eval('[data-panel="picker"] [data-pick]', els => els.map(e => e.dataset.pick + ":" + e.textContent));
+  check(tiles.length === 2 && tiles[0].startsWith(asha.id + ":Asha") && tiles[1].startsWith("parent:"), "picker: a tile for Asha and one for the parent", tiles);
+  // Wrong PINs: 4 x "isn't right", the 5th locks.
+  for (let i = 0; i < 4; i++) await pick(page, asha.id, "9999");
+  check(/isn't right/.test(await panelError(page, "picker")), "child PIN: a wrong PIN says it isn't right");
+  const before = await page.evaluate(async (id) => (await SATPREP_ACCOUNT.backend.mockChild(id)), asha.id);
+  check(before.failed === 4 && !before.lockedUntil, "child PIN: the server counts wrong PINs (4)", { failed: before.failed });
+  await pick(page, asha.id, "9999");
+  check(/locked for 15 minutes/.test(await panelError(page, "picker")), "child PIN: the 5th wrong PIN locks the profile for 15 minutes");
+  await pick(page, asha.id, "2580");
+  check(/locked/.test(await panelError(page, "picker")) && (await panelOf(page)) === "picker", "child PIN: while locked even the right PIN is refused");
+  // The parent's tile needs the parent PIN; then Reset PIN unlocks Asha.
+  await pick(page, "parent", "0000");
+  check(/isn't right/.test(await panelError(page, "picker")), "picker: the parent's tile needs the parent PIN");
+  await pick(page, "parent", PARENT_PIN);
+  check(await waitPanel(page, "parent", 20000), "picker: the parent PIN opens the parent page");
   check(/Locked after too many wrong PINs/.test(await page.$eval(`[data-kid="${asha.id}"]`, e => e.textContent)), "parent card: shows the lock");
   await page.click(`[data-ph="pin"][data-id="${asha.id}"]`);
   await page.$eval('[data-ph-form="pin"]', f => { f.elements.pin.value = "4826"; f.elements.pin2.value = "4826"; });
@@ -706,66 +741,116 @@ scenarios.child = async () => {
   await sleep(500);
   const unlocked = await page.evaluate(async (id) => (await SATPREP_ACCOUNT.backend.mockChild(id)), asha.id);
   check(unlocked.failed === 0 && !unlocked.lockedUntil && /New PIN set/.test(await page.$eval("#parentHome", e => e.textContent)), "parent: Reset PIN sets a new one and unlocks", { failed: unlocked.failed, lockedUntil: unlocked.lockedUntil });
-  check(!/Locked after/.test(await page.$eval(`[data-kid="${asha.id}"]`, e => e.textContent)), "parent card: the lock note is gone");
-  await signOutParent(page);
-  await L.waitScreen(page, "examPicker");
-  await childSignIn(page, asha.code, "2580");
-  check(/don't match/.test(await panelError(page, "child-signin")), "child: the old PIN no longer works");
-  await childSignIn(page, asha.code, "4826");
+  // A reload of the unlocked tab stays on the parent page; "Who's practising?" locks it again.
+  await page.reload({ waitUntil: "networkidle0" });
+  check(await waitPanel(page, "parent", 20000), "parent page: this tab stays unlocked across a reload");
+  await pick(page, asha.id, "2580");
+  check(/isn't right/.test(await panelError(page, "picker")), "child PIN: the old PIN no longer works");
+  await pick(page, asha.id, "4826");
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {});
-  check(await waitPanel(page, "app", 20000), "child: signs in with code + new PIN; the app opens");
+  check(await waitPanel(page, "app", 20000), "child mode: Asha's PIN opens the app as Asha");
   await L.waitScreen(page, "examHome");
   await page.waitForFunction(() => RUNNER.guestAnswers().length === 0, { timeout: 20000 }).catch(() => {});
   await sleep(400);
   const ch = await page.evaluate((ids) => ({
-    user: (() => { const a = JSON.parse(localStorage.getItem("satprep:account")); return { role: a.role, email: a.email, name: a.displayName }; })(),
+    user: (() => { const u = SATPREP_ACCOUNT.user(); return { role: u.role, email: u.email, name: u.displayName, mode: u.childMode }; })(),
+    session: SATPREP_ACCOUNT.backend.storedUserId(), owner: localStorage.getItem("satprep:owner"), account: JSON.parse(localStorage.getItem("satprep:account") || "{}").role,
+    childMode: document.body.dataset.childMode, parentMain: document.getElementById("parentMain").hidden,
     ws: WORKSPACE.current(), enrol: JSON.parse(localStorage.getItem("xp.pf.enrol") || "{}"),
     carried: ids.every(([id, b]) => JSON.parse(localStorage.getItem("xp." + b + ".seen") || "[]").includes(id)), guest: localStorage.getItem("satprep:guest"),
+    km: localStorage.getItem("satprep:known-minor"), minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null,
   }), gIds);
-  check(ch.user.role === "child" && ch.user.email === null && ch.user.name === "Asha", "child: signed in as Asha (role child, no email)", ch.user);
-  check(ch.ws === "neet" && ch.enrol.activeExam === "neet" && ch.enrol.exams.slice().sort().join() === "jee-main,neet", "child: the exams her parent chose are her exams; NEET opens", ch.enrol);
-  check(ch.carried && ch.guest === null, "child: the guest answers given on this device before signing in are hers now");
+  check(ch.user.role === "child" && ch.user.mode === true && ch.user.email === null && ch.user.name === "Asha" && ch.childMode === "1" && ch.parentMain, "child mode: Asha (role child, no email); the parent page is hidden", ch);
+  check(ch.owner === asha.userId && ch.session !== asha.userId && ch.account === "parent", "child mode: the session stays the parent's; this device's progress is Asha's (owner tag)", { owner: ch.owner, session: ch.session, account: ch.account });
+  check(ch.ws === "neet" && ch.enrol.activeExam === "neet" && ch.enrol.exams.slice().sort().join() === "jee-main,neet", "child mode: the exams her parent chose are her exams; NEET opens", ch.enrol);
+  check(ch.carried && ch.guest === null, "child mode: the guest answers given on this device before are hers now");
+  check(ch.km === "1" && ch.minor === true && ch.blocked === "minor", "child mode: a known minor's device: no visit counts (and no Google script)", ch);
+  // Settings: locked down.
   await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
   await page.waitForSelector("#acctEmail");
-  const acct = await page.evaluate(() => ({ who: document.getElementById("acctEmail").textContent, meta: document.getElementById("acctMeta").textContent, del: document.getElementById("acctDelete").hidden, contacts: document.getElementById("acctAddForm").parentElement.hidden }));
-  check(acct.who === "Asha" && /child code/.test(acct.meta) && acct.del && acct.contacts, "child settings: her name, signed in with a child code; no delete or contacts (her parent manages them)", acct);
-  const del = await page.evaluate(async () => { try { await SATPREP_ACCOUNT.backend.deleteMyAccount(); return "deleted"; } catch (e) { return e.code; } });
-  check(del === "invalid", "child: can't delete her own profile (the server refuses too)");
+  const acct = await page.evaluate(() => ({ who: document.getElementById("acctEmail").textContent, meta: document.getElementById("acctMeta").textContent, del: document.getElementById("acctDelete").hidden, contacts: document.getElementById("acctAddForm").parentElement.hidden, exp: document.getElementById("acctExport").hidden, out: document.getElementById("acctSignOut").textContent }));
+  check(acct.who === "Asha" && /parent's account/.test(acct.meta) && acct.del && acct.contacts && acct.exp && acct.out === "Leave Asha's practice", "child settings: her name; no delete, contacts or export; sign-out is \"Leave Asha's practice\"", acct);
+  const vis = await page.evaluate(() => ({ status: (document.querySelector("#accountSettings [data-count-status]") || {}).textContent, btn: [...document.querySelectorAll("[data-count-optout]")].every(b => b.hidden) }));
+  check(/aren't counted on this device/.test(vis.status || "") && vis.btn, "child settings (B4 low): visits aren't counted here, and no \"Don't count my visits\" switch", vis);
+  // "Report a problem" in child mode: the reason only, filed on Asha's profile (compliance B2).
+  const crep = await page.evaluate(async () => {
+    const r = await REPORT.send({ id: "neet:abcdefghij", rev: 1, pack: "neet" }, "typo", "call me on 9876543210");
+    const list = await SATPREP_ACCOUNT.backend.mockContentReports();
+    const mine = list.filter(x => x.item_id === "neet:abcdefghij");
+    return { ok: r.ok, n: mine.length, uid: mine[0] && mine[0].uid, comment: mine[0] && mine[0].comment };
+  });
+  check(crep.ok && crep.n === 1 && crep.uid === asha.userId && crep.comment === "", "child report: filed on Asha's profile, never the parent's, and without her comment", crep);
   await page.evaluate(() => closeSettings());
-  // Her practice syncs to the (mock) server; her parent sees the counters.
+  // Her practice syncs to her profile on the (mock) server.
   await page.click("[data-pf-auto]");
   await L.waitScreen(page, "pfQuiz");
   await playPf(page, 20);
   await L.waitScreen(page, "pfResults");
   await page.evaluate(() => SATPREP_ACCOUNT.engine.syncNow());
-  const srv = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.loadProgress({})).rows.map(r => r.key).sort());
+  const srv = await page.evaluate(async (uid) => (await SATPREP_ACCOUNT.backend.childLoadProgress({ userId: uid })).rows.map(r => r.key).sort(), asha.userId);
   check(srv.includes("sat-prep-daily") && srv.includes("xp.pf.enrol") && srv.includes("xp.neet.scores") && srv.includes("xp.neet.practice") && srv.some(k => /^xp\.(phy|chem|bio)\.seen$/.test(k)) && !srv.some(k => /\.mocks$|^xp\.pf\.reports$/.test(k)),
-    "child sync (P2 F9): the counters, enrolment and every exam's pack and bank keys sync; mocks and the report queue don't", srv);
+    "child sync: the counters, enrolment and every exam's pack and bank keys sync to her profile; mocks and the report queue don't", srv);
+  const parentRows = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.loadProgress({})).rows.length);
+  check(parentRows === 0, "child sync: nothing lands on the parent's own progress", parentRows);
   // Report email to the parent (mock run).
-  // Asha has daily reports: tomorrow morning her parent gets today's (the parent-report template).
   const rep = await page.evaluate(async () => {
     const r = await SATPREP_ACCOUNT.backend.runDailyReport({ force: true, now: new Date(Date.now() + 86400000) });
     const mails = await SATPREP_ACCOUNT.backend.outbox();
     const m = mails.find(x => x.to === "parent@example.com" && /daily report/.test(x.subject));
     return { sent: r.sent, mail: m ? m.text : null, others: mails.filter(x => /daily report|weekly report/.test(x.subject) && x.to !== "parent@example.com").length };
   });
-  check(rep.sent >= 1 && rep.mail && /Here is how Asha practised/.test(rep.mail) && /parent page/.test(rep.mail) && rep.others === 0, "child report: her parent gets the daily report (only her parent)", rep);
-  // Sign the child out, parent in: counters show on the card.
-  await page.click("#pfHome");
+  check(rep.sent >= 1 && rep.mail && /Here is how Asha practised/.test(rep.mail) && rep.others === 0, "child report: her parent gets the daily report (only her parent)", rep);
+  // A reload stays in child mode (no PIN).
+  await page.goto(BASE, { waitUntil: "networkidle0" });
+  check(await waitPanel(page, "app", 20000) && (await page.evaluate(() => SATPREP_ACCOUNT.user().displayName)) === "Asha", "child mode: a reload keeps Asha's practice open");
+  // Leaving needs the parent PIN.
   await L.waitScreen(page, "examHome");
   await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
+  await page.waitForSelector("#acctSignOut");
   await page.click("#acctSignOut");
-  await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
-  await L.waitScreen(page, "examPicker");
-  await page.click('#examPicker [data-guest-act="signin"]');
+  await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 5000 }).catch(() => {});
+  check(await page.evaluate(() => document.getElementById("pinDialog").open && /needs your parent PIN/.test(document.getElementById("pinDialogText").textContent)), "child mode: Leave asks for the parent PIN");
+  await page.$eval("#pinDialogInput", el => { el.value = "4826"; });
+  await page.click('#pinDialogForm button[type=submit]');
+  await sleep(500);
+  check(await page.evaluate(() => document.getElementById("pinDialog").open && !document.getElementById("pinDialogError").hidden && /isn't right/.test(document.getElementById("pinDialogError").textContent)) && (await panelOf(page)) === "app", "child mode: her own PIN doesn't let her out");
+  await page.click("#pinDialogCancel");
+  check(await page.evaluate(() => !document.getElementById("pinDialog").open) && (await panelOf(page)) === "app", "child mode: Cancel keeps her practising");
+  await page.click("#acctSignOut");
+  await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 5000 }).catch(() => {});
+  await page.$eval("#pinDialogInput", (el, v) => { el.value = v; }, PARENT_PIN);
+  await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click('#pinDialogForm button[type=submit]')]);
+  await settle(page);
+  const left = await page.evaluate(() => ({ active: localStorage.getItem("satprep:active-profile"), keys: Object.keys(localStorage).filter(k => /^(sat-prep-|xp\.)/.test(k) && k !== "xp.pf.reports").length }));
+  check(await waitPanel(page, "picker", 20000) && left.active === null && left.keys === 0, "child mode: the parent PIN ends it: back to \"Who's practising?\"; her synced progress is off the device", left);
+  // Cross-device resume (mock): a new device (nothing in this browser's storage but the mock server), the parent signs in, Asha picks her name.
+  // (The mock's server is IndexedDB; this browser's localStorage, session included, is the device.)
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(BASE, { waitUntil: "networkidle0" });
+  await settle(page);
+  if (!(await waitPanel(page, "signin", 3000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
   await waitPanel(page, "signin");
   await fill(page, "signin", { email: "parent@example.com", password: "parent-pass-1" });
   await submit(page, "signin");
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {});
+  await pick(page, asha.id, "4826");
+  await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {});
+  await waitPanel(page, "app", 20000);
+  await sleep(800);
+  const resumed = await page.evaluate(() => ({ daily: Object.values(JSON.parse(localStorage.getItem("sat-prep-daily") || "{}")).reduce((a, d) => a + (d.q || 0), 0), neet: !!localStorage.getItem("xp.neet.practice"), name: SATPREP_ACCOUNT.user().displayName }));
+  check(resumed.name === "Asha" && resumed.daily >= 10 && resumed.neet, "cross-device resume (mock): on a new device her progress comes back after her PIN", resumed);
+  await L.clickVisible(page, "#ehSettingsBtn, #appNav [data-nav=settings]");
+  await page.waitForSelector("#acctSignOut");
+  await page.click("#acctSignOut");
+  await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 5000 }).catch(() => {});
+  await page.$eval("#pinDialogInput", (el, v) => { el.value = v; }, PARENT_PIN);
+  await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click('#pinDialogForm button[type=submit]')]);
+  await settle(page);
+  await pick(page, "parent", PARENT_PIN);
   await waitPanel(page, "parent", 20000);
   const st = await page.evaluate((id) => { const p = PARENT_HOME.state().progress[id] || {}; return { daily: p["sat-prep-daily"], card: document.querySelector(`[data-kid="${id}"]`).textContent }; }, asha.id);
   const today = Object.values(st.daily || {}).reduce((a, d) => a + (d.q || 0), 0);
-  check(today >= 10 && st.card.includes(today + "questions, 7 days"), "parent card: Asha's questions this week from the synced platform counters", { today, card: st.card.slice(0, 200) });
+  check(today >= 10 && st.card.includes(today + "questions, 7 days"), "parent card: Asha's questions this week from her synced counters", { today, card: st.card.slice(0, 200) });
   check(/NEET-UG[^]*?Last practised[^]*?questions, \d+% right/.test(st.card), "parent card (P2 F9): NEET shows her synced practice (days, questions, accuracy)", st.card.slice(0, 400));
   check(errs(log).length === 0, "child: no console errors", errs(log));
   await familyState.browser.close();
@@ -777,7 +862,7 @@ scenarios.flagoff = async () => {
   const { browser, page, log } = await open({ backend: "mock", features: { firstVisit: false, examSwitcher: false } });
   await page.goto(BASE, { waitUntil: "networkidle0" });
   check(await waitPanel(page, "signin"), "flag off: a visitor gets the sign-in screen, as before");
-  check(!(await L.visible(page, '[data-panel="signin"] [data-go="child-signin"]')) && !(await page.evaluate(() => document.body.dataset.guest)), "flag off: no child-code link, no guest mode");
+  check(!(await page.evaluate(() => document.body.dataset.guest)), "flag off: no guest mode");
   await page.click('[data-panel="signin"] [data-go="signup"]');
   check(await waitPanel(page, "signup"), "flag off: Create an account opens the old sign-up form");
   check(errs(log).length === 0, "flag off: no console errors", errs(log));
@@ -834,18 +919,17 @@ scenarios.demo = async () => {
   check(await confirmEmail(page, "demo-parent@example.com"), "demo: confirmation link");
   check(await waitPanel(page, "parent", 20000), "demo: the parent dashboard");
   check(await L.visible(page, '[data-ph="inbox"]'), "demo: the parent page says it's a demo and opens the mock inbox");
-  await addChild(page, { name: "Meera", birthYear: year - 15, exams: ["upsc-pre"], pin: "3691" });
+  // UPSC isn't offered for a child (phase 0: minorsExpected false); NEET is.
+  await addChild(page, { name: "Meera", exams: ["neet"], pin: "2468" });
   await page.waitForSelector(".parent-added");
   const meera = (await kidsOf(page))[0];
-  await signOutParent(page);
-  await L.waitScreen(page, "examPicker");
-  await childSignIn(page, meera.code, "3691");
+  await pick(page, meera.id, "2468");
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {});
-  check(await waitPanel(page, "app", 20000), "demo: the child signs in with code + PIN");
+  check(await waitPanel(page, "app", 20000), "demo: the child picks her name on the parent's device and enters her PIN");
   await L.waitScreen(page, "examHome");
   await page.waitForFunction(() => RUNNER.guestAnswers().length === 0, { timeout: 20000 }).catch(() => {});
   const carried = await page.evaluate(() => { const pr = JSON.parse(localStorage.getItem("xp.upsc-pre.practice") || "{}"); return Object.values(pr.chapters || {}).reduce((a, c) => a + c.n, 0); });
-  check(carried === 10 && (await page.evaluate(() => WORKSPACE.current())) === "upsc-pre", "demo: the 10 guest answers moved into the child's UPSC progress", carried);
+  check(carried === 10 && (await page.evaluate(() => SATPREP_ACCOUNT.user().displayName)) === "Meera", "demo: the 10 guest answers given on this device moved into the child's progress", carried);
   check(errs(log).length === 0, "demo: no console errors", errs(log));
   await page.close();
   // A browser already on the old demo guest account keeps it.
@@ -884,22 +968,21 @@ scenarios.layout = async () => {
     await waitPanel(page, "check-email");
     await confirmEmail(page, `p${w}@example.com`);
     await waitPanel(page, "parent", 20000);
-    await addChild(page, { name: "Kiran Kumar Deshpande", birthYear: year - 9, exams: ["neet", "jee-main", "mpsc-pre"], pin: "2468" });
+    await addChild(page, { name: "Kiran Kumar Deshpande", exams: ["neet", "jee-main"], pin: "2468" });
     await page.waitForSelector(".parent-added");
     const r3 = await L.overflowReport(page);
     check(r3.scrollWidth <= r3.vw + 1 && r3.offenders.length === 0, `${w}px: the parent page fits`, r3.offenders.slice(0, 5));
     check(r3.smallTargets.length === 0, `${w}px: parent page tap targets at least 44px`, r3.smallTargets.slice(0, 6));
     await L.shot(page, `onboarding-parent-${w}`);
     await page.click('[data-ph="added-ok"]');
-    await signOutParent(page);
-    await L.waitScreen(page, "examPicker");
-    await page.click('#examPicker [data-guest-act="signin"]');
-    await waitPanel(page, "signin");
-    await page.click('[data-panel="signin"] [data-go="child-signin"]');
-    await waitPanel(page, "child-signin");
+    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click("#parentPicker")]);
+    await settle(page);
+    await waitPanel(page, "picker", 20000);
+    await page.click('[data-panel="picker"] [data-pick="parent"]');
     const r4 = await L.overflowReport(page);
-    check(r4.scrollWidth <= r4.vw + 1 && r4.offenders.length === 0, `${w}px: the child sign-in fits`, r4.offenders.slice(0, 5));
-    await L.shot(page, `onboarding-child-signin-${w}`);
+    check(r4.scrollWidth <= r4.vw + 1 && r4.offenders.length === 0, `${w}px: "Who's practising?" fits`, r4.offenders.slice(0, 5));
+    check(r4.smallTargets.length === 0, `${w}px: picker tap targets at least 44px`, r4.smallTargets.slice(0, 6));
+    await L.shot(page, `onboarding-picker-${w}`);
     check(errs(log).length === 0, `${w}px: no console errors`, errs(log));
     await browser.close();
   }

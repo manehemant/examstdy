@@ -111,7 +111,7 @@ function unit() {
   const parked = fs.readFileSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html"), "utf8");
   check(/<h2>Under 18<\/h2>/.test(priv) && /Accounts are for students aged 18 and over/.test(priv) && /without an account/.test(priv) && !/child profile|Children and parental consent|Parents and child profiles|card check|Stripe/i.test(priv),
     "privacy.html: accounts are for 18+, under-18s use the site without an account; no parent, child, consent or card-check sections");
-  check(/<h2>Children and parental consent<\/h2>/.test(parked) && /<h2>Parents and child profiles<\/h2>/.test(parked) && /PARKED/.test(parked),
+  check(/<h2>Parents and child profiles<\/h2>/.test(parked) && /PARKED/.test(parked) && /Who's practising/.test(parked) && /13 to 17/.test(parked),
     "docs/parked/privacy-minor-accounts.html keeps the parent and child text for later");
   const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(!/docs\//.test(/buildCommand: >-([\s\S]*?)staticPublishPath/.exec(ry)[1]), "the parked notice isn't published (render.yaml copies no docs/)");
@@ -146,8 +146,9 @@ async function mock() {
   check((await be.currentUser()).profile.birthYear === null, "mock: that account keeps no birth year (the page deletes it)");
   await be.deleteMyAccount();
   for (const [name, fn] of [["signUpParent", () => be.signUpParent({ email: "p@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "IN" })],
-    ["childSignIn", () => be.childSignIn({ code: "ABCD-EFGH", pin: "2580" })], ["listChildren", () => be.listChildren()],
-    ["addChild", () => be.addChild({ name: "Kid", birthYear: Y - 10, exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION })],
+    ["checkChildPin", () => be.checkChildPin({ id: "x", pin: "2580" })], ["checkParentPin", () => be.checkParentPin("2580")], ["setParentPin", () => be.setParentPin({ pin: "2580" })],
+    ["parentPinSet", () => be.parentPinSet()], ["listChildren", () => be.listChildren()],
+    ["addChild", () => be.addChild({ name: "Kid", exams: [], pin: "2580", noticeVersion: CONSENT.CONSENT_NOTICE_VERSION })],
     ["updateChild", () => be.updateChild({ id: "x", name: "Y" })], ["resetChildPin", () => be.resetChildPin({ id: "x", pin: "2580" })],
     ["removeChild", () => be.removeChild({ id: "x" })], ["childProgress", () => be.childProgress({ id: "x" })]]) {
     check(await code(fn) === "feature-off", "mock: " + name + " is feature-off");
@@ -175,19 +176,37 @@ async function mock() {
   const kex = await be2.exportMyData();
   check(kex && kex.profile && kex.profile.birthYear === kid.profile.birthYear, "mock: it can still export its data");
   check(await code(() => be2.deleteMyAccount()) === "ok" && (await be2.currentUser()) === null, "mock: it can still be deleted");
-  // The flag on: the consent flow as before.
+  // The flag on (family picker): an under-18 still makes no account of their own, in India too.
   global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9", features: { minorAccounts: true } };
   const be3 = B.create();
   await be3.init();
   await be3.signInWithGoogle({ email: "teen@example.com" });
-  check(await code(() => be3.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "ok" && (await be3.currentUser()).profile.consentStatus === "pending", "mock, flag on: a 15-year-old's account waits for consent, as before");
-  check(await code(() => be3.requestConsent("mum@example.com")) === "ok", "mock, flag on: the consent request goes out");
+  check(await code(() => be3.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "adults-only", "mock, flag on (family picker): a 15-year-old in India makes no account of their own (a parent adds them)");
+  check(await code(() => be3.signUp({ email: "teen2@example.com", password: "teen-pass-1", birthYear: Y - 16, country: "US" })) === "adults-only", "mock, flag on: nor a 16-year-old in the US (guest practice only)");
   check(await code(() => be3.listChildren()) === "ok", "mock, flag on: the family calls answer");
+  // Parent accounts phase 0: a parent is an adult (not under 18), whatever the country's consent age.
+  await be3.signOut();
+  check(await code(() => be3.signUpParent({ email: "usteen-parent@example.com", password: "parent-pass-1", birthYear: Y - 15, country: "US" })) === "invalid",
+    "mock, flag on (phase 0): a 15-year-old in the US (over the consent age of 13) can't sign up as a parent");
+  check(await code(() => be3.signUpParent({ email: "eighteen-parent@example.com", password: "parent-pass-1", birthYear: Y - 18, country: "GB" })) === "invalid",
+    "mock, flag on (phase 0): nor someone turning 18 this year");
+  check(await code(() => be3.signUpParent({ email: "adult-parent@example.com", password: "parent-pass-1", birthYear: Y - 19, country: "IN" })) === "ok",
+    "mock, flag on (phase 0): someone 19 by the birth-year rule can (in India)");
+  check(await code(() => be3.signUpParent({ email: "us-parent@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "US" })) === "invalid",
+    "mock, flag on (family picker): parent accounts are for India only");
+  global.SATPREP_TEST_HOOK = { backend: "mock", autologin: "9" };
+  const be4 = B.create();
+  await be4.init();
+  check(await code(() => be4.signUpParent({ email: "off-parent@example.com", password: "parent-pass-1", birthYear: Y - 40, country: "US" })) === "feature-off",
+    "mock, flag off (phase 0): parent sign-up stays switched off");
 }
 
 // ── sql ──
 async function sql() {
   const db = await pglite();
+  // Accounts made with the switch on before the family picker (an under-18's own account, child codes): the
+  // earlier rules (tests/lib.js legacyMinorRules). The picker's rules, both switch positions: tests/family-picker-sql-test.js.
+  await require("./lib").legacyMinorRules(db);
   const q = async (s, p) => { try { return { rows: (await db.query(s, p)).rows }; } catch (e) { return { error: e.message }; } };
   const mk = (email, meta) => q("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})]);
   const as = async (role, uid, fn) => {
@@ -284,6 +303,9 @@ async function edge() {
     return realFetch(url, init);
   };
   const db = await pglite();
+  // Accounts made with the switch on before the family picker (an under-18's own account, child codes): the
+  // earlier rules (tests/lib.js legacyMinorRules). The picker's rules, both switch positions: tests/family-picker-sql-test.js.
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["family", "account", "daily-report"]) { handlers.current = null; await import(pathToFileURL(path.join(ROOT, "supabase", "functions", n, "index.ts")).href); handlers[n] = handlers.current; }
   check(typeof handlers.family === "function" && typeof handlers.account === "function", "edge: the family and account functions load");
@@ -349,7 +371,7 @@ async function edge() {
   check(del.status === 200 && (await db.query("select count(*)::int n from auth.users where id = $1", [kid])).rows[0].n === 0, "edge: an under-18 account from before can still be deleted", del);
   await setMinor(db, true);
   const on = await post("family", { action: "child-signin", code: "ABCDEFGH", pin: "2580" });
-  check(on.status === 401 && on.body.error.code === "invalid-credentials", "edge, on: family child-signin answers as before (unknown code)", on);
+  check(on.status === 410 && on.body.error.code === "removed", "edge, on: family child-signin is removed (410; children sign in on their parent's device)", on);
 }
 
 // ── browser ──
@@ -430,7 +452,7 @@ async function browser() {
     check(!/child code|parent or guardian signs up/i.test(offer) && /18 and over/.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
     await a.page.click('#pfGuest [data-guest-act="signup"]');
     check(await waitPanel(a.page, "age"), "guest: Sign up asks for the birth year first");
-    check(await a.page.$eval('[data-panel="age"] [data-minor-only]', el => getComputedStyle(el).display === "none"), "age panel: 'I have a child code' is hidden");
+    check(!(await a.page.$('[data-go="child-signin"]')), "age panel: no child-code link (family picker)");
     await fill(a.page, "age", { birthYear: Y - 17, country: "IN" });
     await submit(a.page, "age");
     check(await waitPanel(a.page, "adult-only"), "age 17: the adult-only panel, not sign-up");
@@ -520,7 +542,7 @@ async function browser() {
     const b = await open(OFF);
     await b.page.goto(BASE, { waitUntil: "networkidle0" });
     check(await waitPanel(b.page, "signin"), "first-visit off: the sign-in screen");
-    check(await b.page.$eval('[data-panel="signin"] [data-minor-only]', el => getComputedStyle(el).display === "none"), "sign-in: no child code link");
+    check(!(await b.page.$('[data-go="child-signin"]')), "sign-in: no child code link");
     await b.page.evaluate(() => document.querySelector('[data-panel="signin"] [data-go="signup"]').click());
     check(await waitPanel(b.page, "signup"), "Create an account: the sign-up form");
     await fill(b.page, "signup", { email: "kid@example.com", password: "kid-pass-12", birthYear: Y - 17, country: "IN" });
@@ -803,6 +825,26 @@ async function gis() {
       await f.page.click('[data-panel="signin"] [data-act="google"]');
       await sleep(300);
       check(await f.page.evaluate(() => window.__oauth === 1), `GIS fallback (${mode}): our button starts the OAuth redirect (signInWithGoogle)`);
+    }
+
+    // 5. Parent accounts phase 0: a device where a child signed in with their code (satprep:known-minor, set by
+    // account.js after childSignIn) never loads Google's script, and its visit counts send nothing, after the
+    // child signed out too. With minor accounts on and off (the flag is the device's, whatever the switch).
+    for (const on of [true, false]) {
+      const k = await open({ supa: true });
+      await k.page.evaluateOnNewDocument((on) => {
+        try { localStorage.setItem("satprep:known-minor", "1"); } catch (_) {}
+        window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { features: { minorAccounts: on } });
+      }, on);
+      await k.page.goto(HOST + "/", { waitUntil: "networkidle0" });
+      await L.waitScreen(k.page, "examPicker");
+      await k.page.evaluate(() => SATPREP_GUEST.signIn());
+      await panelShown(k.page, "signin");
+      await sleep(1200);
+      const b = await buttons(k.page, "signin");
+      const st = await k.page.evaluate(() => ({ minor: SATPREP_ACCOUNT.minorHere(), adult: SATPREP_ACCOUNT.adultHere(), blocked: window.TRACK ? TRACK.blocked() : "no TRACK" }));
+      check(k.seen.gsi.length === 0 && b.ours && !b.gis && st.minor === true && st.adult === false && st.blocked === "minor",
+        `phase 0, known minor (minor accounts ${on ? "on" : "off"}): no Google script, our own button; minorHere(), and the visit counts send nothing`, { gsi: k.seen.gsi, b, st });
     }
   } finally {
     for (const b of opened) await b.close().catch(() => {});

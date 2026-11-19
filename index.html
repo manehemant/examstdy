@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=49" />
+  <link rel="stylesheet" href="styles.css?v=50" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -71,7 +71,6 @@
               <button type="button" class="link-btn" data-go="forgot">Forgot password?</button>
             </div>
             <p class="auth-switch">New to <span data-brand></span>? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
-            <p class="auth-switch" data-first-visit-only data-minor-only hidden><button type="button" class="link-btn" data-go="child-signin">I have a child code</button></p>
           </form>
 
           <!-- Sign up -->
@@ -94,9 +93,10 @@
           </form>
 
           <!-- FIRST-VISIT FLOW (platform P2, FEATURES.firstVisit; account.js): the birth
-               year decides the path. 18 or over (the country's consent age, India 18):
-               the student's own sign-up. Under it: a parent or guardian signs up and
-               adds the child, who signs in with a child code and a PIN. -->
+               year decides the path. 18 or over: the student's own sign-up. Under 18:
+               in India (FEATURES.minorAccounts) a parent or guardian signs up and adds
+               the child, who practises on the parent's device ("Who's practising?");
+               elsewhere, practice on this device without an account. -->
           <form class="auth-panel" data-panel="age" novalidate hidden>
             <h1 class="auth-title" tabindex="-1">Create your account</h1>
             <p class="auth-sub">First, the year you were born and your country. They decide how we set up your account, as the law where you live requires.</p>
@@ -106,19 +106,19 @@
             </div>
             <p class="field-error" data-error role="alert" hidden></p>
             <button type="submit" class="btn btn-primary auth-submit">Continue</button>
-            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button><span data-minor-only hidden> · <button type="button" class="link-btn" data-go="child-signin">I have a child code</button></span></p>
+            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </form>
 
-          <!-- Under the consent age: a parent or guardian sets the account up -->
+          <!-- Under 18 in India: a parent or guardian sets the account up -->
           <div class="auth-panel" data-panel="parent-needed" hidden>
             <div class="auth-icon" aria-hidden="true">👪</div>
             <h1 class="auth-title" tabindex="-1">Ask a parent or guardian</h1>
             <p class="auth-sub" data-parent-why></p>
-            <p class="auth-note">Your parent signs up with their own email and adds you. You get a short child code, and they choose a PIN for you: that's how you sign in. We never ask for your email.</p>
+            <p class="auth-note">Your parent signs up with their own email and adds you with your name and a 4-digit PIN. You practise on a device where they're signed in: choose your name under "Who's practising?" and enter your PIN. We never ask for your email or phone number.</p>
             <p class="auth-note" data-handover>If your parent or guardian is with you, hand them the device. If not, they can sign up on their own phone or computer.</p>
             <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
             <div class="auth-links">
-              <button type="button" class="link-btn" data-go="child-signin">I already have a child code</button>
+              <button type="button" class="link-btn" data-act="device-guest">Practise without an account for now</button>
             </div>
           </div>
 
@@ -154,33 +154,72 @@
           <!-- The parent's own sign-up, with consent for the children they add -->
           <form class="auth-panel" data-panel="parent-signup" novalidate hidden>
             <h1 class="auth-title" tabindex="-1">Parent or guardian sign-up</h1>
-            <p class="auth-sub">Your own account, with your email. After you confirm it, you add each child and choose their PIN.</p>
+            <p class="auth-sub">Your own account, with your email. After you confirm it, you set a parent PIN and add each child with their name and a 4-digit PIN.</p>
             <div class="auth-grid">
               <label class="field auth-wide"><span class="field-sub">Your email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
               <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
               <label class="field"><span class="field-sub">Your birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
               <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
             </div>
+            <p class="field-note">Parent accounts are for parents and guardians in India for now.</p>
             <details class="auth-notice" data-family-notice>
               <summary>What you agree to for your children (notice <span data-notice-version></span>)</summary>
               <div data-family-notice-body></div>
             </details>
             <label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm a parent or legal guardian, I'm 18 or older, and I've read the notice above. I'll consent for each child when I add them.</span></label>
             <p class="field-error" data-error role="alert" hidden></p>
-            <p class="auth-fine">Verifiable parental consent is being reviewed with our lawyer; for now we confirm your email and email you each time you add a child. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+            <p class="auth-fine">For now we confirm your email and email you each time you add a child. Before May 2027 we'll also ask you to confirm your identity and age (for example with DigiLocker). <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
             <button type="submit" class="btn btn-primary auth-submit">Create parent account</button>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </form>
 
-          <!-- A child signs in: code + PIN (no email). Rate limited and locked after repeated failures. -->
-          <form class="auth-panel" data-panel="child-signin" novalidate hidden>
-            <h1 class="auth-title" tabindex="-1">Sign in with your child code</h1>
-            <p class="auth-sub">Your parent or guardian has your code (like ABCD-EFGH) and your PIN.</p>
-            <label class="field"><span class="field-sub">Child code</span><input name="code" class="field-input auth-code" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="11" inputmode="text" /></label>
-            <label class="field"><span class="field-sub">PIN</span><input type="password" name="pin" class="field-input" autocomplete="current-password" inputmode="numeric" pattern="[0-9]*" maxlength="6" /></label>
+          <!-- FAMILY PICKER (FEATURES.minorAccounts; account.js showPicker): on a parent's
+               account with children and a parent PIN. A child picks their name and enters
+               their PIN (child mode, on the parent's session); the parent's tile needs the
+               parent PIN. -->
+          <div class="auth-panel" data-panel="picker" hidden>
+            <div class="auth-icon" aria-hidden="true">👪</div>
+            <h1 class="auth-title" tabindex="-1">Who's practising?</h1>
+            <p class="auth-sub">Choose your name, then enter your PIN.</p>
+            <ul class="picker-list" data-picker-list></ul>
+            <form class="picker-pin" data-picker-pin novalidate hidden>
+              <label class="field"><span class="field-sub" data-picker-pin-label>PIN</span><input type="password" name="pin" class="field-input picker-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" /></label>
+              <p class="field-error" data-error role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+              <p class="auth-switch" data-picker-forgot hidden><button type="button" class="link-btn" data-act="pin-forgot">Forgot PIN?</button></p>
+            </form>
+            <div class="auth-links"><button type="button" class="link-btn" data-act="signout">Sign out</button></div>
+          </div>
+
+          <!-- "Forgot PIN?" for the parent PIN (account.js; 20261127000001_parent_pin_reset.sql):
+               the account password again, or a one-time emailed link -->
+          <form class="auth-panel" data-panel="pin-reset" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub" data-pin-reset-sub>Enter your account password, then choose a new parent PIN. Or we can email you a link.</p>
+            <label class="field" data-pin-reset-password><span class="field-sub">Your account password</span><input type="password" name="password" class="field-input" autocomplete="current-password" /></label>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
             <p class="field-error" data-error role="alert" hidden></p>
-            <button type="submit" class="btn btn-primary auth-submit">Sign in</button>
-            <p class="auth-switch">Forgot your PIN? Your parent can set a new one on their parent page. · <button type="button" class="link-btn" data-go="signin">Sign in with email</button></p>
+            <p class="field-saved" data-saved role="status" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit" data-pin-reset-submit>Set new parent PIN</button>
+            <div class="auth-links">
+              <button type="button" class="link-btn" data-act="pin-reset-email">Email me a link instead</button>
+              <button type="button" class="link-btn" data-act="pin-reset-back">Back</button>
+            </div>
+          </form>
+
+          <!-- The emailed link, opened (#pinreset=…): a new parent PIN -->
+          <form class="auth-panel" data-panel="pin-reset-link" novalidate hidden>
+            <h1 class="auth-title" tabindex="-1">Set a new parent PIN</h1>
+            <p class="auth-sub">Choose a new 4-digit parent PIN. It can't be one of your children's PINs.</p>
+            <div class="auth-grid">
+              <label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input type="password" name="pin" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+              <label class="field"><span class="field-sub">Type it again</span><input type="password" name="pin2" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" /></label>
+            </div>
+            <p class="field-error" data-error role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary auth-submit">Set new parent PIN</button>
           </form>
 
           <!-- Finish setting up (after Google or an email link) -->
@@ -1165,12 +1204,25 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
       <div class="parent-head-actions">
         <span id="parentEmail" class="parent-email"></span>
+        <button type="button" id="parentPicker" class="btn btn-secondary" hidden>Who's practising?</button>
         <button type="button" id="parentSignOut" class="btn btn-secondary">Sign out</button>
       </div>
     </header>
     <div id="parentHome" class="parent-home"></div>
     <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
   </main>
+
+  <!-- PARENT PIN (account.js askParentPin): leaving a child's practice -->
+  <dialog id="pinDialog" class="settings-dialog pin-dialog" aria-labelledby="pinDialogTitle">
+    <form id="pinDialogForm" class="settings-form" novalidate>
+      <h2 id="pinDialogTitle" class="settings-title">Parent PIN</h2>
+      <p id="pinDialogText" class="pin-dialog-text"></p>
+      <label class="field"><span class="field-sub">Parent PIN</span><input id="pinDialogInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="field-input" autocomplete="off" /></label>
+      <p class="field-error" id="pinDialogError" role="alert" hidden></p>
+      <div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Continue</button><button type="button" class="link-btn" id="pinDialogCancel">Cancel</button></div>
+      <p class="field-note"><button type="button" class="link-btn" id="pinDialogForgot">Forgot PIN?</button></p>
+    </form>
+  </dialog>
 
   <!-- SETTINGS -->
   <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
@@ -1536,27 +1588,27 @@
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=3"></script>
   <script type="text/plain" data-app-src="core/tour.js?v=4"></script>
-  <script type="text/plain" data-app-src="packs/registry.js?v=6"></script>
+  <script type="text/plain" data-app-src="packs/registry.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=20"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=14"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=21"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=15"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=9"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/report.js?v=3"></script>
+  <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
   <script type="text/plain" data-app-src="script.js?v=34"></script>
-  <script type="text/plain" data-parent-src="parent.js?v=7"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=11"></script>
   <script src="config.js?v=13"></script>
-  <script src="consent.js?v=10"></script>
-  <script src="supabase/functions/_shared/family-core.js?v=1"></script>
+  <script src="consent.js?v=11"></script>
+  <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=33"></script>
-  <script src="core/plans.js?v=6"></script>
+  <script src="backend.js?v=37"></script>
+  <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=26"></script>
-  <script src="track.js?v=4"></script>
+  <script src="account.js?v=30"></script>
+  <script src="track.js?v=6"></script>
 </body>
 </html>

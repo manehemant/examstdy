@@ -87,6 +87,42 @@ Fix round 6 is done (bank `50ee7d1`, app `d9548ab`; content re-audit 6 PASS, com
 8. **Phase 4b: PSAT/NMSQT- and SAT-level content.** SAT-hard (toughness 4 to 5) items in every reading and writing topic, plus deeper hard pools. Gate: content reviewer every batch.
 9. **AI explanations** (needs a backend endpoint and API budget: add an `[owner]` item for the budget decision before building).
 
+## Parent accounts: the family picker (owner decisions 2026-11-19; branch minors-picker)
+
+- [ ] **Re-verify every existing parent by March 2027** with the stronger method
+  (verified adult, e.g. DigiLocker token) before DPDP Rule 10 applies on
+  13 May 2027. Until then: email_plus (confirmed email + notice tick box), as
+  the owner accepted.
+- [ ] Compliance review of docs/parked/privacy-minor-accounts.html and
+  docs/parked/family-consent-notice-draft.md; then bump CONSENT_NOTICE_VERSION
+  (consent.js, templates.js) with the new notice text (TODO in templates.js)
+  before switching minor accounts on.
+- [ ] Later (not now): "move [child] to their own account" when they turn 18.
+- [x] Server-side parent unlock (family lock, 20261126000001): parent actions
+  need a session unlocked with the parent PIN; child mode is per session.
+- [ ] Hosted Supabase Auth: turn on "Secure password change" before switch-on
+  (the database can't gate `updateUser`; supabase/README.md).
+- [x] Forgotten parent PIN: "Forgot PIN?" (20261127000001_parent_pin_reset.sql):
+  the account password again, or a one-time emailed link.
+- [ ] Live test (hosted): whether Supabase Auth asks a session under 24 hours
+  old to re-authenticate before `updateUser({ password })` (compliance r2 R1).
+- [ ] The identity check itself (DigiLocker / aggregator) and setting
+  `profiles.identity_checked_at`; the notice emails start 45 days before
+  `app_settings.parent_verify_by` (default 2027-03-31). Start provider
+  onboarding now (compliance C1).
+- [ ] Read-only gaps (compliance, lower): in child mode the session can still
+  read the parent's own profile row and the children's names (RLS for the
+  parent); a child could copy the parent's refresh token to another device.
+  Consider shorter sessions and an "active sessions" list on the parent page.
+- [ ] Hindi versions of the family consent notice and privacy notice (written
+  by a person, not machine-translated).
+- [ ] Turning 18: annual parent re-confirmation that the child is still under
+  18, or a school-class field (lawyer, compliance Q5).
+- [ ] Server-side check that a child's exams are packs with minorsExpected true
+  (today only the parent page filters them).
+- [ ] Child mode offline: a child can't start practising while offline (the
+  picker needs the server); once open it keeps working and syncs later.
+
 ## Owner (blocked on a third party; see reports/ops/needs-owner.md)
 - [owner] Umbrella brand name and domain (no exam marks in it; needed before Phase 1 ends); then Google OAuth app, Resend sender and Stripe statement descriptor under it.
 - [owner] Operator identity, address, phone, privacy email, and where the operator is established.

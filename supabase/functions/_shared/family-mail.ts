@@ -6,7 +6,7 @@
 // once never send it twice; a send that fails is released and tried again.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
 import "./family-core.js";
-import { childAddedEmail } from "./templates.js";
+import { childAddedEmail, parentIdentityCheckEmail } from "./templates.js";
 import { sendEmail, siteUrl } from "./util.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -25,7 +25,7 @@ export async function sendChildConfirmation(admin: SupabaseClient, childId: stri
   }
   // Links in emails always point at the configured site, never one a caller sends.
   const site = siteUrl();
-  const msg = childAddedEmail({ childName: c.display_name, code: F.formatCode(c.code), addedAt: c.created_at, appUrl: site, privacyUrl: `${site}privacy.html` });
+  const msg = childAddedEmail({ childName: c.display_name, code: c.code ? F.formatCode(c.code) : null, addedAt: c.created_at, appUrl: site, privacyUrl: `${site}privacy.html` });
   const sent = to ? await sendEmail({ to, ...msg }) : { error: "no parent email" };
   if (sent.error) {
     await admin.from("child_profiles").update({ confirm_sent_at: null }).eq("id", c.id);
@@ -41,5 +41,23 @@ export async function retryChildConfirmations(admin: SupabaseClient, opts: { now
   const { data } = await admin.from("child_profiles").select("id").is("confirm_sent_at", null).lte("created_at", before).limit(200);
   let sent = 0;
   for (const r of data ?? []) if (await sendChildConfirmation(admin, r.id)) sent++;
+  return { due: (data ?? []).length, sent };
+}
+
+// The identity check notice (20261126000001_family_lock.sql, families_to_notify()):
+// one email per parent, recorded as sent (family_notice_sent) only when it went;
+// purge_unverified_families() deletes nothing until 14 days after it.
+export async function notifyUnverifiedFamilies(admin: SupabaseClient): Promise<{ due: number; sent: number }> {
+  const { data } = await admin.rpc("families_to_notify");
+  let sent = 0;
+  const site = siteUrl();
+  for (const r of (data ?? []) as Array<{ parent_id: string; email: string | null; verify_by: string; delete_after: string }>) {
+    if (!r.email) continue;
+    const msg = parentIdentityCheckEmail({ verifyBy: r.verify_by, deleteAfter: r.delete_after, appUrl: site, privacyUrl: `${site}privacy.html` });
+    const res = await sendEmail({ to: r.email, ...msg });
+    if (res.error) { console.error(`identity check notice not sent (${r.parent_id}): ${res.error}`); continue; }
+    await admin.rpc("family_notice_sent", { p_parent: r.parent_id });
+    sent++;
+  }
   return { due: (data ?? []).length, sent };
 }

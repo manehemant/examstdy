@@ -140,6 +140,8 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   check(true, "every migration runs, 20261117000001_payments.sql last");
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
   globalThis.__EDGE_DB = db;
   for (const n of ["payments", "razorpay-webhook", "account", "family"]) await load(n);
   check(["payments", "razorpay-webhook", "account", "family"].every(n => typeof handlers[n] === "function"), "the payments, razorpay-webhook, account and family Edge Functions load (TypeScript stripped; Deno, supabase-js stand-ins; plans.json imported as JSON)");
@@ -158,6 +160,9 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
     const r = (await db.query("select public.add_child_profile($1, $2, $3, $4, '{neet}', '2580', $5, 'weekly') r", [parent, u, name, by, NOTICE])).rows[0].r;
     return { u, id: r.id };
   };
+  // Parent actions need a session unlocked with the parent PIN (20261126000001_family_lock.sql; tests/lib.js unlockParent).
+  const unlock = (id) => require("./lib").unlockParent(db, id);
+  await unlock(P); await unlock(P2);
   const C = await addChild(P, "Asha", Y - 12);
   const C2 = await addChild(P, "Ravi", Y - 10);
   const D = await addChild(P2, "Bina", Y - 14);
@@ -385,6 +390,27 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   const cSub = rz.subs.get(r.body.subscription_id);
   await webhook(chargedEvent(cSub, payAtRazorpay({ sub: cSub }), end1));
   check((await q1("select auto_renew from public.entitlements where source_ref = $1", [cSub.id])).auto_renew === true, "setup: a parent's renewing monthly plan for Asha");
+  // ── The family lock: from a child's practice on the parent's session, every parent action is refused (403 parent-locked) ──
+  {
+    await db.query("update public.family_sessions set unlocked_until = null, active_child = (select id from public.child_profiles where user_id = $2) where parent_id = $1", [P, C.u]);
+    const kidsBefore = (await q1("select count(*)::int n from public.child_profiles where parent_id = $1", [P])).n;
+    const asP = (name, body) => post(name, { body, headers: { Authorization: "Bearer " + P } });
+    const rs = {
+      removeChild: await asP("family", { action: "remove-child", child: C2.id }),
+      addChild: await asP("family", { action: "add-child", name: "Sneaky", exams: [], pin: "2468", notice_version: NOTICE, report: "weekly", age_band: "13-17" }),
+      deleteAccount: await asP("account", { action: "delete-account" }),
+      createOrder: await payments(P, { action: "create-order", plan: "exam-yearly", pack: "neet", child: C2.u }),
+      cancel: await payments(P, { action: "cancel", subscription: "sub_x" }),
+    };
+    check(Object.values(rs).every(x => x.status === 403 && x.body && x.body.error && x.body.error.code === "parent-locked"),
+      "family lock: in child mode, remove-child, add-child, delete-account, create-order and cancel are refused (403 parent-locked)", Object.fromEntries(Object.entries(rs).map(([k, v]) => [k, v.status + " " + JSON.stringify(v.body).slice(0, 80)])));
+    check(!!(await q1("select 1 x from auth.users where id = $1", [P])) && (await q1("select count(*)::int n from public.child_profiles where parent_id = $1", [P])).n === kidsBefore, "family lock: nothing was deleted or added", kidsBefore);
+    // Another session of the same parent, never unlocked: refused too.
+    await db.query("delete from public.family_sessions where parent_id = $1", [P]);
+    const r0 = await asP("account", { action: "delete-account" });
+    check(r0.status === 403 && r0.body.error.code === "parent-locked", "family lock: a session never unlocked with the parent PIN can't delete the parent's account", r0);
+    await unlock(P);
+  }
   check((await post("family", { body: { action: "remove-child", child: D.id }, headers: { Authorization: "Bearer " + P } })).status === 400, "family remove-child: a parent can't remove another family's child");
   // N3: if Razorpay refuses the cancellation, nothing is removed and the parent is told.
   rz.failNext = "temporary failure";
@@ -415,6 +441,7 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   // N2: the 24-month inactivity purge keeps paying accounts (and a paying parent's children).
   const old = "now() - interval '25 months'";
   const P4 = await mk("parent4@example.com", { birth_year: Y - 45, country: "IN", account_role: "parent" });
+  await unlock(P4);
   const K4 = await addChild(P4, "Isha", Y - 12);
   const LAZY = await mk("lazy@example.com", { birth_year: Y - 30, country: "IN" });
   const PAYS = await mk("pays@example.com", { birth_year: Y - 30, country: "IN" });
@@ -437,7 +464,10 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
   // ── E2E fixes (live run 2026-11-16): add-child idempotent, the confirmation email's result, B1 ──
   {
     const P5 = await mk("parent5@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
-    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", birth_year: Y - 11, exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", request_id: rid });
+    await unlock(P5);
+    // Family picker: the parent's PIN first (set_parent_pin(); here straight into family_pins); a child is a name and a PIN.
+    await db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('3691', extensions.gen_salt('bf', 4)))", [P5]);
+    const addBody = (rid, name) => ({ action: "add-child", name: name || "Mira", exams: ["neet"], pin: "2580", notice_version: NOTICE, report: "weekly", age_band: "13-17", request_id: rid });
     const asP5 = (body) => post("family", { body, headers: { Authorization: "Bearer " + P5 } });
     const rid = crypto.randomUUID();
     const m0 = mails.filter(m => m.to === "parent5@example.com").length;
@@ -460,6 +490,14 @@ const chargedEvent = (sub, pay, currentEnd) => ({ event: "subscription.charged",
     const row2 = await q1("select confirm_sent_at from public.child_profiles where id = $1", [b1.body.child.id]);
     check(retried.sent >= 1 && row2.confirm_sent_at && mails.filter(m => /You added Tanvi/.test(m.subject)).length === 1 && mails.some(m => m.to === "parent5@example.com" && /You added Tanvi/.test(m.subject)), "daily-report's retry sends the unsent confirmation once and records it (it also sends those of children this test added straight through SQL)", { retried });
     check((await FM.retryChildConfirmations(createClient(), { now: new Date(Date.now() + 120000) })).sent === 0, "the retry doesn't send a confirmation twice");
+    // The identity check notice (compliance C1/C2; families_to_notify(), 45 days before the cut-off).
+    await db.exec("update public.app_settings set parent_verify_by = current_date + 10, parent_delete_after = current_date + 40");
+    const n1 = await FM.notifyUnverifiedFamilies(createClient());
+    const notice = mails.filter(m => m.to === "parent5@example.com" && /confirm your identity/i.test(m.subject));
+    const n2 = await FM.notifyUnverifiedFamilies(createClient());
+    check(n1.sent >= 1 && notice.length === 1 && /paused/.test(notice[0].text) && /delete/.test(notice[0].text) && !/verif(ied|iable)/i.test(notice[0].subject + notice[0].text) && n2.sent === 0 && !!(await q1("select 1 x from public.family_verify_notices where parent_id = $1", [P5])),
+      "identity check notice: parents with children get one email (paused, then deleted; never 'verified'), recorded so it isn't sent twice", { n1, n2, subject: notice[0] && notice[0].subject });
+    await db.exec("update public.app_settings set parent_verify_by = date '2027-03-31', parent_delete_after = date '2027-04-30'");
     check(!!(await q1("select count(*)::int n from public.child_add_requests where parent_id = $1", [P5])).n && (await q1("select public.purge_child_add_requests() n")).n === 0, "child_add_requests: kept a day (purge_child_add_requests() leaves today's)");
     // B1: the account function's failed email has its own code.
     const KID = await mk("pending-kid@example.com", { birth_year: Y - 14, country: "IN" });

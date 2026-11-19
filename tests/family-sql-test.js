@@ -35,6 +35,9 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   }
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // This suite covers child profiles as they were made before the family picker (birth year, child code,
+  // code sign-in): accounts made before (tests/lib.js legacyMinorRules). The picker's rules: tests/family-picker-test.js.
+  await require("./lib").legacyMinorRules(db);
   const year = new Date().getFullYear();
   const mk = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})])).rows[0].id;
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
@@ -48,6 +51,8 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   // ── Roles from sign-up ──
   const P = await mk("parent@example.com", { birth_year: year - 40, country: "IN", account_role: "parent" });
   const P2 = await mk("parent2@example.com", { birth_year: year - 38, country: "IN", account_role: "parent" });
+  // Parent actions need a session unlocked with the parent PIN (20261126000001_family_lock.sql; tests/lib.js unlockParent).
+  await require("./lib").unlockParent(db, P); await require("./lib").unlockParent(db, P2);
   const S = await mk("student@example.com", { birth_year: year - 25, country: "IN" });
   const kidAsParent = await mk("kidparent@example.com", { birth_year: year - 15, country: "IN", account_role: "parent" });
   const fakeChild = await mk("fakechild@example.com", { birth_year: year - 30, country: "IN", account_role: "child" });
@@ -55,6 +60,22 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   check((await prof(S)).role === "student", "sign-up: an ordinary sign-up is a student");
   check((await prof(kidAsParent)).role === "student" && (await prof(kidAsParent)).consent_status === "pending", "sign-up: a 15-year-old in India can't make a parent account (student, pending)");
   check((await prof(fakeChild)).role === "student", "sign-up: 'child' is never taken from sign-up metadata");
+  // Parent accounts phase 0 (20261124000001_minors_phase0.sql): a parent is an adult (not is_minor_year(): 18 and
+  // over by the birth-year rule), not merely over their country's consent age.
+  const usTeen = await mk("usteen-parent@example.com", { birth_year: year - 15, country: "US", account_role: "parent" });
+  const turning18 = await mk("eighteen-parent@example.com", { birth_year: year - 18, country: "GB", account_role: "parent" });
+  const nineteen = await mk("nineteen-parent@example.com", { birth_year: year - 19, country: "US", account_role: "parent" });
+  check((await prof(usTeen)).role === "student" && (await prof(usTeen)).consent_status === "not_required",
+    "phase 0: a 15-year-old in the US (over the consent age of 13) asking for a parent account gets a student account");
+  check((await prof(turning18)).role === "student", "phase 0: someone turning 18 this year (may be 17) can't make a parent account");
+  check((await prof(nineteen)).role === "parent" && (await prof(nineteen)).consent_status === "not_required", "phase 0: someone 19 by the birth-year rule can");
+  await db.exec("update public.app_settings set minor_accounts = false, updated_at = now();");
+  const offAdult = await mk("off-parent@example.com", { birth_year: year - 45, country: "US", account_role: "parent" });
+  const offTeen = await q("insert into auth.users (email, raw_user_meta_data) values ('off-usteen@example.com', $1) returning id", [JSON.stringify({ birth_year: year - 15, country: "US", account_role: "parent" })]);
+  check((await prof(offAdult)).role === "student" && /adults_only/.test(offTeen.error || ""),
+    "phase 0, minor accounts off: an adult asking for a parent account still gets a student account; a 15-year-old in the US makes no account", offTeen.error);
+  await require("./lib").minorAccountsOn(db);
+  await db.query("delete from auth.users where id = any($1)", [[usTeen, turning18, nineteen, offAdult]]);
   check(((await db.query("select raw_user_meta_data m from auth.users where id = $1", [P])).rows[0].m || {}).account_role === "parent", "sign-up: account_role is kept in the metadata (strip_auth_profile)");
 
   // ── Adding children (service role, as the Edge Function) ──
@@ -87,8 +108,10 @@ const NOTICE = globalThis.CONSENT.CONSENT_NOTICE_VERSION;
   // The SQL PIN and name rules equal family-core.js.
   const pins = ["2580", "135790", "1234", "4321", "0000", "123", "1234567", "12a4", "", "7890", "56789", "987654", "1111", "0101", "9999"];
   const pdiff = [];
-  for (const p of pins) if ((await db.query("select public.child_pin_ok($1) ok", [p])).rows[0].ok !== (F.pinProblem(p) === null)) pdiff.push(p);
-  check(pdiff.length === 0, "child_pin_ok() equals family-core pinProblem() on " + pins.length + " PINs", pdiff);
+  // This suite runs the rules from before the family picker (4 to 6 digits); family-picker-test checks today's (4 digits) against family-core.
+  const legacyPinOk = (p) => /^[0-9]{4,6}$/.test(p) && !/^(\d)\1+$/.test(p) && !"0123456789".includes(p) && !"9876543210".includes(p);
+  for (const p of pins) if ((await db.query("select public.child_pin_ok($1) ok", [p])).rows[0].ok !== legacyPinOk(p)) pdiff.push(p);
+  check(pdiff.length === 0, "child_pin_ok() (profiles made before: 4 to 6 digits) on " + pins.length + " PINs", pdiff);
   const names = ["Asha", "Ravi K.", "", "   ", "kid@example.com", "9876543210", "x".repeat(31), "www.x.com", "<b>", "Kiran Kumar Deshpande"];
   const ndiff = [];
   for (const n of names) if ((await db.query("select public.child_name_ok($1) ok", [n])).rows[0].ok !== (F.nameProblem(n) === null)) ndiff.push(n);

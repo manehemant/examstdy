@@ -114,6 +114,12 @@
     const A = root.SATPREP_ACCOUNT;
     return A && A.backend && typeof A.backend.submitReport === "function" ? A.backend : null;
   }
+  // A child's practice on a parent's account (the family picker): the report
+  // goes on the child's profile (childSubmitReport), with no free text.
+  function childUser() {
+    const A = root.SATPREP_ACCOUNT;
+    try { const u = A && typeof A.user === "function" ? A.user() : null; return u && u.childMode ? u : null; } catch (_) { return null; }
+  }
   function mode() {
     const B = root.SATPREP_BACKEND;
     try { if (B && typeof B.isDemo === "function" && B.isDemo()) return "demo"; } catch (_) {}
@@ -140,7 +146,8 @@
 
   function send(ctx, reason, comment) {
     const c = clean(ctx);
-    const text = String(comment == null ? "" : comment).trim();
+    const kid = childUser();
+    const text = kid ? "" : String(comment == null ? "" : comment).trim();
     if (!c || !REASONS.some(r => r.id === reason) || text.length > MAX_COMMENT) return Promise.resolve({ ok: false, code: "invalid", message: MESSAGES.invalid });
     const rec = record(c, reason, text);
     const m = mode();
@@ -149,7 +156,9 @@
       return err ? { ok: false, code: err, message: MESSAGES[err] } : { ok: true, where, message: MESSAGES[where] };
     };
     if (m !== "server") return Promise.resolve(local(m));
-    return Promise.resolve().then(() => backend().submitReport(rec)).then(() => ({ ok: true, where: "server", message: MESSAGES.server }), (err) => {
+    return Promise.resolve().then(() => (kid && typeof backend().childSubmitReport === "function"
+      ? backend().childSubmitReport({ id: kid.childId, item: rec.item, rev: rec.rev, pack: rec.pack, reason: rec.reason, app: rec.app })
+      : backend().submitReport(rec))).then(() => ({ ok: true, where: "server", message: MESSAGES.server }), (err) => {
       const code = err && err.code;
       // No account to send with after all: keep it on this device.
       if (code === "not-signed-in" || code === "not-configured") return local("device");
@@ -213,6 +222,10 @@
     dlg.dataset.busy = "";
     dlg.querySelectorAll('input[name="reportReason"]').forEach(r => { r.checked = false; r.disabled = false; });
     $("reportComment").value = "";
+    // In a child's practice: the reason only (no free text from children).
+    const kidNow = !!childUser();
+    dlg.querySelector(".report-comment").hidden = kidNow;
+    $("reportPrivacy").hidden = kidNow;
     $("reportComment").disabled = false;
     $("reportStatus").hidden = true;
     $("reportStatus").textContent = "";

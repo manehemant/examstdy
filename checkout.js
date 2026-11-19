@@ -127,6 +127,14 @@
     try { await be.init(); user = await be.currentUser(); } catch (e) { user = null; }
     if (!user) return stop("Sign in to continue", "Open the app and sign in. An adult chooses a plan from Plans in Settings, a parent from their parent page.");
     if (B.isDemo()) return stop("Payments are off in this demo", "Nothing is charged here, and every exam stays unlocked.");
+    // The family lock (20261126000001): a parent buys only from a session unlocked
+    // with the parent PIN; never from a child's practice (the server refuses too).
+    if (user.role === "parent" && typeof be.familySessionState === "function") {
+      let st = null;
+      try { st = await be.familySessionState(); } catch (e) { st = e && e.code === "feature-off" ? { unlocked: true } : null; }
+      if (!st || st.child) return stop("Plans are chosen by a parent", "Ask your parent or guardian. They choose plans on their parent page.");
+      if (!st.unlocked) return stop("Enter your parent PIN first", "Open the app, choose “Parent or guardian” under “Who's practising?”, then choose a plan on your parent page.");
+    }
     if (be.kind === "supabase" && !cfg.RAZORPAY_KEY_ID) return stop("Payments aren't set up yet", "Plans can't be bought yet. Your practice is unchanged.");
     try { P = await B.loadPlans(); } catch (e) { return stop("Checkout", "The plans couldn't load. Check your connection and try again."); }
     plan = PC.plan(P, q.get("plan") || "");

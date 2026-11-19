@@ -5,7 +5,7 @@
 // Covers only what the functions use: from().select/insert/update/delete/upsert
 // with eq, neq, is, not(is), in, lte, gte, order, range, limit, single,
 // maybeSingle; rpc() (a set-returning function answers with its rows); auth.getUser(jwt) (the jwt is the user id here) and
-// auth.admin.getUserById / createUser / deleteUser / updateUserById.
+// auth.admin.getUserById / createUser / deleteUser / updateUserById; auth.signInWithPassword / signOut (globalThis.__EDGE_PASSWORDS).
 const db = () => globalThis.__EDGE_DB;
 const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error("bad identifier " + s); return '"' + s + '"'; };
 const cols = (c) => (!c || c === "*" ? "*" : c.split(",").map(x => ident(x.trim())).join(", "));
@@ -103,6 +103,14 @@ export function createClient() {
     rpc,
     auth: {
       getUser,
+      // Passwords live in globalThis.__EDGE_PASSWORDS ({ email: password }), set by the tests.
+      async signInWithPassword({ email, password }) {
+        const pw = (globalThis.__EDGE_PASSWORDS || {})[String(email || "").toLowerCase()];
+        if (!pw || pw !== password) return { data: { user: null, session: null }, error: { message: "Invalid login credentials", status: 400 } };
+        const r = (await db().query("select * from auth.users where lower(email) = lower($1)", [email])).rows[0];
+        return r ? { data: { user: userOut(r), session: { access_token: r.id } }, error: null } : { data: { user: null }, error: { message: "Invalid login credentials" } };
+      },
+      async signOut() { return { error: null }; },
       admin: {
         getUserById: getUser,
         async createUser(attrs) {
@@ -113,7 +121,11 @@ export function createClient() {
         },
         async deleteUser(id) { try { await db().query("delete from auth.users where id = $1", [id]); return { data: {}, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } },
         async updateUserById(id, attrs) {
-          await db().query("update auth.users set raw_user_meta_data = $2 where id = $1", [id, JSON.stringify(attrs.user_metadata || {})]);
+          if (attrs.user_metadata) await db().query("update auth.users set raw_user_meta_data = $2 where id = $1", [id, JSON.stringify(attrs.user_metadata || {})]);
+          if (attrs.password) {
+            const r = (await db().query("select email from auth.users where id = $1", [id])).rows[0];
+            if (r && r.email) (globalThis.__EDGE_PASSWORDS || (globalThis.__EDGE_PASSWORDS = {}))[r.email.toLowerCase()] = attrs.password;
+          }
           return getUser(id);
         },
       },

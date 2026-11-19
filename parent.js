@@ -5,15 +5,17 @@
  * (backend.js: the mock in the demo, Supabase and the "family" Edge Function
  * with real accounts); nothing of a child's is written to this device.
  *
- *   children cards  each child's name, child code, exams, streak, the last 7
+ *   children cards  each child's name, exams, streak, the last 7
  *                   days (questions and minutes, from the platform-wide
  *                   counters sat-prep-daily and sat-prep-study-time that every
  *                   exam's practice writes), and per exam what has synced
- *   add a child     name or nickname, birth year (under the consent age of the
- *                   parent's country), exams, a PIN (4-6 digits, typed twice),
+ *   add a child     name or nickname, exams, a 4-digit PIN (typed twice),
  *                   reports, and the consent box with the notice
- *                   (templates.js familyConsentNotice, version saved); the code
- *                   is shown once added (and stays on the card)
+ *                   (templates.js familyConsentNotice, version saved); with the
+ *                   first child, the parent PIN too (the family picker,
+ *                   20261125000001: no birth year, no child code). The child
+ *                   practises on a device where this parent is signed in:
+ *                   "Who's practising?" (account.js), their name and PIN
  *   per child       rename, reset the PIN (also unlocks), reports (off, daily,
  *                   weekly; the parent-report email templates), exams, remove
  *                   (a confirmation step on the page: it deletes the child's
@@ -24,11 +26,12 @@
  *                   child; the parent pays, never the child), and "Plan and
  *                   billing" in your account (payments, cancel a monthly
  *                   plan); shown when FEATURES.plans is on
- *   your account    download your data, delete your account (and with it
- *                   every child profile), after the same kind of confirmation
+ *   your account    change the parent PIN (needs the current one), download
+ *                   your data, delete your account (and with it every child
+ *                   profile), after the same kind of confirmation
  *
- * Verifiable parental consent: PENDING LEGAL (supabase/README.md, "Family
- * accounts"); for now email_plus (confirmed email, the consent box per child,
+ * Parental consent method: PENDING LEGAL (supabase/README.md, "Family
+ * accounts"; never call it "verified" in copy); for now email_plus (confirmed email, the consent box per child,
  * and a confirmation email each time a child is added).
  *
  * Child data is shown to their parent only; it is never used for marketing,
@@ -43,7 +46,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const F = () => root.FAMILY_CORE;
   const C = () => root.CONSENT;
-  const REGISTRY_SRC = "packs/registry.js?v=5";
+  const REGISTRY_SRC = "packs/registry.js?v=7";
 
   let ctx = null;            // { backend, user, brand, mockInbox }
   let kids = [];             // listChildren()
@@ -57,9 +60,12 @@
   const newRequestId = () => (root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID()
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ (root.crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4)).toString(16)));
   let plans = null;          // { P: plans.json, rows: the children's entitlements, pays: this parent's payments } (P7)
+  let pinSet = false;        // the parent PIN is set (parentPinSet())
   const plansOn = () => !!(root.PLANS && root.PLANS.flags().plans && root.PLANS_CORE);
 
-  // ── Exams (the pack registry: offered packs only, never hidden ones) ──
+  // ── Exams (the pack registry: offered packs only, never hidden ones; for
+  // a child, only packs that expect under-18s (minorsExpected: true) and whose
+  // content isn't held back (contentHold)) ──
   let registryLoad = null;
   function loadRegistry() {
     if (Array.isArray(root.EXAM_CATALOG)) return Promise.resolve();
@@ -75,7 +81,8 @@
     return registryLoad;
   }
   const OFFERED = ["live", "beta", "soon"];
-  const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : []).filter(e => e && OFFERED.includes(e.status));
+  const catalog = () => (Array.isArray(root.EXAM_CATALOG) ? root.EXAM_CATALOG : [])
+    .filter(e => e && OFFERED.includes(e.status) && e.minorsExpected === true && !e.contentHold);
   function examName(id) {
     const e = (root.EXAM_CATALOG || []).find(x => x.id === id);
     const name = e ? e.name : id;
@@ -140,7 +147,7 @@
   async function refresh() {
     const seq = ++refreshSeq;
     try {
-      kids = await ctx.backend.listChildren();
+      [kids, pinSet] = await Promise.all([ctx.backend.listChildren(), ctx.backend.parentPinSet ? ctx.backend.parentPinSet() : false]);
     } catch (e) {
       $("parentHome").innerHTML = `<section class="eh-card"><p class="field-error">${esc(errText(e))}</p><button type="button" class="btn btn-secondary" data-ph="retry">Try again</button></section>`;
       return;
@@ -168,6 +175,10 @@
     if (code === "plan-cancel-failed") return "We couldn't cancel your plan; try again or contact us.";
     // add-child with a request id another request is still handling.
     if (code === "busy") return "This child is still being added. Check your children in a moment.";
+    if (code === "invalid-credentials") return "That parent PIN isn't right.";
+    // The family lock: the parent unlock ran out (30 minutes without parent actions).
+    if (code === "parent-locked") { setTimeout(() => { const A = root.SATPREP_ACCOUNT; if (A && A.parentLockedAgain) A.parentLockedAgain(); }, 1500); return "Your parent PIN is needed again. Opening “Who's practising?”…"; }
+    if (code === "locked") return "Too many wrong PINs, so the parent PIN is locked for " + (e.minutes || 15) + " minutes.";
     if (code === "invalid" && e.message && e.message !== "invalid") return e.message.replace(/\.?$/, ".");
     return "Something went wrong. Please try again.";
   }
@@ -204,7 +215,8 @@
     const demo = ctx.backend.isMock ? `<p class="parent-demo">Demo: these accounts and emails stay in this browser. <button type="button" class="link-btn" data-ph="inbox">Open mock inbox</button></p>` : "";
     home.innerHTML =
       `<div class="parent-intro"><h1 id="phTitle" class="picker-title" tabindex="-1">Your children</h1>` +
-      `<p class="picker-sub">Add each child here. They sign in with their child code and the PIN you choose; you see their progress and choose their report emails.</p>${demo}</div>` +
+      `<p class="picker-sub">Add each child here with their name and a 4-digit PIN. They practise on a device where you're signed in: they choose their name under “Who's practising?” and enter their PIN. Leaving their practice needs your parent PIN. You see their progress and choose their report emails.</p>` +
+      `<p class="field-note" data-identity-note>Coming soon: Indian law will ask us to confirm that a child's parent or guardian is an identifiable adult. Before May 2027 we'll ask you to confirm your identity and age (for example with DigiLocker); without it your children's profiles are paused and later deleted.</p>${demo}</div>` +
       (justAdded ? addedHtml(justAdded) : "") +
       `<ul class="parent-kids" id="phKids">${kids.map(cardHtml).join("")}</ul>` +
       (addOpen ? addFormHtml() : `<p><button type="button" class="btn btn-primary" data-ph="add-open">Add a child</button></p>`) +
@@ -216,16 +228,19 @@
     }
     // Plan and billing (P7): the payments this parent made, and cancelling a monthly plan.
     if (plansOn()) root.PLANS.renderBilling();
+    // "Who's practising?" in the header, once there is a child and a parent PIN.
+    const pick = $("parentPicker");
+    if (pick) pick.hidden = !(kids.length && pinSet);
   }
   function focusFirst(sel) { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
 
   function addedHtml(k) {
     return `<section class="eh-card parent-added" role="status" aria-live="polite"><h2 class="eh-card-title">${esc(k.name)} is set up</h2>` +
-      `<p>Their child code is <b class="parent-code">${esc(k.code)}</b>. Give them this code and the PIN you chose: that's how they sign in, on “I have a child code”.</p>` +
+      `<p>${esc(k.name)} can practise now: on a device where you're signed in, choose “Who's practising?”, then ${esc(k.name)}, and enter the PIN you chose.</p>` +
       // Only say the email went if it did (E2E B3); a failed one is retried hourly.
       (k.emailed === false
-        ? `<p class="field-note" data-email="pending">${esc(k.name)} is added, but we couldn't email you the confirmation yet; we'll keep trying. The code also stays on their card below.</p>`
-        : `<p class="field-note" data-email="sent">We've emailed you a confirmation with how to remove them. The code also stays on their card below.</p>`) +
+        ? `<p class="field-note" data-email="pending">${esc(k.name)} is added, but we couldn't email you the confirmation yet; we'll keep trying.</p>`
+        : `<p class="field-note" data-email="sent">We've emailed you a confirmation with how to remove them.</p>`) +
       `<button type="button" class="link-btn" data-ph="added-ok">Done</button></section>`;
   }
 
@@ -244,7 +259,7 @@
     const mode = editing[k.id];
     const note = notes[k.id] ? `<p class="field-saved" role="status">${esc(notes[k.id])}</p>` : "";
     return `<li class="eh-card ph-kid" data-kid="${esc(k.id)}">` +
-      `<div class="ph-kid-head"><h2 class="eh-card-title ph-kid-name">${esc(k.name)}</h2><span class="ph-kid-meta">Born ${esc(k.birthYear)} · Code <b class="parent-code">${esc(k.code)}</b></span></div>` +
+      `<div class="ph-kid-head"><h2 class="eh-card-title ph-kid-name">${esc(k.name)}</h2>${k.code ? `<span class="ph-kid-meta">${k.birthYear ? "Born " + esc(k.birthYear) + " · " : ""}Code <b class="parent-code">${esc(k.code)}</b></span>` : ""}</div>` +
       locked +
       `<div class="ph-stats"><div class="ph-stat"><span class="ph-stat-n">${s}</span><span class="ph-stat-l">day streak</span></div>` +
       `<div class="ph-stat"><span class="ph-stat-n">${totalQ}</span><span class="ph-stat-l">questions, 7 days</span></div>` +
@@ -297,9 +312,9 @@
         `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Save name</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
     }
     if (mode === "pin") {
-      return `<form class="ph-edit" data-ph-form="pin" data-id="${id}" novalidate><p class="field-note">A new PIN replaces the old one at once and unlocks the profile. ${esc(k.name)} keeps the same code.</p>` +
-        `<div class="auth-grid"><label class="field"><span class="field-sub">New PIN (4 to 6 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label>` +
-        `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label></div>` +
+      return `<form class="ph-edit" data-ph-form="pin" data-id="${id}" novalidate><p class="field-note">A new PIN replaces the old one at once and unlocks the profile.</p>` +
+        `<div class="auth-grid"><label class="field"><span class="field-sub">New PIN (4 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
+        `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
         `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set PIN</button><button type="button" class="link-btn" data-ph="cancel" data-id="${id}">Cancel</button></div></form>`;
     }
     if (mode === "exams") {
@@ -308,7 +323,7 @@
     }
     // remove: the confirmation step on the page.
     return `<form class="ph-edit ph-remove" data-ph-form="remove" data-id="${id}" novalidate><h3 class="ph-sub">Remove ${esc(k.name)}?</h3>` +
-      `<p>This deletes ${esc(k.name)}'s profile, their child code and all their practice progress, on our servers and on every device the next time it opens. It withdraws your consent for them. It can't be undone.</p>` +
+      `<p>This deletes ${esc(k.name)}'s profile and all their practice progress, on our servers and on every device the next time it opens. It withdraws your consent for them. It can't be undone.</p>` +
       // The wording on paid plans ([legal review] of refunds is in ops/backlog.md, P7 go-live).
       (plansOn() ? `<p>Any monthly plan for ${esc(k.name)} is cancelled now, so it won't renew, and a yearly plan ends with ${esc(k.name)}'s profile. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is removed and we tell you.</p>` : "") +
       `<label class="auth-check"><input type="checkbox" name="sure" /> <span>I understand: delete ${esc(k.name)} and all their progress.</span></label>` +
@@ -316,22 +331,24 @@
   }
 
   function addFormHtml() {
-    const country = ctx.user.profile.country;
-    const age = C().consentAge(country);
-    const year = new Date().getFullYear();
-    const years = [];
-    for (let y = year - C().MIN_AGE; y >= year - age; y--) years.push(y);
     const full = kids.length >= F().MAX_CHILDREN;
     if (full) return `<section class="eh-card"><p>You've added ${F().MAX_CHILDREN} children, the most for one account.</p></section>`;
+    // With the first child, the parent PIN (it locks child mode and the picker's parent tile).
+    const parentPin = pinSet ? "" :
+      `<fieldset class="ph-parent-pin"><legend class="field-sub">Your parent PIN</legend>` +
+      `<p class="field-note">4 digits that only you know. Your children need it to leave their practice or switch profile, and it opens your parent page from “Who's practising?”.</p>` +
+      `<div class="auth-grid"><label class="field"><span class="field-sub">Parent PIN</span><input name="ppin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
+      `<label class="field"><span class="field-sub">Type it again</span><input name="ppin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div></fieldset>`;
     return `<form class="eh-card ph-add" id="phAdd" data-ph-form="add" novalidate aria-labelledby="phAddTitle"><h2 id="phAddTitle" class="eh-card-title">Add a child</h2>` +
-      `<p class="field-note">For students under ${age}. Older students sign up with their own email. We never ask for your child's email.</p>` +
-      `<div class="auth-grid"><label class="field"><span class="field-sub">Name or nickname</span><input name="name" class="field-input" maxlength="30" autocomplete="off" /></label>` +
-      `<label class="field"><span class="field-sub">Birth year</span><select name="birthYear" class="field-input"><option value="">Choose…</option>${years.map(y => `<option value="${y}">${y}</option>`).join("")}</select></label></div>` +
+      `<p class="field-note">For your children aged 13 to 17. We only ask for a name or nickname: never your child's email, phone number or photo.</p>` +
+      parentPin +
+      `<label class="field"><span class="field-sub">Name or nickname</span><input name="name" class="field-input" maxlength="30" autocomplete="off" /></label>` +
       examChecks([], "exam") +
-      `<div class="auth-grid"><label class="field"><span class="field-sub">PIN for them (4 to 6 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label>` +
-      `<label class="field"><span class="field-sub">Type the PIN again</span><input name="pin2" type="password" inputmode="numeric" maxlength="6" class="field-input" autocomplete="new-password" /></label></div>` +
+      `<div class="auth-grid"><label class="field"><span class="field-sub">PIN for them (4 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
+      `<label class="field"><span class="field-sub">Type the PIN again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
       `<label class="field ph-inline"><span class="field-sub">Progress emails to you</span><select name="report" class="field-input"><option value="weekly" selected>Weekly (Mondays)</option><option value="daily">Daily</option><option value="off">None</option></select></label>` +
       `<details class="auth-notice" open><summary>What you agree to (notice ${esc(C().CONSENT_NOTICE_VERSION)})</summary><div data-family-notice-body></div></details>` +
+      `<label class="auth-check"><input type="checkbox" name="age1317" /> <span>My child is between 13 and 17 years old.</span></label>` +
       `<label class="auth-check"><input type="checkbox" name="agree" /> <span>I'm this child's parent or legal guardian, and I consent to ${esc(ctx.brand.name)} processing their data as the notice says.</span></label>` +
       `<p class="field-error" data-error role="alert" hidden></p>` +
       `<div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Add child</button>${kids.length ? `<button type="button" class="link-btn" data-ph="add-cancel">Cancel</button>` : ""}</div></form>`;
@@ -341,8 +358,15 @@
     return `<section class="eh-card ph-account" aria-labelledby="phAcctTitle"><h2 id="phAcctTitle" class="eh-card-title">Your account</h2>` +
       `<p class="field-note">${esc(ctx.user.email || "")}. Children's data is shown to you only; we never use it for marketing.</p>` +
       (plansOn() ? `<div class="acct-billing" id="acctBilling"></div>` : "") +
-      `<div class="ph-actions"><button type="button" class="btn btn-secondary" data-ph="export">Download my data</button>` +
+      `<div class="ph-actions">${pinSet ? `<button type="button" class="btn btn-secondary" data-ph="ppin-open">Change parent PIN</button>` : ""}<button type="button" class="btn btn-secondary" data-ph="export">Download my data</button>` +
       `<button type="button" class="btn btn-danger" data-ph="delete-open">Delete my account</button></div>` +
+      (editing._account === "ppin"
+        ? `<form class="ph-edit" data-ph-form="ppin" novalidate><div class="auth-grid"><label class="field"><span class="field-sub">Current parent PIN</span><input name="current" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="current-password" /></label>` +
+          `<label class="field"><span class="field-sub">New parent PIN (4 digits)</span><input name="pin" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label>` +
+          `<label class="field"><span class="field-sub">Type it again</span><input name="pin2" type="password" inputmode="numeric" maxlength="4" class="field-input" autocomplete="new-password" /></label></div>` +
+          `<p class="field-error" data-error role="alert" hidden></p><div class="ph-edit-actions"><button type="submit" class="btn btn-primary">Set parent PIN</button><button type="button" class="link-btn" data-ph="delete-cancel">Cancel</button><button type="button" class="link-btn" data-ph="ppin-forgot">Forgot PIN?</button></div></form>`
+        : "") +
+      (notes._account ? `<p class="field-saved" role="status">${esc(notes._account)}</p>` : "") +
       (editing._account === "delete"
         ? `<form class="ph-edit ph-remove" data-ph-form="delete" novalidate><p>This deletes your account and every child profile on it, with all their progress. It can't be undone.</p>` +
           (plansOn() ? `<p>Any monthly plan you pay for is cancelled now, so it won't renew, and yearly plans end with the account. Time already paid for isn't refunded automatically; contact us about refunds. If we can't cancel a plan, nothing is deleted and we tell you.</p>` : "") +
@@ -382,8 +406,8 @@
     bs.forEach(b => { b.dataset.was = b.disabled ? "1" : ""; b.disabled = true; });
     try { return await fn(); } finally { bs.forEach(b => { b.disabled = b.dataset.was === "1"; }); }
   }
-  const pinsOf = (form) => {
-    const pin = form.elements.pin.value.trim(), pin2 = form.elements.pin2.value.trim();
+  const pinsOf = (form, a = "pin", b = "pin2") => {
+    const pin = form.elements[a].value.trim(), pin2 = form.elements[b].value.trim();
     const bad = F().pinProblem(pin);
     if (bad) return { error: bad };
     if (pin !== pin2) return { error: "The two PINs don't match." };
@@ -411,6 +435,8 @@
     }
     if (act === "cancel") { editing = {}; render(); return; }
     if (act === "delete-open") { editing = { _account: "delete" }; render(); return; }
+    if (act === "ppin-forgot") { const A = root.SATPREP_ACCOUNT; if (A && A.openPinReset) A.openPinReset(); return; }
+    if (act === "ppin-open") { editing = { _account: "ppin" }; notes = {}; render(); focusFirst("[data-ph-form=ppin] input"); return; }
     if (act === "delete-cancel") { editing = {}; render(); return; }
     if (act === "export") {
       try {
@@ -455,15 +481,23 @@
         const name = F().cleanName(f.elements.name.value);
         const nameBad = F().nameProblem(name);
         if (nameBad) return formError(f, nameBad);
-        const birthYear = parseInt(f.elements.birthYear.value, 10);
-        if (!birthYear) return formError(f, "Choose their birth year.");
+        let ppin = null;
+        if (!pinSet) {
+          const pp = pinsOf(f, "ppin", "ppin2");
+          if (pp.error) return formError(f, "Parent PIN: " + pp.error);
+          ppin = pp.pin;
+        }
         const pins = pinsOf(f);
         if (pins.error) return formError(f, pins.error);
+        if (ppin && pins.pin === ppin) return formError(f, "Use a child's PIN that isn't your parent PIN.");
+        if (!f.elements.age1317.checked) return formError(f, "Profiles are for children aged 13 to 17: tick the box to confirm your child's age.");
         if (!f.elements.agree.checked) return formError(f, "Tick the consent box to add your child.");
         const exams = [...f.querySelectorAll("input[name=exam]:checked")].map(x => x.value);
+        // The parent PIN first (set_parent_pin()); then the child.
+        if (ppin) { await busy(f, () => ctx.backend.setParentPin({ pin: ppin })); pinSet = true; }
         // One request id per submission (E2E 2026-11-16): a retry of it returns the first child.
         if (!addRequestId) addRequestId = newRequestId();
-        const k = await busy(f, () => ctx.backend.addChild({ name, birthYear, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION, requestId: addRequestId }));
+        const k = await busy(f, () => ctx.backend.addChild({ name, exams, pin: pins.pin, report: f.elements.report.value, noticeVersion: C().CONSENT_NOTICE_VERSION, requestId: addRequestId, ageBand: "13-17" }));
         addRequestId = null;
         justAdded = k;
         addOpen = false;
@@ -484,7 +518,7 @@
         const pins = pinsOf(f);
         if (pins.error) return formError(f, pins.error);
         await busy(f, () => ctx.backend.resetChildPin({ id, pin: pins.pin }));
-        editing = {}; notes = { [id]: "New PIN set. Tell them the new PIN; their code stays the same." };
+        editing = {}; notes = { [id]: "New PIN set. Tell them the new PIN." };
         await refresh();
         return;
       }
@@ -507,6 +541,14 @@
         live.setAttribute("role", "status");
         live.textContent = (k ? k.name : "The child") + " was removed, with all their progress.";
         $("parentHome").prepend(live);
+        return;
+      }
+      if (kind === "ppin") {
+        const pins = pinsOf(f);
+        if (pins.error) return formError(f, pins.error);
+        await busy(f, () => ctx.backend.setParentPin({ pin: pins.pin, current: f.elements.current.value.trim() }));
+        editing = {}; notes = { _account: "Your parent PIN is changed." };
+        render();
         return;
       }
       if (kind === "delete") {

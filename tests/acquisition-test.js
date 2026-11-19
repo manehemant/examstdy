@@ -121,17 +121,17 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const after = (await one("select count(*)::int n from auth.users")).n;
   check(/adults_only/.test(m1.error || "") && /adults_only/.test(m2.error || "") && after === before && (await one("select count(*)::int n from public.profiles where acq_source is not null")).n === 2,
     "under 18 (17, or turning 18 this year): the sign-up is refused, so neither an account nor the tags are stored anywhere", [m1.error, m2.error]);
-  // Minor accounts on: a 16-year-old where the consent age is 13 gets a profile (not_required), but no tags.
+  // Minor accounts on (family picker, 20261125000001): under-18s still make no account anywhere (no tags either); a
+  // parent (an adult in India) gets one, with no tags.
   await db.exec("update public.app_settings set minor_accounts = true");
-  const m3 = await mk({ birth_year: Y - 16, country: "US", ...TAGS });
-  const m4 = await mk({ birth_year: Y - 12, country: "IN", ...TAGS });
+  const m3 = await tryMk({ birth_year: Y - 16, country: "US", ...TAGS });
+  const m4 = await tryMk({ birth_year: Y - 12, country: "IN", ...TAGS });
   const par = await mk(adult({ account_role: "parent", ...TAGS }));
   await db.exec("update public.app_settings set minor_accounts = false");
-  const st3 = (await one("select consent_status, role from public.profiles where id = $1", [m3]));
-  check(st3.consent_status === "not_required" && JSON.stringify(await acqOf(m3)) === JSON.stringify({ acq_source: null, acq_campaign: null, acq_content: null }) && noAcqKeys(await metaOf(m3)),
-    "minor accounts on, a 16-year-old (not_required in the US): profile made, no tags saved or kept (the server's own under-18 check)", { st3, acq: await acqOf(m3) });
-  check((await acqOf(m4)).acq_source === null && (await one("select role from public.profiles where id = $1", [par])).role === "parent" && (await acqOf(par)).acq_source === null,
-    "minor accounts on: a 12-year-old waiting for consent, and a parent account: no tags");
+  check(/adults_only/.test(m3.error || "") && /adults_only/.test(m4.error || ""),
+    "minor accounts on: a 16-year-old in the US and a 12-year-old in India make no account (so no tags)", [m3.error, m4.error]);
+  check((await one("select role from public.profiles where id = $1", [par])).role === "parent" && (await acqOf(par)).acq_source === null,
+    "minor accounts on: a parent account: no tags");
   // Metadata written later never keeps tags, and doesn't change the profile.
   await db.query("update auth.users set raw_user_meta_data = raw_user_meta_data || $2::jsonb where id = $1", [e4, JSON.stringify(TAGS)]);
   check(noAcqKeys(await metaOf(e4)) && (await acqOf(e4)).acq_source === null, "metadata written after sign-up (Auth writing it back, an updateUser): the tags are dropped and nothing is saved", await metaOf(e4));
@@ -322,9 +322,11 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   const G3 = await mk({}, "google");
   const r4 = await call(G3, { action: "acquisition", source: "fb", campaign: "x", content: "y" });
   check(r4.body.saved === false && (await acqOf(G3)).acq_source === null, "function: an unfinished sign-up (no birth year): nothing saved");
-  await db.exec("update public.app_settings set minor_accounts = true");
-  const K = await mk({ birth_year: Y - 16, country: "US" });
-  await db.exec("update public.app_settings set minor_accounts = false");
+  // An under-18's account made before (the family picker refuses new ones in either switch position).
+  const K = await mk({ birth_year: Y - 30, country: "US" });
+  await db.exec("alter table public.profiles disable trigger profiles_adults_only");
+  await db.query("update public.profiles set birth_year = $2 where id = $1", [K, Y - 16]);
+  await db.exec("alter table public.profiles enable trigger profiles_adults_only");
   const r5 = await call(K, { action: "acquisition", source: "fb", campaign: "x", content: "y" });
   check(r5.status === 200 && r5.body.saved === false && (await acqOf(K)).acq_source === null, "function: an under-18's account (held): nothing saved", r5);
   const del = await call(G, { action: "delete-account" });
@@ -358,6 +360,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: { getItem: () => null, setItem() { throw new Error("sessionStorage written"); }, removeItem() {} } };
     // track.js's opt-out rule (TRACK.declined()); "none": track.js not loaded.
     if (track !== "none") ctx.TRACK = { declined: () => track === "declined" };
+    // o.minors: FEATURES.minorAccounts on (the test hook), else off as in config.js.
+    if (o.minors !== undefined) ctx.SATPREP_TEST_HOOK = { features: { minorAccounts: !!o.minors } };
     ctx.self = ctx;
     vm.createContext(ctx);
     vm.runInContext(consentSrc, ctx);
@@ -404,6 +408,40 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     check(alias.every(u => u === "https://examstdy.com/upsc-pre/" + T), "client: an alias path (/upsc/) returns to its canonical exam path", alias);
     check(unknown.concat(rootP).every(u => u === "https://examstdy.com/" + T), "client: an unknown path, or the root, returns to the site's root", unknown.concat(rootP));
     check(off.every(u => u === "https://examstdy.com/upsc-pre/"), "client: with the opt-outs, the exam path but no tags", off);
+  }
+  // Parent accounts (M0): an under-18's sign-up never reaches Auth in either switch position (the family picker; so
+  // no acq_* metadata or tags); a parent's sign-up never has tags; an adult's keeps them.
+  {
+    const T = "?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1";
+    for (const on of [true, false]) {
+      const tag = "client, phase 0 (minor accounts " + (on ? "on" : "off") + "): ";
+      const { be, calls } = supaPage(T, undefined, { router: true, pathname: "/upsc-pre/", minors: on });
+      await be.init();
+      let refused = null;
+      try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { refused = e.code; }
+      await be.resendVerification("kid@b.c");
+      // Family picker: an under-18 never signs up themselves, switch on or off.
+      check(refused === "adults-only" && calls.signUp.length === 0, tag + "an under-18's sign-up never reaches Auth (nor the tags)", refused);
+      // An adult signing up afterwards in the same page still carries the tags, and so does their resend.
+      await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "US" });
+      await be.resendVerification("adult@b.c");
+      const a = calls.signUp[calls.signUp.length - 1];
+      check(a.options.data.acq_source === "ig" && a.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T && calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T,
+        tag + "an adult's sign-up in the same page keeps its tags (sign-up and resend)", a.options);
+      let parentErr = null;
+      try { await be.signUpParent({ email: "mum@b.c", password: "longenough", birthYear: Y - 40, country: "IN" }); } catch (e) { parentErr = e.code; }
+      if (on) {
+        const p = calls.signUp[calls.signUp.length - 1];
+        check(parentErr === null && p.options.data.account_role === "parent" && !Object.keys(p.options.data).some(x => /^acq_/.test(x)) && p.options.emailRedirectTo === "https://examstdy.com/",
+          tag + "a parent's sign-up: no acq_* metadata, and the link is the site's root with no tags (parents aren't attributed)", p.options);
+        let teenParent = null, usTeenParent = null;
+        try { await be.signUpParent({ email: "t@b.c", password: "longenough", birthYear: Y - 18, country: "IN" }); } catch (e) { teenParent = e.code; }
+        try { await be.signUpParent({ email: "u@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { usTeenParent = e.code; }
+        check(teenParent === "invalid" && usTeenParent === "invalid", tag + "a parent must be an adult (not under 18), whatever the country's consent age (a 15-year-old in the US is refused)", [teenParent, usTeenParent]);
+      } else {
+        check(parentErr === "feature-off", tag + "parent sign-up is switched off", parentErr);
+      }
+    }
   }
   for (const [mode, label] of [["declined", "Do Not Track, GPC or \"Don't count my visits\" (TRACK.declined())"], ["none", "track.js not loaded (the opt-outs can't be checked)"]]) {
     const { be, calls } = supaPage("?utm_source=ig&utm_campaign=in-launch-upsc-2612&utm_content=a-v1", mode);
@@ -474,7 +512,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     const dg = /async function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
     check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
     const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
-    check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
+    check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, (render: renderOptOut, )?sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
   }
 
   process.exit(summary() ? 1 : 0);

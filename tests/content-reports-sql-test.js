@@ -47,6 +47,8 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
   check(true, "all " + files.length + " migrations run");
   // Parent and child accounts and parental consent are what this suite tests: on (tests/lib.js minorAccountsOn).
   await require("./lib").minorAccountsOn(db);
+  // Written for the student-consent path: what accounts made before it ended go through (tests/lib.js legacyMinorRules).
+  await require("./lib").legacyMinorRules(db);
 
   const year = new Date().getFullYear();
   const mkUser = async (email, meta) => (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta)])).rows[0].id;

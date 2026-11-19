@@ -44,9 +44,11 @@
  *   packs  loadEnrolments, setEnrolment, setLocale (platform E1.7; nothing in
  *          the app calls them yet, the pack switcher is E1.8)
  *   family (platform P3; supabase/migrations/20261116000001_family.sql and the
- *          "family" Edge Function) signUpParent, childSignIn (errors:
- *          invalid-credentials, locked with err.minutes, rate-limited),
- *          listChildren, addChild, updateChild, resetChildPin, removeChild,
+ *          "family" Edge Function; the family picker, 20261125000001) signUpParent
+ *          (an adult in India), parentPinSet, setParentPin, checkParentPin,
+ *          checkChildPin (errors: invalid-credentials, locked with err.minutes,
+ *          pin-unset), childLoadProgress, childSaveProgress (child mode's sync),
+ *          listChildren, addChild (a name and a 4-digit PIN), updateChild, resetChildPin, removeChild,
  *          childProgress (a parent's read-only view), requestExam (no personal
  *          data; now a name-only requestExamBuild). currentUser() also says role (student | parent | child),
  *          and a child's displayName and exams; a child has no email.
@@ -177,6 +179,9 @@
     // The admin dashboard: two-step sign-in is set up but this session hasn't used it.
     if (/aal2_required/i.test(msg)) return new BackendError("aal2-required", msg);
     if (/feature[_-]off/i.test(msg)) return new BackendError("feature-off", msg);
+    // The family lock (20261126000001_family_lock.sql).
+    if (/parent[_-]locked/i.test(msg)) return new BackendError("parent-locked", msg);
+    if (/child[_-]locked/i.test(msg)) return new BackendError("child-locked", msg);
     if (/rate limit|too many|over_email_send_rate_limit|rate_limited/i.test(msg) || (e && e.status === 429)) return new BackendError("rate-limited", msg);
     if (/invalid|validation|must be|locked/i.test(msg)) return new BackendError("invalid", msg);
     return new BackendError(fallback || "unknown", msg);
@@ -253,8 +258,33 @@
   }
   const featureOff = () => new BackendError("feature-off", "Parent and child accounts are switched off");
   const adultsOnly = () => new BackendError("adults-only", "Accounts are for students aged 18 and over");
-  // An under-18 birth year while minor accounts are off (is_minor_year() on the server).
-  const refusedYear = (birthYear) => !minorAccounts() && Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
+  // A PIN check's answer (check_parent_pin(), check_child_pin(), set_parent_pin()) as a result or an error.
+  function pinState(r) {
+    const st = r && r.state;
+    if (st === "ok") return r;
+    if (st === "locked") { const e = new BackendError("locked", "Too many wrong PINs"); e.minutes = r.minutes; throw e; }
+    if (st === "feature-off") throw featureOff();
+    if (st === "unset") throw new BackendError("pin-unset", "Set your parent PIN first");
+    if (st === "pin") throw new BackendError("invalid", "Use a PIN of 4 digits, not 1111 or 1234");
+    if (st === "not-a-parent") throw new BackendError("invalid", "Only a parent account has a parent PIN");
+    if (st === "pin-child") throw new BackendError("invalid", "Use a parent PIN that isn't one of your children's PINs");
+    if (st === "parent-locked") throw new BackendError("parent-locked", "Enter your parent PIN first");
+    throw new BackendError("invalid-credentials", "That PIN isn't right");
+  }
+  // An under-18 birth year: no account of one's own, in either switch position
+  // (the family picker, 20261125000001; is_minor_year() on the server). An
+  // under-18 in India practises in a parent's account; elsewhere, as a guest.
+  const refusedYear = (birthYear) => Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear) && !legacyMinors();
+  // Tests only, the mock only: SATPREP_TEST_HOOK.legacyMinorRules (with minor
+  // accounts on) gives the mock the rules from before the family picker, so the
+  // suites for the student-consent path can make the under-18 accounts it was
+  // for (as tests/lib.js legacyMinorRules does for the SQL suites).
+  function legacyMinors() {
+    const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
+    return hook.legacyMinorRules === true && minorAccounts() && choose().kind === "mock";
+  }
+  // Parent accounts are for adults in India (handle_new_user() on the server).
+  const PARENT_COUNTRY = "IN";
 
   // M0 launch measurement (supabase/migrations/20261123000001_acquisition.sql):
   // our link's utm_source, utm_campaign and utm_content, read from the page's
@@ -314,6 +344,10 @@
     return new URL(path, base).href;
   }
   const returnUrl = () => returnBase() + acqQuery();
+  // A sign-up with a birth year that may be under 18 (minor accounts on):
+  // M0 sends nothing about where it came from, no acq_* metadata and no tags
+  // in the link Auth sends back (returnBase() only).
+  const minorYear = (birthYear) => Number.isInteger(birthYear) && root.CONSENT.isUnder18(birthYear);
   // As acq_source_clean() and acq_tag_clean() in the migration.
   const acqTag = (v) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) && !/[0-9]{7,}/.test(v) ? v : null);
   function acqClean(a) {
@@ -551,10 +585,23 @@
     // Supabase puts type=recovery in the URL hash of password-reset links and
     // clears the hash while starting, so it is read first.
     const recovery = /type=recovery/.test(location.hash);
+    // Emails signed up in this page with an under-18 birth year: their
+    // confirmation link, sent again, carries no tags either (minorYear).
+    const minorSignups = new Set();
+    const lowerEmail = (e) => String(e || "").trim().toLowerCase();
 
     const emit = (event, uid) => listeners.forEach(f => { try { f(event, uid); } catch (_) {} });
     const unwrap = ({ data, error }, fallback) => { if (error) throw toError(error, fallback); return data; };
 
+    // The family lock, on the page: a parent account's sensitive call needs the
+    // session unlocked with the parent PIN (the server checks it too, where it can).
+    async function requireParentUnlocked() {
+      if (!minorAccounts()) return;
+      const { data: prof } = await sb.from("profiles").select("role").eq("id", await uid()).maybeSingle();
+      if (!prof || prof.role !== "parent") return;
+      const st = unwrap(await sb.rpc("family_session_state")) || {};
+      if (st.unlocked !== true) throw new BackendError("parent-locked", "Enter your parent PIN first");
+    }
     async function uid() {
       const { data } = await sb.auth.getSession();
       if (!data || !data.session) throw new BackendError("not-signed-in");
@@ -593,13 +640,16 @@
       async signUp({ email, password, birthYear, country, grade, parentEmail }) {
         // The server refuses it too (profiles_adults_only): no account is made.
         if (refusedYear(birthYear)) throw adultsOnly();
+        // M0: an adult's sign-up carries the link's tags; the database keeps
+        // them only on an adult's new profile and never in the user metadata.
+        // An under-18's (minor accounts on) carries none (minorYear).
+        const minor = minorYear(birthYear);
+        if (minor) minorSignups.add(lowerEmail(email)); else minorSignups.delete(lowerEmail(email));
+        const acq = minor ? {} : Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v]));
         const data = unwrap(await sb.auth.signUp({
           email, password,
-          // M0: the link's tags go with the sign-up; the database keeps them
-          // only on an adult's new profile and never in the user metadata.
-          // The confirmation link comes back to the exam path they signed up on (returnUrl).
-          options: { emailRedirectTo: returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null,
-            ...Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v])) } },
+          // The confirmation link comes back to the exam path they signed up on (returnUrl; returnBase for an under-18).
+          options: { emailRedirectTo: minor ? returnBase() : returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null, ...acq } },
         }));
         return { needsVerification: !data.session };
       },
@@ -623,11 +673,18 @@
       async requestPasswordReset(email) {
         unwrap(await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() }));
       },
-      async updatePassword(password) {
+      // A reset link's session (recovery): Supabase Auth, as always. A family
+      // parent otherwise (compliance r2 R1): the account function, which needs
+      // the session unlocked with the parent PIN and the current password.
+      async updatePassword(password, { current } = {}) {
+        if (!recovery && minorAccounts()) {
+          const { data: prof } = await sb.from("profiles").select("role").eq("id", await uid()).maybeSingle();
+          if (prof && prof.role === "parent") { await invoke("account", { action: "change-password", password, current: current == null ? "" : String(current) }); return; }
+        }
         unwrap(await sb.auth.updateUser({ password }));
       },
       async resendVerification(email) {
-        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: returnUrl() } }));
+        unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: minorSignups.has(lowerEmail(email)) ? returnBase() : returnUrl() } }));
       },
       async signOut() {
         try { await sb.auth.signOut({ scope: "local" }); } catch (_) {}
@@ -756,34 +813,81 @@
       async signUpParent({ email, password, birthYear, country }) {
         // Switched off: the server would make an ordinary student account of it.
         if (!minorAccounts()) throw featureOff();
-        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        // An adult: 18 or over by the birth-year rule (is_minor_year() on the
+        // server), whatever the country's consent age.
+        if (!Number.isInteger(birthYear) || root.CONSENT.isUnder18(birthYear)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        if (country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents in India");
+        // No ad tags (siteUrl(), not returnUrl()): parents aren't attributed (owner, 2026-11-19).
         const data = unwrap(await sb.auth.signUp({
           email, password,
           options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, timezone: browserTimeZone(), account_role: "parent" } },
         }));
         return { needsVerification: !data.session };
       },
-      // The Edge Function checks code + PIN (child_signin_check(): lockout
-      // and rate limits are server-side) and returns a session for the
-      // child's linked auth user, which supabase-js then keeps like any other.
-      async childSignIn({ code, pin }) {
+      // ── The family picker (20261125000001_family_picker.sql): everything on
+      // the parent's session. PIN answers: { state: "ok" } or a BackendError
+      // invalid-credentials, locked (err.minutes), feature-off. ──
+      async parentPinSet() {
         if (!minorAccounts()) throw featureOff();
-        let res;
-        try {
-          res = await fetch(c.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/family", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: c.SUPABASE_ANON_KEY },
-            body: JSON.stringify({ action: "child-signin", code: String(code || ""), pin: String(pin || "") }),
-          });
-        } catch (e) { throw toError(e); }
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok || !body.session) {
-          const code2 = (body.error && body.error.code) || "unknown";
-          const err = new BackendError(code2, (body.error && body.error.message) || "");
-          if (body.error && body.error.minutes) err.minutes = body.error.minutes;
-          throw err;
-        }
-        unwrap(await sb.auth.setSession({ access_token: body.session.access_token, refresh_token: body.session.refresh_token }));
+        return unwrap(await sb.rpc("parent_pin_set")) === true;
+      },
+      async setParentPin({ pin, current }) {
+        if (!minorAccounts()) throw featureOff();
+        return pinState(unwrap(await sb.rpc("set_parent_pin", { p_pin: String(pin || ""), p_current: current == null ? null : String(current) })));
+      },
+      async checkParentPin(pin) {
+        if (!minorAccounts()) throw featureOff();
+        return pinState(unwrap(await sb.rpc("check_parent_pin", { p_pin: String(pin || "") })));
+      },
+      // -> { id, userId, name, exams } of the child, when the PIN is right.
+      async checkChildPin({ id, pin }) {
+        if (!minorAccounts()) throw featureOff();
+        const r = pinState(unwrap(await sb.rpc("check_child_pin", { p_child: id, p_pin: String(pin || "") })));
+        return { id: r.child.id, userId: r.child.user_id, name: r.child.name, exams: Array.isArray(r.child.exams) ? r.child.exams : [] };
+      },
+      // The session's family state (20261126000001): { unlocked, child: { id, userId, name, exams } | null }.
+      async familySessionState() {
+        if (!minorAccounts()) throw featureOff();
+        const r = unwrap(await sb.rpc("family_session_state")) || {};
+        const c = r.child;
+        return { unlocked: r.unlocked === true, child: c ? { id: c.id, userId: c.user_id, name: c.name, exams: Array.isArray(c.exams) ? c.exams : [] } : null };
+      },
+      // "Who's practising?" from the parent page: the session is locked again.
+      async lockFamilySession() {
+        unwrap(await sb.rpc("lock_family_session"));
+      },
+      // "Forgot PIN?" (20261127000001_parent_pin_reset.sql, the family function):
+      // (a) the account password again; (b) an emailed one-time link, then redeemed.
+      async parentPinResetWithPassword({ password, pin }) {
+        if (!minorAccounts()) throw featureOff();
+        await invoke("family", { action: "pin-reset-password", password: String(password || ""), pin: String(pin || "") });
+        return { ok: true };
+      },
+      async parentPinResetEmail() {
+        if (!minorAccounts()) throw featureOff();
+        await invoke("family", { action: "pin-reset-email" });
+        return { sent: true };
+      },
+      async parentPinResetRedeem({ token, pin }) {
+        if (!minorAccounts()) throw featureOff();
+        const r = await invoke("family", { action: "pin-reset-redeem", token: String(token || ""), pin: String(pin || "") });
+        return { ok: true, signedIn: !!(r && r.signedIn) };
+      },
+      // Child mode's "Report a problem": the reason only, on the child's profile.
+      async childSubmitReport({ id, item, rev, pack, reason, app }) {
+        const row = reportFields({ item, rev, pack, reason, comment: "", app });
+        unwrap(await sb.rpc("child_submit_report", { p_child: id, p_item_id: row.item_id, p_item_rev: row.item_rev, p_pack: row.pack, p_reason: row.reason, p_app_version: row.app_version }));
+        return { ok: true };
+      },
+      // The child's synced progress (progress_read_children), for the sync engine in child mode.
+      async childLoadProgress({ userId, since } = {}) {
+        let q = sb.from("progress").select("key,value,meta,rev,updated_at").eq("user_id", userId);
+        if (since) q = q.gt("updated_at", since);
+        return { rows: unwrap(await q) || [] };
+      },
+      async childSaveProgress({ id, key, value, meta, baseRev }) {
+        const res = unwrap(await sb.rpc("child_save_progress", { p_child: id, p_key: key, p_value: value, p_meta: meta || {}, p_base_rev: baseRev || 0 }));
+        return { ok: !!res.ok, row: res.row || null };
       },
       async listChildren() {
         const rows = unwrap(await sb.from("child_profiles")
@@ -793,8 +897,8 @@
       },
       // requestId: one per form submission (a repeat returns the first child).
       // emailed: whether the parent's confirmation email went out now.
-      async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
-        const res = await invoke("family", { action: "add-child", name, birth_year: birthYear, exams: exams || [], pin, notice_version: noticeVersion, report: report || "weekly", site_url: siteUrl(), request_id: requestId || null });
+      async addChild({ name, exams, pin, noticeVersion, report, requestId, ageBand }) {
+        const res = await invoke("family", { action: "add-child", name, exams: exams || [], pin, notice_version: noticeVersion, report: report || "weekly", age_band: ageBand || null, site_url: siteUrl(), request_id: requestId || null });
         return { ...childRowOut(res.child), emailed: res.emailed === true };
       },
       async updateChild({ id, name, exams, report }) {
@@ -884,6 +988,9 @@
       },
       async exportMyData() {
         const id = await uid();
+        // A parent's export (their children's data with it) only from an unlocked session;
+        // the children's progress is also refused by the server (progress_read_children).
+        await requireParentUnlocked();
         const { data: { user } } = await sb.auth.getUser();
         const [profile, progress, contacts, consents, reports, entitlements, payments] = await Promise.all([
           // With where an adult came from (M0: acq_source, acq_campaign, acq_content).
@@ -1136,8 +1243,31 @@
       try { return localStorage.getItem(SESSION_KEY); } catch (_) { return null; }
     }
     function setSession(uid) {
-      if (ephemeral) { memSession = uid; return; }
+      // Each sign-in is a new session (its id, as the JWT's session_id: the family lock is per session).
+      if (ephemeral) { memSession = uid; memSid = uid ? randomToken() : null; return; }
       try { if (uid) localStorage.setItem(SESSION_KEY, uid); else localStorage.removeItem(SESSION_KEY); } catch (_) {}
+      try { if (uid) localStorage.setItem(SID_KEY, randomToken()); else localStorage.removeItem(SID_KEY); } catch (_) {}
+      recoverySession = false;
+    }
+    const SID_KEY = "satprep:mock-sid";
+    let memSid = null;
+    let recoverySession = false; // signed in by a password-reset link (its password change needs no parent PIN)
+    function sessionId() {
+      if (ephemeral) return memSid || (memSid = randomToken());
+      try { let v = localStorage.getItem(SID_KEY); if (!v) { v = randomToken(); localStorage.setItem(SID_KEY, v); } return v; } catch (_) { return "sid"; }
+    }
+    // The family lock (20261126000001_family_lock.sql): this session's { unlockedUntil, activeChild }.
+    function famSess(db, uid) {
+      const all = db.familySessions || (db.familySessions = {});
+      const k = uid + "|" + sessionId();
+      return all[k] || (all[k] = { unlockedUntil: 0, activeChild: null });
+    }
+    const mockUnlocked = (db, uid) => { const f = famSess(db, uid); return !f.activeChild && f.unlockedUntil > Date.now(); };
+    // A parent account's action needs this session unlocked with the parent PIN (renewed 30 minutes).
+    function requireUnlockedMock(db, uid) {
+      if (!db.users[uid] || db.users[uid].role !== "parent" || !minorAccounts()) return;
+      if (!mockUnlocked(db, uid)) throw new BackendError("parent-locked", "Enter your parent PIN first");
+      famSess(db, uid).unlockedUntil = Date.now() + 30 * 60000;
     }
     function net() {
       if (simulatedOffline || (typeof navigator !== "undefined" && navigator.onLine === false)) throw new BackendError("network", "Mock server unreachable (offline)");
@@ -1153,7 +1283,7 @@
         const base = siteUrl();
         templates = Promise.all([
           // ?v=: bumped with each consent notice version (templates.js has the notices).
-          import(new URL("supabase/functions/_shared/templates.js?v=6", base).href),
+          import(new URL("supabase/functions/_shared/templates.js?v=9", base).href),
           import(new URL("supabase/functions/_shared/report-core.js", base).href),
           import(new URL("supabase/functions/_shared/contacts-core.js", base).href),
         ]).then(([t, r, k]) => ({ ...t, ...r, ...k })).catch(() => null);
@@ -1289,6 +1419,49 @@
       if (!c || c.role !== "child" || c.parentId !== uid) throw new BackendError("invalid", "invalid child");
       return c;
     }
+    // "Forgot PIN?" (20261127000001_parent_pin_reset.sql): the log, its limits, and setting the PIN.
+    function mockResetLog(db, uid, route, outcome) { (db.pinResetLog || (db.pinResetLog = [])).push({ uid, route, outcome, at: Date.now() }); }
+    function mockResetAllowed(db, uid, route) {
+      const n = (db.pinResetLog || []).filter(x => x.uid === uid && x.route === route && x.at > Date.now() - 3600000 && ["ok", "wrong-password", "sent", "pin", "pin-child"].includes(x.outcome)).length;
+      return n < (route === "password" ? 5 : route === "email" ? 3 : 0);
+    }
+    async function mockResetApply(db, uid, pin, route, unlock) {
+      let st = "ok";
+      if (F().pinProblem(pin)) st = "pin";
+      else { for (const c of childrenOf(db, uid)) if ((await hashPassword(pin, c.pinSalt)) === c.pinHash) { st = "pin-child"; break; } }
+      if (st === "ok") {
+        const salt = randomToken().slice(0, 8);
+        (db.parentPins || (db.parentPins = {}))[uid] = { salt, hash: await hashPassword(pin, salt), failed: 0, lockedUntil: 0 };
+        if (unlock) Object.assign(famSess(db, uid), { unlockedUntil: Date.now() + 30 * 60000, activeChild: null });
+      }
+      mockResetLog(db, uid, route, st);
+      return st;
+    }
+    function mockPinChangedMail(db, t, to, how) {
+      if (!to) return;
+      const msg = t && t.parentPinChangedEmail ? t.parentPinChangedEmail({ when: new Date().toISOString(), how, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" }) : { subject: "Your parent PIN was changed", text: how };
+      deliver(db, to, msg, []);
+    }
+    function mockResetAnswer(st) {
+      if (st === "ok") return;
+      if (st === "rate-limited") throw new BackendError("rate-limited", "Too many tries. Wait an hour.");
+      if (st === "wrong-password") throw new BackendError("invalid-credentials", "That password isn't right");
+      if (st === "pin") throw new BackendError("invalid", "Use a PIN of 4 digits, not 1111 or 1234");
+      if (st === "pin-child") throw new BackendError("invalid", "Use a parent PIN that isn't one of your children's PINs");
+      if (st === "invalid") throw new BackendError("link-expired", "This link has expired or was already used. Ask for a new one.");
+      throw new BackendError("invalid", "Only a parent account has a parent PIN");
+    }
+    // A PIN against a record { salt|pinSalt, hash|pinHash, failed, lockedUntil }, with the lockout of check_child_pin().
+    async function mockPinCheck(rec, pin, child) {
+      const now = Date.now();
+      if (rec.lockedUntil && rec.lockedUntil > now) return { state: "locked", minutes: Math.ceil((rec.lockedUntil - now) / 60000) };
+      const salt = child ? rec.pinSalt : rec.salt, hash = child ? rec.pinHash : rec.hash;
+      if (/^[0-9]{4,6}$/.test(String(pin || "")) && (await hashPassword(String(pin), salt)) === hash) { rec.failed = 0; rec.lockedUntil = 0; return { state: "ok" }; }
+      rec.failed = (rec.failed || 0) + 1;
+      const m = F().lockMinutes(rec.failed);
+      if (m) { rec.lockedUntil = now + m * 60000; return { state: "locked", minutes: m }; }
+      return { state: "invalid" };
+    }
     const EXAM_ID_RE = /^[a-z0-9][a-z0-9-]{1,19}$/;
     function cleanExams(list) {
       if (!Array.isArray(list)) return null;
@@ -1318,7 +1491,9 @@
     function syncAllowed(db, uid) {
       const p = db.profiles[uid], role = db.users[uid].role;
       if (!canSyncStatus(p.consentStatus) || role === "parent") return false;
-      return minorAccounts() || (role !== "child" && Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear));
+      if (role === "child") return minorAccounts();
+      if (legacyMinors()) return true;
+      return Number.isInteger(p.birthYear) && !root.CONSENT.isUnder18(p.birthYear);
     }
 
     // exam_build_adult(): a student (no parent, no child profile) of 18 or
@@ -1406,6 +1581,11 @@
       return "confirmed";
     }
     // consent_subject() in the schema: SHA-256 of a prefix and the user id.
+    async function sha256Hex(text) {
+      if (!crypto.subtle) return "h:" + text;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
     async function subjectHash(uid) {
       const text = "satprep-consent:" + uid;
       if (!crypto.subtle) return "h:" + uid;
@@ -1689,7 +1869,8 @@
           u.parentEmail = parentEmail ? normEmail(parentEmail) : null;
           db.profiles[id].birthYear = null;
           setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
-          acqSave(db, id, acqFromUrl());
+          // M0: nothing about where an under-18 came from is even looked at (acqSave refuses it too).
+          if (!minorYear(birthYear)) acqSave(db, id, acqFromUrl());
           authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
           return { needsVerification: true };
         });
@@ -1735,11 +1916,17 @@
           if (u) authEmail(db, u.email, "reset", authLink("reset", issueToken(db, "reset", u.id, 1)));
         });
       },
-      async updatePassword(password) {
+      async updatePassword(password, { current } = {}) {
         net();
         if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
         await tx(async (db) => {
-          const u = db.users[await me(db)];
+          const uid = await me(db);
+          const u = db.users[uid];
+          // A family parent's change outside a reset link: the unlock and the current password (the account function).
+          if (!recoverySession && u.role === "parent" && minorAccounts()) {
+            requireUnlockedMock(db, uid);
+            if (!u.password || (await hashPassword(String(current == null ? "" : current), u.salt)) !== u.password) throw new BackendError("invalid-credentials", "Your current password isn't right");
+          }
           u.salt = randomToken().slice(0, 8);
           u.password = await hashPassword(password, u.salt);
           u.confirmed = true;
@@ -1914,6 +2101,8 @@
           const p = db.profiles[uid];
           // The account function: an under-18's or a child's contacts don't change while minor accounts are off.
           if (!minorAccounts() && (db.users[uid].role === "child" || (Number.isInteger(p.birthYear) && root.CONSENT.isUnder18(p.birthYear)))) throw adultsOnly();
+          // A parent account has no report contacts (compliance r2 R3; the account function refuses too).
+          if (db.users[uid].role === "parent") throw new BackendError("invalid", "Parent accounts don't have report contacts: your children's reports come to you");
           const existing = db.contacts[uid] || [];
           // The same rules as the account Edge Function (contacts-core.js).
           const plan = t.planContacts({ existing, want: emails, ownEmail: db.users[uid].email, consentStatus: p.consentStatus, consentMethod: p.consentMethod || null, shareAllowed: p.shareAllowed === true });
@@ -1937,6 +2126,7 @@
         net();
         const db = await load();
         const uid = await me(db);
+        requireUnlockedMock(db, uid);
         const u = db.users[uid];
         const p = db.profiles[uid];
         return {
@@ -1973,6 +2163,7 @@
           // A child's profile is removed by their parent (remove_child); with
           // minor accounts off (no parent page) the child may delete it.
           if (db.users[uid].role === "child" && minorAccounts()) throw new BackendError("invalid", "Ask your parent or guardian to remove your profile");
+          requireUnlockedMock(db, uid);
           mockCancelForRemoval(db, uid, null);
           await deleteUser(db, uid);
         });
@@ -1980,8 +2171,9 @@
       },
 
       // ── Family accounts (platform P3) ──
-      // A parent signs up with their own email (an adult: not under their
-      // country's consent age); like signUp, the email is confirmed by link.
+      // A parent signs up with their own email (an adult: 18 or over by the
+      // birth-year rule, whatever the country's consent age); like signUp, the
+      // email is confirmed by link. No ad tags are saved for a parent.
       async signUpParent({ email, password, birthYear, country }) {
         net();
         if (!minorAccounts()) throw featureOff();
@@ -1989,7 +2181,8 @@
         if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
         if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
         if (!root.CONSENT.isBirthYear(birthYear) || !root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Choose your birth year and country");
-        if (root.CONSENT.needsConsent(birthYear, country)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        if (root.CONSENT.isUnder18(birthYear)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
+        if (country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents in India");
         return tx(async (db) => {
           const existing = findUser(db, email);
           if (existing && existing.confirmed) return { needsVerification: true };
@@ -2004,41 +2197,176 @@
           return { needsVerification: true };
         });
       },
-      // Code + PIN (child_signin_check() and the "family" Edge Function).
-      // Errors: invalid-credentials (unknown code or wrong PIN: the same),
-      // locked (err.minutes), rate-limited (too many unknown codes lately).
-      async childSignIn({ code, pin }) {
+      // ── The family picker (20261125000001_family_picker.sql), on the parent's
+      // session: the parent PIN (family_pins) and a child's PIN, each locked
+      // after 5 wrong in a row (F().lockMinutes), and the child's progress. ──
+      async parentPinSet() {
         net();
         if (!minorAccounts()) throw featureOff();
-        const res = await tx(async (db) => {
-          const now = Date.now();
-          // The guessed-code brake per code prefix, as child_signin_check()
-          // (20261116000003): 20 unknown codes in 10 minutes, or 60 in an
-          // hour, pause only codes starting with those 2 characters.
-          const c = F().normalizeCode(code);
-          if (!c) return { state: "invalid" };
-          const pre = c.slice(0, 2);
-          db.childMisses = (Array.isArray(db.childMisses) ? db.childMisses : []).filter(m => m && m.t > now - 3600000);
-          const mine = db.childMisses.filter(m => m.p === pre);
-          if (mine.filter(m => m.t > now - 600000).length >= 20 || mine.length >= 60) return { state: "busy" };
-          const u = Object.values(db.users).find(x => x.role === "child" && x.code === c);
-          if (!u) { db.childMisses.push({ p: pre, t: now }); return { state: "invalid" }; }
-          if (u.lockedUntil && u.lockedUntil > now) return { state: "locked", minutes: Math.ceil((u.lockedUntil - now) / 60000) };
-          if (F().PIN_RE.test(String(pin || "")) && (await hashPassword(String(pin), u.pinSalt)) === u.pinHash) {
-            u.failed = 0; u.lockedUntil = 0;
-            if (db.profiles[u.id]) db.profiles[u.id].lastActiveAt = new Date().toISOString();
-            setSession(u.id);
-            return { state: "ok" };
-          }
-          u.failed = (u.failed || 0) + 1;
-          const m = F().lockMinutes(u.failed);
-          if (m) { u.lockedUntil = now + m * 60000; return { state: "locked", minutes: m }; }
-          return { state: "invalid" };
+        const db = await load();
+        return !!(db.parentPins || {})[await me(db)];
+      },
+      async setParentPin({ pin, current }) {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        const r = await tx(async (db) => {
+          const uid = await me(db);
+          if (db.users[uid].role !== "parent") return { state: "not-a-parent" };
+          if (F().pinProblem(pin)) return { state: "pin" };
+          const pins = db.parentPins || (db.parentPins = {});
+          if (pins[uid]) { const c = await mockPinCheck(pins[uid], current); if (c.state !== "ok") return c; }
+          // Never one of the children's PINs.
+          for (const c of childrenOf(db, uid)) if ((await hashPassword(String(pin), c.pinSalt)) === c.pinHash) return { state: "pin-child" };
+          const salt = randomToken().slice(0, 8);
+          pins[uid] = { salt, hash: await hashPassword(String(pin), salt), failed: 0, lockedUntil: 0 };
+          Object.assign(famSess(db, uid), { unlockedUntil: Date.now() + 30 * 60000, activeChild: null });
+          return { state: "ok" };
         });
-        if (res.state === "ok") { emit("SIGNED_IN", getSession()); return; }
-        if (res.state === "locked") { const e = new BackendError("locked", "locked"); e.minutes = res.minutes; throw e; }
-        if (res.state === "busy") throw new BackendError("rate-limited", "Too many tries");
-        throw new BackendError("invalid-credentials", "That code and PIN don't match");
+        return pinState(r);
+      },
+      async checkParentPin(pin) {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        const r = await tx(async (db) => {
+          const uid = await me(db);
+          const rec = (db.parentPins || {})[uid];
+          const res = rec ? await mockPinCheck(rec, pin) : { state: "unset" };
+          // A right parent PIN unlocks this session and ends child mode.
+          if (res.state === "ok") Object.assign(famSess(db, uid), { unlockedUntil: Date.now() + 30 * 60000, activeChild: null });
+          return res;
+        });
+        return pinState(r);
+      },
+      async checkChildPin({ id, pin }) {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        const r = await tx(async (db) => {
+          const uid = await me(db);
+          const fs = famSess(db, uid);
+          // In child mode, another child needs the parent PIN first.
+          if (fs.activeChild && fs.activeChild !== id) return { state: "parent-locked" };
+          const c = db.users[id];
+          if (!c || c.role !== "child" || c.parentId !== uid) return { state: "invalid" };
+          const res = await mockPinCheck(c, pin, true);
+          if (res.state === "ok" && db.profiles[id]) db.profiles[id].lastActiveAt = new Date().toISOString();
+          if (res.state === "ok") Object.assign(fs, { unlockedUntil: 0, activeChild: id });
+          return res.state === "ok" ? { state: "ok", child: { id, user_id: id, name: c.displayName, exams: (c.exams || []).slice() } } : res;
+        });
+        const ok = pinState(r);
+        return { id: ok.child.id, userId: ok.child.user_id, name: ok.child.name, exams: ok.child.exams };
+      },
+      async childLoadProgress({ userId, since } = {}) {
+        net();
+        const db = await load();
+        const uid = await me(db);
+        myChild(db, uid, userId);
+        if (famSess(db, uid).activeChild !== userId && !mockUnlocked(db, uid)) return { rows: [] }; // progress_read_children
+        const rows = Object.entries(db.progress[userId] || {})
+          .filter(([, r]) => !since || Date.parse(r.updated_at) > Date.parse(since))
+          .map(([key, r]) => ({ key, ...r }));
+        return { rows: JSON.parse(JSON.stringify(rows)) };
+      },
+      async familySessionState() {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        const db = await load();
+        const uid = await me(db);
+        const f = famSess(db, uid);
+        const c = f.activeChild && db.users[f.activeChild] && db.users[f.activeChild].parentId === uid ? db.users[f.activeChild] : null;
+        return { unlocked: !f.activeChild && f.unlockedUntil > Date.now(), child: c ? { id: c.id, userId: c.id, name: c.displayName, exams: (c.exams || []).slice() } : null };
+      },
+      async lockFamilySession() {
+        net();
+        await tx(async (db) => { famSess(db, await me(db)).unlockedUntil = 0; });
+      },
+      // "Forgot PIN?" (parent_pin_reset_*(): the family function's rules).
+      async parentPinResetWithPassword({ password, pin }) {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        const t = await loadTemplates();
+        const r = await tx(async (db) => {
+          const uid = await me(db);
+          const u = db.users[uid];
+          if (u.role !== "parent") return { state: "not-a-parent" };
+          if (!mockResetAllowed(db, uid, "password")) { mockResetLog(db, uid, "password", "rate-limited"); return { state: "rate-limited" }; }
+          if (!u.password || (await hashPassword(String(password || ""), u.salt)) !== u.password) { mockResetLog(db, uid, "password", "wrong-password"); return { state: "wrong-password" }; }
+          const st = await mockResetApply(db, uid, String(pin || ""), "password", true);
+          if (st === "ok") mockPinChangedMail(db, t, u.email, "password");
+          return { state: st };
+        });
+        mockResetAnswer(r.state);
+        return { ok: true };
+      },
+      async parentPinResetEmail() {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        const t = await loadTemplates();
+        const token = randomToken() + randomToken();
+        const hash = await sha256Hex(token);
+        const r = await tx(async (db) => {
+          const uid = await me(db);
+          const u = db.users[uid];
+          if (u.role !== "parent" || !u.confirmed) return { state: "not-a-parent" };
+          if (!mockResetAllowed(db, uid, "email")) { mockResetLog(db, uid, "email", "rate-limited"); return { state: "rate-limited" }; }
+          db.pinResetTokens = Object.fromEntries(Object.entries(db.pinResetTokens || {}).filter(([, v]) => !(v.uid === uid && !v.usedAt)));
+          db.pinResetTokens[hash] = { uid, expiresAt: Date.now() + 30 * 60000, usedAt: null };
+          mockResetLog(db, uid, "email", "sent");
+          const b = returnBase();
+          const link = b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock#pinreset=" + token;
+          const msg = t && t.parentPinResetEmail ? t.parentPinResetEmail({ link, privacyUrl: siteUrl() + "privacy.html" }) : { subject: "Set a new parent PIN", text: link };
+          deliver(db, u.email, msg, [{ label: "Set a new parent PIN", url: link }]);
+          return { state: "ok" };
+        });
+        mockResetAnswer(r.state);
+        return { sent: true };
+      },
+      async parentPinResetRedeem({ token, pin }) {
+        net();
+        if (!minorAccounts()) throw featureOff();
+        if (!/^[0-9a-f]{96}$/.test(String(token || ""))) mockResetAnswer("invalid");
+        const t = await loadTemplates();
+        const hash = await sha256Hex(String(token));
+        const r = await tx(async (db) => {
+          const rec = (db.pinResetTokens || {})[hash];
+          if (!rec || rec.usedAt || rec.expiresAt < Date.now() || !db.users[rec.uid]) return { state: "invalid" };
+          const caller = getSession();
+          const st = await mockResetApply(db, rec.uid, String(pin || ""), "link", caller === rec.uid);
+          if (st === "ok") { rec.usedAt = Date.now(); mockPinChangedMail(db, t, db.users[rec.uid].email, "link"); }
+          return { state: st, signedIn: caller === rec.uid };
+        });
+        mockResetAnswer(r.state);
+        return { ok: true, signedIn: r.signedIn };
+      },
+      // child_submit_report(): the reason only, on the session's child.
+      async childSubmitReport({ id, item, rev, pack, reason, app }) {
+        net();
+        const row = reportFields({ item, rev, pack, reason, comment: "", app });
+        return tx(async (db) => {
+          const uid = await me(db);
+          myChild(db, uid, id);
+          if (famSess(db, uid).activeChild !== id) throw new BackendError("child-locked", "child_locked: that child's PIN wasn't entered on this session");
+          if (!syncAllowed(db, id)) throw new BackendError("consent-required", "consent_required");
+          const list = db.contentReports || (db.contentReports = []);
+          db.reportSeq = (db.reportSeq || 0) + 1;
+          list.push({ id: db.reportSeq, uid: id, ...row, comment: "", created_at: stamp(db), status: "open", status_at: null });
+          return { ok: true };
+        });
+      },
+      async childSaveProgress({ id, key, value, meta, baseRev }) {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          myChild(db, uid, id);
+          if (famSess(db, uid).activeChild !== id) throw new BackendError("child-locked", "child_locked: that child's PIN wasn't entered on this session");
+          if (!syncAllowed(db, id)) throw new BackendError("consent-required", "consent_required");
+          if (!progressKeyOk(key)) throw new BackendError("invalid", "invalid key");
+          const rows = db.progress[id] || (db.progress[id] = {});
+          const cur = rows[key];
+          if ((cur ? cur.rev : 0) !== (baseRev || 0)) return { ok: false, row: cur ? { key, ...JSON.parse(JSON.stringify(cur)) } : null };
+          rows[key] = { value: JSON.parse(JSON.stringify(value)), meta: meta || {}, rev: (cur ? cur.rev : 0) + 1, updated_at: stamp(db) };
+          db.profiles[id].lastActiveAt = new Date().toISOString();
+          return { ok: true, row: { key, ...JSON.parse(JSON.stringify(rows[key])) } };
+        });
       },
       async listChildren() {
         net();
@@ -2048,7 +2376,7 @@
         return childrenOf(db, uid).map(c => childOut(db, c));
       },
       // add_child_profile(): the parent's consent (notice version) comes with each child.
-      async addChild({ name, birthYear, exams, pin, noticeVersion, report, requestId }) {
+      async addChild({ name, exams, pin, noticeVersion, report, requestId, ageBand }) {
         net();
         if (!minorAccounts()) throw featureOff();
         const n = F().cleanName(name);
@@ -2069,21 +2397,26 @@
           // F3: the "plus" step rests on the parent's confirmed email (the family function checks email_confirmed_at).
           if (!parent.confirmed) throw new BackendError("invalid", "Confirm your email address first, then add your child");
           if (childrenOf(db, uid).length >= F().MAX_CHILDREN) throw new BackendError("invalid", "You can add up to " + F().MAX_CHILDREN + " children");
-          if (!F().isChildBirthYear(birthYear, pp.country)) throw new BackendError("invalid", "Child profiles are for students under " + root.CONSENT.consentAge(pp.country) + "; older students sign up with their own email");
+          // add_family_child(): a parent in India, with their parent PIN set; no birth year or code.
+          if (pp.country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for adults in India");
+          if (!(db.parentPins || {})[uid]) throw new BackendError("invalid", "Set your parent PIN first");
+          requireUnlockedMock(db, uid);
+          if (ageBand !== "13-17") throw new BackendError("invalid", "Confirm your child is between 13 and 17");
+          { const pp2 = db.parentPins[uid]; if ((await hashPassword(String(pin), pp2.salt)) === pp2.hash) throw new BackendError("invalid", "Use a child's PIN that isn't your parent PIN"); }
           const id = "mock-" + randomToken().slice(0, 16);
           const now = new Date().toISOString();
           const salt = randomToken().slice(0, 8);
-          db.users[id] = { id, email: null, provider: "child", role: "child", parentId: uid, displayName: n, code: newChildCode(db), pinSalt: salt,
-            pinHash: await hashPassword(String(pin), salt), failed: 0, lockedUntil: 0, report: report || "weekly", exams: list, noticeVersion, createdAt: now, confirmed: true };
-          db.profiles[id] = { birthYear, country: pp.country, grade: null, consentStatus: "confirmed", consentMethod: "email_plus", shareAllowed: false, reportEnabled: true,
+          db.users[id] = { id, email: null, provider: "child", role: "child", parentId: uid, displayName: n, code: null, pinSalt: salt,
+            pinHash: await hashPassword(String(pin), salt), failed: 0, lockedUntil: 0, report: report || "weekly", exams: list, noticeVersion, createdAt: now, confirmed: true,
+            ageBand: "13-17", ageSource: "parent-attested" };
+          db.profiles[id] = { birthYear: null, country: pp.country, grade: null, consentStatus: "confirmed", consentMethod: "email_plus", shareAllowed: false, reportEnabled: true,
             timezone: pp.timezone || browserTimeZone(), createdAt: now };
           db.progress[id] = {};
           db.contacts[id] = [];
-          db.consentRecords.push({ subjectHash: await subjectHash(id), country: pp.country, ageBand: ageBand(birthYear), method: "email_plus", noticeVersion,
+          db.consentRecords.push({ subjectHash: await subjectHash(id), country: pp.country, ageBand: "13-17", ageSource: "parent-attested", method: "email_plus", noticeVersion,
             shareAllowed: false, givenAt: now, withdrawnAt: null, deletedAt: null, family: true });
-          const code = F().formatCode(db.users[id].code);
-          const msg = t ? t.childAddedEmail({ childName: n, code, addedAt: now, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" })
-            : { subject: "You added " + n, text: code };
+          const msg = t ? t.childAddedEmail({ childName: n, code: null, addedAt: now, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" })
+            : { subject: "You added " + n, text: n };
           // The confirmation's result decides what the page says (E2E B3); a failed
           // one is retried (mockRetryChildConfirmations, as daily-report does).
           const emailed = !emailFails;
@@ -2102,7 +2435,9 @@
         if (report !== undefined && report !== null && !F().REPORT_FREQUENCIES.includes(report)) throw new BackendError("invalid", "invalid report setting");
         const list = exams === undefined || exams === null ? null : cleanExams(exams);
         return tx(async (db) => {
-          const c = myChild(db, await me(db), id);
+          const uid = await me(db);
+          requireUnlockedMock(db, uid);
+          const c = myChild(db, uid, id);
           if (n !== null) c.displayName = n;
           if (list) c.exams = list;
           if (report) c.report = report;
@@ -2116,7 +2451,11 @@
         const bad = F().pinProblem(pin);
         if (bad) throw new BackendError("invalid", bad);
         return tx(async (db) => {
-          const c = myChild(db, await me(db), id);
+          const uid = await me(db);
+          requireUnlockedMock(db, uid);
+          const c = myChild(db, uid, id);
+          const pp = (db.parentPins || {})[uid];
+          if (pp && (await hashPassword(String(pin), pp.salt)) === pp.hash) throw new BackendError("invalid", "Use a PIN that isn't your parent PIN");
           c.pinSalt = randomToken().slice(0, 8);
           c.pinHash = await hashPassword(String(pin), c.pinSalt);
           c.failed = 0; c.lockedUntil = 0;
@@ -2129,6 +2468,7 @@
         if (!minorAccounts()) throw featureOff();
         await tx(async (db) => {
           const uid = await me(db);
+          requireUnlockedMock(db, uid);
           myChild(db, uid, id);
           mockCancelForRemoval(db, uid, id);
           await deleteUser(db, id);
@@ -2141,6 +2481,7 @@
         const db = await load();
         const uid = await me(db);
         myChild(db, uid, id);
+        if (!mockUnlocked(db, uid)) throw new BackendError("parent-locked", "Enter your parent PIN first");
         return { rows: JSON.parse(JSON.stringify(Object.entries(db.progress[id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })))) };
       },
       // request_exam(): the earlier name-only request, now request_exam_build's.
@@ -2276,6 +2617,7 @@
         if (pl.kind === "exam" && (!PC.PACK_RE.test(pk) || PC.isFreePack(P, pk))) throw new BackendError("invalid", "Choose an exam that is offered");
         return tx(async (db) => {
           const uid = await me(db);
+          requireUnlockedMock(db, uid);
           const u = db.users[uid];
           const kid = child ? childrenOf(db, uid).find(c => c.id === child) : null;
           const why = PC.purchaseProblem({ role: u.role || "student", birthYear: (db.profiles[uid] || {}).birthYear }, child ? { childOfPayer: !!kid } : null);
@@ -2312,6 +2654,7 @@
         net();
         return tx(async (db) => {
           const uid = await me(db);
+          requireUnlockedMock(db, uid);
           if (!(db.payments || []).some(x => x.rzp_subscription_id === subscription && x.payer_id === uid)) throw new BackendError("invalid", "Only the person who pays can cancel");
           return mockEndSubscription(db, subscription, "cancel");
         });
@@ -2329,7 +2672,7 @@
             if (u.role !== "child" || u.confirmSentAt !== null || emailFails) continue;
             const parent = db.users[u.parentId];
             if (!parent) continue;
-            const msg = t ? t.childAddedEmail({ childName: u.displayName, code: F().formatCode(u.code), addedAt: u.createdAt, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" }) : { subject: "You added " + u.displayName, text: u.code };
+            const msg = t ? t.childAddedEmail({ childName: u.displayName, code: u.code ? F().formatCode(u.code) : null, addedAt: u.createdAt, appUrl: siteUrl(), privacyUrl: siteUrl() + "privacy.html" }) : { subject: "You added " + u.displayName, text: u.code };
             deliver(db, parent.email, msg, [{ label: "Open the parent page", url: siteUrl() }]);
             u.confirmSentAt = new Date().toISOString();
             sent++;
@@ -2344,6 +2687,7 @@
         return tx(async (db) => { for (const r of ((db.entitlements || {})[userId] || [])) r.ends_at = new Date(Date.now() - 1000).toISOString(); });
       },
       // Tests: a child's server-side record (lockout state), without the PIN hash.
+      async mockContentReports() { const db = await load(); return JSON.parse(JSON.stringify(db.contentReports || [])); },
       async mockChild(id) { const db = await load(); const u = db.users[id]; if (!u) return null; const o = { ...u }; delete o.pinHash; delete o.pinSalt; return o; },
       // Tests: flip an account's email confirmation (the F3 check in addChild).
       async mockSetConfirmed(id, on) { await tx(async (db) => { if (db.users[id]) db.users[id].confirmed = !!on; }); },
@@ -2508,6 +2852,7 @@
           delete db.tokens[token];
           db.users[t.uid].confirmed = true;
           setSession(t.uid);
+          if (action === "reset") recoverySession = true;
           return action === "reset" ? "PASSWORD_RECOVERY" : "SIGNED_IN";
         });
         emit(event, getSession());

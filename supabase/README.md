@@ -16,6 +16,11 @@ is the server side:
 | `migrations/20261119000001_site_stats.sql` | The owner's admin dashboard (admin.html): `site_events` (first-party, anonymous visit counts; no IP, user agent, cookie or lasting id; 90 days), `site_daily` (daily rollup, 25 months), `account_daily` (sign-ups by method, deletions, under-18 sign-ups stopped at the birth year; triggers on auth.users), `cost_entries` (the cost ledger), `track_event()` (service role), `site_stats_maintain()` (pg_cron `examstdy-site-stats`, daily 03:50 UTC), `admin_traffic_stats()`, `admin_learning_stats()`, `admin_account_stats()`, `admin_content_stats()`, `admin_money_stats()`, `admin_add_cost()`, `admin_delete_cost()` (admin role only) |
 | `migrations/20261120000001_content_agents.sql` | The content agents on Render (`workers/`): `content_priorities` (nightly ranked work, 60 days), `content_batches` (batches waiting for the owner; only `admin_decide_batch()` can approve or reject, a trigger refuses every other way, the service role's included), `agent_runs` (each job run: cost, tokens, summary; 400 days), `agent_locks` (the publish lease); service role: `agent_priority_signals()` (aggregates only, no report comments), `agent_spend()`, `agent_sync_cost()` (one `cost_entries` AI row per day), `agent_try_lock()`, `agent_unlock()`, `agent_batch_transition()`, `purge_content_agents()` (pg_cron `examstdy-content-agents-retention`, daily 04:00 UTC); admin role (two-step session when set up): `admin_list_batches()`, `admin_get_batch()`, `admin_decide_batch()` |
 | `migrations/20261123000001_acquisition.sql` | M0 launch measurement: `profiles.acq_source` (facebook/instagram), `acq_campaign`, `acq_content` (our link's utm tags, whitelisted), saved only on a new adult student's profile by `save_acquisition()` (service role): from the email sign-up's metadata (`auth_users_take_acq` holds them, `strip_auth_profile` drops them from the metadata) or the `account` function's `acquisition` action (Google / email link); in the export, deleted with the account, cleared 90 days after sign-up by `purge_acquisition()` (pg_cron `examstdy-acquisition-retention`, daily 03:55 UTC); `admin_acquisition_stats()` (admin role only; activation for tagged sign-ups only). Also redefines `admin_aal_ok()` / `admin_require()` to fail closed without an `aal` claim. Deploy after the privacy notice row (consent notice 2026-11-e) |
+| `migrations/20261124000001_minors_phase0.sql` | Parent accounts, Phase 0 (no change while `app_settings.minor_accounts` is off): `handle_new_user()` gives role parent only to an adult birth year (not `is_minor_year()`); `count_signup()` / `count_account_deleted()` skip child profiles (`@children.invalid`, role child; `is_child_user()`); `admin_learning_stats()` leaves out children and under-18s; `admin_account_stats()` adds `now.parents` and `now.children` (counts); `agent_priority_signals()` never reads a child's or an under-18's practice or reports; `is_team_account()` also covers a team parent's children (`account_daily_net()` doesn't subtract them) |
+| `migrations/20261125000001_family_picker.sql` | Parent accounts, stage 2 (the family picker; nothing changes while `app_settings.minor_accounts` is off, except that under-18s are refused in either position): under-18s never own an account (`consent_status_for`, `profiles_adults_only`, `can_sync`, `account_held`); parents India-only adults (`handle_new_user`); 4-digit PINs (`child_pin_ok`, `pin_lock_minutes`); `family_pins` with `set_parent_pin()`, `check_parent_pin()`, `parent_pin_set()`; `add_family_child()` (service role: name + PIN, no birth year or code; `child_profiles.code` and `birth_year` nullable); `check_child_pin()` and `child_save_progress()` on the parent's session; `add_child_profile()` and `child_signin_check()` removed |
+| `migrations/20261126000001_family_lock.sql` | The family lock (tester and compliance reviews 2026-11-19): `family_sessions` (per session, from the JWT's `session_id`): `check_parent_pin()` / `set_parent_pin()` unlock it for 30 minutes (renewed by parent actions), `check_child_pin()` puts it in child mode, `lock_family_session()`, `family_session_state()`; `update_child`, `reset_child_pin`, `add_family_child` (new `p_session`, `p_age_band`), the `family` function's add/remove-child, `account` delete-account and `payments` create-order/cancel need the unlock (`parent_unlocked_for()`); `child_save_progress` and `child_submit_report` only for the session's child; `progress_read_children` only unlocked or the session's child; a child PIN never equals the parent PIN; child reports stored on the child, no free text; 13-17 parent attestation (`age_band`, `age_source`); re-verification cut-off `app_settings.parent_verify_by` / `parent_delete_after`, `profiles.identity_checked_at`, `families_to_notify()`, `purge_unverified_families()` (pg_cron `examstdy-unverified-families`, daily 04:05 UTC) |
+| `migrations/20261127000001_parent_pin_reset.sql` | "Forgot PIN?" for the parent PIN (owner approved; compliance r2 S2): `parent_pin_reset_tokens` (SHA-256 of a one-time link, 30 minutes, once), `parent_pin_reset_log` (90 days), `parent_pin_reset_allowed()` (5 password tries, 3 links an hour), `parent_pin_reset_apply()` (new PIN never a child's, lockout cleared, the caller's session unlocked), `parent_pin_reset_token_add()`, `parent_pin_reset_redeem()`, `purge_parent_pin_resets()` (pg_cron `examstdy-parent-pin-resets`, daily 04:10 UTC); all service role, driven by the `family` function (`pin-reset-password`, `pin-reset-email`, `pin-reset-redeem`) |
+| `migrations/20261128000001_family_limits_atomic.sql` | Round 3 fix (tester r3 B1): "Forgot PIN?" attempts are claimed atomically before the password check or the email (`parent_pin_reset_claim()`: a transaction lock per parent and route, pending attempts count; `parent_pin_reset_finish()`), so parallel requests can't pass the hourly limits; `parent_pin_reset_apply()` / `parent_pin_reset_token_add()` take the claim; `request_exam_build()` locks per caller before its daily count |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -524,6 +529,47 @@ nothing deletes these rows yet. When the lawyer sets the period, add a line to
 
 ## Family accounts (platform P2-P4: parents, child profiles, child code + PIN)
 
+**Hosted Auth setting needed before parent accounts open: Authentication >
+Providers > Email > "Secure password change" ON** (a password change needs a
+recent sign-in). The family lock refuses a parent's password change from the
+page unless the session is unlocked with the parent PIN, but Supabase Auth's
+`updateUser` can't read that lock, so this setting is the server-side guard
+against a child changing the parent's password from child mode. Same for an
+email change ("Secure email change", on by default).
+
+A family parent's password change from the page goes through the `account`
+function's `change-password` (compliance r2 R1): it needs the session unlocked
+with the parent PIN and the current password, then sets it with the service
+role; a reset link's session still uses Supabase Auth directly. Supabase Auth's
+own `updateUser` stays callable with a session token, so the hosted setting
+above is still needed (and a live test of whether a session under 24 hours old
+is asked to re-authenticate). The app has no email-change screen; with "Secure
+email change" on, a change needs both mailboxes.
+
+**The family lock (20261126000001_family_lock.sql).** Child mode runs on the
+parent's session, so every parent action is checked against a per-session
+record (`family_sessions`, keyed by the JWT's `session_id`): unlocked for 30
+minutes by the parent PIN, or in child mode for one child. See the migration
+table above for the list of calls that need it.
+
+**The family picker (20261125000001_family_picker.sql; owner decisions
+2026-11-19) replaces the sign-in described below for new children.** Under-18s
+never have an account of their own, in any country and either switch position
+(`consent_status_for()` says `not_allowed`, `profiles_adults_only` refuses the
+birth year). Parents are adults in India only (`handle_new_user()`). A child is a
+name and a 4-digit PIN (`add_family_child()`, service role, called by `family`
+`add-child`; no birth year, no code, no email). The parent sets a parent PIN
+first (`family_pins`; `set_parent_pin()`, `check_parent_pin()`,
+`parent_pin_set()`). A child practises only on a device where the parent is
+signed in: "Who's practising?" on the page, `check_child_pin(child, pin)` under
+the parent's session (5 wrong in a row lock, 15 minutes doubling to a day), and
+`child_save_progress()` writes the child's rows (reading them was already
+allowed, `progress_read_children`). The linked auth user per child stays, as the
+owner of the child's progress, plans, reports and deletion; nobody signs in to it
+any more. Child-code sign-in is removed (`family` `child-signin` answers 410,
+`child_signin_check()` and `add_child_profile()` answer `removed`). The rest of
+this section describes profiles made before.
+
 Behind `FEATURES.firstVisit` in `config.js` (null: on only in a demo deployment).
 Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
 `functions/_shared/family-core.js` (also loaded by the page and the mock).
@@ -608,7 +654,7 @@ Migration `20261116000001_family.sql`, Edge Function `family`, shared rules in
 - **Verifiable parental consent: PENDING LEGAL.** DPDP Rule 10 asks for consent
   from a parent who is an identifiable adult. For now a child is added with
   `email_plus`: the parent's own email confirmed at sign-up, the consent box with the
-  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` 2026-11-c)
+  versioned notice (`familyConsentNotice()`, `CONSENT_NOTICE_VERSION` in `consent.js` and `templates.js`, now 2026-11-e)
   each time, and a confirmation email (`childAddedEmail()`) with how to remove the
   child. The check constraint already allows a `verified_adult` method
   (DigiLocker or identity already held) for when the lawyer's view arrives. **Real
