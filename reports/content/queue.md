@@ -4,6 +4,44 @@ Current source: content re-audit 6 of 2026-10-26 (report: reports/content/2026-1
 
 Severity: critical = wrong key, two or more defensible answers, or equivalent choices; major = a fault a student or parent would notice, or a difficulty tag two or more steps off; minor = polish.
 
+## 2026-11-20 SAT Math quality audit
+
+Source: reports/content/2026-11-20-math-quality-audit.md (data: origin/repetition-fixes f1ea5b0, data/v4/math.json). Stratified sample of 224 items (seed 20261120), solved blind; scorecards in reports/content/2026-11-20-math-quality-audit.scorecards.jsonl; per-family verdicts in reports/content/2026-11-20-math-quality-audit.families.csv. Every flag below is a template fault. Fix it in the generator, not item by item.
+
+### Failed (critical): 0 items
+
+None. All 224 blind solves matched the stored key, and an independent recompute of 6,874 text-only items found 0 wrong keys and 0 equivalent choices.
+
+### Flagged (major): 59 sampled items
+
+Off-blueprint or below-level family, marked RETIRE (31 sampled; 1,869 items in the bank, 21 families):
+- algebra|alg-like: m92fe30e96d, m5ac197cc45, m84b84b94dd, m2f2d92c026
+- arithmetic|arith-signs: m2d9c98fa86, m74e3003bf8
+- arithmetic|dec-mult: me0a0f06d67
+- arithmetic|arith-order: m3ee1f822be, mb98d9d77f6, m2caaa93b28, mdbe372c138, m98fa1762c7
+- arithmetic|arith-negsq: mf909272540, m51410b56e8, m99c615b2b0
+- arithmetic|frac-add: m45eaaea7af
+- numbers|num-gcf: m110ca7f614, m84c45ba2b8, me53fd73dfa
+- numbers|num-lcm: m7402c8c6e3, m14f2ffcdd2, m9ee32a515c, m4637df1535
+- numbers|num-prime: mc428d94ad2
+- numbers|num-rem: m3dba243031, m156553eab7, m16edf4ca26
+- numbers|num-units: m1d331a3000
+- probability|prob-cards: m3ff9634331, md544aaf522
+- statistics|stat-mode: m495ce9e3d7
+
+Difficulty tag two bands too high: tagged hard, but the effort is SAT easy (28 sampled; 1,416 in the bank):
+- m9ef70075a4 (algebra|alg-foil, tagged hard), mce7c1cf59d (algebra|alg-foil, tagged hard), m0c368b8a25 (algebra|alg-foil, tagged hard), maccde1e68e (algebra|alg-foil, tagged hard), me3c97ba413 (exponents|exp-sci, tagged hard), m8db719b0a9 (exponents|exp-sci, tagged hard), ma2a14210e7 (line-graphs|shift, tagged hard), m995c05ae04 (line-graphs|shift, tagged hard), ma03f302e8a (linear-equations|xint, tagged hard), m267e2a1739 (linear-equations|xint, tagged hard), m1622f049d5 (linear-equations|xint, tagged hard), m32567b7750 (linear-equations|xint, tagged hard), mc27056e7d0 (ratios|ratio-parts, tagged hard), m3207a54aed (ratios|ratio-parts, tagged hard), mec21dd4f9b (ratios|ratio-parts, tagged hard), m8e6e347be8 (ratios|ratio-parts, tagged hard), m1cc79a69c3 (scatterplots|scat-extend, tagged hard), m78c96612d4 (scatterplots|scat-extend, tagged hard), m6ad8b31743 (scatterplots|scat-extend, tagged hard), md9191952e9 (scatterplots|scat-extend, tagged hard), m26e9edd2cc (statistics|stat-mean-missing, tagged hard), ma17ddcda3e (statistics|stat-mean-missing, tagged hard), m0487eea33e (statistics|stat-mean-missing, tagged hard), m45225e58f7 (statistics|stat-mean-missing, tagged hard), m66c851c623 (systems|sys-words, tagged hard), m4af4fbee02 (systems|sys-words, tagged hard), mfd37eafb18 (systems|sys, tagged hard), m95a81079ff (systems|sys, tagged hard)
+
+### Flagged (minor): 145 sampled items
+
+- Tag one band too high, mostly medium items that are SAT easy (99; 7,813 in the bank): ma5bd5448f0, mb9a237a9d5, m6fdcc6262d, mf6a692fe52, m9b8807af4b, m1d1a64328e, m278a831ccb, mfaa35a8c3c, mff9c13d013, m9c6c5b6417, m6611b7735b, m39f9a65218, m5225382835, m016faf5eba, m538fb8b1d5, ma7161bc6a3, mbe64be901f, m82b4d6a358, m4f20e0a6dd, mcc9b1a2d6c, mb820a3a7f1, m8e720102bd, m68e1886aed, m7cbf4e57a3, mc86f3531d2, m41c42d3854, m421d95856f, mbd0fbc7f84, mcf581466c3, m382a5a8539, m5b8d3a84a0, m50946e2b07, m83e87bc03a, mbd2c887692, ma6bf2b8ab7, m24094ea436, m416088f953, mc122e6e5e3, m104bf73972, m404dcb5168, me56da2bc23, m9bb032280c, mc32e38d49e, m0f6648c593, m368b311e31, m3df37c9968, m7c2962d4fb, m369ed3f8f3, mbbbc07e785, m7e39d7644f, md682fdd160, m0723326e4d, md64563e3e5, m8f91217538, m3a0ad50276, m53949f3ccb, m9870178977, mf0cdedafb6, m1b021d3667, m46400c33be, me56578201e, m628f1e56ea, m2b2118ee07, ma361abdbc5, m7ea1352877, mcb218efafa, m4135e171d2, ma14aff40f4, m15963880f8, m369165bcd2, m4919c90472, mac4649d317, m9641ca8fbd, mdaea5cd638, mc223a87ca8, mbe62ed6b08, m7057dc871f, m0594e0ccdd, m599543236e, m1b89aa7c35, mec57a2e3cb, m618dbdecde, me1333074ab, ma476e0f88c, m7227a59178, mdec3d0bd78, mb88e3c07dd, mfcf0e24ca0, mdeba8b26e1, md081ee3e72, mb13c6d78a1, m94e1f7cee5, m09167f55df, md074eec365, m0c50a64dc6, m4cc6a0c5da, m6c7c3e2ba5, m9c02105bff, m35c794c20a
+- Below SAT level (toughness 1) in a CAP family (46): mffd0546501, m06ca53ea29, mfb0561e934, mf09c47f64f, m246304db7b, m7f48951339, m9277985732, mbe436428cc, m1a465b292c, m6908816427, mac9d5c3537, me7f19dd63c, mbd51ef295e, m5de61f12ca, me651cb0a73, mdcebc991e7, m81694a327a, m0b9568ea33, m595eece0a2, m9cb3361bdf, m7f19f58e2e, m74bbc2d3b5, m63815eb416, m9f1ff76abb, m50803ea016, mace13a080f, m6fb1418e8c, m8f4d90bb00, m95c260feb9, m9338e2a9fe, mf725e5ec73, mf3b98a719b, mc43c093343, m80c2d935c6, mb187d606c7, m74f3e09bbe, m6fd46a70e2, m57e659d9aa, m0878f350b3, mb9a8da748c, m5af5a26ee2, m5cc3843fe1, m3344ac45dd, m25b6b0828f, m3c90afe544, m99bf7d0a1f
+- Domain label wrong in packs/sat/pack.js: the topic "algebra" is Advanced Math (equivalent expressions), and "functions" fn-linear and fn-solve are Algebra (2,421 in the bank; 15 sampled outside RETIRE families): m9ef70075a4, mce7c1cf59d, m0c368b8a25, maccde1e68e, ma5bd5448f0, mb9a237a9d5, m6fdcc6262d, mf6a692fe52, me3c97ba413, m8db719b0a9, m4f20e0a6dd, mb820a3a7f1, m8e720102bd, m68e1886aed, m41c42d3854
+
+### Human spot check (2% of 20 passed, seed 202611202): 1 item
+
+mb668f1b5fa
+
 ## 2026-10-26 re-audit 6
 
 Source: reports/content/2026-10-26-reaudit6.md. Change audit: all 555 changed or re-tagged items of bank fix round 6 (order seed 20261026; spot-check seed 202610266), two blind solves each. Failed and flagged sampled items are listed with their reason. Template faults reach beyond the sample; bank-wide counts and ids are in reports/content/2026-10-26-reaudit6.template-counts.json.
