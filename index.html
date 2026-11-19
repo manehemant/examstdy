@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=12"></script>
+  <script src="supabase/functions/_shared/brand.js?v=13"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -39,7 +39,8 @@
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span></div>
         <p class="auth-pitch" data-tagline></p>
         <ul class="auth-points">
-          <li>Practice sets that follow your level</li>
+          <li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG</li>
+          <li>Practice sets that follow your level, with every answer explained</li>
           <li>Full-length timed practice tests</li>
           <li>Your progress on all your devices, even offline</li>
           <li>Optional daily progress emails for a parent or tutor</li>
@@ -270,7 +271,8 @@
           </div>
         </div>
         <p class="auth-foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-        <p class="tm-notice auth-tm" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
+        <!-- No exam body's mark on the sign-in screen (brand.js tagline): the one-line notice only -->
+        <p class="tm-notice auth-tm" data-tm-short><span data-tm-line data-tm-plain></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p>
       </div>
     </div>
   </section>

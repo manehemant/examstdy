@@ -722,6 +722,11 @@ const COACH = require(path.join(ROOT, "coach.js"));
     check(pages.every(([, t]) => !/data-tm-notice/.test(t) && /data-tm-short><span data-tm-line><\/span> <a class="tm-link" href="\/trademarks\/"[^>]*>Trademarks and disclaimers →<\/a>/.test(t)) && BR.trademarkLine.startsWith(BR.name + " is an independent practice site, not affiliated with any exam body. ") && BR.trademarkLine.includes("PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product."),
       "every page footer: one line and a link to /trademarks/ instead of the long notice", pages.filter(([, t]) => /data-tm-notice/.test(t)).map(([f]) => f));
     check(/mkdir -p public\/trademarks && cp trademarks\/index.html public\/trademarks\//.test(ry), "render.yaml copies trademarks/index.html into the build");
+    // Owner 2026-11-19 (ads launch): the sign-in screen's pitch names no exam body's mark, so its footer is the one line only.
+    const idx = pages.find(([f]) => f === "index.html")[1];
+    const authPart = idx.slice(idx.indexOf('<section id="authScreen"'), idx.indexOf("</section>", idx.indexOf('<section id="authScreen"')));
+    check(/data-tm-short><span data-tm-line data-tm-plain><\/span>/.test(authPart) && !/SAT|PSAT|GRE|®|™/.test(BR.tagline + authPart.replace(/<!--[\s\S]*?-->/g, "")) && BR.tagline === "Daily exam practice, explained." && /<li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG<\/li>/.test(authPart),
+      "sign-in screen: a neutral pitch (no SAT, PSAT or GRE), and the short non-affiliation line with the Trademarks link (no College Board footnote)");
   }
   const allMails = {
     request: tpl.consentRequestEmail({ studentEmail: "kid@example.com", confirmUrl: "https://app/c", privacyUrl: "https://app/privacy.html", consentAge: 13, countryName: "United States", method: "card" }),

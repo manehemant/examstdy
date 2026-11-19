@@ -142,9 +142,10 @@ function nodeChecks() {
   require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "supabase", "functions", "_shared", "brand.js"), "utf8"), brandCtx);
   const brand = brandCtx.SATPREP_BRAND || {};
   const privacy = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  check(/with early practice for JEE \(Main\), JEE \(Advanced\), NEET \(UG\), and the UPSC and MPSC Prelims\./.test(brand.tagline) && /GRE® General Test practice is coming soon\./.test(brand.tagline) &&
-    /is a practice app for the PSAT™ 8\/9, PSAT\/NMSQT®, PSAT™ 10 and SAT® tests and for Indian entrance and civil-services exams\./.test(privacy) && brand.privacyUpdated === "2026-11-16",
-    "F8: the tagline (early practice for the Indian exams, GRE® coming soon) and the privacy notice's app line are current; Last updated 2026-11-16", { tagline: brand.tagline, updated: brand.privacyUpdated });
+  // Owner 2026-11-19 (ads launch): a neutral, platform-wide tagline: the live exams, no SAT, PSAT or GRE mark.
+  check(brand.tagline === "Daily exam practice, explained." && /<li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG<\/li>/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) &&
+    /is a practice app for the PSAT™ 8\/9, PSAT\/NMSQT®, PSAT™ 10 and SAT® tests and for Indian entrance and civil-services exams\./.test(privacy),
+    "F8: the tagline (early practice for the Indian exams, GRE® coming soon) and the privacy notice's app line are current (its date: phase4c-unit PRIVACY_PIN)", { tagline: brand.tagline, updated: brand.privacyUpdated });
   const yamlText = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(/- path: \/content-dist\/\*\n\s+name: X-Robots-Tag\n\s+value: noindex/.test(yamlText), "F10: render.yaml sends X-Robots-Tag: noindex for /content-dist/*");
   // Tester bug 1: one daily goal across exams, said on SAT's dashboard too; the
