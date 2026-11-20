@@ -170,7 +170,9 @@ module.exports = function (U) {
       const n = choose([7, 8, 9, 10]);
       const base = Array.from({ length: n }, () => U.ri(c.lo, c.hi));
       if (kind === "outlier" || kind === "outlier2") {
-        const out = c.hi * 2 + U.ri(1, 20);
+        // A plausible outlier: well above the rest, but possible for the context.
+        if (c.id === "sleep") return null;
+        const out = c.hi + Math.round((c.hi - c.lo) * U.ri(60, 100) / 100) + U.ri(1, 5);
         const data = base.concat([out]).sort((a, b) => a - b);
         const m1 = mean(data), m0 = mean(base), md1 = median(data), md0 = median(base);
         if (!isInt(m1 * 10) || !isInt(m0 * 10)) return null;
@@ -256,7 +258,7 @@ module.exports = function (U) {
       const data = Array.from({ length: m }, () => U.ri(c.lo, c.hi)).sort((a, b) => a - b);
       const lower = data.slice(0, m / 2), upper = data.slice(m / 2);
       const q1 = median(lower), q3 = median(upper), iqr = dec(q3 - q1), range = data[m - 1] - data[0];
-      if (iqr === 0 || iqr === range) return null;
+      if (iqr === 0 || iqr === range || q1 === 0) return null;
       const stem = `The ${c.what} for ${m} ${c.who} are ${data.join(", ")}. What is the interquartile range of the data?`;
       const wrongs = [[range, "mn-spread-range"], [dec(median(upper.slice(1)) - median(lower.slice(0, -1))), "mn-spread-quartile-method"], [dec(q3), "mn-spread-q3"], [dec(median(data)), "mn-spread-median"], [dec(q3 - median(data)), "mn-spread-half-box"], [dec(median(data) - q1), "mn-spread-half-box"]];
       const ok = wrongs.filter(w => w[0] !== iqr).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
@@ -421,7 +423,7 @@ module.exports = function (U) {
         const wrongs = [[askA ? B : A, "mn-ratio-other-part"], [isInt(T * p / q) ? T * p / q : null, "mn-ratio-part-as-whole"], [isInt(T / (p + q)) ? T / (p + q) : null, "mn-ratio-one-part"], [isInt(T * (askA ? p : q) / (p + q + 1)) ? T * (askA ? p : q) / (p + q + 1) : null, "mn-ratio-parts-count"], [T, "mn-ratio-total"], [isInt(T * (askA ? p : q) / Math.abs(p - q)) ? T * (askA ? p : q) / Math.abs(p - q) : null, "mn-ratio-diff-denominator"]];
         const ok = wrongs.filter(w => w[0] !== null && w[0] !== key && w[0] > 0).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: RA, hint: H, ctx: c.id, stem, key: fmt(key), answer: key, wrongs: ok,
-          ex: ex(`A ratio of ${p} to ${q} splits the whole into ${p + q} equal parts.`, `${T} ÷ ${p + q} = ${k} per part, so there are ${p} × ${k} = ${A} ${c.u} of ${c.a} and ${q} × ${k} = ${B} ${c.u} of ${c.b}.`,
+          ex: ex(`A ratio of ${p} to ${q} splits the whole into ${p + q} equal parts.`, `${T} ÷ ${p + q} = ${k} per part, so there are ${p} × ${k} = ${A} ${c.count ? c.a : c.u + " of " + c.a} and ${q} × ${k} = ${B} ${c.count ? c.b : c.u + " of " + c.b}.`,
             `${A} + ${B} = ${T}, and ${A} : ${B} simplifies to ${p} : ${q}.`, `The ${p} in the ratio is a number of parts, not a fraction of the whole; the whole has ${p + q} parts.`) });
       }
       // hard: after adding x of one part, the ratio becomes p2 : q2

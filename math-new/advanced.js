@@ -289,7 +289,7 @@ module.exports = function (U) {
         const intro = `The height ${c.f}, in ${c.unit}, of ${c.who} ${c.h0w} t seconds after ${c.leave} is modeled by ${model}.`;
         if (d === "easy") {
           if (ri(0, 1) === 0) {
-            const key = `The height of ${c.the} at the moment it leaves ${c.base}`;
+            const key = `The height of ${c.the} at the moment ${c.id === "diver" ? "the diver leaves" : "it leaves"} ${c.base}`;
             return mc({ d, topic: QD, hint: H, ctx: c.id, stem: `${intro} What is the best interpretation of ${fmt(cc)} in this context?`, key,
               wrongs: [[`The greatest height that ${c.the} reaches`, "mn-quad-const-as-max"], [`The number of seconds that ${c.the} is in the air`, "mn-quad-const-as-time"], [`The height of ${c.the} one second after it leaves ${c.base}`, "mn-interp-after-one"]],
               ex: ex(`The constant term of a quadratic model is its value when the input is 0.`,

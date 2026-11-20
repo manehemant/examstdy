@@ -512,6 +512,8 @@ module.exports = function (U) {
           explain = [`A segment parallel to one side of a triangle divides the other two sides proportionally: AD/DB = AE/EC.`, `${AD}/x = ${fmt(AE)}/${fmt(EC)}, so x = ${AD} × ${fmt(EC)}/${fmt(AE)} = ${fmt(DB)}.`, `${AD}/${fmt(DB)} = ${fr(AD, DB)} and ${fmt(AE)}/${fmt(EC)} = ${fr(AE * 2, EC * 2)}.`, `The parts on one side are proportional to the parts on the other side, not equal to them.`];
         }
         const fig = { type: "geo", w: 300, h: 190, items, ns: 1, alt: `Triangle ABC with point D on side AB and point E on side AC; segment DE is parallel to BC. ${given}, and ${ask} is labeled x.` };
+        // The key must not repeat a length already labeled in the figure.
+        if (items.some(t => t[0] === "text" && t[3] === fmt(key))) return null;
         const ok = wrongs.filter(w => w[0] !== key && w[0] > 0 && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: GF, hint: H, fig, stem: `${note} ${choose([`What is the value of x?`, `What is the length of ${ask}?`, `What is the length of segment ${ask}, labeled x?`])}`, key: fmt(key), answer: key, wrongs: ok, ex: ex(...explain) });
       }
@@ -552,14 +554,14 @@ module.exports = function (U) {
 
   // ── P4 Box plots and dot plots (figures) ─────────────────────────────────
   const BOX = [
-    { id: "commute", items: "commute times, in minutes, of workers", what: "commute times, in minutes, of a group of workers", axis: "Commute time (minutes)" },
-    { id: "exercise", items: "daily exercise times, in minutes, reported by students", what: "minutes of daily exercise reported by a group of students", axis: "Exercise (minutes)" },
-    { id: "rain", items: "monthly rainfall totals, in millimeters, for a city", what: "monthly rainfall, in millimeters, in a city over several years", axis: "Rainfall (millimeters)" },
-    { id: "points", items: "point totals from games played by a basketball team", what: "points scored per game by a basketball team", axis: "Points per game" },
-    { id: "seedlings", items: "seedling heights, in centimeters, measured in a greenhouse", what: "heights, in centimeters, of seedlings in a greenhouse", axis: "Height (centimeters)" },
-    { id: "recycle", items: "weekly amounts of recycling, in kilograms, collected at a school", what: "kilograms of recycling collected each week at a school", axis: "Recycling (kilograms)" },
-    { id: "sleep", items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
-    { id: "quiz", items: "quiz scores from a class", what: "quiz scores in a class", axis: "Quiz score" },
+    { id: "commute", rng: [5, 5, 15], items: "commute times, in minutes, of workers", what: "commute times, in minutes, of a group of workers", axis: "Commute time (minutes)" },
+    { id: "exercise", rng: [5, 5, 20], items: "daily exercise times, in minutes, reported by students", what: "minutes of daily exercise reported by a group of students", axis: "Exercise (minutes)" },
+    { id: "rain", rng: [10, 10, 40], items: "monthly rainfall totals, in millimeters, for a city", what: "monthly rainfall, in millimeters, in a city over several years", axis: "Rainfall (millimeters)" },
+    { id: "points", rng: [5, 40, 60], items: "point totals from games played by a basketball team", what: "points scored per game by a basketball team", axis: "Points per game" },
+    { id: "seedlings", rng: [2, 2, 8], items: "seedling heights, in centimeters, measured in a greenhouse", what: "heights, in centimeters, of seedlings in a greenhouse", axis: "Height (centimeters)" },
+    { id: "recycle", rng: [5, 10, 30], items: "weekly amounts of recycling, in kilograms, collected at a school", what: "kilograms of recycling collected each week at a school", axis: "Recycling (kilograms)" },
+    { id: "sleep", rng: [1, 3, 5], items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
+    { id: "quiz", rng: [2, 2, 6], items: "quiz scores from a class", what: "quiz scores in a class", axis: "Quiz score" },
   ];
   function axisItems(lo, hi, step, y, x0, x1, label) {
     const X = (v) => r1(x0 + (v - lo) / (hi - lo) * (x1 - x0));
@@ -573,8 +575,9 @@ module.exports = function (U) {
     gen(d, wantTyped) {
       const H = "mn-boxplot";
       const c = choose(BOX);
-      const step = choose([2, 5, 10]);
-      const lo = step * U.ri(1, 4);
+      // Plausible values for the context: tick step and the low end of the axis.
+      const step = c.rng[0];
+      const lo = c.rng[1] + step * U.ri(0, Math.floor((c.rng[2] - c.rng[1]) / step));
       const five = [0, 1, 2, 3, 4].map(() => 0);
       // Five-number summary on tick marks, strictly increasing.
       const marks = []; for (let v = lo; v <= lo + 10 * step; v += step) marks.push(v);
