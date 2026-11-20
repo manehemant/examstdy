@@ -372,28 +372,6 @@ function reviseItem(q, question, key, wrongs, explanation) {
   delete q._fpOptions;
   return q;
 }
-// Predicates for the two "one of / every one of" templates, picked by the noun
-// (no draw), so each choice set covers only a few nouns.
-const ONE_OF_PREDICATES = ["responsible for locking up", "in charge of the keys", "on duty at night", "the contact for visitors", "the leader of the safety team",
-  "away on leave", "in charge of the schedule", "the one who opens the building", "on call during storms", "responsible for the supply room"];
-const EVERY_ONE_PREDICATES = ["preparing for the meeting", "working on the report", "studying the new rules", "practicing for the event", "reviewing the budget",
-  "training for the trip", "planning the open house", "learning the new software", "rehearsing the presentation", "collecting the survey forms"];
-const predicateFor = (list, noun) => list[textHash(noun) % list.length];
-// Which grid an item gets, also by the noun: "perfect" (since …: has been / have been / was / were),
-// "past-present" (last …: was / were / is / are) or "past-perfect" (last …: was / were / has been / have been),
-// so the key's length rank varies across the template.
-const gridFor = (noun) => { const h = textHash(noun + "|grid") % 20; return h < 8 ? "perfect" : h < 15 ? "past-present" : "past-perfect"; };
-function agreementGrid(noun, sinceAnchor, pastAnchor, frame, pr, numCode, subjNote) {
-  const g = gridFor(noun);
-  if (g === "perfect") return { question: frame(sinceAnchor), key: "has been " + pr,
-    wrongs: [["have been " + pr, numCode], ["was " + pr, "tense-time"], ["were " + pr, numCode]],
-    e: subjNote + " \"" + sinceAnchor + "\" calls for the present perfect, so the verb is \"has been " + pr + ".\"" };
-  const alt = g === "past-present" ? ["is ", "are "] : ["has been ", "have been "];
-  return { question: frame(pastAnchor), key: "was " + pr,
-    wrongs: [["were " + pr, numCode], [alt[0] + pr, "tense-time"], [alt[1] + pr, numCode]],
-    e: subjNote + " \"" + pastAnchor + "\" places this in the past, so the verb is \"was " + pr + ".\"" };
-}
-
 // ── Math generators ─────────────────────────────────────────
 
 const G = {};
@@ -1537,11 +1515,10 @@ G.grammar = [
       `"Every one" is grammatically singular, so use "was."`,
       "grammar"
     );
-    // 2026-11-20 (refill round 6): "was" was always the shortest choice and every item had one choice set.
-    // A present-perfect grid with a time anchor: two choices of each number, and the key isn't the shortest.
-    const pr = predicateFor(EVERY_ONE_PREDICATES, noun);
-    const g = agreementGrid(noun, "Since Monday", "Last Monday", (t) => `Choose the correct verb:\n\n"${t}, every one of the ${noun} ___."`, pr, "sv-plural", `"Every one" is grammatically singular.`);
-    return reviseItem(q, g.question, g.key, g.wrongs, g.e);
+    // 2026-11-20 (refill round 7): retired. A two-word subject and one choice set made this an easy
+    // item cloned 50 times; the refill's agreement items replace it (repetitionPass, "easy-agreement-clone").
+    q._easyClone = true;
+    return q;
   },
   // Pronoun case after preposition
   () => {
@@ -1731,10 +1708,9 @@ G.grammar = [
       `The subject is "one" (singular), not "${n}." "Of the ${n}" is a prepositional phrase.`,
       "grammar"
     );
-    // 2026-11-20 (refill round 6): as above, "is" was always the shortest choice in one shared choice set.
-    const pr = predicateFor(ONE_OF_PREDICATES, n);
-    const g = agreementGrid(n, "Since last spring", "Last spring", (t) => `Choose the correct verb:\n\n"${t}, one of the ${n} ___."`, pr, "sv-one-of", `The subject is "one" (singular), not "${n}"; "of the ${n}" is a prepositional phrase.`);
-    return reviseItem(q, g.question, g.key, g.wrongs, g.e);
+    // 2026-11-20 (refill round 7): retired, as above.
+    q._easyClone = true;
+    return q;
   },
   // Good vs well
   () => {
@@ -5301,10 +5277,14 @@ function repetitionPass(section, merged, removed) {
       }
     }
   }
-  const out = merged.filter(q => !q._repRetire);
-  // Template ids, in order of first appearance.
+  // 2026-11-20 (refill round 7): two easy older agreement templates retired (marked _easyClone by the generator).
+  if (section === "writing") for (const q of merged) if (q._easyClone && !q._repRetire) retire(q, "easy-agreement-clone");
+  // Template ids, in order of first appearance. The retired clones keep their families' places, so
+  // no other template's id moves (the build guard's record is keyed by these ids).
   const famIndex = new Map();
-  for (const q of out) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); q._tf = famIndex.get(k); }
+  for (const q of merged) if (!q._repRetire || q._repRetire === "easy-agreement-clone") { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); }
+  const out = merged.filter(q => !q._repRetire);
+  for (const q of out) q._tf = famIndex.get(fam(q));
   // Guard counts.
   const g = REP_GUARD[section] = {};
   const tally = (k) => { g[k] = (g[k] || 0) + 1; };
