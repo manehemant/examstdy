@@ -267,7 +267,9 @@
     const pool = [];
     for (const c of M.chunks) {
       if (!C.chapter[c.id]) continue;
-      for (const t of c.topics) for (const lv of Object.values(counts[t] || {})) for (const [qt, k] of Object.entries(lv)) {
+      // Levels below the difficulty floor (core/variety.js) aren't served, so they don't count.
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const [qt, k] of Object.entries(lv)) {
+        if (!servableLevel(level)) continue;
         for (let i = 0; i < k; i++) pool.push({ _id: c.id + ":" + t + ":" + qt + ":" + i + ":" + pool.length, _section: c.id, qtype: qt });
       }
     }
@@ -284,12 +286,15 @@
       for (const sub of sec ? sec.subjects : [s.subject]) subjects.add(sub);
     }
     const K = p.model.subjects.filter(s => subjects.has(s.id)).reduce((a, s) => a + s.topics.length, 0);
-    const n = Object.values(C.chapter).filter(c => subjects.has(c.subject)).length;
+    const n = Object.values(C.chapter).filter(c => c.count && subjects.has(c.subject)).length;
     return { n, K };
   }
+  // The difficulty floor (core/variety.js, owner 2026-11-20): a mock has no
+  // question below medium. The pattern has no per-difficulty slots, so only the pool changes.
+  const servableLevel = (d) => (root.VARIETY ? root.VARIETY.servable(d) : d !== "easy");
   function loadPool(p) {
     const C = ctx(p);
-    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[q._section]));
+    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[q._section] && servableLevel(q._levels[C.id])));
   }
   function seenIds(p) {
     const C = ctx(p), s = new Set();

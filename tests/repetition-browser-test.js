@@ -58,11 +58,11 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       const d = await page.evaluate(() => {
         const f = document.getElementById("practiceForm") || document.querySelector("form");
         const val = (v) => document.querySelector('input[name="difficulty"][value="' + v + '"]');
-        return { hard: val("hard").disabled, hardThin: val("hard").closest("label").classList.contains("is-thin"), easy: val("easy").disabled, chosen: document.querySelector('input[name="difficulty"]:checked').value,
+        return { hard: val("hard").disabled, hardThin: val("hard").closest("label").classList.contains("is-thin"), easy: !val("easy"), medium: val("medium").disabled, chosen: document.querySelector('input[name="difficulty"]:checked').value,
           note: document.getElementById("practiceAvail").textContent, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
       });
-      check(d.hard && d.hardThin && !d.easy && d.chosen === "auto" && /Few new hard questions/.test(d.note) && d.over <= 0,
-        `${w}px: Grammar / Hard (under 60 new) is greyed out; the saved Hard moves to Auto and the dialog says so`, d);
+      check(d.hard && d.hardThin && d.easy && !d.medium && d.chosen === "auto" && /Few new hard questions/.test(d.note) && d.over <= 0,
+        `${w}px: Grammar / Hard (under 60 new) is greyed out (Medium offered, no Easy: the difficulty floor); the saved Hard moves to Auto and the dialog says so`, d);
       await L.shot(page, `repetition-thin-${w}`);
       await page.evaluate(() => closePractice());
     }

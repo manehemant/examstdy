@@ -463,9 +463,43 @@ function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
+// The difficulty floor (owner, 2026-11-20; core/variety.js) changed SAT's
+// levels on purpose: no easy level, no easy share, medium the bottom, and the
+// estimate card's wording. The old tree gets the same change (and only it), so
+// the comparison still shows the pack-driven dashboard is the old one otherwise.
+function floorOldTree(dir) {
+  const edit = (file, pairs) => {
+    const f = path.join(dir, file);
+    let s = fs.readFileSync(f, "utf8");
+    for (const [a, b] of pairs) {
+      const n = s.split(a).length - 1;
+      check(n > 0, "old tree " + file + ": difficulty-floor edit applies (" + a.slice(0, 50).trim() + "…)", n);
+      s = s.split(a).join(b);
+    }
+    fs.writeFileSync(f, s);
+  };
+  edit("coach.js", [
+    ['    if (acc < 0.5) return "easy";\n', ""],
+    ['    { id: "easy", label: "Easy", ready: true, mix: { easy: 0.5, medium: 0.4, hard: 0.1 },\n      plan: { none: "easy", weak: "easy", mid: "easy", strong: "medium" }, up: -0.1, down: null },\n', ""],
+    ['mix: { easy: 0.25, medium: 0.5, hard: 0.25 },\n      plan: { none: "medium", weak: "easy", mid: "medium", strong: "hard" }, up: 0.6, down: -0.75 },',
+      'mix: { medium: 0.75, hard: 0.25 },\n      plan: { none: "medium", weak: "medium", mid: "medium", strong: "hard" }, up: 0.6, down: null },'],
+    ["mix: { easy: 0.1, medium: 0.45, hard: 0.45 },", "mix: { medium: 0.55, hard: 0.45 },"],
+    ["mix: { easy: 0.05, medium: 0.3, hard: 0.65 },", "mix: { medium: 0.35, hard: 0.65 },"],
+    ['const GRADE_LEVEL = { 8: "easy",', 'const GRADE_LEVEL = { 8: "medium",'],
+  ]);
+  edit("index.html", [
+    ["A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one.",
+      "A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one."],
+    ["In a full test, Module 2 is easier or harder depending on how you did in Module 1.",
+      "In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1."],
+  ]);
+  edit("script.js", [["Auto sets ease off a little for now, so you can build back up.", "Auto sets have more medium questions for now, so you can build back up."]]);
+}
+
 async function browserChecks() {
   const oldDir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-dash-old-"));
   L.gitArchive(REF, oldDir);
+  floorOldTree(oldDir);
   L.serveStatic(oldDir, OLD_PORT);
   const OLD = `http://127.0.0.1:${OLD_PORT}/`;
   check(await L.waitServer(OLD), "old tree served (" + REF + " on " + OLD_PORT + ")");

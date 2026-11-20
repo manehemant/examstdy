@@ -15,15 +15,14 @@
      "rw": {
       "id": "medium",
       "label": "Medium",
-      "index": 1,
+      "index": 0,
       "mix": {
-       "easy": 0.25,
-       "medium": 0.5,
+       "medium": 0.75,
        "hard": 0.25
       },
       "plan": {
        "none": "medium",
-       "weak": "easy",
+       "weak": "medium",
        "mid": "medium",
        "strong": "hard"
       },
@@ -36,15 +35,14 @@
      "math": {
       "id": "medium",
       "label": "Medium",
-      "index": 1,
+      "index": 0,
       "mix": {
-       "easy": 0.25,
-       "medium": 0.5,
+       "medium": 0.75,
        "hard": 0.25
       },
       "plan": {
        "none": "medium",
-       "weak": "easy",
+       "weak": "medium",
        "mid": "medium",
        "strong": "hard"
       },
@@ -87,15 +85,14 @@
       "rw": {
        "id": "medium",
        "label": "Medium",
-       "index": 1,
+       "index": 0,
        "mix": {
-        "easy": 0.25,
-        "medium": 0.5,
+        "medium": 0.75,
         "hard": 0.25
        },
        "plan": {
         "none": "medium",
-        "weak": "easy",
+        "weak": "medium",
         "mid": "medium",
         "strong": "hard"
        },
@@ -108,15 +105,14 @@
       "math": {
        "id": "medium",
        "label": "Medium",
-       "index": 1,
+       "index": 0,
        "mix": {
-        "easy": 0.25,
-        "medium": 0.5,
+        "medium": 0.75,
         "hard": 0.25
        },
        "plan": {
         "none": "medium",
-        "weak": "easy",
+        "weak": "medium",
         "mid": "medium",
         "strong": "hard"
        },
@@ -289,10 +285,9 @@
      "rw": {
       "id": "hard",
       "label": "Hard",
-      "index": 3,
+      "index": 2,
       "mix": {
-       "easy": 0.05,
-       "medium": 0.3,
+       "medium": 0.35,
        "hard": 0.65
       },
       "plan": {
@@ -310,10 +305,9 @@
      "math": {
       "id": "hard",
       "label": "Hard",
-      "index": 3,
+      "index": 2,
       "mix": {
-       "easy": 0.05,
-       "medium": 0.3,
+       "medium": 0.35,
        "hard": 0.65
       },
       "plan": {
@@ -356,10 +350,9 @@
       "rw": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -377,10 +370,9 @@
       "math": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -901,10 +893,9 @@
      "rw": {
       "id": "hard",
       "label": "Hard",
-      "index": 3,
+      "index": 2,
       "mix": {
-       "easy": 0.05,
-       "medium": 0.3,
+       "medium": 0.35,
        "hard": 0.65
       },
       "plan": {
@@ -922,10 +913,9 @@
      "math": {
       "id": "hard",
       "label": "Hard",
-      "index": 3,
+      "index": 2,
       "mix": {
-       "easy": 0.05,
-       "medium": 0.3,
+       "medium": 0.35,
        "hard": 0.65
       },
       "plan": {
@@ -978,10 +968,9 @@
       "rw": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -999,10 +988,9 @@
       "math": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -1376,10 +1364,9 @@
       "rw": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -1397,10 +1384,9 @@
       "math": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -1496,7 +1482,7 @@
     "dialogs": [
      "practiceDialog"
     ],
-    "dialog:practiceDialog": "Math practice\n✕\nTOPICS\nAll topics\nLinear Equations\nGeometry\nPercentages & Rates\nFunctions\nRatios & Rates\nAlgebraic Expressions\nData & Statistics\nExponents & Powers\nArithmetic\nNumber Sense\nSystems of Equations\nQuadratics\nProbability\nGeometry Figures\nGraphs of Lines\nGraphs of Parabolas\nScatterplots & Best Fit\nBar Graphs & Histograms\nTwo-Way Tables\nDIFFICULTY\nAuto\nMixed\nEasy\nMedium\nHard\nThis difficulty stays as you set it. Choose Auto to follow your level (Math: Hard).\nQUESTIONS PER SET\n5\n10\n20\n4,072 questions match.\nCancel\nStart 20 questions"
+    "dialog:practiceDialog": "Math practice\n✕\nTOPICS\nAll topics\nLinear Equations\nGeometry\nPercentages & Rates\nFunctions\nRatios & Rates\nAlgebraic Expressions\nData & Statistics\nExponents & Powers\nArithmetic\nNumber Sense\nSystems of Equations\nQuadratics\nProbability\nGeometry Figures\nGraphs of Lines\nGraphs of Parabolas\nScatterplots & Best Fit\nBar Graphs & Histograms\nTwo-Way Tables\nDIFFICULTY\nAuto\nMixed\nMedium\nHard\nThis difficulty stays as you set it. Choose Auto to follow your level (Math: Hard).\nQUESTIONS PER SET\n5\n10\n20\n4,072 questions match.\nCancel\nStart 20 questions"
    },
    "model": {},
    "lsChanged": {},
@@ -2222,10 +2208,9 @@
      "rw": {
       "id": "hard",
       "label": "Hard",
-      "index": 3,
+      "index": 2,
       "mix": {
-       "easy": 0.05,
-       "medium": 0.3,
+       "medium": 0.35,
        "hard": 0.65
       },
       "plan": {
@@ -2243,10 +2228,9 @@
      "math": {
       "id": "hard",
       "label": "Hard",
-      "index": 3,
+      "index": 2,
       "mix": {
-       "easy": 0.05,
-       "medium": 0.3,
+       "medium": 0.35,
        "hard": 0.65
       },
       "plan": {
@@ -2343,10 +2327,9 @@
       "rw": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
@@ -2364,10 +2347,9 @@
       "math": {
        "id": "hard",
        "label": "Hard",
-       "index": 3,
+       "index": 2,
        "mix": {
-        "easy": 0.05,
-        "medium": 0.3,
+        "medium": 0.35,
         "hard": 0.65
        },
        "plan": {
