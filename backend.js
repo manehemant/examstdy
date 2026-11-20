@@ -503,7 +503,11 @@
   // which stats RPC each tab reads, and the cost ledger's rules
   // (admin_add_cost()). Every stats call takes a date range of India days
   // and whether our own admin traffic and staff accounts count.
-  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats" };
+  // days (20261203000001_dashboard_days.sql): visits, practice starts and
+  // sign-ups per day, optionally for one source, campaign or device (dim, key).
+  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats",
+    days: "admin_traffic_days" };
+  const ADMIN_DIMS = ["source", "campaign", "device"];
   const COST_CATEGORIES = ["ai", "ads", "hosting", "email", "domain", "other"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   function adminArgs(name, a) {
@@ -511,6 +515,10 @@
     if (!ADMIN_STATS[name] || !DAY_RE.test(String(x.from || "")) || !DAY_RE.test(String(x.to || "")) || x.from > x.to) throw new BackendError("invalid", "invalid stats request");
     const out = { p_from: x.from, p_to: x.to };
     if (name !== "content") out.p_include_own = !!x.includeOwn;
+    if (name === "days" && x.dim != null) {
+      if (!ADMIN_DIMS.includes(x.dim) || typeof x.key !== "string" || !x.key || x.key.length > 200) throw new BackendError("invalid", "invalid stats filter");
+      out.p_dim = x.dim; out.p_key = x.key;
+    }
     return out;
   }
   // admin_add_team_account()'s arguments: an email and a note of at most 200 characters.
@@ -3099,7 +3107,7 @@
         const db = await load();
         if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
         const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminStats;
-        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own }) : hook && hook[name];
+        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own, dim: a.p_dim || null, key: a.p_key || null }) : hook && hook[name];
         out = out ? JSON.parse(JSON.stringify(out)) : { range: { from: a.p_from, to: a.p_to } };
         if (name === "money") {
           const list = (db.costs || []).filter(x => x.day >= a.p_from && x.day <= a.p_to).sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id));

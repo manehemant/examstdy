@@ -36,7 +36,7 @@ const LINE = "If your birth year is wrong and you're under 18, email privacy@exa
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
-  check(files[files.length - 1] === "20261202000001_birth_year_edit.sql", "every migration runs, the birth-year edit last (the switch-on included)", files.slice(-2));
+  check(files.includes("20261202000001_birth_year_edit.sql"), "every migration runs, the birth-year edit among them (the switch-on included)", files.slice(-2));
   const Y = new Date().getFullYear();
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];
