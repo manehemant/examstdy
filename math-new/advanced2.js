@@ -156,7 +156,7 @@ module.exports = function (U) {
             `substituting x = ${T(keyV)} makes one factor 0, so ${f}(${T(keyV)}) = 0.`,
             `The zero from (x ${sg(-a)}) is ${fmt(a)}, with the opposite sign of the number in the factor; and ${lin(c, -dd)} = 0 needs a division by ${c}.`) });
       }
-      const kind = d === "medium" ? choose(["factor", "factor", "build", "table"]) : choose(["findk", "findk", "count", "remainder"]);
+      const kind = d === "medium" ? choose(["factor", "factor", "build", "table", "count"]) : choose(["findk", "findk", "remainder"]);
       if (kind === "factor") {
         const r = U.ri(-7, 7), s = U.ri(-7, 7), vv = U.ri(-9, 9);
         if (r === 0 || s === r || vv === 0 || vv === r || -vv === r || s === -r || vv === s) return null;
@@ -233,12 +233,16 @@ module.exports = function (U) {
         return either(wantTyped, { d, topic: FN, hint: H, stem, key: fmt(k), answer: k, ex: exs, wrongs: ok });
       }
       // count distinct real zeros
-      const m = U.ri(1, 7), n = U.ri(1, 9), sh = U.ri(-6, 6);
-      const form = choose(["sq-plus", "repeat"]);
+      const m = U.ri(1, 7), n = U.ri(1, 9), sh = U.ri(-6, 6) || 3;
+      // Answers spread over 1 to 4 distinct zeros.
+      const form = choose(["sq-plus", "repeat", "cube", "x-diff", "two-diff"]);
       let expr, cnt, why1;
       if (form === "sq-plus") { expr = `(x² − ${m * m})(x² + ${n})`; cnt = 2; why1 = `x² − ${m * m} = 0 gives x = ${m} or x = −${m}; x² + ${n} = 0 has no real solutions, since x² can't be negative.`; }
-      else { if (sh === m || sh === -m) return null; expr = `${P(1, -m)}²${P(1, -sh)}`; cnt = sh === m ? 1 : 2; why1 = `${P(1, -m)}² = 0 gives only x = ${m} (a repeated zero), and ${lin(1, -sh)} = 0 gives x = ${fmt(sh)}.`; }
-      return typed({ d, topic: FN, hint: H, stem: `How many distinct real zeros does the function  ${f}(x) = ${expr}  have?`, answer: cnt,
+      else if (form === "repeat") { if (sh === m) return null; expr = `${P(1, -m)}²${P(1, -sh)}`; cnt = 2; why1 = `${P(1, -m)}² = 0 gives only x = ${m} (a repeated zero), and ${lin(1, -sh)} = 0 gives x = ${fmt(sh)}.`; }
+      else if (form === "cube") { expr = `${P(1, -m)}³(x² + ${n})`; cnt = 1; why1 = `${P(1, -m)}³ = 0 gives only x = ${m}, and x² + ${n} = 0 has no real solutions.`; }
+      else if (form === "x-diff") { expr = `x(x² − ${m * m})`; cnt = 3; why1 = `x = 0, and x² − ${m * m} = 0 gives x = ${m} or x = −${m}: three different zeros.`; }
+      else { const p2 = U.ri(1, 7); if (p2 === m) return null; expr = `(x² − ${m * m})(x² − ${p2 * p2})`; cnt = 4; why1 = `x² − ${m * m} = 0 gives ±${m}, and x² − ${p2 * p2} = 0 gives ±${p2}: four different zeros.`; }
+      return typed({ d: "medium", topic: FN, hint: H, stem: `How many distinct real zeros does the function  ${f}(x) = ${expr}  have?`, answer: cnt,
         ex: ex(`Set each factor equal to 0 and count the different real solutions.`, why1, `there are ${cnt} different real values of x that make ${f}(x) = 0.`,
           form === "sq-plus" ? `Counting 4 (two for each factor) includes solutions of x² = −${n}, which aren't real.` : `A squared factor gives one zero, counted once among the distinct zeros.`) });
     },
@@ -288,6 +292,8 @@ module.exports = function (U) {
         // Forgetting to square the right side: a·x + b = x + c.
         if (a !== 1 && isInt((c - b) / (a - 1))) wrongs.push([(c - b) / (a - 1), "mn-rad-no-square"]);
         wrongs.push([r1 + c, "mn-rad-value-not-x"]);
+        if (r2 < 0) wrongs.push([-r2, "mn-rad-flip-extraneous"]);
+        if (r1 > 0) wrongs.push([r1 * r1, "mn-rad-square-answer"]);
         const ok = wrongs.filter(w => w[0] !== r1).filter((w, i, arr) => arr.findIndex(q => q[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: AL, hint: H, stem, key: fmt(r1), answer: r1, ex: exs, wrongs: ok });
       }
@@ -403,7 +409,7 @@ module.exports = function (U) {
         const k0 = U.ri(1, 6);
         const key = `y = ${F.neg} + ${k0}`;
         const wrongs = [[`y = −(${F.f} + ${k0})`, "mn-tr-order"], [`y = ${F.ref} + ${k0}`, "mn-tr-reflect-axis"], [`y = ${F.neg} − ${k0}`, "mn-tr-vert-dir"]];
-        return mc({ d, topic: FN, hint: H, ctx: "ref-" + F.f, stem: `The graph of y = ${F.f} is reflected across the x-axis, and the result is then shifted up ${k0} units. Which equation describes the final graph?`, key, wrongs,
+        return mc({ d, topic: FN, hint: H, ctx: "ref-" + F.f, stem: `The graph of y = ${F.f} is reflected across the x-axis, and the result is then shifted up ${k0} unit${k0 === 1 ? "" : "s"}. Which equation describes the final graph?`, key, wrongs,
           ex: ex(`Apply the changes in order: reflecting across the x-axis negates y; shifting up then adds to that result.`,
             `Reflect: y = ${F.neg}. Then shift up ${k0}: ${key}.`,
             `the point (0, ${F.f === "2^x" || F.f === "3^x" ? 1 : F.f === "√x" ? 0 : 2}) on the original graph goes to (0, ${fmt(F.f === "2^x" || F.f === "3^x" ? -1 + k0 : F.f === "√x" ? k0 : -2 + k0)}).`,
@@ -498,7 +504,7 @@ module.exports = function (U) {
         const C = choose([
           { id: "sale", a: "S(p) = 0.8p gives the sale price, in dollars, of an item with list price p dollars", b: "T(s) = 1.05s gives the total cost, in dollars, with sales tax, of an item that costs s dollars", fa: (p) => 0.8 * p, fb: (s) => 1.05 * s, x: [40, 200, 20], ask: (p) => `What is T(S(${p}))?` },
           { id: "temp", a: "C(F) = (5/9)(F − 32) converts a temperature from degrees Fahrenheit to degrees Celsius", b: "K(C) = C + 273 converts degrees Celsius to kelvins", fa: (F) => 5 / 9 * (F - 32), fb: (Cc) => Cc + 273, x: [32, 212, 9], ask: (F) => `What is K(C(${F}))?` },
-          { id: "fuel", a: "g(m) = m/30 gives the gallons of fuel a car uses to drive m miles", b: "c(g) = 3.6g gives the cost, in dollars, of g gallons of fuel", fa: (m) => m / 30, fb: (g) => 3.6 * g, x: [60, 600, 30], ask: (m) => `What is c(g(${m}))?` },
+          { id: "fuel", a: "g(m) = m/30 gives the gallons of fuel a car uses to drive m miles", b: "c(x) = 3.6x gives the cost, in dollars, of x gallons of fuel", fa: (m) => m / 30, fb: (g) => 3.6 * g, x: [60, 600, 30], ask: (m) => `What is c(g(${m}))?` },
           { id: "paint", a: "A(r) = 2r gives the number of square meters of wall in r rows of tiles", b: "N(A) = 25A gives the number of tiles needed for A square meters", fa: (r) => 2 * r, fb: (A) => 25 * A, x: [3, 20, 1], ask: (r) => `What is N(A(${r}))?` },
         ]);
         const x = rstep(...C.x);
@@ -513,13 +519,14 @@ module.exports = function (U) {
             `Applying the functions in the other order, or stopping after the inner one, gives a different number.`) });
       }
       // solve f(a) = value, a > 0
-      const k = U.ri(1, 12), sq = U.ri(2, 9), val = sq * sq + k;
-      const stem = `The function f is defined by f(x) = x² + ${k}. If f(a) = ${val} and a > 0, what is the value of a?`;
-      const wrongs = [[sq * sq, "mn-nosqrt"], [val + k, "mn-fn-add-not-subtract"], [-sq, "mn-fn-ignore-condition"], [Math.round(Math.sqrt(val)) !== sq ? Math.round(Math.sqrt(val)) : null, "mn-fn-sqrt-first"]];
-      const ok = wrongs.filter(w => w[0] !== null && w[0] !== sq).map(w => [fmt(w[0]), w[1]]);
+      // f(x) = c·x² − k (non-monic, subtracted constant).
+      const cf = choose([2, 3, 5]), k = U.ri(3, 30), sq = U.ri(2, 9), val = cf * sq * sq - k;
+      const stem = `The function f is defined by f(x) = ${cf}x² − ${k}. If f(a) = ${fmt(val)} and a > 0, what is the value of a?`;
+      const wrongs = [[sq * sq, "mn-nosqrt"], [isInt(Math.sqrt((val - k) / cf)) ? Math.sqrt((val - k) / cf) : null, "mn-fn-add-not-subtract"], [-sq, "mn-fn-ignore-condition"], [isInt(Math.sqrt(val + k)) ? Math.sqrt(val + k) : null, "mn-fn-skip-coef"], [(val + k) / cf, "mn-nosqrt"]];
+      const ok = wrongs.filter(w => w[0] !== null && w[0] !== sq).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
       return either(wantTyped, { d, topic: FN, hint: H, ctx: "solve", stem, key: fmt(sq), answer: sq, wrongs: ok,
-        ex: ex(`Set the expression equal to the output and solve for the input.`, `a² + ${k} = ${val}, so a² = ${sq * sq} and a = ${sq} (a > 0).`,
-          `f(${sq}) = ${sq * sq} + ${k} = ${val}.`, `a² = ${sq * sq} has two solutions, ±${sq}; the condition a > 0 picks ${sq}.`) });
+        ex: ex(`Set the expression equal to the output and undo the operations: add ${k}, divide by ${cf}, then take the square root.`, `${cf}a² − ${k} = ${fmt(val)}, so ${cf}a² = ${val + k}, a² = ${sq * sq} and a = ${sq} (a > 0).`,
+          `f(${sq}) = ${cf}(${sq * sq}) − ${k} = ${fmt(val)}.`, `a² = ${sq * sq} has two solutions, ±${sq}; the condition a > 0 picks ${sq}.`) });
     },
   });
 

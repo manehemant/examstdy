@@ -21,17 +21,17 @@ module.exports = function (U) {
     { id: "city", from: "2015", A: [20000, 90000, 5000], r: [1, 6, 1], per: "year", v: "t", f: "P", up: true, noun: "population",
       txt: (A, r) => `A city's population was ${fmt(A)} in 2015 and has grown by ${r}% each year since then.`, what: "the city's population t years after 2015" },
     { id: "savings", from: "the deposit", A: [500, 5000, 250], r: [2, 6, 0.5], per: "year", v: "t", f: "B", up: true, noun: "balance", cash: true,
-      txt: (A, r) => `Malia deposits ${money(A)} in a savings account that earns ${fmt(r)}% interest, compounded once a year. She makes no other deposits or withdrawals.`, what: "the balance, in dollars, of the account after t years" },
+      txt: (A, r) => `Malia deposits ${money(A)} in a savings account that earns ${fmt(r)}% interest, compounded once a year. She makes no other deposits or withdrawals.`, what: "the balance, in dollars, of a savings account t years after a deposit is made" },
     { id: "car", from: "it is bought", A: [15000, 40000, 1000], r: [10, 20, 1], per: "year", v: "t", f: "V", up: false, noun: "value", cash: true,
-      txt: (A, r) => `A new car is bought for ${money(A)}. Its value decreases by ${r}% each year.`, what: "the value, in dollars, of the car t years after it is bought" },
+      txt: (A, r) => `A new car is bought for ${money(A)}. Its value decreases by ${r}% each year.`, what: "the value, in dollars, of a car t years after it is bought" },
     { id: "followers", from: "the launch", A: [200, 3000, 100], r: [5, 15, 1], per: "month", v: "m", f: "F", up: true, noun: "number of followers",
-      txt: (A, r) => `A new science channel had ${fmt(A)} followers when it launched. The number of followers grew by ${r}% each month for the next two years.`, what: "the number of followers m months after the launch" },
+      txt: (A, r) => `A new science channel had ${fmt(A)} followers when it launched. The number of followers grew by ${r}% each month for the next two years.`, what: "the number of followers of a new channel m months after its launch" },
     { id: "trees", from: "the survey", A: [1200, 9000, 100], r: [3, 9, 1], per: "year", v: "t", f: "N", up: false, noun: "number of ash trees",
-      txt: (A, r) => `A forest survey counted ${fmt(A)} ash trees. Because of a beetle outbreak, the number of ash trees is expected to fall by ${r}% each year.`, what: "the expected number of ash trees t years after the survey" },
+      txt: (A, r) => `A forest survey counted ${fmt(A)} ash trees. Because of a beetle outbreak, the number of ash trees is expected to fall by ${r}% each year.`, what: "the expected number of ash trees in a forest t years after a survey" },
     { id: "medicine", from: "it is given", A: [100, 800, 50], r: [10, 30, 5], per: "hour", v: "h", f: "M", up: false, noun: "amount of the medicine", unit: "milligrams",
-      txt: (A, r) => `A patient is given ${fmt(A)} milligrams of a medicine. The amount of the medicine in the patient's body decreases by ${r}% each hour.`, what: "the amount, in milligrams, of the medicine in the body h hours after it is given" },
+      txt: (A, r) => `A patient is given ${fmt(A)} milligrams of a medicine. The amount of the medicine in the patient's body decreases by ${r}% each hour.`, what: "the amount, in milligrams, of a medicine in a patient's body h hours after a dose" },
     { id: "tickets", from: "the first week", A: [300, 1500, 50], r: [4, 12, 1], per: "week", v: "w", f: "T", up: true, noun: "weekly ticket sales",
-      txt: (A, r) => `A museum sold ${fmt(A)} tickets in the first week of a new exhibit. Weekly ticket sales then increased by ${r}% each week.`, what: "the number of tickets sold in week w + 1 of the exhibit" },
+      txt: (A, r) => `A museum sold ${fmt(A)} tickets in the first week of a new exhibit. Weekly ticket sales then increased by ${r}% each week.`, what: "the number of tickets a museum exhibit sells in its week w + 1" },
     { id: "lake", from: "2010", A: [40, 90, 5], r: [2, 6, 1], per: "year", v: "t", f: "C", up: false, noun: "area of the lake covered by ice in March", unit: "square kilometers",
       txt: (A, r) => `In 2010, ${fmt(A)} square kilometers of a lake were covered by ice in March. Since then, that area has decreased by ${r}% each year.`, what: "the area, in square kilometers, covered by ice in March t years after 2010" },
   ];
@@ -129,7 +129,7 @@ module.exports = function (U) {
         const F = (e) => `${c.f}(m) = ${fmt(A)}(${e})`;
         const key = F(`${fac(b)})^(m/12`).replace(/\)$/, ")");
         const keyT = `${c.f}(m) = ${fmt(A)}(${fac(b)})^(m/12)`;
-        const wrongs = [[`${c.f}(m) = ${fmt(A)}(${fac(b)})^(12m)`, "mn-exp-period-invert"], [`${c.f}(m) = ${fmt(A)}(${fmt(Math.round((1 + (c.up ? 1 : -1) * r / 1200) * 10000) / 10000)})^m`, "mn-exp-nominal"],
+        const wrongs = [[`${c.f}(m) = ${fmt(A)}(${fac(b)})^(12m)`, "mn-exp-period-invert"], [`${c.f}(m) = ${fmt(A)}(1 ${c.up ? "+" : "−"} ${fac(r / 100)}/12)^m`, "mn-exp-nominal"],
           [`${c.f}(m) = (${fmt(A)}/12)(${fac(b)})^m`, "mn-exp-divide-start"], [`${c.f}(m) = ${fmt(A)}(${fac(b)})^(m − 12)`, "mn-exp-shift-not-scale"]];
         return mc({ d, topic: EX, hint: H, ctx: c.id + "-m", stem: `The function ${model} models ${c.what}. Which function models the same quantity m months after ${c.from}?`, key: keyT, wrongs: shuf(wrongs).slice(0, 3),
           ex: ex(`Write the number of years in terms of months: t = m/12, and substitute.`,
@@ -321,7 +321,7 @@ module.exports = function (U) {
           return either(wantTyped, { d: "medium", topic: QD, hint: H, ctx: c.id, stem, key: fmt(hv), answer: hv, ex: exs, wrongs: ok });
         }
         if (ask === "tmax") {
-          const stem = `${intro} How many seconds after it leaves ${c.base} does ${c.the} reach its maximum height?`;
+          const stem = `${intro} How many seconds after ${c.id === "diver" ? "leaving" : "it leaves"} ${c.base} does ${c.the} reach ${c.id === "diver" ? "the" : "its"} maximum height?`;
           const exs = ex(`The maximum of h(t) = at² + bt + c with a < 0 is at t = −b/(2a).`,
             `t = −${fmt(b)}/(2 × (−5)) = ${fmt(tv)}.`,
             `h(${fmt(dec(tv - 1))}) = h(${fmt(dec(tv + 1))}) = ${fmt(hf(tv - 1))}, so the graph is symmetric about t = ${fmt(tv)}.`,
@@ -331,7 +331,7 @@ module.exports = function (U) {
           return either(wantTyped, { d: "medium", topic: QD, hint: H, ctx: c.id, stem, key: fmt(tv), answer: tv, ex: exs, wrongs: ok });
         }
         if (ask === "ground") {
-          const stem = `${intro} How many seconds after it leaves ${c.base} does ${c.the} ${c.land}?`;
+          const stem = `${intro} How many seconds after ${c.id === "diver" ? "leaving" : "it leaves"} ${c.base} does ${c.the} ${c.land}?`;
           const exs = ex(`Set the height equal to 0 and solve; keep only the positive time.`,
             `−5t² + ${co(b)}t + ${fmt(cc)} = 0 factors as −5(t − ${r2})(t + ${fmt(s)}) = 0, so t = ${r2} or t = −${fmt(s)}. Only t = ${r2} is after the start.`,
             `${c.f}(${r2}) = −5(${r2 * r2}) + ${fmt(dec(b * r2))} + ${fmt(cc)} = 0.`,
@@ -342,7 +342,7 @@ module.exports = function (U) {
         const t1 = choose([0.5, 1, 1.5]);
         if (t1 >= tv) return null;
         const h1 = hf(t1), t2 = dec(2 * tv - t1);
-        const stem = `${intro} ${c.the.charAt(0).toUpperCase() + c.the.slice(1)} is ${fmt(h1)} ${c.unit} ${c.h0w} ${t1} second${t1 === 1 ? "" : "s"} after it leaves ${c.base}. At what other time t, in seconds, is it at that height?`;
+        const stem = `${intro} ${c.the.charAt(0).toUpperCase() + c.the.slice(1)} is ${fmt(h1)} ${c.unit} ${c.h0w} ${t1} second${t1 === 1 ? "" : "s"} after ${c.id === "diver" ? "leaving" : "it leaves"} ${c.base}. At what other time t, in seconds, is ${c.id === "diver" ? "the diver" : "it"} at that height?`;
         const exs = ex(`A parabola is symmetric about its vertex, so the two times at one height are equally far from t = −b/(2a).`,
           `The vertex is at t = ${fmt(b)}/10 = ${fmt(tv)}. ${t1} is ${fmt(dec(tv - t1))} before it, so the other time is ${fmt(tv)} + ${fmt(dec(tv - t1))} = ${fmt(t2)}.`,
           `${c.f}(${fmt(t2)}) = ${fmt(hf(t2))}.`,
@@ -443,7 +443,7 @@ module.exports = function (U) {
         return either(wantTyped, { d, topic: QD, hint: H, stem, key: fmt(x0 + y0), answer: x0 + y0, ex: exs, wrongs: ok });
       }
       // xy: xy = P and x − y = D with positive solution; ask x + y.
-      const y = U.ri(2, 9), D = U.ri(1, 6), x = y + D, P = x * y;
+      const y = U.ri(4, 11), D = U.ri(2, 7), x = y + D, P = x * y;
       const stem = `If xy = ${P} and x − y = ${D}, where x > 0 and y > 0, what is the value of x + y?`;
       const exs = ex(`Substitute x = y + ${D} into xy = ${P} and solve the quadratic in y; keep the positive solution.`,
         `(y + ${D})y = ${P} gives y² + ${co(D)}y − ${P} = 0, so (y − ${y})(y + ${x}) = 0 and y = ${y}. Then x = ${x} and x + y = ${x + y}.`,
@@ -500,15 +500,16 @@ module.exports = function (U) {
         return either(wantTyped, { d, topic: QD, hint: H, stem, key: fr(b * b, 4 * c), answer: [b * b, 4 * c], ex: exs, wrongs: wrongs.filter(w => w[0] !== fr(b * b, 4 * c)) });
       }
       if (kind === "oneB") {
-        const r = U.ri(2, 9), c = r * r * choose([1, 1, 4]);
-        const a = c === r * r ? 1 : 1;
-        const kpos = 2 * Math.sqrt(c);
-        const stem = `The equation  ${v}² + k${v} + ${c} = 0  has exactly one real solution, where k is a positive constant. What is the value of k?`;
-        const exs = ex(`Exactly one solution means discriminant 0: k² − 4(${c}) = 0.`,
-          `k² = ${4 * c}, and k is positive, so k = ${kpos}.`,
-          `${v}² + ${kpos}${v} + ${c} = (${v} + ${kpos / 2})², a perfect square with the single solution ${v} = −${kpos / 2}.`,
-          `k² = ${4 * c} has two roots, ±${kpos}; the question asks for the positive one. Taking √${c} = ${Math.sqrt(c)} forgets the factor 2.`);
-        const wrongs = [[Math.sqrt(c), "mn-disc-no-2"], [4 * c, "mn-nosqrt"], [c, "mn-disc-const"], [2 * c, "mn-disc-double-c"]];
+        // Non-monic: a·v² + k·v + c with a·c a perfect square (k = 2am when c = a·m²).
+        const a = choose([2, 3, 5, 6]), m0 = U.ri(1, 6) * choose([1, 2]), c = a * m0 * m0;
+        if (c > 150) return null;
+        const kpos = 2 * a * m0;
+        const stem = `The equation  ${a}${v}² + k${v} + ${c} = 0  has exactly one real solution, where k is a positive constant. What is the value of k?`;
+        const exs = ex(`Exactly one solution means the discriminant is 0: k² − 4(${a})(${c}) = 0.`,
+          `k² = ${4 * a * c}, and k is positive, so k = ${kpos}.`,
+          `${a}${v}² + ${kpos}${v} + ${c} = ${a}(${v} + ${m0})², a perfect square with the single solution ${v} = −${m0}.`,
+          `k² = ${4 * a * c} has two roots, ±${kpos}; the question asks for the positive one. Leaving out a in 4ac gives √${4 * c}.`);
+        const wrongs = [[Math.sqrt(4 * c) % 1 === 0 ? Math.sqrt(4 * c) : null, "mn-disc-no-a"], [4 * a * c, "mn-nosqrt"], [2 * Math.sqrt(a * c), "mn-disc-no-2"], [a * c, "mn-disc-const"], [kpos / 2, "mn-disc-no-2"]].filter(w => w[0] !== null);
         return either(wantTyped, { d, topic: QD, hint: H, stem, key: fmt(kpos), answer: kpos, ex: exs, wrongs: wrongs.filter(w => w[0] !== kpos).map(w => [fmt(w[0]), w[1]]) });
       }
       if (kind === "range") {
@@ -555,9 +556,13 @@ module.exports = function (U) {
         return mc({ d, topic: QD, hint: H, stem, key: fmt(key), wrongs: okw, ex: exs });
       }
       // count (medium): how many real solutions? typed answer.
-      const a = U.ri(1, 5) * choose([1, -1]), b = U.ri(-9, 9), c = U.ri(-9, 9);
+      // The answer is spread evenly over 0, 1 and 2 (a perfect square for 1).
+      const want = choose([0, 1, 2]);
+      let a = U.ri(1, 5) * choose([1, -1]), b = U.ri(-9, 9), c = U.ri(-9, 9);
+      if (want === 1) { const p = U.ri(1, 3), q = U.ri(-7, 7); a = p * p * choose([1, -1]); b = 2 * Math.sign(a) * p * q; c = Math.sign(a) * q * q; }
       if (c === 0) return null;
       const D = b * b - 4 * a * c;
+      if ((D > 0 ? 2 : D === 0 ? 1 : 0) !== want) return null;
       const n = D > 0 ? 2 : D === 0 ? 1 : 0;
       const stem = `How many distinct real solutions does the equation  ${terms([[a, v + "²"], [b, v], [c, ""]])} = 0  have?`;
       return typed({ d, topic: QD, hint: H, stem, answer: n,

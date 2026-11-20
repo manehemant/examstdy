@@ -198,6 +198,14 @@ for (const r of raw.questions) {
     const want = r2q - r2l > 0.25 && r2q > 0.6 ? "curved" : rr > 0.5 ? "positive" : rr < -0.5 ? "negative" : Math.abs(rr) < 0.3 ? "no" : "unclear";
     record(r.t, "association: data clearly shows one kind (r, quadratic gain)", want !== "unclear", { rr: rr.toFixed(2), r2q: r2q.toFixed(2), key });
     if (/best describes the association/.test(q)) D("association", null, (o) => (want === "curved" ? /curved/i : want === "positive" ? /positive linear/i : want === "negative" ? /negative linear/i : /^No association/i).test(o));
+    // 2026-11-20 SAT Math new families (math-new/): residual from a stated model; best-fitting model.
+    else if ((m = /A model for the data is y = (-?[\d.]*)x ([+-]) ([\d.]+), .*residual for point P/.exec(q)) && f.mark) { const mm = m[1] === "" ? 1 : m[1] === "-" ? -1 : +m[1]; const bb = (m[2] === "-" ? -1 : 1) * +m[3]; D("residual from a stated model", f.mark[1] - (mm * f.mark[0] + bb)); }
+    else if (/Which equation best models the data\?/.test(q)) {
+      const g = (o) => { const t = norm(o).replace(/^y = /, ""); let mm; if ((mm = /^([\d.,]+)\(([\d.]+)\)\^x$/.exec(t))) return (x) => +mm[1].replace(/,/g, "") * Math.pow(+mm[2], x); if ((mm = /^(-?[\d.]*)x ([+-]) ([\d.]+)$/.exec(t))) return (x) => (mm[1] === "" ? 1 : mm[1] === "-" ? -1 : +mm[1]) * x + (mm[2] === "-" ? -1 : 1) * +mm[3]; return null; };
+      const sse = (o) => { const h = g(o); return h ? P.reduce((a, p) => a + (p[1] - h(p[0])) ** 2, 0) : Infinity; };
+      const best = r.o.map(i => S[i]).map(sse); const k = best.indexOf(Math.min(...best));
+      record(r.t, "best-fitting model (least squared error)", k === r.c, { q, best });
+    }
     else record(r.t, "scatter (no fit, unparsed): " + q.slice(0, 80), false, { q });
   } else if (f.type === "scatter") {
     const [m0, b0] = f.fit;
@@ -268,7 +276,7 @@ for (const r of raw.questions) {
     record(r.t, "linear table is linear", pts.every(([x, y]) => Math.abs(sl * x + b0 - y) < 1e-9), { rows: f.rows });
     if (/Which equation defines f/.test(q)) D("linear table: equation", null, (o) => { const p = parseLine(o); return !!p && Math.abs(p.m - sl) < 1e-6 && Math.abs(p.b - b0) < 1e-6; });
     else if (/value of f\(0\)|when [a-z] = 0\?/.test(q)) D("linear table: value at 0", b0);
-    else if ((m = /when [a-z] = ([\d,]+)\?/.exec(q))) D("linear table: value", sl * +m[1].replace(/,/g, "") + b0);
+    else if ((m = /when [a-z] = ([\d,]+)\?/.exec(q))) { const e = sl * +m[1].replace(/,/g, "") + b0; D("linear table: value", e, (o) => Math.abs(Number(String(o).replace(/−/g, "-").replace(/,/g, "")) - e) < 1e-6); }
     else record(r.t, "linear table (unparsed)", false, { q });
   } else if (f.type === "table") {
     const rows = f.rows, cols = f.cols;

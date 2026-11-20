@@ -35,7 +35,7 @@ module.exports = function (U) {
       const N = rstep(...c.popN), n = choose([200, 250, 300, 400, 500, 600, 800, 1000, 1200]), p = U.ri(12, 78), m = choose([2, 3, 4, 5, 6]);
       if (n >= N / 4) return null;
       const intro = `A random sample of ${fmt(n)} of the ${fmt(N)} ${c.pop.replace(/^(\w+)/, "$1")} was surveyed. Of those surveyed, ${p}% said they ${c.trait}, and the margin of error for this estimate is ${m} percentage points.`;
-      const kind = d === "medium" ? choose(["concl", "plaus", "estimate"]) : choose(["reduce", "compare", "concl2"]);
+      const kind = d === "medium" ? choose(["concl", "concl2", "plaus", "estimate"]) : choose(["reduce", "compare"]);
       if (kind === "concl" || kind === "concl2") {
         const lo = p - m, hi = p + m;
         const key = `It is plausible that between ${lo}% and ${hi}% of ${c.all} ${c.trait}.`;
@@ -79,7 +79,7 @@ module.exports = function (U) {
       // compare two groups
       const p1 = U.ri(30, 60), gap = choose([2, 3, 4, 6, 8, 12]), p2 = p1 + gap, mm = choose([3, 4, 5]);
       const overlap = gap < 2 * mm;
-      const G = choose([["juniors", "seniors"], ["morning commuters", "evening commuters"], ["first-time visitors", "returning visitors"], ["residents under 40", "residents 40 or older"]]);
+      const G = { compost: ["apartment households", "house households"], bike: ["juniors", "seniors"], park: ["voters under 40", "voters 40 or older"], library: ["card holders under 30", "card holders 30 or older"], remote: ["full-time employees", "part-time employees"], news: ["teenagers aged 13 to 15", "teenagers aged 16 to 19"], drip: ["farms under 100 acres", "farms of 100 acres or more"], museum: ["first-time visitors", "returning visitors"], transit: ["bus commuters", "train commuters"] }[c.id];
       const stem = `Two random samples were taken from the ${c.pop}: one of ${G[0]} and one of ${G[1]}. ${p1}% of the ${G[0]} and ${p2}% of the ${G[1]} said they ${c.trait}. Each estimate has a margin of error of ${mm} percentage points. Which conclusion is best supported?`;
       const key = overlap ? `The data don't give convincing evidence that the percents differ for all ${G[0]} and all ${G[1]}.` : `The percent is likely higher for all ${G[1]} than for all ${G[0]}.`;
       const wrongs = overlap ? [[`The percent is certainly higher for all ${G[1]} than for all ${G[0]}.`, "mn-moe-overlap"], [`Exactly ${gap} percentage points more of all ${G[1]} than ${G[0]} ${c.trait}.`, "mn-moe-exact"], [`The percents for all ${G[0]} and all ${G[1]} must be equal.`, "mn-moe-equal"]]
@@ -93,16 +93,18 @@ module.exports = function (U) {
   });
 
   // ── P2 Study design and the scope of a conclusion ────────────────────────
+  // u: what the sampled units are; T: the treatment as a gerund subject; v: the treatment as a verb phrase;
+  // o: the outcome after "had"; wide: a group beyond the population sampled.
   const STUDY = [
-    { id: "sleep", pop: "the students at a large university", t: "getting at least 8 hours of sleep", o: "higher exam scores", tShort: "more sleep", oShort: "exam scores" },
-    { id: "fert", pop: "the tomato farms in a region", t: "using a new fertilizer", o: "a larger harvest", tShort: "the new fertilizer", oShort: "harvest size" },
-    { id: "app", pop: "the patients of a clinic", t: "receiving text-message reminders", o: "taking medication on schedule more often", tShort: "reminders", oShort: "keeping to the schedule" },
-    { id: "desk", pop: "the employees of a large company", t: "using a standing desk", o: "better concentration scores", tShort: "standing desks", oShort: "concentration" },
-    { id: "music", pop: "the readers at a city library", t: "reading with background music", o: "a faster reading speed", tShort: "background music", oShort: "reading speed" },
-    { id: "tutor", pop: "the ninth graders in a school district", t: "attending weekly tutoring", o: "higher math grades", tShort: "tutoring", oShort: "math grades" },
-    { id: "walk", pop: "the adults in a town", t: "taking a daily 20-minute walk", o: "a better mood rating", tShort: "daily walks", oShort: "mood" },
-    { id: "light", pop: "the lettuce growers in a cooperative", t: "growing under LED lights", o: "a higher yield", tShort: "LED lights", oShort: "yield" },
-    { id: "bins", pop: "the apartment buildings in a city", t: "placing a recycling bin on every floor", o: "a higher recycling rate", tShort: "bins on every floor", oShort: "recycling rate" },
+    { id: "sleep", pop: "the students at a large university", u: "students", T: "Getting at least 8 hours of sleep", v: "get at least 8 hours of sleep", o: "higher exam scores", wide: "students at every university" },
+    { id: "fert", pop: "the tomato farms in a region", u: "farms", T: "Using the new fertilizer", v: "use a new fertilizer", o: "a larger harvest", wide: "tomato farms everywhere" },
+    { id: "app", pop: "the patients of a clinic", u: "patients", T: "Receiving text-message reminders", v: "receive text-message reminders", o: "fewer missed doses of medication", wide: "patients everywhere" },
+    { id: "desk", pop: "the employees of a large company", u: "employees", T: "Using a standing desk", v: "use a standing desk", o: "higher concentration scores", wide: "workers at every company" },
+    { id: "music", pop: "the members of a city library", u: "members", T: "Reading with background music", v: "read with background music", o: "faster reading speeds", wide: "readers everywhere" },
+    { id: "tutor", pop: "the ninth graders in a school district", u: "students", T: "Attending weekly tutoring", v: "attend weekly tutoring", o: "higher math grades", wide: "ninth graders in every district" },
+    { id: "walk", pop: "the adults in a town", u: "adults", T: "Taking a daily 20-minute walk", v: "take a daily 20-minute walk", o: "better mood ratings", wide: "adults everywhere" },
+    { id: "light", pop: "the lettuce growers in a cooperative", u: "growers", T: "Growing under LED lights", v: "grow under LED lights", o: "higher yields", wide: "lettuce growers everywhere" },
+    { id: "bins", pop: "the apartment buildings in a city", u: "buildings", T: "Placing a recycling bin on every floor", v: "place a recycling bin on every floor", o: "higher recycling rates", wide: "apartment buildings everywhere" },
   ];
   add({
     name: "study-design", seed: 20261161, topic: ST, targets: { easy: 0, medium: 40, hard: 60 }, typedShare: 0,
@@ -110,38 +112,37 @@ module.exports = function (U) {
       const H = "mn-study";
       const c = choose(STUDY);
       const n = choose([80, 100, 120, 150, 200, 240, 300]);
+      const t = c.T.charAt(0).toLowerCase() + c.T.slice(1);
       const design = d === "medium" ? "observational" : choose(["volunteers", "random-both"]);
       if (design === "observational") {
-        const stem = `Researchers selected ${n} people at random from ${c.pop} and recorded whether each one was ${c.t.replace(/^(\w+)ing/, "$1ing")} and whether each had ${c.o}. Those ${c.t} were more likely to have ${c.o}. Which conclusion is best supported by the study?`
-          .replace("whether each one was using", "whether each one was using").replace("whether each one was getting", "whether each one was getting");
-        const key = `Among ${c.pop}, ${c.t} is associated with ${c.o}.`;
-        const wrongs = [[`Among ${c.pop}, ${c.t} causes ${c.o}.`, "mn-study-causal"], [`For people everywhere, ${c.t} is associated with ${c.o}.`, "mn-study-scope"], [`For people everywhere, ${c.t} causes ${c.o}.`, "mn-study-causal-broad"]];
+        const stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. For each one, they recorded whether it was the case that they ${c.v.replace(/^(\w+)/, (w) => w)} and whether they had ${c.o}. Those who ${c.v.replace(/^get /, "got ").replace(/^use /, "used ").replace(/^receive /, "received ").replace(/^read /, "read ").replace(/^attend /, "attended ").replace(/^take /, "took ").replace(/^grow /, "grew ").replace(/^place /, "placed ")} were more likely to have ${c.o}. Which conclusion is best supported by the study?`.replace("whether it was the case that they ", "whether they ").replace(/(farms|buildings) at random from (.*?)\. For each one, they recorded whether they (\w+)/, "$1 at random from $2. For each one, they recorded whether its owners $3");
+        const key = `Among ${c.pop}, ${t} is associated with ${c.o}.`;
+        const wrongs = [[`Among ${c.pop}, ${t} causes ${c.o}.`, "mn-study-causal"], [`Among ${c.wide}, ${t} is associated with ${c.o}.`, "mn-study-scope"], [`Among ${c.wide}, ${t} causes ${c.o}.`, "mn-study-causal-broad"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id, stem, key, wrongs,
           ex: ex(`Random selection lets you generalize to the population sampled; only random assignment to treatments supports a cause-and-effect conclusion.`,
-            `The people were chosen at random from ${c.pop}, but nobody was assigned to ${c.tShort}, so the study shows an association in that population only.`,
+            `The ${c.u} were chosen at random from ${c.pop}, but none were assigned a treatment, so the study shows an association in that population only.`,
             `ask two questions: was the sample random (scope), and were the treatments randomly assigned (cause)? Here: yes, then no.`,
             `In an observational study, other differences between the groups could explain the link, so "causes" goes too far.`) });
       }
       if (design === "volunteers") {
-        const stem = `${n} volunteers from ${c.pop} took part in a study. Half of them were randomly assigned to ${c.t.replace(/^getting/, "get").replace(/^using/, "use").replace(/^receiving/, "receive").replace(/^reading/, "read").replace(/^attending/, "attend").replace(/^taking/, "take").replace(/^growing/, "grow").replace(/^placing/, "place")}, and the other half were not. Those assigned to ${c.tShort} had ${c.o}. Which conclusion is best supported?`;
-        const key = `${c.tShort.charAt(0).toUpperCase() + c.tShort.slice(1)} likely caused ${c.o} for people like the volunteers in the study.`;
-        const wrongs = [[`${c.tShort.charAt(0).toUpperCase() + c.tShort.slice(1)} likely causes ${c.o} for all of ${c.pop}.`, "mn-study-scope"],
-          [`The study can't show anything about cause, because it used volunteers.`, "mn-study-no-cause"], [`${c.tShort.charAt(0).toUpperCase() + c.tShort.slice(1)} is only associated with ${c.o}, because the groups were assigned.`, "mn-study-assign-assoc"]];
+        const stem = `${n} volunteers from ${c.pop} took part in a study. Half of them were randomly assigned to ${c.v}, and the other half were assigned not to. Those assigned to ${c.v} had ${c.o}. Which conclusion is best supported?`;
+        const key = `${c.T} likely caused ${c.o} for ${c.u} like the volunteers.`;
+        const wrongs = [[`${c.T} likely causes ${c.o} for all of ${c.pop}.`, "mn-study-scope"],
+          [`No cause can be shown, because the study used volunteers.`, "mn-study-no-cause"], [`${c.T} is only associated with ${c.o} here.`, "mn-study-assign-assoc"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id + "-v", stem, key, wrongs,
           ex: ex(`Random assignment supports a cause-and-effect conclusion; random selection is what allows generalizing to a population.`,
-            `The treatment was randomly assigned, so a causal conclusion is reasonable; but the volunteers weren't a random sample of ${c.pop}, so it applies to people like them.`,
+            `The treatment was randomly assigned, so a causal conclusion is reasonable; but the volunteers weren't a random sample of ${c.pop}, so it applies to ${c.u} like them.`,
             `random assignment: yes (cause). Random sample of the population: no (scope limited to the volunteers).`,
-            `Using volunteers limits who the result applies to; it doesn't stop a randomized experiment from showing cause.`) });
+            `Using volunteers limits whom the result applies to; it doesn't stop a randomized experiment from showing cause.`) });
       }
-      const stem = `Researchers selected ${n} people at random from ${c.pop}. They then randomly assigned half of them to ${c.t.replace(/^getting/, "get").replace(/^using/, "use").replace(/^receiving/, "receive").replace(/^reading/, "read").replace(/^attending/, "attend").replace(/^taking/, "take").replace(/^growing/, "grow").replace(/^placing/, "place")}; the other half were not. Those assigned to ${c.tShort} had ${c.o}. Which conclusion is best supported?`;
-      const T = c.tShort.charAt(0).toUpperCase() + c.tShort.slice(1);
-      const key = `${T} likely causes ${c.o} for ${c.pop}.`;
-      const wrongs = [[`${T} is associated with ${c.o}, but cause can't be concluded.`, "mn-study-no-cause-rand"], [`${T} likely causes ${c.o} for people everywhere.`, "mn-study-scope"], [`${T} likely caused ${c.o} only for the ${n} people in the study.`, "mn-study-too-narrow"]];
+      const stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. They then randomly assigned half of them to ${c.v}, and the other half were assigned not to. Those assigned to ${c.v} had ${c.o}. Which conclusion is best supported?`;
+      const key = `${c.T} likely causes ${c.o} for ${c.pop}.`;
+      const wrongs = [[`${c.T} is associated with ${c.o}, but cause can't be shown.`, "mn-study-no-cause-rand"], [`${c.T} likely causes ${c.o} for ${c.wide}.`, "mn-study-scope"], [`${c.T} likely caused ${c.o} only for the ${n} in the study.`, "mn-study-too-narrow"]];
       return mc({ d, topic: ST, hint: H, ctx: c.id + "-r", stem, key, wrongs,
         ex: ex(`With both random selection and random assignment, a causal conclusion can be generalized to the population sampled.`,
-          `The ${n} people were a random sample of ${c.pop}, and ${c.tShort} was randomly assigned, so the effect likely holds for ${c.pop}.`,
+          `The ${n} ${c.u} were a random sample of ${c.pop}, and the treatment was randomly assigned, so the effect likely holds for ${c.pop}.`,
           `random sample: yes (scope is ${c.pop}). Random assignment: yes (cause).`,
-          `The conclusion still can't be stretched to people outside the population that was sampled.`) });
+          `The conclusion still can't be stretched beyond the population that was sampled.`) });
     },
   });
 
@@ -189,7 +190,7 @@ module.exports = function (U) {
         // outlier2: by how much does the mean decrease?
         const keyV = dec(m1 - m0);
         if (!isInt(keyV * 10)) return null;
-        const wrongs = [[dec(md1 - md0), "mn-spread-median-change"], [dec(out / (n + 1)), "mn-spread-outlier-share"], [dec((out - m1) / n), "mn-spread-wrong-count"], [dec(out - m1), "mn-spread-outlier-gap"]];
+        const wrongs = [[dec(md1 - md0), "mn-spread-median-change"], [dec(out / (n + 1)), "mn-spread-outlier-share"], [dec((out - m1) / n), "mn-spread-wrong-count"], [dec(out - m1), "mn-spread-outlier-gap"], [dec((out - m1) / (n + 1)), "mn-spread-new-mean-gap"]];
         const ok = wrongs.filter(w => w[0] !== keyV && w[0] > 0 && isInt(w[0] * 100)).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-2", stem: `The ${c.what} for ${n + 1} ${c.who} are ${list}. When the value ${out} is removed, by how much does the mean decrease?`, key: fmt(keyV), answer: keyV, ex: ex(`Find the mean with and without the outlier, then subtract.`,
           `The sum is ${data.reduce((a, b) => a + b, 0)}, so the mean is ${fmt(dec(m1))}. Without ${out}, the sum is ${base.reduce((a, b) => a + b, 0)} over ${n} values, a mean of ${fmt(dec(m0))}. The decrease is ${fmt(keyV)}.`,
@@ -202,7 +203,7 @@ module.exports = function (U) {
         const A = Array.from({ length: 6 }, (_, i) => ctr + [-1, 0, 0, 1, -1, 1][i] * Math.max(1, Math.round(spread / 3)));
         const B = Array.from({ length: 6 }, (_, i) => ctr + [-2, -1, 0, 0, 1, 2][i] * spread);
         if (Math.abs(mean(A) - mean(B)) > 1e-9) return null;
-        const names = choose([["Ms. Ortiz's class", "Mr. Chen's class"], ["Team A", "Team B"], ["Plot 1", "Plot 2"], ["Route A", "Route B"], ["the morning group", "the evening group"]]);
+        const names = choose([["Group A", "Group B"], ["Sample 1", "Sample 2"], ["the first set", "the second set"], ["Set P", "Set Q"]]);
         const flip = ri(0, 1) === 1;
         const [X, Y] = flip ? [B, A] : [A, B];
         const bigger = flip ? names[0] : names[1];
@@ -229,10 +230,10 @@ module.exports = function (U) {
       if (kind === "addvalue" || kind === "addvalue2") {
         const k = choose([5, 6, 8, 9, 10, 12]), m0 = U.ri(c.lo + 2, c.hi - 2), delta = choose([1, 2, 3, -1, -2]);
         const m1 = m0 + delta, newV = m1 * (k + 1) - m0 * k;
-        if (newV < 0) return null;
+        if (newV < c.lo || newV > c.hi * 1.3) return null;
         if (kind === "addvalue") {
           const stem = `The mean of the ${c.what} for ${k} ${c.who} is ${m0}. When the value for one more of the ${c.who} is included, the mean of all ${k + 1} values is ${m1}. What is the value that was included?`;
-          const wrongs = [[m1 + delta, "mn-spread-add-change"], [dec(m1 * 2 - m0), "mn-spread-average-means"], [m1 * (k + 1) - m0 * (k + 1), "mn-spread-wrong-count"]];
+          const wrongs = [[m1 + delta, "mn-spread-add-change"], [dec(m1 * 2 - m0), "mn-spread-average-means"], [m1 * (k + 1) - m0 * (k + 1), "mn-spread-wrong-count"], [m1 * (k + 1), "mn-spread-total-not-value"]];
           const ok = wrongs.filter(w => w[0] !== newV && w[0] >= 0).map(w => [fmt(w[0]), w[1]]);
           return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-a", stem, key: fmt(newV), answer: newV, wrongs: ok,
             ex: ex(`Work with totals: mean × count = sum.`, `The first ${k} values add to ${k} × ${m0} = ${k * m0}; all ${k + 1} add to ${k + 1} × ${m1} = ${(k + 1) * m1}. The new value is ${(k + 1) * m1} − ${k * m0} = ${newV}.`,
@@ -257,7 +258,7 @@ module.exports = function (U) {
       const q1 = median(lower), q3 = median(upper), iqr = dec(q3 - q1), range = data[m - 1] - data[0];
       if (iqr === 0 || iqr === range) return null;
       const stem = `The ${c.what} for ${m} ${c.who} are ${data.join(", ")}. What is the interquartile range of the data?`;
-      const wrongs = [[range, "mn-spread-range"], [dec(median(upper.slice(1)) - median(lower.slice(0, -1))), "mn-spread-quartile-method"], [dec(q3), "mn-spread-q3"], [dec(median(data)), "mn-spread-median"]];
+      const wrongs = [[range, "mn-spread-range"], [dec(median(upper.slice(1)) - median(lower.slice(0, -1))), "mn-spread-quartile-method"], [dec(q3), "mn-spread-q3"], [dec(median(data)), "mn-spread-median"], [dec(q3 - median(data)), "mn-spread-half-box"], [dec(median(data) - q1), "mn-spread-half-box"]];
       const ok = wrongs.filter(w => w[0] !== iqr).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
       return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-iqr", stem, key: fmt(iqr), answer: iqr, wrongs: ok,
         ex: ex(`The IQR is Q3 − Q1: split the ordered data into a lower half and an upper half and take the median of each.`,
@@ -326,7 +327,7 @@ module.exports = function (U) {
     { id: "goal", kind: "revup", txt: (P, a) => `A fundraiser raised ${money(P)}, which was ${a}% more than its goal. What was the goal, in dollars?`, cash: true },
     { id: "plant", kind: "revup", txt: (P, a) => `A plant's height after a month is ${fmt(P)} centimeters, which is ${a}% greater than its height at the start of the month. What was its height, in centimeters, at the start?`, cash: false },
     { id: "score", kind: "net", txt: (P, a, b) => `A student's score rose by ${a}% from the first test to the second, and by ${b}% from the second to the third. By what percent did the score increase from the first test to the third?` },
-    { id: "battery", kind: "points", txt: (P, a, b) => `A phone's battery was at ${a}% charge and is now at ${b}% charge. By what percent did the charge decrease?` },
+    { id: "battery", kind: "points", txt: (P, a, b) => `A phone's battery was at ${a}% charge and is now at ${b}% charge. By what percent of its earlier level did the charge decrease?` },
     { id: "wins", kind: "base", txt: (P, a, b) => `A team won ${a} of its first ${b} games. How many of its next 20 games must it win to have won exactly ${P}% of all its games?` },
   ];
   add({
@@ -336,7 +337,7 @@ module.exports = function (U) {
       const c = choose(PCT.filter(x => (d === "medium") === (x.kind === "rev" || x.kind === "revup")));
       const show = (v) => (c.cash ? money(v) : fmt(v));
       if (c.kind === "succ") {
-        const O = choose([80, 120, 150, 200, 240, 250, 300, 400, 500, 800, 1200, 2000, 2500, 4000]) * (c.id === "town" ? 10 : 1), a = choose([10, 20, 25, 40, 50]), b = choose([10, 15, 20, 25, 40]);
+        const O = choose({ jacket: [80, 120, 150, 200, 240, 250, 300], sub: [10, 12, 15, 16, 20, 24, 25], town: [2000, 4000, 5000, 8000, 12000, 20000, 25000] }[c.id]), a = choose([10, 20, 25, 40, 50]), b = choose([10, 15, 20, 25, 40]);
         const P = dec(O * (1 + a / 100) * (1 - b / 100));
         if (!isInt(P * 100) || (c.id === "town" && !isInt(P))) return null;
         const wrongs = [[dec(P / (1 + (a - b) / 100)), "mn-pct-net"], [dec(P * (1 - a / 100) * (1 + b / 100)), "mn-pct-undo-same"], [dec(P * (1 + (b - a) / 100)), "mn-pct-net"], [dec(P / (1 + a / 100)), "mn-pct-one-step"]];
@@ -392,15 +393,15 @@ module.exports = function (U) {
 
   // ── Rewrite: ratio-parts in context (part-to-part changes) ────────────────
   const RAT = [
-    { id: "paint", a: "blue paint", b: "white paint", u: "liters", whole: "the mix" },
-    { id: "punch", a: "juice", b: "sparkling water", u: "cups", whole: "the punch" },
-    { id: "concrete", a: "cement", b: "sand", u: "buckets", whole: "the mix" },
-    { id: "seats", a: "window seats", b: "aisle seats", u: "seats", whole: "the bus" },
-    { id: "club", a: "seventh graders", b: "eighth graders", u: "students", whole: "the club" },
-    { id: "garden", a: "tomato plants", b: "pepper plants", u: "plants", whole: "the garden" },
-    { id: "library", a: "fiction books", b: "nonfiction books", u: "books", whole: "the shelf" },
-    { id: "trail", a: "uphill trail", b: "flat trail", u: "kilometers", whole: "a hiking route" },
-    { id: "orchestra", a: "string players", b: "wind players", u: "players", whole: "the orchestra" },
+    { id: "paint", inW: "In the mix", count: false, a: "blue paint", b: "white paint", u: "liters", whole: "the mix" },
+    { id: "punch", inW: "In the punch", count: false, a: "juice", b: "sparkling water", u: "cups", whole: "the punch" },
+    { id: "concrete", inW: "In the mix", count: false, a: "cement", b: "sand", u: "buckets", whole: "the mix" },
+    { id: "seats", inW: "On the bus", count: true, a: "window seats", b: "aisle seats", u: "seats", whole: "the bus" },
+    { id: "club", inW: "In the club", count: true, a: "seventh graders", b: "eighth graders", u: "students", whole: "the club" },
+    { id: "garden", inW: "In the garden", count: true, a: "tomato plants", b: "pepper plants", u: "plants", whole: "the garden" },
+    { id: "library", inW: "On the shelf", count: true, a: "fiction books", b: "nonfiction books", u: "books", whole: "the shelf" },
+    { id: "trail", inW: "On a hiking route", count: false, a: "uphill trail", b: "flat trail", u: "kilometers", whole: "a hiking route" },
+    { id: "orchestra", inW: "In the orchestra", count: true, a: "string players", b: "wind players", u: "players", whole: "the orchestra" },
   ];
   add({
     name: "ratio-context", seed: 20261165, topic: RA, targets: { easy: 0, medium: 60, hard: 60 }, typedShare: 0.35,
@@ -415,9 +416,9 @@ module.exports = function (U) {
         // part to whole
         const T = A + B;
         const askA = ri(0, 1) === 1;
-        const stem = `In ${c.whole}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}. There are ${T} ${c.u} in all. How many ${c.u} are ${askA ? c.a : c.b}?`.replace(/How many (liters|cups|buckets|kilometers) are/, "How many $1 of the total are");
+        const stem = `${c.inW}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}. There are ${T} ${c.u} in all. ${c.count ? `How many ${askA ? c.a : c.b} are there?` : `How many ${c.u} of ${askA ? c.a : c.b} are there?`}`;
         const key = askA ? A : B;
-        const wrongs = [[askA ? B : A, "mn-ratio-other-part"], [isInt(T * p / q) ? T * p / q : null, "mn-ratio-part-as-whole"], [isInt(T / (p + q)) ? T / (p + q) : null, "mn-ratio-one-part"], [isInt(T * (askA ? p : q) / (p + q + 1)) ? T * (askA ? p : q) / (p + q + 1) : null, "mn-ratio-parts-count"]];
+        const wrongs = [[askA ? B : A, "mn-ratio-other-part"], [isInt(T * p / q) ? T * p / q : null, "mn-ratio-part-as-whole"], [isInt(T / (p + q)) ? T / (p + q) : null, "mn-ratio-one-part"], [isInt(T * (askA ? p : q) / (p + q + 1)) ? T * (askA ? p : q) / (p + q + 1) : null, "mn-ratio-parts-count"], [T, "mn-ratio-total"], [isInt(T * (askA ? p : q) / Math.abs(p - q)) ? T * (askA ? p : q) / Math.abs(p - q) : null, "mn-ratio-diff-denominator"]];
         const ok = wrongs.filter(w => w[0] !== null && w[0] !== key && w[0] > 0).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: RA, hint: H, ctx: c.id, stem, key: fmt(key), answer: key, wrongs: ok,
           ex: ex(`A ratio of ${p} to ${q} splits the whole into ${p + q} equal parts.`, `${T} ÷ ${p + q} = ${k} per part, so there are ${p} × ${k} = ${A} ${c.u} of ${c.a} and ${q} × ${k} = ${B} ${c.u} of ${c.b}.`,
@@ -429,12 +430,13 @@ module.exports = function (U) {
       const A2 = addTo === "a" ? A + x : A, B2 = addTo === "b" ? B + x : B;
       const g = U.gcd(A2, B2), p2 = A2 / g, q2 = B2 / g;
       if (p2 > 15 || q2 > 15 || (p2 === p && q2 === q)) return null;
-      const stem = `In ${c.whole}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}. After ${x} more ${c.u} of ${addTo === "a" ? c.a : c.b} are added, the ratio becomes ${p2} to ${q2}. How many ${c.u} of ${c.a} ${addTo === "a" ? "were there before the addition" : "are there"}?`;
+      const what = (nm) => (c.count ? nm : `${c.u} of ${nm}`);
+      const stem = `${c.inW}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}. After ${x} more ${what(addTo === "a" ? c.a : c.b)} are added, the ratio becomes ${p2} to ${q2}. How many ${what(c.a)} ${addTo === "a" ? "were there before the addition" : "are there"}?`;
       const key = A;
       // Errors: treat the new ratio as the old; add x to both parts; solve with the wrong part.
       const dPart = addTo === "a" ? p2 - p : q2 - q;
       const diffK = dPart > 0 && isInt(x / dPart) ? x / dPart : null;
-      const wrongs = [[addTo === "a" ? A2 : B2, addTo === "a" ? "mn-ratio-after-not-before" : "mn-ratio-wrong-part"], [B, "mn-ratio-other-part"], [diffK !== null ? p * diffK : null, "mn-ratio-difference-parts"], [isInt(x * p / (p + q)) ? x * p / (p + q) : null, "mn-ratio-split-added"]];
+      const wrongs = [[addTo === "a" ? A2 : B2, addTo === "a" ? "mn-ratio-after-not-before" : "mn-ratio-wrong-part"], [B, "mn-ratio-other-part"], [diffK !== null ? p * diffK : null, "mn-ratio-difference-parts"], [isInt(x * p / (p + q)) ? x * p / (p + q) : null, "mn-ratio-split-added"], [k !== A ? k : null, "mn-ratio-multiplier"]];
       const ok = wrongs.filter(w => w[0] !== null && w[0] !== key && w[0] > 0).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
       return either(wantTyped, { d, topic: RA, hint: H, ctx: c.id + "-h", stem, key: fmt(key), answer: key, wrongs: ok,
         ex: ex(`Write the amounts as ${co(p)}k and ${co(q)}k, add ${x} to the right one, and set the new ratio equal to ${p2} : ${q2}.`,

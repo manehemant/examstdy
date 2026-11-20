@@ -29,7 +29,7 @@ const DIFFS = ["easy", "medium", "hard"];
 
 module.exports = function (H) {
   const U = require("./util.js")(H);
-  const FAMILIES = [].concat(
+  const EARLY = [].concat(
     require("./algebra.js")(U).fams,
     require("./algebra2.js")(U).fams,
     require("./algebra3.js")(U).fams,
@@ -38,6 +38,8 @@ module.exports = function (H) {
     require("./psda.js")(U).fams,
     require("./geometry.js")(U).fams,
   );
+  // Batch 3 (medium and hard only) reuses earlier families for typed-answer supplements.
+  const FAMILIES = EARLY.concat(require("./batch3.js")(U, EARLY).fams);
 
   function build(opts) {
     opts = opts || {};
@@ -82,6 +84,10 @@ module.exports = function (H) {
           try { q = f.gen(d, wantTyped); } catch (e) { if (/^makeQ:/.test(e.message)) continue; throw new Error("math-new " + f.name + " failed: " + e.stack); }
           if (!q) continue;
           if (q._difficulty !== d) throw new Error("math-new " + f.name + ": asked for " + d + ", got " + q._difficulty);
+          // "1 hours" -> "1 hour" (slot-filled counts).
+          const SING = { hours: "hour", minutes: "minute", seconds: "second", days: "day", weeks: "week", months: "month", years: "year", units: "unit", miles: "mile", gigabytes: "gigabyte", meters: "meter", feet: "foot", inches: "inch", centimeters: "centimeter", kilometers: "kilometer", liters: "liter", grams: "gram", kilograms: "kilogram", pounds: "pound", pages: "page", guests: "guest", posters: "poster" };
+          const one = (t) => String(t).replace(new RegExp("(^|[^\\d.,$])1 (" + Object.keys(SING).join("|") + ")\\b", "g"), (m0, pre, u) => pre + "1 " + SING[u]);
+          q.question = one(q.question); q.explanation = one(q.explanation); if (q.options) q.options = q.options.map(one);
           const ctx = q._ctx || "";
           delete q._ctx;
           if (ctx && (ctxCount.get(ctx) || 0) >= ctxCap) continue;

@@ -132,11 +132,11 @@ module.exports = function (U) {
         const ratio1 = dec(y1 / x1), ratio2 = dec(y2 / x2);
         const norun = dec(y2 - y1), bNorun = dec(y1 - norun * x1);
         const wrongs = [];
-        if (!c.down) wrongs.push([`${c.y} = ${co(ratio1)}${c.x}`, "mn-model-ratio"]);
+        if (!c.down && isInt(ratio1 * 100)) wrongs.push([`${c.y} = ${co(ratio1)}${c.x}`, "mn-model-ratio"]);
         wrongs.push([modelEq(c, m, y1), "mn-model-int-point"]);
         if (c.down) wrongs.push([`${c.y} = ${terms([[b, ""], [rate, c.x]])}`, "mn-model-sign"]);
         wrongs.push([modelEq(c, b, m), "mn-model-swap"]);
-        if (!c.down && ratio2 !== ratio1) wrongs.push([`${c.y} = ${co(ratio2)}${c.x}`, "mn-model-ratio"]);
+        if (!c.down && ratio2 !== ratio1 && isInt(ratio2 * 100)) wrongs.push([`${c.y} = ${co(ratio2)}${c.x}`, "mn-model-ratio"]);
         if (bNorun > 0 && !c.down) wrongs.push([modelEq(c, norun, bNorun), "mn-model-norun"]);
         if (Math.abs(b) < 1 || Math.abs(m) === Math.abs(b)) return null;
         return mc({ d, topic: LE, hint: H, ctx: c.id, stem: stem0 + " " + c.eq, key, wrongs: shufTail(wrongs),
@@ -149,7 +149,7 @@ module.exports = function (U) {
         const exs = ex(`Find the rate first, then work back from one reading to ${c.x} = 0.`, `${rateStep}. ${bStep}.`,
           `${fmt(b)} + ${pn(m)}(${x2}) = ${fmt(y2)}, the second reading.`,
           `The fixed part is not one of the given totals: each total already includes ${c.x}-units at the rate.`);
-        const wrongs = [[y1, "mn-model-first-value"], [rate, "mn-model-rate-not-start"], [dec(y1 - m), "mn-model-one-unit"], [dec(y2 - m * x1), "mn-model-wrong-x"]];
+        const wrongs = [[y1, "mn-model-first-value"], [rate, "mn-model-rate-not-start"], [dec(y1 - m), "mn-model-one-unit"], [dec(y2 - m * x1), "mn-model-wrong-x"], [dec(y1 - m * x2), "mn-model-wrong-x"]];
         if (c.down) wrongs.unshift([dec(y1 - rate * x1), "mn-model-sign"]);
         const s = { d, topic: LE, hint: H, ctx: c.id, stem: stem0 + " " + c.fee, key: c.cash ? money(b) : fmt(b), answer: b, ex: exs,
           wrongs: shufTail(wrongs.filter(w => w[0] > 0 && w[0] !== b)).map(w => [c.cash ? money(w[0]) : fmt(w[0]), w[1]]) };
@@ -180,7 +180,7 @@ module.exports = function (U) {
           `${rateStep}; the starting value is ${fmt(b)}. Then ${fmt(b)} ${sg(m)}${c.x} = ${fmt(y3)}, so ${co(m)}${c.x} = ${fmt(dec(y3 - b))} and ${c.x} = ${fmt(x3)}.`,
           `${fmt(b)} ${(m) < 0 ? "−" : "+"} ${co(Math.abs(m))}(${x3}) = ${fmt(y3)}.`,
           `Dividing ${val(c, y3)} by the rate alone leaves the starting value inside the total, so the answer comes out too ${m > 0 ? "large" : "small"}.`);
-        const wrongs = [[dec(y3 / rate), "mn-model-nofee"], [dec((y3 + b) / rate), "mn-model-fee-sign"], [dec(y3 * x1 / y1), "mn-model-ratio"]];
+        const wrongs = [[dec(y3 / rate), "mn-model-nofee"], [dec((y3 + b) / rate), "mn-model-fee-sign"], [dec(y3 * x1 / y1), "mn-model-ratio"], [dec(Math.abs(y3 - y1) / rate), "mn-model-from-point"]];
         if (c.down) wrongs.unshift([dec((y1 - y3) / rate), "mn-model-from-point"]);
         const ok = wrongs.filter(w => w[0] > 0 && isInt(w[0] * 10) && w[0] !== x3).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d: "hard", topic: LE, hint: H, ctx: c.id, stem: stem0 + " " + c.solve(y3), key: fmt(x3), answer: x3, ex: exs, wrongs: shufTail(ok) });
@@ -260,7 +260,7 @@ module.exports = function (U) {
       }
       const stem = c.setup(eq) + ` What is the best interpretation of ${fmt(b)} in this context?`;
       const key = `${c.start}.`;
-      const wrongs = [[`The amount the ${c.noun} ${dir} each ${c.xu}.`, "mn-interp-rate-not-start"],
+      const wrongs = [[`How much the ${c.noun} ${dir} each ${c.xu}.`, "mn-interp-rate-not-start"],
         [`The ${c.noun} after one ${c.xu}.`, "mn-interp-after-one"],
         [down && c.end ? `The number of ${c.xus} until the ${c.end}.` : `The ${c.noun} after ${fmt(b)} ${c.xus}.`, down && c.end ? "mn-interp-xint" : "mn-interp-value"]];
       return mc({ d: "medium", topic: LE, hint: H, ctx: c.id, stem, key, wrongs,

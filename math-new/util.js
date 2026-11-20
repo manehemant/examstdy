@@ -126,6 +126,9 @@ module.exports = function (H) {
     if (vs.every(v => v !== null && Number.isInteger(v)) && Math.max(...vs) - Math.min(...vs) === 3) return null;
     // Evenly spaced numeric choices (15, 20, 25, 30) are a cue and repeat across the bank.
     if (vs.every(v => v !== null)) { const o = vs.slice().sort((a, b) => a - b); const g = o[1] - o[0]; if (Math.abs(o[2] - o[1] - g) < 1e-9 && Math.abs(o[3] - o[2] - g) < 1e-9) return null; }
+    // Final seeded shuffle of the choices (with their rationale codes), so the stored key position is uniform.
+    const order = shuf([0, 1, 2, 3]);
+    q.options = order.map(i => q.options[i]); q._why = order.map(i => q._why[i]); q.correct = order.indexOf(q.correct);
     q._difficulty = s.d;
     q._hint = s.hint;
     if (s.fig) q.fig = s.fig;

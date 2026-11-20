@@ -52,7 +52,7 @@ module.exports = function (U) {
       const stem = c.setup(p, M, f, b0) + " " + c.ask;
       const tie = isInt(bound);
       if (d === "medium" && !tie) return null;
-      if (d === "hard" && tie && ri(0, 2) > 0) return null;
+      if (d === "hard" && tie) return null;
       const A = (n) => dec(b0 + p * n), B = (n) => dec(M + f * n);
       const bt = isInt(bound * 100) ? fmt(bound) : fr(Math.round(dec(M - b0) * 100), Math.round(dec(p - f) * 100)) + " (about " + fmt(Math.round(bound * 10) / 10) + ")";
       // Two asks: the least n for which B is cheaper, or the greatest n for which A is cheaper.
@@ -62,7 +62,7 @@ module.exports = function (U) {
       const ALESS = { gym: "paying for day passes costs less than the membership", bus: "paying single fares costs less than using the weekly pass", phone: "Plan A costs less than Plan B",
         print: "printing at the library costs less than using the copy shop", stream: "renting without the club membership costs less than joining the club", pool: "paying for single entries costs less than buying the season pass",
         bike: "renting from Shop A costs less than renting from Shop B", parking: "paying daily costs less than buying the monthly permit" };
-      const stemA = c.setup(p, M, f, b0) + " " + `What is the greatest number of ${c.us} for which ${ALESS[c.id]}?`;
+      const stemA = c.setup(p, M, f, b0) + " " + `What is the greatest whole number of ${c.us} for which ${ALESS[c.id]}?`;
       const ineq = `${b0 ? fmt(b0) + " + " : ""}${co(p)}${c.v} ${askA ? "<" : ">"} ${fmt(M)}${f ? " + " + co(f) + c.v : ""}`;
       const exs = ex(`Write each cost as a linear expression in ${c.v}, then solve the inequality that says ${askA ? c.a : c.b} costs less.`,
         `${ineq}${f || b0 ? ` gives ${co(dec(p - f))}${c.v} ${askA ? "<" : ">"} ${fmt(dec(M - b0))}, so` : ", so"} ${c.v} ${askA ? "<" : ">"} ${bt}. The ${askA ? "greatest" : "least"} whole number ${askA ? "less" : "greater"} than that is ${key}.`,

@@ -248,7 +248,7 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "1017395d1159",
+    "version": "57f6516f2b3e",
     "chunks": [
       {
         "id": "reading",
@@ -271,8 +271,8 @@
         "file": "math.json",
         "idPrefix": "m",
         "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
-        "count": 20215,
-        "sha256": "7718dc4aac1cce1eab9183e45fa8878659c2f9263b3b404062f7372ece2125d3"
+        "count": 20841,
+        "sha256": "16274fd13f5bfbb83c677ad9cab05959f7fbefd8aa36bfcf252364cbb5239623"
       }
     ]
   };

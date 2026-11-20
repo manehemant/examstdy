@@ -131,7 +131,7 @@ module.exports = function (U) {
     { id: "painter", y: "t", x: "A", m: [80, 150, 10], b: [0.5, 2, 0.5], form: "C", text: (e) => `A painter estimates the time t, in hours, needed to paint a surface of A square feet with ${e}.` },
     { id: "hike", y: "T", x: "d", m: [2, 4, 1], b: [0.5, 1.5, 0.5], form: "C", text: (e) => `A guidebook estimates the time T, in hours, for a hike of d miles as ${e}.` },
     { id: "pressure", y: "P", x: "d", m: [0.4, 0.5, 0.1], b: [14, 15, 1], form: "A", text: (e) => `The pressure P, in pounds per square inch, at a depth of d feet below the surface of a lake is modeled by ${e}.` },
-    { id: "membership", y: "M", x: "n", m: [6, 15, 1], b: [20, 60, 5], form: "B", text: (e) => `A club's cost M, in dollars, for a trip with n members is ${e}, where the first members' costs are covered by a grant.` },
+    { id: "membership", y: "M", x: "n", m: [6, 15, 1], b: [20, 60, 5], form: "B", text: (e) => `A club's cost M, in dollars, for a trip with n members is ${e}, where a grant covers the costs of the first ${(e.match(/− (\d+)\)/) || [0, 2])[1]} members.` },
     { id: "profit", y: "P", x: "n", m: [3, 12, 1], b: [50, 300, 25], form: "Aminus", text: (e) => `The profit P, in dollars, that a food stand makes from selling n meals in a day is ${e}.` },
     { id: "battery", y: "B", x: "t", m: [4, 12, 1], b: [80, 100, 5], form: "Aminus2", text: (e) => `The charge B, in percent, left on a tablet t hours after it is unplugged is ${e}.` },
   ];
@@ -200,7 +200,8 @@ module.exports = function (U) {
           { id: "grow", txt: (r) => `A town planner models next year's population N from this year's population P with N = P + ${r}P.`, y: "N", x: "P", sign: 1, ask: "Which equation gives this year's population P in terms of next year's population N?" },
           { id: "shrink", txt: (r) => `After drying, a batch of fruit that weighed w grams fresh weighs D = w − ${r}w grams.`, y: "D", x: "w", sign: -1, ask: "Which equation gives the fresh weight w in terms of the dried weight D?" },
         ]);
-        const r = choose([0.05, 0.06, 0.08, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4]);
+        // Realistic rates for each context.
+        const r = choose({ sale: [0.15, 0.2, 0.25, 0.3, 0.35, 0.4], tax: [0.05, 0.06, 0.07, 0.08], tip: [0.15, 0.18, 0.2], grow: [0.02, 0.03, 0.04, 0.05], shrink: [0.3, 0.35, 0.4, 0.5, 0.6] }[c.id]);
         const f = dec(1 + c.sign * r);
         const key = `${c.x} = ${c.y}/${fmt(f)}`;
         const wrongs = [[`${c.x} = ${c.y} ${c.sign < 0 ? "+" : "−"} ${co(r)}${c.y}`, "mn-formula-percent-back"], [`${c.x} = ${co(f)}${c.y}`, "mn-formula-noinvert"], [`${c.x} = ${c.y}/${fmt(r)}`, "mn-formula-partial"]];
@@ -302,7 +303,7 @@ module.exports = function (U) {
       const V = c.v;
       if (kind === "which") {
         const key = `|${V} − ${fmt(C)}| ≤ ${fmt(t)}`;
-        const wrongs = [[`|${V} + ${fmt(C)}| ≤ ${fmt(t)}`, "mn-abs-sign"], [`|${V} − ${fmt(t)}| ≤ ${fmt(C)}`, "mn-abs-swap"], [`|${V} − ${fmt(C)}| ≥ ${fmt(t)}`, "mn-abs-dir"]];
+        const wrongs = shuf([[`|${V} + ${fmt(C)}| ≤ ${fmt(t)}`, "mn-abs-sign"], [`|${V} − ${fmt(t)}| ≤ ${fmt(C)}`, "mn-abs-swap"], [`|${V} − ${fmt(C)}| ≥ ${fmt(t)}`, "mn-abs-dir"], [`|${V} − ${fmt(C)}| ≤ ${fmt(dec(2 * t))}`, "mn-abs-double-tol"], [`|${V} − ${fmt(C)}| ≤ ${fmt(dec(t / 2))}`, "mn-abs-half-tol"], [`|${V} − ${fmt(C)}| < ${fmt(t)}`, "mn-abs-strict-ineq"]]).slice(0, 3);
         return mc({ d, topic: LE, hint: H, ctx: c.id, stem: `${c.txt(C, t)} Which inequality describes all ${c.what}?`, key, wrongs,
           ex: ex(`"Within t of C" means the distance from ${V} to C is at most t, and that distance is |${V} − C|.`,
             `The distance from ${V} to ${fmt(C)} is |${V} − ${fmt(C)}|, and it can be at most ${fmt(t)}: ${key}.`,

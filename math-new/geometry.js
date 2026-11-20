@@ -148,7 +148,7 @@ module.exports = function (U) {
         const s = piT(n * r, dd);
         const stem = `In a circle with radius ${r}, an arc has length ${s}. What is the measure, in radians, of the central angle that intercepts the arc?`;
         const key = piT(n, dd);
-        const wrongs = [[piT(n * r * r, dd), "mn-rad-multiply-r"], [piT(n, dd * r), "mn-rad-divide-r2"], [fmt(180 * n / dd) + "°", "mn-rad-degrees"]];
+        const wrongs = [[piT(n * r * r, dd), "mn-rad-multiply-r"], [piT(n, dd * r), "mn-rad-divide-r2"], [piT(n * r, dd), "mn-rad-arc-as-angle"]];
         return mc({ d, topic: GE, hint: H, stem, key, wrongs: wrongs.filter(w => w[0] !== key),
           ex: ex(`From s = rθ, θ = s/r.`, `θ = ${s} ÷ ${r} = ${key}.`, `${r} × ${key} = ${s}.`, `The question asks for radians; ${fmt(180 * n / dd)}° is the same angle in degrees, not the requested unit.`) });
       }
@@ -185,14 +185,14 @@ module.exports = function (U) {
     gen(d, wantTyped) {
       const H = "mn-trig";
       const [a, b, c] = choose(TRI);
-      const kind = d === "medium" ? choose(["comp", "comp", "ladder"]) : choose(["compVar", "fromOne", "ramp", "compEq"]);
+      const kind = d === "medium" ? choose(["comp", "comp", "ladder", "ramp", "compEq"]) : choose(["compVar", "fromOne", "fromOne", "ramp2"]);
       if (kind === "comp") {
         const f = choose(["sin", "cos"]), g = f === "sin" ? "cos" : "sin";
         const x = choose(["x", "A"]);
         const v = fr(a, c);
         const stem = x === "x" ? `In a right triangle, ${f}(x°) = ${v}. What is the value of ${g}((90 − x)°)?` : `In right triangle ABC, angle C is a right angle and ${f} A = ${v}. What is the value of ${g} B?`;
         const key = v;
-        const wrongs = [[fr(b, c), "mn-trig-other-ratio"], [fr(c, a), "mn-trig-recip"], [fr(a, b), "mn-trig-tan"], [fr(c - a, c), "mn-trig-one-minus"]];
+        const wrongs = [[fr(b, c), "mn-trig-other-ratio"], [fr(c, a), "mn-trig-recip"], [fr(a, b), "mn-trig-tan"], [fr(c - a, c), "mn-trig-one-minus"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(b, a), "mn-trig-tan-recip"]];
         return either(wantTyped, { d, topic: GE, hint: H, stem, key, answer: [a, c], wrongs: wrongs.filter(w => w[0] !== key),
           ex: ex(`The two acute angles of a right triangle are complementary, and the sine of one equals the cosine of the other.`,
             x === "x" ? `${g}((90 − x)°) = ${f}(x°) = ${v}.` : `A and B add to 90°, so ${g} B = ${f} A = ${v}: the side opposite A is the side adjacent to B.`,
@@ -234,9 +234,18 @@ module.exports = function (U) {
       if (kind === "fromOne") {
         const f = choose(["sin", "cos"]);
         const v = f === "sin" ? fr(a, c) : fr(b, c);
-        const stem = `In right triangle PQR, angle R is a right angle and ${f} P = ${v}. What is the value of tan P?`;
+        const askQ = ri(0, 1) === 1;
+        const stem = `In right triangle PQR, angle R is a right angle and ${f} P = ${v}. What is the value of tan ${askQ ? "Q" : "P"}?`;
+        if (askQ) {
+          const keyQ = fr(b, a);
+          const wq = [[fr(a, b), "mn-trig-tan-other-angle"], [f === "sin" ? fr(c, a) : fr(c, b), "mn-trig-recip"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a + b, a), "mn-trig-sum-legs-q"]];
+          return either(wantTyped, { d, topic: GE, hint: H, stem, key: keyQ, answer: [b, a], wrongs: wq.filter(w => w[0] !== keyQ),
+            ex: ex(`Sketch the triangle from the given ratio, find the third side with the Pythagorean theorem, then use tan Q = (side opposite Q) ÷ (side adjacent to Q).`,
+              `${f} P = ${v} gives sides ${a} (opposite P), ${b} (adjacent to P) and hypotenuse ${c}. The side opposite Q is the one adjacent to P, so tan Q = ${b}/${a} = ${keyQ}.`,
+              `tan P × tan Q = (${a}/${b})(${b}/${a}) = 1, as it must for complementary angles.`, `tan Q is the reciprocal of tan P; using tan P answers for the wrong angle.`) });
+        }
         const key = fr(a, b);
-        const wrongs = [[fr(b, a), "mn-trig-tan-recip"], [f === "sin" ? fr(b, c) : fr(a, c), "mn-trig-other-ratio"], [fr(a, c - b > 0 ? c - b : 1), "mn-trig-subtract-sides"]];
+        const wrongs = [[fr(b, a), "mn-trig-tan-recip"], [f === "sin" ? fr(b, c) : fr(a, c), "mn-trig-other-ratio"], [fr(a, c - b > 0 ? c - b : 1), "mn-trig-subtract-sides"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(c, b), "mn-trig-recip"]];
         return either(wantTyped, { d, topic: GE, hint: H, stem, key, answer: [a, b], wrongs: wrongs.filter(w => w[0] !== key),
           ex: ex(`Draw the triangle with sides that fit the given ratio, find the missing side with the Pythagorean theorem, then form tan = opposite ÷ adjacent.`,
             `${f} P = ${v} gives ${f === "sin" ? `opposite ${a} and hypotenuse ${c}` : `adjacent ${b} and hypotenuse ${c}`}; the third side is √(${c}² − ${f === "sin" ? a : b}²) = ${f === "sin" ? b : a}. tan P = ${a}/${b} = ${key}.`,
@@ -251,10 +260,20 @@ module.exports = function (U) {
         const k = choose([0.1, 0.2, 0.5, 1, 2]);
         const rise = dec(a * k), run = dec(b * k), hyp = dec(c * k);
         const key = fr(a, b);
-        const wrongs = [[fr(b, a), "mn-trig-tan-recip"], [fr(a, c), "mn-trig-sin-not-tan"], [fr(b, c), "mn-trig-cos-not-tan"]];
+        const wrongs = [[fr(b, a), "mn-trig-tan-recip"], [fr(a, c), "mn-trig-sin-not-tan"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(c, b), "mn-trig-hyp-over-adj"]];
         return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: C.txt(run, rise), key, answer: [a, b], wrongs,
           ex: ex(`Tangent = opposite ÷ adjacent: the rise over the horizontal run.`, `tan = ${fmt(rise)} ÷ ${fmt(run)} = ${key}.`, `the ramp itself is the hypotenuse, √(${fmt(rise)}² + ${fmt(run)}²) = ${fmt(hyp)}, which is not used for the tangent.`,
             `Dividing by the length of the ramp gives the sine, not the tangent.`) });
+      }
+      if (kind === "ramp2") {
+        const k = choose([0.1, 0.2, 0.5, 1, 2]);
+        const rise = dec(a * k), hyp = dec(c * k);
+        const C = choose([{ id: "ramp2", t: `A straight ramp is ${fmt(hyp)} meters long and rises ${fmt(rise)} meters from bottom to top.` }, { id: "slide2", t: `A straight slide is ${fmt(hyp)} feet long, and its top is ${fmt(rise)} feet above the ground.` }, { id: "cable", t: `A cable ${fmt(hyp)} meters long runs straight from the top of a ${fmt(rise)}-meter pole to a stake in level ground.` }]);
+        const key = fr(a, b);
+        const wrongs = [[fr(a, c), "mn-trig-sin-not-tan"], [fr(b, a), "mn-trig-tan-recip"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a, c - a), "mn-trig-subtract-sides"]];
+        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: `${C.t} What is the tangent of the angle ${C.id === "cable" ? "the cable makes with the ground" : "it makes with the horizontal"}?`, key, answer: [a, b], wrongs: wrongs.filter(w => w[0] !== key),
+          ex: ex(`The tangent needs the horizontal run, which isn't given: find it with the Pythagorean theorem first.`, `run = √(${fmt(hyp)}² − ${fmt(rise)}²) = ${fmt(dec(b * k))}, so tan = ${fmt(rise)} ÷ ${fmt(dec(b * k))} = ${key}.`,
+            `${fmt(rise)}² + ${fmt(dec(b * k))}² = ${fmt(hyp)}².`, `Dividing the rise by the length of the ${C.id === "cable" ? "cable" : "ramp"} gives the sine, not the tangent.`) });
       }
       // compEq: sin(x) = cos(y), find y given x (degrees)
       const xv = U.ri(12, 78);
@@ -455,7 +474,8 @@ module.exports = function (U) {
       const a = U.ri(2, 6), b = U.ri(1, 6), u = choose([1, 2, 3]);
       if (gcd(a, b) !== 1 && ri(0, 1)) return null;
       const AD = a * u, DB = b * u, AB = AD + DB;
-      const BC = choose([AB, AB * 2, AB + a * u, 3 * (a + b)]), DE = BC * AD / AB;
+      const BC = choose([AB * 2, AB + a * u, 3 * (a + b), AB + 2 * u]), DE = BC * AD / AB;
+      if (BC === AB || DE === AD || DE === DB) return null;
       if (!isInt(DE * 2)) return null;
       const A = [150, 18], B = [30, 170], C = [270, 170];
       const t = AD / AB;
@@ -521,7 +541,7 @@ module.exports = function (U) {
       const items2 = [["poly", [20, 170, 20 + sh * 22, 170, 20, 170 - C2.ps * 22]], ["right", 20, 170, 1, 0, 0, -1], ["poly", [110, 170, 110 + Math.min(180, S2 * 6), 170, 110, Math.max(14, 170 - H2 * 6)]], ["right", 110, 170, 1, 0, 0, -1],
         T(20 + sh * 11, 184, fmt(sh)), T(8, 170 - C2.ps * 11, fmt(C2.ps), "end"), T(110 + Math.min(180, S2 * 6) / 2, 184, fmt(S2)), T(102, 170 - Math.min(156, H2 * 6) / 2, "h", "end")];
       const fig = { type: "geo", w: 300, h: 192, items: items2, ns: 1, alt: `Two right triangles side by side, each formed by an upright object and its shadow on level ground. The small one has height ${fmt(C2.ps)} and shadow ${fmt(sh)}; the large one has shadow ${fmt(S2)} and height h.` };
-      const stem = `At the same time of day, ${C2.p} casts a shadow ${fmt(sh)} ${C2.u} long and ${C2.o} casts a shadow ${fmt(S2)} ${C2.u} long, as shown. The sun's rays make the same angle with the ground for both. What is the height h, in ${C2.u}, of ${C2.o}?`;
+      const stem = `At the same time of day, ${C2.p} casts a shadow ${fmt(sh)} ${C2.u} long and ${C2.o} casts a shadow ${fmt(S2)} ${C2.u} long, as shown. The sun's rays make the same angle with the ground for both. What is the height h, in ${C2.u}, of ${C2.o.replace(/^an? /, "the ")}?`;
       const wrongs = [[dec(S2 * sh / C2.ps), "mn-sim-invert"], [dec(S2 - sh + C2.ps), "mn-sim-add"], [dec(S2 * C2.ps / sh * C2.ps), "mn-sim-square"]];
       const ok = wrongs.filter(w => w[0] !== H2 && w[0] > 0 && isInt(w[0] * 100)).map(w => [fmt(w[0]), w[1]]);
       return either(wantTyped, { d, topic: GF, hint: H, ctx: C2.id, fig, stem, key: fmt(H2), answer: H2, wrongs: ok,
@@ -532,14 +552,14 @@ module.exports = function (U) {
 
   // ── P4 Box plots and dot plots (figures) ─────────────────────────────────
   const BOX = [
-    { id: "commute", what: "commute times, in minutes, of a group of workers", axis: "Commute time (minutes)" },
-    { id: "exercise", what: "minutes of daily exercise reported by a group of students", axis: "Exercise (minutes)" },
-    { id: "rain", what: "monthly rainfall, in millimeters, in a city over several years", axis: "Rainfall (millimeters)" },
-    { id: "points", what: "points scored per game by a basketball team", axis: "Points per game" },
-    { id: "seedlings", what: "heights, in centimeters, of seedlings in a greenhouse", axis: "Height (centimeters)" },
-    { id: "recycle", what: "kilograms of recycling collected each week at a school", axis: "Recycling (kilograms)" },
-    { id: "sleep", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
-    { id: "quiz", what: "quiz scores in a class", axis: "Quiz score" },
+    { id: "commute", items: "commute times, in minutes, of workers", what: "commute times, in minutes, of a group of workers", axis: "Commute time (minutes)" },
+    { id: "exercise", items: "daily exercise times, in minutes, reported by students", what: "minutes of daily exercise reported by a group of students", axis: "Exercise (minutes)" },
+    { id: "rain", items: "monthly rainfall totals, in millimeters, for a city", what: "monthly rainfall, in millimeters, in a city over several years", axis: "Rainfall (millimeters)" },
+    { id: "points", items: "point totals from games played by a basketball team", what: "points scored per game by a basketball team", axis: "Points per game" },
+    { id: "seedlings", items: "seedling heights, in centimeters, measured in a greenhouse", what: "heights, in centimeters, of seedlings in a greenhouse", axis: "Height (centimeters)" },
+    { id: "recycle", items: "weekly amounts of recycling, in kilograms, collected at a school", what: "kilograms of recycling collected each week at a school", axis: "Recycling (kilograms)" },
+    { id: "sleep", items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
+    { id: "quiz", items: "quiz scores from a class", what: "quiz scores in a class", axis: "Quiz score" },
   ];
   function axisItems(lo, hi, step, y, x0, x1, label) {
     const X = (v) => r1(x0 + (v - lo) / (hi - lo) * (x1 - x0));
@@ -590,7 +610,7 @@ module.exports = function (U) {
         const n = choose([20, 24, 40, 60, 80]);
         const keyTxt = `At least ${n / 2} of the ${n} values are ${md} or more.`;
         const wrongs = [[`The mean of the data is ${md}.`, "mn-box-mean"], [`Exactly ${n / 4} of the values are ${q1}.`, "mn-box-exact"], [`More values are between ${q3} and ${mx} than between ${q1} and ${md}.`, "mn-box-share-length"]];
-        return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-h", fig, stem: `The box plot summarizes ${n} ${c.what.replace(/^(\w+)/, "$1")}. Which statement must be true?`, key: keyTxt, wrongs,
+        return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-h", fig, stem: `The box plot summarizes ${n} ${c.items}. Which statement must be true?`, key: keyTxt, wrongs,
           ex: ex(`A box plot shows the five-number summary only: it fixes the median and quartiles, not the mean or exact counts at a value.`,
             `The median is ${md}, so at least half of the ${n} values, ${n / 2}, are ${md} or more.`,
             `each of the other statements needs information a box plot doesn't give (the mean, or how many values equal a quartile), or misreads length as count.`,
