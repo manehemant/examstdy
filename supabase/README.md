@@ -23,7 +23,10 @@ is the server side:
 | `migrations/20261128000001_family_limits_atomic.sql` | Round 3 fix (tester r3 B1): "Forgot PIN?" attempts are claimed atomically before the password check or the email (`parent_pin_reset_claim()`: a transaction lock per parent and route, pending attempts count; `parent_pin_reset_finish()`), so parallel requests can't pass the hourly limits; `parent_pin_reset_apply()` / `parent_pin_reset_token_add()` take the claim; `request_exam_build()` locks per caller before its daily count |
 | `migrations/20261129000001_consent_record_retention.sql` | Parent accounts launch: `run_retention()` now deletes `consent_records` 3 years after the profile was deleted or consent withdrawn (privacy.html) |
 | `migrations/20261129000002_parent_no_pin_account.sql` | Parent accounts launch (tester B1): a parent with no parent PIN and no children counts as unlocked for their own account actions (delete account, data export, change password, cancel a plan), never for child actions: `parent_account_unlocked_for()` (service role; the account and payments functions) and `family_session_state().account_unlocked` (the page) |
+| `migrations/20261202000001_birth_year_edit.sql` | Birth year editable in the account (owner, 2026-11-19): `update_my_birth_year(year)` (signed in; an adult student or parent, to another adult year only; an under-18 year, or an account whose year is an under-18's, refused with "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; a parent through the family lock's own-account rule; 5 changes a day); `birth_year_changes` (old, new, when; read by its account and in the data export; kept 24 months by `run_retention()`, redefined here; deleted with the account). Country stays locked; still no client update grant on `profiles.birth_year`. Runs after 20261201000001 (ops_issues, on its own branch) |
 | `migrations/20261130000001_switch_on_minor_accounts.sql` | **SWITCH-ON**: `app_settings.minor_accounts = true` (parent accounts for everyone). Only this; hold it back to ship the rest with parent accounts off. Pair with config.js production `FEATURES.minorAccounts: true`. Off again: `update public.app_settings set minor_accounts = false` |
+| `migrations/20261201000001_ops_issues.sql` | The admin page's Deploys tab: `ops_issues` (the deployer agent's issues for the owner: kind, release, commit, title, body as text, options, recommendation; open, resolved or dismissed with the owner's note; staff read only, two-step session when set up); `ops_issue_file()` (service role, the `ops-issue` function: validates every field, 20 an hour and 100 a day, the same open issue returns its id); admin role: `admin_list_ops_issues()`, `admin_resolve_ops_issue()`; `purge_ops_issues()` (decided issues after 400 days; pg_cron `examstdy-ops-issues-retention`, daily 04:15 UTC) |
+| `functions/ops-issue` | Public (`--no-verify-jwt`), for the deployer's script only (`tools/file-ops-issue.js`): `Authorization: Bearer <OPS_ISSUE_TOKEN>` (a function secret of 32+ characters, compared in constant time; 503 until it is set; 20 wrong tokens a minute block it for the minute), a JSON body of at most 64 KB; files through `ops_issue_file()` |
 | `functions/track` | Public (`--no-verify-jwt`): one visit-count event from the pages (track.js); always 204; drops other sites' pages (SITE_ORIGINS / SITE_URL), bots and oversized bodies; never reads the caller's address; `TRACK_ENABLED=0` turns it off |
 | `functions/account` | Signed-in actions: send the consent request, set tutor/teacher emails (or request them from the parent), delete account |
 | `functions/links` | Public: consent (with the card check), the parent's approve/decline of other adults, the parent's "manage your consent" page, "email me my links again", contact confirmation, unsubscribe, withdraw consent (called by `confirm.html` and by mail clients' one-click unsubscribe) |
@@ -173,8 +176,86 @@ Keep the random string; it's also the function secret `CRON_SECRET` (step 7).
    **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
    host `smtp.resend.com`, port `465`, username `resend`, password = the API key,
    sender `<the product name> <no-reply@mail.yourdomain.com>`.
-4. Optional: edit the templates under **Authentication → Emails → Templates**
-   (keep `{{ .ConfirmationURL }}` in each).
+4. The Auth email templates: see **Auth emails** below (they don't use
+   `{{ .ConfirmationURL }}` any more).
+
+### Auth emails (deliverability, 2026-11-19)
+
+Gmail put Auth's emails in spam: authentication (DKIM, SPF, DMARC) passes, so the
+cause was the content (a bare "Confirm your email address" with no sender
+context) and the link, which went to `<project>.supabase.co`, a different domain
+from the From address. Now:
+
+- **Templates** in `supabase/templates/` (confirmation, magic_link, recovery,
+  email_change, invite, reauthentication; subjects in `config.toml`): the
+  ExamStdy name, one line on why the email came, the button **and** the link as
+  text, what to do if it wasn't you, a footer (why you got it, privacy@examstdy.com).
+  Plain HTML: no images, no remote fonts, no tracking pixel.
+- **Links on our own domain**: `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=<type>&next={{ .RedirectTo }}`.
+  The page `auth/confirm/index.html` (`auth-confirm.js`) says what the link is
+  for and spends the token only when the button is pressed (Auth's `verifyOtp`
+  with `token_hash`), so a mail scanner opening the link can't use it up. Then it
+  goes to `next` (only a page on this site; else the root): the exam path the
+  sign-up started on with its ad tags (adults; M0 rules unchanged: an
+  under-18's or a parent's link has none), the site root for a parent or a
+  password reset. A reset lands with `#type=recovery` ("Choose a new password");
+  that session's `amr` is `recovery`, so the `recovery-password` fallback works.
+- **Old links keep working** during the switch (`<project>.supabase.co/auth/v1/verify`
+  then the app's `#access_token` return, `detectSessionInUrl`): emails sent
+  before the templates change can still be used until they expire.
+- The reauthentication email carries a code (`{{ .Token }}`), no link. The app
+  has no email-change screen; the email_change template is there for completeness
+  (check it on a real change before relying on it: with "Secure email change"
+  Auth emails both addresses).
+
+**Owner, once per project (examstdy-prod; the dev project too if you test there):**
+1. **Authentication → URL Configuration**: Site URL `https://examstdy.com` (no
+   trailing slash: the templates add `/auth/confirm/`); Redirect URLs include
+   `https://examstdy.com/**`.
+2. Put the templates in, either way:
+   - Dashboard → **Authentication → Emails → Templates**: for each type paste the
+     subject (from `supabase/config.toml`) and the whole file from
+     `supabase/templates/<type>.html` (Confirm signup = confirmation, Magic Link =
+     magic_link, Reset Password = recovery, Change Email Address = email_change,
+     Invite user = invite, Reauthentication = reauthentication); or
+   - with a personal access token (Dashboard → Account → Access Tokens; only in
+     the environment of this one command, never saved; revoke it after):
+     ```sh
+     node tools/auth-email-templates.js --project-ref oegcdncigoicbfofmocl            # dry run, checks the files
+     SUPABASE_ACCESS_TOKEN=<token> node tools/auth-email-templates.js --project-ref oegcdncigoicbfofmocl --apply
+     ```
+3. **Resend**: Domains → examstdy.com → turn **off click tracking and open
+   tracking** (they rewrite the links to Resend's domain and add a pixel, which
+   undoes the point above).
+4. Deploy the site first (the page `/auth/confirm/` must exist before the new
+   templates send links to it), then step 2. Then send yourself a sign-up, an
+   email sign-in link and a password reset (to Gmail), and check each lands in the
+   inbox and opens the right page. If one goes to spam, use "Report not spam"
+   once and check the headers show `dkim=pass` for examstdy.com.
+
+## Existing accounts at sign-up (owner, 2026-11-19)
+
+With Auth > Email > "Confirm email" on (it must be), Supabase Auth's sign-up
+for an email that already has a **confirmed** account doesn't fail: to make
+account enumeration harder it answers like a new sign-up but with an empty
+`user.identities` list and no session, sends no email and changes nothing
+(not the password, not the metadata). An unconfirmed account gets the
+confirmation email again. `backend.js` reads that answer (`signUpAnswer()`;
+with "Confirm email" off it is the `user_already_exists` error instead) and the
+page says **"You already have an account with this email"** on the sign-in form,
+with the email filled in and "Forgot password?". This tells the visitor nothing
+beyond what Auth's own API already returns to anyone who calls it (the empty
+`identities`), and sign-ups stay under Auth's rate limits (Auth > Rate Limits),
+so no new way to test addresses is opened. A Google sign-in with an address
+that already has an account signs in to that account (Supabase links a verified
+email identity), so it never makes a second one either.
+
+The age screen keeps no birth year or country on the device any more: the
+visitor enters them each time, and the routing decides (account.js removes the
+old `satprep:age-entry` key on load). An under-18 entry leaves only
+`satprep:minor-seen` = "1" (compliance C3): it switches tracking off on that
+browser (no Google script, no full visit events) and never blocks the age step
+or a sign-up; an adult account signing in clears it.
 
 ## 5. Auth settings and redirect URLs
 
@@ -278,13 +359,30 @@ supabase functions deploy family --no-verify-jwt
 supabase functions deploy payments
 supabase functions deploy razorpay-webhook --no-verify-jwt
 supabase functions deploy track --no-verify-jwt
+supabase functions deploy ops-issue --no-verify-jwt
 ```
 
 `links` has no user (parents aren't signed in), `daily-report` checks
 `x-cron-secret` itself, `stripe-webhook` checks Stripe's signature and `family`
 runs the child sign-in before anyone is signed in (its "add-child" checks the
 parent's JWT itself), hence
-`--no-verify-jwt` (also set in `config.toml`).
+`--no-verify-jwt` (also set in `config.toml`). `ops-issue` is called by the
+deployer's script, not a signed-in user; it checks `OPS_ISSUE_TOKEN` itself.
+
+**The Deploys tab's filing secret (owner, once):** make a random token, set it
+as the function secret, and give the same value to the deployer in the
+gitignored `ops/.env` (never in the repo, a report or a chat):
+
+```sh
+TOKEN=$(openssl rand -hex 32)
+supabase secrets set OPS_ISSUE_TOKEN="$TOKEN" --project-ref oegcdncigoicbfofmocl
+printf 'OPS_ISSUE_TOKEN=%s\n' "$TOKEN" > ops/.env && chmod 600 ops/.env
+unset TOKEN
+```
+
+Then `node tools/file-ops-issue.js --kind info --title "Filing works"` should
+print `filed #1`, and the issue shows on admin.html#deploys. To rotate, run the
+same lines again (the old token stops working at once).
 
 Check the report job without sending anything (dry run for every student, ignoring
 the hour):

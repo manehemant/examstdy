@@ -139,7 +139,11 @@ function sCurveGain(pts) {
   const s1 = sse(1), s3 = sse(3);
   return s1 === null || s3 === null ? 0 : Math.max(0, (s1 - s3) / sst);
 }
+// Retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass):
+// name-swap clones and capped low-variety templates, listed by the build.
+const REPETITION_RETIRED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", "retired-repetition.json"), "utf8")).ids); } catch (_) { return new Set(); } })();
 function removalClass(q) {
+  if (REPETITION_RETIRED.has(q.id)) return "repetition audit 2026-11-19: name-swap clone or capped template (retired-repetition.json)";
   // 2026-10 re-audit 3: an association keyed "linear" whose points curve.
   if (q.section === "math" && q.fig && q.fig.type === "scatter" && /linear association/.test(key(q)) && curveGain(q.fig.pts) >= 0.05) return "scatterplots: points keyed linear curve (retired draws)";
   // 2026-10 re-audit 4: or bend in an S (cubic gain at or above 0.10).
@@ -177,6 +181,10 @@ for (const s of SECTIONS) for (const q of base[s]) if (!nowById.has(q.id) && ren
 // ── Classify every baseline ID ──
 const report = {};
 const bump = (s, k) => { report[s] = report[s] || {}; report[s][k] = (report[s][k] || 0) + 1; };
+// Deliberate, reviewed topic moves (old ID -> new topic); any other topic change fails.
+//  w5327d9f6d5: the hand-written its/it's item (now the bridge sentence), retagged
+//  grammar like the generated its items (content review 2026-11-20, D4).
+const TOPIC_MOVES = { w5327d9f6d5: "grammar" };
 const renameKinds = {};
 for (const s of SECTIONS) {
   for (const q of base[s]) {
@@ -185,7 +193,7 @@ for (const s of SECTIONS) {
     if (to) {
       const n = nowById.get(to);
       if (!n) { fail(`${q.id} renamed to missing ${to}`); continue; }
-      if (n.topic !== q.topic) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
+      if (n.topic !== q.topic && TOPIC_MOVES[q.id] !== n.topic) fail(`${q.id} -> ${to}: topic ${q.topic} -> ${n.topic}`);
       if (!q.spr && n.correct !== q.correct) fail(`${q.id} -> ${to}: keyed choice moved from ${q.correct} to ${n.correct}`);
       if (!q.spr && n.options.length !== q.options.length) fail(`${q.id} -> ${to}: number of choices changed`);
       const what = [P(q) !== P(n) && "text", q.question !== n.question && "question", !q.spr && key(q) !== key(n) && "key",

@@ -717,6 +717,23 @@ function practicePool(section, opts) {
   return pool;
 }
 
+// Thin cells (repetition audit fix 7): a topic and difficulty choice with
+// fewer than THIN_CELL questions not seen recently isn't offered (the dialog
+// greys it out), and a set asked for it (the study plan, saved options) moves
+// to the next difficulty or to all difficulties instead of repeating.
+const THIN_CELL = 60;
+const unseenIn = (pool) => pool.reduce((n, q) => n + (seenIds[q._section] && seenIds[q._section].has(q._id) ? 0 : 1), 0);
+function thinDifficulty(section, opts, d) {
+  return ["easy", "medium", "hard"].includes(d) && unseenIn(practicePool(section, { ...opts, difficulty: d })) < THIN_CELL;
+}
+// The options to use for a set: opts, or, at a thin difficulty, the next one with enough new questions, else all difficulties.
+function widenThin(section, opts) {
+  if (!thinDifficulty(section, opts, opts.difficulty)) return { opts, widened: null };
+  const next = { easy: ["medium"], hard: ["medium"], medium: [] }[opts.difficulty] || [];
+  for (const d of next) if (!thinDifficulty(section, opts, d)) return { opts: { ...opts, difficulty: d }, widened: d };
+  return { opts: { ...opts, difficulty: opts.difficulty === "auto" ? "auto" : "mixed" }, widened: "mixed" };
+}
+
 function isDefaultPractice(opts) {
   return opts.topics.length === 0 && opts.difficulty === "auto";
 }
@@ -757,9 +774,13 @@ function renderSetupSummaries() {
 // A set from the study plan passes its own options and label (the saved
 // practice options stay as they are), plus the plan task it completes.
 function startSection(section, { allowShort = false, opts: planOpts = null, label: planLabel = null, planTask = null } = {}) {
-  const opts = planOpts || loadPractice(section);
+  let opts = planOpts || loadPractice(section);
   ensureSections(sectionsFor(section, opts)).then(ready => {
     if (!ready) return;
+    const asked = opts.difficulty;
+    const wide = widenThin(section, opts);
+    opts = wide.opts;
+    if (wide.widened && planLabel) planLabel = planLabel.replace(", " + asked, ", " + (wide.widened === "mixed" ? "all difficulties" : wide.widened)) + " (few new " + asked + " questions left)";
     let pool = practicePool(section, opts);
     // A planned set never stops for options: with nothing at that difficulty, any difficulty will do.
     if (planOpts && pool.length === 0) pool = practicePool(section, { ...opts, difficulty: "mixed" });
@@ -870,6 +891,19 @@ function updatePracticeAvail(loadFailed) {
     if (!loadFailed) loadForPracticeCount();
     return;
   }
+  // Thin cells: greyed out; one already chosen moves to Auto.
+  let thinNote = "";
+  for (const input of practiceForm.querySelectorAll('input[name="difficulty"]')) {
+    const thin = thinDifficulty(practiceSection, opts, input.value);
+    input.disabled = thin;
+    input.closest("label").classList.toggle("is-thin", thin);
+    input.closest("label").title = thin ? "Fewer than " + THIN_CELL + " new questions here right now" : "";
+    if (thin && input.checked) {
+      thinNote = "Few new " + input.value + " questions are left in " + (opts.topics.length ? "these topics" : "this section") + ", so Auto mixes difficulties instead. ";
+      practiceForm.elements.difficulty.value = "auto";
+      opts.difficulty = "auto";
+    }
+  }
   const n = practicePool(practiceSection, opts).length;
   if (n === 0) {
     practiceAvail.textContent = "No questions match these choices. Try another difficulty or add topics.";
@@ -883,6 +917,7 @@ function updatePracticeAvail(loadFailed) {
   } else {
     practiceAvail.textContent = n.toLocaleString() + " questions match.";
   }
+  if (thinNote) practiceAvail.textContent = thinNote + practiceAvail.textContent;
 }
 
 // "All topics" and specific topics are mutually exclusive; no topic ticked means all.
@@ -950,16 +985,23 @@ const FINE_POINTER = !!(window.matchMedia && window.matchMedia("(pointer: fine)"
 // n questions from the pool, preferring ones not seen recently. When the pool
 // runs out of unseen questions, only this pool's questions are forgotten, so a
 // filtered set (one topic, one difficulty) doesn't reset the rest of the section.
-function pickRandomQuestions(pool, n) {
+// ctx: the set's variety rules (core/variety.js: one per template and per
+// choice set, skills spread, nothing from the last sets' templates), shared
+// by the parts of one set; a new one when not given.
+function pickRandomQuestions(pool, n, ctx) {
+  const V = window.VARIETY;
+  const set = ctx || (V ? V.newSet(n, pool) : null);
   const isSeen = q => seenIds[q._section].has(q._id);
   const unseen = pool.filter(q => !isSeen(q));
+  const draw = (list, k) => (V ? V.take(shuffle(list), k, set) : sampleN(list, k));
   let picked;
   if (unseen.length >= n) {
-    picked = sampleN(unseen, n);
+    picked = draw(unseen, n);
   } else {
     const rest = pool.filter(isSeen);
     for (const q of pool) seenIds[q._section].delete(q._id);
-    picked = shuffle(unseen.concat(sampleN(rest, Math.min(n - unseen.length, rest.length))));
+    const first = draw(unseen, unseen.length);
+    picked = shuffle(first.concat(draw(rest, Math.min(n - first.length, rest.length))));
   }
   picked = picked.map(q => ({ ...q }));
   picked.forEach(q => { seenIds[q._section].add(q._id); });
@@ -976,7 +1018,9 @@ const SPR_SHARE = PACK_VIEWS.practice.sprShare; // 0.25
 // question's section (pickByLevel); otherwise questions come as the pool has them.
 function pickPracticeSet(pool, n, section, byLevel) {
   let picked;
-  const pick = byLevel ? pickByLevel : pickRandomQuestions;
+  const V = window.VARIETY;
+  const ctx = V ? V.newSet(n, pool) : null;
+  const pick = (p, k) => (byLevel ? pickByLevel(p, k, ctx) : pickRandomQuestions(p, k, ctx));
   const spr = pool.filter(isSpr);
   if (spr.length > 0 && spr.length < pool.length && pool.every(q => q._section === "math")) {
     const choices = pool.filter(q => !isSpr(q));
@@ -986,6 +1030,7 @@ function pickPracticeSet(pool, n, section, byLevel) {
   } else {
     picked = pick(pool, n);
   }
+  if (V) V.remember(picked);
   return section === "rw" || section === "reading" || section === "writing" ? orderByDomain(picked) : picked;
 }
 
@@ -994,7 +1039,7 @@ function pickPracticeSet(pool, n, section, byLevel) {
 // each section keeps its share of the pool (so a Mixed set stays as mixed as
 // before) and splits it by its level's mix. A part with too few questions
 // passes what it can't fill to the others.
-function pickByLevel(pool, n) {
+function pickByLevel(pool, n, ctx) {
   if (n <= 0 || pool.length === 0) return [];
   const levels = skillLevels();
   const parts = {};
@@ -1025,7 +1070,8 @@ function pickByLevel(pool, n) {
     counts[room[0]]++;
     short--;
   }
-  return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key]) : [])));
+  const set = ctx || (window.VARIETY ? window.VARIETY.newSet(n, pool) : null);
+  return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key], set) : [])));
 }
 
 // n random items without replacement, without shuffling the whole (large) pool.
@@ -3153,6 +3199,8 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   const slots = {};
   for (const d of domains) slots[d.key] = (counts[d.key] || 0) + (pretestPer[d.key] || 0);
   const total = Object.values(slots).reduce((a, b) => a + b, 0);
+  // Variety (core/variety.js): one per template and choice set across the module (a mixed set), relaxed only when needed.
+  const variety = window.VARIETY ? window.VARIETY.newSet(total, [{ _topic: "a" }, { _topic: "b" }]) : null;
   const sprPlan = isMath ? apportion(slots, IRT.CONFIG.sprPerModule[mod.n - 1] || 0) : {};
   // The difficulty mix is set for the whole module, then dealt out across domains.
   const mix = TIER_MIX[mod.tier] || TIER_MIX.standard;
@@ -3166,7 +3214,7 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
     const got = [];
     domainDiffs.forEach((diff, k) => {
       const wantSpr = isMath ? k < (sprPlan[d.key] || 0) : null;
-      const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages);
+      const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages, variety);
       if (!q) return;
       usedIds.add(q._id);
       if (q.passage) usedPassages.add(q.passage);
@@ -3195,7 +3243,8 @@ function typeRank(q) {
 
 // One question from a domain: a random topic with candidates, then a random
 // question, relaxing (unseen → seen, difficulty, typed/choice) only as needed.
-function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages) {
+// variety: the module's rules (core/variety.js), tried strictest first inside each tier.
+function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages, variety) {
   const all = (t) => {
     const data = sectionData[TOPIC_SECTION[t]];
     return (data && data.byTopic[t]) || [];
@@ -3206,14 +3255,19 @@ function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages) {
     (q) => wantSpr === null || isSpr(q) === wantSpr,
     () => true,
   ];
+  const V = window.VARIETY;
+  const levels = V && variety ? [1, 2, 3, 4] : [4];
   for (const ok of tiers) {
-    const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q)))
-      .filter(list => list.length > 0);
-    if (options.length) {
-      const list = options[0];
-      const q = list[Math.floor(Math.random() * list.length)];
-      seenIds[q._section].add(q._id);
-      return q;
+    for (const level of levels) {
+      const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q) && (level >= 4 || V.allows(variety, q, level))))
+        .filter(list => list.length > 0);
+      if (options.length) {
+        const list = options[0];
+        const q = list[Math.floor(Math.random() * list.length)];
+        seenIds[q._section].add(q._id);
+        if (V && variety) V.add(variety, q);
+        return q;
+      }
     }
   }
   return null;

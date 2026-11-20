@@ -64,11 +64,20 @@
  *          -> [{ id, name, status, reason, packId, requestedAt }], stopExamRequest(id).
  *          The mock also has mockSetExamBuildStatus and mockNotifyExamBuilds
  *          (the owner's status change and the hourly "ready" emails).
+ *   birth year (20261202000001_birth_year_edit.sql) updateMyBirthYear(year)
+ *          -> { birthYear, changed }: an adult's own, to another adult year
+ *          (errors minor-year, parent-locked, rate-limited, invalid). signUp
+ *          and signUpParent answer { needsVerification, alreadyRegistered }:
+ *          alreadyRegistered for an email with a confirmed account (Supabase
+ *          Auth's own answer; nothing is sent or changed).
  *   admin  (admin.html; createAdmin()) adminStats, addCost, deleteCost,
  *          listReports, setReportStatus, and the Approvals tab's listBatches,
  *          getBatch, decideBatch({ id, decision: approve | reject, note,
  *          displayName }) (20261120000001_content_agents.sql; the mock reads
- *          SATPREP_TEST_HOOK.adminBatches)
+ *          SATPREP_TEST_HOOK.adminBatches), and the Deploys tab's listOpsIssues
+ *          -> { open, closed, counts }, resolveOpsIssue({ id, status: resolved |
+ *          dismissed, note }) (20261201000001_ops_issues.sql; the mock reads
+ *          SATPREP_TEST_HOOK.adminOpsIssues)
  *   plans  (platform P7; 20261117000001_payments.sql and the "payments" Edge
  *          Function) loadEntitlements (own, and a parent's children's),
  *          loadPayments (the payer's), createOrder({ plan, pack, child })
@@ -257,6 +266,15 @@
     return typeof h.minorAccounts === "boolean" ? h.minorAccounts : typeof f.minorAccounts === "boolean" ? f.minorAccounts : false;
   }
   const featureOff = () => new BackendError("feature-off", "Parent and child accounts are switched off");
+  // update_my_birth_year()'s refusals (server and mock) as errors the page shows.
+  const MINOR_YEAR_TEXT = "If your birth year is wrong and you're under 18, email privacy@examstdy.com";
+  function birthYearError(e) {
+    const msg = String((e && e.message) || "");
+    if (/minor_year/.test(msg)) return new BackendError("minor-year", MINOR_YEAR_TEXT);
+    if (/parent[_-]locked/.test(msg)) return new BackendError("parent-locked", "Enter your parent PIN first");
+    if (/rate_limited/.test(msg)) return new BackendError("rate-limited", "You've changed it a few times today. Try again tomorrow.");
+    return e instanceof BackendError ? e : toError(e);
+  }
   const adultsOnly = () => new BackendError("adults-only", "Accounts are for students aged 18 and over");
   // A PIN check's answer (check_parent_pin(), check_child_pin(), set_parent_pin()) as a result or an error.
   function pinState(r) {
@@ -344,6 +362,50 @@
     return new URL(path, base).href;
   }
   const returnUrl = () => returnBase() + acqQuery();
+
+  // ── Email links on our own site (/auth/confirm/; supabase/templates/*.html) ──
+  // Supabase Auth's emails link to {{ .SiteURL }}/auth/confirm/?token_hash=…&type=…&next={{ .RedirectTo }}
+  // instead of <project>.supabase.co/auth/v1/verify (the From address's own
+  // domain, and a link mail scanners can't use up: only the page's button
+  // spends the token, with verifyOtp). next is the last parameter and is read
+  // as everything after "next=" (Auth may or may not percent-encode
+  // RedirectTo, whose own query holds the ad tags); only a page on this site
+  // is accepted, otherwise the site's root.
+  const EMAIL_LINK_TYPES = ["signup", "email", "magiclink", "recovery", "invite", "email_change"];
+  function parseEmailLink(href) {
+    let u;
+    try { u = new URL(href); } catch (_) { return null; }
+    const search = u.search.replace(/^\?/, "");
+    const at = search.search(/(^|&)next=/);
+    const head = at === -1 ? search : search.slice(0, at);
+    let rawNext = at === -1 ? "" : search.slice(at).replace(/^&?next=/, "");
+    const q = new URLSearchParams(head);
+    const tokenHash = q.get("token_hash") || "";
+    const type = q.get("type") || "";
+    if (!/^[A-Za-z0-9_-]{8,200}$/.test(tokenHash) || !EMAIL_LINK_TYPES.includes(type)) return null;
+    if (/^[a-z]+%3A/i.test(rawNext) || /^%2F/i.test(rawNext)) { try { rawNext = decodeURIComponent(rawNext); } catch (_) { rawNext = ""; } }
+    return { tokenHash, type, next: safeNext(rawNext, u.origin) };
+  }
+  // A page on this site (same origin as the link), as a path with its query; else the site root.
+  // The result is used as a URL relative to this page (location.replace, the
+  // "Go to" link), so it must also stay on this site when read again: a path
+  // starting with "//" or "/\\" is another host there (tester B1, 2026-11-20:
+  // "/.//example.org", "https://<site>//example.org", "/..//example.org").
+  // Backslashes and control characters are refused outright.
+  function safeNext(raw, origin) {
+    let fallback = "/";
+    try { fallback = new URL(siteUrl()).pathname || "/"; } catch (_) {}
+    if (!/^\/(?![\/\\])/.test(fallback)) fallback = "/";
+    if (!raw || /[\\\u0000-\u001f\u007f]/.test(raw)) return fallback;
+    try {
+      const n = new URL(raw, origin + "/");
+      if (n.origin !== origin) return fallback;
+      const out = n.pathname + n.search;
+      if (!/^\/(?![\/\\])/.test(out)) return fallback;
+      if (new URL(out, origin + "/").origin !== origin) return fallback;
+      return out;
+    } catch (_) { return fallback; }
+  }
   // A sign-up with a birth year that may be under 18 (minor accounts on):
   // M0 sends nothing about where it came from, no acq_* metadata and no tags
   // in the link Auth sends back (returnBase() only).
@@ -441,7 +503,11 @@
   // which stats RPC each tab reads, and the cost ledger's rules
   // (admin_add_cost()). Every stats call takes a date range of India days
   // and whether our own admin traffic and staff accounts count.
-  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats" };
+  // days (20261203000001_dashboard_days.sql): visits, practice starts and
+  // sign-ups per day, optionally for one source, campaign or device (dim, key).
+  const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats",
+    days: "admin_traffic_days" };
+  const ADMIN_DIMS = ["source", "campaign", "device"];
   const COST_CATEGORIES = ["ai", "ads", "hosting", "email", "domain", "other"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   function adminArgs(name, a) {
@@ -449,6 +515,10 @@
     if (!ADMIN_STATS[name] || !DAY_RE.test(String(x.from || "")) || !DAY_RE.test(String(x.to || "")) || x.from > x.to) throw new BackendError("invalid", "invalid stats request");
     const out = { p_from: x.from, p_to: x.to };
     if (name !== "content") out.p_include_own = !!x.includeOwn;
+    if (name === "days" && x.dim != null) {
+      if (!ADMIN_DIMS.includes(x.dim) || typeof x.key !== "string" || !x.key || x.key.length > 200) throw new BackendError("invalid", "invalid stats filter");
+      out.p_dim = x.dim; out.p_key = x.key;
+    }
     return out;
   }
   // admin_add_team_account()'s arguments: an email and a note of at most 200 characters.
@@ -465,6 +535,17 @@
       p_source: String(x.source || "").trim(), p_note: String(x.note || "").trim() };
     if (!DAY_RE.test(row.p_day) || !COST_CATEGORIES.includes(row.p_category) || !Number.isFinite(amount) || amount <= 0 || amount > 1e8 ||
         Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6 || row.p_source.length > 80 || row.p_note.length > 300) throw new BackendError("invalid", "invalid cost");
+    return row;
+  }
+
+  // The Deploys tab (20261201000001_ops_issues.sql): the owner resolves or
+  // dismisses one of the deployer's open issues, with an optional note.
+  function opsResolveFields(d) {
+    const x = d || {};
+    const row = { p_id: Number(x.id), p_status: String(x.status || ""), p_note: String(x.note || "").trim() || null };
+    if (!Number.isInteger(row.p_id) || row.p_id < 1 || !["resolved", "dismissed"].includes(row.p_status) || (row.p_note && row.p_note.length > 2000)) {
+      throw new BackendError("invalid", "invalid issue decision");
+    }
     return row;
   }
 
@@ -555,6 +636,9 @@
         return unwrap(await sb.rpc("admin_get_batch", { p_id: id }), "forbidden");
       },
       async decideBatch(d) { return unwrap(await sb.rpc("admin_decide_batch", decisionFields(d)), "forbidden"); },
+      // The Deploys tab: { open, closed, counts }, and the owner's decision on one issue.
+      async listOpsIssues() { return unwrap(await sb.rpc("admin_list_ops_issues", { p_limit: 50 }), "forbidden"); },
+      async resolveOpsIssue(d) { return unwrap(await sb.rpc("admin_resolve_ops_issue", opsResolveFields(d)), "forbidden"); },
     };
   }
   // The backend of the admin page: with the real project, the tab-only session above;
@@ -592,6 +676,20 @@
 
     const emit = (event, uid) => listeners.forEach(f => { try { f(event, uid); } catch (_) {} });
     const unwrap = ({ data, error }, fallback) => { if (error) throw toError(error, fallback); return data; };
+    // Supabase Auth's sign-up for an email that already has a confirmed
+    // account (with "Confirm email" on) answers like a new sign-up but with no
+    // identity and no session, and sends no email: that is Auth's own answer to
+    // any caller, so the page may say "You already have an account" without
+    // telling anyone more than Auth's API already does (owner, 2026-11-19;
+    // supabase/README.md "Existing accounts"). With "Confirm email" off it is
+    // an error instead (user_already_exists): the same answer.
+    const signUpAnswer = (data) => ({ needsVerification: !data.session,
+      alreadyRegistered: !data.session && !!data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0 });
+    async function authSignUp(args) {
+      const r = await sb.auth.signUp(args);
+      if (r.error && (r.error.code === "user_already_exists" || /already registered/i.test(String(r.error.message || "")))) return { needsVerification: false, alreadyRegistered: true };
+      return signUpAnswer(unwrap(r));
+    }
 
     // The family lock, on the page: a parent account's sensitive call needs the
     // session unlocked with the parent PIN (the server checks it too, where it can).
@@ -648,12 +746,11 @@
         const minor = minorYear(birthYear);
         if (minor) minorSignups.add(lowerEmail(email)); else minorSignups.delete(lowerEmail(email));
         const acq = minor ? {} : Object.fromEntries(Object.entries(acqSafe()).map(([k, v]) => ["acq_" + k, v]));
-        const data = unwrap(await sb.auth.signUp({
+        return authSignUp({
           email, password,
           // The confirmation link comes back to the exam path they signed up on (returnUrl; returnBase for an under-18).
           options: { emailRedirectTo: minor ? returnBase() : returnUrl(), data: { birth_year: birthYear, country, grade: grade || null, timezone: browserTimeZone(), parent_email: parentEmail || null, ...acq } },
-        }));
-        return { needsVerification: !data.session };
+        });
       },
       async signInWithPassword({ email, password }) {
         unwrap(await sb.auth.signInWithPassword({ email, password }));
@@ -692,6 +789,15 @@
           return;
         }
         throw toError(error);
+      },
+      // The /auth/confirm/ page's button (parseEmailLink): spends the emailed
+      // token_hash with Auth's verifyOtp; the session is saved like any other
+      // sign-in (this page and the app share STORAGE_KEY). A recovery
+      // session's amr says "recovery" (the account function's recovery-password).
+      async verifyEmailLink({ tokenHash, type }) {
+        if (!/^[A-Za-z0-9_-]{8,200}$/.test(String(tokenHash || "")) || !EMAIL_LINK_TYPES.includes(type)) throw new BackendError("invalid", "This link isn't complete");
+        unwrap(await sb.auth.verifyOtp({ token_hash: tokenHash, type }), "link-expired");
+        return { recovery: type === "recovery" };
       },
       async resendVerification(email) {
         unwrap(await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: minorSignups.has(lowerEmail(email)) ? returnBase() : returnUrl() } }));
@@ -828,11 +934,10 @@
         if (!Number.isInteger(birthYear) || root.CONSENT.isUnder18(birthYear)) throw new BackendError("invalid", "A parent or guardian signing up must be an adult");
         if (country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents in India");
         // No ad tags (siteUrl(), not returnUrl()): parents aren't attributed (owner, 2026-11-19).
-        const data = unwrap(await sb.auth.signUp({
+        return authSignUp({
           email, password,
           options: { emailRedirectTo: siteUrl(), data: { birth_year: birthYear, country, timezone: browserTimeZone(), account_role: "parent" } },
-        }));
-        return { needsVerification: !data.session };
+        });
       },
       // ── The family picker (20261125000001_family_picker.sql): everything on
       // the parent's session. PIN answers: { state: "ok" } or a BackendError
@@ -1049,7 +1154,18 @@
           entitlements: entitlements.data, payments: payments.data,
           // The exam builder: the exams this account asked to be emailed about.
           exam_requests: await sb.rpc("my_exam_requests").then((r) => (r.error ? [] : r.data || []), () => []),
+          // Changes to the birth year (20261202000001): old, new, when.
+          birth_year_changes: await sb.from("birth_year_changes").select("old_year,new_year,changed_at").order("changed_at").then((r) => (r.error ? [] : r.data || []), () => []),
         };
+      },
+      // Settings, "Birth year" (20261202000001_birth_year_edit.sql): an adult
+      // account's own birth year, to another adult year only. -> { birthYear, changed }.
+      // Errors: minor-year (the message to email privacy@), parent-locked, rate-limited, invalid.
+      async updateMyBirthYear(year) {
+        if (!root.CONSENT.isBirthYear(year)) throw new BackendError("invalid", "Choose your birth year");
+        const r = await sb.rpc("update_my_birth_year", { p_year: year });
+        if (r.error) throw birthYearError(r.error);
+        return { birthYear: r.data.birth_year, changed: r.data.changed === true };
       },
       // The account is gone on the server, so its session is only cleared here
       // (E2E B2: /auth/v1/logout answers 403 for a deleted user): no network call.
@@ -1306,7 +1422,16 @@
     }
 
     // On the exam path the visitor is on, as the real emails (returnBase()).
-    const authLink = (action, token) => { const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token; };
+    // SATPREP_TEST_HOOK.authLinks === "confirm": the new format, as
+    // supabase/templates/*.html make them (/auth/confirm/?token_hash=…&type=…&next=…;
+    // next: where Auth would send them back, with the ad tags for an adult's).
+    // Otherwise the old format (?mocklink=), which the app still takes.
+    const MOCK_LINK_TYPE = { verify: "signup", magic: "magiclink", reset: "recovery" };
+    const authLink = (action, token, next) => {
+      const h = root.SATPREP_TEST_HOOK || {};
+      if (h.authLinks === "confirm") return siteUrl() + "auth/confirm/?backend=mock&token_hash=" + token + "&type=" + MOCK_LINK_TYPE[action] + "&next=" + (next || returnBase());
+      const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token;
+    };
     // The token goes after the #, as in the real emails (see confirm.html).
     const pageLink = (action, token) => siteUrl() + "confirm.html?backend=mock&a=" + action + "#t=" + token;
 
@@ -1830,6 +1955,7 @@
       if (db.contentReports) db.contentReports = db.contentReports.filter(x => x.uid !== uid);
       // exam_build_waiters: on delete cascade (the request and its count stay: no one in them).
       if (db.examWaiters) db.examWaiters = db.examWaiters.filter(w => w.uid !== uid);
+      if (db.birthYearChanges) db.birthYearChanges = db.birthYearChanges.filter(x => x.uid !== uid);
       if (db.staff) delete db.staff[uid];
       db.consents = db.consents.filter(x => x.uid !== uid);
       db.reportLog = db.reportLog.filter(x => x.uid !== uid);
@@ -1856,9 +1982,19 @@
       });
     }
     const COACHGrade = (g) => (Number.isInteger(g) && g >= 1 && g <= 12 ? g : null);
+    // Landed from the confirm page's reset link in this tab (verifyEmailLink set the flag): a recovery session.
+    let mockRecoveryLanding = false;
+    try {
+      if (typeof location !== "undefined" && /type=recovery/.test(location.hash) && root.sessionStorage.getItem("satprep:mock-recovery") === "1") {
+        root.sessionStorage.removeItem("satprep:mock-recovery");
+        mockRecoveryLanding = true; recoverySession = true;
+      }
+    } catch (_) {}
 
     const api = {
-      kind: "mock", isMock: true, ephemeral, recovery: false,
+      kind: "mock", isMock: true, ephemeral,
+      // A reset link opened through /auth/confirm/ (verifyEmailLink, in this tab) lands with #type=recovery.
+      get recovery() { return mockRecoveryLanding; },
       autologin: !!pick.autologin,
 
       async init() {
@@ -1874,8 +2010,9 @@
         if (refusedYear(birthYear)) throw adultsOnly();
         return tx(async (db) => {
           const existing = findUser(db, email);
-          // Like Supabase: the same answer whether or not the email is taken.
-          if (existing && existing.confirmed) return { needsVerification: true };
+          // Like Supabase Auth (signUpAnswer): a confirmed account's email gets no
+          // email and the "already registered" answer; nothing changes.
+          if (existing && existing.confirmed) return { needsVerification: false, alreadyRegistered: true };
           const id = existing ? existing.id : newUser(db, email);
           const u = db.users[id];
           u.salt = randomToken().slice(0, 8);
@@ -1885,7 +2022,7 @@
           setProfile(db, id, { birthYear, country, grade, timezone: browserTimeZone() });
           // M0: nothing about where an under-18 came from is even looked at (acqSave refuses it too).
           if (!minorYear(birthYear)) acqSave(db, id, acqFromUrl());
-          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2), minorYear(birthYear) ? returnBase() : returnUrl()));
           return { needsVerification: true };
         });
       },
@@ -1906,7 +2043,7 @@
         await tx(async (db) => {
           const u = findUser(db, email);
           const id = u ? u.id : newUser(db, email);
-          authEmail(db, email, "magic", authLink("magic", issueToken(db, "magic", id, 1)));
+          authEmail(db, email, "magic", authLink("magic", issueToken(db, "magic", id, 1), returnUrl()));
         });
       },
       // The mock has no Google: account.js asks which (fake) Google email to use.
@@ -1927,7 +2064,7 @@
         net();
         await tx(async (db) => {
           const u = findUser(db, email);
-          if (u) authEmail(db, u.email, "reset", authLink("reset", issueToken(db, "reset", u.id, 1)));
+          if (u) authEmail(db, u.email, "reset", authLink("reset", issueToken(db, "reset", u.id, 1), siteUrl()));
         });
       },
       async updatePassword(password, { current } = {}) {
@@ -2158,6 +2295,7 @@
           // Plans and payments (P7), as the Supabase export has them.
           entitlements: [uid, ...childrenOf(db, uid).map(c => c.id)].flatMap(id => ((db.entitlements || {})[id] || []).map(r => ({ ...r, user_id: id }))),
           payments: (db.payments || []).filter(x => x.payer_id === uid),
+          birth_year_changes: (db.birthYearChanges || []).filter(x => x.uid === uid).map(x => ({ old_year: x.oldYear, new_year: x.newYear, changed_at: x.at })),
           // The exam builder: the exams this account asked to be emailed about.
           exam_requests: (db.examWaiters || []).filter(w => w.uid === uid && !w.notifiedAt).map(w => {
             const r = Object.values(db.examBuilds || {}).find(x => x.id === w.rid) || {};
@@ -2169,6 +2307,25 @@
             progress: Object.entries(db.progress[c.id] || {}).map(([key, r]) => ({ key, value: r.value, updated_at: r.updated_at })) })) : undefined,
           child_profile: u.role === "child" ? exportChild(childOut(db, u)) : undefined,
         };
+      },
+      // update_my_birth_year(): an adult's own birth year, to another adult year (5 changes a day).
+      async updateMyBirthYear(year) {
+        net();
+        if (!root.CONSENT.isBirthYear(year)) throw new BackendError("invalid", "Choose your birth year");
+        return tx(async (db) => {
+          const uid = await me(db);
+          const u = db.users[uid], p = db.profiles[uid];
+          if (u.role === "child") throw new BackendError("invalid", "A child profile has no birth year");
+          if (!Number.isInteger(p.birthYear)) throw new BackendError("invalid", "Finish your profile first");
+          if (root.CONSENT.isUnder18(year) || root.CONSENT.isUnder18(p.birthYear)) throw birthYearError({ message: "minor_year" });
+          if (u.role === "parent") requireUnlockedMock(db, uid, true);
+          if (p.birthYear === year) return { birthYear: year, changed: false };
+          const list = db.birthYearChanges || (db.birthYearChanges = []);
+          if (list.filter(x => x.uid === uid && Date.parse(x.at) > Date.now() - 86400000).length >= 5) throw birthYearError({ message: "rate_limited" });
+          list.push({ uid, oldYear: p.birthYear, newYear: year, at: stamp(db) });
+          p.birthYear = year;
+          return { birthYear: year, changed: true };
+        });
       },
       async deleteMyAccount() {
         net();
@@ -2199,7 +2356,7 @@
         if (country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents in India");
         return tx(async (db) => {
           const existing = findUser(db, email);
-          if (existing && existing.confirmed) return { needsVerification: true };
+          if (existing && existing.confirmed) return { needsVerification: false, alreadyRegistered: true };
           const id = existing ? existing.id : newUser(db, email);
           const u = db.users[id];
           u.salt = randomToken().slice(0, 8);
@@ -2207,7 +2364,7 @@
           u.role = "parent";
           db.profiles[id].birthYear = null;
           setProfile(db, id, { birthYear, country, grade: null, timezone: browserTimeZone() });
-          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2)));
+          authEmail(db, email, "verify", authLink("verify", issueToken(db, "verify", id, 2), siteUrl()));
           return { needsVerification: true };
         });
       },
@@ -2859,6 +3016,14 @@
 
       // Sign-up, sign-in and reset links (index.html?mocklink=…). Resolves to
       // { event } like the Supabase auth events, or throws "invalid".
+      // The /auth/confirm/ page's button on the mock: the token as handleAuthLink spends it.
+      async verifyEmailLink({ tokenHash, type }) {
+        const action = Object.keys(MOCK_LINK_TYPE).find(k => MOCK_LINK_TYPE[k] === type) || (type === "email" ? "verify" : null);
+        if (!action) throw new BackendError("invalid", "This link isn't complete");
+        await this.handleAuthLink(action, tokenHash);
+        if (action === "reset") { try { root.sessionStorage.setItem("satprep:mock-recovery", "1"); } catch (_) {} }
+        return { recovery: action === "reset" };
+      },
       async handleAuthLink(action, token) {
         const event = await tx(async (db) => {
           const t = db.tokens[token];
@@ -2942,7 +3107,7 @@
         const db = await load();
         if (!(db.staff && db.staff[await me(db)] === "admin")) throw new BackendError("forbidden", "not_admin");
         const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminStats;
-        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own }) : hook && hook[name];
+        let out = typeof hook === "function" ? hook(name, { from: a.p_from, to: a.p_to, includeOwn: !!a.p_include_own, dim: a.p_dim || null, key: a.p_key || null }) : hook && hook[name];
         out = out ? JSON.parse(JSON.stringify(out)) : { range: { from: a.p_from, to: a.p_to } };
         if (name === "money") {
           const list = (db.costs || []).filter(x => x.day >= a.p_from && x.day <= a.p_to).sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id));
@@ -3052,6 +3217,43 @@
           return JSON.parse(JSON.stringify(b));
         });
       },
+      // The Deploys tab on the mock: issues from the test hook
+      // (SATPREP_TEST_HOOK.adminOpsIssues: a list of issues as ops_issue_file()
+      // stores them), copied into the mock's own store once; listed and decided
+      // as admin_list_ops_issues() / admin_resolve_ops_issue() do.
+      async listOpsIssues() {
+        net();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!(db.staff && db.staff[uid] === "admin")) throw new BackendError("forbidden", "not_admin");
+          if (!db.opsIssues) {
+            const hook = root.SATPREP_TEST_HOOK && root.SATPREP_TEST_HOOK.adminOpsIssues;
+            db.opsIssues = (Array.isArray(hook) ? hook : []).map((x, n) => ({ id: n + 1, created_at: stamp(db), kind: "info", release: null, commit: null, title: "", body_md: "",
+              options: [], recommendation: null, status: "open", resolved_at: null, owner_note: null, resolved_by: null, ...JSON.parse(JSON.stringify(x)) }));
+          }
+          const out = (i) => { const o = JSON.parse(JSON.stringify(i)); o.resolved_by_me = o.resolved_by === uid; delete o.resolved_by; return o; };
+          const open = db.opsIssues.filter(i => i.status === "open").sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || a.id - b.id);
+          const closed = db.opsIssues.filter(i => i.status !== "open").sort((a, b) => String(b.resolved_at).localeCompare(String(a.resolved_at)) || b.id - a.id).slice(0, 50);
+          const week = Date.now() - 7 * 86400000;
+          return { open: open.map(out), closed: closed.map(out), counts: { open: open.length, blocked: open.filter(i => i.kind === "deploy-blocked").length,
+            decided_7d: db.opsIssues.filter(i => i.status !== "open" && Date.parse(i.resolved_at) > week).length } };
+        });
+      },
+      async resolveOpsIssue(d) {
+        net();
+        const row = opsResolveFields(d);
+        await this.listOpsIssues();
+        return tx(async (db) => {
+          const uid = await me(db);
+          if (!(db.staff && db.staff[uid] === "admin")) throw new BackendError("forbidden", "not_admin");
+          const i = db.opsIssues.find(x => x.id === row.p_id);
+          if (!i) throw new BackendError("invalid", "no such issue");
+          if (i.status !== "open") throw new BackendError("invalid", "nothing to decide");
+          i.status = row.p_status; i.resolved_at = new Date().toISOString(); i.owner_note = row.p_note; i.resolved_by = uid;
+          const o = JSON.parse(JSON.stringify(i)); o.resolved_by_me = true; delete o.resolved_by;
+          return o;
+        });
+      },
       async mockEntitlements(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.entitlements && db.entitlements[userId]) || [])); },
       async mockEnrolmentRows(userId) { const db = await load(); return JSON.parse(JSON.stringify((db.enrolments && db.enrolments[userId]) || {})); },
       // public.staff is written by the owner in the SQL editor (service role): these stand in for that.
@@ -3148,5 +3350,5 @@
     return api;
   }
 
-  root.SATPREP_BACKEND = { create, createAdmin, ADMIN_STATS, COST_CATEGORIES, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
+  root.SATPREP_BACKEND = { create, createAdmin, parseEmailLink, ADMIN_STATS, COST_CATEGORIES, choose, isDemo: () => !!choose().demo, firstVisit, minorAccounts, loadPlans, BackendError, SUPABASE_JS, MAX_CONTACTS, PROGRESS_KEYS, progressKeyOk, MOCK_PACKS, MOCK_BANKS, siteUrl, browserTimeZone, canSyncStatus };
 })(typeof self !== "undefined" ? self : globalThis);

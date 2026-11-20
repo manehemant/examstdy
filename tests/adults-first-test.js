@@ -470,7 +470,11 @@ async function browser() {
     // Back to the exams and Sign up again; then Keep practising: a device-only guest.
     await a.page.evaluate(() => document.querySelector('[data-act="guest-back"]').click());
     await a.page.evaluate(() => SATPREP_GUEST.signUp());
-    check(await waitPanel(a.page, "adult-only"), "guest: Sign up again goes straight back to the adult-only panel");
+    // Nothing sticks (owner, 2026-11-19): the birth year is asked again; nothing is kept on the device.
+    check(await waitPanel(a.page, "age") && await a.page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "guest: Sign up again asks for the birth year again (no device lock)");
+    await fill(a.page, "age", { birthYear: Y - 17, country: "IN" });
+    await submit(a.page, "age");
+    check(await waitPanel(a.page, "adult-only"), "age 17 again: the adult-only panel");
     await Promise.all([a.page.waitForNavigation({ waitUntil: "networkidle0" }), a.page.click('[data-panel="adult-only"] [data-act="device-guest"]')]);
     check(await waitPanel(a.page, "app", 20000), "Keep practising: the app opens without an account");
     const dg = await a.page.evaluate(() => ({ dg: document.body.dataset.deviceGuest, guest: document.body.dataset.guest || null, owner: localStorage.getItem("satprep:owner"), marker: localStorage.getItem("satprep:device-guest"), user: SATPREP_ACCOUNT.user() }));

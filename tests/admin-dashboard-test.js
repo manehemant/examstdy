@@ -11,18 +11,31 @@
  *   - admin.html without the local flag: "not available" and no numbers;
  *     with the flag but not an admin of the mock: the Content tab only;
  *   - a mock admin with made-up numbers (tests/fixtures/admin-stats-fixture.js):
- *     every tab's tiles, charts and tables match the data; values with markup
- *     show as text (no element, no script); the tables sort; this browser is
- *     tagged as our own; "Include our own"; the cost ledger's empty state, a
- *     cost added and removed; "Payments are off"; the build queue;
+ *     version 2's tabs (Traffic, Money, Campaigns, Practice, Feedback, More
+ *     reports; then Content, Approvals, Deploys) as pills in a tablist (arrow
+ *     keys move); every tab's tiles, charts, "Show as a table" and tables
+ *     match the data; the source, campaign and device filter (Traffic only:
+ *     visits and sign-ups that came that way, from admin_traffic_days); the
+ *     profit and loss statement (Meta ads' 18% GST on costs marked "before
+ *     GST"); campaigns with "Best"; Feedback by exam from the reports (counts,
+ *     no comments); values with markup show as text (no element, no script);
+ *     the tables sort; this browser is tagged as our own; "Show test traffic";
+ *     the cost ledger's empty state, a cost added and removed; "Payments are
+ *     off"; the build queue;
  *   - Approvals (tests/fixtures/admin-batches-fixture.js): pending batches with
  *     summary, verdicts, cost and samples (agent text with markup as text,
  *     maths drawn by KaTeX), today's spend against the cap, history; Reject
  *     needs a note, a new exam's Approve needs a display name; decisions saved;
  *     a new exam's file list and pack.json shown (as text), the patch hash;
  *     #approvals opens the tab;
- *   - every tab at 1440×900 and 390×844 (screenshots: ADMIN_SHOTS, default
- *     tests/screenshots/admin) with no sideways scroll, also at 360 px;
+ *   - Deploys (tests/fixtures/admin-ops-issues-fixture.js): open issues first,
+ *     oldest first, with release, commit, options and recommendation; the
+ *     agent's body, title and options with markup show as text (no element, no
+ *     script) and wrap; Resolve with a note and Dismiss save and move the issue
+ *     to Decided (the note as text); #deploys opens the tab; no dates there;
+ *   - every tab at 1440×900, 1280×800 and 390×844, and at 1280 and 360 px in the
+ *     dark theme (screenshots: ADMIN_SHOTS, default tests/screenshots/admin)
+ *     with no sideways scroll, also at 360 px;
  *     no console errors, failed requests or CSP violations.
  *   node tests/admin-dashboard-test.js
  */
@@ -38,15 +51,16 @@ const SHOTDIR = process.env.ADMIN_SHOTS || path.join(L.SHOTS, "admin");
 const FIXTURE_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-stats-fixture.js"), "utf8");
 const FIX = require("./fixtures/admin-stats-fixture.js");
 const BATCH_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-batches-fixture.js"), "utf8");
-const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals"];
+const OPS_SRC = fs.readFileSync(path.join(__dirname, "fixtures", "admin-ops-issues-fixture.js"), "utf8");
+const VIEWS = ["traffic", "money", "campaigns", "practice", "feedback", "accounts", "content", "approvals", "deploys"];
 const cleanLog = (log) => log.errors.concat(log.console.filter(m => !/Desmos|desmos/.test(m)), log.failed.filter(f => !/favicon|desmos/i.test(f)));
 const nf = new Intl.NumberFormat("en-IN");
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 // The fixture as the mock's numbers, and the events into window.__trackSent.
-const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + ";\n" + BATCH_SRC + `;
-  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES() }" : "{}"});
+const injectHook = (page, { stats = true, sink = true } = {}) => page.evaluateOnNewDocument(FIXTURE_SRC + ";\n" + BATCH_SRC + ";\n" + OPS_SRC + `;
+  window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, ${stats ? "{ adminStats: (n, a) => ADMIN_FIXTURE(n, a), adminBatches: ADMIN_BATCHES(), adminOpsIssues: ADMIN_OPS_ISSUES() }" : "{}"});
   ${sink ? "window.SATPREP_TEST_HOOK.track = { sink: (e) => { (window.__trackSent = window.__trackSent || []).push(e); } };" : ""}`);
 
 async function mcqIds(page, pack, n) {
@@ -106,6 +120,11 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const first = await page.evaluate(() => (window.__trackSent || []).filter(e => e.type === "first_question"));
     check(first.length === 1 && first[0].exam === "neet" && !!first[0].session, "app: first_question once per tab (two answers, one event)", first);
     check(trackRequests(log).length === 0, "app: with the test sink nothing goes to the network", trackRequests(log));
+    const sentReports = await page.evaluate(async () => {
+      const send = (item, pack, reason) => SATPREP_ACCOUNT.backend.submitReport({ item, rev: 1, pack, reason, comment: "<b>secret</b> comment", app: "test" }).then(() => "ok", e => e.code);
+      return [await send("bio:cell-0011", "neet", "typo"), await send("phy:kin-0002", "neet", "unclear"), await send("gs:pol-0042", "upsc-pre", "wrong-answer")];
+    });
+    check(sentReports.join() === "ok,ok,ok", "app: three problem reports sent (for the Feedback tab)", sentReports);
     await page.evaluate(() => { localStorage.setItem("examstdy.admin", "1"); return SATPREP_ACCOUNT.backend.mockGrantAdmin(); });
 
     // ── Age not known (a guest on the exam search): bare counts only; "Don't count my visits" ──
@@ -174,13 +193,13 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
       // Not an admin: not available (no flag), or the Content tab only (flag, not an admin of the mock).
       await p.goto(BASE + "admin.html", { waitUntil: "load" });
       await p.waitForFunction(() => /available/.test(document.getElementById("admGate").textContent), { timeout: 30000 });
-      const g = await p.evaluate(() => ({ gate: document.getElementById("admGate").textContent, body: document.getElementById("admBody").hidden, kpis: document.getElementById("ovKpis").children.length }));
+      const g = await p.evaluate(() => ({ gate: document.getElementById("admGate").textContent, body: document.getElementById("admBody").hidden, kpis: document.getElementById("trKpis").children.length }));
       check(g.gate === "This page isn't available." && g.body && g.kpis === 0, "admin page: without the local flag nothing is shown", g);
       await p.evaluate(() => localStorage.setItem("examstdy.admin", "1"));
       await p.reload({ waitUntil: "load" });
       await p.waitForFunction(() => document.body.dataset.ready === "1", { timeout: 30000 });
-      const d = await p.evaluate(() => ({ overview: !document.getElementById("tab-overview").hidden, content: !document.getElementById("view-content").hidden, controls: !document.getElementById("admControls").hidden, kpis: document.getElementById("ovKpis").children.length, own: localStorage.getItem("examstdy.own") }));
-      check(!d.overview && d.content && !d.controls && d.kpis === 0 && d.own === null, "admin page: with the flag but not an admin, only the Content tab (no numbers; the browser isn't tagged)", d);
+      const d = await p.evaluate(() => ({ traffic: !document.getElementById("tab-traffic").hidden, content: !document.getElementById("view-content").hidden, controls: !document.getElementById("admControls").hidden, kpis: document.getElementById("trKpis").children.length, own: localStorage.getItem("examstdy.own") }));
+      check(!d.traffic && d.content && !d.controls && d.kpis === 0 && d.own === null, "admin page: with the flag but not an admin, only the Content tab (no numbers; the browser isn't tagged)", d);
       check(cleanLog(plog).length === 0, "not-admin pages: no console errors or CSP violations", cleanLog(plog));
       await ctx.close();
     }
@@ -199,41 +218,112 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     ready = await statsReady(adm, ready);
     const range = { from: addDays(istToday(), -29), to: istToday() };
     const F = { traffic: FIX("traffic", range), learning: FIX("learning", range), accounts: FIX("accounts", range), content: FIX("content", range) };
-    const ov = { visits: await kpi(adm, "overview", "visits"), signups: await kpi(adm, "overview", "signups"), revenue: await adm.$eval('#view-overview [data-kpi="revenue"]', e => e.textContent), tiles: await adm.$$eval("#ovKpis .adm-kpi", x => x.length) };
-    check(ov.tiles === 10 && ov.visits === nf.format(F.traffic.totals.sessions) && ov.signups === nf.format(F.accounts.totals.signups) && /Payments are off/.test(ov.revenue),
-      "Overview: ten tiles; adult visits and sign-ups match the data (30 days); revenue says payments are off", ov);
-    const labels = await adm.$$eval("#ovKpis .adm-kpi-label", x => x.map(e => e.textContent));
-    check(labels.includes("Page loads (all visitors, counts only)") && labels.includes("Adult visits (after age is known)") && labels.includes("Returning (adults, after age is known)"),
-      "Overview: counts are labelled all visitors (counts only), per-visit numbers adults (after age is known)", labels);
-    const ovChart = await adm.evaluate(() => ({ lines: document.querySelectorAll("#ovTrend polyline").length, funnel: [...document.querySelectorAll("#ovFunnel .adm-bar")].map(b => b.dataset.key),
-      flabels: [...document.querySelectorAll("#ovFunnel .adm-bar-label")].map(b => b.textContent) }));
-    check(ovChart.flabels.slice(0, 4).every(t => /\(count, all visitors\)$/.test(t)) && ovChart.flabels.slice(4).every(t => /\(adult visits\)$/.test(t)), "funnel: steps 1-4 say they are counts from all visitors, 5-7 adult visits", ovChart.flabels);
-    check(ovChart.lines === 3 && ovChart.funnel.join() === "landing,exam_picked,first_question,free_limit_reached,signup_started,signup_completed,set_completed", "Overview: the daily chart (3 lines) and the 7-step funnel", ovChart);
+    const FD = FIX("days", range);
+    const funnelN = (k) => F.traffic.funnel.find(x => x.step === k).events;
+    const tabs = await adm.evaluate(() => ({ ids: [...document.querySelectorAll("#admTabs [role=tab]")].map(t => t.dataset.view), role: document.getElementById("admTabs").getAttribute("role"),
+      selected: document.querySelector('#admTabs [aria-selected="true"]').id, ops: [...document.querySelectorAll("#admTabs .adm-ops")].map(t => t.dataset.view) }));
+    check(tabs.role === "tablist" && tabs.ids.join() === VIEWS.join() && tabs.selected === "tab-traffic" && tabs.ops.join() === "content,approvals,deploys",
+      "dashboard: the reports' tabs first (Traffic open), then the operational ones (Content, Approvals, Deploys), in a tablist", tabs);
+    const tr0 = { visits: await kpi(adm, "traffic", "visits"), pageviews: await kpi(adm, "traffic", "pageviews"), practice: await kpi(adm, "traffic", "practice"), signups: await kpi(adm, "traffic", "signups"),
+      rate: await kpi(adm, "traffic", "rate"), paid: await kpi(adm, "traffic", "paid"), tiles: await adm.$$eval("#trKpis .adm-kpi", x => x.length),
+      labels: await adm.$$eval("#trKpis .adm-kpi-label", x => x.map(e => e.textContent)), notes: await adm.$$eval("#trKpis .adm-kpi-note", x => x.length) };
+    check(tr0.tiles === 5 && tr0.paid === null && tr0.visits === nf.format(F.traffic.totals.page_loads) && tr0.pageviews === nf.format(F.traffic.totals.page_views) &&
+      tr0.practice === nf.format(funnelN("first_question")) && tr0.signups === nf.format(F.accounts.totals.signups) && tr0.rate === (funnelN("first_question") / F.traffic.totals.page_loads * 100).toFixed(1) + "%" && tr0.notes === 5,
+      "Traffic: visits, page views, practice started, sign-ups and landing → practice match the data (30 days), each with a plain note; no Paid tile while payments are off", tr0);
+    check(!tr0.labels.some(l => /after age is known|counts only|bare/.test(l)), "Traffic: no jargon in the tiles' names", tr0.labels);
+    const trChart = await adm.evaluate(() => ({ lines: document.querySelectorAll("#trTrend polyline").length, legend: document.getElementById("trLegend").textContent, title: document.getElementById("trTrendTitle").textContent,
+      rows: [...document.querySelectorAll("#trTrendTableT tbody tr")].map(r => [...r.children].map(c => c.textContent)), details: document.querySelector("#trTrendTable").closest("details").open,
+      funnel: [...document.querySelectorAll("#trFunnel .adm-bar")].map(b => b.dataset.key), range: document.getElementById("admRangeLabel").textContent, updated: document.getElementById("admUpdated").textContent }));
+    const lastDay = FD.days[FD.days.length - 1];
+    check(trChart.lines === 2 && /Visits/.test(trChart.legend) && /Practice started/.test(trChart.legend) && trChart.title === "Daily visits and practice starts" && !trChart.details && trChart.rows.length === 30 &&
+      trChart.rows[0][1] === nf.format(lastDay.visits) && trChart.rows[0][3] === nf.format(lastDay.practice_starts),
+      "Traffic: the daily chart (visits and practice starts, from admin_traffic_days), and the same as a table under \"Show as a table\" (closed at first)", { lines: trChart.lines, legend: trChart.legend, row: trChart.rows[0], last: lastDay });
+    check(trChart.funnel.join() === "landing,exam_picked,first_question,free_limit_reached,signups" && /\(India time\), compared with the 30 days before$/.test(trChart.range) && /^Updated \d\d:\d\d [ap]m IST · refreshes every 5 min$/i.test(trChart.updated),
+      "Traffic: from visit to sign-up (5 steps); the dates in words and when it updated", trChart);
+    // Arrow keys move along the tabs (and Home, End).
+    await adm.focus("#tab-traffic");
+    await adm.keyboard.press("ArrowRight");
+    const kb1 = await adm.evaluate(() => ({ sel: document.querySelector('#admTabs [aria-selected="true"]').id, focus: document.activeElement.id }));
+    await adm.keyboard.press("End");
+    const kb2 = await adm.evaluate(() => document.activeElement.id);
+    await adm.keyboard.press("Home");
+    const kb3 = await adm.evaluate(() => ({ sel: document.querySelector('#admTabs [aria-selected="true"]').id, focus: document.activeElement.id, ring: getComputedStyle(document.activeElement).boxShadow }));
+    check(kb1.sel === "tab-money" && kb1.focus === "tab-money" && kb2 === "tab-deploys" && kb3.sel === "tab-traffic" && kb3.focus === "tab-traffic" && kb3.ring !== "none",
+      "dashboard: the arrow keys, Home and End move along the tabs, with a visible focus ring", { kb1, kb2, kb3 });
 
+    // The filter: one campaign; only visits and sign-ups that came that way.
+    const CAMP = "in-starter-upsc-2612";
+    const opts = await adm.$$eval("#admFCampaign option", o => o.map(x => x.value));
+    await adm.select("#admFCampaign", CAMP);
+    ready = await statsReady(adm, ready);
+    const crow = F.traffic.top.campaign.find(x => x.key === CAMP);
+    const FDc = FIX("days", Object.assign({}, range, { dim: "campaign", key: CAMP }));
+    const fl = await adm.evaluate(() => ({ tiles: [...document.querySelectorAll("#trKpis .adm-kpi")].map(t => t.dataset.kpi), visits: document.querySelector('#trKpis [data-kpi="visits"] .adm-kpi-value').textContent,
+      signups: document.querySelector('#trKpis [data-kpi="signups"] .adm-kpi-value').textContent, note: document.getElementById("trFilterNote").hidden ? "" : document.getElementById("trFilterNote").textContent,
+      title: document.getElementById("trTrendTitle").textContent, row: [...document.querySelector("#trTrendTableT tbody tr").children].map(c => c.textContent),
+      filterShown: !document.querySelector(".adm-filters").hidden, source: document.getElementById("admFSource").value }));
+    const fLast = FDc.days[FDc.days.length - 1];
+    check(opts.includes(CAMP) && fl.tiles.join() === "visits,signups,rate" && fl.visits === nf.format(crow.events) && fl.signups === nf.format(crow.value) && /campaign in-starter-upsc-2612/.test(fl.note) && /can't be split/.test(fl.note) &&
+      /from this campaign/.test(fl.title) && fl.row[1] === nf.format(fLast.f_visits) && fl.row[2] === nf.format(fLast.f_signups) && fl.filterShown && fl.source === "",
+      "Traffic filter (one campaign): visits and sign-ups that came that way, the note on what can't be split, the daily chart from that campaign", fl);
+    await adm.click("#tab-money");
+    const fHidden = await adm.evaluate(() => document.querySelector(".adm-filters").hidden);
     await adm.click("#tab-traffic");
-    const tr = await adm.evaluate(() => ({
-      imgs: document.querySelectorAll("#view-traffic img, #view-traffic script, #view-traffic b").length,
-      xssPage: [...document.querySelectorAll("#trPagesTable tbody th")].some(t => t.textContent === "/<img src=x onerror=alert(1)>"),
-      xssSource: [...document.querySelectorAll("#trSourcesTable tbody th")].some(t => t.textContent === "<b>bold</b>"),
-      sources: document.querySelectorAll("#trSourcesTable tbody tr").length, campaigns: document.querySelectorAll("#trCampaignsTable tbody tr").length,
-      ads: document.querySelectorAll("#trContentsTable tbody tr").length, devices: [...document.querySelectorAll("#trDevice .adm-bar")].map(b => b.dataset.key),
-      country: (document.querySelector('#trCountry [data-key="IN"] .adm-bar-label') || {}).textContent, engaged: document.querySelectorAll("#trEngaged .adm-bar").length,
-      lines: document.querySelectorAll("#trTrend polyline").length, median: (document.querySelector('#trKpis [data-kpi="median"] .adm-kpi-value') || {}).textContent,
-    }));
-    check(tr.imgs === 0 && tr.xssPage && tr.xssSource && !(await adm.evaluate(() => window.__alerted)) && !alog.lastDialog, "Traffic: a path and a source with markup show as text (no element made, no script run)", tr);
-    check(tr.sources === 6 && tr.campaigns === 3 && tr.ads === 3 && tr.devices.join() === "mobile,desktop,tablet" && tr.country === "India" && tr.engaged === 6 && tr.lines === 3 && tr.median === "1.0 min",
-      "Traffic: sources, campaigns, ads, devices, countries (names), engaged time, the trend and the median", tr);
+    await adm.select("#admFCampaign", "");
+    ready = await statsReady(adm, ready);
+    check(fHidden && await adm.evaluate(() => document.getElementById("trFilterNote").hidden && document.querySelectorAll("#trKpis .adm-kpi").length === 5), "the filter is for the Traffic tab only (hidden on the others); All shows everything again");
+
+    // Where visits come from (Traffic), markup as text, sorting.
+    const trs = await adm.evaluate(() => ({ bad: document.querySelectorAll("#view-traffic img, #view-traffic script, #view-traffic td b, #view-traffic th b").length,
+      names: [...document.querySelectorAll("#trSourcesTable tbody th")].map(t => t.textContent) }));
+    check(trs.bad === 0 && trs.names.includes("<b>bold</b>") && trs.names.includes("Direct") && trs.names.includes("Facebook") && !(await adm.evaluate(() => window.__alerted)) && !alog.lastDialog,
+      "Traffic: sources in plain words ((direct) is Direct); a source with markup shows as text (no element made, no script run)", trs);
     const order = async () => adm.$$eval("#trSourcesTable tbody tr", rs => rs.map(r => r.querySelector("th").textContent));
     const o1 = await order();
     await adm.click('#trSourcesTable [data-sort="events"]');
     const o2 = await order();
     const sortAttr = await adm.$eval('#trSourcesTable th[aria-sort]', t => t.getAttribute("aria-sort"));
-    check(o1[0] === "facebook" && o2[0] === "<b>bold</b>" && sortAttr === "ascending", "Traffic: the tables sort (page loads: most first, then fewest first)", { o1, o2, sortAttr });
+    check(o1[0] === "Facebook" && o2[0] === "<b>bold</b>" && sortAttr === "ascending", "Traffic: the tables sort (visits: most first, then fewest first)", { o1, o2, sortAttr });
 
-    await adm.click("#tab-learning");
+    // More reports: the visit details (pages with markup as text, devices, countries, time on site, tags).
+    await adm.click("#tab-accounts");
+    const tr = await adm.evaluate(() => ({
+      imgs: document.querySelectorAll("#view-accounts img, #view-accounts script, #view-accounts td b").length,
+      xssPage: [...document.querySelectorAll("#trPagesTable tbody th")].some(t => t.textContent === "/<img src=x onerror=alert(1)>"),
+      ads: document.querySelectorAll("#trContentsTable tbody tr").length, devices: [...document.querySelectorAll("#trDevice .adm-bar")].map(b => b.dataset.key),
+      country: (document.querySelector('#trCountry [data-key="IN"] .adm-bar-label') || {}).textContent, engaged: document.querySelectorAll("#trEngaged .adm-bar").length,
+      median: (document.querySelector('#vdKpis [data-kpi="median"] .adm-kpi-value') || {}).textContent, refs: document.querySelectorAll("#trRefsTable tbody tr").length,
+    }));
+    check(tr.imgs === 0 && tr.xssPage && tr.ads === 3 && tr.refs === 3 && tr.devices.join() === "mobile,desktop,tablet" && tr.country === "India" && tr.engaged === 6 && tr.median === "1.0 min",
+      "More reports: visit details (pages with markup as text, ads, referring sites, devices, countries by name, time on site and its median)", tr);
+
+    // Campaigns: visits by campaign tag and the adult sign-ups through its link; "Best".
+    await adm.click("#tab-campaigns");
+    const FA0 = FIX("acquisition", range);
+    const cp = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#cpTableT tbody tr")].map(r => ({ c: r.dataset.campaign, cells: [...r.children].map(c => c.textContent) })),
+      best: [...document.querySelectorAll("#cpTableT .adm-badge.best")].map(b => b.closest("tr").dataset.campaign), note: document.getElementById("cpNote").textContent }));
+    const starter = cp.rows.find(r => r.c === CAMP), none = cp.rows.find(r => r.c === "");
+    const starterSignups = FA0.rows.filter(r => r.campaign === CAMP).reduce((s, r) => s + r.signups, 0);
+    const tagged = F.traffic.top.campaign.reduce((s, x) => s + x.events, 0);
+    check(cp.rows.length === 4 && starter && starter.cells[1] === nf.format(crow.events) && starter.cells[2] === nf.format(starterSignups) && none && none.cells[1] === nf.format(F.traffic.totals.page_loads - tagged) &&
+      none.cells[5] === "–" && cp.best.join() === CAMP && /aren't linked to campaigns/.test(cp.note),
+      "Campaigns: each campaign's visits and sign-ups through its link, visits without a campaign, Best on the one with the most sign-ups per visit (30+ visits)", cp);
+
+    await adm.click("#tab-practice");
     const ln = await adm.evaluate(() => ({ exams: [...document.querySelectorAll("#lnExamsTable tbody tr")].map(r => r.dataset.exam), mau: (document.querySelector('#lnKpis [data-kpi="mau"] .adm-kpi-value') || {}).textContent,
-      upsc: (document.querySelector('#lnExamsTable tr[data-exam="upsc-pre"] th') || {}).textContent, days: document.querySelectorAll("#lnDaysTable tbody tr").length }));
-    check(ln.exams[0] === "upsc-pre" && ln.exams.includes("jee-main") && ln.mau === "241" && /UPSC/.test(ln.upsc || "") && ln.days === 30, "Learning: by exam (synced and from visits, exam names), active monthly, 30 days", ln);
+      upsc: (document.querySelector('#lnExamsTable tr[data-exam="upsc-pre"] th') || {}).textContent, days: document.querySelectorAll("#lnDaysTable tbody tr").length,
+      learners: (document.querySelector('#lnKpis [data-kpi="learners"] .adm-kpi-value') || {}).textContent, limit: (document.querySelector('#lnKpis [data-kpi="limit"] .adm-kpi-value') || {}).textContent,
+      lines: document.querySelectorAll("#lnTrend polyline").length }));
+    check(ln.exams[0] === "upsc-pre" && ln.exams.includes("jee-main") && ln.mau === "241" && /UPSC/.test(ln.upsc || "") && ln.days === 30 && ln.learners === nf.format(F.learning.totals.learners) &&
+      ln.limit === nf.format(funnelN("free_limit_reached")) && ln.lines === 2, "Practice: students, the free limit, the daily chart and table (30 days), which exams (names; most picked first), active monthly", ln);
+
+    // Feedback: reports by day, reason and exam (counts only: no comments on this tab).
+    await adm.click("#tab-feedback");
+    const fb = await adm.evaluate(() => ({ open: (document.querySelector('#fbKpis [data-kpi="open"] .adm-kpi-value') || {}).textContent,
+      exams: [...document.querySelectorAll("#fbExamsTable tbody tr")].map(r => [r.dataset.exam, r.children[1].textContent, r.children[2].textContent]),
+      reasons: document.querySelectorAll("#fbReasons .adm-bar").length, days: document.querySelectorAll("#fbDaysTable tbody tr").length, text: document.getElementById("view-feedback").textContent }));
+    check(fb.open === "9" && fb.exams.length === 2 && fb.exams[0].join() === "neet,2,2" && fb.exams[1].join() === "upsc-pre,1,1" && fb.reasons === 5 && fb.days === 30 && !/secret/.test(fb.text),
+      "Feedback: open reports, reasons, per day; by exam from the reports sent (NEET 2, UPSC 1), with no comment shown", fb);
 
     await adm.click("#tab-accounts");
     const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
@@ -241,7 +331,8 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     // Parent accounts phase 0: admin_account_stats' now.parents and now.children, counts only, under the held tile.
     const heldNote = await adm.$eval('#view-accounts [data-kpi="held"] .adm-kpi-note', e => e.textContent).catch(() => null);
     check(heldNote === "0 parent and 0 child accounts", "Accounts (phase 0): the held tile notes the parent and child account counts", heldNote);
-    // M0: where adult sign-ups came from (admin_acquisition_stats).
+    // M0: where adult sign-ups came from (admin_acquisition_stats), now on the Campaigns tab.
+    await adm.click("#tab-campaigns");
     const FA = FIX("acquisition", range);
     const aq = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acAcqTable tbody tr")].map(tr => [...tr.children].map(c => c.textContent)),
       note: document.getElementById("acAcqNote").textContent, imgs: document.querySelectorAll("#acAcq img").length }));
@@ -252,8 +343,9 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     "Accounts: where adult sign-ups came from: source, campaign, ad, sign-ups, confirmed, activated and rate per row; untagged as (none) with sign-ups only; markup in an ad name shown as text", aq);
 
     // Team accounts (left out of the numbers): the panel, add by email, remove; text only.
+    await adm.click("#tab-accounts");
     const toggle = await adm.$eval("#admIncOwn", x => x.parentNode.textContent.trim());
-    check(toggle === "Include our own visits, staff and team accounts", "dashboard: the toggle says it includes staff and team accounts", toggle);
+    check(toggle === "Show test traffic", "dashboard: the test traffic toggle", toggle);
     await page.evaluate(() => Promise.all([SATPREP_ACCOUNT.backend.mockAddUser("teammate@example.org"), SATPREP_ACCOUNT.backend.mockAddUser("qa@examstdy.com")]));
     const teamAdd = async (email, note) => {
       await adm.$eval("#acTeamForm [name=email]", (e, v) => { e.value = v; }, email);
@@ -297,11 +389,17 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const expectPer = "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Math.round(1500.5 / F.accounts.totals.signups * 100) / 100);
     check(m1.rows.length === 1 && m1.rows[0][1] === "Ads" && m1.rows[0][2] === "₹1,500.5" && m1.rows[0][3] === "Meta Ads" && m1.rows[0][4] === "<i>launch</i> test" && m1.italics === 0 &&
       m1.costs === "₹1,500.5" && m1.perSignup === expectPer && m1.months === 1 && m1.bars === 1 && /^Added/.test(m1.msg), "Money: a cost added through the form shows in the ledger (its note as text), the totals, cost per sign-up and the month chart", m1);
+    const line = (id) => adm.$$eval(`#mnPnlTable tr[data-line="${id}"] td`, tds => tds.map(t => t.childNodes[0] ? t.childNodes[0].textContent : ""));
+    const pnl = { head: await adm.$$eval("#mnPnlTable thead th", x => x.map(e => e.textContent)), ads: await line("ads"), gst: await line("gst"), profit: await line("profit"),
+      tiles: await adm.$$eval("#mnTopKpis .adm-kpi", x => x.map(e => e.dataset.kpi)), proj: await adm.$$eval("#mnPnlTable thead th.proj", x => x.length) };
+    check(pnl.head.length === 5 && /at this pace$/.test(pnl.head[3]) && /^Total since/.test(pnl.head[4]) && pnl.proj === 1 && pnl.ads[3] === "₹1,501" && pnl.gst[3] === "₹0" && pnl.profit[3] === "−₹1,501" &&
+      pnl.tiles.join() === "profit-today,profit-month,pace,revenue-month",
+      "Money: profit today, this month, at this pace and revenue cards; the statement (last month, this month so far, at this pace highlighted, since the start) with the ad cost (no GST on an invoice amount)", pnl);
     await adm.click("#mnEntriesTable [data-cost-delete]");
     ready = await statsReady(adm, ready);
     check(await adm.$$eval("#mnEntriesTable tbody tr", x => x.length).catch(() => 0) === 0 && /No costs yet/.test(await adm.$eval("#mnEntries", e => e.textContent)), "Money: the cost is removed again (the ledger is empty again)");
     // The screenshots' Money tab: a few costs.
-    for (const [d, cat, amt, src] of [[-40, "hosting", "1650", "Render"], [-35, "domain", "899", "Hostinger"], [-12, "ads", "7000", "Meta Ads"], [-10, "ai", "2400", "Anthropic"], [-5, "email", "0", ""], [-4, "ads", "3500", "Meta Ads"], [-2, "hosting", "1650", "Render"]]) {
+    for (const [d, cat, amt, src] of [[-40, "hosting", "1650", "Render"], [-35, "domain", "899", "Hostinger"], [-12, "ads", "7000", "Meta Ads before GST"], [-10, "ai", "2400", "Anthropic"], [-5, "email", "0", ""], [-4, "ads", "3500", "Meta Ads"], [-2, "hosting", "1650", "Render"]]) {
       if (amt === "0") continue;
       await adm.evaluate((c) => SATPREP_BACKEND.createAdmin().addCost(c), { day: addDays(istToday(), d), category: cat, amount: amt, source: src, note: "" });
     }
@@ -318,7 +416,8 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     await adm.click("#admIncOwn");
     ready = await statsReady(adm, ready);
     const ownOff = await adm.evaluate(() => document.getElementById("admHidden").textContent);
-    check(ownOn.inc && /included/.test(ownOn.note) && /Left out: [\d,]+ of our own adult visits/.test(ownOff), "dashboard: 'Include our own' brings our visits in; off, it says how many were left out", { ownOn, ownOff });
+    check(ownOn.inc && /included/.test(ownOn.note) && /^Hidden: [\d,]+ test visits\.$/.test(ownOff), "dashboard: 'Show test traffic' brings our visits in; off, it says how many are hidden", { ownOn, ownOff });
+    await adm.click("#tab-accounts");
     await adm.click("#admOwnToggle");
     const flag = await adm.evaluate(() => ({ own: localStorage.getItem("examstdy.own"), text: document.getElementById("admOwnFlag").textContent }));
     await adm.click("#admOwnToggle");
@@ -383,11 +482,65 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     ready = await statsReady(adm, 0);
     check(await adm.evaluate(() => document.getElementById("admControls").hidden), "Approvals: the dates and filters (for the numbers) are hidden on this tab");
 
-    // ── Every tab at 1440×900 and 390×844 ──
-    await adm.click("#tab-overview");
+    // ── Deploys ──
+    const dpReady = (n) => adm.waitForFunction((x) => Number(document.body.dataset.deploysReady || 0) > x, { timeout: 30000 }, n).then(() => adm.evaluate(() => Number(document.body.dataset.deploysReady)));
+    await adm.click("#tab-deploys");
+    let dpn = await dpReady(0);
+    const dp = await adm.evaluate(() => ({
+      hash: location.hash, controls: document.getElementById("admControls").hidden, cards: [...document.querySelectorAll("#dpOpen [data-issue]")].map(c => c.dataset.issue),
+      open: (document.querySelector('#dpKpis [data-kpi="open"] .adm-kpi-value') || {}).textContent, blocked: (document.querySelector('#dpKpis [data-kpi="blocked"] .adm-kpi-value') || {}).textContent,
+      decided: (document.querySelector('#dpKpis [data-kpi="decided"] .adm-kpi-value') || {}).textContent,
+      title1: (document.querySelector('#dpOpen [data-issue="1"] h3') || {}).textContent, meta1: (document.querySelector('#dpOpen [data-issue="1"] .adm-meta') || {}).textContent,
+      body1: (document.querySelector('[data-issue-body="1"]') || {}).textContent, opts1: [...document.querySelectorAll('[data-issue-options="1"] li')].map(l => l.textContent),
+      rec1: (document.querySelector('#dpOpen [data-issue="1"] .dp-rec') || {}).textContent, tag1: (document.querySelector('#dpOpen [data-issue="1"] .adm-tag') || {}).textContent,
+      bad: document.querySelectorAll("#view-deploys img, #view-deploys script, #view-deploys h2 ~ div b b, #view-deploys li b, #view-deploys td i, #view-deploys strong").length,
+      closed: [...document.querySelectorAll("#dpClosedTable tbody tr")].map(r => r.children[3].textContent), closedNote: [...document.querySelectorAll("#dpClosedTable tbody td")].some(t => t.textContent === "Seen <i>thanks</i>"),
+      forms: document.querySelectorAll("#dpOpen [data-resolve]").length }));
+    check(dp.hash === "#deploys" && dp.controls && dp.cards.join() === "1,2" && dp.open === "2" && dp.blocked === "1" && dp.decided === "2" && dp.forms === 2,
+      "Deploys: open issues first, oldest first, with counts (open, blocked, decided in 7 days); the #deploys address; no dates or filters", dp);
+    check(/release blocked/.test(dp.tag1) && /minors-launch/.test(dp.meta1) && /6dc6c04/.test(dp.meta1) && dp.opts1.length === 2 && /re-run/.test(dp.rec1),
+      "Deploys: an issue shows its kind, release, commit, options and recommendation", dp);
+    check(dp.bad === 0 && /<script>/.test(dp.title1) && /<img src=x/.test(dp.body1) && /\*\*bold\?\*\*/.test(dp.body1) && dp.opts1[1].includes("<b>off</b>") && !(await adm.evaluate(() => window.__alerted)),
+      "Deploys: the agent's title, body (markdown source) and options with markup show as text (no element, no script)", { t: dp.title1, b: (dp.body1 || "").slice(0, 80) });
+    check(dp.closed.join() === "dismissed,resolved" && dp.closedNote, "Deploys: decided issues below, newest first, the owner's note as text", dp.closed);
+    // The open issues (a long unbroken line in a body) at 1280 and 360 px: no sideways scroll; screenshots.
+    for (const [w, h] of [[1280, 800], [360, 740]]) {
+      await adm.setViewport({ width: w, height: h });
+      await sleep(300);
+      const o = await overflow(adm);
+      const wrapped = await adm.evaluate(() => { const b = document.querySelector('[data-issue-body="1"]'); const c = document.querySelector('#dpOpen [data-issue="1"]'); return !!b && b.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1; });
+      check(o.sw <= o.vw && wrapped, `Deploys with open issues at ${w} px: no sideways scroll, the body wraps inside its card`, o);
+      await adm.screenshot({ path: path.join(SHOTDIR, `deploys-open-${w}x${h}.png`), fullPage: true });
+    }
+    await adm.setViewport({ width: 1440, height: 900 });
+    // Resolve with a note; dismiss without one.
+    await adm.type('[data-resolve="2"] [name=note]', "Secret set <b>today</b>");
+    await adm.click('[data-resolve="2"] [data-status=resolved]');
+    dpn = await dpReady(dpn);
+    await adm.click('[data-resolve="1"] [data-status=dismissed]');
+    dpn = await dpReady(dpn);
+    const dpAfter = await adm.evaluate(async () => {
+      const d = await SATPREP_BACKEND.createAdmin().listOpsIssues();
+      return { open: d.open.length, i2: d.closed.find(i => i.id === 2), i1: d.closed.find(i => i.id === 1), none: !!document.getElementById("dpNone"),
+        rows: [...document.querySelectorAll("#dpClosedTable tbody tr")].length, noteShown: [...document.querySelectorAll("#dpClosedTable tbody td")].some(t => t.textContent === "Secret set <b>today</b>"),
+        decided: (document.querySelector('#dpKpis [data-kpi="decided"] .adm-kpi-value') || {}).textContent };
+    });
+    check(dpAfter.open === 0 && dpAfter.i2 && dpAfter.i2.status === "resolved" && dpAfter.i2.owner_note === "Secret set <b>today</b>" && dpAfter.i2.resolved_by_me && dpAfter.i1 && dpAfter.i1.status === "dismissed" && dpAfter.i1.owner_note === null &&
+      dpAfter.none && dpAfter.rows === 4 && dpAfter.noteShown && dpAfter.decided === "4", "Deploys: Resolve (with its note) and Dismiss saved; both move to Decided, nothing left open", dpAfter);
+    const twice = await adm.evaluate(async () => { try { await SATPREP_BACKEND.createAdmin().resolveOpsIssue({ id: 2, status: "dismissed" }); return "saved"; } catch (e) { return e.code; } });
+    check(twice === "invalid", "Deploys: a decided issue can't be decided again", twice);
+    await adm.goto(BASE + "admin.html#deploys", { waitUntil: "load" });
+    await adm.waitForFunction(() => Number(document.body.dataset.deploysReady || 0) > 0, { timeout: 30000 });
+    check(await adm.evaluate(() => !document.getElementById("view-deploys").hidden && document.getElementById("tab-deploys").getAttribute("aria-selected") === "true"), "Deploys: admin.html#deploys opens the tab");
+    ready = await statsReady(adm, 0);
+
+    // ── Every tab at 1440×900, 1280×800 and 390×844 ──
+    await adm.click("#tab-traffic");
     await adm.click('[data-range="30"]');
     ready = await statsReady(adm, ready);
-    for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const gstTotal = await adm.$$eval('#mnPnlTable tr[data-line="gst"] td', tds => tds.map(t => t.childNodes[0] ? t.childNodes[0].textContent : ""));
+    check(gstTotal[3] === "₹1,260", "Money: Meta ads' 18% GST added on a cost marked \"before GST\" (₹7,000 → ₹1,260, since the start)", gstTotal);
+    for (const [w, h] of [[1440, 900], [1280, 800], [390, 844]]) {
       await adm.setViewport({ width: w, height: h });
       await sleep(400);
       for (const v of VIEWS) {
@@ -398,10 +551,22 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
         await adm.screenshot({ path: path.join(SHOTDIR, `${v}-${w}x${h}.png`), fullPage: true });
       }
     }
+    await adm.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    for (const [w, h] of [[1280, 800], [360, 740]]) {
+      await adm.setViewport({ width: w, height: h });
+      await sleep(400);
+      for (const v of VIEWS) {
+        await adm.click("#tab-" + v);
+        await sleep(150);
+        await adm.screenshot({ path: path.join(SHOTDIR, `${v}-${w}x${h}-dark.png`), fullPage: true });
+      }
+    }
+    await adm.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
     await adm.setViewport({ width: 360, height: 740 });
     await sleep(400);
     const bad = [];
-    for (const v of VIEWS) { await adm.click("#tab-" + v); await sleep(100); const o = await overflow(adm); if (o.sw > o.vw) bad.push(v + " " + JSON.stringify(o)); }
+    for (const v of VIEWS) { await adm.click("#tab-" + v); await sleep(100); const o = await overflow(adm); if (o.sw > o.vw) bad.push(v + " " + JSON.stringify(o));
+      await adm.screenshot({ path: path.join(SHOTDIR, `${v}-360x740.png`), fullPage: true }); }
     check(bad.length === 0, "every tab at 360 px: no sideways scroll", bad);
     info("screenshots: " + SHOTDIR);
     check(cleanLog(log).length === 0 && cleanLog(alog).length === 0, "no console errors, failed requests or CSP violations (app and dashboard)", cleanLog(log).concat(cleanLog(alog)));

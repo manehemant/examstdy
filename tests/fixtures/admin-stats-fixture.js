@@ -4,7 +4,8 @@
  * returns what the RPC of that tab returns (admin_traffic_stats,
  * admin_learning_stats, admin_account_stats, admin_content_stats,
  * admin_money_stats; 20261119000001_site_stats.sql; admin_acquisition_stats,
- * 20261123000001_acquisition.sql), for any dates, the same
+ * 20261123000001_acquisition.sql; admin_traffic_days as "days",
+ * 20261203000001_dashboard_days.sql), for any dates, the same
  * every time (seeded by the day). tests/site-stats-test.js checks that the
  * real functions answer with the same keys. A few values carry markup, as a
  * visitor could send it, to check the page shows it as text.
@@ -25,6 +26,13 @@
   }
   const sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
   const XSS = "/<img src=x onerror=alert(1)>";
+
+  // The shares of visits by source, campaign and device (top lists and the days' filter).
+  const SHARES = {
+    source: [["facebook", 0.38], ["(direct)", 0.27], ["instagram", 0.18], ["google.com", 0.11], ["(continued)", 0.02], ["<b>bold</b>", 0.004]],
+    campaign: [["in-starter-upsc-2612", 0.33], ["in-launch-mpsc-2612", 0.21], ["test-neet", 0.02]],
+    device: [["mobile", 0.71], ["desktop", 0.24], ["tablet", 0.05]],
+  };
 
   function traffic(a) {
     const ds = days(a.from, a.to);
@@ -49,18 +57,32 @@
         page: share("page", [["/", 0.42], ["/upsc-pre/", 0.21], ["/neet/", 0.14], ["/jee-main/", 0.11], ["/mpsc-pre/", 0.07], ["/privacy.html", 0.01], [XSS, 0.002]]),
         exam: share("exam", [["upsc-pre", 0.34], ["mpsc-pre", 0.22], ["neet", 0.16], ["jee-main", 0.12], ["sat", 0.06], ["jee-adv", 0.03]]),
         mock: [{ key: "upsc-pre", events: 31, sessions: 29, value: 0 }, { key: "neet", events: 12, sessions: 11, value: 0 }, { key: "sat", events: 4, sessions: 4, value: 0 }],
-        source: share("source", [["facebook", 0.38], ["(direct)", 0.27], ["instagram", 0.18], ["google.com", 0.11], ["(continued)", 0.02], ["<b>bold</b>", 0.004]]),
+        source: share("source", SHARES.source),
         medium: share("medium", [["paid", 0.52], ["social", 0.06]]),
-        campaign: share("campaign", [["in-launch-upsc-2612", 0.33], ["in-launch-mpsc-2612", 0.21], ["test-neet", 0.02]]),
+        campaign: share("campaign", SHARES.campaign),
         content: share("content", [["a-v1", 0.29], ["a-v2", 0.25], ["b-v1", 0.12]]),
         ref: share("ref", [["google.com", 0.11], ["bing.com", 0.01], ["t.co", 0.005]]),
-        device: share("device", [["mobile", 0.71], ["desktop", 0.24], ["tablet", 0.05]]),
+        device: share("device", SHARES.device),
         lang: share("lang", [["en", 0.83], ["hi", 0.09], ["mr", 0.06], ["(unknown)", 0.02]]).map(x => Object.assign(x, { events: 0 })),
         country: share("country", [["IN", 0.93], ["AE", 0.03], ["US", 0.02], ["(unknown)", 0.02]]),
         engaged: [["0s", 0.29], ["30s", 0.17], ["1m", 0.21], ["3m", 0.18], ["10m", 0.11], ["30m", 0.04]].map(([key, f]) => ({ key, sessions: Math.round(S * f), events: 0, value: Math.round(S * f * 120) })),
       },
       events: { page_view: { events: PV, sessions: S }, exam_picked: { events: funnel[1].events, sessions: funnel[1].sessions }, signup_completed: { events: funnel[5].events, sessions: funnel[5].sessions } },
       funnel,
+    };
+  }
+
+  // admin_traffic_days (20261203000001_dashboard_days.sql): the same days as
+  // traffic(), with practice starts; f_visits and f_signups for one filter.
+  function trafficDays(a) {
+    const ds = days(a.from, a.to);
+    const t = traffic(a);
+    const share = a.dim && SHARES[a.dim] ? (SHARES[a.dim].find(x => x[0] === a.key) || [null, 0])[1] : null;
+    return {
+      range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, filter: a.dim ? { dim: a.dim, key: a.key } : null,
+      days: t.days.map(r => ({ day: r.day, visits: r.page_loads, page_views: r.page_views, exams_picked: Math.round(r.page_loads * 0.58),
+        practice_starts: Math.round(r.page_loads * (0.33 + 0.08 * rnd(r.day, "fq"))), free_limit: Math.round(r.page_loads * 0.09), signups: r.signups,
+        f_visits: share == null ? null : Math.round(r.page_loads * share), f_signups: share == null ? null : Math.round(r.sessions * share * 0.12) })),
     };
   }
 
@@ -131,7 +153,7 @@
     };
   }
 
-  const BY = { traffic, learning, accounts, content, money, acquisition };
+  const BY = { traffic, days: trafficDays, learning, accounts, content, money, acquisition };
   function ADMIN_FIXTURE(name, args) { return BY[name] ? BY[name](args || {}) : null; }
   root.ADMIN_FIXTURE = ADMIN_FIXTURE;
   if (typeof module !== "undefined" && module.exports) module.exports = ADMIN_FIXTURE;

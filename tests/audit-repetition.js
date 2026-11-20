@@ -7,6 +7,9 @@
  * duplicate items/passages (numbers and names masked), template families,
  * implausible distractors; Monte Carlo of practice sets mirroring script.js
  * pickPracticeSet / pickByLevel / pickRandomQuestions and core/runner.js pick().
+ * VARIETY=1: the sets are picked with core/variety.js's rules, as script.js and
+ * core/runner.js do since the repetition fixes (the across-sets window kept
+ * per simulated week).
  */
 "use strict";
 const fs = require("fs");
@@ -16,6 +19,13 @@ const SEED = 20261119;
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 let rand = rng(SEED);
+const USE_V = process.env.VARIETY === "1";
+let V = null;
+if (USE_V) {
+  const mem = {};
+  global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; }, _clear: () => { for (const k of Object.keys(mem)) delete mem[k]; } };
+  V = require(path.join(__dirname, "..", "core", "variety.js"));
+}
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function sampleN(arr, n) { const p = new Set(); while (p.size < n) p.add(Math.floor(rand() * arr.length)); return [...p].map(i => arr[i]); }
 
@@ -28,7 +38,8 @@ function loadSat(section) {
     options: Array.isArray(r.o) ? r.o.map(k => S[k]) : null, correct: r.c,
     explanation: S[r.e], spr: Array.isArray(r.a), fig: r.fig !== undefined,
     hint: r.k !== undefined ? raw.codes[raw.kits[r.k][0]] || "" : "(none)",
-  }));
+    _tf: Number.isInteger(r.f) ? r.f : undefined,
+  })).map(it => Object.assign(it, { question: it.q, _section: section, _topic: it.topic, _hint: it.hint === "(none)" ? "" : it.hint }));
 }
 function loadPacks() {
   const packs = {}, chunks = {};
@@ -46,7 +57,7 @@ function loadPacks() {
         id: r.id, bank: c.id, section: c.bank, topic: r.t, diff: r.d,
         passage: r.p !== undefined ? S[r.p] || "" : "", q: S[r.q],
         options: Array.isArray(r.o) ? r.o.map(k => S[k]) : null, correct: r.c,
-        explanation: S[r.e], spr: !Array.isArray(r.o), hint: r.t,
+        explanation: S[r.e], spr: !Array.isArray(r.o), hint: r.t, question: S[r.q], qtype: r.y || "mcq-single", _topic: r.t, _bank: c.bank, _section: c.id,
       }));
     }
   }
@@ -85,6 +96,25 @@ function clusterStats(m, total) {
 
 const ARCHAIC = /\b(betwixt|amongst|whilst|amidst|thee|thou|thy|hath|doth|unto|wherefore|hither|thither|whence|ere)\b/i;
 const NONSTANDARD = /\b(gooder|goodest|badder|baddest|funner|more better|most best|more worse|more [a-z]+er|most [a-z]+est|could of|should of|would of|must of|irregardless|alot|theirselves|hisself|ain't|of (?:been|finished|done|gone|went|seen|ran|written|[a-z]+ed))\b/i;
+// The F3 distractors of the 2026-11-19 audit, matched exactly (wrong options only):
+// archaic or made-up forms and stacked possessives. Target after fix 3: 0.
+const F3 = [
+  ["betwixt", /\bbetwixt\b/i], ["amongst each", /\bamongst each\b/i], ["gooder", /\bgooder\b/i], ["more good", /\bmore good\b/i],
+  ["of finished", /\bof finished\b/i], ["have finish", /\bhave finish\b/i], ["whom's", /\bwhom's\b/i], ["excepted", /\bexcepted\b/i],
+  ["X's' (stacked possessive)", /[A-Za-z]'s'(?=\s|$)/], ["-ss' (stacked plural)", /[a-z]ss'(?=\s|$)/], ["witnesse's", /\bwitnesse's\b/i],
+  ["its' / its's", /\bits's\b|\bits'(?=\s|$)/i],
+];
+function f3(items) {
+  const by = new Map(), hit = new Set();
+  for (const it of items) {
+    if (!it.options) continue;
+    it.options.forEach((o, i) => {
+      if (i === it.correct) return;
+      for (const [name, re] of F3) if (re.test(String(o))) { hit.add(it.id); by.set(name, (by.get(name) || 0) + 1); }
+    });
+  }
+  return { items: hit.size, byForm: Object.fromEntries(F3.map(([n]) => [n, by.get(n) || 0])) };
+}
 let DICT = null;
 function dict() {
   if (DICT) return DICT;
@@ -151,6 +181,7 @@ function analyse(name, items) {
     families: { topicHint: fam.size, top: top(fam, 25).map(([k, v]) => [v, +(v / N).toFixed(3), k]),
       frameFamilies: clusterStats(famFrame, N), topFrame: top(famFrame, 15).map(([k, v]) => [v, k.slice(0, 220)]) },
     implausible: implausible(items),
+    f3Distractors: f3(items),
   };
 }
 
@@ -164,15 +195,16 @@ function apportion(want, n) {
   for (let i = 0; i < left; i++) base[order[i][1]]++;
   return Object.fromEntries(keys.map((k, i) => [k, base[i]]));
 }
-function pickRandom(pool, n, seen) {
+function pickRandom(pool, n, seen, ctx) {
   const unseen = pool.filter(q => !seen.has(q.id));
+  const draw = (list, k) => (ctx ? V.take(shuffle(list), k, ctx) : sampleN(list, k));
   let picked;
-  if (unseen.length >= n) picked = sampleN(unseen, n);
-  else { const rest = pool.filter(q => seen.has(q.id)); for (const q of pool) seen.delete(q.id); picked = shuffle(unseen.concat(sampleN(rest, Math.min(n - unseen.length, rest.length)))); }
+  if (unseen.length >= n) picked = draw(unseen, n);
+  else { const rest = pool.filter(q => seen.has(q.id)); for (const q of pool) seen.delete(q.id); const first = draw(unseen, unseen.length); picked = shuffle(first.concat(draw(rest, Math.min(n - first.length, rest.length)))); }
   picked.forEach(q => seen.add(q.id));
   return picked;
 }
-function pickByLevel(pool, n, seen) {
+function pickByLevel(pool, n, seen, ctx) {
   const parts = {};
   for (const q of pool) (parts[q.diff] = parts[q.diff] || []).push(q);
   const present = Object.keys(MIX).filter(d => parts[d]);
@@ -182,19 +214,24 @@ function pickByLevel(pool, n, seen) {
   let short = 0;
   for (const k of Object.keys(counts)) if (counts[k] > parts[k].length) { short += counts[k] - parts[k].length; counts[k] = parts[k].length; }
   while (short > 0) { const room = Object.keys(counts).filter(k => counts[k] < parts[k].length).sort((a, b) => want[b] - want[a]); if (!room.length) break; counts[room[0]]++; short--; }
-  return shuffle(Object.keys(counts).flatMap(d => counts[d] ? pickRandom(parts[d], counts[d], seen) : []));
+  return shuffle(Object.keys(counts).flatMap(d => counts[d] ? pickRandom(parts[d], counts[d], seen, ctx) : []));
 }
 function practiceSet(pool, n, seen) {
+  const ctx = USE_V ? V.newSet(n, pool) : null;
   const spr = pool.filter(q => q.spr), mcPool = pool.filter(q => !q.spr);
+  let out;
   if (spr.length && mcPool.length && pool.every(q => q.section === "math")) {
     const mcN = Math.min(mcPool.length, n - Math.round(n * 0.25));
-    return shuffle(pickByLevel(mcPool, mcN, seen).concat(pickByLevel(spr, n - mcN, seen)));
-  }
-  return pickByLevel(pool, n, seen);
+    out = shuffle(pickByLevel(mcPool, mcN, seen, ctx).concat(pickByLevel(spr, n - mcN, seen, ctx)));
+  } else out = pickByLevel(pool, n, seen, ctx);
+  if (ctx) V.remember(out);
+  return out;
 }
 function packPick(pool, n, seen) {
   const units = shuffle(pool).sort((a, b) => (seen.has(a.id) ? 1 : 0) - (seen.has(b.id) ? 1 : 0));
-  const out = units.slice(0, n); out.forEach(q => seen.add(q.id)); return out;
+  const out = USE_V ? V.take(units, n, V.newSet(n, pool)) : units.slice(0, n);
+  if (USE_V) V.remember(out);
+  out.forEach(q => seen.add(q.id)); return out;
 }
 const KEYS = {
   choiceSet: q => q.options ? choiceKey(q.options) : null,
@@ -207,6 +244,7 @@ function simulateSets(pool, n, trials, picker) {
   const acc = {};
   for (const name of Object.keys(KEYS)) acc[name] = { meanPairs: 0, meanMax: 0, pAnyRepeat: 0, pMaxGe3: 0 };
   for (let t = 0; t < trials; t++) {
+    if (USE_V) localStorage._clear();
     const set = (picker || practiceSet)(pool, n, new Set());
     for (const [name, f] of Object.entries(KEYS)) {
       const m = new Map();
@@ -223,6 +261,7 @@ function simulateWeek(pool, lengths, days, trials, picker) {
     repeatChoiceSetShare: 0, repeatStemShare: 0, repeatFrameFamilyShare: 0, exactRepeatShare: 0 };
   const topCs = new Map();
   for (let t = 0; t < trials; t++) {
+    if (USE_V) localStorage._clear();
     const seen = new Set(), all = [];
     for (let d = 0; d < days; d++) for (const L of lengths) all.push(...(picker || practiceSet)(pool, L, seen));
     const cs = new Map(), st = new Map(), fa = new Map(), ff = new Map(), ids = new Set();
