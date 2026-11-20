@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=14"></script>
+  <script src="supabase/functions/_shared/brand.js?v=15"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=50" />
+  <link rel="stylesheet" href="styles.css?v=52" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -530,6 +530,7 @@
         <h1 id="pfQuizTitle" class="pf-quiz-title"></h1>
         <span id="pfTimer" class="set-timer" title="Time spent on this set">⏱️ 0:00</span>
       </div>
+      <p id="pfQuizNote" class="pf-quiz-note field-note" role="status" hidden></p>
       <div class="pf-progress-row"><span id="pfProgressText" class="pf-progress-text" aria-live="polite"></span><span id="pfQMeta" class="pf-qmeta"></span></div>
       <div class="progress"><div id="pfProgressFill" class="progress-fill"></div></div>
       <div id="pfQuizBody" class="pf-quiz-body">
@@ -1333,6 +1334,17 @@
       <div class="acct-who" data-account-only>
         <p class="acct-email" id="acctEmail"></p>
         <p class="acct-meta" id="acctMeta"></p>
+        <!-- Birth year (20261202000001): an adult account changes its own, to another adult year -->
+        <div class="acct-birth" id="acctBirth" hidden>
+          <p class="acct-birth-line"><span>Birth year: <b id="acctBirthYear"></b></span> <button type="button" class="link-btn" id="acctBirthEdit">Edit</button></p>
+          <form class="acct-birth-form" id="acctBirthForm" novalidate hidden>
+            <label class="field"><span class="field-sub">Birth year</span><select id="acctBirthSelect" class="field-input"></select></label>
+            <div class="acct-birth-actions"><button type="submit" class="btn btn-primary btn-small">Save</button><button type="button" class="link-btn" id="acctBirthCancel">Cancel</button></div>
+            <p class="field-note">Your country can't be changed.</p>
+          </form>
+          <p class="field-error" id="acctBirthError" role="alert" hidden></p>
+          <p class="field-saved" id="acctBirthSaved" role="status" hidden>Saved.</p>
+        </div>
       </div>
       <div class="acct-sync" data-account-only>
         <p id="acctSync" class="acct-sync-text" role="status"></p>
@@ -1583,7 +1595,7 @@
   <!-- The app itself: account.js loads these, in this order, once someone is signed in
        (and their saved progress is on this device), so script.js starts with it. -->
   <script type="text/plain" data-app-src="spr.js?v=5"></script>
-  <script type="text/plain" data-app-src="coach.js?v=11"></script>
+  <script type="text/plain" data-app-src="coach.js?v=12"></script>
   <script type="text/plain" data-app-src="core/scoring.js?v=3"></script>
   <script type="text/plain" data-app-src="packs/sat/scoring.js?v=1"></script>
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
@@ -1594,23 +1606,24 @@
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
   <script type="text/plain" data-app-src="core/workspace.js?v=22"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=16"></script>
+  <script type="text/plain" data-app-src="core/variety.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=17"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=9"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/loader.js?v=2"></script>
+  <script type="text/plain" data-app-src="core/loader.js?v=3"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
-  <script type="text/plain" data-app-src="script.js?v=34"></script>
-  <script type="text/plain" data-parent-src="parent.js?v=11"></script>
+  <script type="text/plain" data-app-src="script.js?v=35"></script>
+  <script type="text/plain" data-parent-src="parent.js?v=12"></script>
   <script src="config.js?v=14"></script>
   <script src="consent.js?v=12"></script>
   <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=40"></script>
+  <script src="backend.js?v=46"></script>
   <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=32"></script>
-  <script src="track.js?v=6"></script>
+  <script src="account.js?v=35"></script>
+  <script src="track.js?v=8"></script>
 </body>
 </html>

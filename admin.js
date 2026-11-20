@@ -1,18 +1,34 @@
 /*
- * The owner's admin dashboard (admin.html). Six tabs:
- *   Overview   the key numbers with the change on the period before, visits,
- *              learners and sign-ups per day, the funnel
- *   Traffic    first-party visit counts (track.js, the "track" Edge
- *              Function): visits (browser tabs), page views, new and
- *              returning, engaged time, sources, campaigns and ads (utm),
- *              referring sites, pages, exams, device, language, country
- *   Learning   active learners (daily, weekly, monthly), questions, sets,
- *              minutes, by exam and by day, from synced progress
- *   Accounts   sign-ups per day (email, Google), deletions, unfinished
- *              Google or email-link sign-ups deleted (any age), accounts held
- *   Money      the cost ledger (add and remove costs), costs per month and
- *              category, per sign-up and per active learner, and revenue the
- *              server verified (none while payments are off)
+ * The owner's admin dashboard (admin.html), version 2 (owner 2026-11-20: "easy
+ * to understand", like the InstantJyotish traffic insights): one filter card
+ * (dates, one source, campaign or device, test traffic, refresh), big numbers
+ * with the change on the period before, one or two plain sentences per card.
+ * The reports:
+ *   Traffic    visits, page views, practice started, sign-ups, paid (once
+ *              payments exist), landing → practice; visits and practice
+ *              starts per day (admin_traffic_days, 20261203000001_dashboard_days.sql;
+ *              without it, visits and sign-ups), "Show as a table"; from visit
+ *              to sign-up; where visits come from. With a filter, only what
+ *              can be split that way (visits, sign-ups during those visits)
+ *   Money      profit today, operating profit this month, this month at this
+ *              pace, revenue this month; the profit and loss statement (last
+ *              month, this month so far, at this pace, since the start: revenue,
+ *              Razorpay fees (est.), AI, Meta ads and their 18% GST (on costs
+ *              marked "before GST"), the bills); the cost ledger (add and remove
+ *              costs), costs per month, per sign-up and per student
+ *   Campaigns  per utm_campaign: visits, adult sign-ups through its link,
+ *              confirmed, practised in the first day, "Best"; sign-ups by
+ *              source, campaign and ad (admin_acquisition_stats)
+ *   Practice   students who practised, questions, sets, minutes, practice
+ *              starts, the free limit; per day; which exams
+ *   Feedback   "Report a problem": per day, by reason, by exam (counts from
+ *              the report groups' packs; no comments here), the most reported
+ *   More reports  sign-ups and accounts (per day and method, deletions,
+ *              unfinished sign-ups, accounts held: parent and child accounts
+ *              as counts only), visit details (signed-in adult visits,
+ *              returning, time on site, pages, device, country, language,
+ *              referring sites, utm tags), team accounts, this browser's tag
+ * Then the operational tabs, unchanged:
  *   Content    reported problems by status and reason, the exam build queue
  *              (once its table exists), and the content status of this build
  *              (packs, banks, chapters; what platform P8 showed)
@@ -24,11 +40,19 @@
  *              (20261120000001_content_agents.sql, admin_list_batches and
  *              admin_decide_batch). The only place batches are approved: the
  *              digest email has no approve links, and the agents never approve.
+ *   Deploys    (#deploys) the deployer agent's issues for the owner (the
+ *              ops-issue Edge Function; 20261201000001_ops_issues.sql): open
+ *              ones first (oldest first, blocked releases marked), each with
+ *              its release and commit, the body as plain text (never HTML),
+ *              the options and the recommendation; Resolve or Dismiss with a
+ *              note (admin_resolve_ops_issue); the decided ones below.
+ * Followers and AI cost per call have no tab: the platform records neither
+ * (the content agents' AI spend reaches the cost ledger as category ai).
  * Numbers come from the admin RPCs (supabase/migrations/20261119000001_site_stats.sql),
  * which refuse anyone without the admin role (public.staff) and return
  * totals only. Our own admin browsers' visits and staff and team accounts
  * (staff, the team list, @examstdy.com addresses) are left out
- * unless "Include our own" is on; this page tags its browser as our own
+ * unless "Show test traffic" is on; this page tags its browser as our own
  * (localStorage "examstdy.own", a yes/no that track.js reads) unless the
  * admin stops it.
  *
@@ -60,7 +84,12 @@
   const REFRESH_MS = 5 * 60 * 1000;
   const IST_MS = 5.5 * 3600 * 1000;
   const NOT_AVAILABLE = "This page isn't available.";
-  const VIEWS = ["overview", "traffic", "learning", "accounts", "money", "content", "approvals"];
+  const VIEWS = ["traffic", "money", "campaigns", "practice", "feedback", "accounts", "content", "approvals", "deploys"];
+  // A tab remembered from version 1 of this page.
+  const OLD_VIEWS = { overview: "traffic", learning: "practice" };
+  const DIMS = ["source", "campaign", "device"];
+  // The tabs with their own address (#approvals, #deploys) and no dates or filters.
+  const QUEUES = ["approvals", "deploys"];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const P = self.EXAM_PACKS, L = self.LOADER, B = self.SATPREP_BACKEND;
@@ -68,8 +97,6 @@
   const STATUSES = ["open", "triaged", "fixed"];
   const REASON_NAMES = Object.fromEntries(((self.REPORT && self.REPORT.REASONS) || []).map(r => [r.id, r.label]));
   const CATEGORY_NAMES = { ai: "AI", ads: "Ads", hosting: "Hosting", email: "Email", domain: "Domain", other: "Other" };
-  const STEP_NAMES = { landing: "Landed on a page", exam_picked: "Picked an exam", first_question: "Answered a first question", free_limit_reached: "Reached the free limit",
-    signup_started: "Started a sign-up", signup_completed: "Finished a sign-up", set_completed: "Finished a practice set" };
   const ENGAGED_NAMES = { "0s": "Under 30 seconds", "30s": "30 seconds to 1 minute", "1m": "1 to 3 minutes", "3m": "3 to 10 minutes", "10m": "10 to 30 minutes", "30m": "30 minutes or more" };
   const DEVICE_NAMES = { mobile: "Phone", tablet: "Tablet", desktop: "Computer" };
 
@@ -109,6 +136,8 @@
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const int = (v) => nf.format(Math.round(num(v)));
   const inr = (v) => "₹" + nf2.format(num(v));
+  // Whole rupees with a minus sign (rounded away from zero alike on both sides).
+  const sinr = (v) => { const r = Math.round(Math.abs(num(v))); return r === 0 ? "₹0" : (num(v) < 0 ? "−" : "") + inr(r); };
   const pct = (x) => (x == null || !isFinite(x) ? "–" : (x * 100).toFixed(1) + "%");
   const ratio = (a, b) => (num(b) > 0 ? num(a) / num(b) : null);
   function dur(secs) {
@@ -213,10 +242,12 @@
     } finally { go.disabled = false; }
   });
 
-  // "Set up two-step sign-in" (an admin without it isn't blocked yet).
+  // "Set up two-step sign-in": the owner turned the reminder off (2026-11-20; MFA declined for now,
+  // 2026-11-18). The card stays in the page, hidden, so it can come back by showing it here again.
+  // admin_require still asks for the code once a factor is enrolled.
   let enrolling = null;
   function renderMfa(m) {
-    $("admMfa").hidden = !(current && current.mode === "server" && m && !m.enrolled);
+    $("admMfa").hidden = true;
   }
   $("admMfaStart").addEventListener("click", async () => {
     const msg = $("admMfaMsg");
@@ -248,17 +279,19 @@
     showSignIn(be, "Signed out. This tab's sign-in was removed.");
   });
 
-  // ── State: the tab, the dates, our own traffic ──
-  const state = { view: "overview", range: "7", from: null, to: null, includeOwn: false, data: null, seq: 0, timer: 0, sort: {} };
+  // ── State: the tab, the dates, the filter, test traffic ──
+  const state = { view: "traffic", range: "7", from: null, to: null, includeOwn: false, filter: null, data: null, seq: 0, timer: 0, sort: {} };
   try {
     const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || "null");
+    if (v && OLD_VIEWS[v.view]) v.view = OLD_VIEWS[v.view];
     if (v && VIEWS.includes(v.view)) state.view = v.view;
     if (v && ["today", "7", "30", "90", "custom"].includes(v.range)) state.range = v.range;
     if (v && /^\d{4}-\d{2}-\d{2}$/.test(v.from || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.to || "")) { state.from = v.from; state.to = v.to; }
     if (v && typeof v.includeOwn === "boolean") state.includeOwn = v.includeOwn;
+    if (v && v.filter && DIMS.includes(v.filter.dim) && typeof v.filter.key === "string" && v.filter.key) state.filter = { dim: v.filter.dim, key: v.filter.key };
   } catch (_) {}
   function saveView() {
-    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ view: state.view, range: state.range, from: state.from, to: state.to, includeOwn: state.includeOwn })); } catch (_) {}
+    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ view: state.view, range: state.range, from: state.from, to: state.to, includeOwn: state.includeOwn, filter: state.filter })); } catch (_) {}
   }
   function currentRange() {
     const today = istToday();
@@ -269,30 +302,36 @@
   }
 
   function showView(v) {
-    if (!VIEWS.includes(v)) v = "overview";
+    if (OLD_VIEWS[v]) v = OLD_VIEWS[v];
+    if (!VIEWS.includes(v)) v = "traffic";
     if (current && !current.stats) v = "content";
     state.view = v;
-    try { history.replaceState(null, "", v === "approvals" ? "#approvals" : location.pathname + location.search); } catch (_) {}
+    try { history.replaceState(null, "", QUEUES.includes(v) ? "#" + v : location.pathname + location.search); } catch (_) {}
     if (v === "approvals") loadApprovals();
-    // The dates and filters belong to the numbers, not to the batches.
-    if (current && current.stats) $("admControls").hidden = v === "approvals";
+    if (v === "deploys") loadDeploys();
+    // The dates belong to the numbers, not to the batches or issues; the
+    // source, campaign and device filter to the Traffic tab only.
+    if (current && current.stats) $("admControls").hidden = QUEUES.includes(v);
+    document.querySelector(".adm-filters").hidden = v !== "traffic";
     for (const n of VIEWS) {
       $("view-" + n).hidden = n !== v;
       $("tab-" + n).setAttribute("aria-selected", String(n === v));
       $("tab-" + n).tabIndex = n === v ? 0 : -1;
     }
     saveView();
+    // A chart drawn while its tab was hidden has no width yet: draw again.
+    if (state.data && !QUEUES.includes(v)) renderAll();
   }
   $("admTabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-view]");
     if (b) showView(b.dataset.view);
   });
   $("admTabs").addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     const tabs = [...$("admTabs").querySelectorAll("[data-view]")].filter(t => !t.hidden);
     const i = tabs.findIndex(t => t.getAttribute("aria-selected") === "true");
-    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-    if (next) { showView(next.dataset.view); next.focus(); }
+    const next = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    if (next) { e.preventDefault(); showView(next.dataset.view); next.focus(); }
   });
 
   function markPresets() {
@@ -324,6 +363,27 @@
   });
   $("admIncOwn").addEventListener("change", (e) => { state.includeOwn = e.target.checked; saveView(); load(); });
   $("admRefresh").addEventListener("click", () => load());
+  // One filter at a time: choosing a source clears the campaign and device.
+  document.querySelector(".adm-filters").addEventListener("change", (e) => {
+    const sel = e.target.closest("select[data-dim]");
+    if (!sel) return;
+    for (const s of document.querySelectorAll(".adm-filters select")) if (s !== sel) s.value = "";
+    state.filter = sel.value ? { dim: sel.dataset.dim, key: sel.value } : null;
+    saveView();
+    load();
+  });
+  // The filter's choices: what the dates have (the top 50 of each), and the one chosen.
+  function fillFilters(tr) {
+    for (const s of document.querySelectorAll(".adm-filters select")) {
+      const dim = s.dataset.dim;
+      const keys = top(tr, dim).map(x => x.key).filter(k => k != null && k !== "");
+      const chosen = state.filter && state.filter.dim === dim ? state.filter.key : "";
+      if (chosen && !keys.includes(chosen)) keys.unshift(chosen);
+      clear(s).appendChild(el("option", { value: "", text: "All" }));
+      for (const k of keys) s.appendChild(el("option", { value: k, text: dimName(dim, k) }));
+      s.value = chosen;
+    }
+  }
 
   // This browser as our own traffic (track.js tags its events own=true).
   function renderOwnFlag() {
@@ -350,31 +410,48 @@
     if (code === "not-signed-in") return "The sign-in ended. Sign in again.";
     return "The numbers couldn't load (" + (code || "error") + "). Try Refresh.";
   }
+  // The profit and loss statement's months: since the start (at most what
+  // admin_check_range() allows, 25 months), and today on its own.
+  const START = "2026-10-01";
   async function load() {
     if (!current || !current.stats) return;
     const be = current.backend;
     const r = currentRange();
+    const today = istToday();
     const len = spanDays(r.from, r.to);
     const prev = { from: addDays(r.from, -len), to: addDays(r.from, -1) };
     const args = (x) => ({ from: x.from, to: x.to, includeOwn: state.includeOwn });
+    const fil = state.filter;
+    const allFrom = START > addDays(today, -790) ? START : addDays(today, -790);
     const seq = ++state.seq;
     $("admRefresh").disabled = true;
-    $("admRangeLabel").textContent = (r.from === r.to ? nice(r.from) : nice(r.from) + " – " + nice(r.to)) + " (India days), compared with the " + len + " day" + (len > 1 ? "s" : "") + " before";
+    $("admRangeLabel").textContent = (r.from === r.to ? nice(r.from) : nice(r.from) + " – " + nice(r.to)) + " (India time), compared with the " + (len === 1 ? "day" : len + " days") + " before";
     banner("");
     const soft = (p) => p.catch(() => null);
     try {
-      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition] = await Promise.all([
+      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition, days, moneyAll, moneyToday, reports, daysPrev, gstAll] = await Promise.all([
         be.adminStats("traffic", args(r)), be.adminStats("learning", args(r)), be.adminStats("accounts", args(r)),
         be.adminStats("money", args(r)), be.adminStats("content", { from: r.from, to: r.to }),
         soft(be.adminStats("traffic", args(prev))), soft(be.adminStats("learning", args(prev))),
         soft(be.adminStats("accounts", args(prev))), soft(be.adminStats("money", args(prev))),
-        // M0 (20261123000001_acquisition.sql): soft, so the rest shows where it isn't there yet.
+        // M0 (20261123000001_acquisition.sql) and the days (20261203000001_dashboard_days.sql):
+        // soft, so the rest shows where the server doesn't have them yet.
         soft(be.adminStats("acquisition", args(r))),
+        soft(be.adminStats("days", Object.assign(args(r), fil ? { dim: fil.dim, key: fil.key } : {}))),
+        soft(be.adminStats("money", args({ from: allFrom, to: today }))), soft(be.adminStats("money", args({ from: today, to: today }))),
+        // Reported problems by exam (Feedback): counted here, the comments are never shown on that tab.
+        current.serverReports && be.listReports ? soft(be.listReports()) : null,
+        // With a filter, the period before from the same days (the tiles and the chart agree).
+        fil ? soft(be.adminStats("days", Object.assign(args(prev), { dim: fil.dim, key: fil.key }))) : null,
+        // Meta ads marked "before GST" per month, all of them (20261204000001_cost_gst_base.sql).
+        soft(be.adminStats("gst", { from: allFrom, to: today })),
       ]);
       if (seq !== state.seq) return;
-      state.data = { at: Date.now(), range: r, traffic, learning, accounts, money, content, acquisition, prev: { traffic: tPrev, learning: lPrev, accounts: aPrev, money: mPrev } };
+      state.data = { at: Date.now(), range: r, today, traffic, learning, accounts, money, content, acquisition, days, daysPrev, moneyAll, moneyToday, gstAll, reports, filter: fil,
+        prev: { traffic: tPrev, learning: lPrev, accounts: aPrev, money: mPrev } };
+      fillFilters(traffic);
       renderAll();
-      $("admUpdated").textContent = "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST · refreshes every 5 minutes";
+      $("admUpdated").textContent = "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST · refreshes every 5 min";
       document.body.dataset.statsReady = String(state.seq);
     } catch (e) {
       if (seq !== state.seq) return;
@@ -388,32 +465,40 @@
 
   // ── Pieces: KPI tiles, charts, bars, tables ──
 
-  function delta(cur, prev, isRate) {
-    let text, cls = "adm-delta";
+  // The change on the period before: green when it went the good way (up,
+  // or down for costs: goodDown), red when the other way.
+  function delta(cur, prev, isRate, goodDown) {
+    let text, dir = 0;
     if (cur == null || prev == null) return null;
     if (isRate) {
       const pts = (cur - prev) * 100;
       text = Math.abs(pts) < 0.05 ? "no change" : (pts > 0 ? "▲ " : "▼ ") + Math.abs(pts).toFixed(1) + " pts";
-      cls += pts > 0.05 ? " up" : pts < -0.05 ? " down" : "";
+      dir = pts > 0.05 ? 1 : pts < -0.05 ? -1 : 0;
     } else if (!prev) text = cur ? "new (none before)" : "no change";
     else {
       const ch = (cur - prev) / prev;
       text = Math.abs(ch) < 0.0005 ? "no change" : (ch > 0 ? "▲ " : "▼ ") + Math.abs(ch * 100).toFixed(Math.abs(ch) < 10 ? 1 : 0) + "%";
-      cls += ch > 0 ? " up" : ch < 0 ? " down" : "";
+      dir = Math.abs(ch) < 0.0005 ? 0 : ch > 0 ? 1 : -1;
     }
-    return el("span", { class: cls, title: "Compared with the period before", text });
+    if (goodDown) dir = -dir;
+    return el("span", { class: "adm-delta" + (dir > 0 ? " up" : dir < 0 ? " down" : ""), title: "Compared with the period before", text });
   }
-  // tiles: [{ id, label, value (shown), cur, prev, rate, note }]
+  // tiles: [{ id, label, value (shown), cur, prev, rate, goodDown, note, neg }]
   function kpis(box, tiles) {
     clear(box);
     for (const t of tiles) {
-      box.appendChild(el("div", { class: "adm-kpi", "data-kpi": t.id }, [
+      if (!t) continue;
+      box.appendChild(el("div", { class: "adm-kpi" + (t.neg ? " is-neg" : ""), "data-kpi": t.id }, [
         el("span", { class: "adm-kpi-label", text: t.label }),
         el("span", { class: "adm-kpi-value", text: t.value }),
-        t.prev !== undefined ? delta(t.cur, t.prev, t.rate) : null,
+        t.prev !== undefined ? delta(t.cur, t.prev, t.rate, t.goodDown) : null,
         t.note ? el("span", { class: "adm-kpi-note", text: t.note }) : null,
       ]));
     }
+  }
+  function legend(box, series) {
+    clear(box);
+    for (const s of series) box.appendChild(el("span", {}, [el("span", { class: "adm-key " + s.cls }), s.name]));
   }
 
   // A line chart of daily rows: series [{ key, cls, label, get(row) }].
@@ -426,7 +511,8 @@
     let max = 1;
     for (const r of rows) for (const s of series) max = Math.max(max, num(s.get(r)));
     const step = Math.pow(10, Math.floor(Math.log10(max)));
-    const top = Math.ceil(max / step) * step;
+    let top = Math.ceil(max / step) * step;
+    if (top < 10 && top % 2) top += 1;  // a whole number halfway up the axis
     const x = (i) => Lm + (rows.length === 1 ? (W - Lm - R) / 2 : i * (W - Lm - R) / (rows.length - 1));
     const y = (v) => T + (H - T - Bm) * (1 - num(v) / top);
     const s = svg("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": label + ", " + rows.length + " days" });
@@ -457,7 +543,7 @@
   // Stacked columns (costs by month): cols [{ label, parts: { key: n } }], keys in order.
   function columns(box, cols, keys, names) {
     clear(box);
-    if (!cols.length) return;
+    if (!cols.length) { box.appendChild(el("p", { class: "adm-empty", text: "No costs in these dates." })); return; }
     const W = Math.max(280, Math.round(box.clientWidth || 480)), H = 200, Lm = 56, R = 8, T = 10, Bm = 26;
     const max = Math.max(1, ...cols.map(c => keys.reduce((t, k) => t + num(c.parts[k]), 0)));
     const bw = Math.min(56, (W - Lm - R) / cols.length * 0.6);
@@ -557,6 +643,18 @@
     return e ? String(e.name).replace(/[®™]/g, "") : String(id);
   };
   const T = (d) => (d && d.totals) || {};
+  // Sources in plain words (Meta's {{site_source_name}} sends fb, ig, an, msg).
+  const SOURCE_NAMES = { fb: "Facebook", facebook: "Facebook", ig: "Instagram", instagram: "Instagram", an: "Meta Audience Network", msg: "Messenger",
+    "(direct)": "Direct", "(continued)": "Continued visit", "google.com": "Google", "www.google.com": "Google", "bing.com": "Bing", "t.co": "X (Twitter)" };
+  const SOURCE_CODES = ["fb", "ig", "an", "msg"];  // Meta's short names: shown too, to tell them from a typed "facebook"
+  function dimName(dim, k) {
+    if (dim === "source") return SOURCE_NAMES[k] ? SOURCE_NAMES[k] + (SOURCE_CODES.includes(k) ? " (" + k + ")" : "") : label(k);
+    if (dim === "device") return DEVICE_NAMES[k] || label(k);
+    return label(k);
+  }
+  const DIM_WORDS = { source: "source", campaign: "campaign", device: "device" };
+  const step = (tr, k) => ((tr && Array.isArray(tr.funnel) ? tr.funnel : []).find(s => s.step === k) || {});
+  const stepCount = (tr, k) => (tr ? num(step(tr, k).events) : null);
 
   // ── The tabs ──
 
@@ -564,179 +662,298 @@
     const d = state.data;
     if (!d) return;
     const hidden = num(d.traffic && d.traffic.hidden_own);
-    $("admHidden").textContent = state.includeOwn ? "Our own visits, staff and team accounts are included." : hidden ? "Left out: " + int(hidden) + " of our own adult visit" + (hidden === 1 ? "" : "s") + "." : "Nothing of ours to leave out.";
-    renderOverview(d);
+    $("admHidden").textContent = state.includeOwn ? "Test traffic is included (our own visits, staff and team accounts)." : hidden ? "Hidden: " + int(hidden) + " test visit" + (hidden === 1 ? "" : "s") + "." : "No test visits to hide.";
     renderTraffic(d);
-    renderLearning(d);
-    renderAccounts(d);
     renderMoney(d);
+    renderCampaigns(d);
+    renderPractice(d);
+    renderFeedback(d);
+    renderAccounts(d);
     renderContentStats(d);
   }
 
-  // Steps 1-4 are bare counts (all visitors, basis "count"); 5-7 adult visits
-  // (after age is known, basis "adults"), each against its own start.
-  function funnel(box, steps) {
-    const list = Array.isArray(steps) ? steps : [];
-    const land = list.find(s => s.step === "landing") || {};
-    const startCount = num(land.events), startAdults = num(land.sessions);
-    if (!startCount && !startAdults) { bars(box, [], 1, "No visits in these dates yet."); return; }
-    bars(box, list.map(s => {
-      const adults = s.basis === "adults";
-      const base = adults ? startAdults : startCount;
-      return { key: s.step, label: (STEP_NAMES[s.step] || s.step) + (adults ? " (adult visits)" : " (count, all visitors)"), n: s.n, max: base,
-        text: int(s.n) + (s.step === "landing" ? "" : " · " + pct(ratio(s.n, base))) };
-    }), startCount);
+  // Payments are on once a Razorpay key is set in config.js (core/plans.js).
+  const paymentsOn = () => !!String((self.SATPREP_CONFIG || {}).RAZORPAY_KEY_ID || "").trim();
+  const showPaid = (m) => paymentsOn() || num(m && m.revenue && m.revenue.recorded_all_time) > 0;
+
+  function renderTraffic(d) {
+    const tr = d.traffic || {}, t = T(tr), tpr = d.prev.traffic, tp = tpr && T(tpr);
+    const a = T(d.accounts), ap = d.prev.accounts && T(d.prev.accounts);
+    const m = d.money || {}, mp = d.prev.money;
+    const fil = d.filter;
+    const daysOk = d.days && Array.isArray(d.days.days);
+    const note = $("trFilterNote");
+    if (fil) {
+      // The tiles add up the same days as the chart (admin_traffic_days: every key,
+      // not only the top 50); without them, the top lists.
+      const sumDays = (x) => (x && Array.isArray(x.days) ? { events: x.days.reduce((s, y) => s + num(y.f_visits), 0), value: x.days.reduce((s, y) => s + num(y.f_signups), 0) } : null);
+      const row = sumDays(d.days) || top(tr, fil.dim).find(x => x.key === fil.key) || {};
+      const prow = daysOk ? sumDays(d.daysPrev) : tpr ? top(tpr, fil.dim).find(x => x.key === fil.key) || {} : null;
+      const what = DIM_WORDS[fil.dim] + " " + dimName(fil.dim, fil.key);
+      note.textContent = "Showing only visits that came from the " + what + ". Page views and practice starts can't be split this way (nothing links them to how a visit arrived), so only visits and sign-ups are shown. Choose All to see everything.";
+      note.hidden = false;
+      kpis($("trKpis"), [
+        { id: "visits", label: "Visits", value: int(row.events), cur: num(row.events), prev: prow ? num(prow.events) : null, note: "Visits that arrived from this " + DIM_WORDS[fil.dim] },
+        { id: "signups", label: "Sign-ups during these visits", value: int(row.value), cur: num(row.value), prev: prow ? num(prow.value) : null, note: "Adults who made an account in that visit" },
+        { id: "rate", label: "Visit → sign-up", value: pct(ratio(row.value, row.events)), cur: ratio(row.value, row.events), prev: prow ? ratio(prow.value, prow.events) : null, rate: true, note: "Share of these visits that made an account" },
+      ]);
+    } else {
+      note.hidden = true;
+      const practice = stepCount(tr, "first_question"), pPractice = stepCount(tpr, "first_question");
+      kpis($("trKpis"), [
+        { id: "visits", label: "Visits", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null, note: "Times someone opened the site" },
+        { id: "pageviews", label: "Page views", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null, note: "Pages looked at, all visits together" },
+        { id: "practice", label: "Practice started", value: int(practice), cur: practice, prev: pPractice, note: "Visits that answered a first question" },
+        { id: "signups", label: "Sign-ups", value: int(a.signups), cur: num(a.signups), prev: ap ? num(ap.signups) : null, note: "New accounts" },
+        showPaid(m) ? { id: "paid", label: "Paid", value: int(m.revenue && m.revenue.payments), cur: num(m.revenue && m.revenue.payments), prev: mp ? num(mp.revenue && mp.revenue.payments) : null, note: inr(m.revenue && m.revenue.verified_inr) + " revenue" } : null,
+        { id: "rate", label: "Landing → practice", value: pct(ratio(practice, t.page_loads)), cur: ratio(practice, t.page_loads), prev: tp ? ratio(pPractice, tp.page_loads) : null, rate: true, note: "Share of visits that started practising" },
+      ]);
+    }
+    // The daily chart: visits and practice starts (or, with a filter, visits and sign-ups from it).
+    const ac = byDay(d.accounts && d.accounts.days);
+    const signupsOf = (day) => num(ac[day] && ac[day].email) + num(ac[day] && ac[day].google) + num(ac[day] && ac[day].other);
+    let rows, series, cols;
+    if (fil && daysOk) {
+      rows = d.days.days.map(r => ({ day: r.day, visits: num(r.f_visits), signups: num(r.f_signups) }));
+      series = [{ cls: "s1", name: "Visits", label: "visits", get: r => r.visits }, { cls: "s2", name: "Sign-ups during these visits", label: "sign-ups", get: r => r.signups }];
+      cols = [["visits", "Visits"], ["signups", "Sign-ups during these visits"]];
+      $("trTrendTitle").textContent = "Daily visits and sign-ups from this " + DIM_WORDS[fil.dim];
+    } else if (daysOk) {
+      rows = d.days.days.map(r => ({ day: r.day, visits: num(r.visits), page_views: num(r.page_views), practice: num(r.practice_starts), signups: signupsOf(r.day) }));
+      series = [{ cls: "s1", name: "Visits", label: "visits", get: r => r.visits }, { cls: "s2", name: "Practice started", label: "practice starts", get: r => r.practice }];
+      cols = [["visits", "Visits"], ["page_views", "Page views"], ["practice", "Practice started"], ["signups", "Sign-ups"]];
+      $("trTrendTitle").textContent = "Daily visits and practice starts";
+    } else {
+      // The server doesn't have the days yet (20261203000001_dashboard_days.sql): visits and sign-ups.
+      rows = (tr.days || []).map(r => ({ day: r.day, visits: num(r.page_loads), page_views: num(r.page_views), signups: signupsOf(r.day) }));
+      series = [{ cls: "s1", name: "Visits", label: "visits", get: r => r.visits }, { cls: "s3", name: "Sign-ups", label: "sign-ups", get: r => r.signups }];
+      cols = [["visits", "Visits"], ["page_views", "Page views"], ["signups", "Sign-ups"]];
+      $("trTrendTitle").textContent = "Daily visits and sign-ups";
+    }
+    $("trTrendNote").textContent = fil ? "Each day's visits that came this way, and the sign-ups made during them."
+      : daysOk ? "How many visits the site had each day, and how many of them started practising (answered a first question)."
+        : "How many visits the site had each day, and the new accounts. Practice starts per day show here once the server has the dashboard update.";
+    legend($("trLegend"), series);
+    lineChart($("trTrend"), rows, series, $("trTrendTitle").textContent);
+    table($("trTrendTable"), "trTrendTableT", [{ key: "day", label: "Day", fmt: v => nice(v) }].concat(cols.map(([k, l]) => ({ key: k, label: l, num: true, fmt: v => int(v) }))),
+      rows.slice().reverse(), { sort: { key: "day", dir: -1 } });
+    // From visit to sign-up: counts, each against the visits.
+    const visits = num(t.page_loads);
+    bars($("trFunnel"), visits ? [
+      { key: "landing", label: "Visited the site", n: visits, text: int(visits) },
+      { key: "exam_picked", label: "Picked an exam", n: stepCount(tr, "exam_picked"), text: int(stepCount(tr, "exam_picked")) + " · " + pct(ratio(stepCount(tr, "exam_picked"), visits)) },
+      { key: "first_question", label: "Started practice", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
+      { key: "free_limit_reached", label: "Reached the free limit", n: stepCount(tr, "free_limit_reached"), text: int(stepCount(tr, "free_limit_reached")) + " · " + pct(ratio(stepCount(tr, "free_limit_reached"), visits)) },
+      { key: "signups", label: "Made an account", n: num(a.signups), text: int(a.signups) + " · " + pct(ratio(a.signups, visits)) },
+    ] : [], visits, "No visits in these dates yet.");
+    // Where visits come from (all sources, whatever the filter).
+    table($("trSources"), "trSourcesTable", [
+      { key: "key", label: "Source", fmt: v => dimName("source", v), sortValue: r => dimName("source", r.key) },
+      { key: "events", label: "Visits", num: true, fmt: v => int(v) },
+      { key: "share", label: "Share", num: true, fmt: (v, r) => pct(ratio(r.events, visits)), sortValue: r => num(r.events) },
+      { key: "value", label: "Sign-ups", num: true, fmt: v => int(v) }],
+      top(tr, "source").filter(x => num(x.events) > 0 || num(x.value) > 0), { sort: { key: "events", dir: -1 }, empty: "No visits in these dates yet." });
   }
 
   function byDay(rows) { const m = {}; for (const r of rows || []) m[r.day] = r; return m; }
 
-  function renderOverview(d) {
-    const t = T(d.traffic), tp = d.prev.traffic && T(d.prev.traffic);
-    const l = d.learning || {}, lp = d.prev.learning || null;
-    const a = T(d.accounts), ap = d.prev.accounts && T(d.prev.accounts);
-    const m = d.money || {}, mp = d.prev.money || null;
-    const costs = num(m.costs && m.costs.total);
-    kpis($("ovKpis"), [
-      { id: "loads", label: "Page loads (all visitors, counts only)", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null },
-      { id: "pageviews", label: "Page views (all visitors, counts only)", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null },
-      { id: "visits", label: "Adult visits (after age is known)", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null },
-      { id: "returning", label: "Returning (adults, after age is known)", value: pct(ratio(t.returning_sessions, t.sessions)), cur: ratio(t.returning_sessions, t.sessions), prev: tp ? ratio(tp.returning_sessions, tp.sessions) : null, rate: true },
-      { id: "engaged", label: "Engaged time, median (adults)", value: dur(t.engaged_median_seconds), note: "average " + dur(t.engaged_avg_seconds) },
-      { id: "signups", label: "Sign-ups", value: int(a.signups), cur: num(a.signups), prev: ap ? num(ap.signups) : null },
-      { id: "learners", label: "Active learners", value: int(T(l).learners), cur: num(T(l).learners), prev: lp ? num(T(lp).learners) : null, note: "weekly " + int(l.active && l.active.weekly) + " · monthly " + int(l.active && l.active.monthly) },
-      { id: "questions", label: "Questions answered", value: int(T(l).questions), cur: num(T(l).questions), prev: lp ? num(T(lp).questions) : null },
-      { id: "costs", label: "Costs", value: inr(costs), cur: costs, prev: mp ? num(mp.costs && mp.costs.total) : null },
-      { id: "revenue", label: "Revenue (verified)", value: inr(m.revenue && m.revenue.verified_inr), note: paymentsOn() ? null : "Payments are off" },
-    ]);
-    const tr = byDay(d.traffic && d.traffic.days), ln = byDay(l.days), ac = byDay(d.accounts && d.accounts.days);
-    const days = ((d.traffic && d.traffic.days) || (l.days) || []).map(r => r.day);
-    const rows = days.map(day => ({ day, loads: num(tr[day] && tr[day].page_loads), visits: num(tr[day] && tr[day].sessions),
-      signups: num(ac[day] && ac[day].email) + num(ac[day] && ac[day].google) + num(ac[day] && ac[day].other) }));
-    lineChart($("ovTrend"), rows, [
-      { cls: "s1", label: "page loads (all visitors)", get: r => r.loads }, { cls: "s2", label: "adult visits", get: r => r.visits }, { cls: "s3", label: "sign-ups", get: r => r.signups }],
-      "Page loads, adult visits and sign-ups per day");
-    funnel($("ovFunnel"), d.traffic && d.traffic.funnel);
+  // ── Money: the month in cards and the profit and loss statement ──
+  const GST = 0.18, FEE = 0.02;  // Meta's GST on ad spend; Razorpay's standard fee (+ 18% GST on the fee), an estimate
+  const VARIABLE = ["ai", "ads"], FIXED = ["hosting", "email", "domain", "other"], MONTHLY = ["hosting", "email"];
+  const beforeGst = (x) => x.category === "ads" && /before\s*gst/i.test(String(x.source || "") + " " + String(x.note || ""));
+  const monthOf = (iso) => String(iso).slice(0, 7);
+  function prevMonth(ym) { const [y, m] = ym.split("-").map(Number); return m === 1 ? (y - 1) + "-12" : y + "-" + String(m - 1).padStart(2, "0"); }
+  const daysIn = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
+  // One column of the statement from a month's (or the whole time's) money lines.
+  function pnlCol(cats, gstBase, rev, pays, est) {
+    const c = (k) => num(cats[k]);
+    const fees = rev * FEE * (1 + GST), gst = gstBase * GST;
+    const net = rev - fees, variable = c("ai") + c("ads") + gst, fixed = FIXED.reduce((s, k) => s + c(k), 0);
+    return { rev, pays, fees, net, ai: c("ai"), ads: c("ads"), gst, variable, contribution: net - variable,
+      hosting: c("hosting"), email: c("email"), domain: c("domain"), other: c("other"), fixed, profit: net - variable - fixed, est: est || {} };
   }
-
-  function renderTraffic(d) {
-    const tr = d.traffic || {}, t = T(tr), tp = d.prev.traffic && T(d.prev.traffic);
-    kpis($("trKpis"), [
-      { id: "loads", label: "Page loads (all visitors, counts only)", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null },
-      { id: "pageviews", label: "Page views (all visitors, counts only)", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null },
-      { id: "visits", label: "Adult visits (after age is known)", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null },
-      { id: "new", label: "New (adults)", value: int(t.new_sessions), cur: num(t.new_sessions), prev: tp ? num(tp.new_sessions) : null },
-      { id: "returning", label: "Returning (adults)", value: int(t.returning_sessions), cur: num(t.returning_sessions), prev: tp ? num(tp.returning_sessions) : null },
-      { id: "avg", label: "Engaged time, average (adults)", value: dur(t.engaged_avg_seconds), cur: num(t.engaged_avg_seconds), prev: tp ? num(tp.engaged_avg_seconds) : null },
-      { id: "median", label: "Engaged time, median (adults)", value: dur(t.engaged_median_seconds), note: num(t.median_days) && d.range && num(t.median_days) < spanDays(d.range.from, d.range.to) ? "from the last 90 days only" : null },
-      { id: "hours", label: "Engaged hours (adults)", value: (num(t.engaged_seconds) / 3600).toFixed(1) },
-    ]);
-    lineChart($("trTrend"), tr.days, [
-      { cls: "s1", label: "page loads (all visitors)", get: r => r.page_loads }, { cls: "s2", label: "page views (all visitors)", get: r => r.page_views }, { cls: "s3", label: "adult visits", get: r => r.sessions }],
-      "Page loads, page views and adult visits per day");
-    funnel($("trFunnel"), tr.funnel);
-    const eng = top(tr, "engaged");
-    const order = Object.keys(ENGAGED_NAMES);
-    bars($("trEngaged"), order.map(k => eng.find(x => x.key === k) || { key: k, sessions: 0 }).map(x => ({ key: x.key, label: ENGAGED_NAMES[x.key], n: x.sessions, text: int(x.sessions) })),
-      eng.reduce((s, x) => s + num(x.sessions), 0));
-    const srcCols = (first) => [
-      { key: "key", label: first, fmt: v => label(v) },
-      { key: "events", label: "Page loads (all visitors)", num: true, fmt: v => int(v) },
-      { key: "sessions", label: "Adult visits", num: true, fmt: v => int(v) },
-      { key: "value", label: "Sign-ups (adults)", num: true, fmt: v => int(v) },
-      { key: "conv", label: "Sign-up rate (adults)", num: true, fmt: (v, r) => pct(ratio(r.value, r.sessions)), sortValue: r => ratio(r.value, r.sessions) || 0 },
+  // gst: admin_cost_gst_base() over the same months (every "before GST" ad cost);
+  // without it, the entries admin_money_stats() returns (the newest 500).
+  function moneyMonths(all, today, gst) {
+    const cm = monthOf(today), pm = prevMonth(cm);
+    const costs = Array.isArray(all && all.costs && all.costs.by_month) ? all.costs.by_month : [];
+    const revs = Array.isArray(all && all.revenue && all.revenue.by_month) ? all.revenue.by_month : [];
+    const entries = Array.isArray(all && all.costs && all.costs.entries) ? all.costs.entries : [];
+    const catsOf = (ym) => ((costs.find(x => x.month === ym) || {}).by_category) || {};
+    const revOf = (ym) => revs.find(x => x.month === ym) || {};
+    const gstMonths = gst && Array.isArray(gst.months) ? gst.months : null;
+    const gstOf = (ym) => (gstMonths ? (ym ? num((gstMonths.find(x => x.month === ym) || {}).ads_before_gst) : num(gst.total))
+      : entries.filter(x => beforeGst(x) && (!ym || monthOf(x.day) === ym)).reduce((s, x) => s + num(x.amount_inr), 0));
+    const col = (ym) => pnlCol(catsOf(ym), gstOf(ym), num(revOf(ym).inr), num(revOf(ym).payments), { fees: num(revOf(ym).inr) > 0 });
+    const prev = col(pm), mtd = col(cm);
+    // At this pace: the variable lines at the month-to-date daily pace; hosting and
+    // email (monthly bills) at last month's amount when this month's is lower (not
+    // paid yet); the domain and other bills (often yearly or one-off) as paid so far.
+    const dIn = daysIn(cm), dSoFar = Number(today.slice(8, 10)), f = dIn / Math.max(1, dSoFar);
+    const pc = {}, pe = { fees: mtd.rev > 0, rev: mtd.rev > 0 };
+    for (const k of VARIABLE) { pc[k] = num(catsOf(cm)[k]) * f; pe[k] = pc[k] > 0; }
+    for (const k of FIXED) { const a = num(catsOf(cm)[k]), b = MONTHLY.includes(k) ? num(catsOf(pm)[k]) : 0; pc[k] = Math.max(a, b); if (b > a) pe[k] = true; }
+    const proj = pnlCol(pc, gstOf(cm) * f, mtd.rev * f, Math.round(mtd.pays * f), pe);
+    const allCats = {};
+    for (const x of costs) for (const [k, v] of Object.entries(x.by_category || {})) allCats[k] = num(allCats[k]) + num(v);
+    const total = pnlCol(allCats, gstOf(null), revs.reduce((s, x) => s + num(x.inr), 0), revs.reduce((s, x) => s + num(x.payments), 0), { fees: revs.some(x => num(x.inr) > 0) });
+    const first = [costs[0] && costs[0].month, revs[0] && revs[0].month].filter(Boolean).sort()[0] || cm;
+    return { cm, pm, prev, mtd, proj, total, first, dIn, dSoFar, entries };
+  }
+  function renderPnl(box, mm) {
+    clear(box);
+    const cols = [
+      { key: "prev", head: monthName(mm.pm), c: mm.prev },
+      { key: "mtd", head: monthName(mm.cm) + ", to " + nice(state.data.today), c: mm.mtd },
+      { key: "proj", head: monthName(mm.cm) + " at this pace", c: mm.proj, proj: true },
+      { key: "total", head: "Total since " + monthName(mm.first), c: mm.total },
     ];
-    const sorted = { key: "events", dir: -1 };
-    table($("trSources"), "trSourcesTable", srcCols("Source"), top(tr, "source"), { sort: sorted });
-    table($("trCampaigns"), "trCampaignsTable", srcCols("Campaign"), top(tr, "campaign"), { sort: sorted, empty: "No visits with a campaign tag yet." });
-    table($("trContents"), "trContentsTable", srcCols("Ad"), top(tr, "content"), { sort: sorted, empty: "No visits with an ad tag yet." });
-    table($("trMediums"), "trMediumsTable", srcCols("Medium"), top(tr, "medium"), { sort: sorted, empty: "No visits with a medium tag yet." });
-    table($("trRefs"), "trRefsTable", srcCols("Site"), top(tr, "ref"), { sort: sorted, empty: "No visits from other sites yet." });
-    table($("trPages"), "trPagesTable", [
-      { key: "key", label: "Page", fmt: v => label(v) },
-      { key: "events", label: "Page views (all visitors)", num: true, fmt: v => int(v) },
-      { key: "sessions", label: "Adult visits", num: true, fmt: v => int(v) }], top(tr, "page"), { sort: { key: "events", dir: -1 } });
-    const mocks = Object.fromEntries(top(tr, "mock").map(x => [x.key, num(x.events)]));
-    table($("trExams"), "trExamsTable", [
-      { key: "key", label: "Exam", fmt: v => examName(v) },
-      { key: "events", label: "Views and picks (all visitors)", num: true, fmt: v => int(v) },
-      { key: "sessions", label: "Adult visits", num: true, fmt: v => int(v) },
-      { key: "value", label: "Sets finished", num: true, fmt: v => int(v) },
-      { key: "mocks", label: "Mocks finished", num: true, fmt: (v, r) => int(mocks[r.key]), sortValue: r => mocks[r.key] || 0 }], top(tr, "exam"), { sort: { key: "events", dir: -1 } });
-    const total = num(t.page_loads), adults = num(t.sessions);
-    bars($("trDevice"), top(tr, "device").map(x => ({ key: x.key, label: DEVICE_NAMES[x.key] || label(x.key), n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) })), total);
-    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No adult visits in these dates yet.");
-    let names = null;
-    try { names = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
-    bars($("trCountry"), top(tr, "country").slice(0, 10).map(x => {
-      let n = label(x.key);
-      if (names && /^[A-Z]{2}$/.test(x.key)) { try { n = names.of(x.key) || x.key; } catch (_) {} }
-      return { key: x.key, label: n, n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) };
-    }), total);
+    const money = sinr;
+    const head = el("tr", {}, [el("th", { scope: "col", text: "" })].concat(cols.map(c => el("th", { scope: "col", class: c.proj ? "proj" : null, text: c.head }))));
+    const rows = [];
+    const line = (cls, name, get, opt) => {
+      const o = opt || {};
+      rows.push(el("tr", { class: cls, "data-line": o.id || null }, [el("th", { scope: "row", text: name })].concat(cols.map(c => {
+        if (cls === "head") return el("td", { class: c.proj ? "proj" : null });
+        const v = get(c.c);
+        const cell = el("td", { class: [c.proj ? "proj" : "", v < -0.005 && o.signed ? "neg" : ""].join(" ").trim() || null, text: o.pct ? v : money(v) });
+        if (o.est && o.est(c.c)) cell.appendChild(el("span", { class: "est", text: "est." }));
+        return cell;
+      }))));
+    };
+    line("head", "Revenue");
+    line("item", "Payments (verified)", c => c.rev, { id: "revenue", est: c => c.est.rev });
+    line("item", "Razorpay fees (2% + GST)", c => -c.fees, { id: "fees", est: c => c.est.fees });
+    line("sub", "Net revenue", c => c.net, { id: "net", signed: true });
+    line("head", "Variable costs");
+    line("item", "AI (Claude)", c => c.ai, { id: "ai", est: c => c.est.ai });
+    line("item", "Meta ads", c => c.ads, { id: "ads", est: c => c.est.ads });
+    line("item", "Meta ads GST (18%)", c => c.gst, { id: "gst", est: c => c.gst > 0 });
+    line("sub", "Contribution", c => c.contribution, { id: "contribution", signed: true });
+    line("head", "Fixed costs");
+    line("item", "Hosting", c => c.hosting, { id: "hosting", est: c => c.est.hosting });
+    line("item", "Email", c => c.email, { id: "email", est: c => c.est.email });
+    line("item", "Domain", c => c.domain, { id: "domain", est: c => c.est.domain });
+    line("item", "Other", c => c.other, { id: "other", est: c => c.est.other });
+    line("profit", "Operating profit", c => c.profit, { id: "profit", signed: true });
+    line("pct", "Margin", c => (c.rev > 0 ? pct(c.profit / c.rev) : "–"), { id: "margin", pct: true });
+    box.appendChild(el("div", { class: "adm-table-wrap" }, [el("table", { class: "adm-pnl", id: "mnPnlTable" }, [el("thead", {}, [head]), el("tbody", {}, rows)])]));
   }
 
-  function renderLearning(d) {
-    const l = d.learning || {}, t = T(l), lp = d.prev.learning && T(d.prev.learning), act = l.active || {};
-    kpis($("lnKpis"), [
-      { id: "dau", label: "Active learners a day (average)", value: nf2.format(num(act.daily_avg)) },
-      { id: "lastday", label: "Active on the last day", value: int(act.last_day) },
-      { id: "wau", label: "Active in the last 7 days", value: int(act.weekly) },
-      { id: "mau", label: "Active in the last 30 days", value: int(act.monthly) },
-      { id: "learners", label: "Active learners in these dates", value: int(t.learners), cur: num(t.learners), prev: lp ? num(lp.learners) : null },
-      { id: "questions", label: "Questions answered", value: int(t.questions), cur: num(t.questions), prev: lp ? num(lp.questions) : null },
-      { id: "sets", label: "Scored sets", value: int(t.sets), cur: num(t.sets), prev: lp ? num(lp.sets) : null },
-      { id: "minutes", label: "Practice minutes", value: int(t.minutes), cur: num(t.minutes), prev: lp ? num(lp.minutes) : null },
-      { id: "fulltests", label: "SAT full tests", value: int(t.sat_full_tests) },
+  function renderMoney(d) {
+    const m = d.money || {}, c = m.costs || {}, rv = m.revenue || {}, mp = d.prev.money || null;
+    $("mnForm").elements.day.max = d.today;  // costs up to today (the statement reads to today)
+    const pay = $("mnPayments");
+    pay.hidden = paymentsOn() && num(rv.recorded_all_time) > 0;
+    pay.textContent = paymentsOn() ? "No verified payments yet." : "Payments are off: plans aren't on sale, so there is no revenue to show. Revenue here will be payments the server verified with Razorpay only.";
+    // This month in cards and the statement (from the months since the start).
+    if (d.moneyAll) {
+      const mm = moneyMonths(d.moneyAll, d.today, d.gstAll);
+      const t = d.moneyToday || {};
+      const todayList = (t.costs && Array.isArray(t.costs.entries)) ? t.costs.entries : mm.entries.filter(x => String(x.day).slice(0, 10) === d.today);
+      const todayCats = {};
+      for (const x of todayList) todayCats[x.category] = num(todayCats[x.category]) + num(x.amount_inr);
+      const todayGst = todayList.filter(beforeGst).reduce((s, x) => s + num(x.amount_inr), 0);
+      const today = pnlCol(todayCats, todayGst, num(t.revenue && t.revenue.verified_inr), 0);
+      const profitToday = today.net - today.ai - today.ads - today.gst - mm.proj.fixed / mm.dIn;
+      kpis($("mnTopKpis"), [
+        { id: "profit-today", label: "Profit today", value: sinr(profitToday), neg: profitToday < -0.005,
+          note: "Today's revenue, less today's AI and ad costs and one day's share of this month's bills" },
+        { id: "profit-month", label: "Operating profit this month", value: sinr(mm.mtd.profit), neg: mm.mtd.profit < -0.005,
+          note: "So far in " + monthName(mm.cm) + " (" + mm.dSoFar + " of " + mm.dIn + " days)" },
+        { id: "pace", label: "This month at this pace", value: sinr(mm.proj.profit), neg: mm.proj.profit < -0.005,
+          note: "If the rest of the month goes like the days so far (est.)" },
+        { id: "revenue-month", label: "Revenue this month", value: inr(mm.mtd.rev), note: paymentsOn() || mm.mtd.pays ? int(mm.mtd.pays) + " payment" + (mm.mtd.pays === 1 ? "" : "s") + " verified" : "Payments are off" },
+      ]);
+      renderPnl($("mnPnl"), mm);
+    } else {
+      clear($("mnTopKpis"));
+      clear($("mnPnl")).appendChild(el("p", { class: "adm-empty", text: "The statement couldn't load. Try Refresh." }));
+    }
+    kpis($("mnKpis"), [
+      { id: "costs", label: "Costs", value: inr(c.total), cur: num(c.total), prev: mp ? num(mp.costs && mp.costs.total) : null, goodDown: true, note: "Everything in the cost list for these dates" },
+      { id: "revenue", label: "Revenue (verified)", value: inr(rv.verified_inr), note: int(rv.payments) + " payment" + (num(rv.payments) === 1 ? "" : "s") },
+      { id: "per-signup", label: "Cost per sign-up", value: m.cost_per_signup == null ? "–" : inr(m.cost_per_signup), note: int(m.signups) + " sign-ups" },
+      { id: "per-learner", label: "Cost per student who practised", value: m.cost_per_learner == null ? "–" : inr(m.cost_per_learner), note: int(m.learners) + " students with an account" },
     ]);
-    lineChart($("lnTrend"), l.days, [
-      { cls: "s1", label: "active learners", get: r => r.learners }, { cls: "s2", label: "questions", get: r => r.questions }, { cls: "s3", label: "minutes", get: r => r.minutes }],
-      "Active learners, questions and minutes per day");
-    const tr = d.traffic || {};
-    const ex = {};
-    for (const x of Array.isArray(l.by_exam) ? l.by_exam : []) ex[x.exam] = { exam: x.exam, learners: num(x.learners), sets: num(x.sets), tests: num(x.sat_full_tests), vsets: 0, vmocks: 0 };
-    for (const x of top(tr, "exam")) (ex[x.key] = ex[x.key] || { exam: x.key, learners: 0, sets: 0, tests: 0, vsets: 0, vmocks: 0 }).vsets = num(x.value);
-    for (const x of top(tr, "mock")) (ex[x.key] = ex[x.key] || { exam: x.key, learners: 0, sets: 0, tests: 0, vsets: 0, vmocks: 0 }).vmocks = num(x.events);
-    table($("lnExams"), "lnExamsTable", [
-      { key: "exam", label: "Exam", fmt: v => examName(v) },
-      { key: "learners", label: "Learners", num: true, fmt: v => int(v) },
-      { key: "sets", label: "Scored sets (synced)", num: true, fmt: v => int(v) },
-      { key: "vsets", label: "Sets finished (visits)", num: true, fmt: v => int(v) },
-      { key: "vmocks", label: "Mocks finished (visits)", num: true, fmt: v => int(v) },
-      { key: "tests", label: "SAT full tests (synced)", num: true, fmt: v => int(v) }],
-      Object.values(ex), { sort: { key: "learners", dir: -1 }, rowAttrs: r => ({ "data-exam": r.exam }) });
-    table($("lnDays"), "lnDaysTable", [
-      { key: "day", label: "Day", fmt: v => nice(v) },
-      { key: "learners", label: "Learners", num: true, fmt: v => int(v) },
-      { key: "questions", label: "Questions", num: true, fmt: v => int(v) },
-      { key: "sets", label: "Sets", num: true, fmt: v => int(v) },
-      { key: "minutes", label: "Minutes", num: true, fmt: v => int(v) }],
-      (l.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
+    const keys = (B.COST_CATEGORIES || Object.keys(CATEGORY_NAMES));
+    const months = Array.isArray(c.by_month) ? c.by_month : [];
+    const leg = clear($("mnLegend"));
+    if (months.length) keys.forEach((k, j) => leg.appendChild(el("span", {}, [el("span", { class: "adm-key s" + (j + 1) }), CATEGORY_NAMES[k]])));
+    columns($("mnChart"), months.map(x => ({ label: monthName(x.month), parts: x.by_category || {} })), keys, CATEGORY_NAMES);
+    table($("mnMonths"), "mnMonthsTable", [{ key: "month", label: "Month", fmt: v => monthName(v) }]
+      .concat(keys.map(k => ({ key: k, label: CATEGORY_NAMES[k], num: true, fmt: (v, r) => (num(r.by_category && r.by_category[k]) ? inr(r.by_category[k]) : ""), sortValue: r => num(r.by_category && r.by_category[k]) })))
+      .concat([{ key: "total", label: "Total", num: true, fmt: v => inr(v) }]),
+      months, { sort: { key: "month", dir: -1 }, empty: "No costs in these dates. Add one with the form." });
+    const entries = Array.isArray(c.entries) ? c.entries : [];
+    table($("mnEntries"), "mnEntriesTable", [
+      { key: "day", label: "Day", fmt: v => nice(String(v).slice(0, 10)) },
+      { key: "category", label: "Category", fmt: v => CATEGORY_NAMES[v] || v },
+      { key: "amount_inr", label: "Amount", num: true, fmt: v => inr(v), sortValue: r => num(r.amount_inr) },
+      { key: "source", label: "Source" },
+      { key: "note", label: "Note" },
+      { key: "id", label: "", nosort: true, fmt: v => el("button", { type: "button", class: "btn btn-secondary btn-small", "data-cost-delete": v, text: "Remove" }) }],
+      entries, { sort: { key: "day", dir: -1 }, empty: num(c.entries_all_time) ? "No costs in these dates." : "No costs yet. Add the first one with the form above: what you paid for AI, ads, hosting, email or the domain.",
+        rowAttrs: r => ({ "data-cost": r.id }) });
   }
+  $("mnForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget, msg = $("mnFormMsg");
+    const cost = { day: f.elements.day.value, category: f.elements.category.value, amount: f.elements.amount.value, source: f.elements.source.value, note: f.elements.note.value };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cost.day)) { msg.textContent = "Choose the day you paid."; return; }
+    // Up to today: the statement and the cards read the ledger to today, so a cost counts on the day it was paid.
+    if (cost.day > istToday()) { msg.textContent = "Choose today or an earlier day: add a cost on the day you pay it."; return; }
+    if (!(Number(cost.amount) > 0)) { msg.textContent = "Enter the amount in rupees (up to 2 decimals)."; return; }
+    const go = f.querySelector("button[type=submit]");
+    go.disabled = true;
+    try {
+      await current.backend.addCost(cost);
+      msg.textContent = "Added: " + (CATEGORY_NAMES[cost.category] || cost.category) + ", " + inr(cost.amount) + ".";
+      f.elements.amount.value = ""; f.elements.source.value = ""; f.elements.note.value = "";
+      await load();
+    } catch (err) {
+      msg.textContent = err && err.code === "invalid" ? "Check the day (at most a month ahead), the amount (more than 0, 2 decimals) and the text (source 80, note 300 characters)." : "That didn't save (" + (err && err.code || "error") + ").";
+    } finally { go.disabled = false; }
+  });
+  $("mnEntries").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cost-delete]");
+    if (!b || !current) return;
+    if (!window.confirm("Remove this cost?")) return;
+    b.disabled = true;
+    try { await current.backend.deleteCost(Number(b.dataset.costDelete)); $("mnFormMsg").textContent = "Removed."; await load(); }
+    catch (err) { $("mnFormMsg").textContent = "That didn't remove (" + (err && err.code || "error") + ")."; b.disabled = false; }
+  });
 
-  function renderAccounts(d) {
-    const a = d.accounts || {}, t = T(a), ap = d.prev.accounts && T(d.prev.accounts), now = a.now || {};
-    kpis($("acKpis"), [
-      { id: "signups", label: "Sign-ups", value: int(t.signups), cur: num(t.signups), prev: ap ? num(ap.signups) : null },
-      { id: "email", label: "With email", value: int(t.email), note: pct(ratio(t.email, t.signups)) },
-      { id: "google", label: "With Google", value: int(t.google), note: pct(ratio(t.google, t.signups)) },
-      { id: "deleted", label: "Accounts deleted", value: int(t.deleted), cur: num(t.deleted), prev: ap ? num(ap.deleted) : null },
-      { id: "unfinished", label: "Unfinished sign-ups deleted", value: int(t.unfinished_signups_deleted), note: "Google or email link, no birth year, deleted the same day" },
-      { id: "accounts", label: "Accounts now", value: int(now.accounts), note: int(now.active_30d) + " active in the last 30 days" },
-      { id: "held", label: "Held (under-18 or family)", value: int(now.held), note: int(now.parents) + " parent and " + int(now.children) + " child accounts" },
-      { id: "pending", label: "Sign-ups not finished", value: int(now.unfinished), note: "no birth year yet; deleted after a day" },
-    ]);
-    lineChart($("acTrend"), a.days, [
-      { cls: "s1", label: "email sign-ups", get: r => r.email }, { cls: "s2", label: "Google sign-ups", get: r => r.google }, { cls: "s3", label: "deleted", get: r => r.deleted }],
-      "Sign-ups and deletions per day");
-    $("acNote").textContent = "A sign-up is an account created. \"Unfinished deleted\" counts sign-ups started with Google or an email link and deleted the same day without a birth year (the page deletes one when the birth year given is under 18); an under-18 birth year typed in the sign-up form never reaches the server and isn't counted. Staff and team accounts are left out of these numbers unless included above.";
-    table($("acDays"), "acDaysTable", [
-      { key: "day", label: "Day", fmt: v => nice(v) },
-      { key: "email", label: "Email", num: true, fmt: v => int(v) },
-      { key: "google", label: "Google", num: true, fmt: v => int(v) },
-      { key: "other", label: "Other", num: true, fmt: v => int(v) },
-      { key: "deleted", label: "Deleted", num: true, fmt: v => int(v) },
-      { key: "unfinished_signups_deleted", label: "Unfinished deleted", num: true, fmt: v => int(v) }],
-      (a.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
-    renderAcquisition(d.acquisition);
+  // ── Campaigns: visits (the campaign tag on the visit's first page) and the
+  // adult accounts made through the campaign's link (admin_acquisition_stats) ──
+  function renderCampaigns(d) {
+    const tr = d.traffic || {}, q = d.acquisition;
+    const by = {};
+    const row = (k) => (by[k == null ? "" : k] = by[k == null ? "" : k] || { campaign: k == null ? null : k, visits: 0, signups: 0, confirmed: 0, activated: null });
+    let tagged = 0;
+    for (const x of top(tr, "campaign")) { row(x.key).visits += num(x.events); tagged += num(x.events); }
+    for (const x of (q && Array.isArray(q.rows) ? q.rows : [])) {
+      const r = row(x.campaign);
+      r.signups += num(x.signups); r.confirmed += num(x.confirmed);
+      if (x.activated != null) r.activated = num(r.activated) + num(x.activated);
+    }
+    const untagged = Math.max(0, num(T(tr).page_loads) - tagged);
+    if (untagged || by[""]) row(null).visits = untagged;
+    const rows = Object.values(by);
+    const named = rows.filter(r => r.campaign != null && r.visits >= 30 && r.signups > 0);
+    const best = named.sort((a, b) => b.signups / b.visits - a.signups / a.visits || b.signups - a.signups)[0];
+    table($("cpTable"), "cpTableT", [
+      { key: "campaign", label: "Campaign", sortValue: r => (r.campaign == null ? "~" : r.campaign),
+        fmt: (v, r) => el("span", {}, [v == null ? "No campaign (direct, search, other sites)" : String(v), best && r === best ? el("span", { class: "adm-badge best", text: "Best" }) : null]) },
+      { key: "visits", label: "Visits", num: true, fmt: v => int(v) },
+      { key: "signups", label: "Sign-ups", num: true, fmt: v => (q ? int(v) : "–") },
+      { key: "rate", label: "Visit → sign-up", num: true, sortValue: r => ratio(r.signups, r.visits) || 0, fmt: (v, r) => (q ? pct(ratio(r.signups, r.visits)) : "–") },
+      { key: "confirmed", label: "Email confirmed", num: true, fmt: v => (q ? int(v) : "–") },
+      { key: "activated", label: "Practised in the first day", num: true, sortValue: r => (r.activated == null ? -1 : r.activated), fmt: v => (v == null ? "–" : int(v)) }],
+      rows.filter(r => r.visits || r.signups), { sort: { key: "visits", dir: -1 }, empty: "No visits in these dates yet.", rowAttrs: r => ({ "data-campaign": r.campaign == null ? "" : r.campaign }) });
+    $("cpNote").textContent = (q ? "Sign-ups: adult accounts made after arriving through the campaign's link (counted on the day the account was made). Email confirmed: bots and mistyped addresses don't confirm, so judge an ad on this. Practised in the first day: finished a practice set by the end of the next day (tagged sign-ups only). "
+      : "Sign-ups by campaign aren't available from the server yet. ") + "Payments aren't linked to campaigns, so there is no paid or revenue column; ad spend per campaign is in Meta Ads Manager.";
+    renderAcquisition(q);
   }
 
   // M0: adult sign-ups per source x campaign x ad (our links' utm tags, saved
@@ -746,23 +963,154 @@
   function renderAcquisition(q) {
     const box = $("acAcq");
     if (!box) return;
-    if (!q) { clear(box); box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
+    if (!q) { clear(box); $("acAcqNote").textContent = ""; box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
     const t = T(q);
-    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through a tagged link (" + int(t.tagged_confirmed) + " of them confirmed their email); " + int(t.tagged_activated) + " activated. " +
-      "Confirmed: the email address was confirmed (Google sign-ups always are); bots and mistyped addresses don't confirm, so judge an ad on this column. " +
-      "Activated (tagged sign-ups only): finished a practice set on the sign-up day or by the day 24 hours after it (progress keeps days, not times, so up to just under 48 hours). Accounts deleted since aren't counted; tags are cleared 90 days after sign-up, so older sign-ups show as (none). (none): no tag, sign-ups only.";
+    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through one of our tagged links (" + int(t.tagged_confirmed) + " of them confirmed their email); " + int(t.tagged_activated) + " practised in the first day. " +
+      "Tags are cleared 90 days after sign-up, so older sign-ups show as (none).";
     table(box, "acAcqTable", [
       { key: "source", label: "Source", fmt: v => label(v) },
       { key: "campaign", label: "Campaign", fmt: v => label(v) },
       { key: "content", label: "Ad", fmt: v => label(v) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => int(v) },
       { key: "confirmed", label: "Confirmed", num: true, fmt: v => int(v) },
-      { key: "activated", label: "Activated", num: true, fmt: v => (v == null ? "–" : int(v)) },
+      { key: "activated", label: "Practised", num: true, fmt: v => (v == null ? "–" : int(v)) },
       { key: "rate", label: "Rate", num: true, sortValue: r => (r.activated == null ? -1 : ratio(r.activated, r.signups)), fmt: (v, r) => (r.activated == null ? "–" : pct(ratio(r.activated, r.signups))) }],
       Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, empty: "No adult sign-ups in these dates." });
   }
 
-  // ── Team accounts (Accounts tab): emails come masked from the server; every
+  // ── Practice: synced progress (signed-in students) and the visit counts ──
+  function renderPractice(d) {
+    const l = d.learning || {}, t = T(l), lp = d.prev.learning && T(d.prev.learning), act = l.active || {};
+    const tr = d.traffic || {}, tpr = d.prev.traffic;
+    const starts = stepCount(tr, "first_question"), limit = stepCount(tr, "free_limit_reached");
+    kpis($("lnKpis"), [
+      { id: "learners", label: "Students who practised", value: int(t.learners), cur: num(t.learners), prev: lp ? num(lp.learners) : null, note: "With an account, in these dates" },
+      { id: "questions", label: "Questions answered", value: int(t.questions), cur: num(t.questions), prev: lp ? num(lp.questions) : null, note: "By students with an account" },
+      { id: "sets", label: "Practice sets finished", value: int(t.sets), cur: num(t.sets), prev: lp ? num(lp.sets) : null, note: "Scored sets, students with an account" },
+      { id: "minutes", label: "Practice minutes", value: int(t.minutes), cur: num(t.minutes), prev: lp ? num(lp.minutes) : null, note: "Time spent practising" },
+      { id: "starts", label: "Practice started", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Counted visits that answered a first question, signed in or not" },
+      { id: "limit", label: "Hit the free limit", value: int(limit), cur: limit, prev: stepCount(tpr, "free_limit_reached"), note: pct(ratio(limit, starts)) + " of practice starts" },
+      { id: "mau", label: "Active in the last 30 days", value: int(act.monthly), note: int(act.weekly) + " in the last 7 days" },
+    ]);
+    lineChart($("lnTrend"), l.days, [
+      { cls: "s1", label: "students who practised", get: r => r.learners }, { cls: "s2", label: "practice sets finished", get: r => r.sets }],
+      "Students who practised and practice sets finished per day");
+    table($("lnDays"), "lnDaysTable", [
+      { key: "day", label: "Day", fmt: v => nice(v) },
+      { key: "learners", label: "Students", num: true, fmt: v => int(v) },
+      { key: "questions", label: "Questions", num: true, fmt: v => int(v) },
+      { key: "sets", label: "Sets", num: true, fmt: v => int(v) },
+      { key: "minutes", label: "Minutes", num: true, fmt: v => int(v) }],
+      (l.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
+    const ex = {};
+    const at = (k) => (ex[k] = ex[k] || { exam: k, picked: 0, learners: 0, sets: 0, tests: 0, vsets: 0, vmocks: 0 });
+    for (const x of Array.isArray(l.by_exam) ? l.by_exam : []) Object.assign(at(x.exam), { learners: num(x.learners), sets: num(x.sets), tests: num(x.sat_full_tests) });
+    for (const x of top(tr, "exam")) Object.assign(at(x.key), { picked: num(x.events), vsets: num(x.value) });
+    for (const x of top(tr, "mock")) at(x.key).vmocks = num(x.events);
+    table($("lnExams"), "lnExamsTable", [
+      { key: "exam", label: "Exam", fmt: v => examName(v), sortValue: r => examName(r.exam) },
+      { key: "picked", label: "Picked", num: true, fmt: v => int(v) },
+      { key: "vsets", label: "Sets finished", num: true, fmt: v => int(v) },
+      { key: "vmocks", label: "Mocks finished", num: true, fmt: v => int(v) },
+      { key: "learners", label: "Students", num: true, fmt: v => int(v) },
+      { key: "sets", label: "Scored sets (accounts)", num: true, fmt: v => int(v) }],
+      Object.values(ex), { sort: { key: "picked", dir: -1 }, rowAttrs: r => ({ "data-exam": r.exam }) });
+  }
+
+  // ── Feedback: "Report a problem" (counts; the comments stay on the Content tab) ──
+  function renderFeedback(d) {
+    const c = d.content || {}, rp = c.reports || {}, it = c.items || {};
+    const inDates = (c.days || []).reduce((s, x) => s + num(x.reports), 0);
+    kpis($("fbKpis"), [
+      { id: "new", label: "Reports in these dates", value: int(inDates), note: "Times a student pressed Report a problem" },
+      { id: "open", label: "Open", value: int(rp.open), note: int(it.open) + " question" + (num(it.open) === 1 ? "" : "s") + " to look at" },
+      { id: "triaged", label: "Being looked at", value: int(rp.triaged), note: int(it.triaged) + " question" + (num(it.triaged) === 1 ? "" : "s") },
+      { id: "fixed", label: "Fixed", value: int(rp.fixed), note: int(it.fixed) + " question" + (num(it.fixed) === 1 ? "" : "s") + " corrected" },
+    ]);
+    lineChart($("fbTrend"), c.days, [{ cls: "s1", label: "reports", get: r => r.reports }], "Reports per day");
+    table($("fbDays"), "fbDaysTable", [{ key: "day", label: "Day", fmt: v => nice(v) }, { key: "reports", label: "Reports", num: true, fmt: v => int(v) }],
+      (c.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
+    const reasons = Object.entries(c.reasons || {}).sort((x, y) => y[1] - x[1]);
+    const rTotal = reasons.reduce((s, x) => s + num(x[1]), 0);
+    bars($("fbReasons"), reasons.map(([k, n]) => ({ key: k, label: REASON_NAMES[k] || k, n, text: int(n) + " · " + pct(ratio(n, rTotal)) })), rTotal, "No open reports.");
+    // By exam: the report groups' packs (a question used in two exams counts in both).
+    const ex = {};
+    for (const g of Array.isArray(d.reports) ? d.reports : []) {
+      for (const p of new Set(Array.isArray(g.packs) && g.packs.length ? g.packs : ["(unknown)"])) {
+        const r = (ex[p] = ex[p] || { exam: p, reports: 0, open: 0 });
+        r.reports += num(g.count); r.open += num(g.open);
+      }
+    }
+    table($("fbExams"), "fbExamsTable", [
+      { key: "exam", label: "Exam", fmt: v => examName(v), sortValue: r => examName(r.exam) },
+      { key: "reports", label: "Reports", num: true, fmt: v => int(v) },
+      { key: "open", label: "Still open", num: true, fmt: v => int(v) }],
+      Object.values(ex), { sort: { key: "reports", dir: -1 }, empty: d.reports ? "No reports yet." : "Not available here.", rowAttrs: r => ({ "data-exam": r.exam }) });
+    table($("fbTop"), "fbTopTable", [
+      { key: "item", label: "Question" },
+      { key: "open", label: "Open reports", num: true, fmt: v => int(v) },
+      { key: "reports", label: "All reports", num: true, fmt: v => int(v) }], Array.isArray(c.top_open) ? c.top_open : [], { sort: { key: "open", dir: -1 }, empty: "No open reports." });
+  }
+
+  // ── More reports: sign-ups and accounts, visit details ──
+  function renderAccounts(d) {
+    const a = d.accounts || {}, t = T(a), ap = d.prev.accounts && T(d.prev.accounts), now = a.now || {};
+    kpis($("acKpis"), [
+      { id: "signups", label: "Sign-ups", value: int(t.signups), cur: num(t.signups), prev: ap ? num(ap.signups) : null, note: "New accounts in these dates" },
+      { id: "email", label: "With email", value: int(t.email), note: pct(ratio(t.email, t.signups)) + " of sign-ups" },
+      { id: "google", label: "With Google", value: int(t.google), note: pct(ratio(t.google, t.signups)) + " of sign-ups" },
+      { id: "deleted", label: "Accounts deleted", value: int(t.deleted), cur: num(t.deleted), prev: ap ? num(ap.deleted) : null, goodDown: true, note: "Closed by their owners" },
+      { id: "unfinished", label: "Unfinished sign-ups removed", value: int(t.unfinished_signups_deleted), note: "Started with Google or an email link, no birth year given" },
+      { id: "accounts", label: "Accounts now", value: int(now.accounts), note: int(now.active_30d) + " active in the last 30 days" },
+      { id: "held", label: "Held (under-18 or family)", value: int(now.held), note: int(now.parents) + " parent and " + int(now.children) + " child accounts" },
+      { id: "pending", label: "Sign-ups not finished", value: int(now.unfinished), note: "No birth year yet; removed after a day" },
+    ]);
+    lineChart($("acTrend"), a.days, [
+      { cls: "s1", label: "email sign-ups", get: r => r.email }, { cls: "s2", label: "Google sign-ups", get: r => r.google }, { cls: "s3", label: "deleted", get: r => r.deleted }],
+      "Sign-ups and deletions per day");
+    $("acNote").textContent = "New accounts each day by how they signed up, and accounts deleted. Staff and team accounts are left out unless test traffic is shown.";
+    table($("acDays"), "acDaysTable", [
+      { key: "day", label: "Day", fmt: v => nice(v) },
+      { key: "email", label: "Email", num: true, fmt: v => int(v) },
+      { key: "google", label: "Google", num: true, fmt: v => int(v) },
+      { key: "other", label: "Other", num: true, fmt: v => int(v) },
+      { key: "deleted", label: "Deleted", num: true, fmt: v => int(v) },
+      { key: "unfinished_signups_deleted", label: "Unfinished removed", num: true, fmt: v => int(v) }],
+      (a.days || []).slice().reverse(), { sort: { key: "day", dir: -1 } });
+    renderVisitDetails(d);
+  }
+
+  function renderVisitDetails(d) {
+    const tr = d.traffic || {}, t = T(tr), tp = d.prev.traffic && T(d.prev.traffic);
+    kpis($("vdKpis"), [
+      { id: "adult-visits", label: "Signed-in adult visits", value: int(t.sessions), cur: num(t.sessions), prev: tp ? num(tp.sessions) : null, note: "Visits where an adult signed in or gave their age" },
+      { id: "returning", label: "Returning", value: pct(ratio(t.returning_sessions, t.sessions)), cur: ratio(t.returning_sessions, t.sessions), prev: tp ? ratio(tp.returning_sessions, tp.sessions) : null, rate: true, note: "Of those, from a browser seen before" },
+      { id: "median", label: "Typical time on site", value: dur(t.engaged_median_seconds), note: "Median" + (num(t.median_days) && d.range && num(t.median_days) < spanDays(d.range.from, d.range.to) ? ", from the last 90 days only" : "") + "; average " + dur(t.engaged_avg_seconds) },
+      { id: "hours", label: "Hours on site", value: (num(t.engaged_seconds) / 3600).toFixed(1), note: "All signed-in adult visits together" },
+    ]);
+    table($("trPages"), "trPagesTable", [
+      { key: "key", label: "Page", fmt: v => label(v) },
+      { key: "events", label: "Page views", num: true, fmt: v => int(v) }], top(tr, "page"), { sort: { key: "events", dir: -1 }, limit: 15 });
+    const eng = top(tr, "engaged");
+    bars($("trEngaged"), Object.keys(ENGAGED_NAMES).map(k => eng.find(x => x.key === k) || { key: k, sessions: 0 }).map(x => ({ key: x.key, label: ENGAGED_NAMES[x.key], n: x.sessions, text: int(x.sessions) })),
+      eng.reduce((s, x) => s + num(x.sessions), 0));
+    const total = num(t.page_loads), adults = num(t.sessions);
+    bars($("trDevice"), top(tr, "device").map(x => ({ key: x.key, label: DEVICE_NAMES[x.key] || label(x.key), n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) })), total);
+    bars($("trLang"), top(tr, "lang").slice(0, 10).map(x => ({ key: x.key, label: label(x.key), n: x.sessions, text: int(x.sessions) + " · " + pct(ratio(x.sessions, adults)) })), adults, "No signed-in adult visits in these dates yet.");
+    let names = null;
+    try { names = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
+    bars($("trCountry"), top(tr, "country").slice(0, 10).map(x => {
+      let n = label(x.key);
+      if (names && /^[A-Z]{2}$/.test(x.key)) { try { n = names.of(x.key) || x.key; } catch (_) {} }
+      return { key: x.key, label: n, n: x.events, text: int(x.events) + " · " + pct(ratio(x.events, total)) };
+    }), total);
+    const tagCols = (first) => [{ key: "key", label: first, fmt: v => label(v) }, { key: "events", label: "Visits", num: true, fmt: v => int(v) }, { key: "value", label: "Sign-ups", num: true, fmt: v => int(v) }];
+    table($("trRefs"), "trRefsTable", tagCols("Site"), top(tr, "ref"), { sort: { key: "events", dir: -1 }, empty: "No visits from other sites yet." });
+    table($("trContents"), "trContentsTable", tagCols("Ad"), top(tr, "content"), { sort: { key: "events", dir: -1 }, empty: "No visits with an ad tag yet." });
+    table($("trMediums"), "trMediumsTable", tagCols("Medium"), top(tr, "medium"), { sort: { key: "events", dir: -1 }, empty: "No visits with a medium tag yet." });
+  }
+
+  // ── Team accounts (More reports): emails come masked from the server; every
   // value goes in as text ──
   const TEAM_REASONS = { "no-account": "No account has that email.", staff: "That's an admin account: it's already left out.", already: "That account is already on the team list." };
   async function renderTeam() {
@@ -798,66 +1146,6 @@
     b.disabled = true;
     try { await current.backend.removeTeam(b.dataset.teamRemove); $("acTeamMsg").textContent = "Removed from the team list."; await renderTeam(); await load(); }
     catch (err) { $("acTeamMsg").textContent = "That didn't remove (" + (err && err.code || "error") + ")."; b.disabled = false; }
-  });
-
-  // Payments are on once a Razorpay key is set in config.js (core/plans.js).
-  const paymentsOn = () => !!String((self.SATPREP_CONFIG || {}).RAZORPAY_KEY_ID || "").trim();
-
-  function renderMoney(d) {
-    const m = d.money || {}, c = m.costs || {}, rv = m.revenue || {}, mp = d.prev.money || null;
-    const pay = $("mnPayments");
-    pay.hidden = paymentsOn() && num(rv.recorded_all_time) > 0;
-    pay.textContent = paymentsOn() ? "No verified payments yet." : "Payments are off: plans aren't on sale, so there is no revenue to show. Revenue here will be payments the server verified with Razorpay only.";
-    kpis($("mnKpis"), [
-      { id: "costs", label: "Costs", value: inr(c.total), cur: num(c.total), prev: mp ? num(mp.costs && mp.costs.total) : null },
-      { id: "revenue", label: "Revenue (verified)", value: inr(rv.verified_inr), note: int(rv.payments) + " payment" + (num(rv.payments) === 1 ? "" : "s") },
-      { id: "per-signup", label: "Cost per sign-up", value: m.cost_per_signup == null ? "–" : inr(m.cost_per_signup), note: int(m.signups) + " sign-ups" },
-      { id: "per-learner", label: "Cost per active learner", value: m.cost_per_learner == null ? "–" : inr(m.cost_per_learner), note: int(m.learners) + " active learners" },
-    ]);
-    const keys = (B.COST_CATEGORIES || Object.keys(CATEGORY_NAMES));
-    const months = Array.isArray(c.by_month) ? c.by_month : [];
-    const leg = clear($("mnLegend"));
-    if (months.length) keys.forEach((k, j) => leg.appendChild(el("span", {}, [el("span", { class: "adm-key s" + (j + 1) }), CATEGORY_NAMES[k]])));
-    columns($("mnChart"), months.map(x => ({ label: monthName(x.month), parts: x.by_category || {} })), keys, CATEGORY_NAMES);
-    table($("mnMonths"), "mnMonthsTable", [{ key: "month", label: "Month", fmt: v => monthName(v) }]
-      .concat(keys.map(k => ({ key: k, label: CATEGORY_NAMES[k], num: true, fmt: (v, r) => (num(r.by_category && r.by_category[k]) ? inr(r.by_category[k]) : ""), sortValue: r => num(r.by_category && r.by_category[k]) })))
-      .concat([{ key: "total", label: "Total", num: true, fmt: v => inr(v) }]),
-      months, { sort: { key: "month", dir: -1 }, empty: "No costs in these dates. Add one with the form." });
-    const entries = Array.isArray(c.entries) ? c.entries : [];
-    table($("mnEntries"), "mnEntriesTable", [
-      { key: "day", label: "Day", fmt: v => nice(String(v).slice(0, 10)) },
-      { key: "category", label: "Category", fmt: v => CATEGORY_NAMES[v] || v },
-      { key: "amount_inr", label: "Amount", num: true, fmt: v => inr(v), sortValue: r => num(r.amount_inr) },
-      { key: "source", label: "Source" },
-      { key: "note", label: "Note" },
-      { key: "id", label: "", nosort: true, fmt: v => el("button", { type: "button", class: "btn btn-secondary btn-small", "data-cost-delete": v, text: "Remove" }) }],
-      entries, { sort: { key: "day", dir: -1 }, empty: num(c.entries_all_time) ? "No costs in these dates." : "No costs yet. Add the first one with the form above: what you paid for AI, ads, hosting, email or the domain.",
-        rowAttrs: r => ({ "data-cost": r.id }) });
-  }
-  $("mnForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget, msg = $("mnFormMsg");
-    const cost = { day: f.elements.day.value, category: f.elements.category.value, amount: f.elements.amount.value, source: f.elements.source.value, note: f.elements.note.value };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(cost.day)) { msg.textContent = "Choose the day you paid."; return; }
-    if (!(Number(cost.amount) > 0)) { msg.textContent = "Enter the amount in rupees (up to 2 decimals)."; return; }
-    const go = f.querySelector("button[type=submit]");
-    go.disabled = true;
-    try {
-      await current.backend.addCost(cost);
-      msg.textContent = "Added: " + (CATEGORY_NAMES[cost.category] || cost.category) + ", " + inr(cost.amount) + ".";
-      f.elements.amount.value = ""; f.elements.source.value = ""; f.elements.note.value = "";
-      await load();
-    } catch (err) {
-      msg.textContent = err && err.code === "invalid" ? "Check the day (at most a month ahead), the amount (more than 0, 2 decimals) and the text (source 80, note 300 characters)." : "That didn't save (" + (err && err.code || "error") + ").";
-    } finally { go.disabled = false; }
-  });
-  $("mnEntries").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-cost-delete]");
-    if (!b || !current) return;
-    if (!window.confirm("Remove this cost?")) return;
-    b.disabled = true;
-    try { await current.backend.deleteCost(Number(b.dataset.costDelete)); $("mnFormMsg").textContent = "Removed."; await load(); }
-    catch (err) { $("mnFormMsg").textContent = "That didn't remove (" + (err && err.code || "error") + ")."; b.disabled = false; }
   });
 
   function renderContentStats(d) {
@@ -1026,7 +1314,7 @@
     }
     st.hidden = false;
     await renderReports(current);
-    if (current.stats) load();
+    if (current.stats) load();  // the Content and Feedback numbers
   });
 
   // ── Approvals (the content agents' batches) ──
@@ -1183,6 +1471,94 @@
     }
   });
 
+  // ── Deploys (the deployer's issues for the owner) ──
+  const ISSUE_KIND = { "deploy-blocked": "release blocked", "owner-action": "needs you", info: "for your information" };
+  const ISSUE_STATUS = { open: "open", resolved: "resolved", dismissed: "dismissed" };
+  const when = (v) => String(v || "").slice(0, 16).replace("T", " ");
+  function issueNode(i) {
+    const id = String(i.id);
+    const opts = Array.isArray(i.options) ? i.options : [];
+    const card = el("article", { class: "dp-issue is-" + (ISSUE_KIND[i.kind] ? i.kind : "info"), "data-issue": id }, [
+      el("h3", {}, [String(i.title || ""), " ", el("span", { class: "adm-tag is-" + (ISSUE_KIND[i.kind] ? i.kind : "info"), text: ISSUE_KIND[i.kind] || String(i.kind) })]),
+      el("div", { class: "adm-meta" }, [
+        el("span", {}, ["Filed: ", el("b", { text: when(i.created_at) })]),
+        i.release ? el("span", {}, ["Release: ", el("b", { class: "ap-mono", text: String(i.release) })]) : null,
+        i.commit ? el("span", {}, ["Commit: ", el("b", { class: "ap-mono", text: String(i.commit) })]) : null,
+      ]),
+      // The body is the agent's markdown source, shown as text: never parsed as HTML.
+      i.body_md ? el("pre", { class: "dp-body", "data-issue-body": id, text: String(i.body_md) }) : null,
+      opts.length ? el("div", {}, [el("b", { text: "Options" }), el("ol", { "data-issue-options": id }, opts.map(o => el("li", { text: String(o) })))]) : null,
+      i.recommendation ? el("p", { class: "dp-rec" }, [el("b", { text: "Recommendation: " }), String(i.recommendation)]) : null,
+    ]);
+    if (i.status === "open") {
+      card.appendChild(el("form", { class: "ap-decide", "data-resolve": id, novalidate: true }, [
+        el("label", {}, ["Note for the deployer (optional; what you did or decided)", el("textarea", { name: "note", maxlength: "2000" })]),
+        el("div", { class: "adm-btn-row" }, [
+          el("button", { type: "submit", class: "btn btn-primary btn-small", "data-status": "resolved", text: "Resolve" }),
+          el("button", { type: "submit", class: "btn btn-secondary btn-small", "data-status": "dismissed", text: "Dismiss" }),
+          el("span", { role: "status", "data-resolve-msg": id }),
+        ]),
+      ]));
+    }
+    return card;
+  }
+  function renderDeploys(d) {
+    const c = d.counts || {};
+    kpis($("dpKpis"), [
+      { id: "open", label: "Open issues", value: int(c.open) },
+      { id: "blocked", label: "Releases blocked", value: int(c.blocked) },
+      { id: "decided", label: "Decided in 7 days", value: int(c.decided_7d) },
+    ]);
+    const box = clear($("dpOpen"));
+    const open = d.open || [];
+    if (!open.length) box.appendChild(el("p", { class: "adm-empty", id: "dpNone", text: "Nothing waiting. The deployer files an issue here when a release needs you." }));
+    for (const i of open) box.appendChild(issueNode(i));
+    table($("dpClosed"), "dpClosedTable", [
+      { key: "title", label: "Issue" },
+      { key: "kind", label: "Kind", fmt: v => ISSUE_KIND[v] || String(v) },
+      { key: "release", label: "Release", fmt: v => String(v || "–") },
+      { key: "status", label: "Decision", fmt: (v) => el("span", { class: "adm-tag is-" + (ISSUE_STATUS[v] ? v : "dismissed"), text: ISSUE_STATUS[v] || String(v) }) },
+      { key: "resolved_at", label: "When", fmt: v => when(v) },
+      { key: "owner_note", label: "Your note", nosort: true, fmt: v => String(v || "") }],
+      d.closed || [], { sort: { key: "resolved_at", dir: -1 }, empty: "Nothing decided yet." });
+    document.body.dataset.deploysReady = String(++deploysSeq);
+  }
+  let deploysSeq = 0, deploysLoading = false;
+  async function loadDeploys() {
+    if (!current || !current.stats || !current.backend || !current.backend.listOpsIssues || deploysLoading) return;
+    deploysLoading = true;
+    const m = $("dpMsg");
+    try {
+      renderDeploys(await current.backend.listOpsIssues());
+      m.hidden = true;
+    } catch (e) {
+      if (e && e.code === "not-signed-in" && current.mode === "server") { showSignIn(current.backend, errorText(e)); return; }
+      if (e && e.code === "aal2-required" && current.mode === "server") { showSignIn(current.backend, "", await mfaOf(current.backend)); return; }
+      m.textContent = "The issues couldn't load (" + (e && e.code || "error") + "). Try again.";
+      m.hidden = false;
+    } finally { deploysLoading = false; }
+  }
+  $("dpOpen").addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-resolve]");
+    if (!form) return;
+    e.preventDefault();
+    const status = e.submitter && e.submitter.dataset.status;
+    if (status !== "resolved" && status !== "dismissed") return;
+    const id = Number(form.dataset.resolve);
+    const msg = form.querySelector("[data-resolve-msg]");
+    const note = form.elements.note.value.trim();
+    if (note.length > 2000) { msg.textContent = "Keep the note to 2000 characters."; return; }
+    for (const b of form.querySelectorAll("button")) b.disabled = true;
+    try {
+      await current.backend.resolveOpsIssue({ id, status, note });
+      msg.textContent = status === "resolved" ? "Resolved." : "Dismissed.";
+      await loadDeploys();
+    } catch (err) {
+      msg.textContent = "That didn't save (" + (err && err.code || "error") + ").";
+      for (const b of form.querySelectorAll("button")) b.disabled = false;
+    }
+  });
+
   // ── Start ──
   let current = null;
   let contentShown = false;
@@ -1197,7 +1573,7 @@
     if (a.mode === "server") $("admWho").textContent = "Signed in with the admin role, in this tab only" + (a.mfa && a.mfa.current === "aal2" ? ", with two-step sign-in." : ".");
     renderMfa(a.mfa);
     $("admBody").hidden = false;
-    if (location.hash === "#approvals" && a.stats) state.view = "approvals";
+    if (a.stats && QUEUES.includes(location.hash.slice(1))) state.view = location.hash.slice(1);
     showView(state.view);
     if (a.stats) {
       // This browser is ours: its visits are tagged and left out (unless the admin stopped it).
@@ -1221,5 +1597,5 @@
   })();
 
   // Tests: the renderers on their own (tests/admin-dashboard-test.js).
-  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals };
+  self.ADMIN_DASH = { state: () => state, load, showView, loadApprovals, loadDeploys };
 })();

@@ -545,10 +545,13 @@ scenarios.parent = async () => {
   const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
   check(/hand them the device/.test(why) && /their own phone or computer/.test(why), "under 18 (P2 F8): the panel says to hand the device to a parent who is there");
   check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /Who's practising/.test(why) && !/child code/.test(why), "under 18 (family picker): the panel explains, says no email or phone is asked and how the child practises (no child code)", why.slice(0, 300));
-  // The age step is remembered: an older year now is refused.
+  // Nothing sticks (owner, 2026-11-19): Sign up again asks for the birth year again, and nothing is kept on the device.
   await page.click("[data-act=guest-back]");
   await page.click('#examPicker [data-guest-act="signup"]');
-  check(await waitPanel(page, "parent-needed"), "under 18: Sign up again goes straight back to the parent panel (age remembered in this tab)");
+  check(await waitPanel(page, "age") && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "under 18: Sign up again shows the age step again; no age entry is kept on the device");
+  await fill(page, "age", { birthYear: year - 15, country: "IN" });
+  await submit(page, "age");
+  await waitPanel(page, "parent-needed");
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
   const notice = await page.waitForFunction(() => document.querySelector('[data-panel="parent-signup"] [data-family-notice-body]').textContent.length > 200, { timeout: 10000 }).then(() => true).catch(() => false);

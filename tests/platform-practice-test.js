@@ -363,7 +363,8 @@ async function browserChecks() {
       // and no SAT badge fires.
       const keysAfter = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
       const changed = [...new Set(Object.keys(keysBefore).concat(Object.keys(keysAfter)))].filter(k => keysBefore[k] !== keysAfter[k]).sort();
-      const PLATFORM_COUNTS = ["sat-prep-daily", "sat-prep-stats", "sat-prep-activity", "sat-prep-study-time"];
+      // satprep:variety: the device's across-sets window of templates and choice sets (core/variety.js; repetition fix 1), not progress.
+      const PLATFORM_COUNTS = ["sat-prep-daily", "sat-prep-stats", "sat-prep-activity", "sat-prep-study-time", "satprep:variety"];
       const mine = new RegExp("^xp\\.(" + [id].concat(BANKS[id]).map(s => s.replace(/[-.]/g, "\\$&")).join("|") + ")\\.(scores|level|plan|practice|seen|mistakes)$");
       const stray = changed.filter(k => !mine.test(k) && !PLATFORM_COUNTS.includes(k));
       const SAT_KEYS = ["sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-plan", "sat-prep-level", "sat-prep-badges", "sat-prep-profile", "sat-prep-practice", "sat-prep-fulltest"];

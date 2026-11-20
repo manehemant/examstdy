@@ -1,9 +1,13 @@
 <!DOCTYPE html>
 <!--
-  The owner's admin dashboard (admin.js): Overview, Traffic, Learning,
-  Accounts, Money, Content (the content status of this build and the
-  reported problems) and Approvals (#approvals: the content agents' batches,
-  approved or rejected only here). Not linked from anywhere, noindex, not cached by the
+  The owner's admin dashboard (admin.js). Reports first, in plain English (as
+  the InstantJyotish traffic insights, owner 2026-11-20): Traffic, Money,
+  Campaigns, Practice, Feedback and More reports (sign-ups and accounts, visit
+  details, team accounts); then the operational tabs: Content (the content
+  status of this build and the reported problems), Approvals (#approvals: the
+  content agents' batches, approved or rejected only here) and Deploys
+  (#deploys: the deployer's issues for the owner, resolved or dismissed with a
+  note). Not linked from anywhere, noindex, not cached by the
   service worker, its own CSP (render.yaml). With the real project the page
   signs in on its own, with a session kept in this tab only (sessionStorage),
   and shows anything only to an account with the admin role (public.staff).
@@ -15,10 +19,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
-  <title>Admin</title>
+  <title>Insights</title>
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=49" />
+  <link rel="stylesheet" href="styles.css?v=51" />
   <style>
     .adm { width: 100%; max-width: 1600px; margin: 0 auto; padding: 1rem clamp(0.75rem, 2.5vw, 2rem) 3rem; display: flex; flex-direction: column; gap: 1rem; box-sizing: border-box; }
     .adm h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
@@ -51,9 +55,13 @@
     .adm-signin label, .adm-cost-form label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
     .adm input, .adm select { font: inherit; font-size: 0.92rem; min-height: 40px; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); min-width: 0; box-sizing: border-box; }
     /* Tabs */
-    .adm-tabs { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
-    .adm-tabs button { font: inherit; font-weight: 700; font-size: 0.92rem; color: var(--ink-soft); background: none; border: 0; border-bottom: 3px solid transparent; padding: 0.6rem 0.9rem; min-height: 44px; cursor: pointer; white-space: nowrap; }
-    .adm-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-solid); }
+    .adm-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .adm-tabs button { font: inherit; font-weight: 700; font-size: 0.92rem; color: var(--ink); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 0.45rem 1.05rem; min-height: 42px; cursor: pointer; white-space: nowrap; }
+    .adm-tabs button:hover { border-color: var(--ink-muted); }
+    .adm-tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+    .adm-tabs button.adm-ops { border-style: dashed; color: var(--ink-soft); font-weight: 600; }
+    .adm-tabs button.adm-ops[aria-selected="true"] { border-style: solid; color: var(--card); }
+    .adm-tabs button.adm-ops-first { margin-left: 0.9rem; }
     .adm-tabs button:focus-visible, .adm-chip:focus-visible, .adm th button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     /* Controls */
     .adm-controls { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
@@ -65,13 +73,18 @@
     .adm-toggles { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; font-size: 0.85rem; }
     .adm-check { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; cursor: pointer; }
     .adm-check input { width: 18px; height: 18px; min-height: 0; accent-color: var(--accent-solid); }
-    .adm-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.8rem; color: var(--ink-muted); width: 100%; }
+    .adm-status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; font-size: 0.85rem; color: var(--ink-soft); width: 100%; }
+    .adm-updated { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+    .adm-filters { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; }
+    .adm-filters label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); min-width: 0; }
+    .adm-filters select { max-width: 14rem; }
     /* KPI tiles */
-    .adm-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.6rem; }
+    .adm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem; }
     .adm-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.8rem; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
     .adm-kpi-label { font-size: 0.75rem; color: var(--ink-muted); font-weight: 600; line-height: 1.3; }
-    .adm-kpi-value { font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-    .adm-kpi-note { font-size: 0.72rem; color: var(--ink-muted); }
+    .adm-kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .adm-kpi-note { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.35; }
+    .adm-kpi.is-neg .adm-kpi-value { color: var(--bad-text); }
     .adm-delta { align-self: flex-start; font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 0 0.45rem; background: var(--border-soft); color: var(--ink-soft); }
     .adm-delta.up { background: var(--ok-bg); color: var(--ok-ink); }
     .adm-delta.down { background: var(--bad-bg); color: var(--bad-ink); }
@@ -122,6 +135,27 @@
     .adm-cost-form .adm-wide { grid-column: 1 / -1; }
     .adm-foot { font-size: 0.8rem; color: var(--ink-muted); display: flex; flex-direction: column; gap: 0.3rem; }
     .adm-foot p { font-size: 0.8rem; color: var(--ink-muted); }
+    /* Version 2: sections, "Show as a table", badges, the P&L statement */
+    .adm-section { font-size: 1.1rem; margin: 0.6rem 0 -0.2rem; }
+    .adm-small { font-size: 0.8rem !important; color: var(--ink-muted) !important; }
+    .adm-details summary { cursor: pointer; font-size: 0.85rem; font-weight: 700; color: var(--accent-ink); min-height: 36px; display: inline-flex; align-items: center; }
+    .adm-details summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+    .adm-badge { display: inline-block; font-size: 0.7rem; font-weight: 700; border-radius: 999px; padding: 0 0.45rem; margin-left: 0.35rem; vertical-align: 1px; white-space: nowrap; }
+    .adm-badge.best { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-border); }
+    .adm-pnl { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    .adm-pnl th, .adm-pnl td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border-soft); text-align: right; }
+    .adm-pnl thead th { font-size: 0.75rem; color: var(--ink-muted); font-weight: 700; vertical-align: bottom; white-space: normal; min-width: 6.5rem; }
+    .adm-pnl tbody th { text-align: left; font-weight: 400; min-width: 9rem; }
+    .adm-pnl tr.head th, .adm-pnl tr.head td { font-weight: 800; padding-top: 0.8rem; border-bottom: 2px solid var(--border); }
+    .adm-pnl tbody th, .adm-pnl thead th:first-child { position: sticky; left: 0; background: var(--card); z-index: 1; }
+    .adm-pnl tr.item th { padding-left: 1.2rem; }
+    .adm-pnl tr.sub th, .adm-pnl tr.sub td { font-weight: 700; }
+    .adm-pnl tr.profit th, .adm-pnl tr.profit td { font-weight: 800; border-top: 2px solid var(--ink); }
+    .adm-pnl tr.pct th, .adm-pnl tr.pct td { color: var(--ink-muted); font-size: 0.8rem; }
+    .adm-pnl .proj { background: var(--tint); }
+    .adm-pnl thead th.proj { color: var(--ink); }
+    .adm-pnl .est { display: block; font-size: 0.68rem; color: var(--ink-muted); font-weight: 600; line-height: 1.1; }
+    .adm-pnl td.neg { color: var(--bad-text); }
     /* Approvals */
     .ap-batch { border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
     .ap-batch h3 { margin: 0; overflow-wrap: anywhere; }
@@ -138,12 +172,32 @@
     .adm-tag.is-pending_approval, .adm-tag.is-approved, .adm-tag.is-publishing { border-color: var(--accent-solid); color: var(--accent-ink); }
     .adm-tag.is-published { border-color: var(--ok-solid); color: var(--ok-ink); }
     .adm-tag.is-rejected, .adm-tag.is-failed { border-color: var(--bad-solid); color: var(--bad-ink); }
+    /* Deploys */
+    .dp-issue { border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+    .dp-issue + .dp-issue { margin-top: 0.7rem; }
+    .dp-issue h3 { margin: 0; overflow-wrap: anywhere; }
+    .dp-issue.is-deploy-blocked { border-left: 4px solid var(--bad-solid); }
+    .dp-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; background: var(--surface); border: 1px solid var(--border-soft); border-radius: 8px; padding: 0.5rem 0.7rem; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .dp-issue ol { margin: 0; padding-left: 1.4rem; overflow-wrap: anywhere; }
+    .dp-rec { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .adm-tag.is-deploy-blocked { border-color: var(--bad-solid); color: var(--bad-ink); }
+    .adm-tag.is-owner-action { border-color: var(--accent-solid); color: var(--accent-ink); }
+    .adm-tag.is-resolved { border-color: var(--ok-solid); color: var(--ok-ink); }
     @media (max-width: 600px) {
       .adm-bar { grid-template-columns: minmax(0, 1fr) auto; }
       .adm-bar .adm-bar-track { grid-column: 1 / -1; grid-row: 2; }
       .adm-funnel .adm-bar { grid-template-columns: minmax(0, 1fr) auto; }
       .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .adm-kpi-value { font-size: 1.15rem; }
+      .adm-kpi-value { font-size: 1.25rem; }
+      .adm-tabs button { padding: 0.4rem 0.8rem; font-size: 0.88rem; min-height: 40px; }
+      .adm-tabs button.adm-ops-first { margin-left: 0; }
+      .adm-filters label { flex: 1 1 100%; justify-content: space-between; }
+      .adm-filters select { flex: 1 1 auto; max-width: 65%; }
+      .adm-pnl { font-size: 0.8rem; }
+      .adm-pnl th, .adm-pnl td { padding: 0.35rem 0.35rem; }
+      .adm-pnl thead th { min-width: 4.8rem; }
+      .adm-pnl tbody th { min-width: 7rem; }
+      .adm-pnl tr.item th { padding-left: 0.6rem; }
     }
   </style>
 </head>
@@ -152,7 +206,7 @@
     <div class="adm-head">
       <div>
         <a class="back" href="./">← Back to the app</a>
-        <h1><span data-brand>ExamStdy</span> admin</h1>
+        <h1><span data-brand>ExamStdy</span> Insights</h1>
       </div>
       <div class="adm-head-right">
         <span id="admWho"></span>
@@ -175,13 +229,15 @@
 
     <div id="admBody" hidden>
       <nav class="adm-tabs" role="tablist" aria-label="Dashboard" id="admTabs">
-        <button type="button" role="tab" id="tab-overview" data-view="overview" aria-controls="view-overview" aria-selected="true" data-stats>Overview</button>
-        <button type="button" role="tab" id="tab-traffic" data-view="traffic" aria-controls="view-traffic" aria-selected="false" data-stats>Traffic</button>
-        <button type="button" role="tab" id="tab-learning" data-view="learning" aria-controls="view-learning" aria-selected="false" data-stats>Learning</button>
-        <button type="button" role="tab" id="tab-accounts" data-view="accounts" aria-controls="view-accounts" aria-selected="false" data-stats>Accounts</button>
+        <button type="button" role="tab" id="tab-traffic" data-view="traffic" aria-controls="view-traffic" aria-selected="true" data-stats>Traffic</button>
         <button type="button" role="tab" id="tab-money" data-view="money" aria-controls="view-money" aria-selected="false" data-stats>Money</button>
-        <button type="button" role="tab" id="tab-content" data-view="content" aria-controls="view-content" aria-selected="false">Content</button>
-        <button type="button" role="tab" id="tab-approvals" data-view="approvals" aria-controls="view-approvals" aria-selected="false" data-stats>Approvals</button>
+        <button type="button" role="tab" id="tab-campaigns" data-view="campaigns" aria-controls="view-campaigns" aria-selected="false" data-stats>Campaigns</button>
+        <button type="button" role="tab" id="tab-practice" data-view="practice" aria-controls="view-practice" aria-selected="false" data-stats>Practice</button>
+        <button type="button" role="tab" id="tab-feedback" data-view="feedback" aria-controls="view-feedback" aria-selected="false" data-stats>Feedback</button>
+        <button type="button" role="tab" id="tab-accounts" data-view="accounts" aria-controls="view-accounts" aria-selected="false" data-stats>More reports</button>
+        <button type="button" role="tab" id="tab-content" data-view="content" aria-controls="view-content" aria-selected="false" class="adm-ops adm-ops-first">Content</button>
+        <button type="button" role="tab" id="tab-approvals" data-view="approvals" aria-controls="view-approvals" aria-selected="false" class="adm-ops" data-stats>Approvals</button>
+        <button type="button" role="tab" id="tab-deploys" data-view="deploys" aria-controls="view-deploys" aria-selected="false" class="adm-ops" data-stats>Deploys</button>
       </nav>
 
       <section class="adm-card adm-controls" id="admControls" aria-label="Dates and filters" data-stats>
@@ -197,16 +253,19 @@
           <label>To <input type="date" id="admTo" /></label>
           <button type="button" class="btn btn-secondary btn-small" id="admApply">Apply</button>
         </div>
+        <div class="adm-filters" role="group" aria-label="Show one source, campaign or device">
+          <label>Source <select id="admFSource" data-dim="source"><option value="">All</option></select></label>
+          <label>Campaign <select id="admFCampaign" data-dim="campaign"><option value="">All</option></select></label>
+          <label>Device <select id="admFDevice" data-dim="device"><option value="">All</option></select></label>
+        </div>
         <div class="adm-toggles">
-          <label class="adm-check"><input type="checkbox" id="admIncOwn" /> Include our own visits, staff and team accounts</label>
+          <label class="adm-check"><input type="checkbox" id="admIncOwn" /> Show test traffic</label>
           <span id="admHidden" aria-live="polite"></span>
         </div>
         <div class="adm-status-row">
           <span id="admRangeLabel"></span>
-          <span id="admUpdated" aria-live="polite"></span>
-          <button type="button" class="btn btn-secondary btn-small" id="admRefresh">Refresh</button>
-          <span id="admOwnFlag"></span>
-          <button type="button" class="btn btn-secondary btn-small" id="admOwnToggle"></button>
+          <span class="adm-updated"><span id="admUpdated" aria-live="polite"></span>
+            <button type="button" class="btn btn-secondary btn-small" id="admRefresh">Refresh</button></span>
         </div>
       </section>
       <p id="admMsg" class="adm-msg" role="alert" hidden></p>
@@ -226,121 +285,61 @@
         <p id="admMfaMsg" role="status"></p>
       </section>
 
-      <div id="view-overview" role="tabpanel" aria-labelledby="tab-overview" data-stats>
-        <div class="adm-kpis" id="ovKpis"></div>
-        <div class="adm-grid">
-          <section class="adm-card" aria-labelledby="ovTrendTitle">
-            <h2 id="ovTrendTitle">Page loads, adult visits and sign-ups per day</h2>
-            <div class="adm-legend"><span><span class="adm-key s1"></span>Page loads (all visitors, counts only)</span><span><span class="adm-key s2"></span>Adult visits (after age is known)</span><span><span class="adm-key s3"></span>Sign-ups</span></div>
-            <div class="adm-chart" id="ovTrend"></div>
-          </section>
-          <section class="adm-card" aria-labelledby="ovFunnelTitle">
-            <h2 id="ovFunnelTitle">From landing to the first set</h2>
-            <p>The first four steps are bare counts from all visitors (no visit id, so a step doesn't need the one before it). The last three are adult visits (after age is known): a browser tab once an adult signed in or gave an adult birth year.</p>
-            <div class="adm-bars adm-funnel" id="ovFunnel"></div>
-          </section>
-        </div>
-      </div>
-
+      <!-- Traffic: the key numbers, the daily chart, the steps, the sources -->
       <div id="view-traffic" role="tabpanel" aria-labelledby="tab-traffic" data-stats hidden>
-        <div class="adm-kpis" id="trKpis"></div>
+        <p id="trFilterNote" class="adm-info" hidden></p>
+        <section aria-labelledby="trKpiTitle">
+          <h2 id="trKpiTitle" class="sr-only">Key numbers</h2>
+          <div class="adm-kpis" id="trKpis"></div>
+        </section>
         <section class="adm-card" aria-labelledby="trTrendTitle">
-          <h2 id="trTrendTitle">Page loads and visits per day</h2>
-          <div class="adm-legend"><span><span class="adm-key s1"></span>Page loads (all visitors, counts only)</span><span><span class="adm-key s2"></span>Page views (all visitors, counts only)</span><span><span class="adm-key s3"></span>Adult visits (after age is known)</span></div>
+          <h2 id="trTrendTitle">Daily visits and practice starts</h2>
+          <p id="trTrendNote">How many visits the site had each day, and how many of them started practising (answered a first question).</p>
+          <div class="adm-legend" id="trLegend"></div>
           <div class="adm-chart" id="trTrend"></div>
+          <details class="adm-details"><summary>Show as a table</summary><div id="trTrendTable"></div></details>
         </section>
         <div class="adm-grid">
           <section class="adm-card" aria-labelledby="trFunnelTitle">
-            <h2 id="trFunnelTitle">Funnel</h2>
-            <p>Steps 1 to 4: bare counts, all visitors. Steps 5 to 7: adult visits (after age is known).</p>
+            <h2 id="trFunnelTitle">From visit to sign-up</h2>
+            <p>Out of all visits, how many reached each step. Each step is counted on its own, so read them as rough shares rather than the same people moving along.</p>
             <div class="adm-bars adm-funnel" id="trFunnel"></div>
           </section>
-          <section class="adm-card" aria-labelledby="trEngagedTitle">
-            <h2 id="trEngagedTitle">Engaged time per adult visit</h2>
-            <p>Adults (after age is known) only: time the tab was open and in front, counted in 30-second steps (at most two hours per tab). Nothing is timed before an adult is known.</p>
-            <div class="adm-bars" id="trEngaged"></div>
+          <section class="adm-card" aria-labelledby="trSourcesTitle">
+            <h2 id="trSourcesTitle">Where visits come from</h2>
+            <p>The site, app or ad each visit arrived from. "Direct" means typed in or opened from a bookmark. Sign-ups are accounts made during those visits.</p>
+            <div id="trSources"></div>
           </section>
         </div>
-        <section class="adm-card" aria-labelledby="trSourcesTitle">
-          <h2 id="trSourcesTitle">Where visits come from</h2>
-          <p>Page loads (all visitors, counts only): from each page load's first page, the utm_source tag, else the referring site, else direct. Adult visits and sign-ups (after age is known): from the tab's first page.</p>
-          <div class="adm-grid">
-            <div><h3>Sources</h3><div id="trSources"></div></div>
-            <div><h3>Campaigns (utm_campaign)</h3><div id="trCampaigns"></div></div>
-            <div><h3>Ads (utm_content)</h3><div id="trContents"></div></div>
-            <div><h3>Medium (utm_medium)</h3><div id="trMediums"></div></div>
-            <div><h3>Referring sites</h3><div id="trRefs"></div></div>
-          </div>
-        </section>
-        <div class="adm-grid">
-          <section class="adm-card" aria-labelledby="trPagesTitle"><h2 id="trPagesTitle">Top pages</h2><div id="trPages"></div></section>
-          <section class="adm-card" aria-labelledby="trExamsTitle"><h2 id="trExamsTitle">Exams viewed</h2><div id="trExams"></div></section>
-        </div>
-        <div class="adm-grid-3">
-          <section class="adm-card" aria-labelledby="trDeviceTitle"><h2 id="trDeviceTitle">Device (page loads, all visitors)</h2><div class="adm-bars" id="trDevice"></div></section>
-          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language (adult visits)</h2><div class="adm-bars" id="trLang"></div></section>
-          <section class="adm-card" aria-labelledby="trCountryTitle"><h2 id="trCountryTitle">Country from the time zone (page loads, all visitors)</h2><div class="adm-bars" id="trCountry"></div></section>
-        </div>
       </div>
 
-      <div id="view-learning" role="tabpanel" aria-labelledby="tab-learning" data-stats hidden>
-        <div class="adm-kpis" id="lnKpis"></div>
-        <section class="adm-card" aria-labelledby="lnTrendTitle">
-          <h2 id="lnTrendTitle">Practice per day</h2>
-          <p>From the progress signed-in students sync (their own calendar days). Students practising without an account aren't in these numbers.</p>
-          <div class="adm-legend"><span><span class="adm-key s1"></span>Active learners</span><span><span class="adm-key s2"></span>Questions answered</span><span><span class="adm-key s3"></span>Practice minutes</span></div>
-          <div class="adm-chart" id="lnTrend"></div>
-        </section>
-        <section class="adm-card" aria-labelledby="lnExamsTitle">
-          <h2 id="lnExamsTitle">By exam</h2>
-          <p>Learners and scored sets from synced progress; sets and mocks finished from the visit counts (everyone, with or without an account). Mocks of exams other than the SAT stay on the device, so only the visit counts have them.</p>
-          <div id="lnExams"></div>
-        </section>
-        <section class="adm-card" aria-labelledby="lnDaysTitle"><h2 id="lnDaysTitle">Day by day</h2><div id="lnDays"></div></section>
-      </div>
-
-      <div id="view-accounts" role="tabpanel" aria-labelledby="tab-accounts" data-stats hidden>
-        <div class="adm-kpis" id="acKpis"></div>
-        <section class="adm-card" aria-labelledby="acTrendTitle">
-          <h2 id="acTrendTitle">Sign-ups per day</h2>
-          <div class="adm-legend"><span><span class="adm-key s1"></span>Email</span><span><span class="adm-key s2"></span>Google</span><span><span class="adm-key s3"></span>Deleted</span></div>
-          <div class="adm-chart" id="acTrend"></div>
-        </section>
-        <section class="adm-card" aria-labelledby="acDaysTitle">
-          <h2 id="acDaysTitle">Day by day</h2>
-          <p id="acNote"></p>
-          <div id="acDays"></div>
-        </section>
-        <section class="adm-card" aria-labelledby="acAcqTitle">
-          <h2 id="acAcqTitle">Where adult sign-ups came from</h2>
-          <p id="acAcqNote"></p>
-          <div id="acAcq"></div>
-        </section>
-        <section class="adm-card" aria-labelledby="acTeamTitle" id="acTeamCard">
-          <h2 id="acTeamTitle">Team accounts (left out of the numbers)</h2>
-          <p>The team's own test accounts are left out of the learning and account numbers, like the admin accounts, unless "Include our own visits, staff and team accounts" is on; their visits count as our own. Accounts with an @examstdy.com address are always treated as team. Being on this list gives no admin rights.</p>
-          <div id="acTeam"></div>
-          <form id="acTeamForm" class="adm-cost-form" novalidate>
-            <label>Account email <input type="email" name="email" maxlength="254" autocomplete="off" required /></label>
-            <label>Note <input type="text" name="note" maxlength="200" placeholder="Whose test account" /></label>
-            <div class="adm-btn-row"><button type="submit" class="btn btn-primary btn-small">Add to the team</button><span id="acTeamMsg" role="status"></span></div>
-          </form>
-        </section>
-      </div>
-
+      <!-- Money: the month in cards, the profit and loss statement, the cost ledger -->
       <div id="view-money" role="tabpanel" aria-labelledby="tab-money" data-stats hidden>
         <p id="mnPayments" class="adm-info" hidden></p>
-        <div class="adm-kpis" id="mnKpis"></div>
+        <section aria-labelledby="mnTopTitle">
+          <h2 id="mnTopTitle" class="sr-only">Money this month</h2>
+          <div class="adm-kpis" id="mnTopKpis"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="mnPnlTitle">
+          <h2 id="mnPnlTitle">Profit and loss statement</h2>
+          <p>Per month, India days. Net revenue is what payments bring in after Razorpay's fee. Variable costs grow with use (AI and Meta ads, with the 18% GST Meta adds to ad spend); fixed costs are the bills (hosting, email, domain, other). <b>est.</b> marks an estimate. The highlighted column is this whole month if the rest of it goes like the days so far (hosting and email at last month's bill until this month's is paid).</p>
+          <div id="mnPnl"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="mnRangeTitle">
+          <h2 id="mnRangeTitle">Costs in the dates chosen above</h2>
+          <p>What was spent in the dates at the top, and what that works out to per new account and per student who practised.</p>
+          <div class="adm-kpis" id="mnKpis"></div>
+        </section>
         <div class="adm-grid">
           <section class="adm-card" aria-labelledby="mnMonthsTitle">
             <h2 id="mnMonthsTitle">Costs by month</h2>
             <div class="adm-legend" id="mnLegend"></div>
             <div class="adm-chart" id="mnChart"></div>
-            <div id="mnMonths"></div>
+            <details class="adm-details"><summary>Show as a table</summary><div id="mnMonths"></div></details>
           </section>
           <section class="adm-card" aria-labelledby="mnAddTitle">
             <h2 id="mnAddTitle">Add a cost</h2>
-            <p>What you paid, in rupees, on the day you paid it. Only the admin account can add or remove costs.</p>
+            <p>What you paid, in rupees, on the day you paid it. For Meta ads you can type the spend from Ads Manager and put "before GST" in Source: the statement then adds Meta's 18% GST. An invoice total (GST included) counts as it is.</p>
             <form id="mnForm" class="adm-cost-form" novalidate>
               <label>Day <input type="date" name="day" required /></label>
               <label>Category
@@ -350,13 +349,134 @@
                 </select>
               </label>
               <label>Amount (₹) <input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required /></label>
-              <label>Source <input type="text" name="source" maxlength="80" placeholder="Meta Ads, Anthropic, Render…" /></label>
+              <label>Source <input type="text" name="source" maxlength="80" placeholder="Meta Ads before GST, Render…" /></label>
               <label class="adm-wide">Note <input type="text" name="note" maxlength="300" /></label>
               <div class="adm-btn-row adm-wide"><button type="submit" class="btn btn-primary">Add the cost</button><span id="mnFormMsg" role="status"></span></div>
             </form>
           </section>
         </div>
         <section class="adm-card" aria-labelledby="mnEntriesTitle"><h2 id="mnEntriesTitle">Costs in these dates</h2><div id="mnEntries"></div></section>
+      </div>
+
+      <!-- Campaigns: which ads and links bring visits and sign-ups -->
+      <div id="view-campaigns" role="tabpanel" aria-labelledby="tab-campaigns" data-stats hidden>
+        <section class="adm-card" aria-labelledby="cpTitle">
+          <h2 id="cpTitle">Which campaigns work</h2>
+          <p>For the dates chosen above: what each campaign (the utm_campaign tag on our ad and post links) brought in, from the visit to the new account. <span class="adm-badge best">Best</span> the most sign-ups for each visit, among campaigns with 30 or more visits.</p>
+          <div id="cpTable"></div>
+          <p id="cpNote" class="adm-small"></p>
+        </section>
+        <section class="adm-card" aria-labelledby="acAcqTitle">
+          <h2 id="acAcqTitle">Sign-ups by source, campaign and ad</h2>
+          <p id="acAcqNote"></p>
+          <div id="acAcq"></div>
+        </section>
+      </div>
+
+      <!-- Practice: what people practise -->
+      <div id="view-practice" role="tabpanel" aria-labelledby="tab-practice" data-stats hidden>
+        <section aria-labelledby="lnKpiTitle">
+          <h2 id="lnKpiTitle" class="sr-only">Practice in numbers</h2>
+          <div class="adm-kpis" id="lnKpis"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="lnTrendTitle">
+          <h2 id="lnTrendTitle">Practice per day</h2>
+          <p>How many students with an account practised each day, and how many practice sets they finished. Practice without an account stays on the device and isn't in this chart.</p>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Students who practised</span><span><span class="adm-key s2"></span>Practice sets finished</span></div>
+          <div class="adm-chart" id="lnTrend"></div>
+          <details class="adm-details"><summary>Show as a table</summary><div id="lnDays"></div></details>
+        </section>
+        <section class="adm-card" aria-labelledby="lnExamsTitle">
+          <h2 id="lnExamsTitle">Which exams people practise</h2>
+          <p>Picked: counted visits that opened the exam, signed in or not. Sets and mocks finished: in visits where an adult had signed in or given an adult birth year. Students: accounts that practised it. None of these count a browser known to be an under-18's, one with Do Not Track or Global Privacy Control on, or one that turned counting off.</p>
+          <div id="lnExams"></div>
+        </section>
+      </div>
+
+      <!-- Feedback: what students reported -->
+      <div id="view-feedback" role="tabpanel" aria-labelledby="tab-feedback" data-stats hidden>
+        <section aria-labelledby="fbKpiTitle">
+          <h2 id="fbKpiTitle" class="sr-only">Feedback in numbers</h2>
+          <div class="adm-kpis" id="fbKpis"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="fbDaysTitle">
+          <h2 id="fbDaysTitle">Reports per day</h2>
+          <p>Each time a student pressed "Report a problem" on a question. To read the comments and mark a question fixed, open the Content tab.</p>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Reports</span></div>
+          <div class="adm-chart" id="fbTrend"></div>
+          <details class="adm-details"><summary>Show as a table</summary><div id="fbDays"></div></details>
+        </section>
+        <div class="adm-grid">
+          <section class="adm-card" aria-labelledby="fbReasonsTitle">
+            <h2 id="fbReasonsTitle">Why students reported</h2>
+            <p>The reason picked, for reports not fixed yet.</p>
+            <div class="adm-bars" id="fbReasons"></div>
+          </section>
+          <section class="adm-card" aria-labelledby="fbExamsTitle">
+            <h2 id="fbExamsTitle">Which exams</h2>
+            <p>All reports so far, by the exam the question was in, and how many of them are still open.</p>
+            <div id="fbExams"></div>
+          </section>
+        </div>
+        <section class="adm-card" aria-labelledby="fbTopTitle">
+          <h2 id="fbTopTitle">Questions with the most open reports</h2>
+          <div id="fbTop"></div>
+        </section>
+      </div>
+
+      <!-- More reports: sign-ups and accounts, visit details, team accounts -->
+      <div id="view-accounts" role="tabpanel" aria-labelledby="tab-accounts" data-stats hidden>
+        <h2 class="adm-section">Sign-ups and accounts</h2>
+        <div class="adm-kpis" id="acKpis"></div>
+        <section class="adm-card" aria-labelledby="acTrendTitle">
+          <h2 id="acTrendTitle">Sign-ups per day</h2>
+          <p id="acNote"></p>
+          <div class="adm-legend"><span><span class="adm-key s1"></span>Email</span><span><span class="adm-key s2"></span>Google</span><span><span class="adm-key s3"></span>Deleted</span></div>
+          <div class="adm-chart" id="acTrend"></div>
+          <details class="adm-details"><summary>Show as a table</summary><div id="acDays"></div></details>
+        </section>
+
+        <h2 class="adm-section">Visit details</h2>
+        <div class="adm-kpis" id="vdKpis"></div>
+        <div class="adm-grid">
+          <section class="adm-card" aria-labelledby="trPagesTitle"><h2 id="trPagesTitle">Top pages</h2><p>Pages looked at most.</p><div id="trPages"></div></section>
+          <section class="adm-card" aria-labelledby="trEngagedTitle">
+            <h2 id="trEngagedTitle">Time spent on a visit</h2>
+            <p>Signed-in adults only: how long the tab was open and in front.</p>
+            <div class="adm-bars" id="trEngaged"></div>
+          </section>
+        </div>
+        <div class="adm-grid-3">
+          <section class="adm-card" aria-labelledby="trDeviceTitle"><h2 id="trDeviceTitle">Device</h2><div class="adm-bars" id="trDevice"></div></section>
+          <section class="adm-card" aria-labelledby="trCountryTitle"><h2 id="trCountryTitle">Country</h2><p>Guessed from the browser's time zone.</p><div class="adm-bars" id="trCountry"></div></section>
+          <section class="adm-card" aria-labelledby="trLangTitle"><h2 id="trLangTitle">Language</h2><p>Signed-in adults only.</p><div class="adm-bars" id="trLang"></div></section>
+        </div>
+        <section class="adm-card" aria-labelledby="trTagsTitle">
+          <h2 id="trTagsTitle">Links and tags in detail</h2>
+          <p>Visits by referring site and by the utm tags on our links.</p>
+          <div class="adm-grid">
+            <div><h3>Referring sites</h3><div id="trRefs"></div></div>
+            <div><h3>Ads (utm_content)</h3><div id="trContents"></div></div>
+            <div><h3>Medium (utm_medium)</h3><div id="trMediums"></div></div>
+          </div>
+        </section>
+
+        <h2 class="adm-section">Settings for these numbers</h2>
+        <section class="adm-card" aria-labelledby="acTeamTitle" id="acTeamCard">
+          <h2 id="acTeamTitle">Team accounts (left out of the numbers)</h2>
+          <p>The team's own test accounts are left out of the learning and account numbers, like the admin accounts, unless "Show test traffic" is on; their visits count as test traffic. Accounts with an @examstdy.com address are always treated as team. Being on this list gives no admin rights.</p>
+          <div id="acTeam"></div>
+          <form id="acTeamForm" class="adm-cost-form" novalidate>
+            <label>Account email <input type="email" name="email" maxlength="254" autocomplete="off" required /></label>
+            <label>Note <input type="text" name="note" maxlength="200" placeholder="Whose test account" /></label>
+            <div class="adm-btn-row"><button type="submit" class="btn btn-primary btn-small">Add to the team</button><span id="acTeamMsg" role="status"></span></div>
+          </form>
+        </section>
+        <section class="adm-card" aria-labelledby="ownTitle">
+          <h2 id="ownTitle">This browser</h2>
+          <p>Visits from this browser are tagged as test traffic, so they don't count, unless you stop it here.</p>
+          <div class="adm-btn-row"><span id="admOwnFlag"></span><button type="button" class="btn btn-secondary btn-small" id="admOwnToggle"></button></div>
+        </section>
       </div>
 
       <div id="view-content" role="tabpanel" aria-labelledby="tab-content" hidden>
@@ -408,22 +528,35 @@
         </section>
       </div>
 
+      <div id="view-deploys" role="tabpanel" aria-labelledby="tab-deploys" data-stats hidden>
+        <div class="adm-kpis" id="dpKpis"></div>
+        <p id="dpMsg" class="adm-msg" role="alert" hidden></p>
+        <section class="adm-card" aria-labelledby="dpOpenTitle">
+          <h2 id="dpOpenTitle">Waiting for you</h2>
+          <p>Issues the deployer filed: a release it stopped (failing checks, a conflict, a missing pass) or something only you can do (a migration, a secret, a setting). Read the options and its recommendation, act, then mark it resolved or dismissed with a note; the deployer reads your note before the next try.</p>
+          <div id="dpOpen"></div>
+        </section>
+        <section class="adm-card" aria-labelledby="dpClosedTitle">
+          <h2 id="dpClosedTitle">Decided</h2>
+          <div id="dpClosed"></div>
+        </section>
+      </div>
+
       <footer class="adm-foot" data-stats>
-        <p>Visit counts are first-party. All visitors (counts only): anonymous bare counts with no visit id, kept while the visitor's age isn't known. Adults (after age is known): a visit is one browser tab, grouped by a random number that tab keeps (pseudonymous), with no cookie, IP address or lasting id. Nothing is counted for a browser known to be an under-18's, with Do Not Track or Global Privacy Control on, or after "Don't count my visits". Our own admin browsers send no bare counts, and their adult visits are left out unless included above.</p>
-        <p>Learning and account numbers come from the accounts' synced progress and sign-ups, as totals only. Revenue is payments the server verified with Razorpay. Days are India days.</p>
+        <p>About these numbers: visits are counted on our own server, with no cookies. We count visits, not people: nothing links one visit to the next, so there is no "visitors" number. Nothing at all is counted from a browser known to be an under-18's, with Do Not Track or Global Privacy Control on, or after "Don't count my visits". Practice and account numbers are totals only (child accounts appear only as a count). Revenue is payments the server checked with Razorpay. Days are India days.</p>
       </footer>
     </div>
   </main>
   <script src="config.js?v=14"></script>
-  <script src="supabase/functions/_shared/brand.js?v=14"></script>
+  <script src="supabase/functions/_shared/brand.js?v=15"></script>
   <script src="consent.js?v=12"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=40"></script>
+  <script src="backend.js?v=46"></script>
   <script src="core/exam-packs.js?v=3"></script>
   <script src="core/loader.js?v=2"></script>
   <script src="packs/registry.js?v=7"></script>
   <script src="core/report.js?v=3"></script>
   <script src="core/math-render.js?v=1"></script>
-  <script src="admin.js?v=9"></script>
+  <script src="admin.js?v=13"></script>
 </body>
 </html>
