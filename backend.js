@@ -505,8 +505,13 @@
   // and whether our own admin traffic and staff accounts count.
   // days (20261203000001_dashboard_days.sql): visits, practice starts and
   // sign-ups per day, optionally for one source, campaign or device (dim, key).
+  // gst (20261204000001_cost_gst_base.sql): the ad costs marked "before GST"
+  // per month (no include_own: costs aren't anyone's traffic).
   const ADMIN_STATS = { traffic: "admin_traffic_stats", learning: "admin_learning_stats", accounts: "admin_account_stats", content: "admin_content_stats", money: "admin_money_stats", acquisition: "admin_acquisition_stats",
-    days: "admin_traffic_days" };
+    days: "admin_traffic_days", gst: "admin_cost_gst_base" };
+  const NO_OWN = ["content", "gst"];
+  // An ad cost marked "before GST" (admin_cost_gst_base()'s rule): Meta's 18% GST is added on it.
+  const beforeGst = (x) => x.category === "ads" && /before\s*gst/i.test(String(x.source || "") + " " + String(x.note || ""));
   const ADMIN_DIMS = ["source", "campaign", "device"];
   const COST_CATEGORIES = ["ai", "ads", "hosting", "email", "domain", "other"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -514,7 +519,7 @@
     const x = a || {};
     if (!ADMIN_STATS[name] || !DAY_RE.test(String(x.from || "")) || !DAY_RE.test(String(x.to || "")) || x.from > x.to) throw new BackendError("invalid", "invalid stats request");
     const out = { p_from: x.from, p_to: x.to };
-    if (name !== "content") out.p_include_own = !!x.includeOwn;
+    if (!NO_OWN.includes(name)) out.p_include_own = !!x.includeOwn;
     if (name === "days" && x.dim != null) {
       if (!ADMIN_DIMS.includes(x.dim) || typeof x.key !== "string" || !x.key || x.key.length > 200) throw new BackendError("invalid", "invalid stats filter");
       out.p_dim = x.dim; out.p_key = x.key;
@@ -3114,11 +3119,19 @@
           const sum = (xs) => Math.round(xs.reduce((t, x) => t + x.amount_inr * 100, 0)) / 100;
           const by = (xs, f) => xs.reduce((m, x) => { (m[f(x)] = m[f(x)] || []).push(x); return m; }, {});
           const cats = (xs) => Object.fromEntries(Object.entries(by(xs, x => x.category)).map(([k, v]) => [k, sum(v)]));
-          out.costs = { total: sum(list), by_category: cats(list), entries: list, entries_all_time: (db.costs || []).length,
+          // The newest 500 entries, as admin_money_stats() returns them.
+          out.costs = { total: sum(list), by_category: cats(list), entries: list.slice(0, 500), entries_all_time: (db.costs || []).length,
             by_month: Object.entries(by(list, x => x.day.slice(0, 7))).sort().map(([m, v]) => ({ month: m, total: sum(v), by_category: cats(v) })) };
           const t = out.costs.total;
           out.cost_per_signup = out.signups > 0 ? Math.round(t / out.signups * 100) / 100 : null;
           out.cost_per_learner = out.learners > 0 ? Math.round(t / out.learners * 100) / 100 : null;
+        }
+        if (name === "gst") {
+          const by = {};
+          for (const x of (db.costs || []).filter(c => c.day >= a.p_from && c.day <= a.p_to && beforeGst(c))) by[x.day.slice(0, 7)] = Math.round(((by[x.day.slice(0, 7)] || 0) + x.amount_inr) * 100) / 100;
+          const months = Object.keys(by).sort().map(m => ({ month: m, ads_before_gst: by[m] }));
+          out = { range: { from: a.p_from, to: a.p_to, days: Math.round((Date.parse(a.p_to) - Date.parse(a.p_from)) / 864e5) + 1 }, months,
+            total: Math.round(months.reduce((t, m) => t + m.ads_before_gst * 100, 0)) / 100 };
         }
         return out;
       },
