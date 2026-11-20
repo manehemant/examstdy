@@ -5476,6 +5476,9 @@ console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 // renames are dropped below): listed with it in retired-repetition.json.
 {
   const gone = new Set([].concat(...Object.values(REP_RETIRED)));
+  // An older ID renamed to a question retired by an earlier build (already listed in
+  // retired-repetition.json) is retired too, not silently dropped (2026-11-20 refill round 8).
+  try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) gone.add(id); } catch (_) {}
   const add = [];
   for (const [from, to] of Object.entries(renames)) if (gone.has(to)) add.push(from);
   (REP_RETIRED.renamed = REP_RETIRED.renamed || []).push(...add);
