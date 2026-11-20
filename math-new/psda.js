@@ -52,7 +52,7 @@ module.exports = function (U) {
         const lo = p - m, hi = p + m;
         const keyV = choose([lo + 1, hi - 1, p + 1, p - 1].filter(v => v !== p));
         const wrongs = [[hi + choose([1, 2, 3]), "mn-moe-outside"], [lo - choose([1, 2, 3]), "mn-moe-outside"], [m, "mn-moe-value"], [p + 2 * m, "mn-moe-double"]];
-        return mc({ d, topic: ST, hint: H, ctx: c.id + "-p", stem: `${intro} Based on the survey, which of the following is a plausible value for the percent of ${c.all} who ${c.trait}?`, key: pct(keyV), wrongs: wrongs.filter(w => w[0] !== keyV && w[0] > 0).map(w => [pct(w[0]), w[1]]),
+        return mc({ d, topic: ST, hint: H, ctx: c.id + "-p", stem: `${intro} Based on the survey, which of the following is a plausible value for the percent of ${c.all} ${c.unit === "farms" ? "that" : "who"} ${c.trait}?`, key: pct(keyV), wrongs: wrongs.filter(w => w[0] !== keyV && w[0] > 0).map(w => [pct(w[0]), w[1]]),
           ex: ex(`Plausible values are within the margin of error of the sample percent.`,
             `${p}% ± ${m} gives ${lo}% to ${hi}%; ${keyV}% is in that range.`,
             `each other choice is outside ${lo}%–${hi}%.`,
@@ -61,7 +61,7 @@ module.exports = function (U) {
       if (kind === "estimate") {
         const est = Math.round(p / 100 * N);
         const wrongs = [[Math.round(p / 100 * n), "mn-moe-count"], [Math.round(m / 100 * N), "mn-moe-value"], [Math.round((p + m) / 100 * N), "mn-moe-bound"], [Math.round((p - m) / 100 * N), "mn-moe-bound"]];
-        return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-e", stem: `${intro} Based on the survey, which of the following is the best estimate of the number of the ${fmt(N)} ${c.unit} who ${c.trait}?`, key: fmt(est), answer: est, wrongs: wrongs.map(w => [fmt(w[0]), w[1]]),
+        return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-e", stem: `${intro} Based on the survey, which of the following is the best estimate of the number of the ${fmt(N)} ${c.unit} ${c.unit === "farms" ? "that" : "who"} ${c.trait}?`, key: fmt(est), answer: est, wrongs: wrongs.map(w => [fmt(w[0]), w[1]]),
           ex: ex(`Apply the sample percent to the whole population; the margin of error describes the uncertainty around that estimate.`,
             `${p}% of ${fmt(N)} is ${dec(p / 100)} × ${fmt(N)} = ${fmt(est)}.`,
             `the estimate is about ${Math.round(p / 10) * 10}% of the population, matching the survey.`,
@@ -233,7 +233,7 @@ module.exports = function (U) {
       if (kind === "addvalue" || kind === "addvalue2") {
         const k = choose([5, 6, 8, 9, 10, 12]), m0 = U.ri(c.lo + 2, c.hi - 2), delta = choose([1, 2, 3, -1, -2]);
         const m1 = m0 + delta, newV = m1 * (k + 1) - m0 * k;
-        if (newV < c.lo || newV > c.hi * 1.3) return null;
+        if (newV < c.lo || newV > c.hi * 1.1) return null;
         if (kind === "addvalue") {
           const stem = `The mean of the ${c.what} for ${k} ${c.who} is ${m0}. When the value for one more of the ${c.who} is included, the mean of all ${k + 1} values is ${m1}. What is the value that was included?`;
           const wrongs = [[m1 + delta, "mn-spread-add-change"], [dec(m1 * 2 - m0), "mn-spread-average-means"], [m1 * (k + 1) - m0 * (k + 1), "mn-spread-wrong-count"], [m1 * (k + 1), "mn-spread-total-not-value"]];

@@ -49,7 +49,7 @@ module.exports = function (H) {
   function frAns(n, d) { return fr(n, d).replace("−", "-"); }
   // A coefficient in front of a variable: 1 -> "", −1 -> "−", 3 -> "3", 1/2 -> "(1/2)".
   function co(c, d) {
-    if (d === undefined || d === 1) return c === 1 ? "" : c === -1 ? "−" : fmt(c, { noComma: true });
+    if (d === undefined || d === 1) return c === 1 ? "" : c === -1 ? "−" : fmt(c);
     const t = fr(c, d);
     if (!t.includes("/")) return co(c / d);
     return t.charAt(0) === "−" ? "−(" + t.slice(1) + ")" : "(" + t + ")";

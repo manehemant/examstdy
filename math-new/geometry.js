@@ -24,7 +24,9 @@ module.exports = function (U) {
     if (rr === 1) return fmt(cc);
     return (cc === 1 ? "" : fmt(cc)) + "√" + rr;
   }
-  const piT = (n, d) => { const t = fr(n, d || 1); return t === "1" ? "π" : t === "−1" ? "−π" : /\//.test(t) ? t.replace(/^(−?)(\d+)\/(\d+)$/, (m0, s0, a, b) => s0 + (a === "1" ? "" : a) + "π/" + b) : t + "π"; };
+  // Coefficients of π with thousands separators ("2,916π").
+  const piT = (n, d) => piT0(n, d).replace(/^(−?)(\d{4,})/, (m0, sg0, num) => sg0 + fmt(+num));
+  const piT0 = (n, d) => { const t = fr(n, d || 1); return t === "1" ? "π" : t === "−1" ? "−π" : /\//.test(t) ? t.replace(/^(−?)(\d+)\/(\d+)$/, (m0, s0, a, b) => s0 + (a === "1" ? "" : a) + "π/" + b) : t + "π"; };
 
   // ── G1 Circle equations in the xy-plane ───────────────────────────────────
   add({

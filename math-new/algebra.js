@@ -386,8 +386,8 @@ module.exports = function (U) {
       if (isInt(dec((L - B) * r))) wrongs.push([dec((L - B) * r), "mn-ineq-multiply"]);
       const comb = c.cap ? Math.floor(dec(L / (B + r))) : Math.ceil(dec(L / (B + r)));
       if (comb > 0) wrongs.push([comb, "mn-ineq-combine"]);
-      const ok = wrongs.filter(w => w[0] > 0 && w[0] !== keyN);
-      const q = either(wantTyped, { d, topic: LE, hint: H, ctx: c.id, stem: setup + " " + c.ask, key: String(keyN), answer: keyN, ex: exs, wrongs: ok.map(w => [String(w[0]), w[1]]) });
+      const ok = wrongs.filter(w => w[0] > 0 && w[0] !== keyN && w[0] <= 12 * keyN);
+      const q = either(wantTyped, { d, topic: LE, hint: H, ctx: c.id, stem: setup + " " + c.ask, key: fmt(keyN), answer: keyN, ex: exs, wrongs: ok.map(w => [fmt(w[0]), w[1]]) });
       return q;
     },
   });
