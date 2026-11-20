@@ -242,10 +242,12 @@
     } finally { go.disabled = false; }
   });
 
-  // "Set up two-step sign-in" (an admin without it isn't blocked yet).
+  // "Set up two-step sign-in": the owner turned the reminder off (2026-11-20; MFA declined for now,
+  // 2026-11-18). The card stays in the page, hidden, so it can come back by showing it here again.
+  // admin_require still asks for the code once a factor is enrolled.
   let enrolling = null;
   function renderMfa(m) {
-    $("admMfa").hidden = !(current && current.mode === "server" && m && !m.enrolled);
+    $("admMfa").hidden = true;
   }
   $("admMfaStart").addEventListener("click", async () => {
     const msg = $("admMfaMsg");
