@@ -538,6 +538,7 @@ module.exports = function (U) {
       // shadow: two right triangles side by side (not a parallel-segment figure)
       const C2 = choose([{ id: "pole", o: "a flagpole", p: "a 1.8-meter-tall student", ps: 1.8, u: "meters" }, { id: "tree", o: "a tree", p: "a 1.5-meter-tall fence post", ps: 1.5, u: "meters" }, { id: "tower", o: "a radio tower", p: "a 2-meter-tall sign", ps: 2, u: "meters" }]);
       const sh = choose([1.2, 1.5, 2, 2.4, 3]), mult = choose([5, 6, 8, 10, 12, 15]);
+      if (sh === C2.ps) return null;
       const H2 = dec(C2.ps * mult), S2 = dec(sh * mult);
       const P1 = [[0, 0], [sh * 20, 0], [0, C2.ps * 20]], P2 = [[0, 0], [S2 * 20 / mult * 3, 0], [0, H2 * 20 / mult * 3]];
       const items2 = [["poly", [20, 170, 20 + sh * 22, 170, 20, 170 - C2.ps * 22]], ["right", 20, 170, 1, 0, 0, -1], ["poly", [110, 170, 110 + Math.min(180, S2 * 6), 170, 110, Math.max(14, 170 - H2 * 6)]], ["right", 110, 170, 1, 0, 0, -1],
@@ -560,7 +561,7 @@ module.exports = function (U) {
     { id: "points", rng: [5, 40, 60], items: "point totals from games played by a basketball team", what: "points scored per game by a basketball team", axis: "Points per game" },
     { id: "seedlings", rng: [2, 2, 8], items: "seedling heights, in centimeters, measured in a greenhouse", what: "heights, in centimeters, of seedlings in a greenhouse", axis: "Height (centimeters)" },
     { id: "recycle", rng: [5, 10, 30], items: "weekly amounts of recycling, in kilograms, collected at a school", what: "kilograms of recycling collected each week at a school", axis: "Recycling (kilograms)" },
-    { id: "sleep", rng: [1, 3, 5], items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
+    { id: "sleep", rng: [0.5, 4, 5], items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
     { id: "quiz", rng: [2, 2, 6], items: "quiz scores from a class", what: "quiz scores in a class", axis: "Quiz score" },
   ];
   function axisItems(lo, hi, step, y, x0, x1, label) {

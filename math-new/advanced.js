@@ -21,7 +21,7 @@ module.exports = function (U) {
     { id: "city", from: "2015", A: [20000, 90000, 5000], r: [1, 6, 1], per: "year", v: "t", f: "P", up: true, noun: "population",
       txt: (A, r) => `A city's population was ${fmt(A)} in 2015 and has grown by ${r}% each year since then.`, what: "the city's population t years after 2015" },
     { id: "savings", from: "the deposit", A: [500, 5000, 250], r: [2, 6, 0.5], per: "year", v: "t", f: "B", up: true, noun: "balance", cash: true,
-      txt: (A, r) => `Malia deposits ${money(A)} in a savings account that earns ${fmt(r)}% interest, compounded once a year. She makes no other deposits or withdrawals.`, what: "the balance, in dollars, of a savings account t years after a deposit is made" },
+      txt: (A, r) => `Malia deposits ${money(A)} in a savings account that earns ${fmt(r)}% interest, compounded once a year. She makes no other deposits or withdrawals.`, what: "the balance, in dollars, t years after a deposit is made into a savings account" },
     { id: "car", from: "it is bought", A: [15000, 40000, 1000], r: [10, 20, 1], per: "year", v: "t", f: "V", up: false, noun: "value", cash: true,
       txt: (A, r) => `A new car is bought for ${money(A)}. Its value decreases by ${r}% each year.`, what: "the value, in dollars, of a car t years after it is bought" },
     { id: "followers", from: "the launch", A: [200, 3000, 100], r: [5, 15, 1], per: "month", v: "m", f: "F", up: true, noun: "number of followers",
@@ -31,7 +31,7 @@ module.exports = function (U) {
     { id: "medicine", from: "it is given", A: [100, 800, 50], r: [10, 30, 5], per: "hour", v: "h", f: "M", up: false, noun: "amount of the medicine", unit: "milligrams",
       txt: (A, r) => `A patient is given ${fmt(A)} milligrams of a medicine. The amount of the medicine in the patient's body decreases by ${r}% each hour.`, what: "the amount, in milligrams, of a medicine in a patient's body h hours after a dose" },
     { id: "tickets", from: "the first week", A: [300, 1500, 50], r: [4, 12, 1], per: "week", v: "w", f: "T", up: true, noun: "weekly ticket sales",
-      txt: (A, r) => `A museum sold ${fmt(A)} tickets in the first week of a new exhibit. Weekly ticket sales then increased by ${r}% each week.`, what: "the number of tickets a museum exhibit sells in its week w + 1" },
+      txt: (A, r) => `A museum sold ${fmt(A)} tickets in the first week of a new exhibit. Weekly ticket sales then increased by ${r}% each week.`, what: "the number of tickets sold in week w + 1 of a new museum exhibit" },
     { id: "lake", from: "2010", A: [40, 90, 5], r: [2, 6, 1], per: "year", v: "t", f: "C", up: false, noun: "area of the lake covered by ice in March", unit: "square kilometers",
       txt: (A, r) => `In 2010, ${fmt(A)} square kilometers of a lake were covered by ice in March. Since then, that area has decreased by ${r}% each year.`, what: "the area, in square kilometers, covered by ice in March t years after 2010" },
   ];
@@ -144,7 +144,7 @@ module.exports = function (U) {
         const t = k * n;
         const val = dec(A * Math.pow(c.base, n));
         if (!isInt(val * 100)) return null;
-        const stem = `${c.txt(A, k)} According to this information, what is ${c.what.replace(/ (h|t|d) (hours|days) after/, " " + t + " $2 after").replace(/ after (h|t|d) (hours|days)/, " after " + t + " $2").replace(/left after d days/, "left after " + t + " days")}?`;
+        const stemOld = `${c.txt(A, k)} According to this information, what is ${c.what.replace(/ (h|t|d) (hours|days) after/, " " + t + " $2 after").replace(/ after (h|t|d) (hours|days)/, " after " + t + " $2").replace(/left after d days/, "left after " + t + " days")}?`;
         const exs = ex(`Count how many ${k}-${c.per.replace(/s$/, "")} periods fit in ${t} ${c.per}, then apply the factor once per period.`,
           `${t} ÷ ${k} = ${n} periods, so the amount is ${fmt(A)} × (${c.base === 2 ? "2" : "1/2"})^${n} = ${fmt(val)}.`,
           `step by step: ${[...Array(n + 1).keys()].map(i => fmt(dec(A * Math.pow(c.base, i)))).join(" → ")}.`,
@@ -153,7 +153,15 @@ module.exports = function (U) {
           ? [[dec(A * 2 * n), "mn-exp-multiply-t"], [dec(A * Math.pow(2, t)) < 1e7 ? dec(A * Math.pow(2, t)) : null, "mn-exp-period-ignore"], [dec(A * (n + 1)), "mn-exp-linear"], [dec(A * Math.pow(2, n - 1)), "mn-exp-count-periods"], [dec(A * Math.pow(2, n + 1)), "mn-exp-count-periods"]]
           : [[dec(A / (2 * n)), "mn-exp-divide-periods"], [dec(A - n * A / 2) > 0 ? dec(A - n * A / 2) : null, "mn-exp-linear"], [dec(A * Math.pow(0.5, n - 1)), "mn-exp-count-periods"], [dec(A * Math.pow(0.5, n + 1)), "mn-exp-count-periods"]];
         const ok = wrongs.filter(w => w[0] !== null && w[0] > 0 && w[0] !== val && isInt(w[0] * 100)).map(w => [fmt(w[0]), w[1]]);
-        return either(wantTyped, { d, topic: EX, hint: H, ctx: c.id + "-hl", stem, key: fmt(val), answer: val, ex: exs, wrongs: ok });
+        // Hard: the time at which the amount reaches val (count the periods, then convert to time).
+        const stemT = `${c.txt(A, k)} After how many ${c.per} will the amount be ${fmt(val)}?`.replace("the amount be", c.base === 2 ? (c.id === "views" ? "the number of views be" : c.id === "algae" ? "the area covered be" : "the number of bacteria be") : "the amount left be");
+        const exT = ex(`Each ${k} ${c.per} the amount is multiplied by ${c.base === 2 ? "2" : "1/2"}; find how many factors take ${fmt(A)} to ${fmt(val)}, then multiply by ${k}.`,
+          `${fmt(A)} × (${c.base === 2 ? "2" : "1/2"})^n = ${fmt(val)} gives (${c.base === 2 ? "2" : "1/2"})^n = ${fr(Math.round(val * 1000), Math.round(A * 1000))}, so n = ${n} periods, which is ${n} × ${k} = ${t} ${c.per}.`,
+          `step by step: ${[...Array(n + 1).keys()].map(i => fmt(dec(A * Math.pow(c.base, i)))).join(" → ")}.`,
+          `The number of ${c.base === 2 ? "doublings" : "halvings"} (${n}) is not the time; each one takes ${k} ${c.per}.`);
+        const wT = [[n, "mn-exp-periods-not-time"], [k * (n - 1), "mn-exp-count-periods"], [k * (n + 1), "mn-exp-count-periods"], [c.base === 2 ? dec((val - A) / A * k) : dec((A - val) / (A / 2) * k), "mn-exp-linear-time"]];
+        const okT = wT.filter(w => w[0] > 0 && w[0] !== t && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d, topic: EX, hint: H, ctx: c.id + "-hl", stem: stemT, key: fmt(t), answer: t, ex: exT, wrongs: okT });
       }
       if (kind === "reverse") {
         // The value after 2 periods is given; find the starting value.
@@ -199,26 +207,27 @@ module.exports = function (U) {
 
   // ── M2 Linear vs exponential ──────────────────────────────────────────────
   add({
-    name: "lin-vs-exp", seed: 20261141, topic: FN, targets: { easy: 0, medium: 80, hard: 0 }, typedShare: 0.2,
+    name: "lin-vs-exp", seed: 20261141, topic: FN, targets: { easy: 0, medium: 60, hard: 0 }, typedShare: 0.2,
     gen(d, wantTyped) {
       const H = "mn-lin-vs-exp";
-      const kind = choose(["values", "values", "context", "compare"]);
+      const kind = choose(["values", "values", "compare"]);
       if (kind === "values") {
         const isExp = ri(0, 1) === 1;
-        const a = U.ri(2, 9), r = choose([2, 3, 4]), dd = U.ri(3, 15);
-        const ys = [0, 1, 2, 3].map(x => (isExp ? a * Math.pow(r, x) : a + dd * x));
-        const xs = choose([[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5]]);
+        const a = U.ri(2, 9), r = choose([2, 3]), dd = U.ri(2, 9);
+        // x-values are 2 apart, so the per-unit factor (or slope) is a square root (or a half) of the step's.
+        const ys = [0, 2, 4, 6].map(x => (isExp ? a * Math.pow(r, x) : a + dd * x));
+        const xs = choose([[0, 2, 4, 6], [1, 3, 5, 7], [2, 4, 6, 8]]);
         const pts = xs.map((x, i) => `f(${x}) = ${fmt(ys[i])}`).join(", ");
         const ratio = isExp ? r : null;
         const diff = isExp ? null : dd;
         const key = isExp ? `f is exponential, and f(x) is multiplied by ${r} each time x increases by 1.` : `f is linear, and f(x) increases by ${dd} each time x increases by 1.`;
-        const alt = isExp ? [[`f is linear, and f(x) increases by ${ys[1] - ys[0]} each time x increases by 1.`, "mn-lve-first-diff"], [`f is exponential, and f(x) is multiplied by ${ys[1] - ys[0]} each time x increases by 1.`, "mn-lve-diff-as-factor"], [`f is linear, and f(x) increases by ${r} each time x increases by 1.`, "mn-lve-factor-as-diff"]]
-          : [[`f is exponential, and f(x) is multiplied by ${fr(ys[1], ys[0])} each time x increases by 1.`, "mn-lve-first-ratio"], [`f is linear, and f(x) increases by ${ys[1]} each time x increases by 1.`, "mn-lve-value-as-diff"], [`f is exponential, and f(x) is multiplied by ${dd} each time x increases by 1.`, "mn-lve-diff-as-factor"]];
+        const alt = isExp ? [[`f is exponential, and f(x) is multiplied by ${r * r} each time x increases by 1.`, "mn-lve-step-factor"], [`f is linear, and f(x) increases by ${(ys[1] - ys[0]) / 2} each time x increases by 1.`, "mn-lve-first-diff"], [`f is linear, and f(x) increases by ${r} each time x increases by 1.`, "mn-lve-factor-as-diff"]]
+          : [[`f is linear, and f(x) increases by ${2 * dd} each time x increases by 1.`, "mn-lve-step-diff"], [`f is exponential, and f(x) is multiplied by ${fr(ys[1], ys[0])} each time x increases by 1.`, "mn-lve-first-ratio"], [`f is exponential, and f(x) is multiplied by ${dd} each time x increases by 1.`, "mn-lve-diff-as-factor"]];
         return mc({ d, topic: FN, hint: H, stem: `For the function f, ${pts}. Which statement best describes f?`, key, wrongs: alt,
           ex: ex(`Compare consecutive values: equal differences mean linear; equal ratios mean exponential.`,
-            isExp ? `The differences (${ys[1] - ys[0]}, ${ys[2] - ys[1]}, ${ys[3] - ys[2]}) change, but each value is ${r} times the one before, so f is exponential with factor ${r}.` : `Each value is ${dd} more than the one before, so f is linear with slope ${dd}; the ratios (${fr(ys[1], ys[0])}, ${fr(ys[2], ys[1])}) aren't equal.`,
-            isExp ? `${fmt(ys[2])} ÷ ${fmt(ys[1])} = ${r} and ${fmt(ys[3])} ÷ ${fmt(ys[2])} = ${r}.` : `${fmt(ys[3])} − ${fmt(ys[2])} = ${dd} as well.`,
-            `Checking only the first two values can't tell the two kinds apart; check at least three.`) });
+            isExp ? `The differences (${ys[1] - ys[0]}, ${ys[2] - ys[1]}, ${ys[3] - ys[2]}) change, but each value is ${r * r} times the one before. The x-values are 2 apart, so the factor for each increase of 1 is √${r * r} = ${r}.` : `Each value is ${2 * dd} more than the one before, and the x-values are 2 apart, so f is linear with slope ${2 * dd} ÷ 2 = ${dd}; the ratios (${fr(ys[1], ys[0])}, ${fr(ys[2], ys[1])}) aren't equal.`,
+            isExp ? `${fmt(ys[2])} ÷ ${fmt(ys[1])} = ${r * r}, and ${r} × ${r} = ${r * r} for the two unit steps.` : `${fmt(ys[3])} − ${fmt(ys[2])} = ${2 * dd} as well.`,
+            `The table steps by 2, so the change from one row to the next covers two unit steps of x.`) });
       }
       if (kind === "context") {
         const C = choose([
@@ -363,7 +372,7 @@ module.exports = function (U) {
           `w = ${half}/2 = ${side}, so A = ${side}(${half} − ${side}) = ${area}.`,
           `w = ${side - 1} gives ${(side - 1) * (half - side + 1)} and w = ${side + 1} gives the same, both less than ${area}.`,
           `${side} is the best width, not the area; and ${half} × ${half} would need a width of ${half} and a length of ${half}, which uses twice the ${c.f}.`);
-        const wrongs = [[side, "mn-quad-x-not-y"], [half * half, "mn-quad-half-squared"], [half * side, "mn-quad-one-side"], [P * side, "mn-quad-perimeter-times"]];
+        const wrongs = [[side, "mn-quad-x-not-y"], [half * half, "mn-quad-half-squared"], [half * side, "mn-quad-one-side"], [P * side, "mn-quad-perimeter-times"], [P, "mn-quad-perimeter-not-area"], [(side - 1) * (half - side + 1), "mn-quad-near-width"]];
         const ok = wrongs.filter(w => w[0] !== area).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d: "medium", topic: QD, hint: H, ctx: c.id, stem, key: fmt(area), answer: area, ex: exs, wrongs: ok });
       }
@@ -517,7 +526,7 @@ module.exports = function (U) {
         const want = choose(["two", "none"]);
         const key = want === "two" ? `k < ${crit}` : `k > ${crit}`;
         const stem = `For which values of the constant k does the equation  ${v}² ${sg(b)}${v} + k = 0  have ${want === "two" ? "two distinct real solutions" : "no real solutions"}?`;
-        const wrongs = [[want === "two" ? `k > ${crit}` : `k < ${crit}`, "mn-disc-dir"], [`k = ${crit}`, "mn-disc-equal"], [want === "two" ? `k < ${b * b}` : `k > ${b * b}`, "mn-disc-no-4"], [want === "two" ? `k ≤ ${crit}` : `k ≥ ${crit}`, "mn-disc-includes-equal"]];
+        const wrongs = [[want === "two" ? `k > ${crit}` : `k < ${crit}`, "mn-disc-dir"], [`k = ${crit}`, "mn-disc-equal"], [want === "two" ? `k ≤ ${crit}` : `k ≥ ${crit}`, "mn-disc-includes-equal"], [want === "two" ? `k ≥ ${b * b}` : `k ≤ ${b * b}`, "mn-disc-no-4-dir"]];
         return mc({ d, topic: QD, hint: H, stem, key, wrongs: wrongs.filter(w => w[0] !== key),
           ex: ex(`Two real solutions need b² − 4ac > 0; none need b² − 4ac < 0.`,
             `${pn(b)}² − 4k ${want === "two" ? ">" : "<"} 0 gives ${b * b} ${want === "two" ? ">" : "<"} 4k, so ${key}.`,
@@ -560,6 +569,7 @@ module.exports = function (U) {
       const want = choose([0, 1, 2]);
       let a = U.ri(1, 5) * choose([1, -1]), b = U.ri(-9, 9), c = U.ri(-9, 9);
       if (want === 1) { const p = U.ri(1, 3), q = U.ri(-7, 7); a = p * p * choose([1, -1]); b = 2 * Math.sign(a) * p * q; c = Math.sign(a) * q * q; }
+      if (want === 0) { const sgn = choose([1, -1]); a = U.ri(1, 5) * sgn; c = U.ri(1, 9) * sgn; const lim = Math.floor(Math.sqrt(4 * a * c - 1)); b = U.ri(-lim, lim); }
       if (c === 0) return null;
       const D = b * b - 4 * a * c;
       if ((D > 0 ? 2 : D === 0 ? 1 : 0) !== want) return null;

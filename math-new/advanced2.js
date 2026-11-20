@@ -475,6 +475,7 @@ module.exports = function (U) {
       const kind = choose(["comp", "comp", "table", "context", "solve"]);
       if (kind === "comp") {
         const m = U.ri(2, 5) * choose([1, -1]), n = U.ri(-6, 6), p = U.ri(-9, 9), x = U.ri(-4, 4);
+        if (p === 0 || p === 9) return null;
         const f = (t) => m * t + n, g = (t) => t * t + p;
         const askFG = ri(0, 1) === 1;
         const val = askFG ? f(g(x)) : g(f(x));
@@ -503,7 +504,7 @@ module.exports = function (U) {
       if (kind === "context") {
         const C = choose([
           { id: "sale", a: "S(p) = 0.8p gives the sale price, in dollars, of an item with list price p dollars", b: "T(s) = 1.05s gives the total cost, in dollars, with sales tax, of an item that costs s dollars", fa: (p) => 0.8 * p, fb: (s) => 1.05 * s, x: [40, 200, 20], ask: (p) => `What is T(S(${p}))?` },
-          { id: "temp", a: "C(F) = (5/9)(F − 32) converts a temperature from degrees Fahrenheit to degrees Celsius", b: "K(C) = C + 273 converts degrees Celsius to kelvins", fa: (F) => 5 / 9 * (F - 32), fb: (Cc) => Cc + 273, x: [32, 212, 9], ask: (F) => `What is K(C(${F}))?` },
+          { id: "temp", a: "c(F) = (5/9)(F − 32) converts a temperature of F degrees Fahrenheit to degrees Celsius", b: "K(x) = x + 273 converts a temperature of x degrees Celsius to kelvins", fa: (F) => 5 / 9 * (F - 32), fb: (Cc) => Cc + 273, x: [32, 212, 9], ask: (F) => `What is K(c(${F}))?` },
           { id: "fuel", a: "g(m) = m/30 gives the gallons of fuel a car uses to drive m miles", b: "c(x) = 3.6x gives the cost, in dollars, of x gallons of fuel", fa: (m) => m / 30, fb: (g) => 3.6 * g, x: [60, 600, 30], ask: (m) => `What is c(g(${m}))?` },
           { id: "paint", a: "A(r) = 2r gives the number of square meters of wall in r rows of tiles", b: "N(A) = 25A gives the number of tiles needed for A square meters", fa: (r) => 2 * r, fb: (A) => 25 * A, x: [3, 20, 1], ask: (r) => `What is N(A(${r}))?` },
         ]);

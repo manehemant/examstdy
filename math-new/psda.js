@@ -69,7 +69,7 @@ module.exports = function (U) {
       }
       if (kind === "reduce") {
         const key = `Survey a random sample of ${fmt(2 * n)} of the ${c.unit}.`;
-        const wrongs = [[`Survey a random sample of ${fmt(n / 2)} of the ${c.unit}.`, "mn-moe-smaller"], [`Survey ${fmt(2 * n)} ${c.unit} who volunteer to answer.`, "mn-moe-bias"], [`Survey the same ${fmt(n)} ${c.unit} again a month later.`, "mn-moe-repeat"]];
+        const wrongs = [[`Survey a random sample of ${fmt(n / 2)} of the ${c.unit}.`, "mn-moe-smaller"], [`Survey ${fmt(2 * n)} ${c.unit} ${c.unit === "farms" ? "whose owners volunteer" : "who volunteer"} to answer.`, "mn-moe-bias"], [`Survey the same ${fmt(n)} ${c.unit} again a month later.`, "mn-moe-repeat"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id + "-r", stem: `${intro} The researchers want a smaller margin of error in a new survey of the same population. Which change would most likely produce one?`, key, wrongs,
           ex: ex(`The margin of error shrinks as the size of a random sample grows; it measures random sampling variation, not bias or rounding.`,
             `A larger random sample of ${c.pop} gives an estimate that varies less from sample to sample, so its margin of error is smaller.`,
@@ -79,7 +79,7 @@ module.exports = function (U) {
       // compare two groups
       const p1 = U.ri(30, 60), gap = choose([2, 3, 4, 6, 8, 12]), p2 = p1 + gap, mm = choose([3, 4, 5]);
       const overlap = gap < 2 * mm;
-      const G = { compost: ["apartment households", "house households"], bike: ["juniors", "seniors"], park: ["voters under 40", "voters 40 or older"], library: ["card holders under 30", "card holders 30 or older"], remote: ["full-time employees", "part-time employees"], news: ["teenagers aged 13 to 15", "teenagers aged 16 to 19"], drip: ["farms under 100 acres", "farms of 100 acres or more"], museum: ["first-time visitors", "returning visitors"], transit: ["bus commuters", "train commuters"] }[c.id];
+      const G = { compost: ["apartment households", "house households"], bike: ["juniors", "seniors"], park: ["voters under 40", "voters 40 or older"], library: ["card holders under 30", "card holders 30 or older"], remote: ["full-time employees", "part-time employees"], news: ["teenagers aged 13 to 15", "teenagers aged 16 to 19"], drip: ["farms under 100 acres", "farms of 100 acres or more"], museum: ["first-time visitors", "returning visitors"], transit: ["commuters under 40", "commuters 40 or older"] }[c.id];
       const stem = `Two random samples were taken from the ${c.pop}: one of ${G[0]} and one of ${G[1]}. ${p1}% of the ${G[0]} and ${p2}% of the ${G[1]} said they ${c.trait}. Each estimate has a margin of error of ${mm} percentage points. Which conclusion is best supported?`;
       const key = overlap ? `The data don't give convincing evidence that the percents differ for all ${G[0]} and all ${G[1]}.` : `The percent is likely higher for all ${G[1]} than for all ${G[0]}.`;
       const wrongs = overlap ? [[`The percent is certainly higher for all ${G[1]} than for all ${G[0]}.`, "mn-moe-overlap"], [`Exactly ${gap} percentage points more of all ${G[1]} than ${G[0]} ${c.trait}.`, "mn-moe-exact"], [`The percents for all ${G[0]} and all ${G[1]} must be equal.`, "mn-moe-equal"]]
@@ -116,8 +116,8 @@ module.exports = function (U) {
       const design = d === "medium" ? "observational" : choose(["volunteers", "random-both"]);
       if (design === "observational") {
         const stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. For each one, they recorded whether it was the case that they ${c.v.replace(/^(\w+)/, (w) => w)} and whether they had ${c.o}. Those who ${c.v.replace(/^get /, "got ").replace(/^use /, "used ").replace(/^receive /, "received ").replace(/^read /, "read ").replace(/^attend /, "attended ").replace(/^take /, "took ").replace(/^grow /, "grew ").replace(/^place /, "placed ")} were more likely to have ${c.o}. Which conclusion is best supported by the study?`.replace("whether it was the case that they ", "whether they ").replace(/(farms|buildings) at random from (.*?)\. For each one, they recorded whether they (\w+)/, "$1 at random from $2. For each one, they recorded whether its owners $3");
-        const key = `Among ${c.pop}, ${t} is associated with ${c.o}.`;
-        const wrongs = [[`Among ${c.pop}, ${t} causes ${c.o}.`, "mn-study-causal"], [`Among ${c.wide}, ${t} is associated with ${c.o}.`, "mn-study-scope"], [`Among ${c.wide}, ${t} causes ${c.o}.`, "mn-study-causal-broad"]];
+        const key = `Among ${c.pop}, ${t} is linked with ${c.o}.`;
+        const wrongs = [[`Among ${c.pop}, ${t} is the cause of ${c.o}.`, "mn-study-causal"], [`Among ${c.wide}, ${t} is linked with ${c.o}.`, "mn-study-scope"], [`Among ${c.wide}, ${t} is the cause of ${c.o}.`, "mn-study-causal-broad"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id, stem, key, wrongs,
           ex: ex(`Random selection lets you generalize to the population sampled; only random assignment to treatments supports a cause-and-effect conclusion.`,
             `The ${c.u} were chosen at random from ${c.pop}, but none were assigned a treatment, so the study shows an association in that population only.`,
@@ -125,8 +125,9 @@ module.exports = function (U) {
             `In an observational study, other differences between the groups could explain the link, so "causes" goes too far.`) });
       }
       if (design === "volunteers") {
-        const stem = `${n} volunteers from ${c.pop} took part in a study. Half of them were randomly assigned to ${c.v}, and the other half were assigned not to. Those assigned to ${c.v} had ${c.o}. Which conclusion is best supported?`;
-        const key = `${c.T} likely caused ${c.o} for ${c.u} like the volunteers.`;
+        const who = c.u === "buildings" ? `${n} apartment buildings in a city, whose managers volunteered,` : c.u === "farms" ? `${n} tomato farms in a region, whose owners volunteered,` : `${n} volunteers from ${c.pop}`;
+        const stem = `${who} took part in a study. Half of them were randomly assigned to ${c.v}, and the other half were assigned not to. Those assigned to ${c.v} had ${c.o}. Which conclusion is best supported?`;
+        const key = `${c.T} likely caused ${c.o} for ${c.u} like those in the study.`;
         const wrongs = [[`${c.T} likely causes ${c.o} for all of ${c.pop}.`, "mn-study-scope"],
           [`No cause can be shown, because the study used volunteers.`, "mn-study-no-cause"], [`${c.T} is only associated with ${c.o} here.`, "mn-study-assign-assoc"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id + "-v", stem, key, wrongs,
@@ -211,9 +212,9 @@ module.exports = function (U) {
         const bigger = flip ? names[0] : names[1];
         const stem = `The ${c.what} for six ${c.who} in ${names[0]} are ${X.join(", ")}, and for six ${c.who} in ${names[1]} they are ${Y.join(", ")}. ${d === "medium" ? "Which data set has the greater standard deviation?" : "Which statement about the two data sets is true?"}`;
         if (d === "medium") {
-          const key = `${bigger}, because its values are more spread out from the mean`;
+          const key = `${bigger}, because its values lie farther from the mean`;
           const other = bigger === names[0] ? names[1] : names[0];
-          const wrongs = [[`${other}, because its values are closer to the mean`, "mn-spread-sd-close"], [`Neither, because the two data sets have the same mean`, "mn-spread-sd-mean"], [`${other}, because its largest value is closer to its mean`, "mn-spread-sd-max"]];
+          const wrongs = [[`${other}, because its values lie closer to the mean`, "mn-spread-sd-close"], [`Neither one, because the two means are equal`, "mn-spread-sd-mean"], [`${other}, because its largest value is the biggest`, "mn-spread-sd-max"]];
           return mc({ d, topic: ST, hint: H, ctx: c.id + "-sd", stem, key, wrongs,
             ex: ex(`Standard deviation measures how far values typically are from the mean; you can compare it without computing it.`,
               `Both sets have mean ${fmt(mean(A))}. The values for ${bigger} are farther from it (${(bigger === names[0] ? X : Y).join(", ")}), so that set has the greater standard deviation.`,
@@ -274,7 +275,7 @@ module.exports = function (U) {
   const RATE = [
     { id: "printer", r: [12, 40, 2], ru: "pages per minute", tot: (r) => r * 60 * U.ri(2, 6), txt: (r, T) => `A printer prints ${r} pages per minute. At this rate, how many hours will it take to print ${fmt(T)} pages?`, f: (r, T) => T / r / 60, wrongs: (r, T) => [[T / r, "mn-rate-no-convert"], [T / r * 60, "mn-rate-convert-dir"], [T * r / 60, "mn-rate-invert"]] },
     { id: "tank", r: [15, 60, 5], ru: "liters per minute", tot: (r) => r * 60 * U.ri(2, 8), txt: (r, T) => `Water flows into a tank at ${r} liters per minute. How many hours does it take to add ${fmt(T)} liters?`, f: (r, T) => T / r / 60, wrongs: (r, T) => [[T / r, "mn-rate-no-convert"], [T / r * 60, "mn-rate-convert-dir"], [r * 60, "mn-rate-rate-only"]] },
-    { id: "filament", r: [8, 20, 1], ru: "grams per hour", tot: (r) => r * U.ri(30, 120), txt: (r, T) => `A 3D printer uses ${r} grams of filament per hour. A full spool holds 1 kilogram of filament, and a partly used spool has ${fmt(T)} grams left. For how many hours can the printer run before the partly used spool is empty?`, f: (r, T) => T / r, wrongs: (r, T) => [[T * r, "mn-rate-invert"], [1000 / r, "mn-rate-wrong-amount"], [T / r / 60, "mn-rate-extra-convert"]] },
+    { id: "filament", r: [8, 20, 1], ru: "grams per hour", tot: (r) => r * U.ri(10, Math.floor(950 / r)), txt: (r, T) => `A 3D printer uses ${r} grams of filament per hour. A full spool holds 1 kilogram of filament, and a partly used spool has ${fmt(T)} grams left. For how many hours can the printer run before the partly used spool is empty?`, f: (r, T) => T / r, wrongs: (r, T) => [[T * r, "mn-rate-invert"], [1000 / r, "mn-rate-wrong-amount"], [T / r / 60, "mn-rate-extra-convert"]] },
     { id: "reading", r: [20, 50, 5], ru: "pages per hour", tot: (r) => r * U.ri(4, 15), txt: (r, T) => `Leah reads ${r} pages per hour. If she reads for 45 minutes each day, how many days will it take her to read a ${fmt(T)}-page book?`, f: (r, T) => T / (r * 0.75), wrongs: (r, T) => [[T / r, "mn-rate-ignore-time"], [T / (r * 45), "mn-rate-no-convert"], [T * 0.75 / r, "mn-rate-convert-dir"]] },
     { id: "cycling", r: [12, 30, 2], ru: "kilometers per hour", tot: (r) => r * U.ri(1, 5) / 4 * 4, txt: (r, T) => `A cyclist rides at a constant ${r} kilometers per hour. How many minutes does it take to ride ${fmt(T)} kilometers?`, f: (r, T) => T / r * 60, wrongs: (r, T) => [[T / r, "mn-rate-no-convert"], [T * r, "mn-rate-invert"], [T / r / 60, "mn-rate-convert-dir"]] },
     { id: "download", r: [4, 25, 1], ru: "megabytes per second", tot: (r) => r * 60 * U.ri(1, 6), txt: (r, T) => `A file downloads at ${r} megabytes per second. How many minutes does it take to download a ${fmt(T / 1000)}-gigabyte file? (1 gigabyte = 1,000 megabytes)`, f: (r, T) => T / r / 60, wrongs: (r, T) => [[T / r, "mn-rate-no-convert"], [T / 1000 / r, "mn-rate-forgot-gb"], [T / r * 60, "mn-rate-convert-dir"]] },
@@ -342,7 +343,7 @@ module.exports = function (U) {
         const O = choose({ jacket: [80, 120, 150, 200, 240, 250, 300], sub: [10, 12, 15, 16, 20, 24, 25], town: [2000, 4000, 5000, 8000, 12000, 20000, 25000] }[c.id]), a = choose([10, 20, 25, 40, 50]), b = choose([10, 15, 20, 25, 40]);
         const P = dec(O * (1 + a / 100) * (1 - b / 100));
         if (!isInt(P * 100) || (c.id === "town" && !isInt(P))) return null;
-        const wrongs = [[dec(P / (1 + (a - b) / 100)), "mn-pct-net"], [dec(P * (1 - a / 100) * (1 + b / 100)), "mn-pct-undo-same"], [dec(P * (1 + (b - a) / 100)), "mn-pct-net"], [dec(P / (1 + a / 100)), "mn-pct-one-step"]];
+        const wrongs = [[dec(P / (1 + (a - b) / 100)), "mn-pct-net"], [dec(P * (1 - a / 100) * (1 + b / 100)), "mn-pct-undo-same"], [dec(P * (1 + (b - a) / 100)), "mn-pct-net"], [dec(P / (1 + a / 100)), "mn-pct-one-step"], [dec(P / (1 - b / 100)), "mn-pct-one-step"], [P, "mn-pct-final-not-original"], [dec(P * (1 + a / 100) * (1 - b / 100)), "mn-pct-apply-again"]];
         const ok = wrongs.filter(w => w[0] > 0 && w[0] !== O && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [show(w[0]), w[1]]);
         return either(wantTyped, { d, topic: PC, hint: H, ctx: c.id, stem: c.txt(P, a, b), key: show(O), answer: O, wrongs: ok,
           ex: ex(`Each change multiplies by a factor; undo both by dividing by the product of the factors.`,
@@ -355,7 +356,7 @@ module.exports = function (U) {
         const f = c.kind === "rev" ? 1 - a / 100 : 1 + a / 100;
         const P = dec(O * f);
         if (!isInt(P * 100) || (!c.cash && !isInt(P * 10))) return null;
-        const wrongs = c.kind === "rev" ? [[dec(P * (1 + a / 100)), "mn-pct-reverse"], [dec(P + a), "mn-pct-add-number"], [dec(P / (a / 100)), "mn-pct-divide-rate"]] : [[dec(P * (1 - a / 100)), "mn-pct-reverse"], [dec(P - a), "mn-pct-add-number"], [dec(P / (a / 100)), "mn-pct-divide-rate"]];
+        const wrongs = c.kind === "rev" ? [[dec(P * (1 + a / 100)), "mn-pct-reverse"], [dec(P + a), "mn-pct-add-number"], [dec(P / (a / 100)), "mn-pct-divide-rate"], [dec(P * (1 - a / 100)), "mn-pct-apply-again"], [dec(P * a / 100), "mn-pct-amount-not-price"]] : [[dec(P * (1 - a / 100)), "mn-pct-reverse"], [dec(P - a), "mn-pct-add-number"], [dec(P / (a / 100)), "mn-pct-divide-rate"], [dec(P * (1 + a / 100)), "mn-pct-apply-again"], [dec(P * a / 100), "mn-pct-amount-not-price"]];
         const ok = wrongs.filter(w => w[0] > 0 && w[0] !== O && isInt(w[0] * 100)).map(w => [show(w[0]), w[1]]);
         return either(wantTyped, { d, topic: PC, hint: H, ctx: c.id, stem: c.txt(P, a), key: show(O), answer: O, wrongs: ok,
           ex: ex(`The given amount is the original times ${dec(f)}; divide by ${dec(f)} to undo it.`,

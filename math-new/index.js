@@ -59,6 +59,16 @@ module.exports = function (H) {
     const cells = opts.cells || new Map();
     const capFor = (topic, d) => Math.min(TEMPLATE_CAP, Math.max(4, Math.floor(0.14 * ((cells.get(topic + "|" + d) || 0) + (planned.get(topic + "|" + d) || 0)))));
     const tmplCount = new Map();
+    // Answer-cue post-pass (2026-11-20 round 4), per template and difficulty:
+    //  - numeric choices: the key's rank among the four (smallest = 0) may not exceed about a third of
+    //    the template's items, so no rank can be picked without solving;
+    //  - text choices: the key may be the unique longest choice in at most about a third;
+    //  - typed answers that are small whole numbers (0 to 4): one value at most 45%.
+    // Then the key is put in the least-used stored position for its family (choices are not shuffled
+    // at display), and no stem is used twice across the new families.
+    const rankCount = new Map(), longCount = new Map(), sprCount = new Map(), posCount = new Map();
+    const stems = new Set();
+    const over = (counts, i, frac) => { const tot = counts.reduce((x, y) => x + y, 0); return tot >= 3 && counts[i] + 1 > frac * (tot + 1) + 1; };
     const out = [];
     const report = [];
     const seenSeeds = new Set();
@@ -95,6 +105,42 @@ module.exports = function (H) {
           if (seen.has(key)) continue;
           const tk = REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question }) + "\u0001" + d;
           if ((tmplCount.get(tk) || 0) >= capFor(q._topic, d)) continue;
+          const stemKey = q.question + "\u0001" + JSON.stringify(q.fig || null);
+          if (stems.has(stemKey)) continue;
+          let cue = null;
+          if (!q._spr) {
+            const vals = q.options.map(U.numOf);
+            if (vals.every(v => v !== null)) {
+              const rank = vals.slice().sort((x, y) => x - y).indexOf(vals[q.correct]);
+              const rc = rankCount.get(tk) || [0, 0, 0, 0], fk = f.name + "|" + d, frc = rankCount.get(fk) || [0, 0, 0, 0];
+              if (over(rc, rank, 0.4) || over(frc, rank, 0.31)) continue;
+              cue = () => { rc[rank]++; rankCount.set(tk, rc); frc[rank]++; rankCount.set(fk, frc); };
+            } else {
+              const L = q.options.map(o => o.length), kl = L[q.correct];
+              const longest = L.filter(x => x >= kl).length === 1 ? 1 : 0;
+              const lc = longCount.get(tk) || [0, 0], flk = f.name + "|" + d, flc = longCount.get(flk) || [0, 0];
+              if (longest && (over([lc[0], lc[1] - lc[0]], 0, 0.34) || over([flc[0], flc[1] - flc[0]], 0, 0.3))) continue;
+              cue = () => { lc[0] += longest; lc[1]++; longCount.set(tk, lc); flc[0] += longest; flc[1]++; longCount.set(flk, flc); };
+            }
+          } else if (/^[0-4]$/.test(q.answers[0])) {
+            const v = +q.answers[0], sc = sprCount.get(tk) || [0, 0, 0, 0, 0], fsk = f.name + "|" + d, fsc = sprCount.get(fsk) || [0, 0, 0, 0, 0];
+            if (over(sc, v, 0.45) || over(fsc, v, 0.4)) continue;
+            cue = () => { sc[v]++; sprCount.set(tk, sc); fsc[v]++; sprCount.set(fsk, fsc); };
+          }
+          if (cue) cue();
+          stems.add(stemKey);
+          if (!q._spr) {
+            // Least-used stored position for this family (ties broken by the stream).
+            const pc = posCount.get(f.name) || [0, 0, 0, 0];
+            const minN = Math.min(...pc), slots = H.shuf([0, 1, 2, 3]).filter(i => pc[i] === minN);
+            const target = slots[0];
+            if (target !== q.correct) {
+              const swap = (arr) => { const t0 = arr[target]; arr[target] = arr[q.correct]; arr[q.correct] = t0; };
+              swap(q.options); if (q._why) swap(q._why);
+              q.correct = target;
+            }
+            pc[target]++; posCount.set(f.name, pc);
+          }
           seen.add(key);
           tmplCount.set(tk, (tmplCount.get(tk) || 0) + 1);
           if (ctx) ctxCount.set(ctx, (ctxCount.get(ctx) || 0) + 1);

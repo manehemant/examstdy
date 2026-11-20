@@ -20,44 +20,65 @@ module.exports = function (U, earlier) {
   const tail = (l) => (l.length > 1 ? [l[0]].concat(shuf(l.slice(1))) : l);
 
   // ── lin-meet: when do two linear quantities become equal? ─────────────────
+  // Per context: rate ranges [lo, hi, step] for A and B, the range of the meeting level, and phrases.
   const MEET = [
-    { id: "tanks", u: "minutes", q: "liters", txt: (a, ra, b, rb) => `Tank A holds ${fmt(a)} liters of water and is being drained at ${ra} liters per minute. At the same moment, Tank B holds ${fmt(b)} liters and is being filled at ${rb} liters per minute.`, sa: -1, sb: 1, ask: "After how many minutes will the two tanks hold the same amount of water?", askV: "How many liters will each tank hold at that moment?" },
-    { id: "savers", u: "weeks", q: "dollars", txt: (a, ra, b, rb) => `Ana has $${fmt(a)} saved and adds $${ra} each week. Bo has $${fmt(b)} saved and adds $${rb} each week.`, sa: 1, sb: 1, ask: "After how many weeks will Ana and Bo have saved the same amount?", askV: "How much money, in dollars, will each of them have saved at that time?" },
-    { id: "candles", u: "hours", q: "centimeters", txt: (a, ra, b, rb) => `Two candles are lit at the same time. The first is ${fmt(a)} centimeters tall and burns ${ra} centimeters per hour. The second is ${fmt(b)} centimeters tall and burns ${rb} centimeters per hour.`, sa: -1, sb: -1, ask: "After how many hours will the two candles be the same height?", askV: "How tall, in centimeters, will each candle be at that time?" },
-    { id: "hikers", u: "minutes", q: "meters", txt: (a, ra, b, rb) => `One hiker starts at an elevation of ${fmt(a)} meters and descends ${ra} meters per minute. Another starts at ${fmt(b)} meters and climbs ${rb} meters per minute.`, sa: -1, sb: 1, ask: "After how many minutes will the two hikers be at the same elevation?", askV: "At what elevation, in meters, will they both be at that time?" },
-    { id: "plans", u: "months", q: "dollars", txt: (a, ra, b, rb) => `Gym A charges a $${fmt(a)} joining fee and $${ra} per month. Gym B charges a $${fmt(b)} joining fee and $${rb} per month.`, sa: 1, sb: 1, ask: "After how many months will the total amounts paid at the two gyms be equal?", askV: "What will that equal total be, in dollars?" },
-    { id: "plants", u: "days", q: "centimeters", txt: (a, ra, b, rb) => `A bean plant is ${fmt(a)} centimeters tall and grows ${fmt(ra)} centimeters per day. A sunflower is ${fmt(b)} centimeters tall and grows ${fmt(rb)} centimeters per day.`, sa: 1, sb: 1, ask: "After how many days will the two plants be the same height?", askV: "How tall, in centimeters, will each plant be at that time?" },
-    { id: "batteries", u: "hours", q: "percent", txt: (a, ra, b, rb) => `A laptop's battery is at ${a}% and drops ${ra} percentage points per hour. A tablet's battery is at ${b}% and drops ${rb} percentage points per hour.`, sa: -1, sb: -1, ask: "After how many hours will the two batteries show the same charge?", askV: "What will that charge be, in percent?" },
-    { id: "readers", u: "days", q: "pages", txt: (a, ra, b, rb) => `Kofi has ${fmt(a)} pages left in his book and reads ${ra} pages a day. Lin has ${fmt(b)} pages left in hers and reads ${rb} pages a day.`, sa: -1, sb: -1, ask: "After how many days will Kofi and Lin have the same number of pages left?", askV: "How many pages will each of them have left at that time?" },
+    { id: "tanks", ra: [10, 40, 5], rb: [10, 40, 5], V: [200, 600, 20], sa: -1, sb: 1, u: "minutes", txt: (a, ra, b, rb) => `Tank A holds ${fmt(a)} liters of water and is being drained at ${ra} liters per minute. At the same moment, Tank B holds ${fmt(b)} liters and is being filled at ${rb} liters per minute.`, A: "Tank A", B: "Tank B", ahead: "hold more water than", eq: "hold the same amount of water", val: "How many liters will each tank hold at that moment?" },
+    { id: "savers", ra: [10, 40, 5], rb: [15, 60, 5], V: [300, 1200, 50], sa: 1, sb: 1, u: "weeks", txt: (a, ra, b, rb) => `Ana has $${fmt(a)} saved and adds $${ra} each week. Bo has $${fmt(b)} saved and adds $${rb} each week.`, A: "Ana", B: "Bo", ahead: "have saved more than", eq: "have saved the same amount", val: "How much money, in dollars, will each of them have at that time?" },
+    { id: "candles", ra: [0.5, 2, 0.5], rb: [1, 3, 0.5], V: [4, 14, 1], sa: -1, sb: -1, u: "hours", txt: (a, ra, b, rb) => `Two candles are lit at the same time. The first is ${fmt(a)} centimeters tall and burns ${fmt(ra)} centimeters per hour. The second is ${fmt(b)} centimeters tall and burns ${fmt(rb)} centimeters per hour.`, A: "the first candle", B: "the second candle", ahead: "be taller than", eq: "be the same height", val: "How tall, in centimeters, will each candle be at that time?" },
+    { id: "hikers", ra: [10, 30, 5], rb: [5, 20, 5], V: [800, 1800, 50], sa: -1, sb: 1, u: "minutes", txt: (a, ra, b, rb) => `One hiker starts at an elevation of ${fmt(a)} meters and descends ${ra} meters per minute. Another starts at ${fmt(b)} meters and climbs ${rb} meters per minute.`, A: "the first hiker", B: "the second hiker", ahead: "be higher than", eq: "be at the same elevation", val: "At what elevation, in meters, will they both be at that time?" },
+    { id: "plans", ra: [25, 45, 5], rb: [35, 65, 5], V: [300, 900, 25], sa: 1, sb: 1, u: "months", txt: (a, ra, b, rb) => `Gym A charges a joining fee of $${fmt(a)} and $${ra} per month. Gym B charges a joining fee of $${fmt(b)} and $${rb} per month.`, A: "Gym A", B: "Gym B", ahead: "have cost more in total than", eq: "have cost the same in total", val: "What will that equal total be, in dollars?" },
+    { id: "plants", ra: [0.5, 1.5, 0.5], rb: [1.5, 3, 0.5], V: [30, 80, 2], sa: 1, sb: 1, u: "days", txt: (a, ra, b, rb) => `A bean plant is ${fmt(a)} centimeters tall and grows ${fmt(ra)} centimeters per day. A sunflower is ${fmt(b)} centimeters tall and grows ${fmt(rb)} centimeters per day.`, A: "the bean plant", B: "the sunflower", ahead: "be taller than", eq: "be the same height", val: "How tall, in centimeters, will each plant be at that time?" },
+    { id: "batteries", ra: [5, 15, 1], rb: [5, 15, 1], V: [10, 60, 1], sa: -1, sb: -1, u: "hours", txt: (a, ra, b, rb) => `A laptop's battery is at ${a}% and drops ${ra} percentage points per hour. A tablet's battery is at ${b}% and drops ${rb} percentage points per hour.`, A: "the laptop", B: "the tablet", ahead: "have more charge than", eq: "show the same charge", val: "What will that charge be, in percent?" },
+    { id: "readers", ra: [20, 50, 5], rb: [20, 50, 5], V: [20, 200, 10], sa: -1, sb: -1, u: "days", txt: (a, ra, b, rb) => `Kofi has ${fmt(a)} pages left in his book and reads ${ra} pages a day. Lin has ${fmt(b)} pages left in hers and reads ${rb} pages a day.`, A: "Kofi", B: "Lin", ahead: "have more pages left than", eq: "have the same number of pages left", val: "How many pages will each of them have left at that time?" },
   ];
   add({
-    name: "lin-meet", seed: 20261180, topic: "systems", domain: "Algebra", targets: { medium: 0, hard: 90 }, typedShare: 0.45,
+    name: "lin-meet", seed: 20261180, topic: "systems", domain: "Algebra", targets: { medium: 60, hard: 90 }, typedShare: 0.45,
     gen(d, wantTyped) {
       const H = "mn-lin-meet";
       const c = choose(MEET);
-      const t = U.ri(3, 15);
-      let ra = U.ri(2, 15), rb = U.ri(2, 15);
-      if (c.id === "batteries") { ra = U.ri(5, 15); rb = U.ri(5, 15); }
-      if (c.id === "plants") { ra = choose([0.5, 1, 1.5, 2, 2.5]); rb = choose([1, 1.5, 2, 3, 3.5]); }
+      const ra = dec(rstep(...c.ra)), rb = dec(rstep(...c.rb));
       if (c.sa === c.sb && ra === rb) return null;
-      // Choose the value V at time t, then the starting amounts.
-      const V = U.ri(20, 80) * (c.id === "batteries" ? 1 : 5);
+      const closing = dec(Math.abs(c.sa * ra - c.sb * rb));
+      // Medium: a whole-number meeting time; ask the time or the common level.
+      // Hard: the crossing time is not a whole number; ask the least whole number of units after which
+      // one quantity is beyond the other (set up an inequality, solve, then round the right way).
+      const hard = d === "hard";
+      const t = hard ? dec(U.ri(5, 16) + choose([0.25, 0.4, 0.5, 0.6, 0.75])) : U.ri(3, 14);
+      const V = dec(rstep(...c.V));
       const a = dec(V - c.sa * ra * t), b = dec(V - c.sb * rb * t);
-      if (a <= 0 || b <= 0 || a === b || (c.id === "batteries" && (a > 100 || b > 100))) return null;
+      if (a <= 0 || b <= 0 || a === b || !isInt(a * 100) || !isInt(b * 100)) return null;
+      if (c.id === "batteries" && (a > 100 || b > 100 || !isInt(a) || !isInt(b))) return null;
+      if (c.id === "candles" && (a > 35 || b > 35)) return null;
+      if (c.id !== "candles" && c.id !== "plants" && (!isInt(a) || !isInt(b))) return null;
+      const A = (x) => dec(a + c.sa * ra * x), B = (x) => dec(b + c.sb * rb * x);
+      const rel = c.sa === c.sb ? `${fmt(Math.max(ra, rb))} − ${fmt(Math.min(ra, rb))}` : `${fmt(ra)} + ${fmt(rb)}`;
+      const gap = dec(Math.abs(a - b));
+      const unit1 = c.u.replace(/s$/, "");
+      if (hard) {
+        const aAhead = A(t + 1) > B(t + 1);
+        const first = aAhead ? c.A : c.B, second = aAhead ? c.B : c.A;
+        const key = Math.floor(t) + 1;
+        const stem = `${c.txt(a, ra, b, rb)} What is the least whole number of ${c.u} after which ${first} will ${c.ahead} ${second}?`;
+        const exs = ex(`Write each quantity as start ± rate × time, find when the two are equal, then take the first whole number after that time.`,
+          `The gap of ${fmt(gap)} closes at ${rel} = ${fmt(closing)} per ${unit1}, so the two are equal at t = ${fmt(gap)} ÷ ${fmt(closing)} = ${fmt(t)}. After that, ${first} is ahead, so the least whole number is ${key}.`,
+          `after ${key - 1} ${c.u}: ${fmt(A(key - 1))} and ${fmt(B(key - 1))}; after ${key}: ${fmt(A(key))} and ${fmt(B(key))}.`,
+          `Rounding ${fmt(t)} down gives a time before the two are equal; combining the rates the wrong way gives the wrong crossing time.`);
+        const wrongT = c.sa === c.sb ? gap / (ra + rb) : gap / Math.abs(ra - rb || 1);
+        const wrongs = [[Math.floor(t), "mn-meet-round-down"], [Math.floor(wrongT) + 1, "mn-meet-rate-combo"], [Math.floor(gap / Math.max(ra, rb)) + 1, "mn-meet-one-rate"], [Math.floor(gap / Math.min(ra, rb)) + 1, "mn-meet-one-rate"]];
+        const ok = wrongs.filter(w => w[0] > 0 && w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d: "hard", topic: "systems", hint: H, ctx: c.id, stem, key: fmt(key), answer: key, wrongs: ok, ex: exs });
+      }
       const askV = ri(0, 2) === 0;
       const key = askV ? V : t;
-      const A = (x) => dec(a + c.sa * ra * x), B = (x) => dec(b + c.sb * rb * x);
-      const rel = c.sa === c.sb ? `|${fmt(ra)} − ${fmt(rb)}|` : `${fmt(ra)} + ${fmt(rb)}`;
-      const exs = ex(`Write each quantity as a linear expression in the time t, set the two equal, and solve; then substitute if the value is asked for.`,
-        `${fmt(a)} ${c.sa > 0 ? "+" : "−"} ${co(ra)}t = ${fmt(b)} ${c.sb > 0 ? "+" : "−"} ${co(rb)}t, so the gap of ${fmt(Math.abs(a - b))} closes at ${rel} = ${fmt(Math.abs(c.sa * ra - c.sb * rb))} per unit of time: t = ${t}${askV ? `, and each is then ${fmt(V)}` : ""}.`,
-        `at t = ${t}: ${fmt(a)} ${c.sa > 0 ? "+" : "−"} ${fmt(dec(ra * t))} = ${fmt(A(t))} and ${fmt(b)} ${c.sb > 0 ? "+" : "−"} ${fmt(dec(rb * t))} = ${fmt(B(t))}.`,
+      const exs = ex(`Write each quantity as start ± rate × time, set the two equal, and solve; then substitute if the value is asked for.`,
+        `The gap of ${fmt(gap)} closes at ${rel} = ${fmt(closing)} per ${unit1}, so t = ${t}${askV ? `, and each is then ${fmt(V)}` : ""}.`,
+        `after ${t} ${c.u}: ${fmt(A(t))} and ${fmt(B(t))}.`,
         c.sa === c.sb ? `When both change in the same direction, the gap closes at the difference of the rates, not their sum.` : `When one goes up and the other goes down, the gap closes at the sum of the rates, not their difference.`);
-      const gap = Math.abs(a - b);
       const wrongT = c.sa === c.sb ? gap / (ra + rb) : gap / Math.abs(ra - rb || 1);
-      const wrongs = askV ? [[t, "mn-meet-time-not-value"], [dec(a + c.sa * ra * wrongT), "mn-meet-rate-combo"], [dec(Math.abs(a - b)), "mn-meet-gap"], [dec((a + b) / 2), "mn-meet-average"]]
-        : [[dec(wrongT), "mn-meet-rate-combo"], [dec(gap), "mn-meet-gap"], [V, "mn-meet-value-not-time"], [dec(gap / Math.max(ra, rb)), "mn-meet-one-rate"]];
+      const wrongs = askV ? [[t, "mn-meet-time-not-value"], [dec(a + c.sa * ra * wrongT), "mn-meet-rate-combo"], [gap, "mn-meet-gap"], [dec((a + b) / 2), "mn-meet-average"], [Math.max(a, b), "mn-meet-start-value"]]
+        : [[dec(wrongT), "mn-meet-rate-combo"], [gap, "mn-meet-gap"], [V, "mn-meet-value-not-time"], [dec(gap / Math.max(ra, rb)), "mn-meet-one-rate"], [dec(gap / Math.min(ra, rb)), "mn-meet-one-rate"]];
       const ok = wrongs.filter(w => w[0] > 0 && w[0] !== key && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
-      return either(wantTyped, { d: "hard", topic: "systems", hint: H, ctx: c.id + (askV ? "-v" : ""), stem: `${c.txt(a, ra, b, rb)} ${askV ? "At some moment the two amounts are equal. " + c.askV : c.ask}`, key: fmt(key), answer: key, wrongs: ok, ex: exs });
+      return either(wantTyped, { d: "medium", topic: "systems", hint: H, ctx: c.id + (askV ? "-v" : ""), stem: `${c.txt(a, ra, b, rb)} ${askV ? `At some time they ${c.eq}. ${c.val}` : `After how many ${c.u} will they ${c.eq}?`}`, key: fmt(key), answer: key, wrongs: ok, ex: exs });
     },
   });
 
@@ -102,7 +123,7 @@ module.exports = function (U, earlier) {
     gen(d, wantTyped) {
       const kind = choose(["markup", "markup", "taxtip", "shrink"]);
       if (kind === "markup") {
-        const cost = choose([20, 40, 60, 80, 120, 150, 200]), m = choose([25, 40, 50, 60, 80, 100]), s = choose([10, 20, 25, 30, 40]);
+        const cost = choose([24, 30, 36, 40, 45, 60, 75, 80, 90, 120, 150, 160, 200, 240]), m = choose([20, 25, 30, 40, 50, 60, 75, 80]), s = choose([10, 15, 20, 25, 30, 35, 40]);
         const price = cost * (1 + m / 100), sale = dec(price * (1 - s / 100));
         if (!isInt(sale * 100)) return null;
         const profitPct = dec((sale - cost) / cost * 100);
@@ -123,7 +144,7 @@ module.exports = function (U, earlier) {
           ex: ex(`The total is the meal times ${dec(1 + tax / 100)} times ${dec(1 + tip / 100)}; divide by both factors.`, `${fmt(total)} ÷ (${dec(1 + tax / 100)} × ${dec(1 + tip / 100)}) = ${fmt(total)} ÷ ${dec((1 + tax / 100) * (1 + tip / 100))} = ${fmt(meal)}.`,
             `${meal} × ${dec(1 + tax / 100)} = ${fmt(dec(meal * (1 + tax / 100)))}, and × ${dec(1 + tip / 100)} = ${fmt(total)}.`, `Adding the ${tax}% and ${tip}% into one ${tax + tip}% ignores that the tip is taken on the taxed amount.`) });
       }
-      const w0 = choose([200, 400, 500, 800, 1000]), loss = choose([20, 25, 40, 50, 60]), gain = choose([10, 20, 25]);
+      const w0 = choose([200, 250, 400, 500, 600, 800, 1000, 1200]), loss = choose([10, 15, 20, 25, 30, 40, 45, 50, 60]), gain = choose([5, 10, 12, 15, 20, 25, 30]);
       const w1 = w0 * (1 - loss / 100), w2 = dec(w1 * (1 + gain / 100));
       const net = dec((w2 - w0) / w0 * 100);
       if (!isInt(net * 10)) return null;
@@ -167,7 +188,7 @@ module.exports = function (U, earlier) {
         const stem = `${intro} If one of these ${c.who} is chosen at random, what is the probability that the one chosen ${notA ? c.An : c.As}, given that it ${c.Bs}?`.replace("that it is", "that the one chosen is").replace(/given that it (\w)/, "given that the one chosen $1");
         const key = P(keyN, nB);
         const wrongs = [[P(keyN, N), "mn-cp-whole"], [notA ? P(nB - nAB, N - nA) : P(nAB, nA), "mn-cp-reverse"], [P(nB, N), "mn-cp-group-share"], [P(notA ? nAB : nB - nAB, nB), "mn-cp-complement"]];
-        const ok = wrongs.filter(w => w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
+        const ok = wrongs.filter(w => w[0] !== key && U.numOf(w[0]) <= 1).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
         return either(wantTyped, { d, topic: "probability", hint: H, ctx: c.id, stem, key, answer: [keyN, nB], wrongs: ok,
           ex: ex(`"Given that" restricts the choice to one group: divide by that group's size, not by everyone.`, `${fmt(nB)} ${c.Bp}; of them, ${fmt(keyN)} ${notA ? "do not fit the description" : c.Ap}. The probability is ${fmt(keyN)}/${fmt(nB)}${key === keyN + "/" + nB ? "" : " = " + key}.`,
             `the denominator is ${fmt(nB)}, the size of the group named after "given that".`, `Dividing by all ${fmt(N)} answers a different question: the chance of being in both groups.`) });
@@ -221,7 +242,9 @@ module.exports = function (U, earlier) {
         const stem = kind === "not" ? `${intro} If one ${c.one} is chosen at random, what is the probability that it is not one of the ${c.kinds[i].replace(/^sold by .*$/, "tickets " + c.kinds[i])}?` : `${intro} If one ${c.one} is chosen at random, what is the probability that it is one of the ${c.kinds[i]} or one of the ${c.kinds[j]}?`;
         const key = fr(keyN, T);
         const wrongs = kind === "not" ? [[fr(n[i], T), "mn-prob2-complement"], [fr(T - n[i], n[i]), "mn-prob2-odds"], [fr(n[(i + 1) % 3], T), "mn-prob2-one-other"]] : [[fr(n[i] * n[j], T * T), "mn-prob2-multiply"], [fr(n[i], T), "mn-prob2-one-other"], [fr(n[i] + n[j], T - n[i] - n[j]), "mn-prob2-odds"]];
-        const ok = wrongs.filter(w => w[0] !== key).filter((w, k, arr) => arr.findIndex(z => z[0] === w[0]) === k);
+        if (kind === "or") wrongs.push([fr(T - n[i] - n[j], T), "mn-prob2-complement-or"]);
+        if (kind === "not") wrongs.push([fr(T - n[i], 2 * T), "mn-prob2-half"]);
+        const ok = wrongs.filter(w => w[0] !== key && U.numOf(w[0]) <= 1).filter((w, k, arr) => arr.findIndex(z => z[0] === w[0]) === k);
         return either(wantTyped, { d, topic: "probability", hint: H, ctx: c.id, stem, key, answer: [keyN, T], wrongs: ok,
           ex: ex(`Probability = favorable outcomes ÷ all equally likely outcomes; count the favorable ones directly or use 1 − P(the rest).`, `There are ${T} in all and ${keyN} favorable, so the probability is ${keyN}/${T} = ${key}.`,
             kind === "not" ? `1 − ${fr(n[i], T)} = ${key}.` : `${fr(n[i], T)} + ${fr(n[j], T)} = ${key}; the two kinds can't overlap.`,
@@ -232,7 +255,7 @@ module.exports = function (U, earlier) {
         const num = n[i] * (n[i] - 1), den = T * (T - 1);
         const stem = `${intro} Two ${c.one}s are chosen at random, one after the other, without replacement. What is the probability that both are ${c.kinds[i]}?`.replace("both are sold by", "both were sold by");
         const key = fr(num, den);
-        const wrongs = [[fr(n[i] * n[i], T * T), "mn-prob2-replace"], [fr(2 * n[i], T), "mn-prob2-add-picks"], [fr(n[i] - 1, T - 1), "mn-prob2-second-only"]];
+        const wrongs = [[fr(n[i] * n[i], T * T), "mn-prob2-replace"], [fr(2 * n[i], T), "mn-prob2-add-picks"], [fr(n[i] - 1, T - 1), "mn-prob2-second-only"], [fr(n[i] * (n[i] - 1), T * T), "mn-prob2-total-same"], [fr((n[i] - 1) * (n[i] - 2), T * (T - 1)), "mn-prob2-both-fewer"]].filter(w => U.numOf(w[0]) <= 1);
         return either(wantTyped, { d: "hard", topic: "probability", hint: H, ctx: c.id + "-nr", stem, key, answer: [num, den], wrongs: wrongs.filter(w => w[0] !== key),
           ex: ex(`Multiply the probability for the first pick by the probability for the second pick, given the first.`, `${n[i]}/${T} × ${n[i] - 1}/${T - 1} = ${num}/${den} = ${key}.`,
             `the second pick has one fewer ${c.one} in total and one fewer of that kind.`, `Using ${n[i]}/${T} twice treats the picks as if the first ${c.one} were put back.`) });
@@ -287,8 +310,8 @@ module.exports = function (U, earlier) {
         const xstep = niceStep(c.xs[0], c.xs[1]), x0 = Math.floor(c.xs[0] / xstep) * xstep, x1 = Math.ceil(c.xs[1] / xstep) * xstep;
         const fig = { type: "scatter", title: "", xLabel: c.x, yLabel: c.y, x: [x0, x1, xstep], y: [y0, y1, ystep], pts, mark: [P[0], P[1], "P"] };
         const eq = `y = ${terms([[m, "x"], [b, ""]])}`;
-        const stem = `The scatterplot shows ${n} data points. A model for the data is ${eq}, where x is the ${c.x.replace(/ \(.*\)$/, "").toLowerCase()} and y is the ${c.y.replace(/ \(.*\)$/, "").toLowerCase()}. What is the residual for point P (the actual y-value minus the value the model predicts)?`;
-        const wrongs = [[-res, "mn-scat-resid-sign"], [pred, "resid-pred"], [P[1], "resid-actual"], [dec(P[1] - b), "mn-scat-resid-no-slope"]];
+        const stem = `The scatterplot shows ${pts.length} data points. A model for the data is ${eq}, where x is the ${c.x.replace(/ \(.*\)$/, "").toLowerCase()} and y is the ${c.y.replace(/ \(.*\)$/, "").toLowerCase()}. What is the residual for point P (the actual y-value minus the value the model predicts)?`;
+        const wrongs = [[-res, "mn-scat-resid-sign"], [pred, "resid-pred"], [P[1], "resid-actual"], [dec(P[1] - b), "mn-scat-resid-no-slope"], ].concat(Math.abs(m) >= 2 ? [[dec(res - Math.abs(m)), "mn-scat-resid-next-x"], [dec(res + Math.abs(m)), "mn-scat-resid-next-x"]] : []);
         const ok = wrongs.filter(w => w[0] !== res).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: "scatterplots", hint: H, ctx: c.id, fig, stem, key: fmt(res), answer: res, wrongs: ok,
           ex: ex(`Residual = actual value − predicted value: read P from the plot and substitute its x-value into the model.`, `P is (${fmt(P[0])}, ${fmt(P[1])}). The model predicts ${U.tm(m, fmt(P[0]))} ${sg(b)} = ${fmt(pred)}, so the residual is ${fmt(P[1])} − ${pn(pred)} = ${fmt(res)}.`,

@@ -63,7 +63,7 @@ module.exports = function (H) {
       if (n === 0) continue;
       const neg = n * d < 0, an = Math.abs(n), ad = Math.abs(d);
       let body;
-      if (v === "") body = ad === 1 ? fmt(an, { noComma: true }) : fr(an, ad);
+      if (v === "") body = ad === 1 ? fmt(an) : fr(an, ad);
       else body = co(an, ad) + v;
       out.push(out.length === 0 ? (neg ? "−" + body : body) : (neg ? "− " : "+ ") + body);
     }
@@ -140,7 +140,8 @@ module.exports = function (H) {
   function typed(s) {
     const a = Array.isArray(s.answer) ? frAns(s.answer[0], s.answer[1]) : ans(s.answer);
     if (!SPR.parse(a) || (!SPR.fits(a) && SPR.typedForms(a).length === 0)) return null;
-    const q = makeSpr(s.stem, [a], s.ex, s.topic, s.d);
+    const stem = s.stem.replace(/Which of the following is (the|a) /, "What is $1 ").replace(/which of the following is (the|a) /, "what is $1 ");
+    const q = makeSpr(stem, [a], s.ex, s.topic, s.d);
     q._hint = s.hint;
     if (s.fig) q.fig = s.fig;
     if (s.ctx) q._ctx = s.ctx;

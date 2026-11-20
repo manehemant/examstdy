@@ -320,6 +320,7 @@ module.exports = function (U) {
       const n = last - first + 1;
       const txt = ver === "strict" ? c.txt(Cv, t).replace(/within|no more than|at most|differs from (.*?) by at most/, (m0, g) => (g ? "differs from " + g + " by less than" : m0 === "within" ? "less than" : "less than")) : c.txt(Cv, t);
       if (ver === "strict" && txt === c.txt(Cv, t)) return null;
+      if (/less than [\d.]+ (degrees|seconds|centimeters|grams|milliliters|inches) of /.test(txt)) return null;
       const stem = `${txt} How many whole-number values of ${V} meet this condition?`;
       const cond = ver === "strict" ? `${fmt(lo)} < ${V} < ${fmt(hi)}` : `${fmt(lo)} ≤ ${V} ≤ ${fmt(hi)}`;
       const wrongs = ver === "incl" ? [[2 * t, "mn-abs-endpoints"], [t + 1, "mn-abs-one-side"], [hi, "mn-abs-max-value"], [2 * t - 1, "mn-abs-strict"]]
@@ -342,7 +343,7 @@ module.exports = function (U) {
     name: "lines-xy", seed: 20261131, topics: [LE, LG], topic: LE, targets: { easy: 0, medium: 120, hard: 120 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-lines";
-      const P = [U.ri(-6, 6), U.ri(-6, 6)];
+      const P = [U.ri(-6, 6) || 2, U.ri(-6, 6)];
       const kinds = d === "medium" ? ["parSI", "perpSI", "figPar", "figPoint"] : ["perpStd", "perpStd", "paramPerp", "figPerpX", "xintStd"];
       const kind = choose(kinds);
       if (kind === "paramPerp") {
@@ -419,7 +420,7 @@ module.exports = function (U) {
       const fig = { type: "xy", x: [-6, 6, 1], y: [-6, 6, 1], curves: [{ k: "line", m: m0[0] / m0[1], b: b0 }] };
       if (kind === "figPar") {
         const Q = [U.ri(-9, 9), U.ri(-9, 9)];
-        if (Q[1] === 0) return null;
+        if (Q[1] === 0 || Q[0] === 0) return null;
         const bN = Q[1] * m0[1] - m0[0] * Q[0], bD = m0[1];
         const xi = rs(-bN, m0[0]);   // x-intercept of the parallel line: −b/m
         if (m0[0] === 0 || xi[1] > 6) return null;

@@ -52,7 +52,7 @@ module.exports = function (U) {
       const stem = c.setup(p, M, f, b0) + " " + c.ask;
       const tie = isInt(bound);
       if (d === "medium" && !tie) return null;
-      if (d === "hard" && tie) return null;
+      if (d === "hard" && (tie || f === 0)) return null;
       const A = (n) => dec(b0 + p * n), B = (n) => dec(M + f * n);
       const bt = isInt(bound * 100) ? fmt(bound) : fr(Math.round(dec(M - b0) * 100), Math.round(dec(p - f) * 100)) + " (about " + fmt(Math.round(bound * 10) / 10) + ")";
       // Two asks: the least n for which B is cheaper, or the greatest n for which A is cheaper.

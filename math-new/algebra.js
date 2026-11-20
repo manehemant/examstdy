@@ -231,8 +231,8 @@ module.exports = function (U) {
       setup: (eq) => `An elevator moves down from the top floor of a tower at a constant speed. Its height E, in meters, above the ground s seconds after it starts down is E = ${eq.split(" = ")[1]}.`, start: "The height of the elevator when it starts down", end: "elevator is at ground level" },
   ];
   add({
-    name: "lin-interp", seed: 20261121, topic: LE, targets: { easy: 40, medium: 120, hard: 0 }, typedShare: 0,
-    gen(d) {
+    name: "lin-interp", seed: 20261121, topic: LE, targets: { easy: 40, medium: 120, hard: 0 }, typedShare: 0.3,
+    gen(d, wantTyped) {
       const c = choose(A2);
       const m = c.ms ? dec(rstep(c.ms[0], c.ms[1], c.step || 1)) : c.m;
       const b = dec(rstep(c.bs[0], c.bs[1], c.bstep || 1));
@@ -241,9 +241,42 @@ module.exports = function (U) {
       const down = m < 0, r = Math.abs(m);
       const eq = down ? `${c.y} = ${fmt(b)} − ${co(r)}${c.x}` : (d === "easy" ? `${c.y} = ${co(m)}${c.x} + ${fmt(b)}` : `${c.y} = ${fmt(b)} + ${co(m)}${c.x}`);
       const uv = (v) => (c.cash ? money(v) : fmt(v) + " " + c.unit);
-      const askSlope = d === "easy" ? true : ri(0, 2) > 0;
       const H = "mn-lin-interp";
       const dir = down ? "decreases" : "increases";
+      // Medium (2026-11-20 round 4: one-step reads are easy): the change over several units, or the
+      // rate restated for a different length of time.
+      if (d === "medium") {
+        const PER = { hour: [["30 minutes", 0.5], ["15 minutes", 0.25], ["2 hours", 2]], minute: [["30 seconds", 0.5], ["5 minutes", 5]], day: [["week", 7], ["4 days", 4]], week: [["4 weeks", 4], ["2 weeks", 2]], second: [["minute", 60], ["10 seconds", 10]], mile: [["half mile", 0.5], ["10 miles", 10]] }[c.xu];
+        const kind = PER && ri(0, 1) === 0 ? "convert" : "change";
+        if (kind === "change") {
+          const k = choose([3, 4, 5, 6, 8, 10, 12]);
+          const ch = dec(r * k);
+          if (!isInt(ch * 100)) return null;
+          const stem = c.setup(eq) + ` According to the model, by how much does the ${c.noun} ${down ? "decrease" : "increase"} over any period of ${k} ${c.xus}?`;
+          const exs = ex(`The coefficient of ${c.x} is the change for each 1-unit increase in ${c.x}; over ${k} units the change is ${k} times as large.`,
+            `Each ${c.xu} changes ${c.y} by ${uv(r)}, so ${k} ${c.xus} change it by ${fmt(r)} × ${k} = ${uv(ch)}.`,
+            `the model gives ${uv(dec(b + m * 2))} at ${c.x} = 2 and ${uv(dec(b + m * (2 + k)))} at ${c.x} = ${2 + k}, a difference of ${uv(ch)}.`,
+            `The constant ${fmt(b)} is the starting value; it cancels when two values of the model are compared.`);
+          const wrongs = [[r, "mn-interp-one-unit"], [dec(b + m * k), "mn-interp-value-not-change"], [b, "mn-interp-start"], [dec(r / k), "mn-interp-divide-k"], [dec(r * (k + 1)), "mn-interp-count-k"]];
+          const show = (v) => (c.cash ? money(v) : fmt(v));
+          const ok = wrongs.filter(w => w[0] > 0 && w[0] !== ch && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [show(w[0]), w[1]]);
+          return either(wantTyped, { d, topic: LE, hint: H, ctx: c.id + "-k", stem, key: show(ch), answer: ch, ex: exs, wrongs: ok });
+        }
+        const [per, f] = choose(PER);
+        const v = dec(r * f);
+        if (!isInt(v * 100)) return null;
+        const S = (val, dd2) => `The ${c.noun} ${dd2} by ${uv(val)} every ${per}.`;
+        const dir2 = down ? "increases" : "decreases";
+        const stem = c.setup(eq) + ` Which statement describes how the ${c.noun} changes according to the model?`;
+        const wrongs = [[S(r, dir), "mn-interp-no-convert"], [S(dec(r / f), dir), "mn-interp-convert-dir"], [S(v, dir2), "mn-interp-direction"]];
+        if (wrongs.some(w => w[0] === S(v, dir))) return null;
+        return mc({ d, topic: LE, hint: H, ctx: c.id + "-c", stem, key: S(v, dir), wrongs,
+          ex: ex(`The coefficient ${fmt(r)} is the change per ${c.xu}; restate it for a period of ${per}.`,
+            `A period of ${per} is ${fmt(f)} ${f === 1 ? c.xu : c.xus}, so the change is ${fmt(r)} × ${fmt(f)} = ${uv(v)}, and the ${c.noun} ${dir}.`,
+            `compare ${c.x} = 0 and ${c.x} = ${fmt(f)}: the model gives ${uv(b)} and ${uv(dec(b + m * f))}.`,
+            `The rate ${fmt(r)} is per ${c.xu}, not per ${per}; converting the period is the step that is easy to skip.`) });
+      }
+      const askSlope = true;
       if (askSlope) {
         const stem = c.setup(eq) + ` What is the best interpretation of ${fmt(r)} in this context?`;
         const key = `The ${c.noun} ${dir} by ${uv(r)} each ${c.xu}.`;

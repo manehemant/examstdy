@@ -97,11 +97,11 @@ function newGeo(r, f, q, key, D0) {
   // Numbers may carry thousands separators ("1,452").
   const D = (t, e, cmp) => D0(t, e, cmp || (typeof e === "number" ? (o) => Math.abs(Number(String(o).replace(/[−]/g, "-").replace(/[,%]/g, "")) - e) < 1e-6 : undefined));
     if (/^Box plot of /.test(f.alt) || /^Two box plots of /.test(f.alt)) {
-    const sums = [...f.alt.matchAll(/minimum (\d+), first quartile (\d+), median (\d+), third quartile (\d+), maximum (\d+)/gi)].map(x => x.slice(1, 6).map(Number));
+    const sums = [...f.alt.matchAll(/minimum (\d+(?:\.\d+)?), first quartile (\d+(?:\.\d+)?), median (\d+(?:\.\d+)?), third quartile (\d+(?:\.\d+)?), maximum (\d+(?:\.\d+)?)/gi)].map(x => x.slice(1, 6).map(Number));
     const [mn, q1, md, q3, mx] = sums[0];
     if (/interquartile range of the data/.test(q)) D("box plot: IQR", q3 - q1);
     else if (/What is the range of the data/.test(q)) D("box plot: range", mx - mn);
-    else if ((m = /percent of the data values are (greater than or equal to|between|less than or equal to) (\d+)/.exec(q))) { const v = +m[2]; const e = m[1] === "between" ? 50 : m[1].startsWith("greater") ? (v === q3 ? 25 : v === q1 ? 75 : v === md ? 50 : NaN) : (v === md ? 50 : v === q1 ? 25 : v === q3 ? 75 : NaN); D("box plot: share", e); }
+    else if ((m = /percent of the data values are (greater than or equal to|between|less than or equal to) (\d+(?:\.\d+)?)/.exec(q))) { const v = +m[2]; const e = m[1] === "between" ? 50 : m[1].startsWith("greater") ? (v === q3 ? 25 : v === q1 ? 75 : v === md ? 50 : NaN) : (v === md ? 50 : v === q1 ? 25 : v === q3 ? 75 : NaN); D("box plot: share", e); }
     else if ((m = /The box plot summarizes (\d+) .*Which statement must be true/.exec(q))) D("box plot: must be true", null, (o) => norm(o) === norm("At least " + (+m[1] / 2) + " of the " + m[1] + " values are " + md + " or more."));
     else if (/Which statement is true/.test(q) && sums.length === 2) {
       const [A5, B5] = sums; const names = /: minimum/.test(f.alt) ? [...f.alt.matchAll(/\. ([A-Z][\w ]+?): minimum/g)].map(x => x[1]) : [];
