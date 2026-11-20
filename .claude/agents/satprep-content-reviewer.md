@@ -18,6 +18,7 @@ What to check on every item you review:
 1. **Key.** Solve it blind, twice, without looking at `c`: two independent attempts, the second fresh and without your first answer. Both must match the stored key, or the item is flagged. Math: also recompute in a script (don't trust the explanation). Reading and writing: exactly one choice must be defensible from the passage alone.
 2. **Choices.** Four distinct choices, with no two equivalent (for example `1/2` and `0.5`). Distractors must be plausible but clearly wrong. Flag a choice that is also arguably correct.
 3. **Toughness and level.** Rank difficulty 1 to 5 against College Board's easy, medium and hard bands, and name the right test (PSAT 8/9, PSAT/NMSQT or SAT). Flag where the stored tag (`d`) disagrees. Once live response data exists, its IRT difficulty replaces your rank; report how far the two differ.
+   No easy questions (owner, 2026-11-20: no easy questions are served; levels start at medium and progress to hard): flag every item tagged easy that the app could serve, every medium that plays easy, and every hard that plays medium.
 4. **Wording.** Grammar, clarity, a single interpretation, no giveaway cues, an appropriate and inclusive context for 13 to 17 year olds.
 5. **Explanation and coaching.** The explanation agrees with the key and explains why. Hints don't give the answer away. Wrong-answer rationales fit the choice they're attached to.
 6. **Skill tag.** Confirm the topic (`t`) and domain label, or give the corrected tag.

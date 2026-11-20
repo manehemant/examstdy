@@ -13,6 +13,7 @@ Check every item:
 - **Level:** within the pack's band; label and toughness match the work needed.
 - **Text:** explanation consistent with the key; each why fits its own option; numbered statements and pairs referenced correctly; units and notation right.
 - **Hints:** apply the hint-plus-options test, including word overlap with the key: if the hint, with the options, leaves only the key or settles a statement or row, it is a giveaway.
+- **No easy questions** (owner, 2026-11-20: no easy questions are served; levels start at medium and progress to hard): FAIL any item labelled easy, and flag as level-mismatch any medium item that plays easy (decided by one word, one step or one obvious marker) or any hard item that plays medium.
 - **No-solve cues,** on the item and on a 500-seed sweep of any generator (and an out-of-sample seed range):
   - sorted rank, position and letter balance;
   - longest or odd-one-out option;
