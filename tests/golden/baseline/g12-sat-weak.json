@@ -1303,7 +1303,7 @@
      "r0e9481527f",
      "mdba78e9044",
      "r4c5b514d6e",
-     "w2ef590be74",
+     "w410a90423e",
      "w8f3da5acb1",
      "w8c7234ffe4",
      "we9f586899f",
@@ -1343,7 +1343,7 @@
       "r0e9481527f",
       "mdba78e9044",
       "r4c5b514d6e",
-      "w2ef590be74",
+      "w410a90423e",
       "w8f3da5acb1",
       "w8c7234ffe4",
       "we9f586899f",
@@ -1370,7 +1370,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4"
      ],
@@ -1394,7 +1394,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -1558,7 +1558,7 @@
     },
     {
      "i": 5,
-     "id": "w2ef590be74",
+     "id": "w410a90423e",
      "topic": "grammar",
      "diff": "hard",
      "spr": false,
@@ -1567,7 +1567,7 @@
      "answers": null,
      "params": {
       "a": 1.15,
-      "b": 0.87,
+      "b": 0.94,
       "c": 0.22
      },
      "given": 2,
@@ -1575,7 +1575,7 @@
      "feedback": {
       "cls": "feedback wrong",
       "title": "Not quite.\nHARD",
-      "expl": "COMPLETED TEXT Over the past twenty years, the idea that bigger brains always mean greater intelligence has lost support among researchers who study animal behavior. The subject of the verb is \"the idea,\" which is singular; the clause \"that bigger brains always mean greater intelligence\" explains the idea, so \"have lost\" and \"were losing\" don't agree with it. \"Over the past twenty years\" describes something that began in the past and continues now, which calls for the present perfect, which rules out \"was losing.\" So the verb is \"has lost.\" WHY THE OTHER CHOICES ARE WRONG C The text gives a time that this verb tense doesn't match. (your answer) A This verb is plural, but the subject is singular. D This verb is plural, but the subject is singular. 💡 Speed tip 👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches.",
+      "expl": "COMPLETED TEXT In the 1990s, the idea that bigger brains always mean greater intelligence was losing support among researchers who study animal behavior. The subject of the verb is \"the idea,\" which is singular; the clause \"that bigger brains always mean greater intelligence\" explains the idea, so \"were losing\" and \"lose\" don't agree with it. \"In the 1990s\" places this in the past, which rules out \"loses.\" So the verb is \"was losing.\" WHY THE OTHER CHOICES ARE WRONG C The text gives a time that this verb tense doesn't match. (your answer) A This verb is plural, but the subject is singular. D This verb is plural, but the subject is singular. 💡 Speed tip 👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches.",
       "answered": true,
       "isCorrect": false
      }
@@ -1685,10 +1685,10 @@
     ],
     "result": "📚\nKeep going!\n2 / 10\n20%\nRead through the explanations — you'll bounce back.\nNew random set\nBack to menu",
     "score": "2/10 20%",
-    "estimate": "📋 SAT® SCORE ESTIMATE\n780\n/1600\nREADING AND WRITING\n380\n/800\n300–460\nMATH\n400\n/800\n300–500\nLikely range 600–960. 20 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
+    "estimate": "📋 SAT® SCORE ESTIMATE\n780\n/1600\nREADING AND WRITING\n380\n/800\n300–470\nMATH\n400\n/800\n300–500\nLikely range 600–970. 20 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
     "session": "SESSION PROGRESS\n5 / 20 · 25%\nReading and Writing\n5/16\nMath\n0/4",
     "insights": "Where you stand\nStrengths\nSupporting Details\n1/1 · 100%\nWord Choice\n1/1 · 100%\nTo work on\nTransitions\n0/2 · 0%\nTone & Mood\n0/1 · 0%\nCross-Text Connections\n0/1 · 0%\nYour weakest area is Transitions (0%). Practice more Writing problems targeting this.",
-    "review": "A theater sold 29 tickets for a total of $206. Adult tickets cost $8 and child tickets cost $6. How many adult ticket…Hard Your answer: 0 · Correct: 16 Show detailed explanation A theater sold 29 tickets for a total of $206. Adult tickets cost $8 and child tickets cost $6. How many adult tickets were sold? ✓16 · correct answer✎0 · your answer Explanation. Let a be adult tickets: 8a + 6(29 − a) = 206, so 2a = 32 and a = 16. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem The table shows the results of a survey of 129 voters in a fictional town; one entry is missing. If one of the voters…Hard Your answer: 0 · Correct: 39/71 (or .5493) Show detailed explanation Voters in a fictional townAge / Opinion on a new parkForAgainstUndecidedTotalUnder 40252585840 or older?62671Total643134129 The table shows the results of a survey of 129 voters in a fictional town; one entry is missing. If one of the voters 40 or older is selected at random, what is the probability that the voter was for the new park? ✓39/71 (or .5493) · correct answer✎0 · your answer Explanation. First find the missing entry from its row total: 71 − 6 − 26 = 39. Then, of the 71 voters 40 or older, 39 were for the new park: probability = 39/71. 💡 Speed tip. 🔲 Find the group the person is chosen from first. Its total is the denominator. Report a problem As used in the passage, \"capital\" most nearly meansMedium Your answer: punishment · Correct: a form of resource or asset Show detailed explanation Some economists argue that the true measure of a country's wealth is not its stockpile of resources but the productivity of its people. On this view, a nation with poor soil but well-educated workers may prosper, while one with abundant minerals but few schools may not. The paradox, they suggest, is that human capital — the knowledge, skills, and habits of a population — often matters more than the natural kind. As used in the passage, \"capital\" most nearly means Aa national capital cityBa form of resource or asset · correct answerCpunishment · your answerDan uppercase letter Explanation. In economics, \"capital\" is a productive asset — the passage uses it in that sense (natural vs. human). 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem If f(x) = 4x + 6 and f(a) = 38, what is a?Medium Your answer: 38 · Correct: 8 Show detailed explanation If f(x) = 4x + 6 and f(a) = 38, what is a? A9B38 · your answerThis is the output f(a), not the input a.C7D8 · correct answer Explanation. 4a + 6 = 38 → 4a = 32 → a = 8. 💡 Speed tip. 🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first. Report a problem Water engineer Arjun Brandt tracked average household water use at Northfield and Eastmere from 2017 to 2021 (see gra…Hard Your answer: average household water use at Eastmere fell from 150 in 2017 to 50 in 2021 · Correct: average household water use at Northfield fell every year from 2017 to 2021 Show detailed explanation Water engineer Arjun Brandt tracked average household water use at Northfield and Eastmere from 2017 to 2021 (see graph). Northfield was given smart water meters in 2016. Brandt claims that the effect was not a one-time change but a steady trend: ______.Completed text. Water engineer Arjun Brandt tracked average household water use at Northfield and Eastmere from 2017 to 2021 (see graph). Northfield was given smart water meters in 2016. Brandt claims that the effect was not a one-time change but a steady trend: average household water use at Northfield fell every year from 2017 to 2021.Liters per household per day, by year050100150200250300350400Liters per household per dayYear20172018201920202021NorthfieldEastmereData shown in the line graphYearNorthfieldEastmere20174001502018300502019250100202015015020215050 Which choice most effectively uses data from the graph to complete the statement? Aaverage household water use at Northfield was 150 in 2020Baverage household water use at Eastmere fell every year from 2017 to 2021Caverage household water use at Northfield fell every year from 2017 to 2021 · correct answerDaverage household water use at Eastmere fell from 150 in 2017 to 50 in 2021 · your answer Explanation. The graph shows that average household water use at Northfield fell every year from 2017 to 2021, which is exactly what Brandt's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Over the past twenty years, the idea that bigger brains always mean greater intelligence ______ support among researc…Hard Your answer: was losing · Correct: has lost Show detailed explanation Over the past twenty years, the idea that bigger brains always mean greater intelligence ______ support among researchers who study animal behavior.Completed text. Over the past twenty years, the idea that bigger brains always mean greater intelligence has lost support among researchers who study animal behavior. Which choice completes the text so that it conforms to the conventions of Standard English? Ahave lostThis verb is plural, but the subject is singular.Bhas lost · correct answerCwas losing · your answerThe text gives a time that this verb tense doesn't match.Dwere losingThis verb is plural, but the subject is singular. Explanation. The subject of the verb is \"the idea,\" which is singular; the clause \"that bigger brains always mean greater intelligence\" explains the idea, so \"have lost\" and \"were losing\" don't agree with it. \"Over the past twenty years\" describes something that began in the past and continues now, which calls for the present perfect, which rules out \"was losing.\" So the verb is \"has lost.\" 💡 Speed tip. 👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches. Report a problem Reviewers found the new musical disappointingly ______: it only repeated what an earlier version had already said.Medium Your answer: superfluous ✓ Show detailed explanation Reviewers found the new musical disappointingly ______: it only repeated what an earlier version had already said.Completed text. Reviewers found the new musical disappointingly superfluous: it only repeated what an earlier version had already said. Which choice completes the text with the most logical and precise word or phrase? AcallousBessentialCabrasiveDsuperfluous · your answer Explanation. The clue after the colon (it only repeated what an earlier version had already said) shows what was wrong with the musical: it was \"superfluous\" (unnecessary). \"callous\" (unfeeling) and \"abrasive\" (harsh and rude) are also negative and could describe a work like this one, but not what the clue describes, and \"essential\" is positive. 💡 Speed tip. 💎 Pick the shortest correct option. Concise, precise wording is usually the right answer. Report a problem The village's only road washed out in the ______ supplies had to be brought in by boat for a month.Hard Your answer: storm and · Correct: storm, and Show detailed explanation The village's only road washed out in the ______ supplies had to be brought in by boat for a month.Completed text. The village's only road washed out in the storm, and supplies had to be brought in by boat for a month. Which choice completes the text so that it conforms to the conventions of Standard English? Astorm,Two complete sentences can't be joined with only a comma.Bstorm and · your answerTwo complete sentences can't run together without punctuation.Cstorm and,The comma belongs before the joining word, not after it.Dstorm, and · correct answer Explanation. Two complete sentences are joined by \"and\" with a comma before it. 💡 Speed tip. ✂️ Test whether each side of a semicolon can stand alone as a sentence. If not, use a comma or restructure. Report a problem The novel's narrator, ______ in a small town on the coast, tells the story of her family over three generations.Hard Your answer: a woman who grew up ✓ Show detailed explanation The novel's narrator, ______ in a small town on the coast, tells the story of her family over three generations.Completed text. The novel's narrator, a woman who grew up in a small town on the coast, tells the story of her family over three generations. Which choice completes the text so that it conforms to the conventions of Standard English? Aa woman grew upThis adds a second main verb, so two sentences run together without a joining word.Bgrew upThis adds a second main verb, so two sentences run together without a joining word.Cshe grew upThis adds a second main verb, so two sentences run together without a joining word.Da woman who grew up · your answer Explanation. The main verb is \"tells,\" so the phrase between the commas can't be a separate sentence; \"a woman who grew up …\" renames the narrator. 💡 Speed tip. 🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun. Report a problem The graph of y = 3x − 7 crosses the x-axis at the point (a, 0). What is the value of a?Hard Your answer: 0 · Correct: 7/3 (or 2.333) Show detailed explanation The graph of y = 3x − 7 crosses the x-axis at the point (a, 0). What is the value of a? ✓7/3 (or 2.333) · correct answer✎0 · your answer Explanation. At the x-axis y = 0: 3a − 7 = 0, so 3a = 7 and a = 7/3. 💡 Speed tip. ⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check. Report a problem",
+    "review": "A theater sold 29 tickets for a total of $206. Adult tickets cost $8 and child tickets cost $6. How many adult ticket…Hard Your answer: 0 · Correct: 16 Show detailed explanation A theater sold 29 tickets for a total of $206. Adult tickets cost $8 and child tickets cost $6. How many adult tickets were sold? ✓16 · correct answer✎0 · your answer Explanation. Let a be adult tickets: 8a + 6(29 − a) = 206, so 2a = 32 and a = 16. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem The table shows the results of a survey of 129 voters in a fictional town; one entry is missing. If one of the voters…Hard Your answer: 0 · Correct: 39/71 (or .5493) Show detailed explanation Voters in a fictional townAge / Opinion on a new parkForAgainstUndecidedTotalUnder 40252585840 or older?62671Total643134129 The table shows the results of a survey of 129 voters in a fictional town; one entry is missing. If one of the voters 40 or older is selected at random, what is the probability that the voter was for the new park? ✓39/71 (or .5493) · correct answer✎0 · your answer Explanation. First find the missing entry from its row total: 71 − 6 − 26 = 39. Then, of the 71 voters 40 or older, 39 were for the new park: probability = 39/71. 💡 Speed tip. 🔲 Find the group the person is chosen from first. Its total is the denominator. Report a problem As used in the passage, \"capital\" most nearly meansMedium Your answer: punishment · Correct: a form of resource or asset Show detailed explanation Some economists argue that the true measure of a country's wealth is not its stockpile of resources but the productivity of its people. On this view, a nation with poor soil but well-educated workers may prosper, while one with abundant minerals but few schools may not. The paradox, they suggest, is that human capital — the knowledge, skills, and habits of a population — often matters more than the natural kind. As used in the passage, \"capital\" most nearly means Aa national capital cityBa form of resource or asset · correct answerCpunishment · your answerDan uppercase letter Explanation. In economics, \"capital\" is a productive asset — the passage uses it in that sense (natural vs. human). 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem If f(x) = 4x + 6 and f(a) = 38, what is a?Medium Your answer: 38 · Correct: 8 Show detailed explanation If f(x) = 4x + 6 and f(a) = 38, what is a? A9B38 · your answerThis is the output f(a), not the input a.C7D8 · correct answer Explanation. 4a + 6 = 38 → 4a = 32 → a = 8. 💡 Speed tip. 🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first. Report a problem Water engineer Arjun Brandt tracked average household water use at Northfield and Eastmere from 2017 to 2021 (see gra…Hard Your answer: average household water use at Eastmere fell from 150 in 2017 to 50 in 2021 · Correct: average household water use at Northfield fell every year from 2017 to 2021 Show detailed explanation Water engineer Arjun Brandt tracked average household water use at Northfield and Eastmere from 2017 to 2021 (see graph). Northfield was given smart water meters in 2016. Brandt claims that the effect was not a one-time change but a steady trend: ______.Completed text. Water engineer Arjun Brandt tracked average household water use at Northfield and Eastmere from 2017 to 2021 (see graph). Northfield was given smart water meters in 2016. Brandt claims that the effect was not a one-time change but a steady trend: average household water use at Northfield fell every year from 2017 to 2021.Liters per household per day, by year050100150200250300350400Liters per household per dayYear20172018201920202021NorthfieldEastmereData shown in the line graphYearNorthfieldEastmere20174001502018300502019250100202015015020215050 Which choice most effectively uses data from the graph to complete the statement? Aaverage household water use at Northfield was 150 in 2020Baverage household water use at Eastmere fell every year from 2017 to 2021Caverage household water use at Northfield fell every year from 2017 to 2021 · correct answerDaverage household water use at Eastmere fell from 150 in 2017 to 50 in 2021 · your answer Explanation. The graph shows that average household water use at Northfield fell every year from 2017 to 2021, which is exactly what Brandt's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem In the 1990s, the idea that bigger brains always mean greater intelligence ______ support among researchers who study…Hard Your answer: loses · Correct: was losing Show detailed explanation In the 1990s, the idea that bigger brains always mean greater intelligence ______ support among researchers who study animal behavior.Completed text. In the 1990s, the idea that bigger brains always mean greater intelligence was losing support among researchers who study animal behavior. Which choice completes the text so that it conforms to the conventions of Standard English? Awere losingThis verb is plural, but the subject is singular.Bwas losing · correct answerCloses · your answerThe text gives a time that this verb tense doesn't match.DloseThis verb is plural, but the subject is singular. Explanation. The subject of the verb is \"the idea,\" which is singular; the clause \"that bigger brains always mean greater intelligence\" explains the idea, so \"were losing\" and \"lose\" don't agree with it. \"In the 1990s\" places this in the past, which rules out \"loses.\" So the verb is \"was losing.\" 💡 Speed tip. 👂 Read the sentence in your head. Wrong answers usually sound awkward or have subject–verb mismatches. Report a problem Reviewers found the new musical disappointingly ______: it only repeated what an earlier version had already said.Medium Your answer: superfluous ✓ Show detailed explanation Reviewers found the new musical disappointingly ______: it only repeated what an earlier version had already said.Completed text. Reviewers found the new musical disappointingly superfluous: it only repeated what an earlier version had already said. Which choice completes the text with the most logical and precise word or phrase? AcallousBessentialCabrasiveDsuperfluous · your answer Explanation. The clue after the colon (it only repeated what an earlier version had already said) shows what was wrong with the musical: it was \"superfluous\" (unnecessary). \"callous\" (unfeeling) and \"abrasive\" (harsh and rude) are also negative and could describe a work like this one, but not what the clue describes, and \"essential\" is positive. 💡 Speed tip. 💎 Pick the shortest correct option. Concise, precise wording is usually the right answer. Report a problem The village's only road washed out in the ______ supplies had to be brought in by boat for a month.Hard Your answer: storm and · Correct: storm, and Show detailed explanation The village's only road washed out in the ______ supplies had to be brought in by boat for a month.Completed text. The village's only road washed out in the storm, and supplies had to be brought in by boat for a month. Which choice completes the text so that it conforms to the conventions of Standard English? Astorm,Two complete sentences can't be joined with only a comma.Bstorm and · your answerTwo complete sentences can't run together without punctuation.Cstorm and,The comma belongs before the joining word, not after it.Dstorm, and · correct answer Explanation. Two complete sentences are joined by \"and\" with a comma before it. 💡 Speed tip. ✂️ Test whether each side of a semicolon can stand alone as a sentence. If not, use a comma or restructure. Report a problem The novel's narrator, ______ in a small town on the coast, tells the story of her family over three generations.Hard Your answer: a woman who grew up ✓ Show detailed explanation The novel's narrator, ______ in a small town on the coast, tells the story of her family over three generations.Completed text. The novel's narrator, a woman who grew up in a small town on the coast, tells the story of her family over three generations. Which choice completes the text so that it conforms to the conventions of Standard English? Aa woman grew upThis adds a second main verb, so two sentences run together without a joining word.Bgrew upThis adds a second main verb, so two sentences run together without a joining word.Cshe grew upThis adds a second main verb, so two sentences run together without a joining word.Da woman who grew up · your answer Explanation. The main verb is \"tells,\" so the phrase between the commas can't be a separate sentence; \"a woman who grew up …\" renames the narrator. 💡 Speed tip. 🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun. Report a problem The graph of y = 3x − 7 crosses the x-axis at the point (a, 0). What is the value of a?Hard Your answer: 0 · Correct: 7/3 (or 2.333) Show detailed explanation The graph of y = 3x − 7 crosses the x-axis at the point (a, 0). What is the value of a? ✓7/3 (or 2.333) · correct answer✎0 · your answer Explanation. At the x-axis y = 0: 3a − 7 = 0, so 3a = 7 and a = 7/3. 💡 Speed tip. ⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
@@ -1876,17 +1876,17 @@
      "answered": 20,
      "correct": 5,
      "rw": {
-      "theta": -0.848,
-      "rawTheta": -0.848,
-      "se": 0.589,
-      "f": 0.3073,
-      "lo": 0.1734,
-      "hi": 0.4411,
+      "theta": -0.845,
+      "rawTheta": -0.845,
+      "se": 0.59,
+      "f": 0.308,
+      "lo": 0.1739,
+      "hi": 0.442,
       "n": 16,
       "capped": null,
       "score": 380,
       "low": 300,
-      "high": 460
+      "high": 470
      },
      "math": {
       "theta": -0.712,
@@ -1910,7 +1910,7 @@
       "r0e9481527f",
       "mdba78e9044",
       "r4c5b514d6e",
-      "w2ef590be74",
+      "w410a90423e",
       "w8f3da5acb1",
       "w8c7234ffe4",
       "we9f586899f",
@@ -2079,7 +2079,7 @@
         "d": "2026-03-02",
         "n": 6,
         "c": 2,
-        "th": -0.448
+        "th": -0.438
        }
       ],
       "moved": null,
@@ -2193,7 +2193,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2227,7 +2227,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -2342,7 +2342,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2387,8 +2387,8 @@
     "streak": "🔥 1-day streak",
     "goalText": "Today across all your exams: 20 of 20 questions",
     "studyTimer": "26m 39s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 439 on Mar 2; Math 403 on Mar 2. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"265.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 440 on Mar 2; Math 403 on Mar 2. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"265.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -2705,7 +2705,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4"
      ],
@@ -2739,7 +2739,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -3521,7 +3521,7 @@
         "d": "2026-03-02",
         "n": 6,
         "c": 2,
-        "th": -0.448
+        "th": -0.438
        }
       ],
       "moved": null,
@@ -3648,7 +3648,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -3752,7 +3752,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -3878,7 +3878,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -3993,8 +3993,8 @@
     "streak": "🔥 1-day streak",
     "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "12m 23s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 2 days with scores. Latest: Reading and Writing 439 on Mar 2; Math 464 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L488.0,101.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"488.0\" cy=\"101.6\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 464</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 — 464 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 2 days with scores. Latest: Reading and Writing 440 on Mar 2; Math 464 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L488.0,101.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"488.0\" cy=\"101.6\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 464</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 — 464 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -4094,7 +4094,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -4134,7 +4134,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -4967,7 +4967,7 @@
         "d": "2026-03-02",
         "n": 6,
         "c": 2,
-        "th": -0.448
+        "th": -0.438
        },
        {
         "d": "2026-03-03",
@@ -5128,7 +5128,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -5248,7 +5248,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -5405,7 +5405,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -5536,8 +5536,8 @@
     "streak": "🔥 2-day streak",
     "goalText": "Today across all your exams: 20 of 20 questions",
     "studyTimer": "25m 59s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 2 days with scores. Latest: Reading and Writing 441 on Mar 3; Math 610 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L488.0,107.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"488.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L488.0,62.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"488.0\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 441 610 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 2 days with scores. Latest: Reading and Writing 441 on Mar 3; Math 610 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L488.0,107.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"488.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L488.0,62.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"488.0\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 441 610 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -5920,7 +5920,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -5966,7 +5966,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -6836,7 +6836,7 @@
         "d": "2026-03-02",
         "n": 6,
         "c": 2,
-        "th": -0.448
+        "th": -0.438
        },
        {
         "d": "2026-03-03",
@@ -7031,7 +7031,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -7169,7 +7169,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -7365,7 +7365,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -7514,8 +7514,8 @@
     "streak": "🔥 2-day streak",
     "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "12m 28s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 3 days with scores. Latest: Reading and Writing 416 on Mar 4; Math 610 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L265.0,107.7 L488.0,114.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"265.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"488.0\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L265.0,62.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"265.0\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 441 610 —\nMar 4 416 — —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 3 days with scores. Latest: Reading and Writing 416 on Mar 4; Math 610 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L265.0,107.7 L488.0,114.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"265.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"488.0\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L265.0,62.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"265.0\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 441 610 —\nMar 4 416 — —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -7546,7 +7546,7 @@
      "m51f4044a68",
      "m3d482b340e",
      "r18305067f6",
-     "w5cc944e28b",
+     "wf1a241385b",
      "m3d33d965cb",
      "m469ee6dcb8"
     ],
@@ -7586,7 +7586,7 @@
       "m51f4044a68",
       "m3d482b340e",
       "r18305067f6",
-      "w5cc944e28b",
+      "wf1a241385b",
       "m3d33d965cb",
       "m469ee6dcb8"
      ],
@@ -7623,7 +7623,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -7634,7 +7634,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e"
      ],
      "math": [
@@ -7675,7 +7675,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -7701,7 +7701,7 @@
       "t:writing:576",
       "c:achterberg found that the settlement was founded around the year 1100. | in 1999, researcher joaquin achterberg studied the age of the fictional settlement at corran ridge in the settlement's western houses. | in a 1999 study of the age of the fictional settlement at corran ridge in the settlement's western houses, researcher joaquin achterberg found that the settlement was founded around the year 1100. | in a 2011 study of the same subject in the settlement's eastern houses, researcher ravi fairweather found that the settlement was founded around the year 900.",
       "t:writing:1047",
-      "c:a vote to expand the bus network was held by the council. | the bus network was expanded by a vote of the council. | the council voted to expand the bus network. | the council's vote expanded the bus network."
+      "c:the bus network was expanded by a vote of the council. | the bus plan won the council's vote. | the council voted to expand the bus network. | the council's vote expanded the bus network."
      ],
      "reading": [
       "t:reading:4137",
@@ -7957,7 +7957,7 @@
     },
     {
      "i": 7,
-     "id": "w5cc944e28b",
+     "id": "wf1a241385b",
      "topic": "structure",
      "diff": "hard",
      "spr": false,
@@ -7966,7 +7966,7 @@
      "answers": null,
      "params": {
       "a": 1.1,
-      "b": 1.01,
+      "b": 0.95,
       "c": 0.22
      },
      "given": 1,
@@ -8036,10 +8036,10 @@
     ],
     "result": "💪\nNice effort!\n5 / 10\n50%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
     "score": "5/10 50%",
-    "estimate": "📋 SAT® SCORE ESTIMATE\n1040\n/1600\nREADING AND WRITING\n390\n/800\n300–470\nMATH\n650\n/800\n570–730\nLikely range 870–1200. 20 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
+    "estimate": "📋 SAT® SCORE ESTIMATE\n1030\n/1600\nREADING AND WRITING\n380\n/800\n300–470\nMATH\n650\n/800\n570–730\nLikely range 870–1200. 20 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
     "session": "SESSION PROGRESS\n9 / 20 · 45%\nReading and Writing\n6/16\nMath\n3/4",
     "insights": "Where you stand\nStrengths\nRhetorical Synthesis\n1/1 · 100%\nLinear Equations\n1/1 · 100%\nQuadratics\n1/1 · 100%\nTo work on\nSentence Structure\n0/4 · 0%\nStyle & Concision\n0/1 · 0%\nSystems of Equations\n0/1 · 0%\nYour weakest area is Sentence Structure (0%). Practice more Writing problems targeting this.",
-    "review": "Ecologist Yara Rasmussen tracked the larval count at four ponds in the fictional Sedge Valley in 2016 and 2021 (see g…Hard Your answer: the larval count at Fern Pond was 30 in 2016 · Correct: Elm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021 Show detailed explanation Ecologist Yara Rasmussen tracked the larval count at four ponds in the fictional Sedge Valley in 2016 and 2021 (see graph). Rasmussen argues that Crane Pond was catching up to Elm Pond, which had the higher larval count: ______.Completed text. Ecologist Yara Rasmussen tracked the larval count at four ponds in the fictional Sedge Valley in 2016 and 2021 (see graph). Rasmussen argues that Crane Pond was catching up to Elm Pond, which had the higher larval count: Elm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021.Larvae per square meter, by pond020406080100Larvae per square meterPondElm PondCrane PondFern PondDunlinPond20162021Data shown in the bar graphPond20162021Elm Pond4040Crane Pond1030Fern Pond3050Dunlin Pond5060 Which choice most effectively uses data from the graph to complete the statement? AElm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021 · correct answerBElm Pond's larval count was 40 higher than Crane Pond's in 2016 but only 10 higher in 2021Cthe larval count at Fern Pond was 30 in 2016 · your answerDthe larval count at Elm Pond was 40 in 2021 Explanation. The graph shows that Elm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021, which is exactly what Rasmussen's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem The student wants to introduce Achterberg's study to an audience unfamiliar with it, including its finding. Which cho…Hard Your answer: In a 1999 study of the age of the fictional settlement at Corran Ridge in the settlement's western houses, researcher Joaquin Achterberg found that the settlement was founded around the year 1100. ✓ Show detailed explanation While researching a topic, a student has taken the following notes: • In 1999, researcher Joaquin Achterberg studied the age of the fictional settlement at Corran Ridge in the settlement's western houses. • Achterberg counted the tree rings in the oldest timbers. • Achterberg found that the settlement was founded around the year 1100. • In 2011, researcher Ravi Fairweather studied the same subject in the settlement's eastern houses. • Fairweather compared the styles of pottery found there. • Fairweather found that the settlement was founded around the year 900. The student wants to introduce Achterberg's study to an audience unfamiliar with it, including its finding. Which choice most effectively uses relevant information from the notes to accomplish this goal? AIn a 2011 study of the same subject in the settlement's eastern houses, researcher Ravi Fairweather found that the settlement was founded around the year 900.This is accurate, but it does only part of what the goal asks for.BIn 1999, researcher Joaquin Achterberg studied the age of the fictional settlement at Corran Ridge in the settlement's western houses.This is accurate, but it does only part of what the goal asks for.CIn a 1999 study of the age of the fictional settlement at Corran Ridge in the settlement's western houses, researcher Joaquin Achterberg found that the settlement was founded around the year 1100. · your answerDAchterberg found that the settlement was founded around the year 1100.This is accurate, but it does only part of what the goal asks for. Explanation. An unfamiliar audience needs to know what the study was, and the goal also asks for its finding. One choice gives the finding with no introduction, one introduces the study without its finding, and one is about Fairweather's study. 💡 Speed tip. 🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true. Report a problem Rail engineer Matteo Ashworth tracked the average delay at the River Line and the Valley Line from 2019 to 2023 (see …Hard Your answer: the average delay at the River Line fell every year from 2019 to 2023 ✓ Show detailed explanation Rail engineer Matteo Ashworth tracked the average delay at the River Line and the Valley Line from 2019 to 2023 (see graph). The River Line was fitted with new signals in 2018. Ashworth claims that the effect was not a one-time change but a steady trend: ______.Completed text. Rail engineer Matteo Ashworth tracked the average delay at the River Line and the Valley Line from 2019 to 2023 (see graph). The River Line was fitted with new signals in 2018. Ashworth claims that the effect was not a one-time change but a steady trend: the average delay at the River Line fell every year from 2019 to 2023.Average delay in minutes, by year048121620Average delay in minutesYear20192020202120222023The River LineThe Valley LineData shown in the line graphYearThe River LineThe Valley Line20191812202016820211412202212820231012 Which choice most effectively uses data from the graph to complete the statement? Athe average delay at the River Line was 10 in 2023Bthe average delay at the Valley Line fell every year from 2019 to 2023Cthe average delay at the River Line fell every year from 2019 to 2023 · your answerDthe average delay at the Valley Line was 12 in 2023 Explanation. The graph shows that the average delay at the River Line fell every year from 2019 to 2023, which is exactly what Ashworth's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Plant pathologist Tobias Achterberg recorded the share of vines with leaf spot at four vineyards in the fictional Vel…Medium Your answer: the share of vines with leaf spot at Dawlish Vineyard fell from 70 in 2015 to 30 in 2020 · Correct: the share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020 Show detailed explanation Plant pathologist Tobias Achterberg recorded the share of vines with leaf spot at four vineyards in the fictional Velden Hills in 2015 and 2020 (see table). In 2017, Calder Vineyard and Dawlish Vineyard were sprayed with a new copper solution. Achterberg claims that the copper spray reduced the disease, pointing out that ______.Completed text. Plant pathologist Tobias Achterberg recorded the share of vines with leaf spot at four vineyards in the fictional Velden Hills in 2015 and 2020 (see table). In 2017, Calder Vineyard and Dawlish Vineyard were sprayed with a new copper solution. Achterberg claims that the copper spray reduced the disease, pointing out that the share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020.Percent of vines with leaf spot, by vineyardVineyard20152020Calder Vineyard6030Dawlish Vineyard6030Grange Vineyard4040Esker Vineyard5050 Which choice most effectively uses data from the table to complete the statement? Athe share of vines with leaf spot at Esker Vineyard was 50 in 2020Bthe share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020 · correct answerCthe share of vines with leaf spot at Dawlish Vineyard fell from 70 in 2015 to 30 in 2020 · your answerDthe share of vines with leaf spot at Grange Vineyard was 40 in 2015 Explanation. The table shows that the share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020, which is exactly what Achterberg's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the table. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Solve the system: 4x + y = -5 and x − y = -5Hard Your answer: x = 3, y = -2 · Correct: x = -2, y = 3 Show detailed explanation Solve the system: 4x + y = -5 and x − y = -5 Ax = -1, y = 3Bx = 2, y = -3Cx = 3, y = -2 · your answerThe values of x and y are swapped.Dx = -2, y = 3 · correct answer Explanation. Solving the system by elimination or substitution gives x = -2 and y = 3. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem If x/6 + 3 = 10, what is x?Medium Your answer: 42 ✓ Show detailed explanation If x/6 + 3 = 10, what is x? A-42This has the right size but the wrong sign.B42 · your answerC36D48 Explanation. Subtract 3 from both sides: x/6 = 7. Multiply by 6: x = 42. 💡 Speed tip. ⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check. Report a problem The passage most strongly suggests that FatimaMedium Your answer: feels a gentle sense of loss for something now changed · Correct: feels a weight lift after a period of worry Show detailed explanation Fatima let out a breath they hadn't realized they were holding. For the first time in days, their mind went quiet. Fatima sent one short message: \"It's okay. We're okay.\" The passage most strongly suggests that Fatima Afeels embarrassed but is able to laugh at the situationBfeels a weight lift after a period of worry · correct answerCis cautiously optimistic about what comes nextDfeels a gentle sense of loss for something now changed · your answer Explanation. The passage's details support the idea that Fatima feels a weight lift after a period of worry — nothing in the text supports the other options. 💡 Speed tip. 🧠 Never pick a choice that isn't backed by the passage. \"Could be true\" is not the same as \"the passage suggests.\" Report a problem Hoping to reduce traffic in the city center, ______Hard Your answer: the council's vote expanded the bus network. · Correct: the council voted to expand the bus network. Show detailed explanation Hoping to reduce traffic in the city center, ______Completed text. Hoping to reduce traffic in the city center, the council voted to expand the bus network. Which choice completes the text so that it conforms to the conventions of Standard English? Athe bus network was expanded by a vote of the council.What comes right after the comma isn't what the opening phrase describes.Bthe council's vote expanded the bus network. · your answerWhat comes right after the comma isn't what the opening phrase describes.Cthe council voted to expand the bus network. · correct answerDa vote to expand the bus network was held by the council.What comes right after the comma isn't what the opening phrase describes. Explanation. The opening phrase describes the council, so the council must come right after the comma as the subject. In each of the other choices something else comes first, so it seems to be doing what the phrase describes. 💡 Speed tip. 🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun. Report a problem The graph of y = 5x² − 8x − 9 is a parabola. What is the x-coordinate of its vertex?Hard Your answer: 4/5 ✓ Show detailed explanation The graph of y = 5x² − 8x − 9 is a parabola. What is the x-coordinate of its vertex? ✓4/5 (or 0.8) · correct answer✎4/5 · your answer Explanation. The vertex is at x = −b/(2a) = 8/10 = 4/5. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. Report a problem The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 0 have?Hard Your answer: 2 ✓ Show detailed explanation xy−55−55OData shown in the graphGraphxyy = f(x)−3−7y = f(x)−2−1y = f(x)−11y = f(x)0−1y = f(x)1−7 The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 0 have? A1BInfinitely manyC2 · your answerD0 Explanation. The solutions of f(x) = 0 are where the graph meets the horizontal line y = 0. The vertex is at y = 1 and the parabola opens down, so the line crosses it twice: 2 solutions. 💡 Speed tip. 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0. Report a problem",
+    "review": "Ecologist Yara Rasmussen tracked the larval count at four ponds in the fictional Sedge Valley in 2016 and 2021 (see g…Hard Your answer: the larval count at Fern Pond was 30 in 2016 · Correct: Elm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021 Show detailed explanation Ecologist Yara Rasmussen tracked the larval count at four ponds in the fictional Sedge Valley in 2016 and 2021 (see graph). Rasmussen argues that Crane Pond was catching up to Elm Pond, which had the higher larval count: ______.Completed text. Ecologist Yara Rasmussen tracked the larval count at four ponds in the fictional Sedge Valley in 2016 and 2021 (see graph). Rasmussen argues that Crane Pond was catching up to Elm Pond, which had the higher larval count: Elm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021.Larvae per square meter, by pond020406080100Larvae per square meterPondElm PondCrane PondFern PondDunlinPond20162021Data shown in the bar graphPond20162021Elm Pond4040Crane Pond1030Fern Pond3050Dunlin Pond5060 Which choice most effectively uses data from the graph to complete the statement? AElm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021 · correct answerBElm Pond's larval count was 40 higher than Crane Pond's in 2016 but only 10 higher in 2021Cthe larval count at Fern Pond was 30 in 2016 · your answerDthe larval count at Elm Pond was 40 in 2021 Explanation. The graph shows that Elm Pond's larval count was 30 higher than Crane Pond's in 2016 but only 10 higher in 2021, which is exactly what Rasmussen's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem The student wants to introduce Achterberg's study to an audience unfamiliar with it, including its finding. Which cho…Hard Your answer: In a 1999 study of the age of the fictional settlement at Corran Ridge in the settlement's western houses, researcher Joaquin Achterberg found that the settlement was founded around the year 1100. ✓ Show detailed explanation While researching a topic, a student has taken the following notes: • In 1999, researcher Joaquin Achterberg studied the age of the fictional settlement at Corran Ridge in the settlement's western houses. • Achterberg counted the tree rings in the oldest timbers. • Achterberg found that the settlement was founded around the year 1100. • In 2011, researcher Ravi Fairweather studied the same subject in the settlement's eastern houses. • Fairweather compared the styles of pottery found there. • Fairweather found that the settlement was founded around the year 900. The student wants to introduce Achterberg's study to an audience unfamiliar with it, including its finding. Which choice most effectively uses relevant information from the notes to accomplish this goal? AIn a 2011 study of the same subject in the settlement's eastern houses, researcher Ravi Fairweather found that the settlement was founded around the year 900.This is accurate, but it does only part of what the goal asks for.BIn 1999, researcher Joaquin Achterberg studied the age of the fictional settlement at Corran Ridge in the settlement's western houses.This is accurate, but it does only part of what the goal asks for.CIn a 1999 study of the age of the fictional settlement at Corran Ridge in the settlement's western houses, researcher Joaquin Achterberg found that the settlement was founded around the year 1100. · your answerDAchterberg found that the settlement was founded around the year 1100.This is accurate, but it does only part of what the goal asks for. Explanation. An unfamiliar audience needs to know what the study was, and the goal also asks for its finding. One choice gives the finding with no introduction, one introduces the study without its finding, and one is about Fairweather's study. 💡 Speed tip. 🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true. Report a problem Rail engineer Matteo Ashworth tracked the average delay at the River Line and the Valley Line from 2019 to 2023 (see …Hard Your answer: the average delay at the River Line fell every year from 2019 to 2023 ✓ Show detailed explanation Rail engineer Matteo Ashworth tracked the average delay at the River Line and the Valley Line from 2019 to 2023 (see graph). The River Line was fitted with new signals in 2018. Ashworth claims that the effect was not a one-time change but a steady trend: ______.Completed text. Rail engineer Matteo Ashworth tracked the average delay at the River Line and the Valley Line from 2019 to 2023 (see graph). The River Line was fitted with new signals in 2018. Ashworth claims that the effect was not a one-time change but a steady trend: the average delay at the River Line fell every year from 2019 to 2023.Average delay in minutes, by year048121620Average delay in minutesYear20192020202120222023The River LineThe Valley LineData shown in the line graphYearThe River LineThe Valley Line20191812202016820211412202212820231012 Which choice most effectively uses data from the graph to complete the statement? Athe average delay at the River Line was 10 in 2023Bthe average delay at the Valley Line fell every year from 2019 to 2023Cthe average delay at the River Line fell every year from 2019 to 2023 · your answerDthe average delay at the Valley Line was 12 in 2023 Explanation. The graph shows that the average delay at the River Line fell every year from 2019 to 2023, which is exactly what Ashworth's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Plant pathologist Tobias Achterberg recorded the share of vines with leaf spot at four vineyards in the fictional Vel…Medium Your answer: the share of vines with leaf spot at Dawlish Vineyard fell from 70 in 2015 to 30 in 2020 · Correct: the share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020 Show detailed explanation Plant pathologist Tobias Achterberg recorded the share of vines with leaf spot at four vineyards in the fictional Velden Hills in 2015 and 2020 (see table). In 2017, Calder Vineyard and Dawlish Vineyard were sprayed with a new copper solution. Achterberg claims that the copper spray reduced the disease, pointing out that ______.Completed text. Plant pathologist Tobias Achterberg recorded the share of vines with leaf spot at four vineyards in the fictional Velden Hills in 2015 and 2020 (see table). In 2017, Calder Vineyard and Dawlish Vineyard were sprayed with a new copper solution. Achterberg claims that the copper spray reduced the disease, pointing out that the share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020.Percent of vines with leaf spot, by vineyardVineyard20152020Calder Vineyard6030Dawlish Vineyard6030Grange Vineyard4040Esker Vineyard5050 Which choice most effectively uses data from the table to complete the statement? Athe share of vines with leaf spot at Esker Vineyard was 50 in 2020Bthe share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020 · correct answerCthe share of vines with leaf spot at Dawlish Vineyard fell from 70 in 2015 to 30 in 2020 · your answerDthe share of vines with leaf spot at Grange Vineyard was 40 in 2015 Explanation. The table shows that the share of vines with leaf spot at Calder Vineyard fell from 60 in 2015 to 30 in 2020, which is exactly what Achterberg's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the table. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Solve the system: 4x + y = -5 and x − y = -5Hard Your answer: x = 3, y = -2 · Correct: x = -2, y = 3 Show detailed explanation Solve the system: 4x + y = -5 and x − y = -5 Ax = -1, y = 3Bx = 2, y = -3Cx = 3, y = -2 · your answerThe values of x and y are swapped.Dx = -2, y = 3 · correct answer Explanation. Solving the system by elimination or substitution gives x = -2 and y = 3. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem If x/6 + 3 = 10, what is x?Medium Your answer: 42 ✓ Show detailed explanation If x/6 + 3 = 10, what is x? A-42This has the right size but the wrong sign.B42 · your answerC36D48 Explanation. Subtract 3 from both sides: x/6 = 7. Multiply by 6: x = 42. 💡 Speed tip. ⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check. Report a problem The passage most strongly suggests that FatimaMedium Your answer: feels a gentle sense of loss for something now changed · Correct: feels a weight lift after a period of worry Show detailed explanation Fatima let out a breath they hadn't realized they were holding. For the first time in days, their mind went quiet. Fatima sent one short message: \"It's okay. We're okay.\" The passage most strongly suggests that Fatima Afeels embarrassed but is able to laugh at the situationBfeels a weight lift after a period of worry · correct answerCis cautiously optimistic about what comes nextDfeels a gentle sense of loss for something now changed · your answer Explanation. The passage's details support the idea that Fatima feels a weight lift after a period of worry — nothing in the text supports the other options. 💡 Speed tip. 🧠 Never pick a choice that isn't backed by the passage. \"Could be true\" is not the same as \"the passage suggests.\" Report a problem Hoping to reduce traffic in the city center, ______Hard Your answer: the council's vote expanded the bus network. · Correct: the council voted to expand the bus network. Show detailed explanation Hoping to reduce traffic in the city center, ______Completed text. Hoping to reduce traffic in the city center, the council voted to expand the bus network. Which choice completes the text so that it conforms to the conventions of Standard English? Athe bus network was expanded by a vote of the council.What comes right after the comma isn't what the opening phrase describes.Bthe council's vote expanded the bus network. · your answerWhat comes right after the comma isn't what the opening phrase describes.Cthe council voted to expand the bus network. · correct answerDthe bus plan won the council's vote.What comes right after the comma isn't what the opening phrase describes. Explanation. The opening phrase describes the council, so the council must come right after the comma as the subject. In each of the other choices something else comes first, so it seems to be doing what the phrase describes. 💡 Speed tip. 🧱 Watch for parallelism — verbs, phrases, and clauses in a list should match form. Check that modifiers attach to the right noun. Report a problem The graph of y = 5x² − 8x − 9 is a parabola. What is the x-coordinate of its vertex?Hard Your answer: 4/5 ✓ Show detailed explanation The graph of y = 5x² − 8x − 9 is a parabola. What is the x-coordinate of its vertex? ✓4/5 (or 0.8) · correct answer✎4/5 · your answer Explanation. The vertex is at x = −b/(2a) = 8/10 = 4/5. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. Report a problem The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 0 have?Hard Your answer: 2 ✓ Show detailed explanation xy−55−55OData shown in the graphGraphxyy = f(x)−3−7y = f(x)−2−1y = f(x)−11y = f(x)0−1y = f(x)1−7 The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 0 have? A1BInfinitely manyC2 · your answerD0 Explanation. The solutions of f(x) = 0 are where the graph meets the horizontal line y = 0. The vertex is at y = 1 and the parabola opens down, so the line crosses it twice: 2 solutions. 💡 Speed tip. 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
@@ -8275,15 +8275,15 @@
      "answered": 20,
      "correct": 9,
      "rw": {
-      "theta": -0.842,
-      "rawTheta": -0.842,
+      "theta": -0.845,
+      "rawTheta": -0.845,
       "se": 0.656,
-      "f": 0.3086,
-      "lo": 0.1595,
-      "hi": 0.4577,
+      "f": 0.308,
+      "lo": 0.1589,
+      "hi": 0.457,
       "n": 16,
       "capped": null,
-      "score": 390,
+      "score": 380,
       "low": 300,
       "high": 470
      },
@@ -8311,7 +8311,7 @@
       "m51f4044a68",
       "m3d482b340e",
       "r18305067f6",
-      "w5cc944e28b",
+      "wf1a241385b",
       "m3d33d965cb",
       "m469ee6dcb8"
      ],
@@ -8606,7 +8606,7 @@
         "d": "2026-03-02",
         "n": 6,
         "c": 2,
-        "th": -0.448
+        "th": -0.438
        },
        {
         "d": "2026-03-03",
@@ -8624,7 +8624,7 @@
         "d": "2026-03-04",
         "n": 6,
         "c": 2,
-        "th": -0.701
+        "th": -0.708
        }
       ],
       "moved": null,
@@ -8744,7 +8744,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -8835,7 +8835,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -8982,7 +8982,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -9010,7 +9010,7 @@
       "irt": {
        "rw": [
         0.3598,
-        0.3407
+        0.3391
        ],
        "math": [
         0.7477
@@ -9118,7 +9118,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -9209,7 +9209,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -9371,8 +9371,8 @@
     "streak": "🔥 3-day streak",
     "goalText": "Today across all your exams: 20 of 20 questions",
     "studyTimer": "24m 32s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 3 days with scores. Latest: Reading and Writing 416 on Mar 4; Math 649 on Mar 4. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L265.0,107.7 L488.0,114.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"265.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"488.0\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L265.0,62.7 L488.0,52.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"265.0\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"488.0\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 441 610 —\nMar 4 416 649 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 3 days with scores. Latest: Reading and Writing 416 on Mar 4; Math 649 on Mar 4. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L265.0,107.7 L488.0,114.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"265.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"488.0\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L265.0,62.7 L488.0,52.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"265.0\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"488.0\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 441 610 —\nMar 4 416 649 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -9793,7 +9793,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -9804,7 +9804,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e"
      ],
      "math": [
@@ -9855,7 +9855,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -9881,7 +9881,7 @@
       "t:writing:576",
       "c:achterberg found that the settlement was founded around the year 1100. | in 1999, researcher joaquin achterberg studied the age of the fictional settlement at corran ridge in the settlement's western houses. | in a 1999 study of the age of the fictional settlement at corran ridge in the settlement's western houses, researcher joaquin achterberg found that the settlement was founded around the year 1100. | in a 2011 study of the same subject in the settlement's eastern houses, researcher ravi fairweather found that the settlement was founded around the year 900.",
       "t:writing:1047",
-      "c:a vote to expand the bus network was held by the council. | the bus network was expanded by a vote of the council. | the council voted to expand the bus network. | the council's vote expanded the bus network."
+      "c:the bus network was expanded by a vote of the council. | the bus plan won the council's vote. | the council voted to expand the bus network. | the council's vote expanded the bus network."
      ],
      "reading": [
       "t:reading:4137",
@@ -10842,7 +10842,7 @@
         "d": "2026-03-02",
         "n": 6,
         "c": 2,
-        "th": -0.448
+        "th": -0.438
        },
        {
         "d": "2026-03-03",
@@ -10860,7 +10860,7 @@
         "d": "2026-03-04",
         "n": 6,
         "c": 2,
-        "th": -0.701
+        "th": -0.708
        }
       ],
       "moved": null,
@@ -10986,7 +10986,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -11077,7 +11077,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -11247,7 +11247,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -11275,7 +11275,7 @@
       "irt": {
        "rw": [
         0.3598,
-        0.3407
+        0.3391
        ],
        "math": [
         0.7477
@@ -11394,7 +11394,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -11485,7 +11485,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -11666,8 +11666,8 @@
     "streak": "🔥 3-day streak",
     "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "12m 57s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 4 days with scores. Latest: Reading and Writing 416 on Mar 4; Math 645 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L190.7,107.7 L339.3,114.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 645</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 441 610 —\nMar 4 416 649 —\nMar 5 — 645 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 4 days with scores. Latest: Reading and Writing 416 on Mar 4; Math 645 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L190.7,107.7 L339.3,114.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 645</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 441 610 —\nMar 4 416 649 —\nMar 5 — 645 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -11780,7 +11780,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -11791,7 +11791,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e",
       "w2b4e9b06d6"
      ],
@@ -11847,7 +11847,7 @@
       "t:writing:183",
       "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
       "t:writing:1304",
-      "c:has lost | have lost | was losing | were losing",
+      "c:lose | loses | was losing | were losing",
       "t:writing:146",
       "c:abrasive | callous | essential | superfluous",
       "t:writing:1013",
@@ -11873,7 +11873,7 @@
       "t:writing:576",
       "c:achterberg found that the settlement was founded around the year 1100. | in 1999, researcher joaquin achterberg studied the age of the fictional settlement at corran ridge in the settlement's western houses. | in a 1999 study of the age of the fictional settlement at corran ridge in the settlement's western houses, researcher joaquin achterberg found that the settlement was founded around the year 1100. | in a 2011 study of the same subject in the settlement's eastern houses, researcher ravi fairweather found that the settlement was founded around the year 900.",
       "t:writing:1047",
-      "c:a vote to expand the bus network was held by the council. | the bus network was expanded by a vote of the council. | the council voted to expand the bus network. | the council's vote expanded the bus network.",
+      "c:the bus network was expanded by a vote of the council. | the bus plan won the council's vote. | the council voted to expand the bus network. | the council's vote expanded the bus network.",
       "t:writing:483",
       "c:actor | actor, | actor: | actor;"
      ],
@@ -13009,7 +13009,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -13100,7 +13100,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -13307,7 +13307,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -13335,7 +13335,7 @@
       "irt": {
        "rw": [
         0.3598,
-        0.3407
+        0.3391
        ],
        "math": [
         0.7477
@@ -13478,7 +13478,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -13569,7 +13569,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -13787,8 +13787,8 @@
     "streak": "🔥 4-day streak",
     "goalText": "Today across all your exams: 20 of 20 questions",
     "studyTimer": "25m 17s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 4 days with scores. Latest: Reading and Writing 374 on Mar 5; Math 645 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L190.7,107.7 L339.3,114.4 L488.0,125.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><circle cx=\"488.0\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 374</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 645</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 441 610 —\nMar 4 416 649 —\nMar 5 374 645 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 4 days with scores. Latest: Reading and Writing 374 on Mar 5; Math 645 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L190.7,107.7 L339.3,114.4 L488.0,125.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><circle cx=\"488.0\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 374</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 645</title></circle><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 441 610 —\nMar 4 416 649 —\nMar 5 374 645 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -14332,7 +14332,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -14343,7 +14343,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e",
       "w2b4e9b06d6",
       "w4ca6d68319",
@@ -16755,7 +16755,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -16766,7 +16766,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e",
       "w2b4e9b06d6",
       "w4ca6d68319",
@@ -22509,7 +22509,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -22520,7 +22520,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e",
       "w2b4e9b06d6",
       "w4ca6d68319",
@@ -27214,7 +27214,7 @@
       "w1d6556dd44",
       "w6ce3c2a310",
       "w8f3da5acb1",
-      "w2ef590be74",
+      "w410a90423e",
       "we9f586899f",
       "w8c7234ffe4",
       "w0f76af353c",
@@ -27225,7 +27225,7 @@
       "w40ab2e9225",
       "w6054b27eca",
       "w94386f1080",
-      "w5cc944e28b",
+      "wf1a241385b",
       "w7972d9412e",
       "w2b4e9b06d6",
       "w4ca6d68319",
@@ -32733,7 +32733,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -32922,7 +32922,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -33674,7 +33674,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -33863,7 +33863,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -34410,8 +34410,8 @@
     "streak": "🔥 4-day streak",
     "goalText": "Today across all your exams: 107 of 20 questions",
     "studyTimer": "2h 20m",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 4 days with scores. Latest: Reading and Writing 374 on Mar 5; Math 645 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L190.7,107.7 L339.3,114.4 L488.0,125.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 439</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><circle cx=\"488.0\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 374</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 645</title></circle><path class=\"chart-test chart-rw\" d=\"M488.0,126.5 L493.5,132.0 L488.0,137.5 L482.5,132.0 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 350</title></path><path class=\"chart-test chart-math\" d=\"M488.0,115.8 L493.5,121.3 L488.0,126.8 L482.5,121.3 Z\" stroke-width=\"1.5\"><title>Full test Math: 390</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 439 403 —\nMar 3 441 610 —\nMar 4 416 649 —\nMar 5 374 645 Reading and Writing 350, Math 390",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 4 days with scores. Latest: Reading and Writing 374 on Mar 5; Math 645 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L190.7,107.7 L339.3,114.4 L488.0,125.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 440</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 441</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 416</title></circle><circle cx=\"488.0\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 374</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 403</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 610</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 649</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 645</title></circle><path class=\"chart-test chart-rw\" d=\"M488.0,126.5 L493.5,132.0 L488.0,137.5 L482.5,132.0 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 350</title></path><path class=\"chart-test chart-math\" d=\"M488.0,115.8 L493.5,121.3 L488.0,126.8 L482.5,121.3 Z\" stroke-width=\"1.5\"><title>Full test Math: 390</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 440 403 —\nMar 3 441 610 —\nMar 4 416 649 —\nMar 5 374 645 Reading and Writing 350, Math 390",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -34442,8 +34442,8 @@
    "view": {
     "goal": "🗓️ 23 days to your test\n🎯 Target PSAT/NMSQT & PSAT 10 920/1520\nEdit",
     "today": "Today's plan\nEstimated level 760/1520 · target 920 · 23 days to go\nReview 10 due weak spots\nWhy: Spaced review: these questions you missed are due again today, so they stick.\nStart\n10-question Reading and Writing set: Tone & Mood, medium\nWhy: Your weakest area lately: 0% right on your last 5 Tone & Mood questions. Reading and Writing is furthest below your target (about 340 of 460).\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday: study day, goal met, 0 of 2 tasks done\nM\n✓\n0/2\nTuesday: study day, goal met, 0 of 2 tasks done\nT\n✓\n0/2\nWednesday: study day, goal met, 0 of 2 tasks done\nW\n✓\n0/2\nThursday (today): study day, goal met, 0 of 2 tasks done\nT\n✓\n0/2\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 4 days with scores. Latest: Reading and Writing 334 on Mar 5; Math 605 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L190.7,107.7 L339.3,114.4 L488.0,125.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 399</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 401</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 376</title></circle><circle cx=\"488.0\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 334</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 363</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 570</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 609</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 605</title></circle><path class=\"chart-test chart-rw\" d=\"M488.0,126.5 L493.5,132.0 L488.0,137.5 L482.5,132.0 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 310</title></path><path class=\"chart-test chart-math\" d=\"M488.0,115.8 L493.5,121.3 L488.0,126.8 L482.5,121.3 Z\" stroke-width=\"1.5\"><title>Full test Math: 350</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
-    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 399 363 —\nMar 3 401 570 —\nMar 4 376 609 —\nMar 5 334 605 Reading and Writing 310, Math 350",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 4 days with scores. Latest: Reading and Writing 334 on Mar 5; Math 605 on Mar 5. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L190.7,107.7 L339.3,114.4 L488.0,125.6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 400</title></circle><circle cx=\"190.7\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 401</title></circle><circle cx=\"339.3\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 376</title></circle><circle cx=\"488.0\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 334</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L190.7,62.7 L339.3,52.3 L488.0,53.3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 363</title></circle><circle cx=\"190.7\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 570</title></circle><circle cx=\"339.3\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 609</title></circle><circle cx=\"488.0\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 605</title></circle><path class=\"chart-test chart-rw\" d=\"M488.0,126.5 L493.5,132.0 L488.0,137.5 L482.5,132.0 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 310</title></path><path class=\"chart-test chart-math\" d=\"M488.0,115.8 L493.5,121.3 L488.0,126.8 L482.5,121.3 Z\" stroke-width=\"1.5\"><title>Full test Math: 350</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"190.7\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"339.3\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text></svg>",
+    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 400 363 —\nMar 3 401 570 —\nMar 4 376 609 —\nMar 5 334 605 Reading and Writing 310, Math 350",
     "dialog:settingsDialog": "Settings\n✕\nTHEME\nSystem\nLight\nDark\nTEXT SIZE\nSmall\nMedium\nLarge\nYOUR GOAL\nGrade\nNot set\nGrade 8\nGrade 9\nGrade 10\nGrade 11\nGrade 12\nStudents in grade 12 usually take the SAT test. Use the SAT scale\nTest\nPSAT™ 8/9\nPSAT/NMSQT® & PSAT™ 10\nSAT®\nTest date\nTarget score (320–1520)\nTarget changed from 1000 (SAT scale) to 920 on the PSAT/NMSQT & PSAT 10 scale.\nSave goal\nSaved.\nACCOUNT\nautologin-grade9@example.test\nSigned in with email · United States · born 1996\nProgress synced just now.\nSync now\nParent or tutor emails\nUp to 3. Each person confirms first, then gets a short daily progress email.\nParent or tutor email\nAdd\nSend the daily progress report\nDownload my data\nSign out\nDelete my account\nVisits are counted without cookies (see the privacy notice). Don't count my visits\nPrivacy notice"
    },
    "model": {
@@ -36252,7 +36252,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -36441,7 +36441,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -36975,7 +36975,7 @@
       "irt": {
        "rw": [
         0.3032,
-        0.3982
+        0.4005
        ],
        "math": [
         0.3382
@@ -37003,7 +37003,7 @@
       "irt": {
        "rw": [
         0.3598,
-        0.3407
+        0.3391
        ],
        "math": [
         0.7477
@@ -37272,7 +37272,7 @@
        "rel": 4
       },
       {
-       "id": "w5cc944e28b",
+       "id": "wf1a241385b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
@@ -37461,7 +37461,7 @@
      ],
      "grammar": [
       {
-       "id": "w2ef590be74",
+       "id": "w410a90423e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -38006,8 +38006,8 @@
     "streak": "🔥 4-day streak",
     "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "13m 09s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 5 days with scores. Latest: Reading and Writing 358 on Mar 6; Math 491 on Mar 6. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.3 L153.5,107.7 L265.0,114.4 L376.5,125.6 L488.0,119.2\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 399</title></circle><circle cx=\"153.5\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 401</title></circle><circle cx=\"265.0\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 376</title></circle><circle cx=\"376.5\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 334</title></circle><circle cx=\"488.0\" cy=\"119.2\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 6: 358</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L153.5,62.7 L265.0,52.3 L376.5,53.3 L488.0,83.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 363</title></circle><circle cx=\"153.5\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 570</title></circle><circle cx=\"265.0\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 609</title></circle><circle cx=\"376.5\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 605</title></circle><circle cx=\"488.0\" cy=\"83.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 6: 491</title></circle><path class=\"chart-test chart-rw\" d=\"M376.5,126.5 L382.0,132.0 L376.5,137.5 L371.0,132.0 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 310</title></path><path class=\"chart-test chart-math\" d=\"M376.5,115.8 L382.0,121.3 L376.5,126.8 L371.0,121.3 Z\" stroke-width=\"1.5\"><title>Full test Math: 350</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"153.5\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"376.5\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/06</text></svg>",
-    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 399 363 —\nMar 3 401 570 —\nMar 4 376 609 —\nMar 5 334 605 Reading and Writing 310, Math 350\nMar 6 358 491 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 5 days with scores. Latest: Reading and Writing 358 on Mar 6; Math 491 on Mar 6. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,108.0 L153.5,107.7 L265.0,114.4 L376.5,125.6 L488.0,119.2\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"108.0\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 400</title></circle><circle cx=\"153.5\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 401</title></circle><circle cx=\"265.0\" cy=\"114.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 4: 376</title></circle><circle cx=\"376.5\" cy=\"125.6\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 5: 334</title></circle><circle cx=\"488.0\" cy=\"119.2\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 6: 358</title></circle><path class=\"chart-line chart-math\" d=\"M42.0,117.9 L153.5,62.7 L265.0,52.3 L376.5,53.3 L488.0,83.7\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"117.9\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 363</title></circle><circle cx=\"153.5\" cy=\"62.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 570</title></circle><circle cx=\"265.0\" cy=\"52.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 4: 609</title></circle><circle cx=\"376.5\" cy=\"53.3\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 5: 605</title></circle><circle cx=\"488.0\" cy=\"83.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 6: 491</title></circle><path class=\"chart-test chart-rw\" d=\"M376.5,126.5 L382.0,132.0 L376.5,137.5 L371.0,132.0 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 310</title></path><path class=\"chart-test chart-math\" d=\"M376.5,115.8 L382.0,121.3 L376.5,126.8 L371.0,121.3 Z\" stroke-width=\"1.5\"><title>Full test Math: 350</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"153.5\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/04</text><text class=\"chart-axis\" x=\"376.5\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/05</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/06</text></svg>",
+    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 400 363 —\nMar 3 401 570 —\nMar 4 376 609 —\nMar 5 334 605 Reading and Writing 310, Math 350\nMar 6 358 491 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -39369,7 +39369,7 @@
     "t:writing:183",
     "c:surprising everyone who read it, the blueprint was written entirely, in one weekend. | the blueprint surprised everyone who read it, written entirely in one weekend, isla said. | written entirely in one weekend, everyone who read the blueprint was surprised. | written entirely in one weekend, the blueprint surprised everyone who read it.",
     "t:writing:1304",
-    "c:has lost | have lost | was losing | were losing",
+    "c:lose | loses | was losing | were losing",
     "t:writing:146",
     "c:abrasive | callous | essential | superfluous",
     "t:writing:1013",
@@ -39395,7 +39395,7 @@
     "t:writing:576",
     "c:achterberg found that the settlement was founded around the year 1100. | in 1999, researcher joaquin achterberg studied the age of the fictional settlement at corran ridge in the settlement's western houses. | in a 1999 study of the age of the fictional settlement at corran ridge in the settlement's western houses, researcher joaquin achterberg found that the settlement was founded around the year 1100. | in a 2011 study of the same subject in the settlement's eastern houses, researcher ravi fairweather found that the settlement was founded around the year 900.",
     "t:writing:1047",
-    "c:a vote to expand the bus network was held by the council. | the bus network was expanded by a vote of the council. | the council voted to expand the bus network. | the council's vote expanded the bus network.",
+    "c:the bus network was expanded by a vote of the council. | the bus plan won the council's vote. | the council voted to expand the bus network. | the council's vote expanded the bus network.",
     "t:writing:483",
     "c:actor | actor, | actor: | actor;"
    ],
@@ -39667,7 +39667,7 @@
      "rel": 4
     },
     {
-     "id": "w5cc944e28b",
+     "id": "wf1a241385b",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
@@ -39856,7 +39856,7 @@
    ],
    "grammar": [
     {
-     "id": "w2ef590be74",
+     "id": "w410a90423e",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -40390,7 +40390,7 @@
     "irt": {
      "rw": [
       0.3032,
-      0.3982
+      0.4005
      ],
      "math": [
       0.3382
@@ -40418,7 +40418,7 @@
     "irt": {
      "rw": [
       0.3598,
-      0.3407
+      0.3391
      ],
      "math": [
       0.7477
@@ -40651,7 +40651,7 @@
     "w1d6556dd44",
     "w6ce3c2a310",
     "w8f3da5acb1",
-    "w2ef590be74",
+    "w410a90423e",
     "we9f586899f",
     "w8c7234ffe4",
     "w0f76af353c",
@@ -40662,7 +40662,7 @@
     "w40ab2e9225",
     "w6054b27eca",
     "w94386f1080",
-    "w5cc944e28b",
+    "wf1a241385b",
     "w7972d9412e",
     "w2b4e9b06d6",
     "w4ca6d68319",
@@ -40934,7 +40934,7 @@
      "rel": 4
     },
     {
-     "id": "w5cc944e28b",
+     "id": "wf1a241385b",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
@@ -41123,7 +41123,7 @@
    ],
    "grammar": [
     {
-     "id": "w2ef590be74",
+     "id": "w410a90423e",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
