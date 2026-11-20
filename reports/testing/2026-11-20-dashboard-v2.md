@@ -166,3 +166,24 @@ It then checks all four P&L columns and the four tiles against my own calculatio
 - Real verified payments and Razorpay fees (payments are off; the mock has no paid rows), so
   the revenue, margin and "Paid" tile were checked only at ₹0.
 - The 5-minute auto-refresh timer, and auto-refresh when the page becomes visible again (not waited out).
+
+## Re-test at acf3bc8
+
+**Verdict: PASS** for acf3bc8.
+
+`git diff de48637..acf3bc8` touches only `tests/` and `reports/`. In `tests/p4c-sql-attack-test.js`,
+`admin_traffic_days` is added to the allowlist in sorted order and the count is now "45 app
+functions". No app code, migration, backend.js or sw.js changed, so the browser, service-worker
+and Money results above still apply.
+
+| Suite at acf3bc8 | Result |
+|---|---|
+| p4c-sql-attack-test | **89 / 0** (was 88 / 1 at de48637; Bug 1 fixed) |
+| site-stats, phase4c-sql, birth-year-sql, phase4c-unit | 148, 195, 20, 276 (all 0 failed) |
+| acquisition, csp, ops | 96, 49, 46 (all 0 failed) |
+| admin-dashboard-test | 95 / 0 |
+| dashboard-v2-sql-probe, dashboard-v2-browser-probe | 20 / 0, 33 / 0 |
+
+Bugs 2–4 are low severity and do not block; they go to the developer as follow-ups.
+mock-test and migration-test fail the same way at base 92a1366 (see above), so that failure
+was there before this change.
