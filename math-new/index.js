@@ -35,6 +35,8 @@ module.exports = function (H) {
     require("./algebra3.js")(U).fams,
     require("./advanced.js")(U).fams,
     require("./advanced2.js")(U).fams,
+    require("./psda.js")(U).fams,
+    require("./geometry.js")(U).fams,
   );
 
   function build(opts) {

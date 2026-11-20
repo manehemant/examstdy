@@ -80,7 +80,7 @@ module.exports = function (H) {
   // ── Explanations: method, worked step, check, trap ──
   function ex(method, step, check, trap) {
     return [method, step, check && ("Check: " + check), trap].filter(Boolean).map(s => s.trim()).join(" ")
-      .replace(/ {2,}/g, " ").replace(/ ([.,;:)])/g, "$1");
+      .replace(/ {2,}/g, " ").replace(/ ([.,;)])/g, "$1");
   }
   function words(s) { return String(s).split(/\s+/).filter(Boolean).length; }
 

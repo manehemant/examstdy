@@ -90,6 +90,51 @@ function judge(r, expected, cmp) {
   return hits.length === 1 && hits[0] === r.c;
 }
 
+// 2026-11-20 SAT Math new families (math-new/): geo figures whose numbers are stated in the alt text.
+// Returns true when the question is one of these (and records its check).
+function newGeo(r, f, q, key, D0) {
+  let m;
+  // Numbers may carry thousands separators ("1,452").
+  const D = (t, e, cmp) => D0(t, e, cmp || (typeof e === "number" ? (o) => Math.abs(Number(String(o).replace(/[−]/g, "-").replace(/[,%]/g, "")) - e) < 1e-6 : undefined));
+    if (/^Box plot of /.test(f.alt) || /^Two box plots of /.test(f.alt)) {
+    const sums = [...f.alt.matchAll(/minimum (\d+), first quartile (\d+), median (\d+), third quartile (\d+), maximum (\d+)/gi)].map(x => x.slice(1, 6).map(Number));
+    const [mn, q1, md, q3, mx] = sums[0];
+    if (/interquartile range of the data/.test(q)) D("box plot: IQR", q3 - q1);
+    else if (/What is the range of the data/.test(q)) D("box plot: range", mx - mn);
+    else if ((m = /percent of the data values are (greater than or equal to|between|less than or equal to) (\d+)/.exec(q))) { const v = +m[2]; const e = m[1] === "between" ? 50 : m[1].startsWith("greater") ? (v === q3 ? 25 : v === q1 ? 75 : v === md ? 50 : NaN) : (v === md ? 50 : v === q1 ? 25 : v === q3 ? 75 : NaN); D("box plot: share", e); }
+    else if ((m = /The box plot summarizes (\d+) .*Which statement must be true/.exec(q))) D("box plot: must be true", null, (o) => norm(o) === norm("At least " + (+m[1] / 2) + " of the " + m[1] + " values are " + md + " or more."));
+    else if (/Which statement is true/.test(q) && sums.length === 2) {
+      const [A5, B5] = sums; const names = /: minimum/.test(f.alt) ? [...f.alt.matchAll(/\. ([A-Z][\w ]+?): minimum/g)].map(x => x[1]) : [];
+      const facts = (o) => { o = norm(o); let mm; if ((mm = /^The (median|interquartile range|range) of (.+?) is (greater|less) than (?:the median of |that of )(.+)\.$/.exec(o))) { const g = mm[2] === names[0] ? [A5, B5] : [B5, A5]; const stat = (x) => mm[1] === "median" ? x[2] : mm[1] === "range" ? x[4] - x[0] : x[3] - x[1]; return mm[3] === "greater" ? stat(g[0]) > stat(g[1]) : stat(g[0]) < stat(g[1]); } return false; };
+      D("two box plots: true statement", null, facts);
+    } else record(r.t, "box plot (unparsed)", false, { q });
+  }
+  else if ((m = /^Right triangle ABC with the right angle at C\. Angle A measures (30|45)°\. Side (AB|BC|AC) is labeled ([\d√]+)(?: and side (AB|BC|AC) is labeled x)?\./.exec(f.alt))) {
+    const rv = (t) => { const mm = /^(\d*)√(\d+)$/.exec(t); return mm ? (mm[1] === "" ? 1 : +mm[1]) * Math.sqrt(+mm[2]) : +t; };
+    const g = rv(m[3]); const unit = m[1] === "30" ? { BC: 1, AC: Math.sqrt(3), AB: 2 } : { BC: 1, AC: 1, AB: Math.SQRT2 };
+    const s0 = g / unit[m[2]];
+    const cmpV = (e) => (o) => { const t = norm(o).replace(/\s/g, ""); let v; if ((v = /^\((\d+)√(\d+)\)\/(\d+)$/.exec(t))) return Math.abs(+v[1] * Math.sqrt(+v[2]) / +v[3] - e) < 1e-6; if ((v = /^(\d+)√(\d+)\/(\d+)$/.exec(t))) return Math.abs(+v[1] * Math.sqrt(+v[2]) / +v[3] - e) < 1e-6; if ((v = /^(\d+)\+(\d*)√(\d+)$/.exec(t))) return Math.abs(+v[1] + (v[2] === "" ? 1 : +v[2]) * Math.sqrt(+v[3]) - e) < 1e-6; if ((v = /^(\d+)\/(\d+)$/.exec(t))) return Math.abs(v[1] / v[2] - e) < 1e-6; return Math.abs(rv(t) - e) < 1e-6; };
+    if (m[4]) D("special right triangle: side", null, cmpV(s0 * unit[m[4]]));
+    else if (/area of triangle ABC/.test(q)) D("special right triangle: area", null, cmpV(s0 * s0 * unit.BC * unit.AC / 2));
+    else if (/perimeter of triangle ABC/.test(q)) D("special right triangle: perimeter", null, cmpV(s0 * (unit.AB + unit.BC + unit.AC)));
+    else record(r.t, "special right (unparsed)", false, { q });
+  }
+  else if (/^Triangle ABC with point D on side AB and point E on side AC; segment DE is parallel to BC\./.test(f.alt)) {
+    const get = (k) => { const mm = new RegExp("\\b" + k + " = ([\\d.]+)").exec(f.alt); return mm ? +mm[1] : null; };
+    const AD = get("AD"), DB = get("DB"), DE = get("DE"), BC = get("BC"), AE = get("AE"), EC = get("EC");
+    const ask = (/(\w\w) is labeled x/.exec(f.alt) || [])[1];
+    if (ask === "BC") D("similar: BC", DE * (AD + DB) / AD);
+    else if (ask === "DE") D("similar: DE", BC * AD / (AD + DB));
+    else if (ask === "DB") D("similar: DB", AD * EC / AE);
+    else if (ask === "AD") D("similar: AD", DB * DE / (BC - DE));
+    else if ((m = /area of triangle ADE is (\d+) square units\. What is the area of (the region DECB|triangle ABC)/.exec(q))) { const k2 = ((AD + DB) / AD) ** 2; D("similar: area", m[2] === "triangle ABC" ? +m[1] * k2 : +m[1] * (k2 - 1)); }
+    else record(r.t, "similar (unparsed)", false, { q });
+  }
+  else if ((m = /^Two right triangles side by side.* The small one has height ([\d.]+) and shadow ([\d.]+); the large one has shadow ([\d.]+) and height h\./.exec(f.alt))) D("shadow height", +m[3] * +m[1] / +m[2]);
+  else return false;
+  return true;
+}
+
 for (const r of raw.questions) {
   const f = r.fig;
   if (!f) continue;
@@ -284,6 +329,8 @@ for (const r of raw.questions) {
     } else how = "other: " + q.slice(60, 140);
     if (e === null) record(r.t, "table (unparsed " + how + ")", false, { q: q.slice(60) });
     else D("table " + how, e, (o) => eq(val(o), e) || (typeof e === "number" && Math.abs(val(o) - Math.round(e)) < 1e-9 && how === "percent of group"));
+  } else if (f.type === "geo" && newGeo(r, f, q, key, D)) {
+    // handled above
   } else if (f.type === "geo") {
     // right-triangle trig: side labels next to the sides; check from the three numbers and the vertex letters
     if ((m = /In right triangle ABC, what is the value of (sin|cos|tan) (A|B)\?/.exec(q))) {
@@ -326,7 +373,8 @@ for (const r of raw.questions) {
         const ok = expect !== null && ex === expect;
         record(r.t, "exterior angle: x from labels", ok, { angs, key: ex, alt: f.alt && f.alt.slice(0, 160) });
       } else record(r.t, "geometry (by eye)", true, {});
-    } else record(r.t, "geo (unparsed): " + q.slice(0, 80), false, { q });
+    }
+    else record(r.t, "geo (unparsed): " + q.slice(0, 80), false, { q });
   }
 }
 let tot = 0, bad = 0;
