@@ -1,0 +1,550 @@
+{
+ "note": "New SAT Writing items from build-writing-style-fill.js (branch writing-style-fill, cut from origin/production), for the solver and content reviewer. cell = topic/difficulty, rule = group, f = template id (row f).",
+ "count": 90,
+ "byCell": {
+  "style/medium": 50,
+  "style/hard": 40
+ },
+ "items": [
+  {
+   "id": "wabebb02dbc",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 588
+  },
+  {
+   "id": "w607df75414",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 589
+  },
+  {
+   "id": "w09a0095892",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 590
+  },
+  {
+   "id": "w92e9574aaf",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 591
+  },
+  {
+   "id": "wc3a3db66af",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 592
+  },
+  {
+   "id": "wba96d8c7c4",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 593
+  },
+  {
+   "id": "w8e6d17c5d2",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 594
+  },
+  {
+   "id": "wcc6fd4391b",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 595
+  },
+  {
+   "id": "we0ca042552",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 596
+  },
+  {
+   "id": "wa5be529fa6",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 597
+  },
+  {
+   "id": "wd33cbd8721",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 598
+  },
+  {
+   "id": "wb6556a42ce",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 599
+  },
+  {
+   "id": "w2517d60514",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 600
+  },
+  {
+   "id": "w0c5eb2f20c",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 601
+  },
+  {
+   "id": "w3bb7a1646b",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 602
+  },
+  {
+   "id": "wa13ad39b3b",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 603
+  },
+  {
+   "id": "wc4b04160fd",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 604
+  },
+  {
+   "id": "wf42b48f240",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 605
+  },
+  {
+   "id": "wbc08dbad10",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 606
+  },
+  {
+   "id": "w7cb5177774",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 607
+  },
+  {
+   "id": "w4bb562d859",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 608
+  },
+  {
+   "id": "w269102ed54",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 609
+  },
+  {
+   "id": "wbff2681d92",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 610
+  },
+  {
+   "id": "wa50000f570",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 611
+  },
+  {
+   "id": "w5b48ab89f8",
+   "cell": "style/medium",
+   "rule": "sf-redundant-context",
+   "f": 612
+  },
+  {
+   "id": "weba5cfa7a7",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 613
+  },
+  {
+   "id": "w2213618a08",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 614
+  },
+  {
+   "id": "w1d37354d11",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 615
+  },
+  {
+   "id": "wf1f8dada22",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 616
+  },
+  {
+   "id": "wc6d483fbeb",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 557
+  },
+  {
+   "id": "wb66bb15bbe",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 617
+  },
+  {
+   "id": "wc4189f5614",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 618
+  },
+  {
+   "id": "w98f7cd69c9",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 619
+  },
+  {
+   "id": "w11c7b06578",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 620
+  },
+  {
+   "id": "w79cef79a05",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 621
+  },
+  {
+   "id": "wdadf80afbf",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 622
+  },
+  {
+   "id": "w1253c87321",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 623
+  },
+  {
+   "id": "w9baf4e5dbd",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 624
+  },
+  {
+   "id": "w6a48e0be5a",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 625
+  },
+  {
+   "id": "w245e4b129f",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 626
+  },
+  {
+   "id": "w2b7f375063",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 627
+  },
+  {
+   "id": "w123a7461ff",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 628
+  },
+  {
+   "id": "w84335039c5",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 629
+  },
+  {
+   "id": "w02b672f2df",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 630
+  },
+  {
+   "id": "wf6ae6959f1",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 557
+  },
+  {
+   "id": "wa0dc7d230a",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 631
+  },
+  {
+   "id": "w0996c2de5e",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 632
+  },
+  {
+   "id": "w51e50539f6",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 633
+  },
+  {
+   "id": "wc6cddd00b2",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 634
+  },
+  {
+   "id": "w96f8dc1833",
+   "cell": "style/medium",
+   "rule": "sf-concise-needed",
+   "f": 635
+  },
+  {
+   "id": "w08e7c744b3",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 636
+  },
+  {
+   "id": "we902a3cc52",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 637
+  },
+  {
+   "id": "w70e675ecde",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 638
+  },
+  {
+   "id": "wae6adcac60",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 639
+  },
+  {
+   "id": "w5c93d98e50",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 640
+  },
+  {
+   "id": "wb1f2624b7a",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 641
+  },
+  {
+   "id": "w5a81d4fdf6",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 642
+  },
+  {
+   "id": "w4c18cf32b7",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 643
+  },
+  {
+   "id": "wf0558b9c7a",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 644
+  },
+  {
+   "id": "wce9b95935c",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 645
+  },
+  {
+   "id": "w53af17dd48",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 646
+  },
+  {
+   "id": "w1af0a6eab0",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 647
+  },
+  {
+   "id": "w44fe75e059",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 645
+  },
+  {
+   "id": "w328a35aeed",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 648
+  },
+  {
+   "id": "w13af6fb667",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 649
+  },
+  {
+   "id": "wed59856b85",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 650
+  },
+  {
+   "id": "w1a307f0409",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 651
+  },
+  {
+   "id": "wa80c186bc0",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 652
+  },
+  {
+   "id": "w26b741d3c6",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 653
+  },
+  {
+   "id": "wc281c4f783",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 654
+  },
+  {
+   "id": "w66a93b0771",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 655
+  },
+  {
+   "id": "wf5ae6eeb39",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 656
+  },
+  {
+   "id": "w386e04a657",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 657
+  },
+  {
+   "id": "wf97349a02c",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 658
+  },
+  {
+   "id": "wec65df252c",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 659
+  },
+  {
+   "id": "wabf179b498",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 660
+  },
+  {
+   "id": "w90a13013e6",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 661
+  },
+  {
+   "id": "w831f571822",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 662
+  },
+  {
+   "id": "w390f010111",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 663
+  },
+  {
+   "id": "w990ffd770e",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 643
+  },
+  {
+   "id": "w3f37a96af5",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 664
+  },
+  {
+   "id": "w04e2d9f1ca",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 665
+  },
+  {
+   "id": "w885e358295",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 666
+  },
+  {
+   "id": "wa4bbe75925",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 667
+  },
+  {
+   "id": "w736bbb74a9",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 668
+  },
+  {
+   "id": "we8a5bed2e8",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 669
+  },
+  {
+   "id": "w0ab631f7b4",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 670
+  },
+  {
+   "id": "w257cca02c9",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 671
+  },
+  {
+   "id": "w970bf80666",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 672
+  },
+  {
+   "id": "w3c11747aaa",
+   "cell": "style/hard",
+   "rule": "sf-concise-clear",
+   "f": 673
+  }
+ ]
+}

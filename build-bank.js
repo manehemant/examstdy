@@ -4788,6 +4788,15 @@ REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
   if (n < Math.min(target, 20)) throw new Error(gen.name + ": only " + n + " questions");
 });
 
+// ── 2026-11-21 Writing style fill (no easy items served) ──
+// Hand-written medium and hard items for SAT Writing Style and hard items for
+// Grammar, Sentence Structure, Word Choice and Punctuation
+// (build-writing-style-fill.js). Appended after everything above from their own
+// seeded stream (only the keyed choice's place is drawn), so no earlier question moves.
+const STYLE_FILL = require("./build-writing-style-fill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261121);
+for (const q of STYLE_FILL.build()) replacements.writing.push(q);
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {
