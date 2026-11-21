@@ -145,13 +145,26 @@ function servableOf(list) {
   if (!s) { s = list.filter(servable); servableLists.set(list, s); }
   return s;
 }
-// A weak spot below the floor: by its saved level (lv, noted the first time
-// its question was loaded here, see noteWeakSpotLevels), else by its question
-// if that is loaded now (an unknown one isn't counted as below). x: the saved
-// entry ({ id, lv?, ... }) or just an ID.
+// Levels of weak spots noted on this device (noteWeakSpotLevels): device
+// only, never synced, nothing about the student (question IDs and their
+// level); shared with core/runner.js (pack IDs: { pack: level }). Kept apart
+// from the weak spots themselves so that opening the app rewrites no saved
+// progress (tests/exam-routing-test.js "byte for byte").
+const WEAK_LEVELS_KEY = "satprep:weak-levels";
+let weakLevelsCache = null;
+function weakLevels() {
+  if (weakLevelsCache) return weakLevelsCache;
+  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); weakLevelsCache = v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { weakLevelsCache = {}; }
+  return weakLevelsCache;
+}
+// A weak spot below the floor: by its level (lv on a miss saved since the
+// floor, or noted on this device), else by its question if that is loaded
+// now (an unknown one isn't counted as below). x: the saved entry or an ID.
 function knownBelowFloor(x) {
-  if (x && typeof x === "object" && typeof x.lv === "string") return !DIFF_FLOOR.servable(x.lv);
-  const q = questionById(typeof x === "string" ? x : x && x.id);
+  const id = typeof x === "string" ? x : x && x.id;
+  const lv = (x && typeof x === "object" && typeof x.lv === "string") ? x.lv : weakLevels()[id];
+  if (typeof lv === "string") return !DIFF_FLOOR.servable(lv);
+  const q = questionById(id);
   return !!q && !servable(q);
 }
 
@@ -2343,22 +2356,23 @@ function dueItems(m, all) {
 // A topic's weak spots without those known to be below the difficulty floor.
 function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
 
-// Each weak spot's level (lv) is noted once its question is loaded on this
-// device, so the due counts leave out those below the floor from then on,
-// before any section loads (tester, 2026-11-21: old easy weak spots kept
-// showing as "N due today" and a plan review after every reload). Returns
-// whether anything was noted.
+// Each weak spot's level is noted (WEAK_LEVELS_KEY) once its question is
+// loaded on this device, so the due counts leave out those below the floor
+// from then on, before any section loads (tester, 2026-11-21: old easy weak
+// spots kept showing as "N due today" and a plan review after every reload).
+// Returns whether anything was noted.
+const levelKnown = (x) => typeof x.lv === "string" || typeof weakLevels()[x.id] === "string";
 function noteWeakSpotLevels() {
-  const m = loadMistakes();
+  const lv = { ...weakLevels() };
   let changed = false;
-  for (const arr of Object.values(m)) for (const x of arr) {
-    if (typeof x.lv === "string") continue;
+  for (const arr of Object.values(loadMistakes())) for (const x of arr) {
+    if (levelKnown(x)) continue;
     const q = questionById(x.id);
     if (!q) continue;
-    x.lv = difficultyFor(q);
+    lv[x.id] = difficultyFor(q);
     changed = true;
   }
-  if (changed) saveMistakes(m);
+  if (changed) { weakLevelsCache = lv; try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {} }
   return changed;
 }
 // On the dashboard: weak spots whose level isn't known yet (saved before the
@@ -2370,7 +2384,7 @@ function checkWeakSpotLevels() {
   weakSpotLevelsAsked = true;
   const need = new Set();
   for (const arr of Object.values(loadMistakes())) for (const x of arr) {
-    if (typeof x.lv === "string") continue;
+    if (levelKnown(x)) continue;
     const s = sectionOfId(x.id);
     if (s && !sectionData[s]) need.add(s);
   }

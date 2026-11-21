@@ -1758,7 +1758,8 @@
     device.remove("account");
     device.remove(ACTIVE_KEY);
     // The across-sets window of recent templates (core/variety.js, always in localStorage) is this person's: it goes too (compliance V1).
-    try { localStorage.removeItem("satprep:variety"); } catch (_) {}
+    // So do the levels noted for their weak spots (satprep:weak-levels, the difficulty floor; script.js and core/runner.js).
+    try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
     await backend.signOut().catch(() => {});
     location.replace(location.pathname);
   }
@@ -2147,7 +2148,7 @@
     device.remove("owner:sat-prep-settings");
     device.remove("stash:" + user.id);
     device.remove("account");
-    try { localStorage.removeItem("satprep:variety"); } catch (_) {}
+    try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
     location.replace(location.pathname + "?deleted=1");
   });
 

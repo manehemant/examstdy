@@ -847,16 +847,22 @@
     d.setDate(d.getDate() + n);
     return root.localDateString(d);
   }
-  // A saved weak spot this pack can't serve, by its saved levels (lv; see
-  // noteLevels): below the floor here, or not one of this pack's questions at
-  // all (a shared bank's question with no level for this pack).
-  const entryFloored = (C, e) => !!(e && e.lv && typeof e.lv === "object" && (typeof e.lv[C.id] !== "string" || !FLOOR().servable(e.lv[C.id])));
+  // Levels of weak spots noted on this device (noteLevels): device only, never
+  // synced, question IDs and their level per pack; shared with script.js
+  // (WEAK_LEVELS_KEY), kept apart from the weak spots so opening an exam
+  // rewrites no saved progress.
+  const WEAK_LEVELS_KEY = "satprep:weak-levels";
+  const levelsOf = (id, e) => (e && e.lv && typeof e.lv === "object" ? e.lv : (() => { const v = readObj(WEAK_LEVELS_KEY)[id]; return v && typeof v === "object" ? v : null; })());
+  // A saved weak spot this pack can't serve, by its levels (lv on a miss saved
+  // since the floor, or noted on this device): below the floor here, or not
+  // one of this pack's questions at all (a shared bank's question with no level here).
+  const entryFloored = (C, id, e) => { const lv = levelsOf(id, e); return !!lv && (typeof lv[C.id] !== "string" || !FLOOR().servable(lv[C.id])); };
   function dueIds(C) {
     const out = [];
     const t = today();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, e)) out.push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, id, e)) out.push(id);
     }
     return out;
   }
@@ -872,20 +878,17 @@
     const want = {};
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && !e.lv && C.store.chunkIds().includes(e.t)) (want[b] = want[b] || []).push(id);
+      for (const [id, e] of Object.entries(m)) if (e && !levelsOf(id, e) && C.store.chunkIds().includes(e.t)) (want[b] = want[b] || []).push(id);
     }
     const chunks = [...new Set([].concat(...Object.entries(want).map(([b, ids]) => ids.map(id => readObj(keyOf("mistakes", b))[id].t))))];
     if (!chunks.length) return Promise.resolve(false);
     return C.store.ensureChunks(chunks).then(list => {
       const byId = new Map();
       for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+      const lv = readObj(WEAK_LEVELS_KEY);
       let changed = false;
-      for (const [b, ids] of Object.entries(want)) {
-        const key = keyOf("mistakes", b), m = readObj(key);
-        let mine = false;
-        for (const id of ids) { const q = byId.get(id); if (q && q._levels && m[id] && !m[id].lv) { m[id].lv = { ...q._levels }; mine = true; } }
-        if (mine) { writeJson(key, m); changed = true; }
-      }
+      for (const ids of Object.values(want)) for (const id of ids) { const q = byId.get(id); if (q && q._levels && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
+      if (changed) writeJson(WEAK_LEVELS_KEY, lv);
       return changed;
     }).catch(() => { levelsAsked[C.id] = false; return false; });
   }
