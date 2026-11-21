@@ -245,9 +245,9 @@
         "chapters": [
           {
             "id": "gs.history",
-            "weight": 0.1071,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.113,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.history.prehistory-harappan"
@@ -303,13 +303,14 @@
               {
                 "id": "gs.history.independence-partition"
               }
-            ]
+            ],
+            "pyqCount": 113
           },
           {
             "id": "gs.geography",
-            "weight": 0.0952,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.131,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.geography.earth-geomorphology"
@@ -347,13 +348,14 @@
               {
                 "id": "gs.geography.world-economic"
               }
-            ]
+            ],
+            "pyqCount": 131
           },
           {
             "id": "gs.polity",
-            "weight": 0.0857,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.147,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.polity.constitution-making"
@@ -403,13 +405,14 @@
               {
                 "id": "gs.polity.rights-issues"
               }
-            ]
+            ],
+            "pyqCount": 147
           },
           {
             "id": "gs.economy",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.138,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.economy.growth-development"
@@ -444,13 +447,14 @@
               {
                 "id": "gs.economy.social-sector"
               }
-            ]
+            ],
+            "pyqCount": 138
           },
           {
             "id": "gs.environment",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.064,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.environment.ecology-ecosystems"
@@ -470,13 +474,14 @@
               {
                 "id": "gs.environment.pollution-waste"
               }
-            ]
+            ],
+            "pyqCount": 64
           },
           {
             "id": "gs.science",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.197,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.science.physics"
@@ -496,7 +501,8 @@
               {
                 "id": "gs.science.biotech"
               }
-            ]
+            ],
+            "pyqCount": 197
           }
         ]
       },
@@ -510,9 +516,9 @@
         "chapters": [
           {
             "id": "mh-gs.history",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.041,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.history.ancient-medieval"
@@ -535,13 +541,14 @@
               {
                 "id": "mh-gs.history.samyukta-maharashtra"
               }
-            ]
+            ],
+            "pyqCount": 41
           },
           {
             "id": "mh-gs.geography",
-            "weight": 0.0476,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.028,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.geography.physiography"
@@ -564,13 +571,14 @@
               {
                 "id": "mh-gs.geography.population-divisions"
               }
-            ]
+            ],
+            "pyqCount": 28
           },
           {
             "id": "mh-gs.polity",
-            "weight": 0.0571,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.006,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.polity.state-executive-legislature"
@@ -587,7 +595,8 @@
               {
                 "id": "mh-gs.polity.state-bodies"
               }
-            ]
+            ],
+            "pyqCount": 6
           }
         ]
       },
@@ -601,9 +610,9 @@
         "chapters": [
           {
             "id": "ca.national",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.064,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.national.polity-governance"
@@ -614,13 +623,14 @@
               {
                 "id": "ca.national.persons-places-events"
               }
-            ]
+            ],
+            "pyqCount": 64
           },
           {
             "id": "ca.international",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.042,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.international.bilateral"
@@ -631,13 +641,14 @@
               {
                 "id": "ca.international.world-events"
               }
-            ]
+            ],
+            "pyqCount": 42
           },
           {
             "id": "ca.economy",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.008,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.economy.budget-survey"
@@ -648,13 +659,14 @@
               {
                 "id": "ca.economy.trade-indicators"
               }
-            ]
+            ],
+            "pyqCount": 8
           },
           {
             "id": "ca.science-environment",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.01,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.science-environment.space-tech"
@@ -665,13 +677,14 @@
               {
                 "id": "ca.science-environment.environment-climate"
               }
-            ]
+            ],
+            "pyqCount": 10
           },
           {
             "id": "ca.maharashtra",
-            "weight": 0.0476,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.011,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.maharashtra.state-government"
@@ -679,7 +692,8 @@
               {
                 "id": "ca.maharashtra.state-events"
               }
-            ]
+            ],
+            "pyqCount": 11
           }
         ]
       },
@@ -693,9 +707,9 @@
         "chapters": [
           {
             "id": "csat.comprehension",
-            "weight": 0.2486,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.5536,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.comprehension.main-idea"
@@ -712,13 +726,14 @@
               {
                 "id": "csat.comprehension.word-meaning"
               }
-            ]
+            ],
+            "pyqCount": 443
           },
           {
             "id": "csat.interpersonal",
-            "weight": 0.06,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.0063,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.interpersonal.communication"
@@ -726,13 +741,14 @@
               {
                 "id": "csat.interpersonal.workplace"
               }
-            ]
+            ],
+            "pyqCount": 5
           },
           {
             "id": "csat.reasoning",
-            "weight": 0.1286,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.1,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.reasoning.statements-conclusions"
@@ -752,13 +768,14 @@
               {
                 "id": "csat.reasoning.truth-statements"
               }
-            ]
+            ],
+            "pyqCount": 80
           },
           {
             "id": "csat.decision-making",
-            "weight": 0.0171,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.0588,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.decision-making.administrative-situations"
@@ -766,13 +783,14 @@
               {
                 "id": "csat.decision-making.problem-solving"
               }
-            ]
+            ],
+            "pyqCount": 47
           },
           {
             "id": "csat.mental-ability",
-            "weight": 0.0857,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.065,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.mental-ability.series-patterns"
@@ -789,13 +807,14 @@
               {
                 "id": "csat.mental-ability.puzzles"
               }
-            ]
+            ],
+            "pyqCount": 52
           },
           {
             "id": "csat.numeracy",
-            "weight": 0.2657,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.1013,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.numeracy.number-system"
@@ -821,13 +840,14 @@
               {
                 "id": "csat.numeracy.mensuration"
               }
-            ]
+            ],
+            "pyqCount": 81
           },
           {
             "id": "csat.data-interpretation",
-            "weight": 0.0514,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.01,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.data-interpretation.tables-charts"
@@ -835,13 +855,14 @@
               {
                 "id": "csat.data-interpretation.data-sufficiency"
               }
-            ]
+            ],
+            "pyqCount": 8
           },
           {
             "id": "csat.language",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.105,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.language.marathi-comprehension"
@@ -849,7 +870,8 @@
               {
                 "id": "csat.language.english-comprehension"
               }
-            ]
+            ],
+            "pyqCount": 84
           }
         ]
       }
@@ -1061,7 +1083,813 @@
         "medium",
         "hard"
       ],
-      "qtypeShare": {}
+      "qtypeShare": {},
+      "pyq": {
+        "enabled": true,
+        "name": {
+          "en": "Previous year papers",
+          "mr": "मागील वर्षांच्या प्रश्नपत्रिका"
+        },
+        "exam": "MPSC State Services Prelims",
+        "years": [
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "reserveRecentYears": 3,
+        "reserveNote": "Owner 2026-11-21: the newest 3 years of MPSC's own papers (counted from MPSC's newest year, here 2024-2026) are served only as full timed papers, never in daily practice.",
+        "itemLabel": {
+          "en": "MPSC Prelims {year}, {paper}, Q{n}",
+          "mr": "राज्य सेवा पूर्व परीक्षा {year}, {paper}, प्रश्न {n}"
+        },
+        "optionLabels": "numeric",
+        "optionLabelsNote": "MPSC booklets number the options (1)-(4); statements inside stems keep the paper's (a), (b) labels.",
+        "showAsSet": true,
+        "selection": {
+          "match": "origin pyq, packs.mpsc-pre, provenance.pyq.exam = 'MPSC State Services Prelims'; a paper = provenance.pyq.year + provenance.pyq.paper; order = provenance.pyq.question_number",
+          "served": "review.status approved (flagged items: cancelled by MPSC, multi-answer, or figure-dependent, are never served)",
+          "outdated": "provenance.validUntil set (= the exam date): the answer may have changed since the exam (a factCheck note in notes); kept in its year's full paper, excluded from daily practice",
+          "languages": "content.en always; content.mr is the official Marathi question text (tr.status draft until reviewed); Paper II Marathi- and English-comprehension items exist in one language only (Marathi-only items hold the Marathi text in content.en, notes say so)"
+        },
+        "timing": {
+          "gs1": {
+            "minutes": 120,
+            "questions": 100
+          },
+          "csat": {
+            "minutes": 120,
+            "questions": 80
+          }
+        },
+        "markingSchemes": {
+          "mpsc-gs1-third": {
+            "correct": 2,
+            "wrong": -0.6667,
+            "wrongFraction": "1/3",
+            "blank": 0,
+            "source": "question booklets 2017-2020, Paper 1, instruction 7 (एक तृतीयांश गुण वजा)",
+            "verifiedOn": "2026-11-21"
+          },
+          "mpsc-csat-third": {
+            "correct": 2.5,
+            "wrong": -0.8333,
+            "wrongFraction": "1/3",
+            "blank": 0,
+            "exceptions": "decision-making questions: no deduction",
+            "source": "question booklets 2017-2020, Paper 2, instruction 7(अ)/(ब)",
+            "verifiedOn": "2026-11-21"
+          }
+        },
+        "marking": {
+          "gs1": "mpsc-gs1",
+          "csat": "mpsc-csat",
+          "negative": "Each paper is scored with the rule printed in its own booklet (instruction 7): 2021-2026 papers deduct one quarter of the question's marks per wrong answer (pack marking mpsc-gs1 +2/-0.5, mpsc-csat +2.5/-0.625; also mpsc-scheme-2025-12 §6.2.1); 2017-2020 papers deduct one third (markingSchemes mpsc-gs1-third +2/-2/3, mpsc-csat-third +2.5/-5/6). Blank = 0; more than one answer = wrong.",
+          "decisionMaking": "Paper II decision-making questions (the last 5 of each paper from 2017) carry no negative marking, and MPSC's key grades every option (e.g. 2.5 / 1.5 / 1 / 0 marks); the stored key is the full-marks option and the per-option marks are in the item's notes (scheme §6.2.2).",
+          "cancelled": "MPSC cancels some questions in the final key; they are not served and a full paper is scored out of the remaining questions."
+        },
+        "papers": [
+          {
+            "id": "2017-gs1",
+            "year": 2017,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2017, GS Paper I"
+            },
+            "examName": "State Services Preliminary Examination 2017",
+            "examDate": "2017-04-02",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1-third",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2017.jsonl",
+            "keySource": "solved, not official (no MPSC final key online)",
+            "cancelled": [],
+            "notServed": [
+              20,
+              30
+            ],
+            "servable": 98,
+            "solvedNotOfficial": 100,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2017",
+              "published": "05-04-2017"
+            }
+          },
+          {
+            "id": "2017-csat",
+            "year": 2017,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2017, CSAT Paper II"
+            },
+            "examName": "State Services Preliminary Examination 2017",
+            "examDate": "2017-04-02",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat-third",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2017.jsonl",
+            "keySource": "solved, not official (no MPSC final key online)",
+            "cancelled": [],
+            "notServed": [
+              51,
+              52,
+              54,
+              56
+            ],
+            "servable": 76,
+            "solvedNotOfficial": 80,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2017",
+              "published": "05-04-2017"
+            }
+          },
+          {
+            "id": "2018-gs1",
+            "year": 2018,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2018, GS Paper I"
+            },
+            "examName": "State Services Preliminary Examination 2018",
+            "examDate": "2018-04-08",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1-third",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2018.jsonl",
+            "keySource": "solved, not official (no MPSC final key online)",
+            "cancelled": [],
+            "notServed": [
+              4
+            ],
+            "servable": 99,
+            "solvedNotOfficial": 100,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2018",
+              "published": "11-04-2018"
+            }
+          },
+          {
+            "id": "2018-csat",
+            "year": 2018,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2018, CSAT Paper II"
+            },
+            "examName": "State Services Preliminary Examination 2018",
+            "examDate": "2018-04-08",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat-third",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2018.jsonl",
+            "keySource": "solved, not official (no MPSC final key online)",
+            "cancelled": [],
+            "notServed": [
+              72,
+              73
+            ],
+            "servable": 78,
+            "solvedNotOfficial": 80,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2018",
+              "published": "11-04-2018"
+            }
+          },
+          {
+            "id": "2019-gs1",
+            "year": 2019,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2019, GS Paper I"
+            },
+            "examName": "State Services Preliminary Examination 2019",
+            "examDate": "2019-02-17",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1-third",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2019.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 02-05-2019), https://www.mpsc.gov.in/Site/Upload/Pdf/State%20Service%20(P)%202019%20%20Paper-1%20Final%20Key.pdf (MPSC file; read from its Internet Archive copy)",
+            "cancelled": [
+              76,
+              87,
+              93
+            ],
+            "notServed": [
+              71,
+              76,
+              80,
+              87,
+              93
+            ],
+            "servable": 95,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2019",
+              "published": "18-02-2019"
+            }
+          },
+          {
+            "id": "2019-csat",
+            "year": 2019,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2019, CSAT Paper II"
+            },
+            "examName": "State Services Preliminary Examination 2019",
+            "examDate": "2019-02-17",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat-third",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2019.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 02-05-2019), https://www.mpsc.gov.in/Site/Upload/Pdf/State%20Service%20(P)%202019%20%20Paper-2%20Final%20Key.pdf (MPSC file; read from its Internet Archive copy)",
+            "cancelled": [
+              12,
+              71,
+              72
+            ],
+            "notServed": [
+              12,
+              54,
+              55,
+              64,
+              71,
+              72
+            ],
+            "servable": 74,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2019",
+              "published": "18-02-2019"
+            }
+          },
+          {
+            "id": "2020-gs1",
+            "year": 2020,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2020, GS Paper I"
+            },
+            "examName": "State Services Preliminary Examination 2020",
+            "examDate": "2021-03-21",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1-third",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2020.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 14-07-2021), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              21,
+              33,
+              36
+            ],
+            "notServed": [
+              21,
+              33,
+              36
+            ],
+            "servable": 97,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2020",
+              "published": "24-03-2021"
+            }
+          },
+          {
+            "id": "2020-csat",
+            "year": 2020,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2020, CSAT Paper II"
+            },
+            "examName": "State Services Preliminary Examination 2020",
+            "examDate": "2021-03-21",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat-third",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2020.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 14-07-2021), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              66
+            ],
+            "notServed": [
+              52,
+              60,
+              66,
+              75
+            ],
+            "servable": 76,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2020",
+              "published": "24-03-2021"
+            }
+          },
+          {
+            "id": "2021-gs1",
+            "year": 2021,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2021, GS Paper I"
+            },
+            "examName": "State Services Preliminary Examination 2021",
+            "examDate": "2022-01-23",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2021.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 23-03-2022), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              2,
+              3,
+              9,
+              37,
+              44,
+              54,
+              61
+            ],
+            "notServed": [
+              2,
+              3,
+              9,
+              37,
+              44,
+              54,
+              61
+            ],
+            "servable": 93,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2021",
+              "published": "25-01-2022"
+            }
+          },
+          {
+            "id": "2021-csat",
+            "year": 2021,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2021, CSAT Paper II"
+            },
+            "examName": "State Services Preliminary Examination 2021",
+            "examDate": "2022-01-23",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2021.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 23-03-2022), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              64
+            ],
+            "notServed": [
+              64,
+              66
+            ],
+            "servable": 78,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2021",
+              "published": "25-01-2022"
+            }
+          },
+          {
+            "id": "2022-gs1",
+            "year": 2022,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2022, GS Paper I"
+            },
+            "examName": "State Services Preliminary Examination 2022",
+            "examDate": "2022-08-21",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2022.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 02-11-2022), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              42,
+              95,
+              96
+            ],
+            "notServed": [
+              42,
+              95,
+              96
+            ],
+            "servable": 97,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2022",
+              "published": "23-08-2022"
+            }
+          },
+          {
+            "id": "2022-csat",
+            "year": 2022,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2022, CSAT Paper II"
+            },
+            "examName": "State Services Preliminary Examination 2022",
+            "examDate": "2022-08-21",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2022.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 02-11-2022), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              67
+            ],
+            "notServed": [
+              56,
+              67,
+              74
+            ],
+            "servable": 77,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "State Services Preliminary Examination 2022",
+              "published": "23-08-2022"
+            }
+          },
+          {
+            "id": "2023-gs1",
+            "year": 2023,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2023, GS Paper I"
+            },
+            "examName": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2023",
+            "examDate": "2023-06-04",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2023.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 18-07-2023), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              38,
+              75
+            ],
+            "notServed": [
+              21,
+              38,
+              75
+            ],
+            "servable": 97,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2023",
+              "published": "05-06-2023"
+            }
+          },
+          {
+            "id": "2023-csat",
+            "year": 2023,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2023, CSAT Paper II"
+            },
+            "examName": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2023",
+            "examDate": "2023-06-04",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2023.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 18-07-2023), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              56
+            ],
+            "notServed": [
+              46,
+              48,
+              49,
+              50,
+              51,
+              52,
+              56,
+              57,
+              61,
+              67,
+              71
+            ],
+            "servable": 69,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2023",
+              "published": "05-06-2023"
+            }
+          },
+          {
+            "id": "2024-gs1",
+            "year": 2024,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2024, GS Paper I"
+            },
+            "examName": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2024",
+            "examDate": "2024-12-01",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2024.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 27-01-2025), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [],
+            "notServed": [],
+            "servable": 100,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2024",
+              "published": "02-12-2024"
+            }
+          },
+          {
+            "id": "2024-csat",
+            "year": 2024,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2024, CSAT Paper II"
+            },
+            "examName": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2024",
+            "examDate": "2024-12-01",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2024.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 27-01-2025), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [],
+            "notServed": [
+              65,
+              71
+            ],
+            "servable": 78,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Gazetted Civil Services Combined Preliminary Examination 2024",
+              "published": "02-12-2024"
+            }
+          },
+          {
+            "id": "2025-gs1",
+            "year": 2025,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2025, GS Paper I"
+            },
+            "examName": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2025",
+            "examDate": "2025-11-09",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2025.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 02-01-2026), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              48,
+              87
+            ],
+            "notServed": [
+              48,
+              52,
+              87
+            ],
+            "servable": 97,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2025",
+              "published": "11-11-2025"
+            }
+          },
+          {
+            "id": "2025-csat",
+            "year": 2025,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2025, CSAT Paper II"
+            },
+            "examName": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2025",
+            "examDate": "2025-11-09",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2025.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 02-01-2026), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [],
+            "notServed": [
+              70
+            ],
+            "servable": 79,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2025",
+              "published": "11-11-2025"
+            }
+          },
+          {
+            "id": "2026-gs1",
+            "year": 2026,
+            "section": "gs1",
+            "paper": "GS Paper I",
+            "label": {
+              "en": "MPSC Prelims 2026, GS Paper I"
+            },
+            "examName": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026",
+            "examDate": "2026-05-31",
+            "questions": 100,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-gs1",
+            "banks": [
+              "gs",
+              "mh-gs",
+              "ca"
+            ],
+            "file": "mpsc-pyq-2026.jsonl",
+            "keySource": "MPSC final answer key, Paper 1 (published 17-06-2026), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [
+              14,
+              22,
+              25,
+              50,
+              51,
+              70
+            ],
+            "notServed": [
+              14,
+              22,
+              25,
+              50,
+              51,
+              70
+            ],
+            "servable": 94,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026",
+              "published": "01-06-2026"
+            }
+          },
+          {
+            "id": "2026-csat",
+            "year": 2026,
+            "section": "csat",
+            "paper": "CSAT Paper II",
+            "label": {
+              "en": "MPSC Prelims 2026, CSAT Paper II"
+            },
+            "examName": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026",
+            "examDate": "2026-05-31",
+            "questions": 80,
+            "minutes": 120,
+            "maxMarks": 200,
+            "marking": "mpsc-csat",
+            "banks": [
+              "csat"
+            ],
+            "file": "mpsc-pyq-2026.jsonl",
+            "keySource": "MPSC final answer key, Paper 2 (published 17-06-2026), https://mpsc.gov.in/answer_keys_of_examinations/45",
+            "cancelled": [],
+            "notServed": [
+              69
+            ],
+            "servable": 79,
+            "solvedNotOfficial": 0,
+            "source": {
+              "url": "https://mpsc.gov.in/prev_que_papers/9",
+              "listTitle": "Maharashtra Civil Services Gazetted Combined Preliminary Examination 2026",
+              "published": "01-06-2026"
+            }
+          }
+        ]
+      }
     },
     "levels": {
       "ladder": [

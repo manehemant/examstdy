@@ -82,17 +82,29 @@ function lockText(ids) {
 }
 
 // Items of a bank: [{ file, chapter, line, item | parseError }] in file then line order.
+// Past-paper files ("<exam>-pyq-<year>.jsonl", e.g. mpsc-pyq-2022.jsonl) hold one
+// paper's questions across chapters: each item's chapter is its topic's chapter
+// (from syllabus.json), so the build puts it in that chapter's chunk.
+const PYQ_FILE = /(^|-)pyq-\d{4}\.jsonl$/;
 function readBank(bankDir, bank) {
   const files = fs.existsSync(bankDir) ? fs.readdirSync(bankDir).filter(f => f.endsWith(".jsonl")).sort() : [];
   const rows = [];
+  let topicChapter = null;
   for (const f of files) {
     const short = f.slice(0, -".jsonl".length);
+    const pyq = PYQ_FILE.test(f);
+    if (pyq && !topicChapter) topicChapter = S.readSyllabus(readJson(path.join(bankDir, "syllabus.json")) || {}).topicChapter;
     const chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
     const lines = fs.readFileSync(path.join(bankDir, f), "utf8").split("\n");
     lines.forEach((text, i) => {
       if (!text.trim()) return;
       const row = { file: f, chapter, line: i + 1 };
       try { row.item = JSON.parse(text); } catch (e) { row.parseError = e.message; }
+      if (pyq) {
+        row.pyqFile = true;
+        const t = row.item && row.item.syllabus && row.item.syllabus.topic;
+        row.chapter = (t && topicChapter.get(t)) || null;
+      }
       rows.push(row);
     });
   }
@@ -174,6 +186,7 @@ function validateBank(bank, opts = {}) {
   report.files = files.length;
   const chapterIds = new Set(syl.chapters.map(c => c.id));
   for (const f of files) {
+    if (PYQ_FILE.test(f)) continue;   // past-paper files: chapters come from each item's topic
     const short = f.slice(0, -6), chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
     if (sylJson && !chapterIds.has(chapter)) add({ file: f }, { level: "error", code: "topic", path: "", msg: `no chapter ${chapter} in syllabus.json for this file` });
   }
@@ -187,7 +200,10 @@ function validateBank(bank, opts = {}) {
     const it = r.item;
     where.id = it && it.id;
     report.items++;
-    for (const iss of S.validateItem(it, { ...ctxBase, chapter: r.chapter })) add(where, iss);
+    // Past-paper questions are shown as the exam set them: answer-cue findings on
+    // them stay warnings under --strict (there is nothing to rebalance).
+    for (const iss of S.validateItem(it, { ...ctxBase, chapter: r.chapter })) add(where, it && it.origin === "pyq" && CUE_CODES.includes(iss.code) ? { ...iss, frozen: true }
+      : it && it.origin === "pyq" && iss.code === "statement-label" ? { ...iss, level: "warning", msg: iss.msg + " (past paper: labels kept as printed)" } : iss);
     if (it && typeof it.id === "string") {
       if (byId.has(it.id)) { const o = byId.get(it.id); add(where, { level: "error", code: "id-duplicate", path: "id", msg: `id also used at ${o.file}:${o.line}` }); }
       else byId.set(it.id, r);
@@ -195,7 +211,9 @@ function validateBank(bank, opts = {}) {
     if (it && it.review && typeof it.review.status === "string") report.byStatus[it.review.status] = (report.byStatus[it.review.status] || 0) + 1;
     if (it && it.content && it.content.en && it.qtype !== "set" && !(it.review && it.review.status === "retired")) {
       const fp = S.fingerprint(it);
-      if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
+      const figKey = (x) => x && x.fig && x.fig.src ? x.fig.src : null;
+      if (prints.has(fp) && figKey(it) && figKey(prints.get(fp).item) && figKey(it) !== figKey(prints.get(fp).item)) { /* same words, different figure: not a duplicate */ }
+      else if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
       else prints.set(fp, r);
     }
   }
@@ -372,6 +390,7 @@ function cueStats(rows) {
     const it = r.item;
     if (!it || !it.content || !it.content.en || !it.key || !Array.isArray(it.key.correct)) continue;
     if (it.review && (it.review.status === "retired" || it.review.status === "rejected")) continue;
+    if (it.origin === "pyq") continue;   // past papers: key positions and lengths are the exam's
     const en = it.content.en;
     let shipped, ord;
     try { shipped = S.shuffleItem(it); ord = S.optionOrder(it); } catch (_) { continue; }

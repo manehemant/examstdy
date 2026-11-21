@@ -44,7 +44,7 @@ const ID_RE = (bank) => new RegExp("^" + bank.replace(/[-]/g, "\\-") + ":[0-9a-z
 const LANG_RE = /^[a-z]{2,3}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
-const ORIGINS = ["generated", "authored", "ai-drafted"];
+const ORIGINS = ["generated", "authored", "ai-drafted", "pyq"];   // pyq: a reproduced government past-paper question (provenance.pyq required)
 const LEVELS = ["easy", "medium", "medium-hard", "hard"];
 const STATUSES = ["draft", "auto-checked", "solved-agree", "reviewed", "approved", "flagged", "rejected", "retired"];
 // Review pipeline (content/_templates/REVIEW.md): author -> validator -> blind
@@ -67,6 +67,7 @@ const SHIP_STATUSES = ["approved"];
 const PREVIEW_STATUSES = ["draft", "auto-checked", "solved-agree", "reviewed", "approved", "flagged"];
 const TR_STATUSES = ["machine", "draft", "reviewed", "approved"];
 const TR_SHIP = ["reviewed", "approved"];
+const PYQ_KEYS = ["exam", "year", "paper", "question_number", "source_url", "key_source"];
 const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web", "original", "pyq-inspired"];
 const FIG_KINDS = ["img", "svg", "chem", "circuit", "sat"];
 // Quant comparison: the four fixed answers (the page shows them in the UI language).
@@ -885,7 +886,18 @@ function validateItem(item, ctx) {
           else if (s.url !== undefined && !/^https:\/\//.test(s.url)) err("provenance", "provenance.sources[" + i + "].url", "source urls are https");
         });
       }
-      if (prov.pyq !== undefined && prov.pyq !== null && (!isObj(prov.pyq) || !isStr(prov.pyq.exam) || !isInt(prov.pyq.year, 1950, 2100))) err("provenance", "provenance.pyq", "pyq is null or { exam, year } (metadata only: never the paper's wording)");
+      if (prov.pyq !== undefined && prov.pyq !== null) {
+        const q = prov.pyq;
+        if (!isObj(q) || !isStr(q.exam) || !isInt(q.year, 1950, 2100)) err("provenance", "provenance.pyq", "pyq is null or { exam, year, paper?, question_number?, source_url?, key_source? }");
+        else {
+          for (const k of Object.keys(q)) if (!PYQ_KEYS.includes(k)) err("schema", "provenance.pyq." + k, "unknown field");
+          if (q.paper !== undefined && !isStr(q.paper)) err("provenance", "provenance.pyq.paper", "paper is text, e.g. \"GS Paper I\"");
+          if (q.question_number !== undefined && !isInt(q.question_number, 1, 1000)) err("provenance", "provenance.pyq.question_number", "question_number is the number printed in the paper");
+          if (q.source_url !== undefined && !/^https:\/\//.test(q.source_url)) err("provenance", "provenance.pyq.source_url", "source_url is https");
+          if (q.key_source !== undefined && !isStr(q.key_source)) err("provenance", "provenance.pyq.key_source", "key_source is text (the official key used, or \"solved, not official\")");
+        }
+      }
+      if (item.origin === "pyq" && !(isObj(prov.pyq) && isStr(prov.pyq.exam))) err("provenance", "provenance.pyq", "origin pyq items need provenance.pyq");
       for (const k of ["asOf", "validUntil"]) if (prov[k] !== undefined && prov[k] !== null && (typeof prov[k] !== "string" || !DATE_RE.test(prov[k]))) err("provenance", "provenance." + k, "a date, YYYY-MM-DD");
       if (prov.asOf && prov.validUntil && prov.validUntil < prov.asOf) err("provenance", "provenance.validUntil", "validUntil is before asOf");
     }
