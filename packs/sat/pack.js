@@ -248,7 +248,7 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "82649973fa2e",
+    "version": "66ad135922c7",
     "chunks": [
       {
         "id": "reading",
@@ -264,7 +264,7 @@
         "idPrefix": "w",
         "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
         "count": 11437,
-        "sha256": "fed8037decb87df79e65b87cab171fd7fae446d03f49b29f1e5a476b0ba7f028"
+        "sha256": "dd5bc1ef85c0737f7e7fce53a0ce1865e6d337b14fd9c53350d38f23e9555fa5"
       },
       {
         "id": "math",
