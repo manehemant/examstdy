@@ -1,11 +1,12 @@
 {
  "note": "New SAT Writing items from build-writing-style-fill.js (branch writing-style-fill, cut from origin/production), for the solver and content reviewer. cell = topic/difficulty, rule = group, f = template id (row f).",
- "count": 158,
+ "count": 196,
  "byCell": {
   "style/medium": 50,
   "style/hard": 40,
   "grammar/hard": 32,
-  "structure/hard": 36
+  "structure/hard": 36,
+  "word-choice/hard": 38
  },
  "items": [
   {
@@ -955,6 +956,234 @@
    "cell": "structure/hard",
    "rule": "sf-finite-hard",
    "f": 739
+  },
+  {
+   "id": "w9f73547652",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 740
+  },
+  {
+   "id": "web31041830",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 741
+  },
+  {
+   "id": "w1b84438fba",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 742
+  },
+  {
+   "id": "wffb0453014",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 743
+  },
+  {
+   "id": "wc21b82dedb",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 744
+  },
+  {
+   "id": "wa07bfa25ed",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 745
+  },
+  {
+   "id": "w6ed447f6a3",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 746
+  },
+  {
+   "id": "w541f1d0d96",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 747
+  },
+  {
+   "id": "w8fe99396b9",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 748
+  },
+  {
+   "id": "w486ac6dc0f",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 749
+  },
+  {
+   "id": "w56785a23b8",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 750
+  },
+  {
+   "id": "w200974a40e",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 751
+  },
+  {
+   "id": "w45671ca5a5",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 752
+  },
+  {
+   "id": "we362998a79",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 753
+  },
+  {
+   "id": "w7aa5b0d4ed",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 754
+  },
+  {
+   "id": "wdd84778686",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 755
+  },
+  {
+   "id": "w2110d3e340",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 756
+  },
+  {
+   "id": "w1ecef27eb8",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 757
+  },
+  {
+   "id": "wa6ca917fa2",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 758
+  },
+  {
+   "id": "w507c6241f7",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 759
+  },
+  {
+   "id": "w8b7f15d93d",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 760
+  },
+  {
+   "id": "wb046e98417",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 761
+  },
+  {
+   "id": "w4bed853887",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 762
+  },
+  {
+   "id": "wbb2db7e9f7",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 763
+  },
+  {
+   "id": "wfc7c1973b0",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 764
+  },
+  {
+   "id": "w1c4fa4a4ee",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 765
+  },
+  {
+   "id": "wda3bbd7365",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 766
+  },
+  {
+   "id": "wb3212aaa50",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 767
+  },
+  {
+   "id": "wd5b8b14dd0",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 768
+  },
+  {
+   "id": "w4d177a554a",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 769
+  },
+  {
+   "id": "wf7d6b1c3f9",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 770
+  },
+  {
+   "id": "wd833e316f7",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 771
+  },
+  {
+   "id": "w192cf5452e",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 772
+  },
+  {
+   "id": "we45c113b85",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 773
+  },
+  {
+   "id": "w1b3a3b688d",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 774
+  },
+  {
+   "id": "wb8efd10d56",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 775
+  },
+  {
+   "id": "w4f6eb5c39a",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 776
+  },
+  {
+   "id": "w2a8a49fc0f",
+   "cell": "word-choice/hard",
+   "rule": "sf-precise-hard",
+   "f": 777
   }
  ]
 }
