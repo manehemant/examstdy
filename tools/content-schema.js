@@ -70,7 +70,7 @@ const TR_SHIP = ["reviewed", "approved"];
 const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web", "original", "pyq-inspired", "pyq"];
 // provenance.pyq fields (content/PYQ.md). exam and year always; a pyq-origin item also needs paper and
 // question_number (its place in the real paper), source_url and key_source.
-const PYQ_KEYS = ["exam", "year", "paper", "shift", "section", "question_number", "series", "source_url", "key_url", "key_source", "key_note", "dropped", "factCheck", "dispute", "optionMarks", "noNegative"];
+const PYQ_KEYS = ["exam", "year", "paper", "shift", "section", "question_number", "series", "source_url", "key_url", "key_source", "key_note", "dropped", "factCheck", "dispute", "optionMarks", "noNegative", "key_disputed", "key_dispute"];
 const PYQ_KEY_SOURCES = ["official", "official-copy", "official-provisional", "solved"];   // official-copy: the examiner's own key PDF from a mirror (the examiner no longer hosts it)
 const FIG_KINDS = ["img", "svg", "chem", "circuit", "sat"];
 // Quant comparison: the four fixed answers (the page shows them in the UI language).
@@ -919,6 +919,10 @@ function validateItem(item, ctx) {
           // Graded option marks (MPSC decision-making: e.g. [1.5, 1, 2.5, 0], no negative marking) and no-negative questions.
           if (q.optionMarks !== undefined && !(Array.isArray(q.optionMarks) && Array.isArray(content && content.en && content.en.options) && q.optionMarks.length === content.en.options.length && q.optionMarks.every(x => typeof x === "number" && isFinite(x)))) err("provenance", "provenance.pyq.optionMarks", "optionMarks is one number per option, in the printed order");
           if (q.noNegative !== undefined && typeof q.noNegative !== "boolean") err("provenance", "provenance.pyq.noNegative", "noNegative is true or false");
+          // The official key looks wrong, or no option is correct: scored by the official key in full papers, left out of practice; disputeNote is shown to students in the review.
+          if (q.key_disputed !== undefined && typeof q.key_disputed !== "boolean") err("provenance", "provenance.pyq.key_disputed", "key_disputed is true or false");
+          if (q.key_dispute !== undefined && !isStr(q.key_dispute)) err("provenance", "provenance.pyq.key_dispute", "key_dispute is text (shown to students in the review)");
+          if (q.key_disputed === true && !isStr(q.key_dispute)) err("provenance", "provenance.pyq.key_dispute", "a disputed key needs key_dispute (the official key and what solvers argue), shown in the review");
         }
       } else if (item.origin === "pyq") err("provenance", "provenance.pyq", "a pyq-origin item needs provenance.pyq");
       for (const k of ["asOf", "validUntil"]) if (prov[k] !== undefined && prov[k] !== null && (typeof prov[k] !== "string" || !DATE_RE.test(prov[k]))) err("provenance", "provenance." + k, "a date, YYYY-MM-DD");

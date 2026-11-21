@@ -163,6 +163,8 @@ function questionRow(it, intern, setIndex) {
     // Graded option marks (in shipped order: pyq items keep the printed order) and no negative marking.
     if (Array.isArray(pyq.optionMarks)) row.py.om = pyq.optionMarks.slice();
     if (pyq.noNegative) row.py.nn = 1;
+    // The official key looks wrong (or no option is correct): kept in full papers, out of practice; the note is shown in the review.
+    if (pyq.key_disputed) { row.py.kd = 1; if (pyq.key_dispute) row.py.dn = pyq.key_dispute; }
   }
   return row;
 }
@@ -329,6 +331,9 @@ function compile(root, opts) {
     const idFile = `${bank}/ids.${ih.slice(0, 12)}.json`;
     files.set(distRel + "/" + idFile, ib);
     bankMeta[bank] = { idPrefix, ids: { file: idFile, bytes: ib.length, sha256: ih } };
+    // The local preview also lists every item's review status (tests/qtype-harness.html reads it: past-paper
+    // items live in pyq-*.jsonl files, not in their chapter's file).
+    if (opts.includeDrafts) files.set(posix(path.join(outRoot, "status", bank + ".json")), Buffer.from(JSON.stringify(Object.fromEntries(items.map(r => [r.item.id, r.item.review.status])))));
   }
 
   const manifests = new Map();

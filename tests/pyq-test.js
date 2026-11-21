@@ -102,7 +102,11 @@ function nodeChecks(dir) {
   check(PY.reserveYears(p) === 3 && PY.newestYear(p, "UPSC CSE Prelims") === 2026 && reserved.length > 0 && reserved.every(q => q._pyq.year >= 2024) && pyq.filter(q => q._pyq.year >= 2024).every(q => PY.isReserved(p, q)),
     `reserve: the newest 3 years (2024–2026; ${reserved.length} questions) are reserved for the full papers`);
   check(outdated.length > 50 && outdated.every(q => q._pyq.asOf === q._pyq.year), `outdated: ${outdated.length} questions carry "As of <year>"`);
-  const unsafe = (q) => PY.isReserved(p, q) || PY.isOutdated(q);
+  const unsafe = (q) => PY.isReserved(p, q) || PY.isOutdated(q) || PY.isDisputed(q);
+  // Disputed official keys (coordinator policy): in full papers, never in practice; the review says so.
+  const disputed = pyq.filter(q => PY.isDisputed(q));
+  check(disputed.length === 9 && disputed.every(q => !PY.inPractice(p, q) && q._pyq.disputeNote) && /^<div class="pyq-dispute"><b>Disputed key\.<\/b> UPSC(&#39;|')s (provisional )?key: option \([a-d]\)\. /.test(PY.disputeHtml(disputed[0])),
+    "disputed keys: 9 UPSC questions flagged keyDisputed, out of practice, with \"UPSC's key: option X.\" and the solvers' case in the review", PY.disputeHtml(disputed[0]));
   // Topic sets: every chapter, mixed and past-only, every year range, many seeds.
   const C = global.RUNNER.ctxFor(p);
   let bad = 0, drawn = 0, pastOnlyMix = 0;
@@ -172,13 +176,13 @@ function nodeChecks(dir) {
     for (const source of ["mixed", "past"]) for (let k = 0; k < 4; k++) {
       const got = PY.topicIds(mp, qs, { source, length: 20, random: rnd }).map(id => mpool.find(q => q._id === id));
       mdrawn += got.length;
-      mbad += got.filter(q => q && (PY.isReserved(mp, q) || PY.isOutdated(q))).length;
+      mbad += got.filter(q => q && (PY.isReserved(mp, q) || PY.isOutdated(q) || PY.isDisputed(q))).length;
     }
   }
   check(mdrawn > 500 && mbad === 0, `MPSC topic sets: ${mdrawn} questions drawn, none reserved or "As of"`, { mdrawn, mbad });
   let mmock = 0;
   const mSafe = mpool.filter(q => PY.inPractice(mp, q));
-  for (const paper of M.papers(mp)) for (let k = 1; k <= 4; k++) { let t = k; const r = () => { t = (t * 16807) % 2147483647; return t / 2147483647; }; mmock += M.plan(mp, paper, mSafe, { random: r }).questions.filter(q => PY.isReserved(mp, q) || PY.isOutdated(q)).length; }
+  for (const paper of M.papers(mp)) for (let k = 1; k <= 4; k++) { let t = k; const r = () => { t = (t * 16807) % 2147483647; return t / 2147483647; }; mmock += M.plan(mp, paper, mSafe, { random: r }).questions.filter(q => PY.isReserved(mp, q) || PY.isOutdated(q) || PY.isDisputed(q)).length; }
   check(mmock === 0 && mpool.filter(q => q._pyq && q._pyq.exam === MX && PY.isOutdated(q)).length > 0, "MPSC: assembled mocks hold no reserved or \"As of\" question; MPSC has outdated (validUntil) questions, kept out");
   // Per-year marking: 2017–2020 deduct one third, 2021–2026 one quarter.
   const mk = (y, pp) => { const s = msit.find(x => x.year === y && x.paper === pp); return s && PY.paperOf(mp, s.key).sections[0].marking; };

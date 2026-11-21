@@ -23,6 +23,8 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
   | `dropped` | no | `true` when the examiner dropped the question: the item is then `retired` (never served) and may have `key: null` |
   | `factCheck`, `dispute` | no | notes for the fact-checker / second check (never shipped) |
   | `optionMarks` | no | one number per option, printed order: the exam grades every option (MPSC decision-making, e.g. `[1.5, 1, 2.5, 0]`); the key is the top-marks option; never negative |
+  | `key_disputed` | no | `true`: we believe the official key is wrong, or no option is correct. Full papers still score it by the official key; topic and daily practice and mocks leave it out (`PYQ.inPractice`) |
+  | `key_dispute` | with key_disputed | shown to students in the review: "UPSC's key: option (c). Many solvers argue for (d), because …" |
   | `noNegative` | no | `true`: a wrong answer costs nothing (MPSC Paper II decision-making) |
 
 - **`provenance.asOf`** is the exam date. **`provenance.validUntil`** set (to the exam date) marks an answer that may have changed since the exam (amendments, schemes, data, current affairs; every `ca` item, since that bank requires `validUntil`). The page then shows "As of <year>: the answer may have changed since", and the question appears only in its year's full paper, never in practice.
@@ -31,7 +33,7 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
 
 ## Shipped
 
-`tools/build-content.js` adds to each question row `py: { e: exam, y: year, p: paper, n: number, s?: shift, x?: section, k?: key source when not official, a?: 1 when validUntil, om?: optionMarks, nn?: 1 when noNegative }`, and to each pack manifest `pyq: { papers: [{ exam, year, paper, shift?, n }], chapters: { <chapter>: n } }`. `core/loader.js` decodes `py` as `q._pyq = { exam, year, paper, n, shift, section, keySource, asOf, optionMarks, noNegative }`. Scoring: `PYQ.schemeFor(q, sectionScheme)` (used by practice and papers) returns `{ ..., optionMarks }` or `{ ..., wrong: 0 }`, and `SCORING.marks` gives each option its own marks. Image figures (`fig: { kind: "img", src: "img/x.png", alt }`) are copied to `content-dist/<bank>/img/` and shown under the stem.
+`tools/build-content.js` adds to each question row `py: { e: exam, y: year, p: paper, n: number, s?: shift, x?: section, k?: key source when not official, a?: 1 when validUntil, om?: optionMarks, nn?: 1 when noNegative, kd?: 1 when key_disputed, dn?: key_dispute }`, and to each pack manifest `pyq: { papers: [{ exam, year, paper, shift?, n }], chapters: { <chapter>: n } }`. `core/loader.js` decodes `py` as `q._pyq = { exam, year, paper, n, shift, section, keySource, asOf, optionMarks, noNegative, keyDisputed, disputeNote }`. Scoring: `PYQ.schemeFor(q, sectionScheme)` (used by practice and papers) returns `{ ..., optionMarks }` or `{ ..., wrong: 0 }`, and `SCORING.marks` gives each option its own marks. Image figures (`fig: { kind: "img", src: "img/x.png", alt }`) are copied to `content-dist/<bank>/img/` and shown under the stem.
 
 ## Pack config (`packs/<id>/pack.json`)
 
@@ -47,7 +49,8 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
   "label": "{exam} {year}, {paper}, Q{n}",          // also {shift}, {section}
   "exams": [{ "exam": "UPSC CSE Prelims", "short": "UPSC Prelims",
                "optionLabels": "letters",        // or "numeric": options shown 1-4 (MPSC's booklets)
-               "listPapers": true }],           // false: label this exam's questions but don't list its papers
+               "listPapers": true,              // false: label this exam's questions but don't list its papers
+               "examiner": "UPSC" }],            // the review's "UPSC's key: option X" (default: the first word of short)
   "papers": [
     { "id": "gs1", "exam": "UPSC CSE Prelims",   // exam: optional, scopes a paper id to one exam
       "name": { "en": "GS Paper I" }, "fullName": { "en": "General Studies Paper I" },
@@ -71,7 +74,7 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
 - A paper sitting is `(exam, year, paper, shift)`; the workspace lists every sitting the manifest has, newest year first, one column per paper id. "Take timed paper" runs it in the mock engine (`core/mock.js`): the printed order, the paper's minutes, and each question marked by its section's scheme (per-section marking: `sections[].marking`; per-year: `overrides`). Marking schemes are the pack's existing `marking` entries, so partial marks (`full`/`partial`), numeric answers and every qtype the mock already scores work unchanged.
 - Results: marks with negative marking, marks lost to wrong answers, time per question, results by section, subject and topic, and the review with explanations. Full papers are kept in the mock history, off the progress chart.
 - Practise by topic: a chapter, "Ours and past papers" or "Past papers only", and a range of the unreserved years.
-- Daily practice, sets and mocks may draw past questions, except reserved years and `asOf` ones (`PYQ.inPractice`).
+- Daily practice, sets and mocks may draw past questions, except reserved years, outdated ones (`validUntil`) and disputed keys (`key_disputed`) (`PYQ.inPractice`).
 - Chapter weights may be counted from the papers: give the chapter `method` `"<exam>-<paper>-pyq-count-<from>-<to>"` (shown as "our count of the past papers", never "official").
 
 ### MPSC

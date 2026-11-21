@@ -47,7 +47,7 @@
       intro: T(c.intro) || "",
       notes: Array.isArray(c.notes) ? c.notes.map(T).filter(Boolean) : [],
       label: typeof c.label === "string" ? c.label : LABEL,
-      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false })),
+      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false, examiner: T(e.examiner) || String(T(e.short) || e.exam).split(" ")[0] })),
       papers: c.papers.filter(x => x && typeof x.id === "string"),
       overrides: Array.isArray(c.overrides) ? c.overrides.filter(o => o && typeof o === "object") : [],
       yearNotes: c.yearNotes && typeof c.yearNotes === "object" ? c.yearNotes : {},
@@ -275,7 +275,9 @@
   function isReserved(p, q) { return !!(q && q._pyq && reservedYear(p, q._pyq.exam, q._pyq.year)); }
   function isOutdated(q) { return !!(q && q._pyq && q._pyq.asOf); }
   // May practice (daily plan, sets, mocks, topic sets) show q? Full papers ignore this.
-  function inPractice(p, q) { return !q || !q._pyq || (!isReserved(p, q) && !isOutdated(q)); }
+  // A disputed official key (or no correct option): kept in full papers, scored by the official key, never in practice.
+  function isDisputed(q) { return !!(q && q._pyq && q._pyq.keyDisputed); }
+  function inPractice(p, q) { return !q || !q._pyq || (!isReserved(p, q) && !isOutdated(q) && !isDisputed(q)); }
 
   // A topic set (pure; tests): from one chapter's questions, the practice-safe
   // ones; source "past" keeps only past questions; past questions only from
@@ -320,6 +322,11 @@
     });
   }
   // "As of 2019": a past question whose answer may have changed since.
+  // In the review of a disputed question: provenance.pyq.key_dispute ("UPSC's key: option (c). Many solvers argue ...").
+  function disputeHtml(q) {
+    if (!isDisputed(q)) return "";
+    return '<div class="pyq-dispute"><b>Disputed key.</b> ' + esc(q._pyq.disputeNote || "") + " Marked here by the official key.</div>";
+  }
   function asOfText(q) { return isOutdated(q) ? "As of " + q._pyq.asOf + ": the answer may have changed since" : ""; }
 
   if (typeof document !== "undefined") document.addEventListener("click", (e) => {
@@ -329,6 +336,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, disputeHtml, isDisputed, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);

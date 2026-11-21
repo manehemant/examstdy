@@ -185,7 +185,7 @@
         if (Array.isArray(r.al)) q._alsoIn = r.al;
         if (r.m === 0) q._math = "none";
         // A previous-year question (content/PYQ.md): exam, year, paper, number, shift, section, key source.
-        if (r.py && typeof r.py === "object") q._pyq = { exam: r.py.e, year: r.py.y, paper: r.py.p, n: r.py.n, shift: r.py.s || null, section: r.py.x || null, keySource: r.py.k || "official", asOf: r.py.a ? r.py.y : null, optionMarks: Array.isArray(r.py.om) ? r.py.om : null, noNegative: !!r.py.nn };
+        if (r.py && typeof r.py === "object") q._pyq = { exam: r.py.e, year: r.py.y, paper: r.py.p, n: r.py.n, shift: r.py.s || null, section: r.py.x || null, keySource: r.py.k || "official", asOf: r.py.a ? r.py.y : null, optionMarks: Array.isArray(r.py.om) ? r.py.om : null, noNegative: !!r.py.nn, keyDisputed: !!r.py.kd, disputeNote: typeof r.py.dn === "string" ? r.py.dn : null };
         return q;
       });
       const byId = new Map();
