@@ -120,20 +120,22 @@ scen.routing = async () => {
         return res;
       };
       out[section] = { above: route(true), below: route(false) };
-      // Simulated students (answers drawn from the model) who get 60–65% of a mixed Module 1 right.
-      let n = 0, harder = 0;
+      // Simulated students (answers drawn from the model) whose ability is near the cut. Before the
+      // difficulty floor this was "60–65% right on a mixed Module 1"; Module 1 is medium and hard now
+      // (no easy slots), so the same ability gets fewer right and the band is set by ability instead.
+      let n = 0, harder = 0, pctSum = 0;
       for (let s = 0; s < 400 && n < 120; s++) {
         const qs = buildModule({ section, n: 1, tier: "standard" }, "sat", new Set(), new Set());
-        const th = Math.random() * 2 - 1;
+        const th = cut + Math.random() * 0.6 - 0.3;
         const pre = new Set(qs.pretest);
         const resp = qs.map((q, i) => ({ ...IRT.itemParams(q), u: Math.random() < IRT.prob(th, IRT.itemParams(q)) ? 1 : 0, pre: pre.has(i) }));
         const scored = resp.filter(x => !x.pre);
         const pct = scored.filter(x => x.u).length / scored.length;
-        if (pct < 0.6 || pct > 0.65) continue;
-        n++;
+        if (!(pct >= 0)) continue;
+        n++; pctSum += pct;
         if (IRT.route(IRT.eap(scored).theta, section) === "harder") harder++;
       }
-      out[section].typical = { n, harder, share: n ? harder / n : null };
+      out[section].typical = { n, harder, share: n ? harder / n : null, meanRight: n ? Math.round(100 * pctSum / n) + "%" : null };
     }
     return out;
   });
@@ -141,7 +143,7 @@ scen.routing = async () => {
     info(`${s}: ${JSON.stringify(r[s])}`);
     check(r[s].above.tier === "harder" && r[s].above.theta >= r[s].above.cut, `${s}: Module 1 estimate at/above the cut (${r[s].above.cut}) → harder Module 2`, r[s].above);
     check(r[s].below.tier === "easier" && r[s].below.theta < r[s].below.cut, `${s}: just below the cut → easier Module 2`, r[s].below);
-    check(r[s].typical.n >= 40 && r[s].typical.share > 0.2 && r[s].typical.share < 0.8, `${s}: students with 60–65% right on a mixed Module 1 sit near the cut (some go each way)`, r[s].typical);
+    check(r[s].typical.n >= 40 && r[s].typical.share > 0.2 && r[s].typical.share < 0.8, `${s}: students near the cut (θ within 0.3) on a medium-and-hard Module 1 go both ways`, r[s].typical);
   }
   check(realErrors(log).length === 0, "routing: no page errors", realErrors(log));
   await browser.close();

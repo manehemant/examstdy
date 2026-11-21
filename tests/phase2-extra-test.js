@@ -137,12 +137,12 @@ scen.practice = async () => {
   info("card summaries from tampered storage: " + sums.join(" | "));
   // Phase 2B: one Reading and Writing card (old "writing" options are ignored).
   // Phase 4a: an unknown difficulty falls back to Auto (the adaptive level, shown with the current level).
-  check(sums.some(x => /^math=10 questions · Geometry · (Mixed difficulty|Auto\b)/.test(x)) && sums.some(x => /^rw=10 questions · All topics · (Mixed difficulty|Auto\b)/.test(x)) && sums.includes("mixed=5 questions · Easy"), "tampered practice options sanitized", sums);
-  // Mixed easy 5 (topics ignored for mixed)
+  check(sums.some(x => /^math=10 questions · Geometry · (Mixed difficulty|Auto\b)/.test(x)) && sums.some(x => /^rw=10 questions · All topics · (Mixed difficulty|Auto\b)/.test(x)) && sums.includes("mixed=5 questions · Medium"), "tampered practice options sanitized (a saved easy reads as medium: the difficulty floor)", sums);
+  // Mixed "easy" 5 (topics ignored for mixed): medium since the difficulty floor
   await page.click(".section-card[data-section=mixed]");
   await L.waitScreen(page, "quiz", 60000);
   const mx = await page.evaluate(() => currentQuestions.map(q => q._section[0] + ":" + difficultyFor(q)));
-  check(mx.length === 5 && mx.every(x => x.endsWith("easy")), "Mixed uses difficulty + length, ignores stored topics", mx);
+  check(mx.length === 5 && mx.every(x => x.endsWith("medium")), "Mixed uses difficulty (easy floored to medium) + length, ignores stored topics", mx);
   page._dialogAction = "accept"; await page.click("#backBtn"); await L.waitScreen(page, "landing");
   // Options -> Start -> keyboard works
   await page.click('[data-options-for="math"]');
@@ -172,7 +172,7 @@ scen.practice = async () => {
   // empty), so a writing pair with no questions is used instead.
   await page.click('[data-options-for="rw"]');
   await page.waitForFunction(() => /match/.test(document.getElementById("practiceAvail").textContent), { timeout: 30000 });
-  const empty = await page.evaluate(() => { for (const t of SECTION_TOPICS.rw) for (const d of ["easy", "medium", "hard"]) if (practicePool("rw", { topics: [t], difficulty: d, length: 10 }).length === 0) return { t, d }; return null; });
+  const empty = await page.evaluate(() => { for (const t of SECTION_TOPICS.rw) for (const d of ["medium", "hard"]) if (practicePool("rw", { topics: [t], difficulty: d, length: 10 }).length === 0) return { t, d }; return null; });
   info("empty topic + difficulty pair: " + JSON.stringify(empty));
   // Since the 2026-10 rebuild every Reading and Writing topic may have every difficulty: then there is no empty pair to try.
   if (empty) {
@@ -186,10 +186,10 @@ scen.practice = async () => {
   }
   // Reading difficulty is per question (Phase 2B): every reading topic has every level
   const SECTION_TOPICS_COUNT = await page.evaluate(() => SECTION_TOPICS.reading.length);
-  const rd = await page.evaluate(() => { const out = {}; for (const d of ["easy", "medium", "hard"]) { const topics = new Set(practicePool("reading", { topics: [], difficulty: d, length: 10 }).map(q => q._topic)); out[d] = [...topics]; } return out; });
+  const rd = await page.evaluate(() => { const out = {}; for (const d of ["medium", "hard"]) { const topics = new Set(practicePool("reading", { topics: [], difficulty: d, length: 10 }).map(q => q._topic)); out[d] = [...topics]; } return out; });
   info("Reading topics per difficulty: " + JSON.stringify(rd));
   // Phase 2C: 9 reading topics (cross-text, evidence-text and evidence-data were added).
-  check(["easy", "medium", "hard"].every(d => rd[d].length === SECTION_TOPICS_COUNT), "every reading topic has easy, medium and hard questions", rd);
+  check(["medium", "hard"].every(d => rd[d].length === SECTION_TOPICS_COUNT), "every reading topic has medium and hard questions (easy aren't served: the difficulty floor)", rd);
   await page.keyboard.press("Escape");
   check(await page.evaluate(() => !practiceDialog.open), "Esc closes practice dialog");
   const rwBefore = sums.find(x => x.startsWith("rw=")).slice(3);

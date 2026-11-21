@@ -1588,9 +1588,10 @@
     return list;
   }
 
+  // Never below medium (the difficulty floor, core/variety.js): weak results
+  // get medium, strong ones hard.
   function difficultyForAcc(acc, n) {
     if (n < 5 || acc === null) return "medium";
-    if (acc < 0.5) return "easy";
     if (acc < 0.8) return "medium";
     return "hard";
   }
@@ -1601,33 +1602,35 @@
   // A level is a difficulty mix for "Auto" practice sets plus the difficulty
   // the study plan suggests. It starts from the student's grade and moves one
   // step after sustained strong or weak results on practice sets.
-  //   mix   share of easy / medium / hard questions in an Auto set
+  //   mix   share of medium / hard questions in an Auto set
   //   plan  plan-set difficulty for a topic: none (< 5 answers on it yet),
   //         weak (< 50% right), mid (50–79%), strong (80% or more)
   //   up    move up when the recent sets' mean ability θ is at least this
   //   down  move down when it is at most this
   // θ is the practice-set estimate of irt.js (EAP, 0 = an average result on
-  // this bank). Each level is centred near easy −0.75, medium 0, medium–hard
+  // this bank). Each level is centred near medium 0, medium–hard
   // 0.5, hard 1.0. The up threshold of one level sits 0.65–1.0 above the down
   // threshold of the next, and a move needs about 40 answers of evidence (see
   // LEVEL_RULES), so a student near a boundary doesn't flip back and forth:
   // simulated (3PL, 10-question Auto sets), students between θ −0.6 and 0.3
   // reverse direction under 0.5 times in 30 sets, while a strong grade 8 student
-  // still reaches hard, and a struggling grade 11 one easy, within 15 sets. Tiers are ordered; Phase 4b adds harder ones after "hard" (with new
+  // still reaches hard within 15 sets. Tiers are ordered; Phase 4b adds harder ones after "hard" (with new
   // difficulty ids in their mix) and marks them ready once that content exists.
   // Until then grades 10–12 top out at "hard", the bank's hardest questions.
+  // The difficulty floor (owner, 2026-11-20; core/variety.js): no easy
+  // questions. Medium is the bottom level (no move down from it), and each
+  // level's former easy share is medium. A stored "easy" tier, or a grade or
+  // stage whose prior says easy, reads as medium (levelIndex finds no "easy").
   const LEVELS = [
-    { id: "easy", label: "Easy", ready: true, mix: { easy: 0.5, medium: 0.4, hard: 0.1 },
-      plan: { none: "easy", weak: "easy", mid: "easy", strong: "medium" }, up: -0.1, down: null },
-    { id: "medium", label: "Medium", ready: true, mix: { easy: 0.25, medium: 0.5, hard: 0.25 },
-      plan: { none: "medium", weak: "easy", mid: "medium", strong: "hard" }, up: 0.6, down: -0.75 },
-    { id: "medium-hard", label: "Medium–hard", ready: true, mix: { easy: 0.1, medium: 0.45, hard: 0.45 },
+    { id: "medium", label: "Medium", ready: true, mix: { medium: 0.75, hard: 0.25 },
+      plan: { none: "medium", weak: "medium", mid: "medium", strong: "hard" }, up: 0.6, down: null },
+    { id: "medium-hard", label: "Medium–hard", ready: true, mix: { medium: 0.55, hard: 0.45 },
       plan: { none: "medium", weak: "medium", mid: "hard", strong: "hard" }, up: 0.95, down: -0.05 },
-    { id: "hard", label: "Hard", ready: true, mix: { easy: 0.05, medium: 0.3, hard: 0.65 },
+    { id: "hard", label: "Hard", ready: true, mix: { medium: 0.35, hard: 0.65 },
       plan: { none: "hard", weak: "medium", mid: "hard", strong: "hard" }, up: 1.4, down: 0.35 },
   ];
   const GRADES = [8, 9, 10, 11, 12];
-  const GRADE_LEVEL = { 8: "easy", 9: "medium", 10: "medium-hard", 11: "hard", 12: "hard" };
+  const GRADE_LEVEL = { 8: "medium", 9: "medium", 10: "medium-hard", 11: "hard", 12: "hard" };
   // No grade given: medium, which plans exactly as before levels existed.
   const DEFAULT_LEVEL = "medium";
   const LEVEL_RULES = {

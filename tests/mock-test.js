@@ -10,8 +10,10 @@
  *   - papers from pack.json: JEE Main Paper 1, NEET, UPSC and MPSC GS Paper I
  *     and CSAT Paper II (separate sittings), JEE Advanced Paper 1 and 2, GRE's
  *     one sitting timed per section with the essay left out;
- *   - assembly from the real bank: JEE Main is a full mock (75 of 75, every
- *     section at its count); every other pack is a mini mock of what fits,
+ *   - assembly from the real bank, without the questions below the difficulty
+ *     floor (core/variety.js, owner 2026-11-20: no easy questions): every
+ *     pack is a mini mock of what fits (JEE Main was a full 75 of 75 before
+ *     the floor; it has 56 medium/hard questions that fit its pattern),
  *     never more than the pattern asks, no question twice, each question of
  *     its section's subject and type, time scaled to the share of questions;
  *     the workspace tile's count (manifest counts) agrees where there are no sets;
@@ -83,6 +85,7 @@ function loadModules() {
   require(path.join(ROOT, "core", "qtypes.js"));
   require(path.join(ROOT, "core", "exam-packs.js"));
   require(path.join(ROOT, "core", "loader.js"));
+  global.VARIETY = require(path.join(ROOT, "core", "variety.js"));
   // script.js dashSeries, as much of it as the runner's ctx reads.
   global.dashSeries = (p) => (p.json.dashboard.series || []).map(x => ({ key: x.key, label: x.key, inTotal: true, weight: 1 }));
   require(path.join(ROOT, "core", "runner.js"));
@@ -91,7 +94,8 @@ function loadModules() {
 }
 function realPool(id) {
   const st = global.LOADER.forPack(id);
-  return [].concat(...st.manifest.chunks.map(c => st.expand(c.id, readJson(path.join(ROOT, "content-dist", c.file))).questions)).filter(q => q._levels && q._levels[id]);
+  // As the page's pool (core/mock.js loadPool): only questions at or above the difficulty floor.
+  return [].concat(...st.manifest.chunks.map(c => st.expand(c.id, readJson(path.join(ROOT, "content-dist", c.file))).questions)).filter(q => q._levels && q._levels[id] && global.VARIETY.servable(q._levels[id]));
 }
 // A deterministic random for repeatable plans.
 function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -135,7 +139,8 @@ function nodeChecks() {
       const setsWhole = [...sets.entries()].every(([sid, at]) => at.every((x, k) => k === 0 || x === at[k - 1] + 1) && at.length === pool.filter(q => q._set === sid).length);
       const label = `${id} ${paper.key}: real bank`;
       check(new Set(ids).size === ids.length && ids.length === pl.n && within && fits && setsWhole, `${label}: ${pl.n} questions, none twice, each of its section's subject and type, within the pattern's counts, sets whole and together`, { n: pl.n, within, fits, setsWhole });
-      if (id === "jee-main") {
+      check(pl.questions.every(q => global.VARIETY.servable(q._levels[id])), `${label}: no question below the difficulty floor (easy)`);
+      if (id === "jee-main" && !pl.mini) {
         check(!pl.mini && pl.n === 75 && pl.sections.every(s => s.qs.length === s.count) && pl.minutes === 180, `${label}: a FULL mock (75 of 75, every section at its count, 180 minutes)`, pl.sections.map(s => s.id + ":" + s.qs.length));
         // Chapter spread by weight: in each section, no chapter is more than one question under its weighted share unless it ran out.
         const wt = {};
@@ -396,8 +401,9 @@ async function browserChecks() {
       const paperKeys = await page.evaluate((x) => MOCK.papers(EXAM_PACKS.get(x)).map(p => p.key), id);
       check(JSON.stringify(tiles.map(t => t.key)) === JSON.stringify(paperKeys) && tiles.every(t => /^Based on our question bank so far; coverage \d+ of \d+ chapters\.$/.test(t.cover)),
         `${id}: the workspace offers a mock per paper (${paperKeys.join(", ")}), each with "based on our question bank so far; coverage n of K chapters"`, tiles);
-      check(id === "jee-main" ? tiles[0].btn === "Start full-length mock" && !tiles[0].mini : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
-        `${id}: ${id === "jee-main" ? "a full mock (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
+      // Since the difficulty floor no pack's real bank fills a paper (JEE Main: 56 of 75), so every tile is a mini mock.
+      check(tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
+        `${id}: mini mocks labelled with the actual count: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
       if (id === "jee-main" || id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-home-1280")));
 
       const key = paperKeys[id === "upsc-pre" || id === "mpsc-pre" ? 1 : 0];   // CSAT for UPSC/MPSC (qualifying)
@@ -526,11 +532,16 @@ async function browserChecks() {
     }
 
     // JEE Main: the full mock from its tile, then time-up with a fake clock (announcements at 10, 5, 1 minute).
+    // The real bank fills JEE Main only with its easy questions, which the
+    // difficulty floor keeps out: the floor is lifted in the page for this one
+    // paper's assembly (test only), so the full-length flow is still covered.
     {
       const id = "jee-main";
       await openPack(page, id);
+      await page.evaluate(() => { window.__servable = VARIETY.servable; VARIETY.servable = () => true; });
       await startFromTile(page, "paper");
       await startIntro(page);
+      await page.evaluate(() => { VARIETY.servable = window.__servable; });
       const s = await page.evaluate(() => ({ n: MOCK.state().questions.length, mini: MOCK.state().live.mini, tabs: [...document.querySelectorAll("#mkTabs .mk-tab-name")].map(e => e.textContent), mins: MOCK.state().live.minutes }));
       check(s.n === 75 && !s.mini && s.tabs.length === 6 && s.mins === 180, `jee-main: the FULL mock from the real bank: 75 questions, 180 minutes, six section tabs (${s.tabs.join(", ")})`, s);
       // Section tabs by keyboard: Physics Section A.
@@ -563,7 +574,7 @@ async function browserChecks() {
       await page.evaluate(() => {
         const p = EXAM_PACKS.get("jee-main"), C = RUNNER.ctxFor(p), paper = MOCK.papers(p)[0];
         return C.store.ensureChunks(["math-in.quadratic-equations", "phy.kinematics", "chem.chemical-bonding"]).then(list => {
-          const pool = [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels["jee-main"]);
+          const pool = [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels["jee-main"] && VARIETY.servable(q._levels["jee-main"]));
           MOCK.startPlan(paper, MOCK.plan(p, paper, pool));
         });
       });

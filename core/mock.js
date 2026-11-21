@@ -89,7 +89,8 @@
     marked: "Marked for review", "answered-marked": "Answered and marked for review",
   };
   // What every estimate says (compliance F5's wording, for a mock).
-  const ROUGH = "Rough practice estimate: this mock draws on only some chapters of the syllabus, and our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score.";
+  // The last sentence: compliance F1 on the difficulty floor (2026-11-21).
+  const ROUGH = "Rough practice estimate: this mock draws on only some chapters of the syllabus, and our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score. Unlike the real paper, our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
 
   let pack = null;      // the pack on show
   let run = null;       // the mock in progress on screen: { live, plan-ish data, questions, st, ... }
@@ -267,7 +268,9 @@
     const pool = [];
     for (const c of M.chunks) {
       if (!C.chapter[c.id]) continue;
-      for (const t of c.topics) for (const lv of Object.values(counts[t] || {})) for (const [qt, k] of Object.entries(lv)) {
+      // Levels below the difficulty floor (core/variety.js) aren't served, so they don't count.
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const [qt, k] of Object.entries(lv)) {
+        if (!servableLevel(level)) continue;
         for (let i = 0; i < k; i++) pool.push({ _id: c.id + ":" + t + ":" + qt + ":" + i + ":" + pool.length, _section: c.id, qtype: qt });
       }
     }
@@ -284,12 +287,15 @@
       for (const sub of sec ? sec.subjects : [s.subject]) subjects.add(sub);
     }
     const K = p.model.subjects.filter(s => subjects.has(s.id)).reduce((a, s) => a + s.topics.length, 0);
-    const n = Object.values(C.chapter).filter(c => subjects.has(c.subject)).length;
+    const n = Object.values(C.chapter).filter(c => c.count && subjects.has(c.subject)).length;
     return { n, K };
   }
+  // The difficulty floor (core/variety.js, owner 2026-11-20): a mock has no
+  // question below medium. The pattern has no per-difficulty slots, so only the pool changes.
+  const servableLevel = (d) => (root.VARIETY ? root.VARIETY.servable(d) : d !== "easy");
   function loadPool(p) {
     const C = ctx(p);
-    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[q._section]));
+    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[q._section] && servableLevel(q._levels[C.id])));
   }
   function seenIds(p) {
     const C = ctx(p), s = new Set();

@@ -18,12 +18,39 @@
  *   "satprep:variety", not synced: it holds only template ids and choice sets).
  * When the pool can't fill a set the rules relax in this order: the across-
  * sets window, the skill cap, the template cap, the choice-set cap.
- * Node: module.exports (tests/variety-test.js, tests/audit-repetition.js).
+ * Difficulty floor (owner, 2026-11-20: "no easy questions; start at medium
+ * and progress to hard"): nothing below MIN_DIFFICULTY is ever served, in any
+ * exam or mode. The banks keep their easy items (content branches edit them);
+ * every place that builds a pool asks servable(), every difficulty asked for
+ * (a saved choice, a plan task, a mock slot) goes through floor(), and a
+ * difficulty mix through floorMix() (an easy share becomes medium).
+ * Node: module.exports (tests/variety-test.js, tests/audit-repetition.js,
+ * tests/no-easy-test.js).
  */
 (function (root) {
   "use strict";
   const RECENT = 60;
   const STORE = "satprep:variety";
+
+  // ── The difficulty floor ──
+  // Ranks of the level names the banks use (SAT: easy / medium / hard; the
+  // packs' _levels add medium-hard). Unknown or missing counts as medium.
+  const MIN_DIFFICULTY = "medium";
+  const RANK = { easy: 0, medium: 1, "medium-hard": 1.5, hard: 2 };
+  const rankOf = (d) => (Object.prototype.hasOwnProperty.call(RANK, d) ? RANK[d] : RANK.medium);
+  // Whether a question at difficulty d may be served.
+  const servable = (d) => rankOf(d) >= RANK[MIN_DIFFICULTY];
+  // A difficulty choice raised to the floor ("easy" -> "medium"); auto, mixed and the rest as they are.
+  const floor = (d) => (Object.prototype.hasOwnProperty.call(RANK, d) && !servable(d) ? MIN_DIFFICULTY : d);
+  // A mix { level: share } with every share below the floor moved to MIN_DIFFICULTY (a new object).
+  function floorMix(mix) {
+    const out = {};
+    for (const [d, w] of Object.entries(mix || {})) { const k = floor(d); out[k] = (out[k] || 0) + (Number(w) || 0); }
+    if (!Object.prototype.hasOwnProperty.call(out, MIN_DIFFICULTY)) out[MIN_DIFFICULTY] = 0;
+    return out;
+  }
+  // A list of difficulty choices (a pack's practice.difficulties) without the ones below the floor.
+  const choices = (list) => (Array.isArray(list) ? list.filter(d => !Object.prototype.hasOwnProperty.call(RANK, d) || servable(d)) : list);
   const norm = s => String(s || "").replace(/[−–—]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
   // As tools/repetition-lib.js (tests/variety-test.js checks they agree).
   const choiceKey = (q) => (q && Array.isArray(q.options) && q.options.length ? q.options.map(norm).sort().join(" | ") : null);
@@ -126,7 +153,7 @@
     return out;
   }
 
-  const api = { RECENT, choiceKey, isFormatNative, familyOf, skillOf, recent, remember, newSet, allows, add, take };
+  const api = { MIN_DIFFICULTY, servable, floor, floorMix, choices, RECENT, choiceKey, isFormatNative, familyOf, skillOf, recent, remember, newSet, allows, add, take };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.VARIETY = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

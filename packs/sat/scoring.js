@@ -93,7 +93,18 @@
     // median estimate of that group is about −0.08 in Reading and Writing and
     // 0.15 in Math. (R&W questions have a guessing floor throughout and
     // somewhat flatter curves, so the same share right means a lower θ.)
-    routeCut: { rw: -0.1, math: 0.15 },
+    // Re-simulated for the difficulty floor (owner, 2026-11-20: no easy
+    // questions, so Module 1 is 2/3 medium and 1/3 hard): routing is kept the
+    // same by ability. With the old cuts the θ at which half of students go to
+    // the harder Module 2 moved from −0.11 to −0.085 (R&W) and from 0.161 to
+    // 0.175 (Math); −0.13 and 0.13 put it back (−0.115, 0.16; 2,500 simulated
+    // students per θ step). A student at the cut now gets about 50–54% of
+    // Module 1 right instead of 60–65%, because the questions are harder; a
+    // cut set to keep 60–65% right would sit near θ 0.25 (R&W) and 0.52
+    // (Math) and send fewer students of the same ability to the harder module.
+    // The scale ends hold: all right on the harder route still reaches the top,
+    // and the best the other route allows is SAT ≈ 570–610 (560–600 before).
+    routeCut: { rw: -0.13, math: 0.13 },
 
     // ── Scale ──
     // θ maps linearly onto each test's section scale, centred on its middle:

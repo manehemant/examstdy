@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=15"></script>
+  <script src="supabase/functions/_shared/brand.js?v=16"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=52" />
+  <link rel="stylesheet" href="styles.css?v=53" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -427,7 +427,7 @@
         <h2 id="howTitle" class="home-h2" tabindex="-1">How it works</h2>
         <ol class="home-steps">
           <li class="home-step"><span class="home-step-num" aria-hidden="true">1</span><h3 class="home-h3">Pick your exam</h3><p>Search for it. For JEE, NEET, UPSC and MPSC, try up to 10 questions without an account.</p></li>
-          <li class="home-step"><span class="home-step-num" aria-hidden="true">2</span><h3 class="home-h3">Practise at your level</h3><p>Each set mixes easier and harder questions to suit how you're doing in each subject.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">2</span><h3 class="home-h3">Practise at your level</h3><p>Every set starts at medium difficulty and moves up to hard as you get questions right in each subject.</p></li>
           <li class="home-step"><span class="home-step-num" aria-hidden="true">3</span><h3 class="home-h3">Test yourself, see progress</h3><p>Take timed tests in the exam's pattern and review your mistakes. With an account, your practice progress saves to every device.</p></li>
         </ol>
       </section>
@@ -1013,10 +1013,11 @@
           <details class="score-how">
             <summary>How this estimate works</summary>
             <ul>
-              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+              <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
               <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
-              <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+              <li>In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
               <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+              <li>Unlike the real test, our tests leave out easy questions, so they may feel harder. The estimate allows for each question's difficulty.</li>
               <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
             </ul>
             <p>This imitates how the digital SAT®, PSAT/NMSQT®, PSAT™ 10 and PSAT™ 8/9 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
@@ -1161,10 +1162,11 @@
             <details id="trHow" class="score-how">
               <summary>How scoring works</summary>
               <ul>
-                <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to an easy one, and missing an easy question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
+                <li>Every question has an estimated difficulty, and they don't all count the same. A right answer to a hard question raises your estimate more than a right answer to a medium one, and missing a medium question lowers it more than missing a hard one. (A few hard questions right among many misses may be lucky guesses, so they count for less.)</li>
                 <li>The score comes from all your answers together, not from a count of right answers, so the same number right can give different scores.</li>
-                <li>In a full test, Module 2 is easier or harder depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
+                <li>In a full test, Module 1 mixes medium and hard questions, and Module 2 stays mostly medium or moves up to mostly hard depending on how you did in Module 1. The route matters: only the harder Module 2 can take you to the top of the scale.</li>
                 <li>Each full-test module has 2 unscored questions, as on the real test, where new questions are tried out. You can't tell which ones they are; the answer review shows them afterwards.</li>
+                <li>Unlike the real test, our tests leave out easy questions, so they may feel harder. The estimate allows for each question's difficulty.</li>
                 <li>It's an estimate, so it comes with a range. Fewer questions give a wider range, which is why a short practice set can't pin your score down.</li>
               </ul>
               <p>This imitates how the digital SAT®, PSAT/NMSQT®, PSAT™ 10 and PSAT™ 8/9 tests are scored (item response theory). The College Board's own question data and score tables aren't public, so this isn't an official score.</p>
@@ -1432,7 +1434,6 @@
         <div class="segmented seg-wrap">
           <label><input type="radio" name="difficulty" value="auto" /><span>Auto</span></label>
           <label><input type="radio" name="difficulty" value="mixed" /><span>Mixed</span></label>
-          <label><input type="radio" name="difficulty" value="easy" /><span>Easy</span></label>
           <label><input type="radio" name="difficulty" value="medium" /><span>Medium</span></label>
           <label><input type="radio" name="difficulty" value="hard" /><span>Hard</span></label>
         </div>
@@ -1595,9 +1596,9 @@
   <!-- The app itself: account.js loads these, in this order, once someone is signed in
        (and their saved progress is on this device), so script.js starts with it. -->
   <script type="text/plain" data-app-src="spr.js?v=5"></script>
-  <script type="text/plain" data-app-src="coach.js?v=14"></script>
+  <script type="text/plain" data-app-src="coach.js?v=15"></script>
   <script type="text/plain" data-app-src="core/scoring.js?v=3"></script>
-  <script type="text/plain" data-app-src="packs/sat/scoring.js?v=1"></script>
+  <script type="text/plain" data-app-src="packs/sat/scoring.js?v=2"></script>
   <script type="text/plain" data-app-src="irt.js?v=3"></script>
   <script type="text/plain" data-app-src="figures.js?v=1"></script>
   <script type="text/plain" data-app-src="core/qtypes.js?v=3"></script>
@@ -1606,14 +1607,14 @@
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
   <script type="text/plain" data-app-src="core/workspace.js?v=22"></script>
-  <script type="text/plain" data-app-src="core/variety.js?v=3"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=17"></script>
-  <script type="text/plain" data-app-src="core/mock.js?v=9"></script>
+  <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=19"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=11"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=4"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=3"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=7"></script>
-  <script type="text/plain" data-app-src="script.js?v=38"></script>
+  <script type="text/plain" data-app-src="script.js?v=39"></script>
   <script type="text/plain" data-parent-src="parent.js?v=12"></script>
   <script src="config.js?v=14"></script>
   <script src="consent.js?v=12"></script>
@@ -1623,7 +1624,7 @@
   <script src="backend.js?v=46"></script>
   <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=35"></script>
+  <script src="account.js?v=37"></script>
   <script src="track.js?v=8"></script>
 </body>
 </html>
