@@ -148,13 +148,12 @@
   function renderPicker() {
     const list = $("examList");
     if (!list) return;
-    const cap = root.RUNNER ? root.RUNNER.GUEST_CAP : 10;
     $("pickerTitle").textContent = PICK_TITLE;
     // Only the five Indian exams have free questions without an account: SAT's
     // practice saves as it goes, so it starts with an account (openGuestSat),
     // and GRE's practice isn't open yet.
     $("pickerSub").textContent = guest()
-      ? "Pick your exam and start practising free: try up to " + cap + " JEE, NEET, UPSC or MPSC questions without an account. Every set adjusts to how you're doing, and with an account your progress follows you to every device."
+      ? "Pick your exam and sign up free. Every set adjusts to how you're doing, and your progress follows you to every device."
       : R().features().examSwitcher
         ? "Pick one to open its workspace. You can switch exams later in Settings."
         : "Pick one to open its workspace.";
