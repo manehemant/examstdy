@@ -491,6 +491,29 @@ async function browser() {
       runner: !!window.RUNNER, dg: document.body.dataset.deviceGuest || null, practice: localStorage.getItem("xp.neet.practice"), owner: localStorage.getItem("satprep:owner") }));
     check(back.kept && !back.app && !back.runner && !back.dg && !!back.practice && back.owner === "~device", "device guest from before: says the earlier practice is kept on this device; no app scripts, nothing removed", back);
     await noScroll(a.page, "adult-only panel (device guest from before)");
+    const tools = await a.page.evaluate(() => ({ remove: !!document.querySelector('[data-panel="adult-only"] [data-act="device-remove"]') && document.querySelector('[data-panel="adult-only"] [data-act="device-remove"]').getClientRects().length > 0,
+      signup: [...document.querySelectorAll('[data-panel="adult-only"] [data-go="signup"]')].some(b => b.getClientRects().length > 0) }));
+    check(tools.remove && tools.signup, "device guest from before: 'Remove it from this device' and a way to create an account (not only Sign in)", tools);
+    // Remove it (declined first: nothing changes).
+    await a.page.evaluate(() => { window.confirm = () => false; });
+    await a.page.click('[data-panel="adult-only"] [data-act="device-remove"]');
+    await sleep(300);
+    check(await a.page.evaluate(() => !!localStorage.getItem("xp.neet.practice")), "Remove, then Cancel: nothing removed");
+    await a.page.evaluate(() => { window.confirm = () => true; });
+    await Promise.all([a.page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {}), a.page.click('[data-panel="adult-only"] [data-act="device-remove"]')]);
+    const wiped = await a.page.evaluate(() => ({ practice: localStorage.getItem("xp.neet.practice"), dg: localStorage.getItem("satprep:device-guest"), owner: localStorage.getItem("satprep:owner"), seen: localStorage.getItem("satprep:minor-seen"),
+      picker: !document.getElementById("examPicker").hidden, guest: document.body.dataset.guest || null }));
+    check(!wiped.practice && !wiped.dg && wiped.owner === null && wiped.seen === "1" && wiped.picker && wiped.guest === "1",
+      "Remove it from this device: the device-only progress and the note go; the browser stays known as an under-18's for the visit counts; the exam search (with Sign up) opens", wiped);
+    // Seed it again for the adult sign-in step below.
+    await a.page.goto(BASE + "trademarks/", { waitUntil: "load" });
+    await a.page.evaluate(() => {
+      localStorage.setItem("satprep:device-guest", "1");
+      localStorage.setItem("satprep:owner", "~device");
+      localStorage.setItem("xp.neet.practice", JSON.stringify({ chapters: { "phy.kinematics": { n: 3, c: 2 } } }));
+    });
+    await a.page.goto(BASE, { waitUntil: "networkidle0" });
+    await waitPanel(a.page, "adult-only", 20000);
     // An adult signs in on the same browser: the device guest's progress is set aside, never synced.
     await a.page.evaluate(async () => {
       const be = SATPREP_ACCOUNT.backend;

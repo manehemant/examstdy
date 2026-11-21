@@ -566,8 +566,8 @@
   function showAdultOnly({ started = false, young = false, kept = false } = {}) {
     const p = panel("adult-only");
     p.querySelector("[data-adult-only-started]").hidden = !started;
-    const k = p.querySelector("[data-adult-only-kept]");
-    if (k) k.hidden = !kept;
+    // kept: the remove button and a way to sign up (an adult or a parent on this browser now), only for a former device guest.
+    for (const el of p.querySelectorAll("[data-adult-only-kept]")) el.hidden = !kept;
     const sub = p.querySelector(".auth-sub");
     if (sub) sub.textContent = young ? YOUNG_SUB() : ADULT_ONLY_SUB();
     showPanel("adult-only");
@@ -656,6 +656,20 @@
       } catch (err) { showError("pin-reset", err.code === "rate-limited" ? "We've sent a few links already. Check your email, or wait an hour." : errorText(err)); }
     },
     "age-change": () => { ageStep = null; showPanel("age"); },
+    // A former device guest's progress (practised without an account before
+    // sign up first), removed from this browser on the adult-only panel
+    // (compliance F3): their progress keys if this browser's data is theirs,
+    // its set-aside copy, the note and the working lists. The browser stays
+    // known as an under-18's for the visit counts (satprep:minor-seen).
+    "device-remove": () => {
+      if (!window.confirm("Remove the practice saved on this device without an account? This can't be undone.")) return;
+      if (ownerTag() === DEVICE_OWNER) { clearProgress(); device.remove("owner"); }
+      device.remove("stash:" + DEVICE_OWNER);
+      device.remove("device-guest");
+      device.set(MINOR_SEEN_KEY, "1");
+      forgetPersonLists();
+      location.replace(location.pathname + keptTags());
+    },
     enter: () => user && enterApp(user),
     "practice-now": () => user && enterApp(user),
     "resend-consent": async () => {
@@ -1334,6 +1348,7 @@
     if (!ok) return;
     signingOut = true;
     await releaseData();
+    forgetPersonLists(); // one child's recent templates and weak-spot levels don't stay for a sibling (compliance F4)
     device.remove(ACTIVE_KEY);
     await backend.lockFamilySession().catch(() => {});
     location.replace(location.pathname);
@@ -1650,6 +1665,13 @@
   function clearProgress() {
     for (const k of S.progressKeys(localStorage, true)) { try { localStorage.removeItem(k); } catch (_) {} }
   }
+  // The browser-only working lists that belong to whoever practised last: the
+  // recent templates (core/variety.js) and the weak-spot levels (the
+  // difficulty floor). They go with that person's data (sign-out, deletion, a
+  // child's practice ending, data set aside for another account).
+  function forgetPersonLists() {
+    try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
+  }
   // Keeps an account's device progress for when it signs in here again. Only
   // ever stashes data tagged as that account's: anything else is left alone.
   function putAside(uid) {
@@ -1657,6 +1679,7 @@
     const snap = progressSnapshot();
     if (Object.keys(snap).some(k => !S.KEEP_ON_SIGN_OUT.has(k))) device.set("stash:" + uid, JSON.stringify({ at: new Date().toISOString(), keys: snap }));
     clearProgress();
+    forgetPersonLists();
     device.set("owner", SIGNED_OUT);
     return true;
   }

@@ -791,12 +791,16 @@ scenarios.child = async () => {
   check(await page.evaluate(() => document.getElementById("pinDialog").open && !document.getElementById("pinDialogError").hidden && /isn't right/.test(document.getElementById("pinDialogError").textContent)) && (await panelOf(page)) === "app", "child mode: her own PIN doesn't let her out");
   await page.click("#pinDialogCancel");
   check(await page.evaluate(() => !document.getElementById("pinDialog").open) && (await panelOf(page)) === "app", "child mode: Cancel keeps her practising");
+  // Her browser-only working lists (recent templates, weak-spot levels) are there before she leaves.
+  await page.evaluate(() => { localStorage.setItem("satprep:weak-levels", JSON.stringify({ "phy:abcdefghij": { neet: "medium" } })); if (!localStorage.getItem("satprep:variety")) localStorage.setItem("satprep:variety", "{}"); });
   await page.click("#acctSignOut");
   await page.waitForFunction(() => document.getElementById("pinDialog").open, { timeout: 5000 }).catch(() => {});
   await page.$eval("#pinDialogInput", (el, v) => { el.value = v; }, PARENT_PIN);
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }).catch(() => {}), page.click('#pinDialogForm button[type=submit]')]);
   await settle(page);
-  const left = await page.evaluate(() => ({ active: localStorage.getItem("satprep:active-profile"), keys: Object.keys(localStorage).filter(k => /^(sat-prep-|xp\.)/.test(k) && k !== "xp.pf.reports").length }));
+  const left = await page.evaluate(() => ({ active: localStorage.getItem("satprep:active-profile"), keys: Object.keys(localStorage).filter(k => /^(sat-prep-|xp\.)/.test(k) && k !== "xp.pf.reports").length,
+    lists: ["satprep:weak-levels", "satprep:variety"].filter(k => localStorage.getItem(k) !== null) }));
+  check(left.lists.length === 0, "child mode: leaving clears her browser-only working lists (satprep:weak-levels, satprep:variety), so nothing stays for a sibling (compliance F4)", left.lists);
   check(await waitPanel(page, "picker", 20000) && left.active === null && left.keys === 0, "child mode: the parent PIN ends it: back to \"Who's practising?\"; her synced progress is off the device", left);
   // Cross-device resume (mock): a new device (nothing in this browser's storage but the mock server), the parent signs in, Asha picks her name.
   // (The mock's server is IndexedDB; this browser's localStorage, session included, is the device.)

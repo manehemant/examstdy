@@ -499,7 +499,7 @@
     box.innerHTML = `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start PSAT and SAT practice</h2>` +
       `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
-      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
+      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
       // Under 18 (core/runner.js under18Line): India 13 to 17 through a parent; otherwise 18 and over for now.
       `<p class="pf-guest-text">${esc(under18())}</p>` +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +

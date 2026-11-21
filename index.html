@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=16"></script>
+  <script src="supabase/functions/_shared/brand.js?v=17"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -130,6 +130,10 @@
             <p class="auth-sub">Accounts are for students aged 18 and over for now, and practice needs an account, so we can't set one up for you yet.</p>
             <p class="auth-note" data-adult-only-started hidden>We haven't kept the sign-in you started.</p>
             <p class="auth-note" data-adult-only-kept hidden>The practice you did on this device before is still kept on it.</p>
+            <div class="auth-links" data-adult-only-kept hidden>
+              <button type="button" class="link-btn" data-act="device-remove">Remove it from this device</button>
+            </div>
+            <p class="auth-switch" data-adult-only-kept hidden>New here? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </div>
 
@@ -1604,7 +1608,7 @@
   <script type="text/plain" data-app-src="packs/registry.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=23"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=24"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=2"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=20"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=12"></script>
@@ -1622,7 +1626,7 @@
   <script src="backend.js?v=46"></script>
   <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=37"></script>
+  <script src="account.js?v=38"></script>
   <script src="track.js?v=8"></script>
 </body>
 </html>
