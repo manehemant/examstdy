@@ -110,7 +110,7 @@
     syncSwitcher();
     // A guest (no account) never gets SAT's own workspace: it would show this
     // device's SAT data and save nothing. openExam shows them SAT's sign-up offer.
-    if (r.exam === "sat" && guest()) { openExam("sat"); return null; }
+    if (r.exam === "sat" && gated()) { openExam("sat"); return null; }
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
     if (r.exam) { openExam(r.exam); return null; }
     showPicker();
@@ -130,6 +130,10 @@
   // as the site's first page.
 
   const guest = () => !!root.SATPREP_GUEST;
+  // Practice decisions for a visitor: the sign-up card, except in the owner's
+  // preview (core/preview.js, window.EXAMSTDY_PREVIEW()), where practice shows as for an account.
+  const inPreview = () => { try { return typeof root.EXAMSTDY_PREVIEW === "function" && root.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
+  const gated = () => guest() && !inPreview();
   // Who can practise (sign up first): the same line as core/runner.js's sign-up card.
   const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "Accounts are open to students in India for now.");
 
@@ -394,7 +398,7 @@
     if (!p.root) {
       try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
     }
-    if (id === "sat" && !guest()) openSat();
+    if (id === "sat" && !gated()) openSat();
     else openExam(id);
   }
 
@@ -409,7 +413,7 @@
   // ── A workspace without runnable practice ──
 
   function openExam(id) {
-    if (id === "sat" && guest()) return openGuestSat();
+    if (id === "sat" && gated()) return openGuestSat();
     current = id;
     setWorkspaceAttr(id);
     syncSwitcher();
@@ -463,7 +467,7 @@
     // content manifest is in pack.js (tools/build-packs.js). Otherwise the
     // coming-soon note stays.
     const ready = !!(root.RUNNER && root.RUNNER.hasContent(pack.id));
-    if (guest() && root.RUNNER) {
+    if (gated() && root.RUNNER) {
       // No account yet: the overview above and the sign-up card; no questions (sign up first).
       $("ehSoon").hidden = true;
       $("ehPractice").hidden = false;
@@ -987,7 +991,7 @@
     let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
     if (!id && p.root) id = R().activeExam(localStorage);
     if (!id || id === current) return;
-    if (id === "sat" && !guest()) openSat(); else openExam(id);
+    if (id === "sat" && !gated()) openSat(); else openExam(id);
   });
 
   // Progress from another device while the picker shows: an active exam

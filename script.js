@@ -996,7 +996,11 @@ practiceDialog.addEventListener("click", (e) => { if (e.target === practiceDialo
 // Sign up first (owner, 2026-11-21): no question shows without a signed-in
 // account. account.js guest mode never opens SAT practice (core/workspace.js
 // gives a visitor SAT's sign-up card); this is the backstop for any other way in.
-const signedOut = () => !!(window.SATPREP_GUEST || window.SATPREP_DEVICE_GUEST);
+// The owner's preview link (branch preview-link, core/preview.js): while
+// window.EXAMSTDY_PREVIEW() says true, the sign-up-first gate lets practice
+// through (tracking is off there). Works whether or not preview.js is loaded.
+const inPreview = () => { try { return typeof window.EXAMSTDY_PREVIEW === "function" && window.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
+const signedOut = () => !!(window.SATPREP_GUEST || window.SATPREP_DEVICE_GUEST) && !inPreview();
 
 function beginSet(label) {
   if (signedOut()) return;

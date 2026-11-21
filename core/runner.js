@@ -281,8 +281,10 @@
   }
 
   // ── Starting a set ──
-  // No account on this page (account.js guest mode): no question is shown (sign up first).
-  const signedOut = () => !!(root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST);
+  // No account on this page (account.js guest mode): no question is shown (sign up first),
+  // except in the owner's preview (core/preview.js, window.EXAMSTDY_PREVIEW()).
+  const inPreview = () => { try { return typeof root.EXAMSTDY_PREVIEW === "function" && root.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
+  const signedOut = () => !!(root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST) && !inPreview();
   function start(spec) {
     // spec.pack: open another pack first.
     if (spec && spec.pack && (!pack || pack.id !== spec.pack)) pack = P().get(spec.pack);

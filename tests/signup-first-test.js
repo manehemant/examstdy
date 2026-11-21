@@ -17,6 +17,9 @@
  *   - An ad visitor on /upsc-pre/?utm_... who signs up by email lands, after
  *     the confirmation link, in UPSC practice on /upsc-pre/ with the campaign
  *     saved to the account (acquisition), and nothing about the tags in storage.
+ *   - The owner's preview link: a stubbed window.EXAMSTDY_PREVIEW() that says
+ *     true lets practice through signed out (NEET's practice home and a set,
+ *     SAT's dashboard and a set); one that says false or throws keeps the gate.
  *   - Under 18: India 13-17 is sent to a parent; under 13 in India gets the
  *     kind adult-only message; another country gets the "region" panel
  *     (sign-ups in India only), each with nothing to start and no field to fill.
@@ -183,6 +186,42 @@ async function pokeEverything(page, exam) {
       await page.waitForFunction(() => !document.getElementById("pfQuiz").hidden, { timeout: 30000 });
       check(await page.evaluate(() => RUNNER.state().questions.length > 0), "ad visitor: signed in, practice starts");
       check(errorsOf(log).length === 0, "ad visitor: no page errors", errorsOf(log).slice(0, 3));
+      await ctx.close();
+    }
+
+    // ── The owner's preview link (core/preview.js on its own branch): a stubbed
+    // window.EXAMSTDY_PREVIEW() that says true lets practice through, signed out;
+    // one that says false (or throws) keeps the gate. ──
+    for (const mode of ["true", "false", "throws"]) {
+      const ctx = await browser.createBrowserContext();
+      const { page, log } = await open(ctx);
+      await page.evaluateOnNewDocument((m) => {
+        window.EXAMSTDY_PREVIEW = m === "true" ? () => true : m === "false" ? () => false : () => { throw new Error("no token"); };
+      }, mode);
+      await page.goto(BASE + "neet/", { waitUntil: "networkidle0" });
+      await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && (document.getElementById("pfGuest") || document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]")), { timeout: 30000 });
+      const home = await page.evaluate(() => ({ guest: document.body.dataset.guest || null, card: !!document.getElementById("pfGuest"), auto: !!document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]") }));
+      await page.evaluate(() => RUNNER.start({ pack: "neet", difficulty: "auto", length: 5 }));
+      await sleep(1500);
+      const pack = await questionsOnScreen(page);
+      // SAT through the home page's card.
+      await page.goto(BASE, { waitUntil: "networkidle0" });
+      await page.waitForSelector('.exam-option[data-exam="sat"]', { timeout: 30000 });
+      await page.click('.exam-option[data-exam="sat"]');
+      await sleep(2000);
+      const satHome = await page.evaluate(() => ({ landing: !document.getElementById("landing").hidden || !document.getElementById("onboarding").hidden, card: !!document.getElementById("pfGuest") && !document.getElementById("examHome").hidden }));
+      await page.evaluate(() => { try { startSection("math", { allowShort: true }); } catch (_) {} });
+      await sleep(2500);
+      const sat = await questionsOnScreen(page);
+      if (mode === "true") {
+        check(home.guest === "1" && !home.card && home.auto, "preview (stub says true), signed out: NEET shows its practice home (Auto set), not the sign-up card", home);
+        check(pack.screens.includes("pfQuiz") && pack.choices > 0, "preview: a NEET set starts and shows questions", pack);
+        check(satHome.landing && !satHome.card, "preview: SAT opens its own workspace (first-run screen or dashboard), not the sign-up offer", satHome);
+        check(sat.screens.includes("quiz") && sat.choices > 0, "preview: a SAT set starts and shows questions", sat);
+      } else {
+        check(home.card && !home.auto && none(pack) && satHome.card && none(sat), `preview stub ${mode === "false" ? "says false" : "throws"}: the sign-up gate holds (cards, no question) for NEET and SAT`, { home, pack, satHome, sat });
+      }
+      check(errorsOf(log).length === 0, `preview stub (${mode}): no page errors`, errorsOf(log).slice(0, 3));
       await ctx.close();
     }
 
