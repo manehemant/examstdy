@@ -350,9 +350,13 @@ scenarios.guest = async () => {
     signup: !document.querySelector("#examPicker .guest-head").hidden, title: document.getElementById("pickerTitle").textContent,
     focus: document.activeElement && document.activeElement.id, cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam),
     listTitle: document.getElementById("examListTitle").textContent, sub: document.getElementById("pickerSub").textContent,
+    h1: [...document.querySelectorAll("#examPicker h1")].map(h => h.id + ":" + h.textContent), headSub: document.getElementById("homeHeadlineSub").textContent,
+    titleTag: document.getElementById("pickerTitle").tagName,
   }));
-  check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Practice that adapts to your level, in your exam's real pattern." && head.focus === "pickerTitle", "guest: the home page with the exam search is the first page; Sign in / Sign up instead of Settings", head);
-  check(head.cards.length === 7 && head.listTitle === "Choose your exam" && /try up to 10/.test(head.sub), "guest: every offered exam as a card under the box", head);
+  check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Which exam are you preparing for?" && head.titleTag === "H2" && head.focus === "pickerTitle", "guest: the home page with the exam search is the first page; Sign in / Sign up instead of Settings; the search's prompt (h2) has focus", head);
+  check(JSON.stringify(head.h1) === JSON.stringify(["homeHeadline:Champion your exam."]) && head.headSub === "Tough, exam-pattern practice that sharpens you every day. Built for India's biggest exams.",
+    "guest: the page's one h1 is \"Champion your exam.\" with its sub-line", head);
+  check(head.cards.length === 7 && head.listTitle === "Choose the exam you'll conquer" && /sign up free/.test(head.sub) && !/try up to/.test(head.sub), "guest: every offered exam as a card under the box", head);
   check((await managedKeys(page)).length === 0, "guest: nothing in the progress keys on arrival");
   await page.type("#examSearch", "IIT");
   const s1 = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam), status: document.getElementById("examSearchStatus").textContent }));

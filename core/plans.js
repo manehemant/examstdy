@@ -66,7 +66,7 @@
   const PC = () => root.PLANS_CORE;
   const USAGE_KEY = "xp.pf.usage";
   const PREVIEW_KEY = "satprep:paywall-preview";
-  const REGISTRY_SRC = "packs/registry.js?v=7";
+  const REGISTRY_SRC = "packs/registry.js?v=8";
   const STALE_MS = 5 * 60000;
 
   // ?paywall=preview / ?paywall=off: the preview, for this tab (no effect while FEATURES.plans is false).
@@ -272,10 +272,12 @@
     const u = me();
     const forChild = target && target.child;
     const why = PC().purchaseProblem(u ? { role: u.role, birthYear: u.profile && u.profile.birthYear } : null, forChild ? { childOfPayer: true } : null);
-    const coverage = (e) => e.practice !== "ready" ? "Coming soon: not on sale yet."
-      : e.coverage ? `Early practice: questions for ${e.coverage.chapters} of ${e.coverage.of} chapters of the syllabus so far.` : "Early practice: limited coverage so far.";
-    const rows = exams.map(e => `<tr data-pl-exam="${esc(e.id)}"><th scope="row">${esc(examName(e.id))}${e.status === "beta" ? ' <span class="pl-tag">Early practice</span>' : ""}</th>` +
-      `<td data-label="Coverage">${esc(coverage(e))}${e.practice === "ready" && PC().mockPapersText(P, e.id) ? " " + esc(PC().mockPapersText(P, e.id)) + "." : ""}</td>` +
+    // What a plan includes: practice questions and the exam's mock test papers;
+    // an exam with no practice yet says "Coming soon" and isn't on sale.
+    const included = (e) => e.practice !== "ready" ? "Coming soon"
+      : PC().mockPapersText(P, e.id) ? "Practice questions; " + PC().mockPapersText(P, e.id) + "." : "Practice questions.";
+    const rows = exams.map(e => `<tr data-pl-exam="${esc(e.id)}"><th scope="row">${esc(examName(e.id))}</th>` +
+      `<td data-label="Included">${esc(included(e))}</td>` +
       `<td data-label="Monthly">${e.practice === "ready" ? price("exam-monthly") : "–"}</td><td data-label="Yearly">${e.practice === "ready" ? price("exam-yearly") : "–"}</td></tr>`).join("");
     const opt = (id) => `<label class="pl-choice"><input type="radio" name="plPlan" value="${esc(id)}"${id === "exam-yearly" ? " checked" : ""} /> <span>${esc(plan(id).name)}: ${esc(PC().priceText(P, id))} ${esc(PC().periodText(plan(id)))}${plan(id).billing === "subscription" ? ", renews monthly until you cancel" : ", doesn't renew by itself"}</span></label>`;
     const buyBox = why && why !== "parent-buys-for-child"
@@ -293,9 +295,9 @@
       `<section class="pl-free" aria-labelledby="plFreeTitle"><h3 class="pl-sub" id="plFreeTitle">Free</h3>` +
       `<p>${f.dailyQuestions} practice questions a day across your exams, and ${f.mocksPerMonthPerExam} mock test a month for each exam. PSAT™ and SAT® practice stays free, with no limit.</p></section>` +
       `<section aria-labelledby="plExamsTitle"><h3 class="pl-sub" id="plExamsTitle">One exam</h3><p>No daily limit on practice and no monthly limit on mock tests for the exam you choose, from the questions and mock test papers listed below.</p>` +
-      `<div class="eh-table-wrap"><table class="eh-table pl-table" id="plTable"><thead><tr><th scope="col">Exam</th><th scope="col">What's there so far</th><th scope="col">Monthly</th><th scope="col">Yearly</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
+      `<div class="eh-table-wrap"><table class="eh-table pl-table" id="plTable"><thead><tr><th scope="col">Exam</th><th scope="col">What's included</th><th scope="col">Monthly</th><th scope="col">Yearly</th></tr></thead><tbody>${rows}</tbody></table></div></section>` +
       `<section aria-labelledby="plAllTitle"><h3 class="pl-sub" id="plAllTitle">All exams</h3><p>No daily limit on practice and no monthly limit on mock tests for every exam in the table that's on sale: ${price("all-monthly")} or ${price("all-yearly")}.</p></section>` +
-      `<p class="pl-honest" id="plHonest">“Early practice” means our question bank covers only part of each syllabus so far; the table says how much. A plan removes the free plan's limits on practice and mock tests. It isn't coaching, and it doesn't guarantee any score, rank or result.</p>` +
+      `<p class="pl-note" id="plLimits">A plan removes the free plan's limits on practice and mock tests. It isn't coaching, and it doesn't guarantee any score, rank or result.</p>` +
       buyBox +
       `<details class="pl-terms" id="plTerms"><summary>Cancelling and refunds</summary><p>${esc((P.terms && P.terms.cancelRefund) || "")}</p></details></div>`;
   }

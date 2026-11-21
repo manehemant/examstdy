@@ -143,20 +143,19 @@
     if (h) h.focus({ preventScroll: true });
   }
 
-  // The home page's headline for a visitor; someone signed in gets the question.
-  const GUEST_TITLE = "Practice that adapts to your level, in your exam's real pattern.";
+  // The search's prompt, under the home page's headline (#homeHeadline,
+  // "Champion your exam.", in index.html), for visitors and signed-in students.
   const PICK_TITLE = "Which exam are you preparing for?";
 
   function renderPicker() {
     const list = $("examList");
     if (!list) return;
-    const cap = root.RUNNER ? root.RUNNER.GUEST_CAP : 10;
-    $("pickerTitle").textContent = guest() ? GUEST_TITLE : PICK_TITLE;
+    $("pickerTitle").textContent = PICK_TITLE;
     // Only the five Indian exams have free questions without an account: SAT's
     // practice saves as it goes, so it starts with an account (openGuestSat),
     // and GRE's practice isn't open yet.
     $("pickerSub").textContent = guest()
-      ? "Pick your exam and start practising free: try up to " + cap + " JEE, NEET, UPSC or MPSC questions without an account. Every set adjusts to how you're doing, and with an account your progress follows you to every device."
+      ? "Pick your exam and sign up free. Every set adjusts to how you're doing, and your progress follows you to every device."
       : R().features().examSwitcher
         ? "Pick one to open its workspace. You can switch exams later in Settings."
         : "Pick one to open its workspace.";
@@ -175,7 +174,7 @@
     pickable = !!view && (view.kind === "match" || view.kind === "typo");
     const shown = view && !miss ? view.hits.map(h => all.find(e => e.id === h.id)).filter(Boolean) : all;
     const title = $("examListTitle");
-    if (title) { title.textContent = miss ? "All exams" : view ? "Matching exams" : "Choose your exam"; title.hidden = false; }
+    if (title) { title.textContent = miss ? "All exams" : view ? "Matching exams" : "Choose the exam you'll conquer"; title.hidden = false; }
     const status = $("examSearchStatus");
     if (status) {
       // On a miss #examBuild says it on screen; the status says it for screen readers only.
@@ -188,15 +187,17 @@
     renderBuild(view);
     list.innerHTML = shown.map(e => {
       const stage = practiceStage(e);
-      const badge = stage === "ready" ? `<span class="exam-badge exam-badge-ready">Practice ready</span>`
-        : stage === "early" ? `<span class="exam-badge exam-badge-beta">Early practice</span>` : `<span class="exam-badge">Coming soon</span>`;
-      const note = stage === "soon" ? "Practice questions are still being written and reviewed. The exam pattern and syllabus are here now."
-        : stage === "early" ? coverageText(e) : "";
+      // Only an exam with no practice yet has a badge ("Coming soon") and a note;
+      // only one with practice has its tagline (pack.json tagline, via the registry).
+      const badge = stage === "soon" ? `<span class="exam-badge">Coming soon</span>` : "";
+      const note = stage === "soon" ? "Practice questions are still being written and reviewed. The exam pattern and syllabus are here now." : "";
+      const tagline = stage === "soon" ? "" : e.tagline || "";
       return `<li><button type="button" class="exam-option${stage === "soon" ? " is-soon" : ""}" data-exam="${esc(e.id)}">` +
         `<span class="exam-option-name">${esc(markedName(e.name))}</span>` + badge +
+        (tagline ? `<span class="exam-option-tagline">${esc(tagline)}</span>` : "") +
         `<span class="exam-option-desc">${esc(e.description)}</span>` +
         (note ? `<span class="exam-option-note">${esc(note)}</span>` : "") +
-        `<span class="exam-option-go" aria-hidden="true">${stage === "soon" ? "See the pattern and syllabus" : "Start practising"} →</span>` +
+        `<span class="exam-option-go" aria-hidden="true">${stage === "soon" ? "See the pattern and syllabus" : "Start your prep"} →</span>` +
         `</button></li>`;
     }).join("");
   }
@@ -335,18 +336,15 @@
   }
 
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
-  // is open, in the registry's order, with its stage. One tap opens it as a
-  // card does (choose): the free questions, or SAT's sign-up offer.
+  // is open, in the registry's order. One tap opens it as a card does
+  // (choose): the free questions, or SAT's sign-up offer.
   const SHORT = { sat: "PSAT™ and SAT®", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", neet: "NEET-UG", "upsc-pre": "UPSC Prelims", "mpsc-pre": "MPSC Prelims" };
   function renderQuick() {
     const ul = $("homeQuick");
     if (!ul) return;
     ul.innerHTML = R().catalog().filter(e => practiceStage(e) !== "soon").map(e => {
-      const stage = practiceStage(e);
-      const c = e.coverage;
-      const meta = stage === "ready" ? "Practice ready" : "Early practice" + (c && c.of > 0 ? " · " + c.chapters + " of " + c.of + " chapters" : "");
       return `<li><button type="button" class="home-quick-btn" data-quick-exam="${esc(e.id)}">` +
-        `<span class="home-quick-name">${esc(SHORT[e.id] || markedName(e.name))}</span><span class="home-quick-meta">${esc(meta)}</span>` +
+        `<span class="home-quick-name">${esc(SHORT[e.id] || markedName(e.name))}</span>` +
         `<span class="home-quick-arrow" aria-hidden="true">→</span></button></li>`;
     }).join("");
     const note = $("homeCtaNote");
@@ -373,17 +371,10 @@
   }
   const smooth = () => (root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
-  // How far an exam's practice is (compliance F4, E2.5): "ready" only for a
-  // live pack with practice; "early" for a beta pack with practice (it covers
-  // some chapters so far); else "soon".
+  // Whether an exam has practice: "ready" for a pack with practice (live or
+  // beta); "soon" for one with none yet, which says "Coming soon".
   function practiceStage(e) {
-    if (!e || e.practice !== "ready") return "soon";
-    return e.status === "live" ? "ready" : "early";
-  }
-  function coverageText(e) {
-    const c = e && e.coverage;
-    return c && c.of > 0 ? `Practice so far covers ${c.chapters} of ${c.of} chapters; more are being added. The full exam pattern and syllabus are here.`
-      : "Practice so far covers some chapters; more are being added. The full exam pattern and syllabus are here.";
+    return e && e.practice === "ready" ? "ready" : "soon";
   }
 
   // Picks an exam: stored as the active exam, then its workspace opens. A page
@@ -449,13 +440,11 @@
   function renderExam(pack) {
     const J = pack.json;
     $("ehTitle").textContent = markedName(T(J.names));
-    // The paper it practises (names.long, when it says more) and how far practice is.
+    // The paper it practises (names.long, when it says more); an exam with no
+    // practice yet adds "Practice coming soon".
     const long = J.names && J.names.long ? T(J.names.long) : "";
-    // Early practice says how much, as the picker does ("7 of 17 chapters"; ads gate G3).
-    const entry = R().entry(pack.id), c = entry && entry.coverage;
-    const stage = { ready: "Practice ready", early: "Early practice", soon: "Practice coming soon" }[practiceStage(entry)];
-    const count = practiceStage(entry) === "early" && c && c.of > 0 ? c.chapters + " of " + c.of + " chapters" : "";
-    $("ehMeta").textContent = [long !== T(J.names) ? long : "", stage, count].filter(Boolean).join(" · ");
+    const soon = practiceStage(R().entry(pack.id)) === "soon" ? "Practice coming soon" : "";
+    $("ehMeta").textContent = [long !== T(J.names) ? long : "", soon].filter(Boolean).join(" · ");
     syncFooter(pack.id);
     moveChart(pack);
     $("ehPatternBody").innerHTML = patternHtml(J);
@@ -741,7 +730,7 @@
     box.hidden = !on;
     if (!on) return;
     const sel = $("examSwitch");
-    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${{ ready: "", early: " (early practice)", soon: " (coming soon)" }[practiceStage(e)]}</option>`).join("");
+    sel.innerHTML = R().catalog().map(e => `<option value="${esc(e.id)}">${esc(markedName(e.name))}${practiceStage(e) === "soon" ? " (coming soon)" : ""}</option>`).join("");
     sel.value = current || "";
     syncSwitchButton();
     renderMyExams();

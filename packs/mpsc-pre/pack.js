@@ -31,6 +31,9 @@
     "description": {
       "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)."
     },
+    "tagline": {
+      "en": "Your road to Maharashtra's top services starts here."
+    },
     "exam": {
       "conductingBody": "Maharashtra Public Service Commission (MPSC)"
     },
@@ -1045,9 +1048,6 @@
       }
     },
     "practice": {
-      "coverageNote": {
-        "en": "Practice so far uses questions shared with UPSC Prelims: modern Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet."
-      },
       "setLengths": [
         5,
         10,

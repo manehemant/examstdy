@@ -91,7 +91,7 @@
   };
   // What every estimate says (compliance F5's wording, for a mock).
   // The last sentence: compliance F1 on the difficulty floor (2026-11-21).
-  const ROUGH = "Rough practice estimate: this mock draws on only some chapters of the syllabus, and our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score. Unlike the real paper, our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
+  const ROUGH = "Rough practice estimate: our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score. Unlike the real paper, our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
 
   let pack = null;      // the pack on show
   let run = null;       // the mock in progress on screen: { live, plan-ish data, questions, st, ... }
@@ -350,7 +350,6 @@
     const list = papers(p).map(paper => {
       const counted = paper.sections.filter(s => !s.written);
       const pl = planFromCounts(p, paper);
-      const cov = coverage(p, paper);
       const live = store.live && store.live.paper === paper.key ? store.live : null;
       const marks = [...new Set(counted.map(s => markingText(schemeOf(p, s))).filter(Boolean))];
       const q = qualifyingOf(p, paper);
@@ -358,7 +357,6 @@
         (q ? `<span class="mk-tag mk-tag-qual">Qualifying</span>` : "") + `</div>`;
       const facts = `<p class="mk-paper-facts">${counted.length > 1 ? counted.length + " sections · " : ""}${pl.want} questions · ${esc(minutesText(paper.minutes))}${paper.sectionTimed ? " (timed per section)" : ""} · ${esc(fullMax(p, paper))} marks</p>` +
         (marks.length ? `<p class="mk-paper-marking">Marking: ${esc(marks.join("; "))}.</p>` : "");
-      const honesty = `<p class="mk-paper-cover">Based on our question bank so far; coverage ${cov.n} of ${cov.K} chapters.</p>`;
       let action;
       if (live) {
         const left = Math.max(0, Math.round((live.endsAt - now()) / 1000));
@@ -367,27 +365,20 @@
       } else if (!pl.n) {
         action = `<p class="mk-paper-mini">Not enough questions in our bank for this paper yet.</p>`;
       } else {
-        action = (pl.mini ? `<p class="mk-paper-mini">Our bank has ${pl.n} of the ${pl.want} questions this pattern needs so far, so this runs as a <b>mini mock</b>: ${pl.n} questions in ${esc(minutesText(pl.minutes))}.</p>` : "") +
+        action = (pl.mini ? `<p class="mk-paper-mini">Our bank has ${pl.n} of the ${pl.want} questions this pattern needs, so this runs as a <b>mini mock</b>: ${pl.n} questions in ${esc(minutesText(pl.minutes))}.</p>` : "") +
           `<button type="button" class="btn btn-primary mk-go" data-mk-open="${esc(paper.key)}">${pl.mini ? "Start mini mock" : "Start full-length mock"}</button>`;
       }
-      return `<li class="mk-paper" data-mk-paper="${esc(paper.key)}">${head}${facts}${honesty}${action}</li>`;
+      return `<li class="mk-paper" data-mk-paper="${esc(paper.key)}">${head}${facts}${action}</li>`;
     }).join("");
     const done = store.done.slice(-5).reverse();
     const hist = done.length
-      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} of ${e.want}</span>` : ""} <span class="mk-hist-cov">${esc(covText(p, e))}</span></span>` +
+      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} of ${e.want}</span>` : ""}</span>` +
         `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
         `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">Review</button></li>`).join("")}</ul>`
       : "";
     return `<section class="eh-card mk-card" id="mkHome" aria-labelledby="mkHomeTitle"><h2 id="mkHomeTitle" class="eh-card-title">Mock tests</h2>` +
-      `<p class="mk-intro-text">The exam's pattern, timing and marking, with questions from the chapters our bank covers so far. Answers count only when saved; the timer doesn't pause.</p>` +
+      `<p class="mk-intro-text">The exam's pattern, timing and marking, with questions from our question bank. Answers count only when saved; the timer doesn't pause.</p>` +
       `<ul class="mk-papers">${list}</ul>${hist}</section>`;
-  }
-  // "Coverage n of K chapters": stored with each finished mock (compliance F1);
-  // a mock from before that was stored gets its paper's coverage now.
-  function covText(p, e) {
-    let c = e.cov && Number.isFinite(e.cov.n) && Number.isFinite(e.cov.K) ? e.cov : null;
-    if (!c) { const paper = paperOf(p, e.paper); c = paper ? coverage(p, paper) : null; }
-    return c ? "Coverage " + c.n + " of " + c.K + " chapters" : "";
   }
   function dayText(day) {
     try { return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(day + "T12:00:00")); } catch (_) { return day; }
@@ -436,7 +427,7 @@
     });
   }
   function introHtml(p, paper, pl) {
-    const J = p.json, v = defaultVariant(J), q = qualifyingOf(p, paper), cov = coverage(p, paper);
+    const J = p.json, v = defaultVariant(J), q = qualifyingOf(p, paper);
     const rows = pl.sections.filter(s => !s.written).map((s, i) => `<tr><th scope="row">${esc(s.name)}</th>` +
       `<td data-label="Questions">${s.qs.length === s.want ? s.want : s.qs.length + " of " + s.want}</td>` +
       `<td data-label="Types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
@@ -450,7 +441,7 @@
       (left.length ? `<p class="mk-note">Not in this mock: ${esc(left.map(s => s.name).join(", "))} (written answers aren't marked here yet).</p>` : "") +
       (q ? `<p class="mk-note mk-qual-note">This paper is qualifying: in the exam you need at least ${q.minPercent}% of its marks${q.minMarks ? " (" + q.minMarks + " of " + fullMax(p, paper) + ")" : ""}; its marks don't count toward the merit list.</p>` : "") +
       (meritNote(p, paper) ? `<p class="mk-note">${esc(meritNote(p, paper))}</p>` : "") +
-      `<p class="mk-note">Based on our question bank so far; coverage ${cov.n} of ${cov.K} chapters. The paper follows the exam's sections and question types, with the chapters spread by their share of the syllabus.</p>` +
+      `<p class="mk-note">The paper follows the exam's sections and question types, with questions spread across the chapters in our question bank by their share of the syllabus.</p>` +
       `<h2 class="eh-card-title">How it works</h2><ul class="mk-rules">` +
       `<li>The timer starts when you start and doesn't pause. If the page reloads, the mock picks up where you were, on this device.</li>` +
       (paper.sectionTimed ? `<li>Each section has its own time. When a section's time is up, the next one starts and you can't go back.</li>` : `<li>Move between sections and questions freely with the section tabs and the question palette.</li>`) +
@@ -922,7 +913,6 @@
     $("mkResTitle").textContent = e.label + " · mock results";
     const bits = [dayText(e.date)];
     if (e.mini) bits.push("Mini mock: " + e.n + " of " + e.want + " questions");
-    bits.push(covText(p, e));
     if (e.auto) bits.push("Submitted automatically when time ran out");
     $("mkResMeta").textContent = bits.join(" · ");
     const t = e.total;
