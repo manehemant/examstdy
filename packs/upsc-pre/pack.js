@@ -22,6 +22,9 @@
     "description": {
       "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination."
     },
+    "tagline": {
+      "en": "Think like an officer. Practise like a topper."
+    },
     "exam": {
       "conductingBody": "Union Public Service Commission (UPSC)"
     },
@@ -823,9 +826,6 @@
       }
     },
     "practice": {
-      "coverageNote": {
-        "en": "Practice so far covers modern Indian history and polity for General Studies Paper I, and CSAT for Paper II. Geography, economy, environment, science and current affairs aren't covered yet."
-      },
       "setLengths": [
         5,
         10,

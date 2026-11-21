@@ -44,7 +44,7 @@ const NODE_ONLY = process.argv[2] === "node";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
 const HELD = ["gre"];
 // What every estimate must say (compliance F5).
-const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
 const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"],
   "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"], gre: ["gre-q", "gre-v"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
@@ -127,15 +127,16 @@ function nodeChecks() {
   check(PACKS.every(id => { const c = (cat.find(x => x.id === id) || {}).coverage; return c && c.chapters === wantCoverage[id][0] && c.of === wantCoverage[id][1]; }),
     "F4: the registry gives each pack's coverage (chapters with questions of chapters in the syllabus)", PACKS.map(id => id + ":" + JSON.stringify((cat.find(x => x.id === id) || {}).coverage)));
   const ws = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rn = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
-  check(/e\.status === "live" \? "ready" : "early"/.test(ws) && /Early practice/.test(ws) && /Practice so far covers \$\{c\.chapters\} of \$\{c\.of\} chapters; more are being added\./.test(ws) && /of \$\{s\.total\} chapters/.test(rn),
-    "F4: \"Practice ready\" only for live packs; beta packs say \"Early practice\" with n of K chapters (picker and home tiles)");
+  // Owner 2026-11-21: no "Practice ready" / "Early practice" badge or coverage line anywhere; the home tiles keep "k of K chapters".
+  check(!/Early practice|early practice|Practice ready|Practice so far covers|more are being added/.test(ws) && /of \$\{s\.total\} chapters/.test(rn),
+    "F4: the picker and home tiles have no Practice ready / Early practice badge or coverage line; the practice tiles say k of K chapters");
   check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /Practice estimate \(rough\)/.test(rn) && /practice estimate \(rough\)/.test(ws) &&
     !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn),
     "F5: the results, home estimate and chart title all carry the rough-estimate wording (GRE adds that it isn't an ETS score)");
   // G3 (ads launch): history is "modern Indian history", as in the ad copy; only modern-India topics have items.
-  const notes = { "upsc-pre": /covers modern Indian history and polity.*CSAT.*Geography, economy, environment, science and current affairs aren't covered yet\./, "mpsc-pre": /shared with UPSC Prelims: modern Indian history and polity.*CSAT.*Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet\./ };
-  check(Object.entries(notes).every(([id, re]) => re.test(((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote || {}).en || "")) && /pfCoverage/.test(rn),
-    "F6: the UPSC and MPSC workspaces state what practice covers so far (modern Indian history, polity, CSAT) and what it doesn't");
+  // Owner 2026-11-21: the coverage note ("... aren't covered yet") is gone from the packs and the workspace.
+  check(["upsc-pre", "mpsc-pre"].every(id => !((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote)) && !/pfCoverage|coverageNote/.test(rn),
+    "F6 (removed 2026-11-21): no coverage note in the UPSC and MPSC packs or the workspace");
   check(rn.includes("Practice for the GRE® General Test is unscored here") && !/GRE practice is unscored/.test(rn), "F7: GRE's unscored note names the GRE® General Test with its mark");
   // brand.js sets globalThis.SATPREP_BRAND (no exports), as on the page.
   const brandCtx = {};
@@ -145,7 +146,7 @@ function nodeChecks() {
   // Owner 2026-11-19 (ads launch): a neutral, platform-wide tagline: the live exams, no SAT, PSAT or GRE mark.
   check(brand.tagline === "Daily exam practice, explained." && /<li>For the UPSC and MPSC Prelims, JEE Main and NEET-UG<\/li>/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) &&
     /is a practice app for the PSAT™ 8\/9, PSAT\/NMSQT®, PSAT™ 10 and SAT® tests and for Indian entrance and civil-services exams\./.test(privacy),
-    "F8: the tagline (early practice for the Indian exams, GRE® coming soon) and the privacy notice's app line are current (its date: phase4c-unit PRIVACY_PIN)", { tagline: brand.tagline, updated: brand.privacyUpdated });
+    "F8: the tagline (neutral, platform-wide) and the privacy notice's app line are current (its date: phase4c-unit PRIVACY_PIN)", { tagline: brand.tagline, updated: brand.privacyUpdated });
   const yamlText = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
   check(/- path: \/content-dist\/\*\n\s+name: X-Robots-Tag\n\s+value: noindex/.test(yamlText), "F10: render.yaml sends X-Robots-Tag: noindex for /content-dist/*");
   // Tester bug 1: one daily goal across exams, said on SAT's dashboard too; the
@@ -320,9 +321,8 @@ async function browserChecks() {
     const badges = await page.$$eval(".exam-option", els => els.map(e => e.dataset.exam + ":" + (e.classList.contains("is-soon") ? "soon" : "ready")));
     check(PACKS.every(id => badges.includes(id + ":ready")) && HELD.every(id => badges.includes(id + ":soon")), "picker: the five practice packs are open, GRE is coming soon", badges);
     const pick = await page.$$eval(".exam-option", els => els.map(e => ({ id: e.dataset.exam, badge: (e.querySelector(".exam-badge") || {}).textContent, note: (e.querySelector(".exam-option-note") || {}).textContent || "" })));
-    check(pick.every(p => (p.badge === "Practice ready") === (p.id === "sat")) && PACKS.every(id => { const p = pick.find(x => x.id === id); return p.badge === "Early practice" && /^Practice so far covers \d+ of \d+ chapters; more are being added\./.test(p.note); }) &&
-      HELD.every(id => pick.find(x => x.id === id).badge === "Coming soon"),
-      "F4: picker: only SAT (live) says Practice ready; the beta packs say Early practice with \"Practice so far covers n of K chapters\"; GRE says Coming soon", pick.map(p => p.id + ": " + p.badge + " | " + p.note.slice(0, 50)));
+    check(pick.every(p => HELD.includes(p.id) ? p.badge === "Coming soon" : p.badge === undefined && p.note === ""),
+      "F4: picker: only GRE (no practice) has a badge, Coming soon; SAT and the beta packs have no badge and no coverage note", pick.map(p => p.id + ": " + p.badge + " | " + p.note.slice(0, 50)));
 
     const allMarks = [];
     for (const id of PACKS) {
@@ -339,7 +339,7 @@ async function browserChecks() {
       const tileCounts = await page.$$eval(".pf-series-count", els => els.map(e => e.textContent));
       check(tileCounts.length >= 2 && tileCounts.every(t => / of \d+ chapters/.test(t)), `${id}: F4: home tiles say "k of K chapters"`, tileCounts);
       const cov = await page.$eval("#pfCoverage", e => e.textContent).catch(() => null);
-      if (id === "upsc-pre" || id === "mpsc-pre") check(!!cov && cov === readJson(path.join(ROOT, "packs", id, "pack.json")).practice.coverageNote.en, `${id}: F6: the workspace says what practice covers so far`, cov);
+      check(cov === null, `${id}: no coverage note in the workspace (owner, 2026-11-21)`, cov);
       const planTasks = await page.$$eval("#pfTasks .pf-task", els => els.length).catch(() => 0);
       check(planTasks >= 1, `${id}: today's plan comes from the pack (${planTasks} task(s))`);
       if (id === PACKS[0] || id === "upsc-pre") shots.push(await L.sleep(400).then(() => L.shot(page, "e25-" + id + "-home-1280")));

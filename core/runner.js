@@ -835,9 +835,9 @@
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
 
   // What every estimate this runner shows must say (compliance F5, E2.5): the
-  // figure comes from a few chapters and uncalibrated question settings, so it
+  // figure comes from uncalibrated question settings, so it
   // is a trend, not a predicted score; for GRE also that it isn't ETS's.
-  const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+  const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
   function estimateCaveat(C) { return ROUGH + (C && C.unscored ? " This isn't an ETS score." : ""); }
 
   // ── Plan, levels and the practice tiles (#ehPractice) ──
@@ -1013,7 +1013,7 @@
       const l = lv[s.key];
       const level = l ? `<span class="pf-level">${esc(l.label)}</span>` : `<span class="pf-level is-none">Not yet<span class="sr-only"> (after your first set)</span></span>`;
       const head = `<th scope="row" class="pf-series-name">${esc(s.label)}</th><td class="pf-series-level"><span class="pf-cell-label">Your level: </span>${level}</td>`;
-      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters so far</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
+      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
       const id = "pf-" + s.key;
       return `<tr class="pf-series" data-series="${esc(s.key)}">${head}` +
         `<td class="pf-series-q">${n} question${n === 1 ? "" : "s"}</td><td class="pf-series-count">${s.chapters.length} of ${s.total} chapters</td>` +
@@ -1043,8 +1043,6 @@
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
       `<section class="eh-card pf-practice" id="pfPracticeCard" aria-labelledby="pfPracticeTitle"><div class="pf-practice-head"><h2 id="pfPracticeTitle" class="eh-card-title" tabindex="-1">Practice by subject</h2>` +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
-      // What practice covers so far, when the pack says (compliance F6: UPSC, MPSC).
-      (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col">Chapters ready</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
       `<tbody>${rows}</tbody></table>` +
       `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
@@ -1199,8 +1197,6 @@
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Try ${name} practice</h2>${offer}` +
-      // What practice covers so far, as on the signed-in home (compliance F6; ads gate G3).
-      (ready && T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
       `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. ${under18Line()}</p>${signUpButtons()}</div></section>`;
     box.hidden = false;

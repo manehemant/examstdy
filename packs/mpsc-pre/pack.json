@@ -14,6 +14,7 @@
     "note": "Scheme §2.1-2.9: three stages (combined prelims, service-wise Main, interview). The 2026 cycle (advt 132/2025) covered State Services (79 posts) and Maharashtra Veterinary Service; prelims held Sunday 31 May 2026."
   },
   "description": { "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)." },
+  "tagline": { "en": "Your road to Maharashtra's top services starts here." },
   "exam": { "conductingBody": "Maharashtra Public Service Commission (MPSC)" },
   "trademark": {
     "mark": null,
@@ -1023,7 +1024,6 @@
     }
   },
   "practice": {
-    "coverageNote": { "en": "Practice so far uses questions shared with UPSC Prelims: modern Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet." },
     "setLengths": [
       5,
       10,
