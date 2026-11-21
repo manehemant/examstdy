@@ -24,7 +24,7 @@ Run from the repo root with `PY=marketing/examstdy/.venv/bin/python`:
 2. **Every ad** carries "For students 18 and over" in the primary text and Description, and the per-exam non-affiliation line (`marketing/examstdy/ads/2026-11-17-launch-campaign.md` section 5). Advantage+ audience off; age and India as hard limits; placements per the plan; no Pixel, no remarketing, lookalikes or customer lists.
 3. **Compliance gate:** new ad copy or new creative goes to the satprep-compliance-reviewer agent before it is published (via the coordinator); re-using approved copy and images doesn't. Organic posts follow `marketing/examstdy/now-stage.md` rules; a new post type (not a reuse of an approved pattern) also gets that review.
 4. **Never boost the pinned post** and never use it in an ad. Never boost any post naming an exam whose pack isn't live.
-5. Only audited questions (satprep-content-reviewer / xp pipeline) appear in posts or ads; record the item ID in `post.json`.
+5. Only audited questions (satprep-content-reviewer / xp pipeline) appear in posts or ads; record the item ID in `post.json`. Only medium or hard questions (owner, 2026-11-20: no easy questions anywhere); swap any easy item already scheduled, e.g. the Day 4 item in `posts-week1.md`. Don't promise "beginner", "from the basics" or "any level": practice starts at medium.
 6. UTM tags on every link: `utm_source={{site_source_name}}` for ads, `facebook|instagram` for organic; `utm_medium=paid|organic`; `utm_campaign` and `utm_content` matching `^[a-z0-9-]{1,40}$`. Never reuse `bio` or `pinned` as an ad campaign name.
 7. Comments and DMs: follow `now-stage.md` section 3B. Never DM a minor; never ask age, school or contact details.
 
