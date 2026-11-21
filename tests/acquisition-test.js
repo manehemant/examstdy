@@ -525,7 +525,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       "keptTags(): the utm_ parameters only (one-time parameters such as deleted, mocklink and backend dropped)");
     check(/cacheAccount\(u\); location\.replace\(location\.pathname \+ keptTags\(\) \+ location\.hash\)/.test(acc) && /location\.replace\(location\.pathname \+ keptTags\(\)\);/.test(acc),
       "account.js: both sign-in restarts (from guest mode, and another account signing in on this tab) keep the tags");
-    const dg = /async function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
+    const dg = /async function startDeviceGuest\([^)]*\) \{[\s\S]*?\n  \}/.exec(acc)[0];
     check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
     const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
     check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, (render: renderOptOut, )?sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
