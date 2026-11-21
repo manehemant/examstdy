@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /*
  * ID stability check for a rebuilt bank (written for the 2026-10 content-audit
- * fixes). Compares data/v4/*.json (via audit-lib) with a baseline (data/v3 on master, or origin/master if
- * there is no local master, read with `git show`, so it needs no data/v3 in the working tree; or --base DIR) and accounts for every
+ * fixes). Compares data/v4/*.json (via audit-lib) with a baseline (data/v4 on the production branch, or
+ * origin/production if there is no local branch, read with `git show`; --ref BRANCH for another branch; or
+ * --base DIR) and accounts for every
  * baseline question ID:
  *   unchanged  the same ID is in the new data (IDs hash the content, so the
  *              question is the same; difficulty and explanation aren't hashed)
@@ -15,7 +16,8 @@
  * Also checks renames.json: every target exists, no source still exists, and
  * every baseline entry still resolves unless its old target was removed.
  *
- *   node tests/id-stability-check.js              baseline = the files on master
+ *   node tests/id-stability-check.js              baseline = data/v4 on origin/production (what is live)
+ *   node tests/id-stability-check.js --ref BRANCH baseline = data/v4 on BRANCH
  *   node tests/id-stability-check.js --base DIR   baseline = DIR/{reading,writing,math,renames}.json
  *
  * Exit code 1 on any failure.
@@ -27,13 +29,15 @@ const { gitShow } = require("./lib");
 
 const args = process.argv.slice(2);
 const baseDir = args.includes("--base") ? args[args.indexOf("--base") + 1] : null;
+// 2026-11-21: the bank moved to data/v4 and production is what is live (master has no data/v3 now).
+const baseRef = args.includes("--ref") ? args[args.indexOf("--ref") + 1] : "origin/production";
 const SECTIONS = ["reading", "writing", "math"];
 let failures = 0;
 function fail(msg) { failures++; if (failures <= (process.env.SHOW_ALL ? 1e9 : 40)) console.log("FAIL " + msg); }
 
 function readBase(rel, file) {
   if (baseDir) return fs.readFileSync(path.join(baseDir, file), "utf8");
-  return gitShow("master", rel); // falls back to origin/master
+  return gitShow(baseRef, rel); // falls back to origin/<ref>
 }
 // Same decoding as audit-lib's loadSection, from text.
 function decode(section, text) {
@@ -48,7 +52,7 @@ function decode(section, text) {
   });
 }
 const base = {}, now = {};
-for (const s of SECTIONS) { base[s] = decode(s, readBase("data/v3/" + s + ".json", s + ".json")); now[s] = loadSection(s); }
+for (const s of SECTIONS) { base[s] = decode(s, readBase("data/v4/" + s + ".json", s + ".json")); now[s] = loadSection(s); }
 const baseRenames = JSON.parse(readBase("data/legacy/renames.json", "renames.json")).ids;
 const renames = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "legacy", "renames.json"), "utf8")).ids;
 

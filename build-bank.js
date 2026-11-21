@@ -388,6 +388,30 @@ function replaceOffByOne(q, cands) {
   return swap.size ? reviseChoices(q, swap) : q;
 }
 
+// 2026-11-20 (writing refill round 6): a whole-item revision for an older
+// template whose keyed choice also changes (reviseChoices keeps the key). The
+// draw, the keyed position and de-duplication are untouched (_fp keeps the
+// fingerprint); _before is the question as the live bank has it, so its ID is
+// renamed. wrongs: [text, code] in the order they fill the other positions.
+function reviseItem(q, question, key, wrongs, explanation) {
+  const fp = fingerprint(q);
+  const live = { question: q.question, options: q.options.slice() };
+  const opts = [], whys = [];
+  let w = 0;
+  for (let i = 0; i < 4; i++) {
+    if (i === q.correct) { opts.push(key); whys.push(""); }
+    else { const [t, c] = wrongs[w++]; opts.push(t); whys.push(c || ""); }
+  }
+  if (new Set(opts).size !== 4) throw new Error("reviseItem: repeated choice in " + JSON.stringify(opts));
+  q.question = question;
+  q.options = opts;
+  if (whys.some(Boolean)) q._why = whys; else delete q._why;
+  q.explanation = explanation;
+  q._fp = fp;
+  q._before = live;
+  delete q._fpOptions;
+  return q;
+}
 // ── Math generators ─────────────────────────────────────────
 
 const G = {};
@@ -1524,13 +1548,17 @@ G.grammar = [
   // Every / each = singular
   () => {
     const noun = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct verb:\n\n"Every one of the ${noun} ___ prepared for the meeting."`,
       "was",
       [why("were", "sv-plural"), why("are", "sv-plural"), why("have", "sv-plural")],
       `"Every one" is grammatically singular, so use "was."`,
       "grammar"
     );
+    // 2026-11-20 (refill round 7): retired. A two-word subject and one choice set made this an easy
+    // item cloned 50 times; the refill's agreement items replace it (repetitionPass, "easy-agreement-clone").
+    q._easyClone = true;
+    return q;
   },
   // Pronoun case after preposition
   () => {
@@ -1713,13 +1741,16 @@ G.grammar = [
   // Subject-verb with "one of the"
   () => {
     const n = choose(NOUNS_P);
-    return makeQ(
+    const q = makeQ(
       `Choose the correct verb:\n\n"One of the ${n} ___ responsible for locking up."`,
       "is",
       [why("are", "sv-one-of"), why("were", "sv-one-of"), why("have been", "sv-one-of")],
       `The subject is "one" (singular), not "${n}." "Of the ${n}" is a prepositional phrase.`,
       "grammar"
     );
+    // 2026-11-20 (refill round 7): retired, as above.
+    q._easyClone = true;
+    return q;
   },
   // Good vs well
   () => {
@@ -4858,6 +4889,25 @@ for (const r of mathNew.report) {
   if (short.length) console.warn("math-new " + r.name + ": short of target in " + short.map(d => d + " " + r.got[d].n + "/" + r.targets[d]).join(", "));
 }
 
+// ── 2026-11-20 Writing refill (repetition audit fix 5) ──
+// Hand-written items for the cells the repetition fixes left thin
+// (grammar/medium, style/medium, hard Writing), each its own sentence and
+// choice set (build-writing-refill.js). Appended after everything above from
+// their own seeded stream (only the keyed choice's place is drawn), so no
+// earlier question moves.
+const REFILL = require("./build-writing-refill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261120);
+for (const q of REFILL.build()) replacements.writing.push(q);
+
+// ── 2026-11-21 Writing style fill (no easy items served) ──
+// Hand-written hard items for SAT Writing Grammar, Sentence Structure, Word Choice
+// and Punctuation (round 2 dropped the Style concision and redundancy groups)
+// (build-writing-style-fill.js). Appended after everything above from their own
+// seeded stream (only the keyed choice's place is drawn), so no earlier question moves.
+const STYLE_FILL = require("./build-writing-style-fill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261121);
+for (const q of STYLE_FILL.build()) replacements.writing.push(q);
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {
@@ -5379,6 +5429,9 @@ function repetitionPass(section, merged, removed) {
   const fam = (q) => REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question, passage: q.passage });
   const diffOf = (q) => q._difficulty || "medium";
   const retire = (q, why) => { q._repRetire = why; removed[why] = (removed[why] || 0) + 1; (REP_RETIRED[section] = REP_RETIRED[section] || []).push(questionId(section, q)); };
+  // 2026-11-21 release fixes (build-writing-release-fixes.js): retire / relabel / hint by ID,
+  // before the template cap so relabelled items count in their new cell.
+  if (section === "writing") { const RF = require("./build-writing-release-fixes.js"); for (const q of merged) RF.apply(questionId(section, q), q); }
   if (section === "writing") {
     // Fix 2
     const byFam = new Map();
@@ -5415,10 +5468,18 @@ function repetitionPass(section, merged, removed) {
       }
     }
   }
-  const out = merged.filter(q => !q._repRetire);
-  // Template ids, in order of first appearance.
+  // 2026-11-20 (refill round 7): two easy older agreement templates retired (marked _easyClone by the generator).
+  if (section === "writing") for (const q of merged) if (q._easyClone && !q._repRetire) retire(q, "easy-agreement-clone");
+  // 2026-11-21 (refill revision 11, final content audit): refill items marked _refillRetire
+  // (concision not tested on the digital SAT, plays easy, near-duplicate). They keep their
+  // families' places like the clones above.
+  if (section === "writing") for (const q of merged) if (q._refillRetire && !q._repRetire) { retire(q, (String(q._repl || "").startsWith("style-fill") ? "style-fill-" : "refill-") + q._refillRetire); q._keepFamSlot = true; }
+  // Template ids, in order of first appearance. The retired clones keep their families' places, so
+  // no other template's id moves (the build guard's record is keyed by these ids).
   const famIndex = new Map();
-  for (const q of out) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); q._tf = famIndex.get(k); }
+  for (const q of merged) if (!q._repRetire || q._repRetire === "easy-agreement-clone" || q._keepFamSlot) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); }
+  const out = merged.filter(q => !q._repRetire);
+  for (const q of out) q._tf = famIndex.get(fam(q));
   // Guard counts.
   const g = REP_GUARD[section] = {};
   const tally = (k) => { g[k] = (g[k] || 0) + 1; };
@@ -5619,6 +5680,9 @@ console.log("\nTOTAL (hand-written + generated): " + grandTotal);
 // renames are dropped below): listed with it in retired-repetition.json.
 {
   const gone = new Set([].concat(...Object.values(REP_RETIRED)));
+  // An older ID renamed to a question retired by an earlier build (already listed in
+  // retired-repetition.json) is retired too, not silently dropped (2026-11-20 refill round 8).
+  try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) gone.add(id); } catch (_) {}
   const add = [];
   for (const [from, to] of Object.entries(renames)) if (gone.has(to)) add.push(from);
   (REP_RETIRED.renamed = REP_RETIRED.renamed || []).push(...add);
@@ -5653,7 +5717,10 @@ const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
   const retired = {};
   try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) retired[id] = 1; } catch (_) {}
   for (const sec of Object.keys(REP_RETIRED)) for (const id of REP_RETIRED[sec]) retired[id] = 1;
+  for (const id of require("./build-writing-release-fixes.js").REPLACED) retired[id] = 1;
   for (const id of liveIds) delete retired[id];
+  // An ID that renames.json maps to a served question is renamed, not retired: list it once (refill revision 11).
+  for (const [from, to] of Object.entries(sortedRenames)) if (liveIds.has(to)) delete retired[from];
   const ids = Object.keys(retired).sort();
   pendingWrites.push([path.join(LEGACY_DIR, "retired-repetition.json"), JSON.stringify({ format: 1, note: "Question IDs retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass); script.js drops saved progress on them.", ids })]);
   console.log("legacy/retired-repetition.json: " + ids.length + " retired IDs");
