@@ -1264,6 +1264,7 @@
     "mn-sys-elim-divide": "This divides by the larger price instead of by the difference of the prices when eliminating a variable.",
     "mn-sys-total-not-diff": "This is the total number of items, not the difference between the two counts.",
     "mn-ineq-no-base": "This leaves out the starting fee when solving the inequality.",
+    "mn-box-whisker-box": "This puts the extremes at the edges of the box; the box holds only the middle half of the values.",
     // 2026-11-20 SAT Math new families: wrong-choice notes END
   };
 

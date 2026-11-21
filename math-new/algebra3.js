@@ -167,8 +167,6 @@ module.exports = function (U) {
       "Multiply by (y − 2): xy − 2x = y + 3. Collect the y-terms: xy − y = 2x + 3, so y(x − 1) = 2x + 3 and y = (2x + 3)/(x − 1).", "with y = 7, x = 10/5 = 2, and (4 + 3)/(2 − 1) = 7.", "Collecting the y-terms on one side and factoring out y is the step that is easy to miss; an answer that still contains y hasn't solved for it."],
     ["q = (p − c)/c", "c", "c = p/(q + 1)", [["c = p(q + 1)", "mn-formula-noinvert"], ["c = p/q − 1", "mn-formula-order"], ["c = p/q", "mn-formula-partial"]],
       "Multiply by c: qc = p − c. Add c and factor: c(q + 1) = p, so c = p/(q + 1).", "with c = 4 and p = 10, q = 6/4 = 1.5, and 10/2.5 = 4.", "Stopping at c = p − qc leaves c on both sides; collect the c-terms and factor c out."],
-    ["T = (D − 600)/150 + 2", "D", "D = 150(T − 2) + 600", [["D = 150T − 2 + 600", "mn-formula-order"], ["D = (T − 2)/150 + 600", "mn-formula-noinvert"], ["D = 150(T + 2) + 600", "mn-formula-sign"]],
-      "Subtract 2, multiply by 150, then add 600: D = 150(T − 2) + 600.", "D = 900 gives T = 300/150 + 2 = 4, and 150(2) + 600 = 900.", "The steps are undone in reverse order, so the 2 is subtracted before multiplying by 150."],
     ["y = (3x − 4)/5", "x", "x = (5y + 4)/3", [["x = (5y − 4)/3", "mn-formula-sign"], ["x = 5y/3 + 4", "mn-formula-order"], ["x = (3y + 4)/5", "mn-formula-swap-letters"]],
       "Multiply by 5, add 4, then divide by 3: 5y = 3x − 4, so x = (5y + 4)/3.", "x = 3 gives y = 1, and (5 + 4)/3 = 3.", "Adding 4 after dividing by 3 undoes the steps in the wrong order."],
     ["E = mgh + (1/2)mv²", "h", "h = (E − (1/2)mv²)/(mg)", [["h = E/(mg) − (1/2)mv²", "mn-formula-order"], ["h = (E − (1/2)mv²)/g", "mn-formula-partial"], ["h = E − (1/2)mv² − mg", "mn-formula-subtract"]],
@@ -181,8 +179,8 @@ module.exports = function (U) {
     gen(d, wantTyped) {
       const H = "mn-formula";
       if (d === "hard") {
-        // Symbolic formulas, plus "factor out" models with numbers.
-        if (ri(0, 1) === 0) {
+        // Symbolic formulas. Round 6: the "factor out" percent models play medium and are retired.
+        if (true) {
           const f = choose(SYM);
           const [formula, solveFor, key, wrongs, step, check, trap] = f;
           const v = solveFor.split(" ")[0];
@@ -242,8 +240,9 @@ module.exports = function (U) {
         step = `First subtract ${fmt(b)}: ${Y} − ${fmt(b)} = ${X}/${fmt(m)}. Multiply by ${fmt(m)}: ${key}.`;
         check = `${X} = ${fmt(m * 4)} gives ${Y} = ${fmt(dec(4 + b))}, and ${fmt(m)}(${fmt(dec(4 + b))} − ${fmt(b)}) = ${fmt(m * 4)}.`;
       }
-      // Medium: rearrange, or the change in X for a given change in Y.
-      if (ri(0, 2) === 0 && (c.form === "A" || c.form === "Aminus" || c.form === "C" || c.form === "B")) {
+      // Medium: the change in X for a given change in Y. Round 6: solving y = mx + b for x plays easy
+      // and is retired (not served).
+      if (c.form === "A" || c.form === "Aminus" || c.form === "C" || c.form === "B") {
         const dY = c.form === "C" ? choose([2, 3, 4]) : dec(m * choose([2, 3, 4, 5, 6]));
         const cst = c.form === "B" ? eqn.match(/− (\d+)\)$/)[1] * 1 : b;
         const dX = c.form === "C" ? dec(dY * m) : dec(dY / m);
@@ -255,6 +254,7 @@ module.exports = function (U) {
             `${key}, so each increase of 1 in ${Y} ${c.form === "C" ? "adds " + fmt(m) : "adds 1/" + fmt(m)} to ${X}; an increase of ${fmt(dY)} adds ${fmt(dX)}.`,
             check, `The constant ${fmt(cst)} cancels when you compare two values, so it plays no part in the change.`) });
       }
+      if (d !== "easy") return null;
       return mc({ d, topic: LE, hint: H, ctx: c.id, stem: `${c.text(eqn)} Which equation gives ${X} in terms of ${Y}?`, key, wrongs,
         ex: ex(`Undo the operations on ${X} in reverse order.`, step, check, `Dividing before undoing the ${c.form === "C" ? "added constant" : "constant term"} (or multiplying where you should divide) is the usual slip.`) });
     },
@@ -382,7 +382,8 @@ module.exports = function (U) {
         const alt = [[s0, "perp-same"], [rs(-s0[0], s0[1]), "perp-sign"], [rs(s0[1], s0[0]), "perp-recip"]];
         const name = perp ? "perpendicular" : "parallel";
         if (kind === "xintStd") {
-          // x-intercept of k: 0 = s1·x + b  ->  x = −b/s1.
+          // x-intercept of k: 0 = s1·x + b  ->  x = −b/s1. Round 6: the given point is never on the x-axis.
+          if (P[1] === 0) return null;
           const xn = -bN * s1[1], xd = bD * s1[0];
           const xi = rs(xn, xd);
           if (Math.abs(xi[0]) > 60 || xi[1] > 9) return null;

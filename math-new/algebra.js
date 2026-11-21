@@ -246,7 +246,8 @@ module.exports = function (U) {
       // Medium (2026-11-20 round 4: one-step reads are easy): the change over several units, or the
       // rate restated for a different length of time.
       if (d === "medium") {
-        const PER = { hour: [["30 minutes", 0.5], ["15 minutes", 0.25], ["2 hours", 2]], minute: [["30 seconds", 0.5], ["5 minutes", 5]], day: [["week", 7], ["4 days", 4]], week: [["4 weeks", 4], ["2 weeks", 2]], second: [["minute", 60], ["10 seconds", 10]], mile: [["half mile", 0.5], ["10 miles", 10]] }[c.xu];
+        // Round 6: every period is in a different unit from the model's (no "every 2 weeks" for a weekly rate).
+        const PER = { hour: [["30 minutes", 0.5], ["15 minutes", 0.25], ["90 minutes", 1.5]], minute: [["30 seconds", 0.5], ["2 hours", 120]], day: [["week", 7], ["2 weeks", 14]], second: [["minute", 60], ["2 minutes", 120]] }[c.xu];
         const kind = PER && ri(0, 1) === 0 ? "convert" : "change";
         if (kind === "change") {
           // Round 5 (2026-11-21): "over any period of N units" alone is one multiplication (easy); the

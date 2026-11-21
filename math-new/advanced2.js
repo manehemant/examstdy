@@ -253,7 +253,8 @@ module.exports = function (U) {
     name: "rad-rat-eq", seed: 20261152, topic: AL, targets: { easy: 0, medium: 60, hard: 80 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-rad";
-      const kind = d === "medium" ? choose(["isolate", "isolate", "ratlin"]) : choose(["sqrtlin", "sqrtlin", "sqrtsum", "ratlin", "ratquad"]);
+      // Round 6: the isolate-and-square medium has no root to reject and plays easy; retired.
+      const kind = d === "medium" ? "ratlin" : choose(["sqrtlin", "sqrtlin", "sqrtsum", "ratlin", "ratquad"]);
       if (kind === "isolate") {
         // Round 5: a ≥ 2, so squaring leaves a real equation to solve (√(x + 1) + 8 = 12 plays easy).
         const a = U.ri(2, 6), b = U.ri(-9, 9), cc = U.ri(1, 9), k = U.ri(2, 8);
@@ -353,7 +354,9 @@ module.exports = function (U) {
     name: "transform", seed: 20261153, topics: [FN, PG], topic: FN, targets: { easy: 30, medium: 60, hard: 60 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-transform";
-      if (d === "easy" || (d === "medium" && ri(0, 1) === 0) || (d === "hard" && ri(0, 2) === 0)) {
+      // Round 6: vertex translations read from a graph (medium) and the min/max of −f(x) + k (hard)
+      // play below their labels; the graph path now serves easy only.
+      if (d === "easy") {
         // Parabola figure: g(x) = f(x − h0) + k0 (easy: vertical only; medium: both; hard: reflection).
         const a = choose([1, -1, 2, -2, 0.5, -0.5]), h = U.ri(-3, 3), v = U.ri(-3, 3);
         const fig = { type: "xy", x: [-6, 6, 1], y: [-6, 6, 1], curves: [{ k: "quad", a, h, v }], name: "y = f(x)" };
@@ -419,7 +422,7 @@ module.exports = function (U) {
             `Moving left means adding inside the function, which feels backward; that is the usual mistake.`) });
       }
       // hard (non-figure): a point under g(x) = a·f(x − h) + k (three changes), or substitute and expand.
-      if (ri(0, 1) === 0) {
+      if (false) {
         const px = U.ri(-6, 6), py = U.ri(-6, 6), a = choose([-3, -2, -1, 2, 3]), h0 = U.ri(1, 5) * choose([1, -1]), k0 = U.ri(1, 6) * choose([1, -1]);
         if (py === 0) return null;
         const T = (x, y) => `(${fmt(x)}, ${fmt(y)})`;

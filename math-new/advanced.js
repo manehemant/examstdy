@@ -82,7 +82,8 @@ module.exports = function (U) {
       if (d === "medium") {
         // Round 5 (2026-11-21): "r% each period, which function" is one step (easy, retired); the
         // medium version states the change over several periods, so the exponent is t/k.
-        const kind = choose(["whichK", "whichK", "double", "growth2"]);
+        // Round 6: same-unit doubling plays easy and is retired from medium.
+        const kind = choose(["whichK", "whichK", "growth2"]);
         if (kind === "whichK") {
           const c = choose(EXP.filter(x => x.id !== "tickets"));
           const A = rstep(...c.A), r = dec(rstep(...c.r)), rr = dec(r / 100), b = dec(1 + (c.up ? 1 : -1) * rr), k = choose([2, 3, 4, 5]);
@@ -140,7 +141,8 @@ module.exports = function (U) {
       // hard
       // Round 5: "halflife" (time for a whole number of doublings) plays medium; hard uses "unit"
       // (a doubling or half-life model written in a different time unit).
-      const kind = choose(["months", "unit", "reverse", "unit", "interp-a"]);
+      // Round 6: the two-period reverse ("p% a year for two years, find the start") plays medium; retired.
+      const kind = choose(["months", "unit", "unit", "interp-a"]);
       if (kind === "unit") {
         const c = choose(DOUBLE);
         const k = rstep(...c.k), A = rstep(...c.A);
@@ -149,7 +151,8 @@ module.exports = function (U) {
         const B = c.base === 2 ? "2" : "1/2";
         const den = mult * k;
         // (p/q)·nv written as "3m", "m/20" or "3m/20".
-        const ratio = (pp, qq) => { const g = gcd(pp, qq); pp /= g; qq /= g; return (pp === 1 ? "" : String(pp)) + nv + (qq === 1 ? "" : "/" + qq); };
+        // Round 6: left unsimplified ("24h/6", "6h/24"), as a student would write the slip, so the key is not the longest choice.
+        const ratio = (pp, qq) => (pp === 1 ? "" : String(pp)) + nv + (qq === 1 ? "" : "/" + qq);
         const F = (e) => `${c.f}(${nv}) = ${fmt(A)}(${B})^(${e})`;
         const key = F(`${nv}/${fmt(den)}`);
         const wrongs = [[F(`${nv}/${k}`), "mn-exp-no-convert"], [F(ratio(mult, k)), "mn-exp-convert-dir"], [F(ratio(k, mult)), "mn-exp-period-invert"], [F(`${nv}/${mult}`), "mn-exp-unit-only"]]

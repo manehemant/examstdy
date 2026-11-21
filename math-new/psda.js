@@ -37,7 +37,8 @@ module.exports = function (U) {
       const intro = `A random sample of ${fmt(n)} of the ${fmt(N)} ${c.pop.replace(/^(\w+)/, "$1")} was surveyed. Of those surveyed, ${p}% said they ${c.trait}, and the margin of error for this estimate is ${m} percentage points.`;
       // Round 5 (2026-11-21): "which change gives a smaller margin" is medium; hard asks the sample
       // size for a target margin (the margin shrinks with the square root of n).
-      const kind = d === "medium" ? choose(["concl", "concl2", "plaus", "estimate", "reduce"]) : choose(["resize", "compare", "compare"]);
+      // Round 6: "best estimate of the number" (one multiplication) is retired from medium.
+      const kind = d === "medium" ? choose(["concl", "concl2", "plaus", "reduce"]) : choose(["resize", "compare", "compare"]);
       if (kind === "concl" || kind === "concl2") {
         const lo = p - m, hi = p + m;
         const key = `It is plausible that between ${lo}% and ${hi}% of ${c.all} ${c.trait}.`;
@@ -83,7 +84,7 @@ module.exports = function (U) {
         const m2 = m / k;
         if (!isInt(m2 * 10)) return null;
         const key = k * k * n;
-        const stem = `${intro} The researchers plan a new random sample from the same population and want a margin of error of about ${fmt(m2)} percentage points, with the same level of confidence. About how many ${c.unit} should they survey?`;
+        const stem = `${intro} The researchers plan a new random sample from the same population and want a margin of error of about ${fmt(m2)} percentage point${m2 === 1 ? "" : "s"}, with the same level of confidence. About how many ${c.unit} should they survey?`;
         const wrongs = [[k * n, "mn-moe-linear-n"], [Math.round(n / k), "mn-moe-smaller"], [(k + 1) * n, "mn-moe-add-linear"], [(k * k + 1) * n, "mn-moe-add-sample"], [k * k * k * n, "mn-moe-cube"]];
         const ok = wrongs.filter(w => w[0] !== key && w[0] > 0 && w[0] < N).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-n", stem, key: fmt(key), answer: key, wrongs: ok,
@@ -98,9 +99,14 @@ module.exports = function (U) {
       const overlap = gap < 2 * mm;
       const G = { compost: ["households in apartments", "households in houses"], bike: ["juniors", "seniors"], park: ["voters under 40", "voters 40 or older"], library: ["card holders under 30", "card holders 30 or older"], remote: ["full-time employees", "part-time employees"], news: ["teenagers aged 13 to 15", "teenagers aged 16 to 19"], drip: ["farms under 100 acres", "farms of 100 acres or more"], museum: ["first-time visitors", "returning visitors"], transit: ["commuters under 40", "commuters 40 or older"] }[c.id];
       const stem = `Two random samples were taken from the ${c.pop}: one of ${G[0]} and one of ${G[1]}. ${p1}% of the ${G[0]} and ${p2}% of the ${G[1]} said they ${c.trait}. Each estimate has a margin of error of ${mm} percentage points. Which conclusion is best supported?`;
-      const key = overlap ? `The data don't give convincing evidence that the percents differ for all ${G[0]} and all ${G[1]}.` : `The percent is likely higher for all ${G[1]} than for all ${G[0]}.`;
-      const wrongs = overlap ? [[`The percent is certainly higher for all ${G[1]} than for all ${G[0]}.`, "mn-moe-overlap"], [`Exactly ${gap} percentage points more of all ${G[1]} than ${G[0]} ${c.trait}.`, "mn-moe-exact"], [`The percents for all ${G[0]} and all ${G[1]} must be equal.`, "mn-moe-equal"]]
-        : [[`The data don't give convincing evidence that the percents differ for all ${G[0]} and all ${G[1]}.`, "mn-moe-no-overlap"], [`Exactly ${gap} percentage points more of all ${G[1]} than ${G[0]} ${c.trait}.`, "mn-moe-exact"], [`The percent is likely higher for all ${G[0]} than for all ${G[1]}.`, "mn-moe-reverse"]];
+      // Round 6: the same four statements every time, so only the interval comparison decides the key.
+      const NOEV = `The data don't give convincing evidence that the percents differ for all ${G[0]} and all ${G[1]}.`;
+      const HI2 = `The percent is likely higher for all ${G[1]} than for all ${G[0]}.`;
+      const HI1 = `The percent is likely higher for all ${G[0]} than for all ${G[1]}.`;
+      const EXACT = `Exactly ${gap} percentage points more of all ${G[1]} than ${G[0]} ${c.trait}.`;
+      const key = overlap ? NOEV : HI2;
+      const wrongs = overlap ? [[HI2, "mn-moe-overlap"], [HI1, "mn-moe-reverse"], [EXACT, "mn-moe-exact"]]
+        : [[NOEV, "mn-moe-no-overlap"], [HI1, "mn-moe-reverse"], [EXACT, "mn-moe-exact"]];
       return mc({ d, topic: ST, hint: H, ctx: c.id + "-c", stem, key, wrongs,
         ex: ex(`Compare the two ranges of plausible values: if they overlap, the difference might be due to sampling alone.`,
           `The ranges are ${p1 - mm}%–${p1 + mm}% and ${p2 - mm}%–${p2 + mm}%. They ${overlap ? "overlap" : "don't overlap"}, so ${overlap ? "a real difference isn't established" : "the second group's percent is likely higher"}.`,
@@ -134,7 +140,12 @@ module.exports = function (U) {
       const t = c.T.charAt(0).toLowerCase() + c.T.slice(1);
       const design = d === "medium" ? "observational" : choose(["volunteers", "random-both"]);
       if (design === "observational") {
-        const stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. For each one, they recorded whether it was the case that they ${c.v.replace(/^(\w+)/, (w) => w)} and whether they had ${c.o}. Those who ${c.v.replace(/^get /, "got ").replace(/^use /, "used ").replace(/^receive /, "received ").replace(/^read /, "read ").replace(/^attend /, "attended ").replace(/^take /, "took ").replace(/^grow /, "grew ").replace(/^place /, "placed ")} were more likely to have ${c.o}. Which conclusion is best supported by the study?`.replace("whether it was the case that they ", "whether they ").replace(/(farms|buildings) at random from (.*?)\. For each one, they recorded whether they (\w+)/, "$1 at random from $2. For each one, they recorded whether its owners $3");
+        let stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. For each one, they recorded whether it was the case that they ${c.v.replace(/^(\w+)/, (w) => w)} and whether they had ${c.o}. Those who ${c.v.replace(/^get /, "got ").replace(/^use /, "used ").replace(/^receive /, "received ").replace(/^read /, "read ").replace(/^attend /, "attended ").replace(/^take /, "took ").replace(/^grow /, "grew ").replace(/^place /, "placed ")} were more likely to have ${c.o}. Which conclusion is best supported by the study?`.replace("whether it was the case that they ", "whether they ");
+        // Round 6: buildings and farms stay the subject ("whether it has ... whether it had").
+        if (c.u === "buildings" || c.u === "farms") {
+          const it = c.u === "buildings" ? { has: "had a recycling bin on every floor", who: "Buildings with a bin on every floor" } : { has: "used the new fertilizer", who: "Farms that used the new fertilizer" };
+          stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. For each one, they recorded whether it ${it.has} and whether it had ${c.o}. ${it.who} were more likely to have ${c.o}. Which conclusion is best supported by the study?`;
+        }
         const key = `Among ${c.the}, ${t} is linked with ${c.o}.`;
         const wrongs = [[`Among ${c.the}, ${t} is the cause of ${c.o}.`, "mn-study-causal"], [`Among ${c.wide}, ${t} is linked with ${c.o}.`, "mn-study-scope"], [`Among ${c.wide}, ${t} is the cause of ${c.o}.`, "mn-study-causal-broad"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id, stem, key, wrongs,
@@ -189,7 +200,8 @@ module.exports = function (U) {
       // Round 5 (2026-11-21): the SD comparisons are medium and use fresh data each time (equal ranges
       // with different spread, a shifted copy with equal spread, or a tight set against a wide one);
       // hard adds a unit conversion of a whole data set (mean and SD under y = ax + b).
-      const kind = d === "medium" ? choose(["outlier", "sdcompare", "sdcompare", "addvalue", "sdcompare2"]) : choose(["outlier2", "iqr", "addvalue2", "convert"]);
+      // Round 6: the IQR of a short sorted list plays medium and is retired from hard.
+      const kind = d === "medium" ? choose(["outlier", "sdcompare", "sdcompare", "addvalue", "sdcompare2"]) : choose(["outlier2", "addvalue2", "convert", "convert"]);
       const n = choose([7, 8, 9, 10]);
       const base = Array.from({ length: n }, () => U.ri(c.lo, c.hi));
       if (kind === "outlier" || kind === "outlier2") {
@@ -274,8 +286,10 @@ module.exports = function (U) {
           { id: "temp", txt: (m, s0) => `The daily high temperatures in a city over 30 days had a mean of ${fmt(m)} degrees Celsius and a standard deviation of ${fmt(s0)} degrees Celsius. Each temperature is converted to degrees Fahrenheit using F = 1.8C + 32.`, a: 1.8, b: 32, m: [10, 30, 1], s: [2, 6, 0.5] },
           { id: "pay", txt: (m, s0) => `The hourly wages of the 40 workers at a store have a mean of ${money(m)} and a standard deviation of ${money(s0)}. Every worker gets a raise of 10% of their wage plus $0.50 an hour.`, a: 1.1, b: 0.5, m: [12, 24, 1], s: [1, 4, 0.5], cash: true },
           { id: "score", txt: (m, s0) => `The raw scores on a test taken by 25 students have a mean of ${fmt(m)} points and a standard deviation of ${fmt(s0)} points. Each raw score r is rescaled to 2r + 10.`, a: 2, b: 10, m: [30, 60, 1], s: [4, 10, 1] },
-          { id: "len", txt: (m, s0) => `The lengths of 50 bolts have a mean of ${fmt(m)} millimeters and a standard deviation of ${fmt(s0)} millimeters. Each bolt is then fitted with a cap that adds 3 millimeters to its length.`, a: 1, b: 3, m: [40, 90, 1], s: [1, 4, 0.5] },
+          // (Round 6: the shift-only "bolts" context plays easy and is removed.)
+          { id: "len", skip: true, txt: (m, s0) => `The lengths of 50 bolts have a mean of ${fmt(m)} millimeters and a standard deviation of ${fmt(s0)} millimeters. Each bolt is then fitted with a cap that adds 3 millimeters to its length.`, a: 1, b: 3, m: [40, 90, 1], s: [1, 4, 0.5] },
         ]);
+        if (CV.skip) return null;
         const m0 = dec(rstep(...CV.m)), s0 = dec(rstep(...CV.s));
         const nm = dec(CV.a * m0 + CV.b), ns = dec(CV.a * s0);
         const show = (v) => (CV.cash ? money(v) : fmt(v));

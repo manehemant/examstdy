@@ -299,6 +299,8 @@ module.exports = function (U) {
         if (gcd(m, n) !== 1 || Math.abs(m) === Math.abs(n) || Math.abs(n) === 1) return null;
         const c1 = U.ri(2, 15), c2 = U.ri(2, 15);
         if (c1 === c2) return null;
+        // Round 6: the constants are a and b, so the variables must have other names.
+        if (X === "a" || X === "b" || Y === "a" || Y === "b") return null;
         const e1 = `a${X} + b${Y} = ${c1}`, e2 = eqStd(m, n, c2, X, Y);
         const stem = `In the system  ${e1}  and  ${e2},  a and b are nonzero constants. If the system has no solution, what is the value of a/b?`;
         const exs = ex(`No solution means the two lines are parallel, so their slopes are equal: −a/b = −${pn(m)}/${pn(n)}.`,

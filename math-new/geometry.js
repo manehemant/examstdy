@@ -151,7 +151,8 @@ module.exports = function (U) {
     name: "radians", seed: 20261171, topic: GE, targets: { easy: 0, medium: 40, hard: 50 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-radians";
-      const kind = d === "medium" ? choose(["arcDeg", "arcDeg", "findAngle", "sectorDeg", "degFromArc"]) : choose(["sector", "perim", "areaToArc", "areaToArc"]);
+      // Round 6: θ = s/r alone plays easy (retired); hard sectors skip θ = π (a semicircle).
+      const kind = d === "medium" ? choose(["arcDeg", "arcDeg", "sectorDeg", "degFromArc"]) : choose(["sector", "perim", "areaToArc", "areaToArc"]);
       const angs = [[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [1, 1], [5, 4], [4, 3], [3, 2], [5, 3], [7, 6], [7, 4]];
       const uniq = (ws, key) => ws.filter(w => w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
       if (kind === "arcDeg") {
@@ -204,7 +205,7 @@ module.exports = function (U) {
             `π radians is half a turn, 180°; stopping at ${fr(k, r)} gives the coefficient of π, not the angle.`) });
       }
       if (kind === "sector") {
-        const [n, dd] = choose(angs.filter(a => a[0] / a[1] < 2)), r = choose([3, 4, 5, 6, 8, 10, 12]);
+        const [n, dd] = choose(angs.filter(a => a[0] / a[1] < 2 && a[0] !== a[1])), r = choose([3, 4, 5, 6, 8, 10, 12]);
         const key = piT(n * r * r, 2 * dd);
         const wrongs = [[piT(n * r, dd), "mn-rad-arc-not-area"], [piT(n * r, 2 * dd), "mn-rad-half-arc"], [piT(r * r * n, 360 * dd), "mn-rad-degree-formula"],
           [piT(n * r * r, dd), "mn-rad-no-half"], [piT(4 * n * r * r, 2 * dd), "mn-rad-diameter"]];
@@ -214,7 +215,7 @@ module.exports = function (U) {
             `Using the diameter ${2 * r} as the radius makes the area 4 times too big; rθ is the arc length, and forgetting the 1/2 doubles the area.`) });
       }
       if (kind === "perim") {
-        const [n, dd] = choose(angs.filter(a => a[0] / a[1] <= 1)), r = choose([3, 4, 6, 9, 12]);
+        const [n, dd] = choose(angs.filter(a => a[0] / a[1] < 1)), r = choose([3, 4, 6, 9, 12]);
         const arcN = n * r;
         const stem = `A sector has radius ${r} and a central angle of ${piT(n, dd)} radians. What is the perimeter of the sector, including its two radii?`;
         const key = `${2 * r} + ${piT(arcN, dd)}`;
@@ -398,7 +399,8 @@ module.exports = function (U) {
           { id: "cup", a: "A paper cup shaped like a cone", b: "a cylindrical glass" },
           { id: "mold", a: "A cone-shaped mold", b: "a cylindrical container" },
         ]);
-        const r = U.ri(2, 8), h = U.ri(3, 15), R = r * choose([1, 1, 2]);
+        // Round 6: a different radius every time (same radius reduces to height ÷ 3).
+        const r = U.ri(2, 8), h = U.ri(3, 15), R = choose([r + 1, r + 2, 2 * r, r - 1].filter(x => x >= 2 && x !== r));
         const hc = r * r * h / (3 * R * R);
         const stem = `${C.a} with a radius of ${r} centimeters and a height of ${h} centimeters is filled with water. All the water is poured into ${C.b} with a radius of ${R} centimeters. How high, in centimeters, does the water reach in the ${C.b.split(" ").slice(-1)[0]}?`;
         // Round 5: each named error as an exact fraction [numerator, denominator].
@@ -580,7 +582,8 @@ module.exports = function (U) {
       const Dp = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], Ep = [A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t];
       const items = [["poly", [A[0], A[1], B[0], B[1], C[0], C[1]]], ["seg", r1(Dp[0]), r1(Dp[1]), r1(Ep[0]), r1(Ep[1])],
         T(A[0], A[1] - 6, "A"), T(B[0] - 10, B[1] + 6, "B"), T(C[0] + 10, C[1] + 6, "C"), T(Dp[0] - 12, Dp[1] + 4, "D"), T(Ep[0] + 12, Ep[1] + 4, "E")];
-      const kind = d === "medium" ? choose(["findBC", "findDE", "findDB"]) : choose(["findBC2", "area", "areaTrap", "shadow"]);
+      // Round 6: the shadow proportion plays medium; retired from hard.
+      const kind = d === "medium" ? choose(["findBC", "findDE", "findDB"]) : choose(["findBC2", "area", "areaTrap"]);
       const lbl = (P, Q, txt, off) => { const m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2]; return T(m[0] + (off || [0, 0])[0], m[1] + (off || [0, 0])[1], txt); };
       const note = "In the figure, D lies on AB, E lies on AC, and DE is parallel to BC.";
       if (kind === "findBC" || kind === "findDE" || kind === "findDB" || kind === "findBC2") {
@@ -670,7 +673,8 @@ module.exports = function (U) {
     return { it, X };
   }
   add({
-    name: "box-dot", seed: 20261176, topic: DD, domain: "Problem-Solving and Data Analysis", targets: { easy: 0, medium: 50, hard: 40 }, typedShare: 0.25,
+    // Round 6: the single-read mediums (range, IQR, percent beyond a quartile) play easy; retired.
+    name: "box-dot", seed: 20261176, topic: DD, domain: "Problem-Solving and Data Analysis", targets: { easy: 0, medium: 0, hard: 40 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-boxplot";
       const c = choose(BOX);
@@ -718,6 +722,13 @@ module.exports = function (U) {
           [`At least ${3 * n / 4} of the ${n} values are ${q1} or more.`, `The first quartile is ${q1}, so about three quarters of the values, at least ${3 * n / 4}, are ${q1} or more.`],
           [`No value is greater than ${mx}, and none is less than ${mn}.`, `The whiskers end at the minimum ${mn} and the maximum ${mx}, so every value is between them.`],
         ];
+        const FALSE_FORM = [
+          // Round 6: false statements in the same forms as the true ones, so the form never picks the key.
+          [`At least ${n / 2} of the ${n} values are ${q3} or more.`, "mn-box-share-half"],
+          [`At least ${n / 2} of the ${n} values are ${q1} or less.`, "mn-box-share-half"],
+          [`At least ${3 * n / 4} of the ${n} values are ${md} or more.`, "mn-box-share-half"],
+          [`No value is greater than ${q3}, and none is less than ${q1}.`, "mn-box-whisker-box"],
+        ];
         const FALSE = [
           [`The mean of the ${n} values is ${md}.`, "mn-box-mean"],
           [`Exactly ${n / 4} of the ${n} values are ${q1}.`, "mn-box-exact"],
@@ -727,7 +738,11 @@ module.exports = function (U) {
           [`The range of the ${n} values is ${q3 - q1}.`, "mn-box-iqr-as-range"],
         ];
         const T0 = choose(TRUE);
-        const wrongs = shuf(FALSE).slice(0, 3);
+        // At least two of the three wrong choices share a form with the true statements.
+        // and the true statement's own form always appears among them.
+        const sameForm = FALSE_FORM.filter(f => /^No value/.test(f[0]) === /^No value/.test(T0[0]));
+        const first = choose(sameForm);
+        const wrongs = [first].concat(shuf(FALSE_FORM.filter(f => f !== first)).slice(0, 1), shuf(FALSE.filter(f => !/^At least/.test(f[0]))).slice(0, 1));
         return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-h", fig, stem: `The box plot summarizes ${n} ${c.items}. Which statement must be true?`, key: T0[0], wrongs,
           ex: ex(`A box plot shows the five-number summary only: it fixes the median, the quartiles and the extremes, not the mean or exact counts at a value.`,
             T0[1],

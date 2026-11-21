@@ -180,7 +180,9 @@ module.exports = function (U, earlier) {
       const nA = nAB + nAnB;
       const intro = `Of ${fmt(N)} ${c.pop}, ${fmt(nB)} ${c.Bp}. Of those ${fmt(nB)}, ${fmt(nAB)} ${c.Ap}. Of the other ${fmt(N - nB)}, ${fmt(nAnB)} ${c.Ap}.`;
       const P = (n, dd) => fr(n, dd);
-      const kind = d === "medium" ? choose(["givenB", "givenNot"]) : choose(["givenA", "expected", "givenA"]);
+      // Round 6: the conditional stated outright (medium) and the one-multiplication expected count (hard)
+      // play below their labels; retired.
+      const kind = d === "medium" ? "givenNot" : "givenA";
       if (kind === "givenB" || kind === "givenNot") {
         const notA = kind === "givenNot";
         const keyN = notA ? nB - nAB : nAB;
@@ -318,7 +320,8 @@ module.exports = function (U, earlier) {
   ];
   const niceStep = (lo, hi) => { const r = hi - lo; for (const s of [1, 2, 5, 10, 20, 25, 50, 100]) if (r / s <= 10) return s; return 200; };
   add({
-    name: "scat-model", seed: 20261185, topic: "scatterplots", domain: "Problem-Solving and Data Analysis", targets: { medium: 40, hard: 40 }, typedShare: 0.3,
+    // Round 6: the hard best-model kind is retired (its close rivals made the middle parameter the key).
+    name: "scat-model", seed: 20261185, topic: "scatterplots", domain: "Problem-Solving and Data Analysis", targets: { medium: 40, hard: 0 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-scat-model";
       if (d === "medium") {
@@ -384,7 +387,7 @@ module.exports = function (U, earlier) {
   const T = [
     ["circle-eq", 20261190, { medium: 12, hard: 14 }], ["radians", 20261191, { medium: 10, hard: 10 }], ["trig-ratios", 20261192, { medium: 10, hard: 10 }],
     ["volume", 20261193, { medium: 0, hard: 12 }], ["similar-fig", 20261194, { medium: 0, hard: 10 }], ["moe", 20261195, { medium: 10, hard: 0 }],
-    ["spread", 20261196, { medium: 8, hard: 14 }], ["box-dot", 20261197, { medium: 10, hard: 0 }], ["ratio-context", 20261198, { medium: 0, hard: 10 }],
+    ["spread", 20261196, { medium: 8, hard: 14 }], ["box-dot", 20261197, { medium: 0, hard: 0 }], ["ratio-context", 20261198, { medium: 0, hard: 10 }],
     ["fn-notation", 20261199, { medium: 16, hard: 0 }], ["poly-zeros", 20261200, { medium: 0, hard: 8 }], ["quad-model", 20261201, { medium: 14, hard: 0 }],
     ["equiv-rational", 20261202, { medium: 0, hard: 10 }], ["lin-model", 20261203, { medium: 10, hard: 0 }], ["sys-param", 20261204, { medium: 10, hard: 0 }],
   ];
