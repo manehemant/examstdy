@@ -132,7 +132,7 @@ scenarios.devices = async () => {
   const A = await openProfile();
   const B = await openProfile();
   const email = "twin@example.com";
-  await mkUser(A.page, email, YEAR - 30, "US");
+  await mkUser(A.page, email, YEAR - 30, "IN");
   check(await enter(A.page), "[devices] A: signed in, app open");
   await playSet(A.page, "math", 4);
   await syncNow(A.page);
@@ -215,14 +215,14 @@ async function twoTabs() {
   const T = await openProfile();
   const p1 = T.page;
   // B exists with progress on the server.
-  await mkUser(p1, "sib-b@example.com", YEAR - 30, "US");
+  await mkUser(p1, "sib-b@example.com", YEAR - 30, "IN");
   check(await enter(p1), "[tabs] B set up");
   await playSet(p1, "math", 3);
   await syncNow(p1);
   await p1.click("#settingsBtn"); await p1.click("#acctSignOut");
   await waitPanel(p1, "signin");
   // A signs in in tab 1 and practises.
-  await mkUser(p1, "sib-a@example.com", YEAR - 30, "US");
+  await mkUser(p1, "sib-a@example.com", YEAR - 30, "IN");
   check(await enter(p1), "[tabs] A signed in in tab 1");
   await p1.evaluate(() => { localStorage.setItem("sat-prep-goal", JSON.stringify({ type: "minutes", amount: 45 })); });
   await playSet(p1, "rw", 3);
@@ -343,7 +343,7 @@ scenarios.tabs2 = async () => {
 scenarios.shared = async () => {
   const T = await openProfile();
   const p = T.page;
-  await mkUser(p, "share-a@example.com", YEAR - 30, "US");
+  await mkUser(p, "share-a@example.com", YEAR - 30, "IN");
   await enter(p);
   await playSet(p, "math", 3);
   await syncNow(p);
@@ -355,7 +355,7 @@ scenarios.shared = async () => {
   const left = await p.evaluate(() => Object.keys(localStorage).sort());
   info("after A signs out: " + left.join(","));
   check(!left.some(k => k.startsWith("satprep:stash:")), "[shared] clean sign-out: nothing stashed");
-  await mkUser(p, "share-b@example.com", YEAR - 30, "US");
+  await mkUser(p, "share-b@example.com", YEAR - 30, "IN");
   await enter(p);
   check((await local(p, "sat-prep-stats") || { total: 0 }).total === 0 || (await local(p, "sat-prep-stats")) === null, "[shared] B starts clean (no A stats)", await local(p, "sat-prep-stats"));
   check(await p.evaluate(() => seenIds.math.size === 0), "[shared] B: no A seen questions in memory");
@@ -541,7 +541,7 @@ scenarios.consent = async () => {
 scenarios.slow = async () => {
   const T = await openProfile();
   const p = T.page;
-  await mkUser(p, "slow@example.com", YEAR - 30, "US");
+  await mkUser(p, "slow@example.com", YEAR - 30, "IN");
   await enter(p);
   await playSet(p, "math", 4);
   await syncNow(p);
@@ -628,7 +628,7 @@ scenarios.layout = async () => {
       await L.shot(p, `p4c-t-${tag}-${panelName}`);
     }
     // In the app, with the mock inbox button: does it cover the dashboard / quiz controls?
-    await mkUser(p, "layout" + w + "@example.com", YEAR - 30, "US");
+    await mkUser(p, "layout" + w + "@example.com", YEAR - 30, "IN");
     await enter(p);
     const appRep = await L.overflowReport(p);
     check(appRep.scrollWidth <= appRep.vw + 1, `[layout ${tag} app] no horizontal scroll`, { sw: appRep.scrollWidth, vw: appRep.vw });
@@ -652,7 +652,7 @@ scenarios.layout = async () => {
 scenarios.corrupt = async () => {
   const T = await openProfile();
   const p = T.page;
-  await mkUser(p, "corrupt@example.com", YEAR - 30, "US");
+  await mkUser(p, "corrupt@example.com", YEAR - 30, "IN");
   await enter(p);
   await playSet(p, "math", 2);
   await syncNow(p);
@@ -680,13 +680,13 @@ scenarios.corrupt = async () => {
   if (await p.evaluate(() => !!window.SATPREP_GUEST)) {
     await p.evaluate(() => SATPREP_GUEST.signUp());
     await waitPanel(p, "age");
-    await fill(p, "age", { birthYear: YEAR - 30, country: "US" });
+    await fill(p, "age", { birthYear: YEAR - 30, country: "IN" });
     await p.click('[data-panel="age"] button[type=submit]');
   } else {
     await p.click('[data-panel="signin"] [data-go="signup"]');
   }
   check(await waitPanel(p, "signup"), "[corrupt] signed out: the sign-up form opens");
-  await fill(p, "signup", { email: "dbl@example.com", password: "correct-horse-1", birthYear: YEAR - 30, country: "US" });
+  await fill(p, "signup", { email: "dbl@example.com", password: "correct-horse-1", birthYear: YEAR - 30, country: "IN" });
   await p.click('[data-panel="signup"] .auth-submit', { clickCount: 2 });
   await waitPanel(p, "check-email");
   await sleep(800);

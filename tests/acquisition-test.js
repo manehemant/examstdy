@@ -62,6 +62,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
+  // Written before sign-ups were limited to India (20261205000001): other countries allowed here (tests/lib.js anySignupCountry).
+  await require("./lib").anySignupCountry(db);
   check(files.includes("20261123000001_acquisition.sql"), "every migration runs, 20261123000001_acquisition.sql among them", files.slice(-2));
 
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
@@ -418,12 +420,12 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       const { be, calls } = supaPage(T, undefined, { router: true, pathname: "/upsc-pre/", minors: on });
       await be.init();
       let refused = null;
-      try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { refused = e.code; }
+      try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "IN" }); } catch (e) { refused = e.code; }
       await be.resendVerification("kid@b.c");
       // Family picker: an under-18 never signs up themselves, switch on or off.
       check(refused === "adults-only" && calls.signUp.length === 0, tag + "an under-18's sign-up never reaches Auth (nor the tags)", refused);
       // An adult signing up afterwards in the same page still carries the tags, and so does their resend.
-      await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "US" });
+      await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "IN" });
       await be.resendVerification("adult@b.c");
       const a = calls.signUp[calls.signUp.length - 1];
       check(a.options.data.acq_source === "ig" && a.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T && calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T,

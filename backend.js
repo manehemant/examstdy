@@ -184,7 +184,9 @@
     if (/password should be|weak password|password is too/i.test(msg) || (e && e.code === "weak_password")) return new BackendError("weak-password", msg);
     if (/consent_required/i.test(msg)) return new BackendError("consent-required", msg);
     // The adults-first switch (20261118000001_adults_first.sql).
-    if (/adults[_-]only/i.test(msg)) return new BackendError("adults-only", msg);
+    if (/adults[_-]only/i.test(msg)) return new BackendError("adults-only", ADULTS_ONLY_TEXT);
+    // Sign-ups in India only (20261205000001_india_signups.sql).
+    if (/region[_-]closed/i.test(msg)) return new BackendError("region-closed", REGION_CLOSED_TEXT);
     // The admin dashboard: two-step sign-in is set up but this session hasn't used it.
     if (/aal2_required/i.test(msg)) return new BackendError("aal2-required", msg);
     if (/feature[_-]off/i.test(msg)) return new BackendError("feature-off", msg);
@@ -275,7 +277,14 @@
     if (/rate_limited/.test(msg)) return new BackendError("rate-limited", "You've changed it a few times today. Try again tomorrow.");
     return e instanceof BackendError ? e : toError(e);
   }
-  const adultsOnly = () => new BackendError("adults-only", "Accounts are for students aged 18 and over");
+  // An under-18 birth year on a student's own sign-up (India: 13 to 17 join through a parent).
+  const ADULTS_ONLY_TEXT = "Students under 18 join through a parent or guardian's account.";
+  const adultsOnly = () => new BackendError("adults-only", ADULTS_ONLY_TEXT);
+  // A new account for a country where sign-up isn't open yet (consent.js SIGNUP_COUNTRIES; India for now).
+  const REGION_CLOSED_TEXT = "Accounts are open to students in India for now. We'll open other countries soon.";
+  const regionClosed = () => new BackendError("region-closed", REGION_CLOSED_TEXT);
+  // (Tests only, the mock only: legacyMinorRules keeps the rules from before, every country included.)
+  const closedCountry = (country) => typeof country === "string" && !!country && !root.CONSENT.signupOpen(country) && !legacyMinors();
   // A PIN check's answer (check_parent_pin(), check_child_pin(), set_parent_pin()) as a result or an error.
   function pinState(r) {
     const st = r && r.state;
@@ -743,7 +752,8 @@
       },
 
       async signUp({ email, password, birthYear, country, grade, parentEmail }) {
-        // The server refuses it too (profiles_adults_only): no account is made.
+        // The server refuses these too (profiles_signup_country, profiles_adults_only): no account is made.
+        if (closedCountry(country)) throw regionClosed();
         if (refusedYear(birthYear)) throw adultsOnly();
         // M0: an adult's sign-up carries the link's tags; the database keeps
         // them only on an adult's new profile and never in the user metadata.
@@ -887,6 +897,7 @@
       },
 
       async completeProfile({ birthYear, country, grade, parentEmail }) {
+        if (closedCountry(country)) throw regionClosed();
         if (refusedYear(birthYear)) throw adultsOnly();
         unwrap(await sb.rpc("complete_profile", { p_birth_year: birthYear, p_country: country, p_grade: grade || null, p_timezone: browserTimeZone(), p_parent_email: parentEmail || null }));
       },
@@ -1665,6 +1676,8 @@
       if (p.birthYear) throw new BackendError("invalid", "Birth year and country are locked once set");
       if (!root.CONSENT.isBirthYear(birthYear)) throw new BackendError("invalid", "Invalid birth year");
       if (!root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Invalid country");
+      // profiles_signup_country (20261205000001): a new profile only where sign-up is open.
+      if (closedCountry(country)) throw regionClosed();
       // profiles_adults_only (20261118000001): no under-18 birth year while minor accounts are off.
       if (refusedYear(birthYear)) throw adultsOnly();
       p.birthYear = birthYear; p.country = country; p.grade = grade || null;
@@ -2011,7 +2024,8 @@
         email = normEmail(email);
         if (!root.CONSENT.isEmail(email)) throw new BackendError("invalid", "Enter a valid email");
         if (!password || password.length < 8) throw new BackendError("weak-password", "Password should be at least 8 characters");
-        // Minor accounts off: refused before anything is stored (as Auth's sign-up fails on profiles_adults_only).
+        // Refused before anything is stored (as Auth's sign-up fails on profiles_signup_country / profiles_adults_only).
+        if (closedCountry(country)) throw regionClosed();
         if (refusedYear(birthYear)) throw adultsOnly();
         return tx(async (db) => {
           const existing = findUser(db, email);
@@ -2574,7 +2588,7 @@
           if (!parent.confirmed) throw new BackendError("invalid", "Confirm your email address first, then add your child");
           if (childrenOf(db, uid).length >= F().MAX_CHILDREN) throw new BackendError("invalid", "You can add up to " + F().MAX_CHILDREN + " children");
           // add_family_child(): a parent in India, with their parent PIN set; no birth year or code.
-          if (pp.country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for adults in India");
+          if (pp.country !== PARENT_COUNTRY) throw new BackendError("invalid", "Parent accounts are for parents and guardians in India");
           if (!(db.parentPins || {})[uid]) throw new BackendError("invalid", "Set your parent PIN first");
           requireUnlockedMock(db, uid);
           if (ageBand !== "13-17") throw new BackendError("invalid", "Confirm your child is between 13 and 17");

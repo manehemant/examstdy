@@ -178,7 +178,14 @@ function migrationFunction(file, name) {
   const end = text.indexOf("$$;", text.indexOf(" as $$", start) + 6);
   return text.slice(start, end + 3);
 }
+// Sign-ups in India only (20261205000001_india_signups.sql): suites written
+// before it make accounts in other countries to test other rules; this lifts
+// the country check for them (tests/india-signup-test.js tests the rule).
+async function anySignupCountry(db) {
+  await db.exec("drop trigger if exists profiles_signup_country on public.profiles;");
+}
 async function legacyMinorRules(db) {
+  await anySignupCountry(db);
   for (const [file, names] of LEGACY_FUNCTIONS) for (const n of names) await db.exec(migrationFunction(file, n));
   await db.exec(`drop trigger if exists profiles_adults_only on public.profiles;
     create trigger profiles_adults_only before insert or update of birth_year on public.profiles for each row execute function public.profiles_adults_only();`);
@@ -447,7 +454,7 @@ async function clickVisible(page, sel) {
   await el.click();
 }
 
-module.exports = { clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
+module.exports = { anySignupCountry, clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
   IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
   minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };

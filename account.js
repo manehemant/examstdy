@@ -46,8 +46,15 @@
  * children on their parent page (parent.js, P4), each a name and a 4-digit PIN;
  * a child practises on a device where the parent is signed in, from "Who's
  * practising?" (the family picker, see enterFamily; no child email, phone or
- * code). Anyone else under 18 can't practise yet (adult-only panel: accounts
- * are for 18 and over for now; nothing is collected). Signing in from guest mode reloads the page, so the account
+ * code). An Indian under-13 gets the adult-only panel (nothing is collected).
+ * Sign-ups are in India only (owner, 2026-11-21; consent.js SIGNUP_COUNTRIES,
+ * the database's signup_countries()): any other country chosen at the age
+ * step, the sign-up form or after a Google or email-link sign-in gets the
+ * "region" panel (accounts open to students in India for now; keep
+ * browsing; change the country), before the age is looked at; a sign-in
+ * started that way is deleted. The time zone only prompts "Is your country
+ * right?" once (countryLooksWrong). Accounts made before keep working
+ * wherever they are. Signing in from guest mode reloads the page, so the account
  * starts cleanly; the guest's answers and chosen exam then move into a
  * student's or child's account (never a parent's: they wait on the device
  * for the child who signs in here). A parent account never loads the app: it
@@ -62,13 +69,13 @@
  * here again. Theme and pane layout stay (sync.KEEP_ON_SIGN_OUT).
  *
  * Adults first (FEATURES.minorAccounts off, the default; owner 2026-11-16,
- * ops/launch-adults-first.md): accounts are for students aged 18 and over, in
- * every country (consent.js isUnder18). Everything above about parents,
+ * ops/launch-adults-first.md): students under 18 have no account of their
+ * own (consent.js isUnder18). Everything above about parents,
  * child profiles and consent requests applies only with the flag on.
  *   - An under-18 birth year (the age panel, the sign-up form, finishing a
  *     Google or email-link sign-up) never makes an account: the "adult-only"
- *     panel says, kindly, that accounts are for 18 and over for now (since
- *     sign up first there is no practising without one). A sign-in started with Google or an email link is
+ *     panel says so kindly (since sign up first there is no practising
+ *     without one). A sign-in started with Google or an email link is
  *     deleted first. No parent, no email, no plans.
  *   - (Until sign up first, 2026-11-21: keep practising as a device-only
  *     guest, startDeviceGuest; it no longer starts. The app ran
@@ -441,7 +448,7 @@
       track(name === "signup" ? "signup_started" : "sign_in", { value: 2 });
     } catch (e) {
       const code = e && e.code;
-      showError(name, code === "network" || code === "rate-limited" || code === "adults-only"
+      showError(name, code === "network" || code === "rate-limited" || code === "adults-only" || code === "region-closed"
         ? errorText(e) : "Google sign-in didn't work. Please try again, or use your email.");
       // A nonce is good for one try: set GIS up again with a new one.
       gisMount(name);
@@ -463,7 +470,8 @@
     if (code === "email-failed") return "We couldn't send the email just now. Try again later.";
     if (code === "busy") return "That's still being processed. Check again in a moment.";
     // Adults first (see the top).
-    if (code === "adults-only") return "Accounts are for students aged 18 and over.";
+    if (code === "adults-only") return "Students under 18 join through a parent or guardian's account.";
+    if (code === "region-closed") return `${BRAND.name} accounts are open to students in India for now. We'll open other countries soon.`;
     if (code === "feature-off") return "Parent and child accounts aren't available at the moment.";
     if (code === "consent-required") return "This is available once a parent has confirmed your account.";
     if (code === "sharing-off") return e.message && e.message !== "sharing-off" ? e.message : "Your parent didn't allow sharing your progress with tutors or teachers, so only they get reports.";
@@ -561,16 +569,46 @@
   // been deleted). young: an under-13 in India (flag on): from 13 a parent
   // can add them. kept: practised here without an account before; that
   // progress stays on this device.
-  const ADULT_ONLY_SUB = () => `${BRAND.name} accounts are for students aged 18 and over for now, and practice needs an account, so we can't set one up for you yet. Thank you for wanting to practise with us; we'd love to see you when you're 18.`;
-  const YOUNG_SUB = () => `Students under 13 can't practise on ${BRAND.name} yet. From 13, a parent or guardian in India can add you to their own account.`;
+  // Sign-ups are in India only (owner, 2026-11-21), so this panel is for
+  // India: an under-13 (young), or 13 to 17 while family accounts are off.
+  // No "adults only" wording anywhere (owner).
+  const ADULT_ONLY_SUB = () => `We can't open an account of their own for students under 18 yet. We haven't kept your birth year.`;
+  const YOUNG_SUB = () => `Students under 13 can't practise on ${BRAND.name} yet. From 13, a parent or guardian in India can add you to their own account. We haven't kept your birth year.`;
+  const KEPT_SUB = () => `Practice on ${BRAND.name} now needs an account.`;
   function showAdultOnly({ started = false, young = false, kept = false } = {}) {
     const p = panel("adult-only");
     p.querySelector("[data-adult-only-started]").hidden = !started;
     // kept: the remove button and a way to sign up (an adult or a parent on this browser now), only for a former device guest.
     for (const el of p.querySelectorAll("[data-adult-only-kept]")) el.hidden = !kept;
     const sub = p.querySelector(".auth-sub");
-    if (sub) sub.textContent = young ? YOUNG_SUB() : ADULT_ONLY_SUB();
+    if (sub) sub.textContent = kept ? KEPT_SUB() : young ? YOUNG_SUB() : ADULT_ONLY_SUB();
     showPanel("adult-only");
+  }
+
+  // ── Where sign-up is open (consent.js SIGNUP_COUNTRIES; India for now) ──
+  // A country where new accounts can't be made yet gets the "region" panel:
+  // a kind line, keep browsing, change the country. Nothing is kept (no birth
+  // year, no country), and the age isn't looked at, so nothing about age is said.
+  function showRegionClosed({ started = false } = {}) {
+    const p = panel("region");
+    const st = p.querySelector("[data-region-started]");
+    if (st) st.hidden = !started;
+    showPanel("region");
+  }
+  // The device's time zone as a hint only: when it points to India and
+  // another country is chosen (or the other way round), the form asks once
+  // "Is your country right?" and goes on at the next press of its button.
+  let countryAsked = "";
+  function countryLooksWrong(name, country) {
+    let tz = "";
+    try { tz = C.guessCountry([], Intl.DateTimeFormat().resolvedOptions().timeZone) || ""; } catch (_) { tz = ""; }
+    // Asked once per country in this tab (the age step's answer carries to the sign-up form).
+    if (!tz || (tz === "IN") === (country === "IN") || countryAsked === country) return false;
+    countryAsked = country;
+    showError(name, tz === "IN"
+      ? "Is your country right? Your device's time zone is in India. Check it, then press the button again."
+      : "Is your country right? Your device's time zone is outside India. Check it, then press the button again.");
+    return true;
   }
   // An under-18 birth year: India (flag on), 13 to 17 by the birth year: ask a
   // parent to sign up; India, 12 or under, and anywhere else: the adult-only
@@ -655,7 +693,10 @@
         showSaved("pin-reset", "We sent a link to " + (par.email ? C.maskEmail(par.email) : "your email") + ". It works once, for 30 minutes.");
       } catch (err) { showError("pin-reset", err.code === "rate-limited" ? "We've sent a few links already. Check your email, or wait an hour." : errorText(err)); }
     },
-    "age-change": () => { ageStep = null; showPanel("age"); },
+    "age-change": () => { ageStep = null; showPanel(firstVisitOn() ? "age" : "signup"); },
+    // From the "region" panel: back to the exams (guest mode), or start again
+    // as a visitor (a page whose Google or email-link sign-in was just deleted).
+    "region-browse": () => { if (guestBooted) hideAuth(); else location.replace(location.pathname + keptTags()); },
     // A former device guest's progress (practised without an account before
     // sign up first), removed from this browser on the adult-only panel
     // (compliance F3): their progress keys if this browser's data is theirs,
@@ -758,6 +799,9 @@
     const country = f.elements.country.value;
     if (!C.isBirthYear(birthYear)) { showError("age", "Choose your birth year."); return; }
     if (!C.isCountry(country)) { showError("age", "Choose your country."); return; }
+    if (countryLooksWrong("age", country)) return;
+    // Sign-up isn't open in this country yet: nothing is kept, the age isn't looked at.
+    if (!C.signupOpen(country)) { ageStep = null; showRegionClosed(); return; }
     const prof = { birthYear, country };
     ageStep = prof;
     // Under 18: no account of their own (see showUnderage).
@@ -838,6 +882,8 @@
     if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
     const prof = readProfileFields(f, "signup");
     if (!prof) return;
+    if (countryLooksWrong("signup", prof.country)) return;
+    if (!C.signupOpen(prof.country)) { ageStep = null; showRegionClosed(); return; }
     // An under-18 birth year never reaches the server (see showUnderage).
     if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
     adultEntered = !C.isUnder18(prof.birthYear);
@@ -881,6 +927,17 @@
     const f = e.currentTarget;
     const prof = readProfileFields(f, "complete");
     if (!prof) return;
+    if (countryLooksWrong("complete", prof.country)) return;
+    // Sign-up isn't open in this country yet: the Google or email-link sign-in
+    // just made (an email only) is deleted, as for an under-18 below.
+    if (!C.signupOpen(prof.country)) {
+      ageStep = null;
+      await dropUnfinished(f);
+      device.remove("account");
+      user = null;
+      showRegionClosed({ started: true });
+      return;
+    }
     // Adults first: an under-18 who started with Google or an email link
     // doesn't keep that account (it holds only an email so far): it is
     // deleted, whatever the first-visit flag (see the top).
@@ -1128,7 +1185,7 @@
     const p = panel("hold");
     p.querySelector("[data-hold-why]").textContent = parent
       ? "Parent and child accounts are switched off for now, so this account is on hold and nothing new is saved to it. You can download your data or delete the account, which also deletes your children's profiles and progress."
-      : "Accounts are for students aged 18 and over, so this account is on hold and nothing new is saved to it. You can download your data or delete the account.";
+      : "This account is on hold because of your age and country, and nothing new is saved to it. You can download your data or delete the account.";
     showPanel("hold");
   }
 

@@ -17,9 +17,9 @@
  *   - An ad visitor on /upsc-pre/?utm_... who signs up by email lands, after
  *     the confirmation link, in UPSC practice on /upsc-pre/ with the campaign
  *     saved to the account (acquisition), and nothing about the tags in storage.
- *   - Under 18: India 13-17 is sent to a parent; under 13 in India and 17
- *     elsewhere get the kind adult-only message, with nothing to start and no
- *     field to fill.
+ *   - Under 18: India 13-17 is sent to a parent; under 13 in India gets the
+ *     kind adult-only message; another country gets the "region" panel
+ *     (sign-ups in India only), each with nothing to start and no field to fill.
  *   node tests/signup-first-test.js
  */
 const L = require("./lib");
@@ -187,7 +187,7 @@ async function pokeEverything(page, exam) {
     }
 
     // ── Under 18: kind messages, nothing to start ──
-    for (const [age, country, want] of [[15, "IN", "parent-needed"], [12, "IN", "adult-only"], [17, "GB", "adult-only"]]) {
+    for (const [age, country, want] of [[15, "IN", "parent-needed"], [12, "IN", "adult-only"], [17, "GB", "region"]]) {
       const ctx = await browser.createBrowserContext();
       const { page, log } = await open(ctx, { width: 360, height: 780 });
       await page.goto(BASE + "neet/", { waitUntil: "networkidle0" });
@@ -196,10 +196,13 @@ async function pokeEverything(page, exam) {
       await panelShown(page, "age");
       await fill(page, "age", { birthYear: Y - age, country });
       await submit(page, "age");
+      // Sign-ups are in India only: the time zone may ask once "Is your country right?" first.
+      if (want === "region" && !(await panelShown(page, want, 1500))) await submit(page, "age");
       check(await panelShown(page, want), `${age} in ${country}: the ${want} panel`);
       const pnl = await page.evaluate((w) => { const p = document.querySelector(`[data-panel="${w}"]`); return { text: p.innerText, inputs: p.querySelectorAll("input, select").length, practise: !!p.querySelector('[data-act="device-guest"]') }; }, want);
       check(!pnl.practise && !/keep practising|without an account/i.test(pnl.text), `${age} in ${country}: no "practise without an account"`, pnl.text);
-      if (want === "adult-only") check(pnl.inputs === 0 && (country === "IN" ? /under 13 can't practise[\s\S]*From 13, a parent or guardian in India/.test(pnl.text) : /18 and over for now/.test(pnl.text)), `${age} in ${country}: the kind message, and no field to fill`, pnl.text);
+      if (want === "region") check(pnl.inputs === 0 && /open to students in India for now/.test(pnl.text) && !/18 and over|for adults/i.test(pnl.text), `${age} in ${country}: sign-ups are in India only (no age wording), and no field to fill`, pnl.text);
+      else if (want === "adult-only") check(pnl.inputs === 0 && /under 13 can't practise[\s\S]*From 13, a parent or guardian in India/.test(pnl.text), `${age} in ${country}: the kind message, and no field to fill`, pnl.text);
       else check(/13 to 17/.test(pnl.text), `${age} in ${country}: a parent or guardian adds you`, pnl.text);
       await page.evaluate(() => { const b = document.querySelector('[data-act="guest-back"]'); if (b) b.click(); });
       await sleep(500);

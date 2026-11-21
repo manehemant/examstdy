@@ -1153,9 +1153,10 @@
     `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
     (noCard() ? `<span class="pf-guest-nocard">No card needed</span>` : "") + `</div>`;
   const brandName = () => (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "Our";
+  // Who can sign up (owner, 2026-11-21: India only for now; no adults-only framing).
   const under18Line = () => (minorOn()
-    ? "Under 18? In India, if you're 13 to 17, a parent or guardian can add you to their account. Elsewhere, " + brandName() + " accounts are for students aged 18 and over for now."
-    : brandName() + " accounts are for students aged 18 and over for now.");
+    ? "Accounts are open to students in India for now. Under 18? A parent or guardian adds you to their account."
+    : "Accounts are open to students in India for now.");
   // #ehPractice for a visitor without an account: what practice offers and
   // Sign up / Sign in (sign up first: nothing to answer here). The overview,
   // pattern and syllabus stay on the page above it (core/workspace.js).

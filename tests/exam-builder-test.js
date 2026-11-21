@@ -68,6 +68,8 @@ async function pglite(upTo) {
     if (upTo && f > upTo) break;
     await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
   }
+  // Written before sign-ups were limited to India (20261205000001): other countries allowed here (tests/lib.js anySignupCountry).
+  await require("./lib").anySignupCountry(db);
   return db;
 }
 // An under-18's account made before (the family picker refuses new ones in either switch position).

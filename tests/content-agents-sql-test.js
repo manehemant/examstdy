@@ -46,6 +46,8 @@ const STUBS = /const STUBS = `([\s\S]*?)`;/.exec(fs.readFileSync(path.join(__dir
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
+  // Written before sign-ups were limited to India (20261205000001): other countries allowed here (tests/lib.js anySignupCountry).
+  await require("./lib").anySignupCountry(db);
   check(files.includes("20261120000001_content_agents.sql") && files.includes("20261121000001_exam_hold.sql"), "every migration runs, the content agents' and the exam hold among them", files.slice(-2));
 
   const Y = new Date().getFullYear();

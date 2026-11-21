@@ -146,8 +146,9 @@ async function mock() {
   await be.init();
   const code = async (fn) => { try { await fn(); return "ok"; } catch (e) { return e.code || String(e); } };
   check(await code(() => be.signUp({ email: "kid17@example.com", password: "kid-pass-1", birthYear: Y - 17, country: "IN" })) === "adults-only", "mock: a 17-year-old can't sign up (adults-only)");
-  check(await code(() => be.signUp({ email: "kid18@example.com", password: "kid-pass-1", birthYear: Y - 18, country: "US" })) === "adults-only", "mock: someone turning 18 this year can't either (in the US too: 18 everywhere)");
-  check((await be.outbox()).every(m => !/kid1[78]@/.test(m.to)), "mock: no email went out for them");
+  check(await code(() => be.signUp({ email: "kid18@example.com", password: "kid-pass-1", birthYear: Y - 18, country: "IN" })) === "adults-only", "mock: someone turning 18 this year can't either");
+  check(await code(() => be.signUp({ email: "us30@example.com", password: "adult-pass-1", birthYear: Y - 30, country: "US" })) === "region-closed", "mock: sign-ups are in India only (an adult in the US: region-closed)");
+  check((await be.outbox()).every(m => !/kid1[78]@|us30@/.test(m.to)), "mock: no email went out for them");
   await be.signInWithGoogle({ email: "gkid@example.com" });
   check(await code(() => be.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "adults-only", "mock: finishing a Google sign-up with an under-18 birth year is refused");
   check((await be.currentUser()).profile.birthYear === null, "mock: that account keeps no birth year (the page deletes it)");
@@ -189,7 +190,7 @@ async function mock() {
   await be3.init();
   await be3.signInWithGoogle({ email: "teen@example.com" });
   check(await code(() => be3.completeProfile({ birthYear: Y - 15, country: "IN", grade: 9 })) === "adults-only", "mock, flag on (family picker): a 15-year-old in India makes no account of their own (a parent adds them)");
-  check(await code(() => be3.signUp({ email: "teen2@example.com", password: "teen-pass-1", birthYear: Y - 16, country: "US" })) === "adults-only", "mock, flag on: nor a 16-year-old in the US (guest practice only)");
+  check(await code(() => be3.signUp({ email: "teen2@example.com", password: "teen-pass-1", birthYear: Y - 16, country: "US" })) === "region-closed", "mock, flag on: nor a 16-year-old in the US (sign-ups are in India only)");
   check(await code(() => be3.listChildren()) === "ok", "mock, flag on: the family calls answer");
   // Parent accounts phase 0: a parent is an adult (not under 18), whatever the country's consent age.
   await be3.signOut();
@@ -456,7 +457,7 @@ async function browser() {
     await L.waitScreen(a.page, "examHome");
     await a.page.waitForSelector("#pfGuest", { timeout: 20000 });
     const offer = await visibleText(a.page, "#pfGuest");
-    check(!/child code|parent or guardian signs up/i.test(offer) && /18 and over/.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
+    check(!/child code|parent or guardian signs up/i.test(offer) && /open to students in India/.test(offer) && !/18 and over|for adults/i.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
     await a.page.click('#pfGuest [data-guest-act="signup"]');
     check(await waitPanel(a.page, "age"), "guest: Sign up asks for the birth year first");
     check(!(await a.page.$('[data-go="child-signin"]')), "age panel: no child-code link (family picker)");
@@ -464,8 +465,8 @@ async function browser() {
     await submit(a.page, "age");
     check(await waitPanel(a.page, "adult-only"), "age 17: the adult-only panel, not sign-up");
     const ao = await visibleText(a.page, '[data-panel="adult-only"]');
-    check(ao.includes("We can't set up an account for you yet") && ao.includes("accounts are for students aged 18 and over for now, and practice needs an account") && !/keep practising|without an account/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] [data-act="device-guest"]')),
-      "adult-only: the kind copy (18 and over for now, practice needs an account), and no 'keep practising' (sign up first)", ao);
+    check(ao.includes("We can't set up an account for you yet") && ao.includes("We can't open an account of their own for students under 18 yet") && !/18 and over|for adults|keep practising|without an account/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] [data-act="device-guest"]')),
+      "adult-only: the kind copy (no account of their own under 18 yet; no 18-and-over framing), and no 'keep practising' (sign up first)", ao);
     check(!/parent|guardian|plan|₹|price/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] input')), "adult-only: no 'ask a parent', no email field, no plan offers", ao);
     await noScroll(a.page, "adult-only panel");
     check((await mockDb(a.page)).users.length === 0, "age 17: no account exists on the (mock) server");
@@ -582,7 +583,7 @@ async function browser() {
     await d.page.goto(BASE, { waitUntil: "networkidle0" });
     check(await waitPanel(d.page, "hold", 20000), "an under-18 account from before: the hold panel, not the app");
     const hold = await visibleText(d.page, '[data-panel="hold"]');
-    check(/18 and over/.test(hold) && /Download my data/.test(hold) && /Delete my account/.test(hold) && !/email my parent/i.test(hold), "hold: why, Download my data, Delete my account; no consent request", hold);
+    check(/because of your age and country/.test(hold) && !/18 and over/.test(hold) && /Download my data/.test(hold) && /Delete my account/.test(hold) && !/email my parent/i.test(hold), "hold: why, Download my data, Delete my account; no consent request", hold);
     await noScroll(d.page, "hold panel");
     await d.page.click('[data-panel="hold"] [data-act="hold-export"]');
     await sleep(500);
