@@ -95,7 +95,7 @@ services:
       rm -rf public && mkdir public &&
       cp index.html styles.css spr.js coach.js irt.js figures.js script.js sw.js manifest.webmanifest config.js consent.js backend.js sync.js account.js track.js parent.js confirm.html privacy.html checkout.html checkout.js public/ &&
       cp -R icons vendor public/ &&
-      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/exam-search.js core/workspace.js core/variety.js core/runner.js core/mock.js core/math-render.js core/loader.js core/report.js core/plans.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
+      mkdir -p public/core public/packs/sat && cp core/scoring.js core/qtypes.js core/tour.js core/exam-packs.js core/storage-keys.js core/exam-router.js core/exam-search.js core/workspace.js core/variety.js core/runner.js core/mock.js core/math-render.js core/loader.js core/report.js core/plans.js core/preview.js public/core/ && cp packs/sat/pack.js packs/sat/scoring.js public/packs/sat/ && cp packs/registry.js public/packs/ &&
       for f in packs/*/pack.js; do mkdir -p "public/${f%/pack.js}" && cp "$f" "public/$f"; done &&
       D=$(sed -n 's/^const DATA_DIR = "\(data\/v[0-9]*\)\/";$/\1/p' sw.js) && test -n "$D" &&
       mkdir -p public/data && cp -R data/legacy "$D" public/data/ &&

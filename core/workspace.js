@@ -129,7 +129,9 @@
   // who isn't signed in (body[data-guest], account.js) gets the same screen
   // as the site's first page.
 
-  const guest = () => !!root.SATPREP_GUEST;
+  // Preview mode (core/preview.js) is never a guest: no sign-up offers, no free-question cap.
+  const preview = () => !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW());
+  const guest = () => !!root.SATPREP_GUEST && !preview();
 
   function showPicker() {
     current = null;
@@ -298,7 +300,8 @@
     const tick = $("examBuildNotify");
     const notify = who.kind === "adult" && !!tick && tick.checked;
     const acct = root.SATPREP_ACCOUNT;
-    const be = acct && acct.backend;
+    // Preview mode: the device copy only, never a request on the server.
+    const be = acct && !preview() ? acct.backend : null;
     btn.disabled = true;
     let res = null;
     try {

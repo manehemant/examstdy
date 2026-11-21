@@ -81,6 +81,15 @@
  *   - Signing in to an under-18 account, a child profile or a parent account
  *     made before shows the "hold" panel: read only, with the data export,
  *     deletion and (not for a parent) practising without an account.
+ *
+ * Preview mode (core/preview.js, owner 2026-11-21): with EXAMSTDY_PREVIEW()
+ * on, boot() never calls the backend: the app starts as for practising
+ * without an account (startDeviceGuest(true)), under the owner tag
+ * PREVIEW_OWNER instead of DEVICE_OWNER, with no "device-guest" flag and the
+ * guest's free answers and exam left alone. Opening the sign-in, sign-up or
+ * age panel ends preview and reloads to that panel (leavePreview); a page
+ * that starts with preview off puts preview's progress aside
+ * ("satprep:stash:~preview") so it never reaches an account.
  */
 (function () {
   "use strict";
@@ -105,7 +114,9 @@
     ready.then(() => googleUi());
     const c = self.SATPREP_CONFIG || {};
     if (backend.kind !== "supabase" || !c.SUPABASE_URL) return;
-    fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })
+    // Preview mode (core/preview.js) asks nothing of Supabase.
+    const PV = self.EXAMSTDY_PREVIEW;
+    Promise.resolve(PV && PV.ready).then(() => (PV && PV() ? { ok: false } : fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })))
       .then((r) => (r.ok ? r.json() : null))
       .then((st) => ready.then(() => {
         googleOn = !!(st && st.external && st.external.google);
@@ -143,6 +154,12 @@
   const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "pin-reset", "pin-reset-link", "consent", "consent-sent"]);
   // The owner tag of a device-only guest's progress (see the top).
   const DEVICE_OWNER = "~device";
+  // Preview mode's (core/preview.js; see the top): the one place account.js asks it.
+  const PREVIEW_OWNER = "~preview";
+  const previewOn = () => { try { return !!(self.EXAMSTDY_PREVIEW && self.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
+  // The panels that lead to an account: opened in preview, they end it first.
+  const PREVIEW_EXIT_PANELS = new Set(["signin", "signup", "age"]);
+  const PREVIEW_PANEL_KEY = "examstdy.preview-panel"; // sessionStorage: the panel to show after leaving
   const panels = [...authScreen.querySelectorAll("[data-panel]")];
   const panel = (name) => authScreen.querySelector(`[data-panel="${name}"]`);
 
@@ -170,6 +187,8 @@
   let parentBooted = false; // the parent dashboard is on show (P4)
   let ageStep = null;       // { birthYear, country } from the "age" panel (P2)
   let deviceGuest = false;  // the app runs for an under-18 without an account, on this device only (adults first)
+  let localOwner = DEVICE_OWNER; // that progress's owner tag: PREVIEW_OWNER in preview mode
+  let afterPreview = null;  // the panel asked for when preview ended (leavePreview), shown once
 
   // Held read-only with minor accounts off (see the top): a parent account, a
   // child profile, or an account whose birth year may be under 18.
@@ -206,6 +225,7 @@
 
   let loadingTimer = null;
   function showPanel(name, { focus = true } = {}) {
+    if (previewOn() && PREVIEW_EXIT_PANELS.has(name)) return leavePreview(name);
     clearTimeout(loadingTimer);
     for (const p of panels) p.hidden = p.dataset.panel !== name;
     authScreen.hidden = false;
@@ -1023,6 +1043,8 @@
     // First-visit flow (P2): a new visitor on a device with nobody's progress
     // gets the exam search and free questions first.
     if (guestBooted || deviceGuest) return showPanel("signin");
+    // Left preview mode from a sign-in or sign-up button (leavePreview): that panel.
+    if (!appBooted && !parentBooted && PREVIEW_EXIT_PANELS.has(afterPreview)) { const name = afterPreview; afterPreview = null; return showPanel(name); }
     // Adults first: an under-18 who practises here without an account comes back to it.
     if (!appBooted && !parentBooted && device.get("device-guest") === "1" && !readJson("account")) return startDeviceGuest();
     if (!appBooted && !parentBooted && firstVisitOn() && deviceIsFresh()) return startGuest();
@@ -1078,36 +1100,47 @@
   // ── Practising without an account, on this device only (adults first; see the top) ──
   // Nothing of theirs is synced: there is no account and no sync engine, and
   // the write guard keeps their progress keys only while this device's owner
-  // tag is DEVICE_OWNER.
-  async function startDeviceGuest() {
-    device.set("device-guest", "1");
+  // tag is DEVICE_OWNER (preview: the same with PREVIEW_OWNER; see the top).
+  async function startDeviceGuest(preview) {
+    if (!preview) device.set("device-guest", "1");
     // From the free-questions guest mode (its write guard drops progress) or
     // another screen with the app's scripts loaded: start again, as a device guest.
     if (guestBooted || appBooted || parentBooted || deviceGuest) { location.replace(location.pathname + location.hash); return; }
     deviceGuest = true;
+    localOwner = preview ? PREVIEW_OWNER : DEVICE_OWNER;
     user = null;
     const owner = ownerTag();
     if (owner === SIGNED_OUT) clearProgress();                    // left by a stale tab: no one's
-    else if (owner && owner !== DEVICE_OWNER) putAside(owner);    // an account's: kept for it
-    restoreStash(DEVICE_OWNER);
-    device.set("owner", DEVICE_OWNER);
+    else if (owner && owner !== localOwner) putAside(owner);      // an account's (or the other mode's): kept for it
+    restoreStash(localOwner);
+    device.set("owner", localOwner);
     S.setWriteGuard(() => {
-      if (!locked && ownerTag() === DEVICE_OWNER) return true;
+      if (!locked && ownerTag() === localOwner) return true;
       deviceGuestLost();
       return false;
     });
-    self.SATPREP_DEVICE_GUEST = { signIn: () => showPanel("signin") };
+    self.SATPREP_DEVICE_GUEST = { signIn: () => showPanel("signin"), preview: !!preview };
     document.body.dataset.deviceGuest = "1";
     hideAuth();
-    // The exam picked and the free questions answered as a guest become this device's progress.
-    applyGuestExam();
+    // The exam picked and the free questions answered as a guest become this
+    // device's progress (not in preview: they stay the guest's).
+    if (!preview) applyGuestExam();
     try {
       await loadAppScripts();
     } catch (e) {
       notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
       return;
     }
-    carryGuestAnswers();
+    if (!preview) carryGuestAnswers();
+  }
+  // Preview mode (see the top): a panel that leads to an account ends preview
+  // first; the page reloads without it and opens that panel (resolve).
+  function leavePreview(name) {
+    try { self.EXAMSTDY_PREVIEW.exit(); } catch (_) {}
+    try { sessionStorage.setItem(PREVIEW_PANEL_KEY, name); } catch (_) {}
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    locked = true; // the page's last writes before it reloads are dropped
+    location.replace(location.pathname);
   }
   // Someone signed in to an account in another tab (the owner tag changed):
   // this tab stops writing at once and asks for a reload.
@@ -1702,7 +1735,7 @@
   }
   function checkTabOwner() {
     // Practising without an account: another tab signed an account in here.
-    if (deviceGuest) { if (!locked && !signingOut && ownerTag() !== DEVICE_OWNER) deviceGuestLost(); return; }
+    if (deviceGuest) { if (!locked && !signingOut && ownerTag() !== localOwner) deviceGuestLost(); return; }
     if (!entered || locked || signingOut || backend.ephemeral) return;
     const sid = backend.storedUserId ? backend.storedUserId() : user.id;
     if (ownerTag() !== user.id || sid !== user.id) lockTab();
@@ -2109,6 +2142,11 @@
   function renderDeviceGuest() {
     for (const el of document.querySelectorAll("#accountSettings [data-account-only]")) el.hidden = true;
     $("acctDeviceGuest").hidden = false;
+    if (localOwner === PREVIEW_OWNER) {
+      const box = $("acctDeviceGuest");
+      box.querySelector(".acct-email").textContent = "Preview mode";
+      box.querySelector(".field-note").textContent = "Not signed in, not counted. Progress made in preview is saved in this browser only. Signing in ends preview first.";
+    }
     $("dgError").hidden = true;
   }
   $("dgExport").addEventListener("click", () => exportData($("dgError")));
@@ -2121,7 +2159,7 @@
     if (!deviceGuest || locked) return;
     if (!window.confirm("Remove all your progress from this browser? This can't be undone.")) return;
     clearProgress();
-    device.remove("stash:" + DEVICE_OWNER);
+    device.remove("stash:" + localOwner);
     locked = true; // the page's last writes before it reloads are dropped
     location.replace(location.pathname);
   });
@@ -2300,6 +2338,15 @@
         primary: "Reload", onPrimary: () => location.reload(),
       });
     }
+    // Preview mode (see the top): no backend at all. Once it has ended, the
+    // progress made in it is set aside before anyone's account opens.
+    if (self.EXAMSTDY_PREVIEW) await self.EXAMSTDY_PREVIEW.ready;
+    if (previewOn()) {
+      if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+      return startDeviceGuest(true);
+    }
+    if (ownerTag() === PREVIEW_OWNER) putAside(PREVIEW_OWNER);
+    try { afterPreview = sessionStorage.getItem(PREVIEW_PANEL_KEY); sessionStorage.removeItem(PREVIEW_PANEL_KEY); } catch (_) {}
     // A slow start shows a spinner; a quick one shows nothing before the app.
     loadingTimer = setTimeout(() => showPanel("loading", { focus: false }), 400);
     // The service worker (sw.js) also serves the sign-in screen and supabase-js
