@@ -1,12 +1,13 @@
 {
  "note": "New SAT Writing items from build-writing-style-fill.js (branch writing-style-fill, cut from origin/production), for the solver and content reviewer. cell = topic/difficulty, rule = group, f = template id (row f).",
- "count": 196,
+ "count": 234,
  "byCell": {
   "style/medium": 50,
   "style/hard": 40,
   "grammar/hard": 32,
   "structure/hard": 36,
-  "word-choice/hard": 38
+  "word-choice/hard": 38,
+  "punctuation/hard": 38
  },
  "items": [
   {
@@ -1184,6 +1185,234 @@
    "cell": "word-choice/hard",
    "rule": "sf-precise-hard",
    "f": 777
+  },
+  {
+   "id": "wc308f2be53",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 778
+  },
+  {
+   "id": "w6e9efbaa77",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 779
+  },
+  {
+   "id": "w135cd6e755",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 780
+  },
+  {
+   "id": "w5d3de148ce",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 781
+  },
+  {
+   "id": "wa7ecd0a2bc",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 782
+  },
+  {
+   "id": "wc925b3061e",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 783
+  },
+  {
+   "id": "wcc7a334197",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 784
+  },
+  {
+   "id": "wf8b3f8fa82",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 785
+  },
+  {
+   "id": "w4f95e48738",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 786
+  },
+  {
+   "id": "w030431e782",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 787
+  },
+  {
+   "id": "wb20d6dfc9c",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 788
+  },
+  {
+   "id": "wbac895f957",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 789
+  },
+  {
+   "id": "w2c47e47a1b",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 790
+  },
+  {
+   "id": "we85bffce52",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 791
+  },
+  {
+   "id": "we4cd10206f",
+   "cell": "punctuation/hard",
+   "rule": "sf-paired-hard",
+   "f": 792
+  },
+  {
+   "id": "w198dbaceb3",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 793
+  },
+  {
+   "id": "w7a131796d0",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 794
+  },
+  {
+   "id": "wb2b6acb935",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 795
+  },
+  {
+   "id": "w5ca877325b",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 796
+  },
+  {
+   "id": "w4a0a328058",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 797
+  },
+  {
+   "id": "w29f49a28cd",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 798
+  },
+  {
+   "id": "w03c80fc1e8",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 799
+  },
+  {
+   "id": "wc24ba9aac5",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 800
+  },
+  {
+   "id": "w86535afe71",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 801
+  },
+  {
+   "id": "w8eee841971",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 802
+  },
+  {
+   "id": "w5968e1b4a7",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 803
+  },
+  {
+   "id": "w430bf6aaff",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 804
+  },
+  {
+   "id": "w455b909843",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 805
+  },
+  {
+   "id": "wf4c1b4cd4c",
+   "cell": "punctuation/hard",
+   "rule": "sf-boundary-hard",
+   "f": 806
+  },
+  {
+   "id": "w39e83ca6a9",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 807
+  },
+  {
+   "id": "w61f0e75a7c",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 808
+  },
+  {
+   "id": "wb09ff719cd",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 809
+  },
+  {
+   "id": "w85a7d6c7b3",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 810
+  },
+  {
+   "id": "web51401a4a",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 811
+  },
+  {
+   "id": "w27c2e05157",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 812
+  },
+  {
+   "id": "w2102ed56cf",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 813
+  },
+  {
+   "id": "w1db114b6b8",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 814
+  },
+  {
+   "id": "w29d16248b4",
+   "cell": "punctuation/hard",
+   "rule": "sf-possessive-hard",
+   "f": 815
   }
  ]
 }

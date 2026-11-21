@@ -305,7 +305,58 @@ module.exports = function writingStyleFill(h) {
     wc(`Critics found the film's ending ${B}; nothing earlier in the story prepared viewers for the hero's sudden change of heart.`, "unconvincing", ["inevitable", "poignant", "understated"], "A change that nothing in the story prepared for is unconvincing. \"Inevitable\" is the opposite, and \"poignant\" and \"understated\" don't follow from the lack of preparation."),
   ]);
 
-  /*NEXT*/
+  // ════════════════════════════════════════════════════════════
+  // PUNCTUATION, HARD
+  // ════════════════════════════════════════════════════════════
+  const pu = (passage, key, wrongs, e) => [passage, key, w(wrongs), e];
+  const DASH = "The interruption opened with a dash, so it must close with a dash.";
+  const COMMA = "The interruption opened with a comma, so a comma must close it before the sentence goes on.";
+  const PAREN = "The words in parentheses interrupt the sentence, so they must close with a closing parenthesis.";
+  group("sf-paired-hard", "punctuation", "hard", "punct-appos", Q_CONVENTIONS, [
+    pu(`The observatory—built on a ridge more than three thousand meters above ${B} has the clearest skies in the country.`, "sea level—", [["sea level,", "appos-mismatch"], ["sea level", "dash-missing"], "sea level;"], DASH),
+    pu(`The violinist, whose grandfather built the instrument she ${B} will perform the concerto without the orchestra.`, "plays,", [["plays—", "appos-mismatch"], ["plays", "appos-pair"], "plays;"], COMMA),
+    pu(`The town's oldest bakery (founded by two sisters in ${B} still uses their original recipe.`, "1887)", ["1887,", "1887—", "1887"], PAREN),
+    pu(`The economist's new book—a study of how small towns recover after ${B} argues that local banks matter most.`, "floods—", [["floods,", "appos-mismatch"], ["floods", "dash-missing"], "floods:"], DASH),
+    pu(`Dr. Amara Osei, the surgeon who led the hospital's first heart ${B} retired last spring.`, "transplant team,", [["transplant team", "appos-pair"], ["transplant team—", "appos-mismatch"], "transplant team;"], COMMA),
+    pu(`The festival's main stage, which can hold more than ten thousand ${B} sits on a floating platform in the harbor.`, "people,", [["people", "appos-pair"], "people;", ["people—", "appos-mismatch"]], COMMA),
+    pu(`The novel's final chapter—set forty years after the rest of the ${B} surprised many of its first readers.`, "book—", [["book,", "appos-mismatch"], ["book", "dash-missing"], "book;"], DASH),
+    pu(`The statue's base (a single block of granite weighing nearly two ${B} was carved entirely by hand.`, "tons)", ["tons,", "tons—", "tons"], PAREN),
+    pu(`Lake Baikal, the deepest lake in the ${B} holds about a fifth of the world's unfrozen fresh surface water.`, "world,", [["world", "appos-pair"], ["world—", "appos-mismatch"], "world;"], COMMA),
+    pu(`The team's lead engineer—who had designed three earlier footbridges over the same ${B} insisted on testing every joint twice.`, "river—", [["river,", "appos-mismatch"], ["river", "dash-missing"], "river:"], DASH),
+    pu(`The letter, written in pencil on the back of an old train ${B} was found inside a library book in 2019.`, "ticket,", [["ticket", "appos-pair"], ["ticket—", "appos-mismatch"], "ticket;"], COMMA),
+    pu(`The study's two authors—one a historian, the other a ${B} disagree about what the old maps show.`, "geologist—", [["geologist,", "appos-mismatch"], ["geologist", "dash-missing"], "geologist;"], DASH),
+    pu(`The two sisters' ${B} which they opened in 1952, still serves the soup their mother made.`, "restaurant,", [["restaurant", "appos-pair"], ["restaurant—", "appos-mismatch"], "restaurant;"], "The clause beginning \"which\" is extra information that closes with a comma after \"1952,\" so a comma must open it too."),
+    pu(`The museum's newest acquisition—a quilt sewn by a farming family in the ${B} hangs alone in the east gallery.`, "1850s—", [["1850s,", "appos-mismatch"], ["1850s", "dash-missing"], "1850s;"], DASH),
+    pu(`The city's tallest building (completed in 1931 after only eighteen months of ${B} is still its best-known landmark.`, "work)", ["work,", "work—", "work"], PAREN),
+  ]);
+  group("sf-boundary-hard", "punctuation", "hard", "punct-adverb", Q_CONVENTIONS, [
+    pu(`The first test failed; the second test, ${B} confirmed the team's prediction.`, "however,", ["however;", ["however", "appos-pair"], "however:"], "\"However\" interrupts the second clause between its subject and verb, so it needs a comma on each side; the first comma is already there."),
+    pu(`The museum had planned to reopen in ${B} the repairs took longer than expected.`, "March, but", [["March but,", "comma-after-conj"], ["March,", "splice"], ["March but", "run-on"]], "Two complete sentences are joined by \"but\" with a comma before it. A comma alone makes a comma splice, and with no comma the sentences run together."),
+    pu(`The new law addresses three ${B} wages, overtime and paid leave.`, "issues:", [["issues;", "semi-dependent"], "issues", "issues, which"], "A complete sentence (\"The new law addresses three issues\") introduces the list that names them, so a colon is used; a semicolon needs a complete sentence after it."),
+    pu(`Few of the seeds sprouted in the dry ${B} the botanist moved the trays to a more humid room.`, "soil; accordingly,", [["soil, accordingly,", "adverb-comma-splice"], ["soil accordingly,", "adverb-run-on"], "soil accordingly;"], "Two complete sentences meet here, and \"accordingly\" begins the second, so a semicolon comes before it and a comma after it."),
+    pu(`The river floods almost every ${B} the town's houses all stand on stilts.`, "spring, so", [["spring so,", "comma-after-conj"], ["spring,", "splice"], ["spring so", "run-on"]], "Two complete sentences are joined by \"so\" with a comma before it."),
+    pu(`The two violins sound almost ${B} only a trained ear can tell which is the older one.`, "alike;", [["alike,", "splice"], ["alike", "run-on"], "alike, and;"], "Each side is a complete sentence, so a semicolon joins them; a comma alone makes a comma splice."),
+    pu(`The engineers faced a hard ${B} reinforce the old bridge or build a new one.`, "choice:", [["choice;", "semi-dependent"], "choice", "choice, which"], "The complete sentence \"The engineers faced a hard choice\" announces what follows, so a colon introduces it; what follows isn't a complete sentence, so a semicolon can't."),
+    pu(`The orchestra rehearsed for weeks; on opening ${B} the conductor fell ill.`, "night, however,", [["night however,", "appos-pair"], "night, however", "night; however,"], "\"However\" interrupts the second clause after \"on opening night,\" so it is set off by a comma on each side."),
+    pu(`The lake freezes solid every ${B} skaters can cross it from December to March.`, "winter;", [["winter,", "splice"], ["winter", "run-on"], "winter: so"], "Each side is a complete sentence, so a semicolon joins them."),
+    pu(`The museum's new wing is striking; its ${B} made entirely of recycled glass.`, "walls, in fact, are", [["walls in fact, are", "appos-pair"], ["walls, in fact are", "appos-pair"], "walls; in fact, are"], "\"In fact\" interrupts the clause between its subject and verb, so it needs a comma on each side; a semicolon here would cut the subject off from its verb."),
+    pu(`The researchers repeated the ${B} they wanted to be sure that the first result was not a fluke.`, "experiment, for", [["experiment for,", "comma-after-conj"], ["experiment,", "splice"], ["experiment for", "run-on"]], "Two complete sentences are joined by \"for\" (meaning \"because\") with a comma before it."),
+    pu(`The bakery sells out of bread by ${B} it opens at five in the morning.`, "noon, yet", [["noon yet,", "comma-after-conj"], ["noon,", "splice"], ["noon yet", "run-on"]], "Two complete sentences are joined by \"yet\" with a comma before it."),
+    pu(`The report named the bridge's main ${B} rust in the cables and cracks in two of its towers.`, "problems:", [["problems;", "semi-dependent"], "problems", "problems, which"], "The complete sentence \"The report named the bridge's main problems\" introduces the problems, so a colon is used."),
+    pu(`The morning ferry was nearly two hours ${B} the passengers waited on the dock in the rain.`, "late; as a result,", [["late, as a result,", "adverb-comma-splice"], ["late as a result,", "adverb-run-on"], "late as a result;"], "Two complete sentences meet here, and \"as a result\" begins the second, so a semicolon comes before it and a comma after it."),
+  ]);
+  group("sf-possessive-hard", "punctuation", "hard", "punct-apos", Q_CONVENTIONS, [
+    pu(`The three government ${B} reports were combined into a single summary.`, "agencies'", [["agency's", "apos-singular"], ["agencies", "apos-missing"], "agencie's"], "\"Three\" shows several owners, so the plural possessive \"agencies'\" (an apostrophe after the s) is needed."),
+    pu(`All twelve ${B} uniforms were washed after the final game.`, "players'", [["player's", "apos-singular"], ["players", "apos-missing"], ["players's", "apos-extra-s"]], "\"All twelve\" shows many owners, so the plural possessive \"players'\" is needed."),
+    pu(`The software ${B} new policy on remote work, which its founder announced last week, takes effect in March.`, "company's", ["companies'", "companys'", ["companies", "apos-missing"]], "\"Its founder\" shows a single company, so the singular possessive \"company's\" is needed."),
+    pu(`The library's ${B} section has more than five thousand picture books.`, "children's", ["childrens'", ["childrens", "apos-missing"], ["children", "apos-missing"]], "\"Children\" is already plural, so its possessive adds an apostrophe and an s: \"children's.\""),
+    pu(`Each of the four ${B} paintings was hung in a separate room.`, "artists'", [["artist's", "apos-singular"], ["artists", "apos-missing"], ["artists's", "apos-extra-s"]], "\"The four\" shows several owners, so the plural possessive \"artists'\" is needed."),
+    pu(`Thousands of ${B} nests line the cliffs above the bay.`, "gulls'", [["gull's", "apos-singular"], ["gulls", "apos-missing"], ["gulls's", "apos-extra-s"]], "Thousands of nests belong to many gulls, so the plural possessive \"gulls'\" is needed."),
+    pu(`The city's ${B} association voted to repair the old pier before the season opens.`, "fishermen's", ["fishermens'", ["fishermans", "apos-missing"], ["fishermen", "apos-missing"]], "\"Fishermen\" is already plural, so its possessive adds an apostrophe and an s: \"fishermen's.\""),
+    pu(`The six ${B} votes decided the outcome of the competition.`, "judges'", [["judge's", "apos-singular"], ["judges", "apos-missing"], ["judges's", "apos-extra-s"]], "\"Six\" shows several owners, so the plural possessive \"judges'\" is needed."),
+    pu(`Several of the set ${B} original sketches, which she had thought were lost, turned up in a drawer at the theater.`, "designer's", [["designers'", "apos-plural"], ["designers", "apos-missing"], "designers's"], "\"She\" shows a single designer, so the singular possessive \"designer's\" is needed."),
+  ]);
+
 
   // Every item as a question: the keyed choice, three distinct wrong ones (with
   // their rationale codes), the group's topic, difficulty, hint and stem.
