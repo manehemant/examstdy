@@ -147,11 +147,10 @@
     if (why) return stop("This plan can't be bought here", PC.PROBLEM_TEXT[why] || "");
     const pack = plan.kind === "exam" ? q.get("pack") : null;
     if (plan.kind === "exam" && (!pack || !PC.PACK_RE.test(pack) || PC.isFreePack(P, pack))) return stop("Checkout", "Choose an exam for this plan first.");
-    // What the plan covers so far, at the point of sale (compliance P7 F10).
-    const cov = (id) => { const e = (window.EXAM_CATALOG || []).find(x => x.id === id); return e && e.coverage ? `Early practice: questions for ${e.coverage.chapters} of ${e.coverage.of} chapters so far` : "Early practice: part of the syllabus so far"; };
-    const covered = pack ? cov(pack) + (PC.mockPapersText(P, pack) ? "; " + PC.mockPapersText(P, pack) : "")
-      : "Every exam on sale; early practice covers only part of each syllabus so far";
-    const rows = [["Plan", plan.name], ...(pack ? [["Exam", examName(pack)]] : []), ["What's there so far", covered], ["What it changes", "No daily limit on practice, no monthly limit on mock tests"], ...(kid ? [["For", kid.name]] : []),
+    // What the plan includes, at the point of sale (compliance P7 F10).
+    const included = pack ? "Practice questions" + (PC.mockPapersText(P, pack) ? "; " + PC.mockPapersText(P, pack) : "")
+      : "Every exam on sale";
+    const rows = [["Plan", plan.name], ...(pack ? [["Exam", examName(pack)]] : []), ["What's included", included], ["What it changes", "No daily limit on practice, no monthly limit on mock tests"], ...(kid ? [["For", kid.name]] : []),
       ["Price", PC.priceText(P, plan.id) + " " + PC.periodText(plan)]];
     $("coSummary").innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd></dd></div>`).join("");
     [...$("coSummary").querySelectorAll("dd")].forEach((dd, i) => { dd.textContent = rows[i][1]; });
