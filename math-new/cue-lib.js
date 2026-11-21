@@ -32,7 +32,9 @@ function kindOf(hint, question) {
   const masked = last
     .replace(/\$?−?\d[\d,]*(?:\.\d+)?(?:\/\d+)?%?/g, "#")
     .replace(/#\s*π(\/#)?/g, "#").replace(/π/g, "#")
-    .replace(/√#/g, "#");
+    .replace(/√#/g, "#")
+    // Units vary with the context, not the kind ("in feet" and "in meters" are one kind).
+    .replace(/\b(square |cubic )?(millimeters|centimeters|meters|kilometers|inches|feet|yards|miles|grams|kilograms|liters|milliliters|gallons|seconds|minutes|hours|days|weeks|months|years|dollars)\b/g, "U");
   return hint + "|" + masked;
 }
 

@@ -371,9 +371,11 @@ module.exports = function (U) {
               `(1/3)π(${r})²(${h}) = ${piT(VN)}.`, `Dividing ${VN} by ${r * r} without multiplying by 3 forgets the cone's 1/3; dividing by ${r} instead of ${r}² forgets the square.`) });
         }
         const stem = `${C.o} has a volume of ${piT(VN)} cubic ${C.u} and a height of ${h} ${C.u}. What is the radius of its base, in ${C.u}?`;
-        const wrongs = [[r * r, "mn-vol-square-answer"], [isInt(Math.sqrt(VN / h)) ? Math.sqrt(VN / h) : null, "mn-vol-no-third"], [dec(r * r / 2), "mn-vol-half-not-root"], [2 * r, "mn-vol-diameter-answer"]];
+        const wrongs = [[r * r, "mn-vol-square-answer"], [dec(r * r / 2), "mn-vol-half-not-root"], [2 * r, "mn-vol-diameter-answer"], [r % 2 === 0 ? r / 2 : null, "mn-vol-halve-radius"]];
         if (r < 3) return null;
-        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: fmt(r), answer: r, wrongs: uniq(wrongs, r).map(w => [fmt(w[0]), w[1]]),
+        // Forgetting the 3 gives r² / 3 under the root: r√3/3, below the key (written as a radical).
+        const noThird = r % 3 === 0 ? rad(r / 3, 3) : `(${rad(r, 3)})/3`;
+        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: fmt(r), answer: r, wrongs: uniq(wrongs, r).map(w => [fmt(w[0]), w[1]]).concat([[noThird, "mn-vol-no-third"]]),
           ex: ex(`Set V = (1/3)πr²h equal to the volume, solve for r², then take the square root.`, `(1/3)πr²(${h}) = ${piT(VN)} gives r² = 3(${VN}) ÷ ${h} = ${r * r}, so r = ${r}.`,
             `(1/3)π(${r})²(${h}) = ${piT(VN)}.`, `${r * r} is r², not r: the last step is a square root, not halving.`) });
       }
