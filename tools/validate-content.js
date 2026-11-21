@@ -105,6 +105,18 @@ function readBank(bankDir, bank) {
   return { files, rows };
 }
 
+// Official past-paper key rows (content/_pyq-keys/*.json): Map "exam|year|paper" -> { file, rows }.
+function pyqKeyRows(root) {
+  const out = new Map();
+  const dir = path.join(root, "content", "_pyq-keys");
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort()) {
+    const j = readJson(path.join(dir, f));
+    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper, { file: "_pyq-keys/" + f, rows: j.rows });
+  }
+  return out;
+}
+
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return null; }
 }
@@ -226,6 +238,25 @@ function validateBank(bank, opts = {}) {
     const it = r.item;
     if (it && it.qtype === "set" && !rows.some(x => x.item && x.item.set === it.id)) add({ file: r.file, line: r.line, id: it.id }, { level: "warning", code: "set", path: "", msg: "a set with no questions" });
     if (it && it.retired && it.retired.replacedBy && !byId.has(it.retired.replacedBy)) add({ file: r.file, line: r.line, id: it.id }, { level: "error", code: "retired", path: "retired.replacedBy", msg: `${it.retired.replacedBy} is not an item in this bank` });
+  }
+
+  // Past-paper keys: each origin "pyq" item keyed from an official key must match the key row recorded as data
+  // in content/_pyq-keys/*.json ({ exam, year, paper, rows: { "<question_number>": "1".."4" | "#" } }); a "#"
+  // (cancelled) row needs the item flagged. Items keyed "solved, not official" are not checked.
+  const keyRows = pyqKeyRows(root);
+  for (const r of rows) {
+    const it = r.item, q = it && it.origin === "pyq" && it.provenance && it.provenance.pyq;
+    if (!q || it.qtype === "set" || !Number.isInteger(q.question_number)) continue;
+    const where = { file: r.file, line: r.line, id: it.id };
+    const official = typeof q.key_source === "string" && !/^solved/i.test(q.key_source);
+    const kr = keyRows.get(q.exam + "|" + q.year + "|" + q.paper);
+    if (!kr) { if (official) add(where, { level: "warning", code: "pyq-key", path: "provenance.pyq", msg: `no key rows for ${q.exam} ${q.year} ${q.paper} in content/_pyq-keys/` }); continue; }
+    if (!official) continue;
+    const row = kr.rows[String(q.question_number)];
+    const flagged = it.review && ["flagged", "retired", "rejected"].includes(it.review.status);
+    if (row === undefined) add(where, { level: "error", code: "pyq-key", path: "key", msg: `no key row for question ${q.question_number} in ${kr.file}` });
+    else if (row === "#") { if (!flagged) add(where, { level: "error", code: "pyq-key", path: "review.status", msg: `${kr.file} marks question ${q.question_number} cancelled ("#"), so the item must be flagged (not served)` }); }
+    else if (!(it.key && Array.isArray(it.key.correct) && it.key.correct.length === 1 && String(it.key.correct[0] + 1) === row)) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `key.correct ${JSON.stringify(it.key && it.key.correct)} (option ${it.key && it.key.correct ? it.key.correct.map(c => c + 1).join(",") : "?"}) does not match the official key row ${row} for question ${q.question_number} (${kr.file})` });
   }
 
   // IDs: the lock, renames, never reused
