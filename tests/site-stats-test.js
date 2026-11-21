@@ -101,7 +101,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     ["admin_traffic_stats", "$1::date, $1::date, false"], ["admin_learning_stats", "$1::date, $1::date, false"],
     ["admin_account_stats", "$1::date, $1::date, false"], ["admin_content_stats", "$1::date, $1::date"],
     ["admin_money_stats", "$1::date, $1::date, false"], ["admin_add_cost", "$1::date, 'ads', 10, '', ''"], ["admin_delete_cost", "1"],
-    ["admin_traffic_days", "$1::date, $1::date, false, null, null"],
+    ["admin_traffic_days", "$1::date, $1::date, false, null, null"], ["admin_cost_gst_base", "$1::date, $1::date"],
   ];
   for (const [fn, args] of calls) {
     const params = args.includes("$1") ? [today] : [];
@@ -406,6 +406,26 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     if (Array.isArray(r.days) && r.days[0] && keys(fx.days[0]) !== keys(r.days[0])) diff.push(name + ".days[]: " + keys(fx.days[0]) + " vs " + keys(r.days[0]));
   }
   check(diff.length === 0, "the dashboard's test data has the same keys as admin_traffic/learning/account/content/money_stats()", diff);
+
+  // ── The Money tab's GST base (20261204000001_cost_gst_base.sql) ──
+  {
+    const add = (d, cat, amt, src, note) => adm("select public.admin_add_cost($1::date, $2, $3, $4, $5) r", [d, cat, amt, src, note]);
+    const gstBase = async (from, to) => (await adm("select public.admin_cost_gst_base($1::date, $2::date) r", [from, to])).rows[0].r;
+    const before = await gstBase(day(-700), today);
+    const t0 = Number(before.total);
+    const old = day(-400);
+    for (const [d, cat, amt, src, note] of [[old, "ads", 1000, "Meta Ads before GST", ""], [old, "ads", 500, "Meta", "spend BEFORE   gst"], [old, "ads", 300, "Meta invoice", ""],
+                                            [old, "ai", 200, "before GST", ""], [today, "ads", 250, "Meta Ads beforeGST", ""]]) await add(d, cat, amt, src, note);
+    // 501 newer costs: admin_money_stats() returns the newest 500 entries only.
+    for (let i = 0; i < 501; i++) await add(today, "other", 1, "bulk", "");
+    const g = await gstBase(day(-700), today);
+    const mOld = g.months.find(x => x.month === old.slice(0, 7));
+    const mn500 = (await adm("select public.admin_money_stats($1::date, $2::date, false) r", [day(-700), today])).rows[0].r;
+    check(Number(mOld.ads_before_gst) === 1500 && Number(g.total) - t0 === 1750 && mn500.costs.entries.length === 500 && !mn500.costs.entries.some(e => e.day === old),
+      "admin_cost_gst_base: per month, the ad costs marked \"before GST\" (any case or spacing, in source or note; not an invoice, not another category), also past the 500 entries admin_money_stats() returns", { months: g.months, total: g.total, t0 });
+    const bad = await adm("select public.admin_cost_gst_base($1::date, $2::date) r", [today, day(-1)]);
+    check(/invalid range/.test(bad.error || "") && keys(g) === "months,range,total", "admin_cost_gst_base: a bad range is refused; range, months and total only", bad.error);
+  }
 
   // ── The dashboard's days (20261203000001_dashboard_days.sql) ──
   {

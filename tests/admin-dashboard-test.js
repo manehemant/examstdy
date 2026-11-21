@@ -15,9 +15,11 @@
  *     reports; then Content, Approvals, Deploys) as pills in a tablist (arrow
  *     keys move); every tab's tiles, charts, "Show as a table" and tables
  *     match the data; the source, campaign and device filter (Traffic only:
- *     visits and sign-ups that came that way, from admin_traffic_days); the
+ *     visits and sign-ups that came that way, tiles and chart both from
+ *     admin_traffic_days, also for a key past the top 50); the
  *     profit and loss statement (Meta ads' 18% GST on costs marked "before
- *     GST"); campaigns with "Best"; Feedback by exam from the reports (counts,
+ *     GST", also past the ledger's newest 500 entries: admin_cost_gst_base;
+ *     the form takes costs up to today); campaigns with "Best"; Feedback by exam from the reports (counts,
  *     no comments); values with markup show as text (no element, no script);
  *     the tables sort; this browser is tagged as our own; "Show test traffic";
  *     the cost ledger's empty state, a cost added and removed; "Payments are
@@ -263,9 +265,22 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
       title: document.getElementById("trTrendTitle").textContent, row: [...document.querySelector("#trTrendTableT tbody tr").children].map(c => c.textContent),
       filterShown: !document.querySelector(".adm-filters").hidden, source: document.getElementById("admFSource").value }));
     const fLast = FDc.days[FDc.days.length - 1];
-    check(opts.includes(CAMP) && fl.tiles.join() === "visits,signups,rate" && fl.visits === nf.format(crow.events) && fl.signups === nf.format(crow.value) && /campaign in-starter-upsc-2612/.test(fl.note) && /can't be split/.test(fl.note) &&
+    const fSum = (D0, k) => D0.days.reduce((s, x) => s + x[k], 0);
+    check(opts.includes(CAMP) && fl.tiles.join() === "visits,signups,rate" && fl.visits === nf.format(fSum(FDc, "f_visits")) && fl.signups === nf.format(fSum(FDc, "f_signups")) && crow && /campaign in-starter-upsc-2612/.test(fl.note) && /can't be split/.test(fl.note) &&
       /from this campaign/.test(fl.title) && fl.row[1] === nf.format(fLast.f_visits) && fl.row[2] === nf.format(fLast.f_signups) && fl.filterShown && fl.source === "",
-      "Traffic filter (one campaign): visits and sign-ups that came that way, the note on what can't be split, the daily chart from that campaign", fl);
+      "Traffic filter (one campaign): the tiles add up the same days as the chart (visits and sign-ups that came that way), the note on what can't be split, the daily chart from that campaign", fl);
+    // A campaign past the top 50 (here: not in the top lists at all, as when kept from other dates): the tiles still match the chart.
+    await adm.evaluate(() => { ADMIN_DASH.state().filter = { dim: "campaign", key: "old-campaign" }; return ADMIN_DASH.load(); });
+    ready = await statsReady(adm, ready);
+    const FDo = FIX("days", Object.assign({}, range, { dim: "campaign", key: "old-campaign" }));
+    const prevRange = { from: addDays(range.from, -30), to: addDays(range.from, -1) };
+    const FDop = FIX("days", Object.assign({}, prevRange, { dim: "campaign", key: "old-campaign" }));
+    const old = await adm.evaluate(() => ({ visits: document.querySelector('#trKpis [data-kpi="visits"] .adm-kpi-value').textContent, chip: (document.querySelector('#trKpis [data-kpi="visits"] .adm-delta') || {}).textContent,
+      chosen: document.getElementById("admFCampaign").value, table: [...document.querySelectorAll("#trTrendTableT tbody tr")].reduce((s, r) => s + Number(r.children[1].textContent.replace(/,/g, "")), 0) }));
+    const oc = (fSum(FDo, "f_visits") - fSum(FDop, "f_visits")) / fSum(FDop, "f_visits");
+    check(!F.traffic.top.campaign.some(x => x.key === "old-campaign") && old.visits === nf.format(fSum(FDo, "f_visits")) && old.table === fSum(FDo, "f_visits") && old.chosen === "old-campaign" &&
+      old.chip === (oc > 0 ? "▲ " : "▼ ") + Math.abs(oc * 100).toFixed(1) + "%",
+      "Traffic filter, a campaign not in the top lists: the tiles show its visits (the chart's sum, not 0), the change on the period before from the same days", { old, want: fSum(FDo, "f_visits") });
     await adm.click("#tab-money");
     const fHidden = await adm.evaluate(() => document.querySelector(".adm-filters").hidden);
     await adm.click("#tab-traffic");
@@ -540,6 +555,14 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     ready = await statsReady(adm, ready);
     const gstTotal = await adm.$$eval('#mnPnlTable tr[data-line="gst"] td', tds => tds.map(t => t.childNodes[0] ? t.childNodes[0].textContent : ""));
     check(gstTotal[3] === "₹1,260", "Money: Meta ads' 18% GST added on a cost marked \"before GST\" (₹7,000 → ₹1,260, since the start)", gstTotal);
+    // A cost for tomorrow: refused on the page (the statement reads to today); the day field stops at today.
+    await adm.click("#tab-money");
+    await adm.evaluate((d) => { const f = document.getElementById("mnForm"); f.elements.day.value = d; f.elements.category.value = "other"; f.elements.amount.value = "99"; }, addDays(istToday(), 1));
+    await adm.click("#mnForm button[type=submit]");
+    const future = await adm.evaluate(() => ({ msg: document.getElementById("mnFormMsg").textContent, max: document.getElementById("mnForm").elements.day.max }));
+    const futureSaved = await adm.evaluate(async (d) => (await SATPREP_BACKEND.createAdmin().adminStats("money", { from: d, to: d })).costs.entries.length, addDays(istToday(), 1));
+    check(/today or an earlier day/.test(future.msg) && future.max === istToday() && futureSaved === 0, "Money: a cost dated tomorrow isn't added (the form takes costs up to today)", { future, futureSaved });
+    await adm.evaluate(() => { document.getElementById("mnForm").elements.amount.value = ""; document.getElementById("mnFormMsg").textContent = ""; });
     for (const [w, h] of [[1440, 900], [1280, 800], [390, 844]]) {
       await adm.setViewport({ width: w, height: h });
       await sleep(400);
@@ -568,6 +591,16 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     for (const v of VIEWS) { await adm.click("#tab-" + v); await sleep(100); const o = await overflow(adm); if (o.sw > o.vw) bad.push(v + " " + JSON.stringify(o));
       await adm.screenshot({ path: path.join(SHOTDIR, `${v}-360x740.png`), fullPage: true }); }
     check(bad.length === 0, "every tab at 360 px: no sideways scroll", bad);
+    // Past 500 costs: admin_money_stats() returns the newest 500 entries only; the GST of an older
+    // "before GST" ad cost still counts (admin_cost_gst_base, per month).
+    await adm.setViewport({ width: 1280, height: 800 });
+    await adm.evaluate(async (d) => { const be = SATPREP_BACKEND.createAdmin(); for (let i = 0; i < 500; i++) await be.addCost({ day: d, category: "other", amount: "1", source: "bulk", note: "" }); }, istToday());
+    await adm.click("#tab-money");
+    await adm.click("#admRefresh");
+    ready = await statsReady(adm, ready);
+    const g500 = await adm.evaluate(async (d) => ({ gst: [...document.querySelectorAll('#mnPnlTable tr[data-line="gst"] td')].map(t => t.childNodes[0] ? t.childNodes[0].textContent : ""),
+      entries: (await SATPREP_BACKEND.createAdmin().adminStats("money", { from: "2026-10-01", to: d })).costs.entries.length }), istToday());
+    check(g500.entries === 500 && g500.gst[3] === "₹1,260", "Money: with more than 500 costs (only the newest 500 come back), the GST of the older \"before GST\" ad cost is still in the statement", g500);
     info("screenshots: " + SHOTDIR);
     check(cleanLog(log).length === 0 && cleanLog(alog).length === 0, "no console errors, failed requests or CSP violations (app and dashboard)", cleanLog(log).concat(cleanLog(alog)));
   } finally {

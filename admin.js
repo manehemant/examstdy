@@ -429,7 +429,7 @@
     banner("");
     const soft = (p) => p.catch(() => null);
     try {
-      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition, days, moneyAll, moneyToday, reports] = await Promise.all([
+      const [traffic, learning, accounts, money, content, tPrev, lPrev, aPrev, mPrev, acquisition, days, moneyAll, moneyToday, reports, daysPrev, gstAll] = await Promise.all([
         be.adminStats("traffic", args(r)), be.adminStats("learning", args(r)), be.adminStats("accounts", args(r)),
         be.adminStats("money", args(r)), be.adminStats("content", { from: r.from, to: r.to }),
         soft(be.adminStats("traffic", args(prev))), soft(be.adminStats("learning", args(prev))),
@@ -441,9 +441,13 @@
         soft(be.adminStats("money", args({ from: allFrom, to: today }))), soft(be.adminStats("money", args({ from: today, to: today }))),
         // Reported problems by exam (Feedback): counted here, the comments are never shown on that tab.
         current.serverReports && be.listReports ? soft(be.listReports()) : null,
+        // With a filter, the period before from the same days (the tiles and the chart agree).
+        fil ? soft(be.adminStats("days", Object.assign(args(prev), { dim: fil.dim, key: fil.key }))) : null,
+        // Meta ads marked "before GST" per month, all of them (20261204000001_cost_gst_base.sql).
+        soft(be.adminStats("gst", { from: allFrom, to: today })),
       ]);
       if (seq !== state.seq) return;
-      state.data = { at: Date.now(), range: r, today, traffic, learning, accounts, money, content, acquisition, days, moneyAll, moneyToday, reports, filter: fil,
+      state.data = { at: Date.now(), range: r, today, traffic, learning, accounts, money, content, acquisition, days, daysPrev, moneyAll, moneyToday, gstAll, reports, filter: fil,
         prev: { traffic: tPrev, learning: lPrev, accounts: aPrev, money: mPrev } };
       fillFilters(traffic);
       renderAll();
@@ -680,7 +684,11 @@
     const daysOk = d.days && Array.isArray(d.days.days);
     const note = $("trFilterNote");
     if (fil) {
-      const row = top(tr, fil.dim).find(x => x.key === fil.key) || {}, prow = tpr ? top(tpr, fil.dim).find(x => x.key === fil.key) || {} : null;
+      // The tiles add up the same days as the chart (admin_traffic_days: every key,
+      // not only the top 50); without them, the top lists.
+      const sumDays = (x) => (x && Array.isArray(x.days) ? { events: x.days.reduce((s, y) => s + num(y.f_visits), 0), value: x.days.reduce((s, y) => s + num(y.f_signups), 0) } : null);
+      const row = sumDays(d.days) || top(tr, fil.dim).find(x => x.key === fil.key) || {};
+      const prow = daysOk ? sumDays(d.daysPrev) : tpr ? top(tpr, fil.dim).find(x => x.key === fil.key) || {} : null;
       const what = DIM_WORDS[fil.dim] + " " + dimName(fil.dim, fil.key);
       note.textContent = "Showing only visits that came from the " + what + ". Page views and practice starts can't be split this way (nothing links them to how a visit arrived), so only visits and sign-ups are shown. Choose All to see everything.";
       note.hidden = false;
@@ -764,14 +772,18 @@
     return { rev, pays, fees, net, ai: c("ai"), ads: c("ads"), gst, variable, contribution: net - variable,
       hosting: c("hosting"), email: c("email"), domain: c("domain"), other: c("other"), fixed, profit: net - variable - fixed, est: est || {} };
   }
-  function moneyMonths(all, today) {
+  // gst: admin_cost_gst_base() over the same months (every "before GST" ad cost);
+  // without it, the entries admin_money_stats() returns (the newest 500).
+  function moneyMonths(all, today, gst) {
     const cm = monthOf(today), pm = prevMonth(cm);
     const costs = Array.isArray(all && all.costs && all.costs.by_month) ? all.costs.by_month : [];
     const revs = Array.isArray(all && all.revenue && all.revenue.by_month) ? all.revenue.by_month : [];
     const entries = Array.isArray(all && all.costs && all.costs.entries) ? all.costs.entries : [];
     const catsOf = (ym) => ((costs.find(x => x.month === ym) || {}).by_category) || {};
     const revOf = (ym) => revs.find(x => x.month === ym) || {};
-    const gstOf = (ym) => entries.filter(x => beforeGst(x) && (!ym || monthOf(x.day) === ym)).reduce((s, x) => s + num(x.amount_inr), 0);
+    const gstMonths = gst && Array.isArray(gst.months) ? gst.months : null;
+    const gstOf = (ym) => (gstMonths ? (ym ? num((gstMonths.find(x => x.month === ym) || {}).ads_before_gst) : num(gst.total))
+      : entries.filter(x => beforeGst(x) && (!ym || monthOf(x.day) === ym)).reduce((s, x) => s + num(x.amount_inr), 0));
     const col = (ym) => pnlCol(catsOf(ym), gstOf(ym), num(revOf(ym).inr), num(revOf(ym).payments), { fees: num(revOf(ym).inr) > 0 });
     const prev = col(pm), mtd = col(cm);
     // At this pace: the variable lines at the month-to-date daily pace; hosting and
@@ -830,12 +842,13 @@
 
   function renderMoney(d) {
     const m = d.money || {}, c = m.costs || {}, rv = m.revenue || {}, mp = d.prev.money || null;
+    $("mnForm").elements.day.max = d.today;  // costs up to today (the statement reads to today)
     const pay = $("mnPayments");
     pay.hidden = paymentsOn() && num(rv.recorded_all_time) > 0;
     pay.textContent = paymentsOn() ? "No verified payments yet." : "Payments are off: plans aren't on sale, so there is no revenue to show. Revenue here will be payments the server verified with Razorpay only.";
     // This month in cards and the statement (from the months since the start).
     if (d.moneyAll) {
-      const mm = moneyMonths(d.moneyAll, d.today);
+      const mm = moneyMonths(d.moneyAll, d.today, d.gstAll);
       const t = d.moneyToday || {};
       const todayList = (t.costs && Array.isArray(t.costs.entries)) ? t.costs.entries : mm.entries.filter(x => String(x.day).slice(0, 10) === d.today);
       const todayCats = {};
@@ -888,6 +901,8 @@
     const f = e.currentTarget, msg = $("mnFormMsg");
     const cost = { day: f.elements.day.value, category: f.elements.category.value, amount: f.elements.amount.value, source: f.elements.source.value, note: f.elements.note.value };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cost.day)) { msg.textContent = "Choose the day you paid."; return; }
+    // Up to today: the statement and the cards read the ledger to today, so a cost counts on the day it was paid.
+    if (cost.day > istToday()) { msg.textContent = "Choose today or an earlier day: add a cost on the day you pay it."; return; }
     if (!(Number(cost.amount) > 0)) { msg.textContent = "Enter the amount in rupees (up to 2 decimals)."; return; }
     const go = f.querySelector("button[type=submit]");
     go.disabled = true;
@@ -973,7 +988,7 @@
       { id: "questions", label: "Questions answered", value: int(t.questions), cur: num(t.questions), prev: lp ? num(lp.questions) : null, note: "By students with an account" },
       { id: "sets", label: "Practice sets finished", value: int(t.sets), cur: num(t.sets), prev: lp ? num(lp.sets) : null, note: "Scored sets, students with an account" },
       { id: "minutes", label: "Practice minutes", value: int(t.minutes), cur: num(t.minutes), prev: lp ? num(lp.minutes) : null, note: "Time spent practising" },
-      { id: "starts", label: "Practice started", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Visits that answered a first question (everyone)" },
+      { id: "starts", label: "Practice started", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Counted visits that answered a first question, signed in or not" },
       { id: "limit", label: "Hit the free limit", value: int(limit), cur: limit, prev: stepCount(tpr, "free_limit_reached"), note: pct(ratio(limit, starts)) + " of practice starts" },
       { id: "mau", label: "Active in the last 30 days", value: int(act.monthly), note: int(act.weekly) + " in the last 7 days" },
     ]);

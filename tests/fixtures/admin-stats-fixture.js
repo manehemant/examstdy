@@ -34,6 +34,9 @@
     device: [["mobile", 0.71], ["desktop", 0.24], ["tablet", 0.05]],
   };
 
+  // Keys with visits that aren't in the top lists (as past the top 50): the days' filter only.
+  const BEYOND = { campaign: [["old-campaign", 0.01]] };
+
   function traffic(a) {
     const ds = days(a.from, a.to);
     const rows = ds.map((d, i) => {
@@ -77,7 +80,7 @@
   function trafficDays(a) {
     const ds = days(a.from, a.to);
     const t = traffic(a);
-    const share = a.dim && SHARES[a.dim] ? (SHARES[a.dim].find(x => x[0] === a.key) || [null, 0])[1] : null;
+    const share = a.dim && SHARES[a.dim] ? (SHARES[a.dim].concat(BEYOND[a.dim] || []).find(x => x[0] === a.key) || [null, 0])[1] : null;
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, filter: a.dim ? { dim: a.dim, key: a.key } : null,
       days: t.days.map(r => ({ day: r.day, visits: r.page_loads, page_views: r.page_views, exams_picked: Math.round(r.page_loads * 0.58),
