@@ -729,9 +729,12 @@ const COACH = require(path.join(ROOT, "coach.js"));
       "every page footer: one line and a link to /trademarks/ instead of the long notice", pages.filter(([, t]) => /data-tm-notice/.test(t)).map(([f]) => f));
     check(/mkdir -p public\/trademarks && cp trademarks\/index.html public\/trademarks\//.test(ry), "render.yaml copies trademarks/index.html into the build");
     // Compliance launch review G2 (2026-11-19): with parent accounts on, the under-18 line is India-only and 13 to 17.
-    const g2 = "Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account.";
+    // Sign up first (2026-11-21): one line (core/runner.js under18Line, used by core/workspace.js too), and no
+    // practising on this device without an account any more.
+    const g2 = '"Under 18? In India, if you\'re 13 to 17, a parent or guardian can add you to their account. Elsewhere, " + brandName() + " accounts are for students aged 18 and over for now."';
     const wsSrc = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rnSrc = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
-    check(wsSrc.split(g2).length === 3 && rnSrc.includes(g2) && !/signs up and adds you/.test(wsSrc + rnSrc), "G2: the under-18 line (exam picker, guest card, guest prompt) says India, 13 to 17, elsewhere practise on this device");
+    check(rnSrc.includes(g2) && /RUNNER\.under18Line\(\)/.test(wsSrc) && !/keep practising on this device without an account|signs up and adds you/i.test(wsSrc + rnSrc),
+      "G2: the under-18 line (exam picker, sign-up cards) says India, 13 to 17 through a parent; elsewhere accounts are for 18 and over for now (no practising without an account)");
     // Owner 2026-11-19 (ads launch): the sign-in screen's pitch names no exam body's mark, so its footer is the one line only.
     const idx = pages.find(([f]) => f === "index.html")[1];
     const authPart = idx.slice(idx.indexOf('<section id="authScreen"'), idx.indexOf("</section>", idx.indexOf('<section id="authScreen"')));

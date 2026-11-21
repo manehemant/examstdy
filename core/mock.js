@@ -511,6 +511,8 @@
 
   // ── The test screen (#mkTest) ──
   function begin(live, questions, paper) {
+    // Sign up first (2026-11-21): no question without a signed-in account (open() refuses a guest already).
+    if (root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST) return;
     installUi();
     const sections = paper.sections.map((s, i) => ({ ...s, want: (live.sections[i] || {}).want || 0 }));
     run = { live, questions, paper, sections, pack: pack.id, st: null, shownAt: now(), savedAt: now(), timer: null, lastLeft: null, studyAt: 0 };

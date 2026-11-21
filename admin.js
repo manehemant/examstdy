@@ -737,14 +737,17 @@
     lineChart($("trTrend"), rows, series, $("trTrendTitle").textContent);
     table($("trTrendTable"), "trTrendTableT", [{ key: "day", label: "Day", fmt: v => nice(v) }].concat(cols.map(([k, l]) => ({ key: k, label: l, num: true, fmt: v => int(v) }))),
       rows.slice().reverse(), { sort: { key: "day", dir: -1 } });
-    // From visit to sign-up: counts, each against the visits.
+    // From visit to practice: counts, each against the visits. Sign up first
+    // (2026-11-21): practice starts only after an account is made, so the
+    // account comes before the first question. The 10-question trial's "free
+    // limit" step is gone; the free tier's daily limit (core/plans.js, off
+    // until the paywall is on) shows in Practice instead.
     const visits = num(t.page_loads);
     bars($("trFunnel"), visits ? [
       { key: "landing", label: "Visited the site", n: visits, text: int(visits) },
       { key: "exam_picked", label: "Picked an exam", n: stepCount(tr, "exam_picked"), text: int(stepCount(tr, "exam_picked")) + " · " + pct(ratio(stepCount(tr, "exam_picked"), visits)) },
-      { key: "first_question", label: "Started practice", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
-      { key: "free_limit_reached", label: "Reached the free limit", n: stepCount(tr, "free_limit_reached"), text: int(stepCount(tr, "free_limit_reached")) + " · " + pct(ratio(stepCount(tr, "free_limit_reached"), visits)) },
       { key: "signups", label: "Made an account", n: num(a.signups), text: int(a.signups) + " · " + pct(ratio(a.signups, visits)) },
+      { key: "first_question", label: "Started practice", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
     ] : [], visits, "No visits in these dates yet.");
     // Where visits come from (all sources, whatever the filter).
     table($("trSources"), "trSourcesTable", [
@@ -988,8 +991,8 @@
       { id: "questions", label: "Questions answered", value: int(t.questions), cur: num(t.questions), prev: lp ? num(lp.questions) : null, note: "By students with an account" },
       { id: "sets", label: "Practice sets finished", value: int(t.sets), cur: num(t.sets), prev: lp ? num(lp.sets) : null, note: "Scored sets, students with an account" },
       { id: "minutes", label: "Practice minutes", value: int(t.minutes), cur: num(t.minutes), prev: lp ? num(lp.minutes) : null, note: "Time spent practising" },
-      { id: "starts", label: "Practice started", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Counted visits that answered a first question, signed in or not" },
-      { id: "limit", label: "Hit the free limit", value: int(limit), cur: limit, prev: stepCount(tpr, "free_limit_reached"), note: pct(ratio(limit, starts)) + " of practice starts" },
+      { id: "starts", label: "Practice started", value: int(starts), cur: starts, prev: stepCount(tpr, "first_question"), note: "Counted visits that answered a first question (signed in: practice needs an account since 21 Nov 2026; earlier days include the 10-question trial)" },
+      { id: "limit", label: "Hit the free limit", value: int(limit), cur: limit, prev: stepCount(tpr, "free_limit_reached"), note: pct(ratio(limit, starts)) + " of practice starts. Since 21 Nov 2026 only the free tier's daily limit (when the paywall is on); earlier days include the 10-question trial" },
       { id: "mau", label: "Active in the last 30 days", value: int(act.monthly), note: int(act.weekly) + " in the last 7 days" },
     ]);
     lineChart($("lnTrend"), l.days, [

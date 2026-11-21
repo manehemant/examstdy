@@ -34,11 +34,12 @@
  *   browser  a Render-like build (tests/route-server.js, 127.0.0.1 only,
  *            ADULTS_PORT, default 5651; never 5500 or localhost): the age
  *            panel and the sign-up form send a 17-year-old to the neutral
- *            "adult-only" panel and never create an account; practising
- *            without an account (full practice, a mock, no cap, no plan
- *            offers) keeps progress on the device only, comes back on
- *            reload, and is set aside (never synced) when an adult signs in
- *            here; an adult signs up, syncs, exports and deletes; an under-18
+ *            "adult-only" panel and never create an account; since sign up
+ *            first (2026-11-21) there is no practising without an account:
+ *            the panel says so kindly and starts nothing, a device that
+ *            practised that way before gets the same message on reload (its
+ *            progress untouched, no app), and that progress is set aside
+ *            (never synced) when an adult signs in here; an adult signs up, syncs, exports and deletes; an under-18
  *            account made before is held (export, delete); parent and child
  *            entry points are hidden; no horizontal scroll at 360 and 1280 px;
  *            an under-18 birth year after a Google sign-in deletes that
@@ -463,11 +464,12 @@ async function browser() {
     await submit(a.page, "age");
     check(await waitPanel(a.page, "adult-only"), "age 17: the adult-only panel, not sign-up");
     const ao = await visibleText(a.page, '[data-panel="adult-only"]');
-    check(ao.includes("Accounts are for students aged 18 and over. You can keep practising here; your progress stays on this device."), "adult-only: the neutral copy", ao);
+    check(ao.includes("We can't set up an account for you yet") && ao.includes("accounts are for students aged 18 and over for now, and practice needs an account") && !/keep practising|without an account/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] [data-act="device-guest"]')),
+      "adult-only: the kind copy (18 and over for now, practice needs an account), and no 'keep practising' (sign up first)", ao);
     check(!/parent|guardian|plan|₹|price/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] input')), "adult-only: no 'ask a parent', no email field, no plan offers", ao);
     await noScroll(a.page, "adult-only panel");
     check((await mockDb(a.page)).users.length === 0, "age 17: no account exists on the (mock) server");
-    // Back to the exams and Sign up again; then Keep practising: a device-only guest.
+    // Back to the exams and Sign up again: the birth year is asked again.
     await a.page.evaluate(() => document.querySelector('[data-act="guest-back"]').click());
     await a.page.evaluate(() => SATPREP_GUEST.signUp());
     // Nothing sticks (owner, 2026-11-19): the birth year is asked again; nothing is kept on the device.
@@ -475,62 +477,20 @@ async function browser() {
     await fill(a.page, "age", { birthYear: Y - 17, country: "IN" });
     await submit(a.page, "age");
     check(await waitPanel(a.page, "adult-only"), "age 17 again: the adult-only panel");
-    await Promise.all([a.page.waitForNavigation({ waitUntil: "networkidle0" }), a.page.click('[data-panel="adult-only"] [data-act="device-guest"]')]);
-    check(await waitPanel(a.page, "app", 20000), "Keep practising: the app opens without an account");
-    const dg = await a.page.evaluate(() => ({ dg: document.body.dataset.deviceGuest, guest: document.body.dataset.guest || null, owner: localStorage.getItem("satprep:owner"), marker: localStorage.getItem("satprep:device-guest"), user: SATPREP_ACCOUNT.user() }));
-    check(dg.dg === "1" && !dg.guest && dg.owner === "~device" && dg.marker === "1" && dg.user === null, "device guest: no account, progress owned by this device only", dg);
-    await L.waitScreen(a.page, "examHome");
-    await a.page.waitForSelector("#ehPractice:not([hidden]) [data-pf-auto]", { timeout: 20000 });
-    check(!(await a.page.$("#pfGuest")), "device guest: the full practice home, no 10-question offer");
-    await a.page.click("[data-pf-auto]");
-    await L.waitScreen(a.page, "pfQuiz");
-    const set0 = await a.page.evaluate(() => ({ n: RUNNER.state().questions.length, guest: !!(RUNNER.state().spec && RUNNER.state().spec.guest) }));
-    const n = set0.n;
-    check(n > 0 && !set0.guest, "device guest: an ordinary set (not a capped guest set)", set0);
-    for (let i = 0; i < n; i++) {
-      await a.page.waitForFunction(() => RUNNER.state() && !RUNNER.state().states[RUNNER.state().index].answer, { timeout: 20000 });
-      await a.page.evaluate(() => {
-        const st = RUNNER.state(), q = st.questions[st.index], t = QTYPES.of(q), box = document.getElementById("pfOptions");
-        if (t.typed) { const inp = box.querySelector("#sprInput"); inp.value = String((q.answers || [1])[0]); inp.dispatchEvent(new Event("input", { bubbles: true })); }
-        else (box.querySelectorAll(".option")[0]).click();
-      });
-      await a.page.waitForFunction(() => !document.getElementById("pfSubmit").disabled, { timeout: 10000 });
-      await a.page.evaluate(() => document.getElementById("pfSubmit").click());
-      await a.page.waitForFunction(() => !document.getElementById("pfNext").hidden, { timeout: 10000 });
-      await a.page.click("#pfNext");
-    }
-    await L.waitScreen(a.page, "pfResults", 20000);
-    const local = await a.page.evaluate(() => {
-      const pr = JSON.parse(localStorage.getItem("xp.neet.practice") || "{}");
-      return { n: Object.values(pr.chapters || {}).reduce((s, c) => s + c.n, 0), keys: Object.keys(localStorage).filter(k => k.startsWith("xp.") || k.startsWith("sat-prep-")) };
+    // A device that practised without an account before sign up first: its progress stays, but the app doesn't open.
+    // (Seeded from a page without the app's write guard: guest mode drops progress-key writes.)
+    await a.page.goto(BASE + "trademarks/", { waitUntil: "load" });
+    await a.page.evaluate(() => {
+      localStorage.setItem("satprep:device-guest", "1");
+      localStorage.setItem("satprep:owner", "~device");
+      localStorage.setItem("xp.neet.practice", JSON.stringify({ chapters: { "phy.kinematics": { n: 3, c: 2 } } }));
     });
-    check(local.n === n, "device guest: the set is recorded in this browser (xp.neet.practice)", local);
-    const srv = await mockDb(a.page);
-    check(srv.users.length === 0 && Object.keys(srv.progress).length === 0, "device guest: nothing reached the (mock) server: no account, no progress", srv);
-    // A mock test.
-    await a.page.click("#pfHome").catch(() => {});
-    await L.waitScreen(a.page, "examHome");
-    const mk = await a.page.waitForSelector("[data-mk-open]", { timeout: 20000 }).then(() => true).catch(() => false);
-    if (mk) {
-      await a.page.click("[data-mk-open]");
-      const intro = await a.page.waitForFunction(() => !document.getElementById("mkIntro").hidden, { timeout: 15000 }).then(() => true).catch(() => false);
-      check(intro, "device guest: a full mock test opens (guests can't take mocks)");
-      await a.page.click("#mkIntroBack").catch(() => {});
-    } else check(false, "device guest: the mock tests are offered");
-    // Settings: what's kept where; no plan offers.
-    await a.page.evaluate(() => document.getElementById("settingsBtn").click());
-    await a.page.waitForSelector("#acctDeviceGuest:not([hidden])", { timeout: 10000 });
-    const set = await a.page.evaluate(() => ({ text: document.getElementById("acctDeviceGuest").innerText, acctHidden: [...document.querySelectorAll("#accountSettings [data-account-only]")].every(e => e.hidden), billing: document.getElementById("acctBilling").hidden,
-      plans: [...document.querySelectorAll("[data-plans-only]")].every(e => e.hidden) }));
-    check(/never sent to us/.test(set.text) && set.acctHidden && set.billing && set.plans, "device guest Settings: progress in this browser only; no account controls, no plan and billing", set);
-    await noScroll(a.page, "device guest Settings");
-    await a.page.evaluate(() => document.getElementById("dgExport").click());
-    const dex = await a.page.evaluate(() => SATPREP_ACCOUNT.lastExport);
-    check(dex && dex.server === null && dex.device && dex.device["xp.neet.practice"], "device guest: Download my progress (device only; our servers hold nothing)");
-    await a.page.keyboard.press("Escape");
-    // Reload: still a device guest, with the progress.
-    await a.page.reload({ waitUntil: "networkidle0" });
-    check(await waitPanel(a.page, "app", 20000) && await a.page.evaluate(() => document.body.dataset.deviceGuest === "1" && !!localStorage.getItem("xp.neet.practice")), "device guest: comes back on reload, with their progress");
+    await a.page.goto(BASE, { waitUntil: "networkidle0" });
+    check(await waitPanel(a.page, "adult-only", 20000), "a device guest from before: the adult-only message on reload, not the app");
+    const back = await a.page.evaluate(() => ({ kept: !document.querySelector('[data-panel="adult-only"] [data-adult-only-kept]').hidden, app: !document.getElementById("appMain").hidden,
+      runner: !!window.RUNNER, dg: document.body.dataset.deviceGuest || null, practice: localStorage.getItem("xp.neet.practice"), owner: localStorage.getItem("satprep:owner") }));
+    check(back.kept && !back.app && !back.runner && !back.dg && !!back.practice && back.owner === "~device", "device guest from before: says the earlier practice is kept on this device; no app scripts, nothing removed", back);
+    await noScroll(a.page, "adult-only panel (device guest from before)");
     // An adult signs in on the same browser: the device guest's progress is set aside, never synced.
     await a.page.evaluate(async () => {
       const be = SATPREP_ACCOUNT.backend;
@@ -545,7 +505,7 @@ async function browser() {
     const theirs = srv2.progress[after.id] || {};
     check(after.owner === after.id && after.stash && after.stash.keys["xp.neet.practice"] && !after.practice && !theirs["xp.neet.practice"] && after.marker === null,
       "the device guest's progress is set aside on the device (stash:~device), not taken into the adult's account or synced", { owner: after.owner, stash: !!after.stash, practice: after.practice, serverKeys: Object.keys(theirs) });
-    check(errs(a.log).length === 0, "no console errors (first-visit and device guest)", errs(a.log).slice(0, 5));
+    check(errs(a.log).length === 0, "no console errors (first-visit and the device guest from before)", errs(a.log).slice(0, 5));
 
     // 2. Sign-up form (first-visit flow off): a 17-year-old; then an adult end to end.
     const OFF = { backend: "mock", features: { firstVisit: false } };

@@ -547,21 +547,18 @@ async function browserChecks() {
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });
     }
 
-    // Guest session (E1.9 try-before-sign-up reuses the runner): capped, records nothing.
+    // The old guest session (E1.9 try-before-sign-up) is gone (sign up first, 2026-11-21):
+    // a guest spec shows no question and stores nothing.
     {
       await page.setViewport({ width: 1280, height: 900 });
-      // P2: a guest's answers go only to satprep:guest (outside the progress keys), for the account they sign up for.
-      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k !== "satprep:guest").sort().map(k => [k, localStorage.getItem(k)])));
+      const snap = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
       const before = await snap();
+      const run0 = await page.evaluate(() => (RUNNER.state() ? RUNNER.state().started : null));
       await page.evaluate(() => RUNNER.start({ pack: "neet", guest: true, cap: 3, length: 20, label: "Try it" }));
-      await page.waitForFunction(() => { const q = document.getElementById("pfQuiz"); return q && !q.hidden; }, { timeout: 30000 });
-      const n = await page.evaluate(() => RUNNER.state().questions.length);
-      await finishSet(page, ["wrong", "right", "right"]);
+      await L.sleep(1500);
+      const r = await page.evaluate((x) => ({ quiz: !document.getElementById("pfQuiz").hidden, newRun: (RUNNER.state() ? RUNNER.state().started : null) !== x }), run0);
       const after = await snap();
-      check(n === 3 && before === after, "guest session: capped at 3 questions, and nothing is stored (no xp, streak, stats or study-time change)", { n, same: before === after });
-      const held = await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("satprep:guest") || "null"); localStorage.removeItem("satprep:guest"); return g && g.answers.length; });
-      check(held === 3, "guest session (P2): its 3 answers are held only in satprep:guest, for the account a guest signs up for", held);
-      await page.click("#pfHome");
+      check(!r.quiz && !r.newRun && before === after, "the old guest-trial spec (guest: true) is refused: no question, nothing stored (sign up first)", { ...r, same: before === after });
       await home(page, "neet");
       await L.clickVisible(page, "[data-eh-pick], #ehPick");
       await page.waitForFunction(() => { const p = document.getElementById("examPicker"); return p && !p.hidden; }, { timeout: 10000 });

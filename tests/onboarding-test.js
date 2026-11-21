@@ -135,6 +135,17 @@ async function guestOpen(page, exam) {
     if (exam !== "sat") await page.waitForSelector("#pfGuest", { timeout: 20000 });
   }
 }
+// Answers left on this device by the old 10-question trial (before sign up first, 2026-11-21):
+// n medium-or-harder single-choice questions of the pack in satprep:guest, the first one right.
+async function seedGuest(page, pack, n) {
+  return page.evaluate(async (p, k) => {
+    const st = LOADER.forPack(p);
+    const ds = await Promise.all(st.chunkIds().map(c => st.loadChunk(c)));
+    const qs = [].concat(...ds.map(d => d.questions)).filter(q => q._levels && q._levels[p] && VARIETY.servable(q._levels[p]) && q.qtype === "mcq-single" && !q._set).slice(0, k);
+    localStorage.setItem("satprep:guest", JSON.stringify({ v: 1, exam: p, answers: qs.map((q, i) => ({ p, id: q._id, ok: i === 0, h: false })) }));
+    return qs.map(q => [q._id, q._bank]);
+  }, pack, n);
+}
 async function startSignUp(page, birthYear, country) {
   await page.click('#examPicker [data-guest-act="signup"], #examHome:not([hidden]) [data-guest-act="signup"]');
   await waitPanel(page, "age");
@@ -352,7 +363,7 @@ scenarios.guest = async () => {
     listTitle: document.getElementById("examListTitle").textContent, sub: document.getElementById("pickerSub").textContent,
   }));
   check(head.guest === "1" && head.settings === "none" && head.signup && head.title === "Practice that adapts to your level, in your exam's real pattern." && head.focus === "pickerTitle", "guest: the home page with the exam search is the first page; Sign in / Sign up instead of Settings", head);
-  check(head.cards.length === 7 && head.listTitle === "Choose your exam" && /try up to 10/.test(head.sub), "guest: every offered exam as a card under the box", head);
+  check(head.cards.length === 7 && head.listTitle === "Choose your exam" && /sign up free to start practising/.test(head.sub) && !/without an account|try up to/i.test(head.sub), "guest: every offered exam as a card under the box; practice starts with a free account (sign up first)", head);
   check((await managedKeys(page)).length === 0, "guest: nothing in the progress keys on arrival");
   await page.type("#examSearch", "IIT");
   const s1 = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".exam-option")].map(b => b.dataset.exam), status: document.getElementById("examSearchStatus").textContent }));
@@ -375,64 +386,32 @@ scenarios.guest = async () => {
   const req = await page.evaluate(async () => ({ local: JSON.parse(localStorage.getItem("satprep:exam-requests") || "[]"), mock: await SATPREP_ACCOUNT.backend.mockExamRequests(), done: (document.getElementById("examBuildDone") || {}).textContent || "" }));
   check(req.local.length === 1 && req.local[0].name === "Bank PO" && Object.keys(req.local[0]).sort().join() === "at,name" && req.mock["bank po"] === 1 && /Request received/.test(req.done) && /Sign in to get an email when it's ready/.test(req.done),
     "request: kept on this device (name and time only) and counted by name in the demo's mock, nothing about the visitor; signed out: \"Sign in to get an email\"", req);
-  // Enter opens the best match.
+  // Enter opens the best match: its overview and pattern with a sign-up card, and no questions (sign up first, 2026-11-21).
   await page.$eval("#examSearch", el => { el.value = "medical"; el.dispatchEvent(new Event("input", { bubbles: true })); el.focus(); });
   await page.keyboard.press("Enter");
   await L.waitScreen(page, "examHome");
   await page.waitForSelector("#pfGuest", { timeout: 20000 });
-  const g1 = await page.evaluate(() => ({ title: document.getElementById("ehTitle").textContent, card: document.getElementById("pfGuest").textContent, pattern: !document.getElementById("ehPattern").hidden, guestExam: localStorage.getItem("satprep:guest-exam"), enrol: localStorage.getItem("xp.pf.enrol") }));
-  check(/NEET/.test(g1.title) && /Answer up to 10 questions/.test(g1.card) && /Sign up to save your progress/.test(g1.card) && g1.pattern && g1.guestExam === "neet" && g1.enrol === null,
-    "guest: Enter opens NEET with 10 free questions, the sign-up prompt and the pattern; the choice is remembered outside the progress keys", g1);
-  // 4 answers, then leave: 6 left.
-  await page.click("[data-pf-guest-try]");
-  await L.waitScreen(page, "pfQuiz");
-  check((await page.evaluate(() => RUNNER.state().questions.length)) === 10 && (await page.evaluate(() => RUNNER.state().spec.guest === true && RUNNER.state().spec.cap === 10)), "guest set: 10 questions, guest, cap 10");
-  for (let i = 0; i < 4; i++) await answerPf(page, false);
-  page._dialogAction = "accept";
-  await page.click("#pfBack");
-  await L.waitScreen(page, "examHome");
-  await page.waitForSelector("#pfGuest");
-  const left = await page.evaluate(() => ({ left: RUNNER.guestLeft(), text: document.getElementById("pfGuest").textContent, n: RUNNER.guestAnswers().length }));
-  check(left.left === 6 && left.n === 4 && /Try 6 free questions/.test(left.text) && /tried 4 of 10/.test(left.text), "guest cap: answers count across sets (4 used, 6 left)", left);
-  await page.click("[data-pf-guest-try]");
-  await L.waitScreen(page, "pfQuiz");
-  check((await page.evaluate(() => RUNNER.state().questions.length)) === 6, "guest cap: the next set has only the 6 left");
-  await playPf(page, 6);
-  await L.waitScreen(page, "pfResults");
-  const res = await page.evaluate(() => ({ prompt: !document.getElementById("pfGuestPrompt").hidden && document.getElementById("pfGuestPrompt").textContent, again: document.getElementById("pfAgain").hidden, left: RUNNER.guestLeft(), estimate: document.getElementById("pfResEstimate").hidden }));
-  check(res.left === 0 && res.again && /last free question/.test(res.prompt) && /Sign up to save your progress/.test(res.prompt) && res.estimate,
-    "guest results: the prompt, no 'New set' once the 10 are used, nothing added to a chart", res);
-  // P8 with P2: a guest can report a question (device only); P5: no mocks for guests.
-  const rl = await page.$("#pfResults .report-link");
-  if (rl) {
-    await page.evaluate(() => { const b = document.querySelector("#pfReview details"); if (b) b.open = true; });
-    await page.evaluate(() => document.querySelector("#pfResults .report-link").click());
-    await page.waitForSelector("#reportForm input[name=reportReason]", { visible: true, timeout: 10000 });
-    await page.click("#reportForm input[value=typo]");
-    await page.click("#reportSend");
-    await page.waitForFunction(() => !document.getElementById("reportStatus").hidden, { timeout: 10000 });
-    const rep = await page.evaluate(() => ({ status: document.getElementById("reportStatus").textContent, q: JSON.parse(localStorage.getItem("xp.pf.reports") || "[]") }));
-    check(rep.q.length === 1 && rep.q[0].reason === "typo" && /browser/.test(rep.status), "guest report: kept in this browser's queue (xp.pf.reports), nothing about who sent it", rep);
-    await page.evaluate(() => { const c = document.getElementById("reportClose"); if (c) c.click(); });
-  } else check(false, "guest report: the results review has a Report a problem link");
+  const g1 = await page.evaluate(() => ({ title: document.getElementById("ehTitle").textContent, card: document.getElementById("pfGuest").textContent, pattern: !document.getElementById("ehPattern").hidden,
+    syllabus: !document.getElementById("ehSyllabus").hidden, guestExam: localStorage.getItem("satprep:guest-exam"), enrol: localStorage.getItem("xp.pf.enrol"),
+    tryBtn: !!document.querySelector("[data-pf-guest-try]"), signup: !!document.querySelector('#pfGuest [data-guest-act="signup"]'), signin: !!document.querySelector('#pfGuest [data-guest-act="signin"]') }));
+  check(/NEET/.test(g1.title) && /Sign up free to start/.test(g1.card) && /Sign up or sign in to practise/.test(g1.card) && !/without an account|free question/i.test(g1.card) && g1.pattern && g1.syllabus && !g1.tryBtn && g1.signup && g1.signin && g1.guestExam === "neet" && g1.enrol === null,
+    "guest: Enter opens NEET with its pattern, syllabus and a sign-up card (Sign up / Sign in), no free questions; the choice is remembered outside the progress keys", g1);
+  const refused = await page.evaluate(async () => {
+    await RUNNER.start({ pack: "neet", difficulty: "auto", length: 10 });
+    await new Promise(r => setTimeout(r, 400));
+    return { state: !!RUNNER.state(), quiz: !document.getElementById("pfQuiz").hidden, items: document.querySelectorAll("#pfOptions .option").length, note: (document.getElementById("pfHomeNote") || {}).textContent || "" };
+  });
+  check(!refused.state && !refused.quiz && refused.items === 0 && /Sign up or sign in/.test(refused.note), "guest: RUNNER.start shows no question and says to sign up or sign in", refused);
   const mk = await page.evaluate(() => { if (window.MOCK) { try { MOCK.open && MOCK.open("x"); } catch (_) {} } return { state: !!(window.MOCK && MOCK.state && MOCK.state()), card: !!document.querySelector("#ehPractice #mkHome, #ehPractice .mk-card") }; });
   check(!mk.state && !mk.card, "guest: no mock tests (no card, and MOCK refuses to start)", mk);
-  await page.click("#pfHome");
-  await L.waitScreen(page, "examHome");
-  await page.waitForSelector("#pfGuest");
-  const refused = await page.evaluate(async () => { await RUNNER.start({ pack: "neet", guest: true, cap: 10, length: 10 }); return { state: !!RUNNER.state(), quiz: !document.getElementById("pfQuiz").hidden }; });
-  check(!refused.state && !refused.quiz, "guest cap (tester note 3): RUNNER.start itself refuses a guest set once the 10 are used", refused);
-  await page.waitForSelector("#pfGuest");
-  check(!(await page.$("#ehPractice .mk-card")) && /full mock tests need a free account/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest card: says mock tests need a free account");
-  check(!(await page.$("[data-pf-guest-try]")) && /tried all 10/.test(await page.$eval("#pfGuest", e => e.textContent)), "guest cap: no more free questions after 10 (on any exam)");
   check((await managedKeys(page)).length === 0, "guest: still nothing in the progress keys (no xp, sat-prep, streak or stats)", await managedKeys(page));
-  // Another exam: also capped (device-wide).
+  // Another exam: the same.
   await L.clickVisible(page, "[data-eh-pick], #ehPick");
   await L.waitScreen(page, "examPicker");
   await page.$eval("#examSearch", el => { el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.click('.exam-option[data-exam="jee-main"]');
   await page.waitForFunction(() => /JEE Main/.test((document.getElementById("pfGuestTitle") || {}).textContent || ""), { timeout: 20000 });
-  check(!(await page.$("[data-pf-guest-try]")), "guest cap: 10 per device, across exams");
+  check(!(await page.$("[data-pf-guest-try]")) && !!(await page.$('#pfGuest [data-guest-act="signup"]')), "guest: JEE Main also offers sign-up, no free questions");
   // GRE (coming soon) and SAT: sign-up offers.
   await L.clickVisible(page, "[data-eh-pick], #ehPick"); await L.waitScreen(page, "examPicker");
   await page.click('.exam-option[data-exam="gre"]');
@@ -457,14 +436,9 @@ scenarios.guest = async () => {
 scenarios.adult = async () => {
   const { browser, page, log } = await open();
   await guestOpen(page, "neet");
-  await page.click("[data-pf-guest-try]");
-  await L.waitScreen(page, "pfQuiz");
-  const guestIds = await page.evaluate(() => RUNNER.state().questions.slice(0, 3).map(q => q._id));
-  const guestBanks = await page.evaluate(() => RUNNER.state().questions.slice(0, 3).map(q => q._bank));
-  for (let i = 0; i < 3; i++) await answerPf(page, i === 0);
-  page._dialogAction = "accept";
-  await page.click("#pfBack");
-  await L.waitScreen(page, "examHome");
+  // Answers left by the old 10-question trial on this device: they still move into the account on sign-up.
+  const seeded = await seedGuest(page, "neet", 3);
+  const guestIds = seeded.map(x => x[0]), guestBanks = seeded.map(x => x[1]);
   await page.waitForSelector('#pfGuest [data-guest-act="signup"]');
   await page.click('#pfGuest [data-guest-act="signup"]');
   await waitPanel(page, "age");
@@ -541,7 +515,7 @@ scenarios.parent = async () => {
   const { browser, page, log } = await open();
   await guestOpen(page);
   await startSignUp(page, year - 15, "IN");
-  check(await waitPanel(page, "parent-needed"), "under 18: a 15-year-old in India is sent to a parent (13 to 17; under-13s practise without an account, B2)");
+  check(await waitPanel(page, "parent-needed"), "under 18: a 15-year-old in India is sent to a parent (13 to 17; under-13s get the adult-only message, B2 and sign up first)");
   const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
   check(/hand them the device/.test(why) && /their own phone or computer/.test(why), "under 18 (P2 F8): the panel says to hand the device to a parent who is there");
   check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /Who's practising/.test(why) && !/child code/.test(why), "under 18 (family picker): the panel explains, says no email or phone is asked and how the child practises (no child code)", why.slice(0, 300));
@@ -707,14 +681,11 @@ scenarios.child = async () => {
   check(!(await page.$('[data-guest-act="child"]')) && !(await page.$('[data-go="child-signin"]')) && !(await page.$('[data-panel="child-signin"]')), "family picker: no child-code sign-in anywhere");
   // As a guest, two answers on NEET (carried into the child later).
   await page.click('.exam-option[data-exam="neet"]');
-  await page.waitForSelector("[data-pf-guest-try]");
-  await page.click("[data-pf-guest-try]");
-  await L.waitScreen(page, "pfQuiz");
-  const gIds = await page.evaluate(() => RUNNER.state().questions.slice(0, 2).map(q => [q._id, q._bank]));
-  for (let i = 0; i < 2; i++) await answerPf(page, true);
-  page._dialogAction = "accept";
-  await page.click("#pfBack");
-  await L.waitScreen(page, "examHome");
+  await page.waitForSelector("#pfGuest");
+  check(!(await page.$("[data-pf-guest-try]")), "family device signed out: no free questions (sign up first)");
+  // Two answers left by the old trial on this device (carried into the child later).
+  const gIds = await seedGuest(page, "neet", 2);
+  await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("satprep:guest")); g.answers.forEach(a => { a.ok = true; }); localStorage.setItem("satprep:guest", JSON.stringify(g)); });
   // The parent signs in on this device: "Who's practising?" (children and a parent PIN).
   await page.click('#pfGuest [data-guest-act="signin"]');
   await waitPanel(page, "signin");
@@ -902,15 +873,13 @@ scenarios.demo = async () => {
   await L.waitScreen(page, "examPicker");
   const d = await page.evaluate(() => ({ demo: SATPREP_BACKEND.isDemo(), fv: SATPREP_BACKEND.firstVisit(), guest: document.body.dataset.guest, banner: !!document.getElementById("demoBanner"), auto: SATPREP_ACCOUNT.backend.autologin }));
   check(d.demo && d.fv && d.guest === "1" && d.banner && !d.auto, "demo: a new visitor gets the exam search (first-visit flow on by default), not the old guest account", d);
-  // The whole flow on the mock: try, parent sign-up, add a child, child signs in.
+  // The whole flow on the mock: the exam page (sign up first: no free questions), parent sign-up, add a child, child signs in.
   await page.click('.exam-option[data-exam="upsc-pre"]');
-  await page.waitForSelector("[data-pf-guest-try]");
-  await page.click("[data-pf-guest-try]");
-  await L.waitScreen(page, "pfQuiz");
-  await playPf(page, 10);
-  await L.waitScreen(page, "pfResults");
-  check((await page.evaluate(() => RUNNER.guestLeft())) === 0, "demo: 10 free questions");
-  await page.click('#pfGuestPrompt [data-guest-act="signup"]');
+  await page.waitForSelector('#pfGuest [data-guest-act="signup"]');
+  check(!(await page.$("[data-pf-guest-try]")), "demo: no free questions without an account");
+  // Answers left on this device by the old trial still move into the child who practises here.
+  await seedGuest(page, "upsc-pre", 3);
+  await page.click('#pfGuest [data-guest-act="signup"]');
   await waitPanel(page, "age");
   await fill(page, "age", { birthYear: year - 15, country: "IN" });
   await submit(page, "age");
@@ -933,7 +902,7 @@ scenarios.demo = async () => {
   await L.waitScreen(page, "examHome");
   await page.waitForFunction(() => RUNNER.guestAnswers().length === 0, { timeout: 20000 }).catch(() => {});
   const carried = await page.evaluate(() => { const pr = JSON.parse(localStorage.getItem("xp.upsc-pre.practice") || "{}"); return Object.values(pr.chapters || {}).reduce((a, c) => a + c.n, 0); });
-  check(carried === 10 && (await page.evaluate(() => SATPREP_ACCOUNT.user().displayName)) === "Meera", "demo: the 10 guest answers given on this device moved into the child's progress", carried);
+  check(carried === 3 && (await page.evaluate(() => SATPREP_ACCOUNT.user().displayName)) === "Meera", "demo: the 3 answers left by the old trial on this device moved into the child's progress", carried);
   check(errs(log).length === 0, "demo: no console errors", errs(log));
   await page.close();
   // A browser already on the old demo guest account keeps it.

@@ -145,11 +145,11 @@ async function under18(ctx, age) {
   const shown = await page.evaluate(() => [...document.querySelectorAll("#authScreen [data-panel]")].filter(p => !p.hidden).map(p => p.dataset.panel));
   check(!shown.includes("signup"), "under 18 (" + age + "): the birth year doesn't reach sign-up", shown);
   if (age <= 12) {
-    check(shown.includes("adult-only"), "under 13 (" + age + ") in India: practise without an account", shown);
+    // Sign up first (2026-11-21): no practising without an account; the adult-only panel says so and offers nothing to start.
+    check(shown.includes("adult-only"), "under 13 (" + age + ") in India: the adult-only message (can't practise yet)", shown);
     const btn = await page.$('[data-panel="adult-only"] [data-act="device-guest"]');
-    if (btn) { await btn.click().catch(() => {}); await sleep(1500); }
-    const href = await page.evaluate(() => location.href);
-    check(!TAG_RE.test(await storage(page)) && !/utm_/.test(href), "under 13, then practising without an account: no tags in storage or carried into the address", href);
+    check(!btn, "under 13: no 'practise without an account' button any more");
+    check(!TAG_RE.test(await storage(page)), "under 13: no tags in localStorage or sessionStorage");
   } else {
     check(shown.includes("parent-needed"), "under 18 (" + age + ") in India: ask a parent", shown);
     check(!TAG_RE.test(await storage(page)), "under 18 (" + age + "), ask a parent: no tags in localStorage or sessionStorage");

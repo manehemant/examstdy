@@ -130,6 +130,8 @@
   // as the site's first page.
 
   const guest = () => !!root.SATPREP_GUEST;
+  // Who can practise (sign up first): the same line as core/runner.js's sign-up card.
+  const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "Accounts are for students aged 18 and over for now.");
 
   function showPicker() {
     current = null;
@@ -148,13 +150,11 @@
   function renderPicker() {
     const list = $("examList");
     if (!list) return;
-    const cap = root.RUNNER ? root.RUNNER.GUEST_CAP : 10;
     $("pickerTitle").textContent = guest() ? GUEST_TITLE : PICK_TITLE;
-    // Only the five Indian exams have free questions without an account: SAT's
-    // practice saves as it goes, so it starts with an account (openGuestSat),
-    // and GRE's practice isn't open yet.
+    // Sign up first (owner, 2026-11-21): a visitor sees each exam's overview,
+    // pattern and syllabus; practice starts with a free account.
     $("pickerSub").textContent = guest()
-      ? "Pick your exam and start practising free: try up to " + cap + " JEE, NEET, UPSC or MPSC questions without an account. Every set adjusts to how you're doing, and with an account your progress follows you to every device."
+      ? "Pick your exam to see its pattern and syllabus, then sign up free to start practising. Every set adjusts to how you're doing, and your progress follows you to every device."
       : R().features().examSwitcher
         ? "Pick one to open its workspace. You can switch exams later in Settings."
         : "Pick one to open its workspace.";
@@ -333,7 +333,7 @@
 
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
   // is open, in the registry's order, with its stage. One tap opens it as a
-  // card does (choose): the free questions, or SAT's sign-up offer.
+  // card does (choose): the exam's overview with its sign-up card.
   const SHORT = { sat: "PSAT™ and SAT®", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", neet: "NEET-UG", "upsc-pre": "UPSC Prelims", "mpsc-pre": "MPSC Prelims" };
   function renderQuick() {
     const ul = $("homeQuick");
@@ -347,9 +347,7 @@
         `<span class="home-quick-arrow" aria-hidden="true">→</span></button></li>`;
     }).join("");
     const note = $("homeCtaNote");
-    if (note) note.textContent = R().features().minorAccounts
-      ? "Sign up when you're ready to save your progress. Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account."
-      : "Sign up when you're ready to save your progress. Accounts are for students aged 18 and over.";
+    if (note) note.textContent = "Practice starts with a free account, so your progress is saved from the first question. " + under18();
   }
 
   // In-page links on the home page ([data-home-jump]): scroll to the section
@@ -466,7 +464,7 @@
     // coming-soon note stays.
     const ready = !!(root.RUNNER && root.RUNNER.hasContent(pack.id));
     if (guest() && root.RUNNER) {
-      // No account yet: the free questions and the sign-up prompt (P2).
+      // No account yet: the overview above and the sign-up card; no questions (sign up first).
       $("ehSoon").hidden = true;
       $("ehPractice").hidden = false;
       // Practice is open, so the chart waits for an account, not for practice (ads gate G3).
@@ -502,11 +500,8 @@
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start PSAT and SAT practice</h2>` +
       `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
-      // Accounts for under-18s (FEATURES.minorAccounts): off (adults first),
-      // an under-18 keeps practising here without an account (account.js); on:
-      // in India a parent adds them (the family picker), elsewhere the same.
-      (R().features().minorAccounts ? `<p class="pf-guest-text">Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account.</p>`
-        : `<p class="pf-guest-text">Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.</p>`) +
+      // Under 18 (core/runner.js under18Line): India 13 to 17 through a parent; otherwise 18 and over for now.
+      `<p class="pf-guest-text">${esc(under18())}</p>` +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button></div></div></section>`;
     root.showScreen("examHome");

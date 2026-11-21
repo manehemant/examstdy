@@ -816,6 +816,7 @@ function renderSetupSummaries() {
 // A set from the study plan passes its own options and label (the saved
 // practice options stay as they are), plus the plan task it completes.
 function startSection(section, { allowShort = false, opts: planOpts = null, label: planLabel = null, planTask = null } = {}) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   let opts = planOpts || loadPractice(section);
   // A plan task from before the difficulty floor may still ask for easy.
   if (planOpts) opts = { ...opts, difficulty: DIFF_FLOOR.floor(opts.difficulty) };
@@ -992,7 +993,13 @@ document.getElementById("practiceCancel").addEventListener("click", closePractic
 practiceDialog.addEventListener("click", (e) => { if (e.target === practiceDialog) closePractice(); });
 
 // Resets the per-set state and shows the first question of currentQuestions.
+// Sign up first (owner, 2026-11-21): no question shows without a signed-in
+// account. account.js guest mode never opens SAT practice (core/workspace.js
+// gives a visitor SAT's sign-up card); this is the backstop for any other way in.
+const signedOut = () => !!(window.SATPREP_GUEST || window.SATPREP_DEVICE_GUEST);
+
 function beginSet(label) {
+  if (signedOut()) return;
   currentIndex = 0;
   selectedIdx = null;
   stats = { correct: 0, wrong: 0 };
@@ -2479,6 +2486,7 @@ function escapeHtmlAttr(s) {
 const DUE_REVIEW_MAX = 10;
 
 function startBankReview(topic) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   const initial = loadMistakes()[topic];
   if (!Array.isArray(initial) || initial.length === 0) return;
 
@@ -2577,6 +2585,7 @@ function nothingToReview(topic) {
 
 // Every weak spot due today, across topics (up to DUE_REVIEW_MAX, oldest first).
 function startDueReview(planTaskId) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   if (dueItems().length === 0) { renderMistakeBank(); return; }
   const token = ++loadToken;
   if (loadSchemaVersion() < SCHEMA_VERSION) showLoading("Updating your saved progress…");
@@ -3445,6 +3454,7 @@ ftHistory.addEventListener("click", (e) => {
 });
 
 function startFullTest() {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   const test = loadProfile().test;
   fullTest = {
     v: 1, test, startedAt: Date.now(), stage: "intro", mod: 0, note: "",
@@ -3456,6 +3466,7 @@ function startFullTest() {
 }
 
 function resumeFullTest() {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   if (!fullTest) return;
   if (fullTest.stage === "break") showTestBreak();
   else showTestIntro();
@@ -3598,6 +3609,7 @@ function swapTestQuestions(mod, missing) {
 
 // Puts the current module on the quiz screen, restoring answers, marks and cross-outs.
 function enterModule() {
+  if (signedOut()) return;
   const mod = fullTest.modules[fullTest.mod];
   const replaced = replaceMissingTestQuestions(mod);
   const floored = replaced < 0 ? 0 : replaceBelowFloorTestQuestions(mod);
@@ -5351,6 +5363,7 @@ function markPlanTaskDone(id) {
 }
 
 function startPlanTask(id) {
+  if (signedOut()) return; // sign up first: nothing starts without an account
   const { store } = currentPlan();
   const t = store.tasks.find(x => x.id === id);
   if (!t) return;

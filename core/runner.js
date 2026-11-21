@@ -62,21 +62,19 @@
  *                             and the banks' seen lists and weak spots, and its
  *                             study time, as a set's (core/mock.js)
  *
- * Trying an exam before signing up (platform P2, ops/backlog.md E1.9): a
- * visitor with no account gets up to GUEST_CAP (10) questions on this device,
- * across all exams, through start({ guest: true, cap }) (renderGuest(pack)
- * fills #ehPractice with the offer and a "Sign up to save your progress"
- * prompt; the results screen repeats it). A guest set records nothing of the
- * above: each answer goes only to satprep:guest (pack, question ID, right or
- * not, hinted or not), outside the progress keys, so it never syncs and the
- * guest-mode write guard (account.js) doesn't block it. When an account opens
- * the app on this device (a student, or a child signing in with a code; never
- * a parent account), importGuest() records those answers into that account's
- * xp keys exactly as a finished set would (seen, weak spots, chapter record,
- * chart and level; not the daily goal or streak, which count only practice done
- * signed in) and removes satprep:guest. They then sync with the account (in
- * the demo, to the in-browser mock server).
- *   RUNNER.renderGuest(pack)  RUNNER.guestLeft()  RUNNER.guestAnswers()  RUNNER.importGuest()
+ * Sign up first (owner, 2026-11-21: "force the user to sign up first. Just
+ * like Khan Academy"): no question is shown without a signed-in account. A
+ * visitor without one (account.js guest mode: the exam search and each
+ * exam's overview, pattern and syllabus) gets renderGuest(pack) in
+ * #ehPractice: what practice offers and Sign up / Sign in, nothing to answer;
+ * start() refuses them (signedOut()). The 10-question trial of before
+ * (platform P2, E1.9) is gone; its answers may still be in satprep:guest on a
+ * device that used it: when an account opens the app here (a student, or a
+ * child on the family picker; never a parent account), importGuest() records
+ * them into that account's xp keys exactly as a finished set would (seen,
+ * weak spots, chapter record, chart and level; not the daily goal or streak)
+ * and removes satprep:guest. They then sync with the account.
+ *   RUNNER.renderGuest(pack)  RUNNER.guestAnswers()  RUNNER.importGuest()  RUNNER.signedOut()
  */
 (function (root) {
   "use strict";
@@ -97,7 +95,6 @@
   const FLOOR = () => root.VARIETY || { servable: d => d !== "easy", floor: d => (d === "easy" ? "medium" : d), choices: l => l.filter(d => d !== "easy"),
     floorMix: m => { const o = Object.assign({}, m); o.medium = (o.medium || 0) + (o.easy || 0); delete o.easy; return o; } };
   const GUEST_KEY = "satprep:guest";
-  const GUEST_CAP = 10;
 
   let pack = null;      // the pack on show
   let run = null;       // the set in progress: { spec, questions, states, index, started, ... }
@@ -284,9 +281,16 @@
   }
 
   // ── Starting a set ──
+  // No account on this page (account.js guest mode): no question is shown (sign up first).
+  const signedOut = () => !!(root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST);
   function start(spec) {
-    // spec.pack: open another pack first (a guest session can start from anywhere).
+    // spec.pack: open another pack first.
     if (spec && spec.pack && (!pack || pack.id !== spec.pack)) pack = P().get(spec.pack);
+    // Sign up first: a visitor without an account (or an old guest-trial spec) gets the sign-up card, never a question.
+    if (signedOut() || (spec && spec.guest)) {
+      if (pack) { root.WORKSPACE.openExam(pack.id); setTimeout(() => { const n = $("pfHomeNote"); if (n) { n.textContent = "Sign up or sign in to start practising."; n.hidden = false; } }, 0); }
+      return Promise.resolve();
+    }
     // Plans (P7, core/plans.js): with the free tier's limits on, a signed-in
     // set is checked as it starts (never in the middle): shortened to the
     // questions left today, or the upgrade card instead. Off (the demo, the
@@ -298,19 +302,8 @@
       });
     }
     const C = ctx(pack);
-    const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: spec && spec.guest ? 10 : practiceStore().length || 10 }, spec);
-    // A guest set never goes past the free questions left on this device
-    // (GUEST_CAP across all exams), whatever spec.cap says; none left: refused.
-    if (s.guest) {
-      const left = guestLeft();
-      if (!left) {
-        if (root.TRACK) root.TRACK.once("free_limit_reached", { exam: pack && pack.id });
-        backHome("You've tried all " + GUEST_CAP + " free questions. Sign up to keep practising.");
-        return Promise.resolve();
-      }
-      s.cap = Number.isInteger(s.cap) && s.cap > 0 ? Math.min(s.cap, left) : left;
-    }
-    // spec.cap: the most questions this session may show (guest sessions).
+    const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: practiceStore().length || 10 }, spec);
+    // spec.cap: the most questions this session may show (the free tier's limit).
     if (Number.isInteger(s.cap) && s.cap > 0) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
@@ -483,7 +476,6 @@
     st.secs = Math.round((Date.now() - st.shownAt) / 1000);
     st.answer = { picked: resp.picked, response: resp.response, isCorrect: res.correct, partial: res.partial, hinted: !!resp.hinted,
       marks: m.marks, kind: m.kind, max: root.SCORING.maxMarks(schemeFor(C, q)) };
-    if (run.spec.guest) noteGuestAnswer(q, st);
     // The visit counts (track.js): the tab's first answered question.
     if (root.TRACK) root.TRACK.once("first_question", { exam: pack.id });
     // The free tier's count (core/plans.js, P7): only for a set it capped.
@@ -527,8 +519,7 @@
   function leave() {
     if (!run) return backHome();
     const answered = run.states.filter(s => s.answer).length;
-    if (answered && run.spec.guest && !window.confirm("Leave this set? The answers you gave are kept in this browser and count toward your " + GUEST_CAP + " free questions.")) return;
-    if (answered && !run.spec.guest && !window.confirm(answered >= run.questions.length ?"Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
+    if (answered && !window.confirm(answered >= run.questions.length ?"Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
     stopRun();
     backHome();
   }
@@ -636,7 +627,7 @@
     last = { spec: r.spec, items, secs, estimates };
     stopRun();
     renderResults(C, last);
-    renderGuestPrompt(r.spec.guest);
+    renderGuestPrompt();
     root.showScreen("pfResults");
     const h = $("pfResultsTitle");
     if (h) h.focus({ preventScroll: true });
@@ -1058,9 +1049,8 @@
 
   // ── Wiring ──
   document.addEventListener("click", (e) => {
-    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],[data-pf-guest-try],[data-pf-choose],[data-pf-jump],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
+    const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],[data-pf-choose],[data-pf-jump],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
     if (!el || !pack) return;
-    if (el.hasAttribute("data-pf-guest-try")) { startGuest(); return; }
     // Choose chapter: shows (or hides) the subject's chapter and difficulty row.
     if (el.dataset.pfChoose) {
       const row = $(el.getAttribute("aria-controls"));
@@ -1094,10 +1084,7 @@
     else if (el.id === "pfNext") next();
     else if (el.id === "pfHintBtn") showHint();
     else if (el.id === "pfStrike" && run) { run.strike = !run.strike; $("pfOptions").classList.toggle("strike-mode", run.strike); el.setAttribute("aria-pressed", run.strike ? "true" : "false"); }
-    else if (el.id === "pfAgain" && last) {
-      if (last.spec.guest) { if (guestLeft() > 0) startGuest(); }
-      else start(Object.assign({}, last.spec, { task: null, planChecked: false, freeTier: false, cap: undefined }));
-    }
+    else if (el.id === "pfAgain" && last) start(Object.assign({}, last.spec, { task: null, planChecked: false, freeTier: false, cap: undefined }));
     else if (el.id === "pfHome") backHome();
   });
 
@@ -1145,32 +1132,17 @@
     }
   });
 
-  // ── Trying an exam before signing up (P2; see the top) ──
+  // ── Answers from the old 10-question trial (P2, before sign up first; see the top) ──
   function guestStore() {
     const v = readJson(GUEST_KEY, null);
     return v && typeof v === "object" && Array.isArray(v.answers) ? v : { v: 1, exam: null, answers: [] };
   }
   function guestAnswers() { return guestStore().answers.filter(a => a && typeof a.p === "string" && typeof a.id === "string"); }
-  function guestLeft() { return Math.max(0, GUEST_CAP - guestStore().answers.length); }
-  function noteGuestAnswer(q, st) {
-    const g = guestStore();
-    if (g.answers.length >= GUEST_CAP) return;
-    g.answers.push({ p: pack.id, id: q._id, ok: !!st.answer.isCorrect, h: !!st.answer.hinted });
-    g.exam = pack.id;
-    writeJson(GUEST_KEY, g);
-    // The visit counts (track.js): the last free question before sign-up.
-    if (g.answers.length >= GUEST_CAP && root.TRACK) root.TRACK.once("free_limit_reached", { exam: pack.id });
-  }
-  function startGuest() {
-    const left = guestLeft();
-    if (!left || !pack) return;
-    return start({ pack: pack.id, guest: true, cap: left, length: left, difficulty: "mixed", label: "Try " + examName() });
-  }
   // Accounts for under-18s (FEATURES.minorAccounts, core/exam-router.js
-  // features()): off (adults first), no "a parent signs up" line; an under-18
-  // who chooses Sign up keeps practising on this device without an account
-  // (account.js). On: an under-18 in India practises in a parent's account
-  // (the family picker on the parent's device; no child code), elsewhere here.
+  // features()): on, an under-18 in India aged 13 to 17 practises in a
+  // parent's account (the family picker on the parent's device; no child
+  // code); anyone else under 18 can't practise yet: accounts are for 18 and
+  // over, and practice needs an account (sign up first, 2026-11-21).
   const minorOn = () => !!(root.EXAM_ROUTER && root.EXAM_ROUTER.features().minorAccounts);
   // "No card needed" beside Sign up free (ads gate G3), only while plans and
   // the paywall are both off (core/plans.js flags(); campaign rule G13: no
@@ -1180,43 +1152,37 @@
     `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
     `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button>` +
     (noCard() ? `<span class="pf-guest-nocard">No card needed</span>` : "") + `</div>`;
-  const under18Line = () => (minorOn() ? "Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account."
-    : "Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.");
-  // #ehPractice for a visitor without an account.
+  const brandName = () => (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "Our";
+  const under18Line = () => (minorOn()
+    ? "Under 18? In India, if you're 13 to 17, a parent or guardian can add you to their account. Elsewhere, " + brandName() + " accounts are for students aged 18 and over for now."
+    : brandName() + " accounts are for students aged 18 and over for now.");
+  // #ehPractice for a visitor without an account: what practice offers and
+  // Sign up / Sign in (sign up first: nothing to answer here). The overview,
+  // pattern and syllabus stay on the page above it (core/workspace.js).
   function renderGuest(p) {
     pack = p;
     const box = $("ehPractice");
     if (!box) return;
     const ready = hasContent(p.id);
-    const left = guestLeft(), used = GUEST_CAP - left;
     const name = esc(examName());
-    let offer;
-    if (!ready) offer = `<p class="pf-guest-text">Practice for ${name} is coming soon. Sign up and you'll find it here when it opens.</p>`;
-    else if (left > 0) {
-      offer = `<p class="pf-guest-text">Answer up to ${left} question${left === 1 ? "" : "s"} without an account${used ? " (you've tried " + used + " of " + GUEST_CAP + ")" : ""}. They stay in this browser until you sign up.</p>` +
-        `<button type="button" class="btn btn-primary pf-guest-try" data-pf-guest-try>Try ${left} free question${left === 1 ? "" : "s"}</button>`;
-    } else offer = `<p class="pf-guest-text">You've tried all ${GUEST_CAP} free questions. Sign up to keep practising: your answers come with you.</p>`;
+    const offer = ready
+      ? `<p class="pf-guest-text">Adaptive practice sets, a daily plan, your level per subject, a progress chart and timed mock tests in the exam's pattern. Sign up free to start: practice is for signed-in students, so your progress is saved from the first question.</p>`
+      : `<p class="pf-guest-text">Practice for ${name} is coming soon. Sign up and you'll find it here when it opens.</p>`;
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
-      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Try ${name} practice</h2>${offer}` +
+      `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start ${name} practice</h2>${offer}` +
       // What practice covers so far, as on the signed-in home (compliance F6; ads gate G3).
       (ready && T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
-      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
-      `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. ${under18Line()}</p>${signUpButtons()}</div></section>`;
+      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
+      `<p class="pf-guest-text">${under18Line()}</p>${signUpButtons()}</div></section>`;
     box.hidden = false;
   }
-  // The results screen of a guest set: the same prompt (or nothing, for a signed-in set).
-  function renderGuestPrompt(guest) {
+  // The results screen: every set is a signed-in one now (sign up first), so the old guest prompt stays hidden.
+  function renderGuestPrompt() {
     const el = $("pfGuestPrompt");
-    if (!el) return;
-    el.hidden = !guest;
+    if (el) { el.hidden = true; el.innerHTML = ""; }
     const again = $("pfAgain");
-    if (again) again.hidden = !!guest && guestLeft() === 0;
-    if (!guest) { el.innerHTML = ""; return; }
-    const left = guestLeft();
-    el.innerHTML = `<p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
-      `<p class="pf-guest-text">${left ? "You can try " + left + " more question" + (left === 1 ? "" : "s") + " first. " : "That was your last free question. "}` +
-      `These answers are kept in this browser only; when you sign up, they move into your account.</p>${signUpButtons()}`;
+    if (again) again.hidden = false;
   }
   // Records a guest's answers into the account now on this device (see the
   // top). Resolves to how many answers were recorded; satprep:guest is removed
@@ -1255,7 +1221,7 @@
   }
 
   root.RUNNER = {
-    hasContent, renderHome, start, renderGuest, guestLeft, guestAnswers, importGuest, GUEST_KEY, GUEST_CAP,
+    hasContent, renderHome, start, renderGuest, guestAnswers, importGuest, GUEST_KEY, signedOut, under18Line,
     state: () => run,
     last: () => last,
     // For tests: a question's marking scheme and the chart value at θ.

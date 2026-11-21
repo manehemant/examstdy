@@ -240,8 +240,8 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     check(trChart.lines === 2 && /Visits/.test(trChart.legend) && /Practice started/.test(trChart.legend) && trChart.title === "Daily visits and practice starts" && !trChart.details && trChart.rows.length === 30 &&
       trChart.rows[0][1] === nf.format(lastDay.visits) && trChart.rows[0][3] === nf.format(lastDay.practice_starts),
       "Traffic: the daily chart (visits and practice starts, from admin_traffic_days), and the same as a table under \"Show as a table\" (closed at first)", { lines: trChart.lines, legend: trChart.legend, row: trChart.rows[0], last: lastDay });
-    check(trChart.funnel.join() === "landing,exam_picked,first_question,free_limit_reached,signups" && /\(India time\), compared with the 30 days before$/.test(trChart.range) && /^Updated \d\d:\d\d [ap]m IST · refreshes every 5 min$/i.test(trChart.updated),
-      "Traffic: from visit to sign-up (5 steps); the dates in words and when it updated", trChart);
+    check(trChart.funnel.join() === "landing,exam_picked,signups,first_question" && /\(India time\), compared with the 30 days before$/.test(trChart.range) && /^Updated \d\d:\d\d [ap]m IST · refreshes every 5 min$/i.test(trChart.updated),
+      "Traffic: from visit to practice (4 steps; sign up first: the account before the first question); the dates in words and when it updated", trChart);
     // Arrow keys move along the tabs (and Home, End).
     await adm.focus("#tab-traffic");
     await adm.keyboard.press("ArrowRight");

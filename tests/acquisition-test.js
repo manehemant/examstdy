@@ -509,8 +509,9 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       "keptTags(): the utm_ parameters only (one-time parameters such as deleted, mocklink and backend dropped)");
     check(/cacheAccount\(u\); location\.replace\(location\.pathname \+ keptTags\(\) \+ location\.hash\)/.test(acc) && /location\.replace\(location\.pathname \+ keptTags\(\)\);/.test(acc),
       "account.js: both sign-in restarts (from guest mode, and another account signing in on this tab) keep the tags");
-    const dg = /async function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
-    check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
+    // Sign up first (2026-11-21): practising without an account no longer starts (startDeviceGuest only shows the adult-only message).
+    const dg = /function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
+    check(!/keptTags|loadAppScripts/.test(dg) && /showAdultOnly/.test(dg), "account.js: the under-18 path (startDeviceGuest) starts nothing and carries no tags: it shows the adult-only message");
     const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
     check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, (render: renderOptOut, )?sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
   }

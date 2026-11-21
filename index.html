@@ -49,7 +49,7 @@
 
       <div class="auth-main">
         <p id="authDemo" class="auth-demo" hidden>Demo mode: accounts and emails stay in this browser.</p>
-        <!-- A visitor trying exams without an account (P2) goes back to them from here -->
+        <!-- A visitor looking at exams without an account (P2) goes back to them from here -->
         <button type="button" class="link-btn auth-back" data-act="guest-back" hidden>← Back to the exams</button>
         <div class="auth-card">
           <div class="auth-panel auth-loading" data-panel="loading" hidden>
@@ -97,7 +97,7 @@
                year decides the path. 18 or over: the student's own sign-up. Under 18:
                in India (FEATURES.minorAccounts) a parent or guardian signs up and adds
                the child, who practises on the parent's device ("Who's practising?");
-               elsewhere, practice on this device without an account. -->
+               anyone else under 18 can't practise yet (sign up first, 2026-11-21). -->
           <form class="auth-panel" data-panel="age" novalidate hidden>
             <h1 class="auth-title" tabindex="-1">Create your account</h1>
             <p class="auth-sub">First, the year you were born and your country. They decide how we set up your account, as the law where you live requires.</p>
@@ -118,19 +118,18 @@
             <p class="auth-note">Your parent signs up with their own email and adds you with your name and a 4-digit PIN. You practise on a device where they're signed in: choose your name under "Who's practising?" and enter your PIN. We never ask for your email or phone number.</p>
             <p class="auth-note" data-handover>If your parent or guardian is with you, hand them the device. If not, they can sign up on their own phone or computer.</p>
             <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
-            <div class="auth-links">
-              <button type="button" class="link-btn" data-act="device-guest">Practise without an account for now</button>
-            </div>
           </div>
 
-          <!-- ADULTS FIRST (FEATURES.minorAccounts off; account.js): an under-18 birth
-               year never makes an account. Neutral: no parent, no email, no plans. -->
+          <!-- ADULTS FIRST (account.js showAdultOnly): an under-18 birth year that can't
+               have an account (outside the India 13-17 parent route) never makes one.
+               Sign up first (2026-11-21): no practising without an account either, so
+               this says so kindly. Nothing is asked for: no parent, no email, no plans. -->
           <div class="auth-panel" data-panel="adult-only" hidden>
             <div class="auth-icon" aria-hidden="true">📚</div>
-            <h1 class="auth-title" tabindex="-1">Practise without an account</h1>
-            <p class="auth-sub">Accounts are for students aged 18 and over. You can keep practising here; your progress stays on this device.</p>
+            <h1 class="auth-title" tabindex="-1">We can't set up an account for you yet</h1>
+            <p class="auth-sub">Accounts are for students aged 18 and over for now, and practice needs an account, so we can't set one up for you yet.</p>
             <p class="auth-note" data-adult-only-started hidden>We haven't kept the sign-in you started.</p>
-            <button type="button" class="btn btn-primary auth-submit" data-act="device-guest">Keep practising</button>
+            <p class="auth-note" data-adult-only-kept hidden>The practice you did on this device before is still kept on it.</p>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </div>
 
@@ -147,7 +146,6 @@
               <button type="button" class="btn btn-danger auth-submit" data-act="hold-delete">Delete my account</button>
             </div>
             <div class="auth-links">
-              <button type="button" class="link-btn" data-act="hold-practise" data-hold-practise>Practise without an account</button>
               <button type="button" class="link-btn" data-act="signout">Sign out</button>
             </div>
           </div>
@@ -403,7 +401,7 @@
                  "Request <exam>" (the exam builder), related exams, then a link to all exams -->
             <div id="examBuild" class="exam-build" hidden></div>
           </div>
-          <!-- Popular exams: one tap opens an exam's free questions (core/workspace.js renderQuick) -->
+          <!-- Popular exams: one tap opens an exam's overview and sign-up card (core/workspace.js renderQuick) -->
           <section class="home-quick home-guest" aria-labelledby="homeQuickTitle">
             <h2 id="homeQuickTitle" class="home-quick-title">Popular exams</h2>
             <ul id="homeQuick" class="home-quick-list"></ul>
@@ -426,7 +424,7 @@
       <section id="how" class="home-wrap home-how home-guest" aria-labelledby="howTitle">
         <h2 id="howTitle" class="home-h2" tabindex="-1">How it works</h2>
         <ol class="home-steps">
-          <li class="home-step"><span class="home-step-num" aria-hidden="true">1</span><h3 class="home-h3">Pick your exam</h3><p>Search for it. For JEE, NEET, UPSC and MPSC, try up to 10 questions without an account.</p></li>
+          <li class="home-step"><span class="home-step-num" aria-hidden="true">1</span><h3 class="home-h3">Pick your exam</h3><p>Search for it to see its pattern and syllabus, then sign up free to start practising.</p></li>
           <li class="home-step"><span class="home-step-num" aria-hidden="true">2</span><h3 class="home-h3">Practise at your level</h3><p>Every set starts at medium difficulty and moves up to hard as you get questions right in each subject.</p></li>
           <li class="home-step"><span class="home-step-num" aria-hidden="true">3</span><h3 class="home-h3">Test yourself, see progress</h3><p>Take timed tests in the exam's pattern and review your mistakes. With an account, your practice progress saves to every device.</p></li>
         </ol>
@@ -449,8 +447,8 @@
 
       <section class="home-wrap home-cta home-guest" aria-labelledby="ctaTitle">
         <h2 id="ctaTitle" class="home-h2">Start practising free</h2>
-        <p class="home-lead" id="homeCtaNote">Sign up when you're ready to save your progress. Accounts are for students aged 18 and over.</p>
-        <a href="#exams" class="btn btn-primary home-cta-btn" data-home-jump="exams">Choose your exam</a>
+        <p class="home-lead" id="homeCtaNote">Practice starts with a free account, so your progress is saved from the first question. Accounts are for students aged 18 and over for now.</p>
+        <button type="button" class="btn btn-primary home-cta-btn" data-guest-act="signup">Sign up free</button>
       </section>
 
       <footer class="home-foot">
@@ -567,7 +565,7 @@
         <p id="pfResNote" class="pf-res-note"></p>
         <p id="pfResEstimate" class="pf-res-note" hidden></p>
         <div id="pfResBreak" class="pf-res-break"></div>
-        <!-- A guest set (no account, P2): "Sign up to save your progress" -->
+        <!-- The old guest-set prompt (P2 trial, removed by sign up first): kept hidden -->
         <div id="pfGuestPrompt" class="pf-guest-save pf-guest-prompt" hidden></div>
         <div class="result-actions">
           <button id="pfAgain" class="btn btn-primary" type="button">New set like this</button>
@@ -1606,15 +1604,15 @@
   <script type="text/plain" data-app-src="packs/registry.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=22"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=23"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=19"></script>
-  <script type="text/plain" data-app-src="core/mock.js?v=11"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=20"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=12"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=3"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
   <script type="text/plain" data-app-src="packs/sat/pack.js?v=5"></script>
-  <script type="text/plain" data-app-src="script.js?v=37"></script>
+  <script type="text/plain" data-app-src="script.js?v=38"></script>
   <script type="text/plain" data-parent-src="parent.js?v=12"></script>
   <script src="config.js?v=14"></script>
   <script src="consent.js?v=12"></script>
