@@ -67,7 +67,7 @@ const SHIP_STATUSES = ["approved"];
 const PREVIEW_STATUSES = ["draft", "auto-checked", "solved-agree", "reviewed", "approved", "flagged"];
 const TR_STATUSES = ["machine", "draft", "reviewed", "approved"];
 const TR_SHIP = ["reviewed", "approved"];
-const PYQ_KEYS = ["exam", "year", "paper", "question_number", "source_url", "key_source"];
+const PYQ_KEYS = ["exam", "year", "paper", "question_number", "source_url", "key_source", "key_disputed", "key_dispute"];
 const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web", "original", "pyq-inspired"];
 const FIG_KINDS = ["img", "svg", "chem", "circuit", "sat"];
 // Quant comparison: the four fixed answers (the page shows them in the UI language).
@@ -895,6 +895,11 @@ function validateItem(item, ctx) {
           if (q.question_number !== undefined && !isInt(q.question_number, 1, 1000)) err("provenance", "provenance.pyq.question_number", "question_number is the number printed in the paper");
           if (q.source_url !== undefined && !/^https:\/\//.test(q.source_url)) err("provenance", "provenance.pyq.source_url", "source_url is https");
           if (q.key_source !== undefined && !isStr(q.key_source)) err("provenance", "provenance.pyq.key_source", "key_source is text (the official key used, or \"solved, not official\")");
+          // key_disputed: the stored key (the official one, or our solved one) is disputed or ambiguous; full timed
+          // papers score by it, topic and daily practice leave the item out; key_dispute says why (shown in review).
+          if (q.key_disputed !== undefined && typeof q.key_disputed !== "boolean") err("provenance", "provenance.pyq.key_disputed", "key_disputed is true or false");
+          if (q.key_disputed === true && !isStr(q.key_dispute)) err("provenance", "provenance.pyq.key_dispute", "a disputed key needs key_dispute (what the key says and what solvers argue)");
+          if (q.key_dispute !== undefined && !isStr(q.key_dispute)) err("provenance", "provenance.pyq.key_dispute", "key_dispute is text");
         }
       }
       if (item.origin === "pyq" && !(isObj(prov.pyq) && isStr(prov.pyq.exam))) err("provenance", "provenance.pyq", "origin pyq items need provenance.pyq");

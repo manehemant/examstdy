@@ -1115,6 +1115,7 @@
         "selection": {
           "match": "origin pyq, packs.mpsc-pre, provenance.pyq.exam = 'MPSC State Services Prelims'; a paper = provenance.pyq.year + provenance.pyq.paper; order = provenance.pyq.question_number",
           "served": "review.status approved (flagged items: cancelled by MPSC, multi-answer, or figure-dependent, are never served)",
+          "keyDisputed": "provenance.pyq.key_disputed true: the stored key (MPSC's official key, or our solved key where MPSC published none) is disputed or ambiguous. Full timed papers score by it (as the real exam was scored) and the review shows provenance.pyq.key_dispute (\"MPSC's final key: option N. Many solvers argue option M because ...\"); topic and daily practice exclude the item",
           "outdated": "provenance.validUntil set (= the exam date): the answer may have changed since the exam (a factCheck note in notes); kept in its year's full paper, excluded from daily practice",
           "languages": "content.en always; content.mr is the official Marathi question text (tr.status draft until reviewed); Paper II Marathi- and English-comprehension items exist in one language only (Marathi-only items hold the Marathi text in content.en, notes say so)"
         },
@@ -1182,6 +1183,14 @@
               30
             ],
             "servable": 98,
+            "keyDisputed": [
+              32,
+              34,
+              42,
+              72,
+              73,
+              86
+            ],
             "solvedNotOfficial": 100,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1213,9 +1222,22 @@
               51,
               52,
               54,
-              56
+              55,
+              56,
+              64,
+              68
             ],
-            "servable": 76,
+            "servable": 73,
+            "keyDisputed": [
+              6,
+              10,
+              12,
+              37,
+              42,
+              45,
+              48,
+              72
+            ],
             "solvedNotOfficial": 80,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1249,6 +1271,15 @@
               4
             ],
             "servable": 99,
+            "keyDisputed": [
+              9,
+              13,
+              23,
+              32,
+              43,
+              60,
+              89
+            ],
             "solvedNotOfficial": 100,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1277,10 +1308,19 @@
             "keySource": "solved, not official (no MPSC final key online)",
             "cancelled": [],
             "notServed": [
+              15,
               72,
               73
             ],
-            "servable": 78,
+            "servable": 77,
+            "keyDisputed": [
+              4,
+              43,
+              52,
+              76,
+              79,
+              80
+            ],
             "solvedNotOfficial": 80,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1315,13 +1355,15 @@
               93
             ],
             "notServed": [
+              70,
               71,
               76,
               80,
               87,
               93
             ],
-            "servable": 95,
+            "servable": 94,
+            "keyDisputed": [],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1358,10 +1400,14 @@
               54,
               55,
               64,
+              68,
               71,
               72
             ],
-            "servable": 74,
+            "servable": 73,
+            "keyDisputed": [
+              3
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1401,6 +1447,9 @@
               36
             ],
             "servable": 97,
+            "keyDisputed": [
+              98
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1437,6 +1486,10 @@
               75
             ],
             "servable": 76,
+            "keyDisputed": [
+              36,
+              39
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1484,6 +1537,9 @@
               61
             ],
             "servable": 93,
+            "keyDisputed": [
+              24
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1514,10 +1570,12 @@
               64
             ],
             "notServed": [
+              57,
               64,
               66
             ],
-            "servable": 78,
+            "servable": 77,
+            "keyDisputed": [],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1557,6 +1615,11 @@
               96
             ],
             "servable": 97,
+            "keyDisputed": [
+              36,
+              48,
+              49
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1592,6 +1655,10 @@
               74
             ],
             "servable": 77,
+            "keyDisputed": [
+              21,
+              64
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1630,6 +1697,9 @@
               75
             ],
             "servable": 97,
+            "keyDisputed": [
+              17
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1673,6 +1743,11 @@
               71
             ],
             "servable": 69,
+            "keyDisputed": [
+              42,
+              45,
+              58
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1704,6 +1779,9 @@
             "cancelled": [],
             "notServed": [],
             "servable": 100,
+            "keyDisputed": [
+              86
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1736,6 +1814,7 @@
               71
             ],
             "servable": 78,
+            "keyDisputed": [],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1774,6 +1853,9 @@
               87
             ],
             "servable": 97,
+            "keyDisputed": [
+              36
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1802,9 +1884,13 @@
             "keySource": "MPSC final answer key, Paper 2 (published 02-01-2026), https://mpsc.gov.in/answer_keys_of_examinations/45",
             "cancelled": [],
             "notServed": [
+              52,
               70
             ],
-            "servable": 79,
+            "servable": 78,
+            "keyDisputed": [
+              53
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1850,6 +1936,7 @@
               70
             ],
             "servable": 94,
+            "keyDisputed": [],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
@@ -1881,6 +1968,10 @@
               69
             ],
             "servable": 79,
+            "keyDisputed": [
+              58,
+              70
+            ],
             "solvedNotOfficial": 0,
             "source": {
               "url": "https://mpsc.gov.in/prev_que_papers/9",
