@@ -184,6 +184,8 @@
         if (r.fig && typeof r.fig === "object") q.fig = r.fig;
         if (Array.isArray(r.al)) q._alsoIn = r.al;
         if (r.m === 0) q._math = "none";
+        // A previous-year question (content/PYQ.md): exam, year, paper, number, shift, section, key source.
+        if (r.py && typeof r.py === "object") q._pyq = { exam: r.py.e, year: r.py.y, paper: r.py.p, n: r.py.n, shift: r.py.s || null, section: r.py.x || null, keySource: r.py.k || "official", asOf: r.py.a ? r.py.y : null };
         return q;
       });
       const byId = new Map();
@@ -337,6 +339,13 @@
               throw new DataVersionError(url + " has format " + (raw && raw.format) + "; this page reads format " + m.dataFormat);
             }
             data[id] = decode(id, raw);
+            // Image figures (format 4, kind "img"): src is relative to the content dir.
+            for (const q of data[id].questions) {
+              for (const k of ["fig", "passageFig"]) {
+                const f = q[k];
+                if (f && f.kind === "img" && typeof f.src === "string" && !/^[a-z]+:|^\//i.test(f.src)) q[k] = Object.assign({}, f, { url: m.dir + f.src });
+              }
+            }
             noteIds(id, data[id]);
             return data[id];
           })

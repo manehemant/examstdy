@@ -194,7 +194,8 @@
 
   // ── Picking a set ──
   function loadChapters(C, chapters) {
-    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)]));
+    // Past questions reserved for the full papers, or whose answer may have changed, never come into practice (core/pyq.js).
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && (!root.PYQ || root.PYQ.inPractice(pack, q))));
   }
   function seenSet(C) {
     const s = new Set();
@@ -979,7 +980,9 @@
       `<tbody>${rows}</tbody></table>` +
       `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
       // Full mock tests per paper (core/mock.js, P5).
-      (root.MOCK ? root.MOCK.homeHtml(p) : "");
+      (root.MOCK ? root.MOCK.homeHtml(p) : "") +
+      // Previous year papers (core/pyq.js), when the pack has them.
+      (root.PYQ ? root.PYQ.homeHtml(p) : "");
     box.hidden = false;
     if (root.MOCK) root.MOCK.afterHome(p);
   }

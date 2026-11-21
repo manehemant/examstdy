@@ -127,9 +127,9 @@
         "chapters": [
           {
             "id": "gs.history",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0.1633,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "gs.history.prehistory-harappan"
@@ -189,9 +189,9 @@
           },
           {
             "id": "gs.geography",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0.1502,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "gs.geography.earth-geomorphology"
@@ -233,9 +233,9 @@
           },
           {
             "id": "gs.polity",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0.1573,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "gs.polity.constitution-making"
@@ -289,9 +289,9 @@
           },
           {
             "id": "gs.economy",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0.251,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "gs.economy.growth-development"
@@ -330,9 +330,9 @@
           },
           {
             "id": "gs.environment",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0.1472,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "gs.environment.ecology-ecosystems"
@@ -356,9 +356,9 @@
           },
           {
             "id": "gs.science",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0.131,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "gs.science.physics"
@@ -392,9 +392,9 @@
         "chapters": [
           {
             "id": "ca.national",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "ca.national.polity-governance"
@@ -409,9 +409,9 @@
           },
           {
             "id": "ca.international",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "ca.international.bilateral"
@@ -426,9 +426,9 @@
           },
           {
             "id": "ca.economy",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "ca.economy.budget-survey"
@@ -443,9 +443,9 @@
           },
           {
             "id": "ca.science-environment",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "upsc-gs1-syllabus-share",
+            "weight": 0,
+            "estimated": false,
+            "method": "upsc-gs1-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "ca.science-environment.space-tech"
@@ -470,9 +470,9 @@
         "chapters": [
           {
             "id": "csat.comprehension",
-            "weight": 0.29,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0.3454,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.comprehension.main-idea"
@@ -493,9 +493,9 @@
           },
           {
             "id": "csat.interpersonal",
-            "weight": 0.07,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.interpersonal.communication"
@@ -507,9 +507,9 @@
           },
           {
             "id": "csat.reasoning",
-            "weight": 0.15,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0.1014,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.reasoning.statements-conclusions"
@@ -533,9 +533,9 @@
           },
           {
             "id": "csat.decision-making",
-            "weight": 0.02,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.decision-making.administrative-situations"
@@ -547,9 +547,9 @@
           },
           {
             "id": "csat.mental-ability",
-            "weight": 0.1,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0.1302,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.mental-ability.series-patterns"
@@ -570,9 +570,9 @@
           },
           {
             "id": "csat.numeracy",
-            "weight": 0.31,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0.3579,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.numeracy.number-system"
@@ -602,9 +602,9 @@
           },
           {
             "id": "csat.data-interpretation",
-            "weight": 0.06,
-            "estimated": true,
-            "method": "upsc-csat-qp2026-count",
+            "weight": 0.0651,
+            "estimated": false,
+            "method": "upsc-csat-pyq-count-2016-2025",
             "topics": [
               {
                 "id": "csat.data-interpretation.tables-charts"
@@ -839,7 +839,73 @@
         "medium",
         "hard"
       ],
-      "qtypeShare": {}
+      "qtypeShare": {},
+      "pyq": {
+        "reserveRecentYears": 3
+      }
+    },
+    "pyq": {
+      "title": {
+        "en": "Previous year papers"
+      },
+      "intro": {
+        "en": "The real UPSC Civil Services (Preliminary) papers, 2016 to 2026, keyed from UPSC's answer keys. Take a paper timed, as in the exam, with UPSC's marking (+2 and −0.66 in GS Paper I, +2.5 and −0.83 in CSAT), or practise past questions by topic. Each question shows its source: year, paper and question number."
+      },
+      "label": "{exam} {year}, {paper}, Q{n}",
+      "exams": [
+        {
+          "exam": "UPSC CSE Prelims",
+          "short": "UPSC Prelims"
+        }
+      ],
+      "papers": [
+        {
+          "id": "gs1",
+          "name": {
+            "en": "GS Paper I"
+          },
+          "fullName": {
+            "en": "General Studies Paper I"
+          },
+          "subject": "gs1",
+          "count": 100,
+          "minutes": 120,
+          "marking": "upsc-gs1"
+        },
+        {
+          "id": "csat",
+          "name": {
+            "en": "CSAT (Paper II)"
+          },
+          "fullName": {
+            "en": "General Studies Paper II (CSAT)"
+          },
+          "labelName": {
+            "en": "CSAT Paper II"
+          },
+          "subject": "csat",
+          "count": 80,
+          "minutes": 120,
+          "marking": "upsc-csat"
+        }
+      ],
+      "overrides": [],
+      "yearNotes": {
+        "2016": {
+          "en": "Keys are our own solutions: UPSC's 2016 answer key is no longer published."
+        },
+        "2026": {
+          "en": "Keyed from UPSC's provisional answer key."
+        }
+      },
+      "notes": [
+        {
+          "en": "Questions UPSC dropped in its answer key are left out, so a paper may have fewer than its full count; the paper's time stays the same."
+        },
+        {
+          "en": "Facts in older papers are as of the exam year; an explanation says where something has changed since."
+        }
+      ]
     },
     "levels": {
       "ladder": [
@@ -922,24 +988,24 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "b8d758a3e3a0",
+    "version": "ef4950e94a65",
     "generator": "tools/build-content.js",
     "asOf": "2026-11-16",
     "banks": {
       "csat": {
         "idPrefix": "csat:",
         "ids": {
-          "file": "csat/ids.fe394364dc35.json",
-          "bytes": 774,
-          "sha256": "fe394364dc356f9d098fe1e3ed0ea17b8b8677b3f0e89620a7a435b09d6e84db"
+          "file": "csat/ids.ca043345061e.json",
+          "bytes": 791,
+          "sha256": "ca043345061e6f5a028d06bb43a14526768156134623a6fe73fe88f5fa46aebc"
         }
       },
       "gs": {
         "idPrefix": "gs:",
         "ids": {
-          "file": "gs/ids.75179e41a716.json",
-          "bytes": 805,
-          "sha256": "75179e41a716849f489e8abc086727dd33c67db99a811e6e5561731fd8a80115"
+          "file": "gs/ids.f07b67f6a5dc.json",
+          "bytes": 948,
+          "sha256": "f07b67f6a5dc1d79d5ce31e63cd77837d374a5eceb5ac5eb72dd217e7b34ab1c"
         }
       }
     },

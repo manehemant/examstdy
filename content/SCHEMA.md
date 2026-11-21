@@ -42,7 +42,7 @@ content/_templates/      STYLE.md and REVIEW.md templates
   "id": "phy:f9jlscq05h",          // "<bank>:" + 10 base36 (0-9, a-z), minted once, never reused
   "bank": "phy",                   // the folder
   "rev": 1,                        // +1 on every change to the question, options or key
-  "origin": "authored",            // generated | authored | ai-drafted
+  "origin": "authored",            // generated | authored | ai-drafted | pyq (a real past-paper question: content/PYQ.md)
   "generator": null,               // generated items: { "name", "seed" (integer), "template" }
   "qtype": "mcq-single",           // see Question types
   "set": null,                     // a child of a set: the set item's id
@@ -77,7 +77,7 @@ Unknown fields are errors (they are usually typos). Required: `id`, `bank`, `rev
 - **content.<lang>**: English (`en`) is canonical and required; IDs never depend on translations. Strings: `stem`, `options`, `explanation`, `hint` (optional), `why` (optional, one string per option, `""` where there is nothing to say), plus the structured parts of the qtype. A translation has the same shape as `en` (same option count, same list lengths) and `tr: { status: machine | draft | reviewed | approved, rev }`, where `rev` is the item rev it was translated from. Only `reviewed`/`approved` translations of the current rev ship; an older `rev` is reported as stale.
 - **math notation**: inline maths `$...$`, display `$$...$$`, chemistry `\ce{...}` (mhchem) inside them, and `\$` for a dollar sign. Every string is checked with the vendored KaTeX 0.19.1 + mhchem; `\ce` outside `$...$` is an error, other TeX commands outside `$...$` and `$` that look like prices are warnings.
 - **fig**: `null` or `{ "kind": "img" | "svg", "src": "img/x.png", "alt" }` (file inside `content/<bank>/`), `{ "kind": "chem", "smiles" | "molfile", "alt" }`, `{ "kind": "circuit", "spec" | "netlist", "alt" }`. `alt` is required. (Renderers for chem and circuit figures are later E2.1/E2.2 work.)
-- **provenance.sources**: `{ kind: ncert | textbook | govt | primary | standard | web | original | pyq-inspired, ref, url? (https), quote? }`. Required (at least one) in `bio`, `gs`, `mh-gs`, `ca`; `ca` also needs `asOf` and `validUntil` (YYYY-MM-DD). `pyq` is `null` or `{ exam, year }`: metadata only, never the paper's wording.
+- **provenance.sources**: `{ kind: ncert | textbook | govt | primary | standard | web | original | pyq-inspired | pyq, ref, url? (https), quote? }`. Required (at least one) in `bio`, `gs`, `mh-gs`, `ca`; `ca` also needs `asOf` and `validUntil` (YYYY-MM-DD). `pyq` is `null` or `{ exam, year, ... }`: on an authored item, metadata only (never the paper's wording); on an item of origin `pyq`, the real question as printed, with `paper`, `question_number`, `source_url`, `key_source` and the other fields in `content/PYQ.md`.
 - **review**: `status` and an append-only `log` of `{ from, to, by, at, note }`. The log starts from `draft` and must end at `status`. Allowed transitions:
 
   | From | To |

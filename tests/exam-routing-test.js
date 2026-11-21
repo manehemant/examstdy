@@ -503,12 +503,13 @@ async function browserChecks() {
       `${id}: F5: the pattern cites an official source (https, noopener noreferrer), its conducting body and the date checked`, c.source);
     // F2: no "Most weight"; shares say what they count.
     check(!/Most weight/.test(c.all) && c.tops.length > 0 && c.sylNote.length > 0, `${id}: F2: no "Most weight"; the syllabus says what its shares count`, { tops: c.tops, note: c.sylNote });
-    if (id !== "gre") check(c.tops.some(t => /^Largest share of the syllabus: /.test(t)) && /% = the chapter's share of the official syllabus topics \(our count\), not how many questions it gets in the paper/.test(c.sylNote),
+    if (id !== "gre" && id !== "upsc-pre") check(c.tops.some(t => /^Largest share of the syllabus: /.test(t)) && /% = the chapter's share of the official syllabus topics \(our count\), not how many questions it gets in the paper/.test(c.sylNote),
       `${id}: F2: "Largest share of the syllabus" with the note on what % means`, { tops: c.tops, note: c.sylNote });
     if (id === "gre") check(c.weights.includes("even split") && c.weights.some(x => /official/.test(x)) && !c.weights.some(x => /^\d+%$/.test(x)) && /Even split/.test(c.sylNote),
       "gre: F2: GRE's even splits are labelled \"even split\" (our assumption); Reading Comprehension's half is marked official", { weights: c.weights, note: c.sylNote });
-    if (id === "upsc-pre") check(c.tops.some(t => /^Most questions in the 2026 paper: /.test(t)) && /CSAT % = the chapter's share of the questions in the 2026 paper/.test(c.sylNote),
-      "upsc-pre: F2: CSAT's shares are labelled as question counts from the 2026 paper", c.tops);
+    // UPSC (owner decision 2026-11-21): both papers' shares are counted from the 2016-2025 past papers (method ...-pyq-count-2016-2025), never "official".
+    if (id === "upsc-pre") check(c.tops.length === 2 && c.tops.every(t => /^Most questions in the 2016 to 2025 papers: /.test(t)) && /% = the chapter's share of the questions in the 2016 to 2025 papers \(our count of the past papers on this site/.test(c.sylNote) && !/official/i.test(c.weights.join(" ")),
+      "upsc-pre: F2: shares are labelled as question counts from the 2016 to 2025 papers (our count, not official)", { tops: c.tops, note: c.sylNote });
     // Re-check R1: MPSC Paper II's shares are UPSC's 2026 CSAT counts, scaled, not syllabus shares.
     if (id === "mpsc-pre") check(c.tops.length === 2 && /^Largest share of the syllabus: /.test(c.tops[0]) && /^Largest shares \(UPSC 2026, scaled\): /.test(c.tops[1]) &&
       c.sylNote.includes("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet."),

@@ -140,7 +140,8 @@
     const minutes = timed ? counted.reduce((a, s) => a + s.minutes, 0) : Number(F(paper.totalMinutes)) || 0;
     return [{ key: "paper", name: T((J.exam || {}).paper) || "Full paper", minutes, sections: secs, sectionTimed: timed }];
   }
-  function paperOf(p, key) { return papers(p).find(x => x.key === key) || null; }
+  // A previous-year paper (core/pyq.js; key "pyq:...") is a paper too: resume, results and review find it here.
+  function paperOf(p, key) { if (root.PYQ && String(key).startsWith(root.PYQ.KEY_PREFIX)) return root.PYQ.paperOf(p, key); return papers(p).find(x => x.key === key) || null; }
   function schemeOf(p, sec) { return ((p.json.marking || {})[sec.marking]) || { correct: 1, wrong: 0, blank: 0 }; }
   function maxOf(p, sec) { return root.SCORING.maxMarks(schemeOf(p, sec)); }
   // The full paper's marks (every section's count at its scheme's top mark).
@@ -289,7 +290,8 @@
   }
   function loadPool(p) {
     const C = ctx(p);
-    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[q._section]));
+    // Mocks draw only practice-safe questions: no reserved or outdated past questions (core/pyq.js).
+    return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[q._section] && (!root.PYQ || root.PYQ.inPractice(p, q))));
   }
   function seenIds(p) {
     const C = ctx(p), s = new Set();
@@ -334,7 +336,7 @@
     "select-sentence": "select a sentence", set: "passage or data sets",
   };
   function examName(p) { return T(p.json.names).replace(/[®™]/g, ""); }
-  function paperLabel(p, paper) { return examName(p) + " · " + paper.name; }
+  function paperLabel(p, paper) { return paper.pyq ? paper.name : examName(p) + " · " + paper.name; }
 
   // ── The workspace's mock card (inside #ehPractice, core/runner.js renderHome) ──
   function homeHtml(p) {
@@ -378,6 +380,7 @@
   // "Coverage n of K chapters": stored with each finished mock (compliance F1);
   // a mock from before that was stored gets its paper's coverage now.
   function covText(p, e) {
+    if (e.pyq) return "Previous year paper";
     let c = e.cov && Number.isFinite(e.cov.n) && Number.isFinite(e.cov.K) ? e.cov : null;
     if (!c) { const paper = paperOf(p, e.paper); c = paper ? coverage(p, paper) : null; }
     return c ? "Coverage " + c.n + " of " + c.K + " chapters" : "";
@@ -862,7 +865,7 @@
     return {
       id: live.id, date: root.localDateString(new Date(live.startedAt)), at: new Date(live.startedAt).toISOString(), paper: paper.key, label: live.label,
       mini: !!live.mini, n: questions.length, want: live.want, minutes: live.minutes, usedSecs: Math.max(0, Math.round((end - live.startedAt) / 1000)), auto: !!auto,
-      total, sections: secOut, subjects, series, qual, est, cov: { n: cv.n, K: cv.K },
+      total, sections: secOut, subjects, series, qual, est, cov: { n: cv.n, K: cv.K }, pyq: paper.pyq || undefined,
       items: items.map(x => [x.q._id, x.si, x.a, Math.round(x.marks * 10000) / 10000, x.kind[0], x.secs, x.marked ? 1 : 0]),
     };
   }
@@ -911,7 +914,7 @@
 
   function renderResults(p, e, byId) {
     const paper = paperOf(p, e.paper) || { name: e.label, sections: [] };
-    $("mkResTitle").textContent = e.label + " · mock results";
+    $("mkResTitle").textContent = e.label + (e.pyq ? " · results" : " · mock results");
     const bits = [dayText(e.date)];
     if (e.mini) bits.push("Mini mock: " + e.n + " of " + e.want + " questions");
     bits.push(covText(p, e));
@@ -922,6 +925,11 @@
     const tiles = [["Marks", marksText(t.marks) + " of " + t.max, "mkResMarks"], ["Attempted", t.att + " of " + t.n, "mkResAtt"],
       ["Correct", t.cor + (t.part ? " (+" + t.part + " partly)" : ""), "mkResCor"], ["Wrong", t.wrong, "mkResWrong"], ["Unattempted", t.n - t.att, "mkResUn"],
       ["Accuracy", acc + "%", "mkResAcc"], ["Time used", clock(e.usedSecs) + " of " + clock(e.minutes * 60), "mkResTime"]];
+    // Marks lost to wrong answers (negative marking) and the time per answered question.
+    const lost = round2(-(e.items || []).filter(it => it[4] === "w" && it[3] < 0).reduce((a, it) => a + it[3], 0));
+    const answered = (e.items || []).filter(it => it[4] !== "b");
+    if (lost > 0) tiles.push(["Marks lost to wrong answers", "−" + lost, "mkResLost"]);
+    if (answered.length) tiles.push(["Time per answered question", clock(answered.reduce((a, it) => a + (it[5] || 0), 0) / answered.length), "mkResPerQ"]);
     $("mkResTiles").innerHTML = tiles.map(([a, b, id]) => `<div class="eh-tile" id="${id}"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("");
     // Qualifying paper: reached or not, shown as qualifying.
     const qual = $("mkResQual");
@@ -938,7 +946,8 @@
     if (mn) notes.push(mn);
     $("mkResNote").textContent = notes.join(" ");
     const estEl = $("mkResEstimate");
-    if (!e.mini && e.est && !e.qual) {
+    if (e.pyq) { estEl.textContent = ""; estEl.hidden = true; }
+    else if (!e.mini && e.est && !e.qual) {
       estEl.textContent = "For the full paper: about " + e.est.marks + " of " + e.est.max + " marks. " + ROUGH;
       estEl.hidden = false;
     } else if (!e.mini && e.qual) { estEl.textContent = ROUGH; estEl.hidden = false; }
@@ -949,7 +958,8 @@
     $("mkResBreak").innerHTML =
       `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSections"><caption>By section</caption><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Unattempted</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${secRows}</tbody></table></div>` +
       (e.subjects.length > 1 || e.subjects.length !== e.sections.length
-        ? `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSubjects"><caption>By subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Accuracy</th><th scope="col">Marks</th></tr></thead><tbody>${subRows}</tbody></table></div>` : "");
+        ? `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResSubjects"><caption>By subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Accuracy</th><th scope="col">Marks</th></tr></thead><tbody>${subRows}</tbody></table></div>` : "") +
+      topicTable(p, e, byId);
     // Review, by section.
     const groups = [];
     e.items.forEach((it, i) => {
@@ -959,6 +969,24 @@
       g.html.push(reviewItem(p, byId.get(it[0]), it, i, paper.sections[si]));
     });
     $("mkReview").innerHTML = groups.map(g => `<section class="mk-review-sec"><h3 class="mk-sub">${esc(g.name)}</h3><ol class="pf-review mk-review-list">${g.html.join("")}</ol></section>`).join("");
+  }
+  // By topic (chapter): questions, attempted, correct, wrong, marks, time; in syllabus order.
+  function topicTable(p, e, byId) {
+    const C = ctx(p), rows = new Map();
+    for (const it of e.items || []) {
+      const q = byId && byId.get(it[0]);
+      const ch = q && C.chapter[q._section];
+      if (!ch) continue;
+      const r = rows.get(ch.id) || { name: ch.name, n: 0, att: 0, cor: 0, wrong: 0, marks: 0, max: 0, secs: 0 };
+      r.n++; r.secs += it[5] || 0; r.max += maxOf(p, (paperOf(p, e.paper) || { sections: [] }).sections[it[1]] || {});
+      if (it[4] !== "b") { r.att++; r.marks += it[3]; if (it[4] === "c") r.cor++; else if (it[4] === "w") r.wrong++; }
+      rows.set(ch.id, r);
+    }
+    if (rows.size < 2) return "";
+    const cell = (label, v) => `<td data-label="${esc(label)}">${esc(v)}</td>`;
+    const body = [...rows.entries()].sort((a, b) => C.order.indexOf(a[0]) - C.order.indexOf(b[0])).map(([, r]) =>
+      `<tr><th scope="row">${esc(r.name)}</th>${cell("Questions", r.n)}${cell("Attempted", r.att)}${cell("Correct", r.cor)}${cell("Wrong", r.wrong)}${cell("Marks", marksText(r.marks) + " / " + round2(r.max))}${cell("Time", clock(r.secs))}</tr>`).join("");
+    return `<div class="eh-table-wrap"><table class="eh-table mk-table" id="mkResTopics"><caption>By topic</caption><thead><tr><th scope="col">Topic</th><th scope="col">Questions</th><th scope="col">Attempted</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Marks</th><th scope="col">Time</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
   function reviewItem(p, q, it, i, sec) {
     const kind = { c: "correct", w: "wrong", p: "partial", b: "blank" }[it[4]] || "blank";
@@ -991,7 +1019,8 @@
   // marks in the history.
   function chartTests(p) {
     if (!p || p.id === "sat") return [];
-    return history(p.id).filter(e => !e.mini && typeof e.date === "string" && e.series && typeof e.series === "object").map(e => ({
+    // Previous year papers (e.pyq) stay off the chart: history only.
+    return history(p.id).filter(e => !e.mini && !e.pyq && typeof e.date === "string" && e.series && typeof e.series === "object").map(e => ({
       date: e.date, mock: true, label: e.label, mini: !!e.mini,
       sections: Object.fromEntries(Object.entries(e.series).filter(([, v]) => v && Number.isFinite(v.f)).map(([k, v]) => [k, { f: v.f }])),
     }));
@@ -1087,7 +1116,7 @@
     papers, plan, planFromCounts, coverage, homeHtml, afterHome, open, startPlan, history, chartTests, available, score, fullMax, qualifyingOf,
     state: () => run, last: () => last, intro: () => intro, ROUGH, STATES,
     states: () => (run ? run.live.ids.map((_, i) => stateOf(i)) : []),
-    keyOf, pack: () => pack,
+    keyOf, pack: () => pack, markingText,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.MOCK;
 })(typeof self !== "undefined" ? self : globalThis);

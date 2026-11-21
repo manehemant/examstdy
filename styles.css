@@ -4128,6 +4128,7 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .eh-chart { order: 6; }
 .pf-practice { order: 7; }
 .mk-card { order: 8; }
+.pyq-card { order: 8; grid-column: 1 / -1; }
 #ehPattern { order: 9; }
 #ehSyllabus { order: 10; }
 .eh-notice { order: 11; }
@@ -4743,3 +4744,21 @@ body[data-shell="picker"] .home-top [data-open-settings] { display: none; }
   body[data-shell="picker"] .home-top { display: none; }
   body[data-shell="picker"] .home .exam-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ── Previous year papers (core/pyq.js) and image figures (core/qtypes.js) ── */
+.qt-pyq { display: block; width: fit-content; margin: 0 0 0.5rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.01em; color: var(--ink-soft); background: var(--tint); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.6rem; }
+.qt-fig { display: block; margin: 0.75rem 0 0.25rem; }
+.qt-fig img { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #fff; border: 1px solid var(--border); }
+.pyq-table th[scope="col"] { vertical-align: bottom; }
+.pyq-col-sub { display: block; font-size: 0.75rem; font-weight: 500; color: var(--ink-muted); }
+.pyq-year { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pyq-year-note { display: block; font-size: 0.72rem; font-weight: 500; color: var(--ink-muted); white-space: normal; }
+.pyq-cell { vertical-align: top; }
+.pyq-cell.is-none { color: var(--ink-muted); }
+.pyq-sitting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.pyq-sitting + .pyq-sitting { margin-top: 0.5rem; }
+.pyq-shift { font-weight: 700; font-size: 0.8rem; }
+.pyq-meta, .pyq-last { font-size: 0.78rem; color: var(--ink-muted); }
+.pyq-last { color: var(--ink-soft); font-weight: 600; }
+.pyq-topic { margin-bottom: 0.25rem; }
+.qt-asof { display: block; width: fit-content; margin: -0.25rem 0 0.5rem; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); border-left: 3px solid var(--yellow); padding: 0.05rem 0.5rem; }

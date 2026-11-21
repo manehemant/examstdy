@@ -132,7 +132,21 @@
   }
   function stemHtml(q) {
     const t = of(q);
-    return t.stemHtml ? t.stemHtml(q) : textHtml(q, q.question);
+    return pyqHtml(q) + (t.stemHtml ? t.stemHtml(q) : textHtml(q, q.question)) + figHtml(q.fig);
+  }
+  // A previous-year question's source line (core/pyq.js labelFor), e.g.
+  // "UPSC Prelims 2023, GS Paper I, Q12".
+  function pyqHtml(q) {
+    if (!q || !q._pyq) return "";
+    const label = root.PYQ ? root.PYQ.labelFor(q) : "";
+    const asOf = root.PYQ && root.PYQ.asOfText ? root.PYQ.asOfText(q) : "";
+    return (label ? `<span class="qt-pyq">${esc(label)}</span>` : "") + (asOf ? `<span class="qt-asof">${esc(asOf)}</span>` : "");
+  }
+  // An image figure (format 4, kind "img"; core/loader.js gives it a url),
+  // shown under the stem with its text description as alt.
+  function figHtml(f) {
+    if (!f || f.kind !== "img" || typeof f.url !== "string") return "";
+    return `<span class="qt-fig"><img src="${esc(f.url)}" alt="${esc(f.alt || "")}" loading="lazy" decoding="async"></span>`;
   }
   function result(q, resp) {
     const t = of(q);

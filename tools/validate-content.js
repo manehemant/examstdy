@@ -81,18 +81,24 @@ function lockText(ids) {
     [...new Set(ids)].sort().join("\n") + "\n";
 }
 
+// A previous-year paper file: pyq-*.jsonl (content/PYQ.md).
+function isPyqFile(f) { return /^pyq-[a-z0-9-]+\.jsonl$/.test(f); }
+
 // Items of a bank: [{ file, chapter, line, item | parseError }] in file then line order.
 function readBank(bankDir, bank) {
   const files = fs.existsSync(bankDir) ? fs.readdirSync(bankDir).filter(f => f.endsWith(".jsonl")).sort() : [];
   const rows = [];
   for (const f of files) {
     const short = f.slice(0, -".jsonl".length);
-    const chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
+    const fileChapter = short.startsWith(bank + ".") ? short : bank + "." + short;
     const lines = fs.readFileSync(path.join(bankDir, f), "utf8").split("\n");
     lines.forEach((text, i) => {
       if (!text.trim()) return;
-      const row = { file: f, chapter, line: i + 1 };
+      const row = { file: f, chapter: fileChapter, line: i + 1 };
       try { row.item = JSON.parse(text); } catch (e) { row.parseError = e.message; }
+      // Previous-year papers (content/<bank>/pyq-<exam>-<year>.jsonl, content/PYQ.md): one file per
+      // paper, each item in the chapter of its topic (<bank>.<chapter>.<topic>), so it ships in that chapter's chunk.
+      if (isPyqFile(f) && row.item && row.item.syllabus && typeof row.item.syllabus.topic === "string") row.chapter = row.item.syllabus.topic.split(".").slice(0, 2).join(".");
       rows.push(row);
     });
   }
@@ -175,7 +181,7 @@ function validateBank(bank, opts = {}) {
   const chapterIds = new Set(syl.chapters.map(c => c.id));
   for (const f of files) {
     const short = f.slice(0, -6), chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
-    if (sylJson && !chapterIds.has(chapter)) add({ file: f }, { level: "error", code: "topic", path: "", msg: `no chapter ${chapter} in syllabus.json for this file` });
+    if (sylJson && !isPyqFile(f) && !chapterIds.has(chapter)) add({ file: f }, { level: "error", code: "topic", path: "", msg: `no chapter ${chapter} in syllabus.json for this file` });
   }
 
   const byId = new Map();
@@ -372,6 +378,7 @@ function cueStats(rows) {
     const it = r.item;
     if (!it || !it.content || !it.content.en || !it.key || !Array.isArray(it.key.correct)) continue;
     if (it.review && (it.review.status === "retired" || it.review.status === "rejected")) continue;
+    if (it.origin === "pyq") continue;   // previous-year questions keep the exam's order (content/PYQ.md)
     const en = it.content.en;
     let shipped, ord;
     try { shipped = S.shuffleItem(it); ord = S.optionOrder(it); } catch (_) { continue; }
@@ -516,7 +523,7 @@ function format(report, quiet) {
   return out.join("\n");
 }
 
-module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH, CUE_CODES };
+module.exports = { validateBank, format, readBank, isPyqFile, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH, CUE_CODES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
