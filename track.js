@@ -50,7 +50,10 @@
  *   - Do Not Track or Global Privacy Control is on;
  *   - the page is on a local test host (localhost, 127.0.0.1, [::1], file:),
  *     or the backend isn't the real Supabase project (the mock, the demo);
- *   - the browser is automated (navigator.webdriver).
+ *   - the browser is automated (navigator.webdriver);
+ *   - preview mode is on, or a ?preview= token is being checked
+ *     (core/preview.js EXAMSTDY_PREVIEW; preview also turns "Don't count my
+ *     visits" on). Not even a test sink receives events then.
  * Each check runs again before every event.
  *
  * Tests: SATPREP_TEST_HOOK.track = { sink(event) } receives the events
@@ -110,8 +113,14 @@
     const B = root.SATPREP_BACKEND;
     try { return !!(B && B.choose().kind === "supabase" && endpoint()); } catch (_) { return false; }
   }
+  // Preview mode (core/preview.js): never counted.
+  function preview() {
+    const P = root.EXAMSTDY_PREVIEW;
+    try { return !!(P && (P() || P.pending())); } catch (_) { return false; }
+  }
   // Why nothing is sent now, or null.
   function blocked() {
+    if (preview()) return "preview";
     if (optedOut()) return "opt-out";
     if (dnt()) return "dnt";
     if (minor()) return "minor";

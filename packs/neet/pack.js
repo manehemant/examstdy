@@ -22,6 +22,7 @@
       }
     },
     "description": { "en": "Physics, Chemistry and Biology practice for NEET (UG)." },
+    "tagline": { "en": "Your white coat starts with today's set." },
     "trademark": {
       "mark": null,
       "notice": {

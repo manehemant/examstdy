@@ -1249,7 +1249,7 @@
           (p.manifest.counts ? LEVELS.map(lv => `<td class="num">${ch.levels[lv] || ""}</td>`).join("") : "") + `</tr>`).join("");
         return `<section class="adm-pack" data-pack="${esc(p.id)}"><h3>${esc(p.name)} <span class="adm-tag">${esc(p.status)}</span></h3>` +
           `<div class="adm-meta"><span>Approved items: <b class="adm-items">${p.items}</b></span><span>Coverage: <b class="adm-coverage">${esc(cov)}</b></span>` +
-          (p.coverage ? `<span>Picker says: ${p.coverage.chapters} of ${p.coverage.of}</span>` : "") +
+          (p.coverage ? `<span>Registry: ${p.coverage.chapters} of ${p.coverage.of}</span>` : "") +
           `<span>Content as of ${esc(p.manifest.asOf || "not recorded")}</span><span>Manifest ${esc(p.manifest.version || "")}</span></div>` +
           `<div class="eh-table-wrap"><table class="eh-table"><thead><tr><th scope="col">Chapter</th><th scope="col">Bank</th><th scope="col" class="num">Items</th>` +
           (p.manifest.counts ? LEVELS.map(lv => `<th scope="col" class="num">${esc(lv)}</th>`).join("") : "") + `</tr></thead><tbody>${rows}</tbody></table></div></section>`;
