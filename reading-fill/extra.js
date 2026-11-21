@@ -3,12 +3,12 @@
 // question in review doesn't drop a level below its floor. See index.js.
 "use strict";
 const DETAIL_M = [
-  ["m", "Beekeeper Tomasz Abiola keeps hives on the rooftops of the fictional city of Harrowgate. He expected city honey to taste the same all year, since the parks are planted with the same flowers each spring. Instead, he found that the flavor changed sharply in midsummer. The cause, he discovered, was the linden trees that line the city's avenues: for about two weeks in July, his bees visit almost nothing else.",
+  ["e", "Beekeeper Tomasz Abiola keeps hives on the rooftops of the fictional city of Harrowgate. He expected city honey to taste the same all year, since the parks are planted with the same flowers each spring. Instead, he found that the flavor changed sharply in midsummer. The cause, he discovered, was the linden trees that line the city's avenues: for about two weeks in July, his bees visit almost nothing else.",
     "According to the text, what causes the midsummer change in the honey's flavor?",
     "For two weeks the bees feed almost only on linden trees.",
     [["The parks are replanted with different flowers each summer.", "rd-contradicts"], ["The bees stop visiting flowers in the city's parks entirely by July.", "rd-too-far"], ["Abiola moves the hives from the rooftops to the parks in July.", "rd-unsupported"]],
     "For about two weeks in July, the bees \"visit almost nothing else\" but the linden trees. The parks have \"the same flowers each spring\"; \"almost nothing else\" is not the same as stopping entirely; and the hives stay on the rooftops."],
-  ["m", "The fictional Corvane Library installed a small lending shelf of umbrellas by its front door, asking only that borrowers bring them back. Librarian Hye-jin Oduya expected to lose most of the umbrellas within a month. Instead, nearly all came back, and the shelf began to fill with umbrellas the library had never owned: residents, Oduya realized, were donating the spares that had piled up in their own closets.",
+  ["e", "The fictional Corvane Library installed a small lending shelf of umbrellas by its front door, asking only that borrowers bring them back. Librarian Hye-jin Oduya expected to lose most of the umbrellas within a month. Instead, nearly all came back, and the shelf began to fill with umbrellas the library had never owned: residents, Oduya realized, were donating the spares that had piled up in their own closets.",
     "According to the text, why did the umbrella shelf begin to fill with new umbrellas?",
     "Residents were donating spares from their own homes.",
     [["Borrowers returned more umbrellas than they had taken out.", "rd-distorts"], ["The library bought more umbrellas to replace lost ones.", "rd-unsupported"], ["Oduya asked local shops to donate umbrellas to the shelf.", "rd-unsupported"]],
@@ -18,7 +18,7 @@ const DETAIL_M = [
     "It is mostly sound, but clear ice can still be too thin to be safe.",
     [["It is wrong, since cloudy white ice is stronger than clear ice.", "rd-contradicts"], ["It is reliable enough that the ice's thickness needn't be checked.", "rd-contradicts"], ["It holds only for ice that is full of tiny air bubbles.", "rd-distorts"]],
     "The rule \"mostly holds\" because black ice is stronger, \"however, ... black ice can still be too thin.\" White ice is weaker; the thinness warning means thickness still matters; and the bubbles are what make white ice weak, not a condition for the rule."],
-  ["m", "The following text is from an original short story. Beatriz is learning to drive with her father.\nBeatriz gripped the wheel so hard her knuckles went pale, and every time a car passed in the other lane she drifted toward the curb. Her father did not tell her to relax. Instead, he asked her to describe out loud everything she saw ahead: the red car, the cyclist, the sign for the school. By the third block, talking, she had stopped drifting, and her hands had loosened without her noticing.",
+  ["e", "The following text is from an original short story. Beatriz is learning to drive with her father.\nBeatriz gripped the wheel so hard her knuckles went pale, and every time a car passed in the other lane she drifted toward the curb. Her father did not tell her to relax. Instead, he asked her to describe out loud everything she saw ahead: the red car, the cyclist, the sign for the school. By the third block, talking, she had stopped drifting, and her hands had loosened without her noticing.",
     "According to the text, what helped Beatriz stop drifting toward the curb?",
     "Describing aloud what she saw ahead of her as she drove.",
     [["Her father telling her firmly to relax her grip on the wheel.", "rd-contradicts"], ["Driving on a quieter street with fewer passing cars.", "rd-unsupported"], ["Watching her father's hands as he showed her how to steer.", "rd-unsupported"]],
@@ -28,7 +28,7 @@ const DETAIL_M = [
     "The hares turned white before the snow had arrived.",
     [["The hares turned white two weeks later than they used to.", "rd-reversed"], ["The foxes have learned to hunt hares in the snow.", "rd-unsupported"], ["The hares have stopped turning white in the winter.", "rd-contradicts"]],
     "The hares change \"on the same dates as always,\" but the snow comes later, so white hares \"stand out against brown ground.\" The hares' timing hasn't shifted; the snow's has; fox learning isn't mentioned; and the hares still turn white."],
-  ["m", "When the fictional Bellamy School moved recess from after lunch to before it, teachers hoped students would be calmer in the afternoon. Cafeteria staff noticed a different change first: students who had played before eating finished more of their lunches and threw away far less food. Many students, a survey found, had once rushed through lunch to get outside sooner.",
+  ["e", "When the fictional Bellamy School moved recess from after lunch to before it, teachers hoped students would be calmer in the afternoon. Cafeteria staff noticed a different change first: students who had played before eating finished more of their lunches and threw away far less food. Many students, a survey found, had once rushed through lunch to get outside sooner.",
     "According to the text, why had students once thrown away so much food?",
     "They hurried through lunch to get to recess sooner.",
     [["They were too tired after recess to finish their lunches.", "rd-reversed"], ["They did not like the food the cafeteria was serving.", "rd-unsupported"], ["They were given more food than they were able to eat.", "rd-unsupported"]],
@@ -36,7 +36,7 @@ const DETAIL_M = [
 ];
 
 const DETAIL_H = [
-  ["h", "The fictional Larkspur Museum asked visitors to rate each painting in a new gallery on a tablet beside it. Curators expected the most famous paintings to earn the highest ratings. They did receive the most ratings, since nearly everyone stopped at them, but their average scores were lower than those of several little-known works. Curator Ingrid Fairbanks suspects that visitors who sought out the obscure paintings were the ones most moved by them, while famous works drew everyone, including the indifferent.",
+  ["m", "The fictional Larkspur Museum asked visitors to rate each painting in a new gallery on a tablet beside it. Curators expected the most famous paintings to earn the highest ratings. They did receive the most ratings, since nearly everyone stopped at them, but their average scores were lower than those of several little-known works. Curator Ingrid Fairbanks suspects that visitors who sought out the obscure paintings were the ones most moved by them, while famous works drew everyone, including the indifferent.",
     "According to the text, how did the famous paintings compare with several little-known works?",
     "They drew more ratings but lower average scores than those works.",
     [["They drew more ratings and higher average scores than those works.", "rd-half-right"], ["They drew fewer ratings but higher average scores than those works.", "rd-half-right"], ["They were rated mostly by visitors who had sought them out.", "rd-reversed"]],
@@ -51,7 +51,7 @@ const DETAIL_H = [
     "Boats account for some nest failures but not the largest drop.",
     [["Boats account for nearly all of the nest failures on the lake.", "rd-other-view"], ["Boats have no effect at all on the loons' nesting success.", "rd-contradicts"], ["Boats have driven raccoons toward the lake's northern shore.", "rd-unsupported"]],
     "Nests near boat lanes \"did fail more often, but\" the largest drop came far from boats, from raccoons. So boats explain part, not most. They do have an effect; and boats aren't linked to the raccoons."],
-  ["h", "The following text is from an original short story. Leandro has inherited his aunt's bookshop.\nLeandro had planned to modernize the shop at once: new shelves, a café counter, a computer catalog. He began with the catalog, entering each book as he dusted it. It took him a month to discover what his aunt had known without a catalog: which customers would buy which books, and which shelf held the poetry that a widower from across the street came in every Tuesday to read but never bought. Leandro kept the old shelves.",
+  ["m", "The following text is from an original short story. Leandro has inherited his aunt's bookshop.\nLeandro had planned to modernize the shop at once: new shelves, a café counter, a computer catalog. He began with the catalog, entering each book as he dusted it. It took him a month to discover what his aunt had known without a catalog: which customers would buy which books, and which shelf held the poetry that a widower from across the street came in every Tuesday to read but never bought. Leandro kept the old shelves.",
     "According to the text, what did Leandro learn while making the catalog?",
     "Much of the shop's value was his aunt's knowledge of customers.",
     [["The old shelves were too weak to hold the shop's heavy books.", "rd-unsupported"], ["A café counter would bring in more customers than the catalog.", "rd-unsupported"], ["His aunt had kept a detailed catalog of the books that he had overlooked.", "rd-contradicts"]],
@@ -62,17 +62,17 @@ const TONE_H = [
   ["h", "The fictional Merrin Valley wind farm has been called an eyesore by some residents, and I understand why: fifty white towers on a ridge that was once bare. I grew up looking at that ridge. I also grew up downwind of the coal plant the turbines replaced, and I remember the gray film on our windowsills every spring. If I must choose what to look at, I will take the towers.",
     "Which choice best describes the author's attitude toward the wind farm?",
     "Accepting it as better than the alternative despite its looks",
-    [["Accepting it, while urging that the towers be moved off the ridge", "rd-unsupported"], ["Admiring the towers' clean lines, though missing the bare ridge", "rd-tone-absent"], ["Nostalgic for the coal plant years, though resigned to the turbines", "rd-reversed"]],
+    [["Tolerating it, while urging that the towers be moved off the ridge", "rd-unsupported"], ["Admiring the towers' clean lines, though missing the bare ridge", "rd-tone-absent"], ["Nostalgic for the coal plant years, though resigned to the turbines", "rd-reversed"]],
     "The author \"understand[s]\" the eyesore complaint but, remembering the coal plant's soot, would \"take the towers.\" No relocation is urged; the towers' looks aren't admired; and the coal plant is remembered for soot, not fondly."],
   ["h", "The fictional author Henrik Lachance's new memoir describes his years as a chef with great affection for everyone he worked with, including, by his own account, a head cook who threw pans at the staff. I admire his generosity. I am less sure it serves the book. A memoir in which every cruelty is softened into a charming quirk tells us a great deal about its author's kindness and rather less about what the kitchen was actually like.",
     "Which choice best describes the reviewer's attitude toward the memoir?",
     "Admiring of the author's warmth but doubtful it gives an honest picture",
-    [["Admiring of the author's honesty but doubtful about his kindness", "rd-reversed"], ["Amused by the kitchen stories but tired of the author's modesty", "rd-unsupported"], ["Respectful of the book's accuracy but put off by the head cook", "rd-reversed"]],
-    "The reviewer \"admire[s] his generosity\" but says softened cruelty tells \"less about what the kitchen was actually like.\" The first and third choices reverse what is praised and doubted; and modesty isn't the complaint."],
+    [["Impressed by the author's honesty but doubtful about his kindness", "rd-reversed"], ["Amused by the kitchen stories but tired of the author's modesty", "rd-unsupported"], ["Respectful of the book's accuracy but put off by the head cook", "rd-reversed"]],
+    "The reviewer \"admire[s] his generosity\" but says softened cruelty tells \"less about what the kitchen was actually like.\" 'Impressed by the author's honesty but…' and 'Respectful of the book's accuracy but…' reverse what is praised and doubted; and modesty isn't the complaint."],
   ["h", "The following text is from an original short story. Old Mrs. Varga has entered her jam in the county fair for the fortieth year.\nShe had won a blue ribbon thirty-one times, and she did not intend to stop now. When the judge, a young man with a clipboard, tasted her apricot jam and said it was \"very nice,\" Mrs. Varga thanked him warmly and made a note, in the small book she kept in her purse, of his name.",
     "Which choice best describes the narrator's attitude toward Mrs. Varga?",
     "Amused by her competitive pride beneath her polite manners",
-    [["Amused by the judge's nervous efforts to please her", "rd-unsupported"], ["Touched by her gracious acceptance of a lukewarm verdict", "rd-distorts"], ["Admiring of her skill, as thirty-one blue ribbons show", "rd-wrong-part"]],
+    [["Entertained by the judge's nervous efforts to please her", "rd-unsupported"], ["Touched by her gracious acceptance of a lukewarm verdict", "rd-distorts"], ["Admiring of her skill, as thirty-one blue ribbons show", "rd-wrong-part"]],
     "She thanks the judge \"warmly\" while noting his name in her little book: polite manners over fierce pride, told with dry humor. The judge shows no nerves; noting his name shows she didn't graciously accept; and the ribbons are background to the joke."],
 ];
 

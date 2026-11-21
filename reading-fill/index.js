@@ -10,7 +10,7 @@
  * is fictional, so no question can teach a false fact.
  *
  * Row: [level, text, question, key, [[wrong, code], [wrong, code], [wrong, code]], explanation]
- *   level  "m" (medium) or "h" (hard)
+ *   level  "m" (medium) or "h" (hard); "e" / "x" retired (see LEVEL)
  * The build shuffles the choices with its seeded stream (makeQ); the key is
  * then placed by spread() below, evenly over A-D per topic and batch, so key
  * positions are reproducible and balanced. Each batch is its own stream in
@@ -19,7 +19,10 @@
  */
 "use strict";
 
-const LEVEL = { m: "medium", h: "hard" };
+// "e": retired to easy (not served under the no-easy rule); "x": retired and
+// left out of the bank (final audit 2026-11-21). The row stays so the stream's
+// shuffle draws, and every later question's ID, don't move.
+const LEVEL = { e: "easy", m: "medium", h: "hard", x: "hard" };
 
 const BATCHES = {
   // Batch 1: Supporting Details (reading topic "detail").
@@ -104,6 +107,7 @@ module.exports = function readingFill(h) {
       q.correct = at;
       q.passage = text;
       q._difficulty = LEVEL[level];
+      if (level === "x") q._retire = "fill-duplicate";
       if (HINT[topic]) q._hint = HINT[topic];
       return q;
     };
