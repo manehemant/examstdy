@@ -41,6 +41,7 @@
   let current = null;     // the workspace on show: an exam id, or null (picker)
   let chartHome = null;   // where #progressChart lives on the SAT dashboard
   let chartSaved = null;  // its SAT title, note and empty text while it is moved
+  let pendingMock = null; // sign-in intent: the exam whose mock start screen opens once its workspace draws
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -102,7 +103,17 @@
     const o = opts || {};
     R().replaceCanonical();
     const hook = root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" ? root.SATPREP_TEST_HOOK : {};
-    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: o.satUser, hookExam: typeof hook.exam === "string" ? hook.exam : null });
+    // Sign-in intent (account.js applyIntent, core/intent.js): a request made
+    // before signing in shows on the picker; a mock opens its start screen.
+    const after = root.SATPREP_AFTER_AUTH || null;
+    root.SATPREP_AFTER_AUTH = null;
+    syncSwitcher();
+    if (after && after.kind === "request") { showPicker(); requestAfterAuth(after); return null; }
+    if (after && after.kind === "exam" && after.mode === "mock") pendingMock = after.id;
+    // No SAT by default: an account whose SAT was only the old silent default
+    // (account.js checkSatDefault) isn't an SAT user here.
+    const satUser = root.SATPREP_NO_SAT_DEFAULT ? false : o.satUser;
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser, hookExam: typeof hook.exam === "string" ? hook.exam : null });
     root.EXAM_ROUTE = r;
     // The history entry remembers its exam, so Back to the root (SAT and GRE
     // have no path) reopens the exam that was on show there.
@@ -129,7 +140,9 @@
   // who isn't signed in (body[data-guest], account.js) gets the same screen
   // as the site's first page.
 
-  const guest = () => !!root.SATPREP_GUEST;
+  // Preview mode (core/preview.js) is never a guest: no sign-up offers, no free-question cap.
+  const preview = () => !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW());
+  const guest = () => !!root.SATPREP_GUEST && !preview();
 
   function showPicker() {
     current = null;
@@ -281,8 +294,10 @@
     const text = done.notify
       ? `If we can build practice for ${esc(name)}, we'll email you once when it's ready. This can take several weeks. If it isn't ready within 180 days, we'll drop the request.`
       : "If we can build it, it will appear here.";
+    // Signing in from here comes back to this request, sent with the email (core/intent.js).
+    const intent = esc(JSON.stringify({ kind: "request", name, query: ($("examSearch") || {}).value || name, notify: true }));
     const signIn = done.who === "guest"
-      ? `<p class="xb-text">Sign in to get an email when it's ready. <button type="button" class="link-btn xb-signin" data-guest-act="signin">Sign in</button></p>` : "";
+      ? `<p class="xb-text">Sign in to get an email when it's ready. <button type="button" class="link-btn xb-signin" data-guest-act="signin" data-intent="${intent}">Sign in</button></p>` : "";
     return `<div class="xb-card xb-done" id="examBuildDone" role="status" tabindex="-1">${ICON_OK}<div class="xb-body">` +
       `<p class="xb-title">Request received.</p><p class="xb-text">${text}</p>` + signIn + `</div></div>`;
   }
@@ -295,12 +310,22 @@
     const err = $("examBuildError");
     const problem = S.requestProblem(name);
     if (problem) { if (err) { err.textContent = problem; err.hidden = false; } return; }
-    const who = requester();
     const tick = $("examBuildNotify");
-    const notify = who.kind === "adult" && !!tick && tick.checked;
-    const acct = root.SATPREP_ACCOUNT;
-    const be = acct && acct.backend;
     btn.disabled = true;
+    await sendBuild(name, !!tick && tick.checked);
+    btn.disabled = false;
+  }
+  // Sends a request (the card's button, or the one a visitor made before
+  // signing in: requestAfterAuth) and shows its done card. notify only for a
+  // signed-in adult who may be emailed (requester()).
+  async function sendBuild(name, wantNotify) {
+    const S = root.EXAM_SEARCH;
+    const err = $("examBuildError");
+    const who = requester();
+    const notify = who.kind === "adult" && !!wantNotify;
+    const acct = root.SATPREP_ACCOUNT;
+    // Preview mode: the device copy only, never a request on the server.
+    const be = acct && !preview() ? acct.backend : null;
     let res = null;
     try {
       if (be && typeof be.requestExamBuild === "function") res = await be.requestExamBuild(name, notify);
@@ -309,7 +334,6 @@
     } catch (e) {
       res = { state: "error" };
     }
-    btn.disabled = false;
     if (res.state !== "ok") {
       if (err) {
         err.textContent = res.state === "limited" ? "You've sent 5 exam requests today. Please try again tomorrow."
@@ -330,6 +354,23 @@
     const d = $("examBuildDone");
     if (d) d.focus();
     if (notify && acct && typeof acct.renderExamRequests === "function") acct.renderExamRequests();
+  }
+  // Sign-in intent (core/intent.js): the request a visitor made before signing
+  // in. The picker shows their search again and the request goes out, with
+  // the email they signed in for; no exam is enrolled.
+  function requestAfterAuth(intent) {
+    const box = $("examSearch");
+    if (!box) return;
+    box.value = intent.query || intent.name;
+    renderPicker();
+    const S = root.EXAM_SEARCH;
+    const view = S.classify(box.value, R().catalog());
+    if (!view || view.kind === "match" || S.requestProblem(intent.name)) return;
+    build.sig = buildKey(view) + "|";
+    build.open = true;
+    renderBuild(view);
+    const ask = view.kind === "family" ? view.family.name : view.name;
+    sendBuild(ask, intent.notify);
   }
 
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
@@ -468,6 +509,11 @@
     if (ready) {
       $("chartEmpty").textContent = "Finish a set to start tracking your " + plainName(pack.id) + " estimate here.";
       root.RUNNER.renderHome(pack);
+      if (pendingMock === pack.id && root.MOCK) {
+        pendingMock = null;
+        const paper = root.MOCK.available(pack) ? root.MOCK.papers(pack)[0] : null;
+        if (paper) root.MOCK.open(paper.key);
+      }
     } else $("ehPractice").innerHTML = "";
     syncShell();
   }
@@ -989,7 +1035,7 @@
   root.addEventListener("satprep:progress-updated", () => {
     const pick = $("examPicker");
     if (!pick || pick.hidden || current) return;
-    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: typeof root.isSatUser === "function" && root.isSatUser() });
+    const r = R().resolve({ pathname: location.pathname, storage: localStorage, satUser: !root.SATPREP_NO_SAT_DEFAULT && typeof root.isSatUser === "function" && root.isSatUser() });
     if (r.exam === "sat") openSat();
     else if (r.exam) openExam(r.exam);
   });

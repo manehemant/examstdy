@@ -76,6 +76,7 @@
   const T = (v) => (P() ? P().text(v) : v && typeof v === "object" ? v.en : v || "");
   const F = (v) => (P() ? P().factValue(v) : v);
   const now = () => Date.now();
+  const preview = () => !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW());
   const HISTORY_CAP = 20;
   const RECENT_MOCKS = 3;               // their questions come last in a new mock
   const ANNOUNCE_AT = [600, 300, 60];   // seconds left: said once each to screen readers
@@ -396,7 +397,8 @@
   function open(key, checked) {
     // A visitor without an account (P2 guest mode) gets no mocks: a mock saves
     // as it goes (xp.<pack>.mocks), and a guest's progress writes are dropped.
-    if (root.SATPREP_GUEST) return;
+    // Preview mode (core/preview.js) is never a guest.
+    if (root.SATPREP_GUEST && !preview()) return;
     const paper = paperOf(pack, key);
     if (!paper) return;
     // Plans (P7, core/plans.js): with the free tier's limits on, a mock is
@@ -458,7 +460,7 @@
   }
   // Starts a paper's assembled plan (the start screen's; tests pass their own).
   function startPlan(paper, pl) {
-    if (!pl || !pl.n || root.SATPREP_GUEST) return;
+    if (!pl || !pl.n || (root.SATPREP_GUEST && !preview())) return;
     if (run) stop();
     const t = now();
     const secIdx = [];
