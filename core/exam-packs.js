@@ -395,7 +395,7 @@
 
     const domains = {}, topicDomain = {};
     for (const sec of syl.sections) {
-      domains[sec.id] = sec.domains.map(d => ({ key: d.id, name: text(d.name), topics: d.topics.map(t => t.id) }));
+      domains[sec.id] = sec.domains.map(d => ({ key: d.id, name: text(d.name), topics: d.topics.map(t => t.id), unscored: !!d.unscored }));
       for (const d of domains[sec.id]) for (const t of d.topics) topicDomain[t] = d;
     }
 

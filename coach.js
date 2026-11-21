@@ -240,6 +240,7 @@
     "scatterplots": "Use the line of best fit, not the individual dots, for predictions.",
     "data-displays": "Read the values from the gridlines first, then do the arithmetic.",
     "two-way-tables": "Find the group the person is chosen from. Its total goes on the bottom of the fraction.",
+    "linear-functions": "A linear function changes by the same amount for each step in x. Put the input in for x, or undo the rule to find the input.",
   };
 
   // ── Why a wrong choice is wrong (after answering) ─────────
@@ -254,6 +255,26 @@
   }
 
   const RATIONALES = {
+    // 2026-11-20 Math quality audit (fix 5): named errors that replace "one more / one less" fillers
+    "lin-undo-sign": "This undoes the constant the wrong way: it adds the number that should be subtracted (or the reverse) before dividing.",
+    "lin-nodiv": "This undoes the constant but never divides by the coefficient of x.",
+    "lin-add-x": "This adds the x-terms from the two sides instead of subtracting one from the other.",
+    "slope-rise": "This is the rise, the change in y, without dividing by the run, the change in x.",
+    "yint-xint": "This is where the line crosses the x-axis (set y = 0), not the y-axis.",
+    "yint-slope": "This is the slope of the line, not its y-intercept.",
+    "fn-swap": "This multiplies the input by the constant and adds the coefficient: the two numbers are swapped.",
+    "fn-drop-const": "This leaves out the constant term of the function.",
+    "fn-square-coef": "This squares the coefficient together with the input; only the input is squared.",
+    "fn-neg-square": "This keeps the minus sign after squaring a negative input; a negative number squared is positive.",
+    "comp-mult": "This multiplies f(x) by g(x); f(g(x)) means putting g(x) into f.",
+    "fn-nosquare": "This puts g(x) into f but forgets to square it.",
+    "sys-diff": "This is the difference of the two numbers, which the question gives, not the larger number.",
+    "sys-half-sum": "This halves the sum, which is the average of the two numbers, not the larger one.",
+    "exp-divide": "This divides the result by the base once instead of finding how many times the base is multiplied.",
+    "exp-base-times": "This multiplies the base by the exponent instead of raising it to that power.",
+    "exp-sign": "This moves a term across the equals sign without changing its sign.",
+    "exp-nodiv": "This collects the terms but never divides by the coefficient of x.",
+    "pyth-product": "This multiplies the two legs; the hypotenuse comes from adding their squares and taking the square root.",
     // Phase 2C: figures and data displays
     "ext-interior": "This is the triangle's interior angle at C, not the angle asked for.",
     "iso-nohalf": "This is the two equal base angles together; each one is half of it.",

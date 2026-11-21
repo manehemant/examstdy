@@ -50,6 +50,39 @@ const BASE = `http://127.0.0.1:${PORT}/`;
     check(r.module.n > 20 && r.module.tfDup === 0, "a full test's Reading and Writing module: no template twice", r.module);
     check(Array.isArray(r.stored.writing) && r.stored.writing.length > 0 && r.stored.writing.every(k => /^[tc]:/.test(k)), "the across-sets window is kept on the device (template and choice-set keys only)");
 
+    // Math quality (2026-11-20): Foundations unscored; Auto Math keeps one per template even with a small hard pool.
+    const mq = await page.evaluate(() => {
+      const pool = practicePool("math", { topics: [], difficulty: "auto", length: 20 });
+      const set = pickPracticeSet(pool, 20, "math", true);
+      const mod = buildModule({ section: "math", n: 1, tier: "standard", minutes: 35 }, "sat", new Set(), new Set());
+      return { inAuto: pool.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, group: scoreGroupOf(activePack(), "arithmetic", "math"), groupLinear: scoreGroupOf(activePack(), "linear-functions", "math"),
+        chosen: practicePool("math", { topics: ["arithmetic"], difficulty: "auto", length: 10 }).length, foundations: MATH_DOMAINS.filter(d => d.unscored).map(d => d.key),
+        tfDup: set.length - new Set(set.map(q => VARIETY.familyOf(q))).size, modFound: mod.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, modN: mod.length };
+    });
+    check(mq.inAuto === 0 && mq.chosen > 0 && mq.group === null && mq.groupLinear === "math" && mq.foundations.join() === "foundations" && mq.modFound === 0 && mq.modN > 15,
+      "Foundations (arithmetic, numbers): not in Auto Math or full tests, not scored, available when chosen", mq);
+    check(mq.tfDup === 0, "Math Auto 20 after the retag: no template twice (variety first across difficulties)", mq.tfDup);
+
+    // Full tests with thin hard Math: the Harder module falls back to the nearest difficulty (no template twice) and the report says so.
+    const ft = await page.evaluate(() => {
+      const out = {};
+      for (const test of ["psat89", "psat", "sat"]) {
+        const m = buildModule({ section: "math", n: 2, tier: "harder", minutes: 35 }, test, new Set(), new Set());
+        out[test] = { n: m.length, easy: m.filter(q => difficultyFor(q) === "easy").length, hard: m.filter(q => difficultyFor(q) === "hard").length, short: m.mixShort || null, tfDup: m.length - new Set(m.map(q => VARIETY.familyOf(q))).size };
+      }
+      return out;
+    });
+    check(["psat89", "psat", "sat"].every(t => ft[t].n === 22 && ft[t].easy <= 4 && ft[t].tfDup === 0 && ft[t].short && ft[t].short.hard && ft[t].short.hard[1] > 0),
+      "full tests (PSAT 8/9, NMSQT, SAT): the Harder Math module still has 22 questions, mostly medium where hard runs out, no template twice, and records the shortfall", ft);
+    const note = await page.evaluate(() => {
+      const ids = sectionData.math.questions.slice(0, 22).map(q => q._id);
+      const mod = (n, tier, extra) => Object.assign({ section: "math", n, tier, ids, topics: ids.map(id => questionById(id)._topic), answers: ids.map(() => 0), flagged: ids.map(() => false), results: ids.map(() => true), usedMs: 1000, limitMs: 2100000, timeUp: false, pretest: [], params: [] }, extra);
+      showTestReport({ v: 1, id: 1, date: "2026-11-20", completedAt: Date.now(), test: "sat", sections: { rw: { scaled: 500 }, math: { scaled: 500 } },
+        modules: [mod(1, "standard"), mod(2, "harder", { mixShort: { hard: [15, 11] } })] });
+      return document.getElementById("trNote").textContent;
+    });
+    check(/Math Module 2 \(Harder\) had 11 of its 15 hard questions replaced by easier ones/.test(note), "the test report says when a module had hard questions replaced", note.slice(-220));
+
     // Fix 7: the practice dialog
     for (const [w, h] of [[1280, 800], [360, 740]]) {
       await page.setViewport({ width: w, height: h });
