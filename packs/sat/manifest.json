@@ -4,15 +4,15 @@
   "dataFormat": 3,
   "release": 4,
   "dir": "data/v4/",
-  "version": "c8cb7eb908d5",
+  "version": "295793dd3258",
   "chunks": [
     {
       "id": "reading",
       "file": "reading.json",
       "idPrefix": "r",
       "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
-      "count": 12402,
-      "sha256": "e4785683514ade0095d4724b9c4ac16dfc6854230c8255d8ca1cc56dfdbe74bf"
+      "count": 12418,
+      "sha256": "bcda552222dd807e2a4c400f031c56cb0bedacb44c9eb109e07a2a3408b2005d"
     },
     {
       "id": "writing",
@@ -20,7 +20,7 @@
       "idPrefix": "w",
       "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
       "count": 10778,
-      "sha256": "a4fe754516cc740ddcd28fcbc39043f37f91a5d6c43384fc1f5ffc65e9c3eeb6"
+      "sha256": "f4a2a3be427d7532ebbc5e102579b2d9582c21210dbd561b92b6498b13d53ca0"
     },
     {
       "id": "math",

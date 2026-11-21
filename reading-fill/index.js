@@ -11,8 +11,9 @@
  *
  * Row: [level, text, question, key, [[wrong, code], [wrong, code], [wrong, code]], explanation]
  *   level  "m" (medium) or "h" (hard)
- * The build shuffles the choices with its seeded stream (makeQ), so key
- * positions are reproducible. Each batch is its own stream in
+ * The build shuffles the choices with its seeded stream (makeQ); the key is
+ * then placed by spread() below, evenly over A-D per topic and batch, so key
+ * positions are reproducible and balanced. Each batch is its own stream in
  * build-bank.js's REPLACEMENT_STREAMS, appended after the earlier ones, so no
  * earlier question moves and no ID changes.
  */
@@ -43,6 +44,13 @@ const BATCHES = {
   synthesis: [
     ["synthesis", require("./synthesis-h.js")],
   ],
+  // Batch 4: a margin above the floors for the thinnest levels.
+  extra: [
+    ["detail", require("./extra.js").DETAIL_M],
+    ["detail", require("./extra.js").DETAIL_H],
+    ["tone", require("./extra.js").TONE_H],
+    ["evidence-text", require("./extra.js").EVIDENCE_H],
+  ],
 };
 // The writing section's synthesis questions carry the generated ones' hint code.
 const HINT = { synthesis: "synthesis" };
@@ -62,13 +70,38 @@ module.exports = function readingFill(h) {
       if (new Set([key, ...wrongs.map(w => w[0])]).size !== 4) throw new Error("reading fill item has two equal choices: " + where);
     }
   }
+  // Key positions: makeQ's shuffle left some topics lopsided in batches this
+  // small (no synthesis key at A in 22), so each topic's keys are spread evenly
+  // over A-D in an order drawn from a small generator of its own (seeded by the
+  // batch and topic names). The build's stream is untouched: makeQ still draws
+  // its shuffle, and the distractors keep the order it gave them.
+  const spread = (seedText, n) => {
+    let h = 2166136261;
+    for (const ch of seedText) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+    const seq = Array.from({ length: n }, (_, i) => i % 4);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [seq[i], seq[j]] = [seq[j], seq[i]]; }
+    return seq;
+  };
   const make = (name) => {
     const list = rows(name);
+    const perTopic = {};
+    for (const r of list) perTopic[r[0]] = (perTopic[r[0]] || 0) + 1;
+    const seqs = Object.fromEntries(Object.entries(perTopic).map(([t, n]) => [t, spread(name + "/" + t, n)]));
+    const used = {};
     let next = 0;
     return function () {
       if (next >= list.length) return null;
       const [topic, level, text, question, key, wrongs, e] = list[next++];
       const q = makeQ(question, key, wrongs.map(([w, code]) => why(w, code)), e, topic);
+      const k = used[topic] || 0;
+      used[topic] = k + 1;
+      const at = seqs[topic][k];
+      const order = q.options.map((_, i) => i).filter(i => i !== q.correct);
+      order.splice(at, 0, q.correct);
+      q.options = order.map(i => q.options[i]);
+      if (q._why) q._why = order.map(i => q._why[i]);
+      q.correct = at;
       q.passage = text;
       q._difficulty = LEVEL[level];
       if (HINT[topic]) q._hint = HINT[topic];
@@ -80,5 +113,6 @@ module.exports = function readingFill(h) {
   const genFillHardA = named("genFillHardA", make("hardA"));
   const genFillHardB = named("genFillHardB", make("hardB"));
   const genFillSynthesis = named("genFillSynthesis", make("synthesis"));
-  return { genFillDetail, genFillHardA, genFillHardB, genFillSynthesis, COUNTS: Object.fromEntries(Object.keys(BATCHES).map(n => [n, rows(n).length])), rows };
+  const genFillExtra = named("genFillExtra", make("extra"));
+  return { genFillDetail, genFillHardA, genFillHardB, genFillSynthesis, genFillExtra, COUNTS: Object.fromEntries(Object.keys(BATCHES).map(n => [n, rows(n).length])), rows };
 };

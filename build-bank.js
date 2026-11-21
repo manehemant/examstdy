@@ -4773,6 +4773,7 @@ const REPLACEMENT_STREAMS = [
   ["reading", FILL.genFillHardA, FILL.COUNTS.hardA],
   ["reading", FILL.genFillHardB, FILL.COUNTS.hardB],
   ["writing", FILL.genFillSynthesis, FILL.COUNTS.synthesis],
+  ["reading", FILL.genFillExtra, FILL.COUNTS.extra],
 ];
 const REPLACEMENT_SEED = 20261025;
 REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
