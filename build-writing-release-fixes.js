@@ -29,6 +29,8 @@ add("two-answers", "web5a77cb9e");
 // Style fill, B4: near-duplicates of refill or production items.
 add("near-duplicate", "w5411656fcf w53479c3e7b wed8b37f479 w5154a711f1 w3eae0c3dce wae8aabd0f6 w192cf5452e w40257c0680 w8b00b44cfc w03c80fc1e8");
 // Style fill, B5: rank 2 (plays easy).
+// Final solve (2026-11-21, reports/content/2026-11-21-writing-release-solve.md): plays easy.
+add("plays-easy", "w9fb8fd2f74");
 add("plays-easy", "wb2b6acb935 w7a131796d0 w455b909843 w4a0a328058 w4de9196a6e web51401a4a w8b7f15d93d w088d996877");
 
 // Relabelled medium by ID (plays SAT medium). Whole groups are in MEDIUM_GROUP below.

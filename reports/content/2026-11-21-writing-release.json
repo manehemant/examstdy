@@ -1,7 +1,7 @@
 {
  "note": "SAT Writing release (branch writing-release): writing-refill 266e422 + writing-style-fill 338d2d5, with the must-fix list of reports/content/2026-11-21-writing-final-reaudit.md applied by retire / relabel (build-writing-release-fixes.js) and six single-item text fixes. No new items.",
  "servedCells": {
-  "structure/medium": 290,
+  "structure/medium": 289,
   "grammar/medium": 222,
   "punctuation/medium": 584,
   "style/medium": 41,
@@ -115,7 +115,8 @@
   "w4de9196a6e": "plays-easy",
   "web51401a4a": "plays-easy",
   "w8b7f15d93d": "plays-easy",
-  "w088d996877": "plays-easy"
+  "w088d996877": "plays-easy",
+  "w9fb8fd2f74": "plays-easy"
  },
  "relabeledMediumById": [
   "wa59609c7f9",
@@ -241,5 +242,6 @@
    "wfc25822ec4",
    "wfebb86c4a2"
   ]
- }
+ },
+ "retiredCount": "63: the 62 listed in the release fixes of 8e6bd53 (an earlier report said 64 in error) plus w9fb8fd2f74, retired after the final solve"
 }
