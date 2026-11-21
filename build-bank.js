@@ -4729,6 +4729,7 @@ for (const section of ["reading", "math"]) {
 // rejected instead (see LEGACY).
 LEGACY = false;
 const REPL = require("./build-replacements.js")({ ri, choose, shuf, makeQ, why, dec, NAMES, BLANK, Q_CONVENTIONS, Q_PRECISE, Q_TRANSITION, transitionCode, NEG_WC, XT_FRAMES: P2C.XT_FRAMES, XT_PLURAL: P2C.XT_PLURAL });
+const FILL = require("./reading-fill/index.js")({ makeQ, why });
 const replacements = { reading: [], writing: [], math: [] };
 // [section, generator, at most this many]. Questions that differ only in a
 // person's name count as one (so a template can't flood its topic with copies);
@@ -4766,6 +4767,9 @@ const REPLACEMENT_STREAMS = [
   // Re-audit 4: 18 more, for the old ones left out because they bend in an S
   // (P2C.sCurveGain); this stream's own S-shaped draws are skipped.
   ["math", P2C.genScatterAssoc, 48, (q) => q.question + "|" + JSON.stringify(q.fig)],
+  // 2026-11-21 fill (owner's no-easy rule, 2026-11-20): authored questions,
+  // one stream per batch, after everything above (reading-fill/index.js).
+  ["reading", FILL.genFillDetail, FILL.COUNTS.detail],
 ];
 const REPLACEMENT_SEED = 20261025;
 REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
