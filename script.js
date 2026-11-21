@@ -177,22 +177,46 @@ const WEAK_LEVELS_KEY = "satprep:weak-levels";
 // Noted for a weak spot whose question left the bank in a content release
 // (not in the loaded data, not renamed): never due; the next review drops it.
 const RETIRED_LEVEL = "retired";
+// The SAT levels are noted against one data release: WEAK_LEVELS_VERSION_KEY
+// holds the data version (sw.js DATA_VERSION) they were read from. A content
+// release can change a question's level (the 2026-11-21 Math retag made 6,814
+// medium or hard questions easy) or rename or retire it, so levels noted
+// against another version are not used, and are noted again once the
+// questions load (checkWeakSpotLevels). Pack entries ({ pack: level },
+// core/runner.js) are kept as they are.
+const WEAK_LEVELS_VERSION_KEY = "_v";
 let weakLevelsCache = null;
+function weakLevelsRaw() {
+  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { return {}; }
+}
+// SAT levels noted against the data now loaded ({} when noted against another).
 function weakLevels() {
   if (weakLevelsCache) return weakLevelsCache;
-  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); weakLevelsCache = v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { weakLevelsCache = {}; }
+  const raw = weakLevelsRaw();
+  weakLevelsCache = raw[WEAK_LEVELS_VERSION_KEY] === CONTENT.version ? raw : {};
   return weakLevelsCache;
 }
-// A weak spot below the floor: by its level (lv on a miss saved since the
-// floor, or noted on this device), else by its question if that is loaded
-// now (an unknown one isn't counted as below). x: the saved entry or an ID.
+// The level of a weak spot's question in the loaded data: the question itself,
+// or the question it was renamed to (renames.json, once fetched); null when
+// neither is loaded.
+function loadedLevel(id) {
+  let q = questionById(id);
+  if (!q && renameMapNow && Object.prototype.hasOwnProperty.call(renameMapNow, id)) q = questionById(renameMapNow[id]);
+  return q ? difficultyFor(q) : null;
+}
+// A weak spot below the floor. The loaded question (or its rename target)
+// decides when there is one; else the level noted on this device against this
+// data version; else lv saved with the miss (it may be from older data); an
+// unknown one isn't counted as below. x: the saved entry or an ID.
 function knownBelowFloor(x) {
   const id = typeof x === "string" ? x : x && x.id;
-  const lv = (x && typeof x === "object" && typeof x.lv === "string") ? x.lv : weakLevels()[id];
-  if (lv === RETIRED_LEVEL) return true;   // its question left the bank: nothing to review
-  if (typeof lv === "string") return !DIFF_FLOOR.servable(lv);
-  const q = questionById(id);
-  return !!q && !servable(q);
+  const now = loadedLevel(id);
+  if (now) return !DIFF_FLOOR.servable(now);
+  const noted = weakLevels()[id];
+  if (noted === RETIRED_LEVEL) return true;   // its question left the bank: nothing to review
+  if (typeof noted === "string") return !DIFF_FLOOR.servable(noted);
+  if (x && typeof x === "object" && typeof x.lv === "string") return !DIFF_FLOOR.servable(x.lv);
+  return false;
 }
 
 function topicFor(q) {
@@ -2320,10 +2344,11 @@ function restoreMistakesFromCopy() {
 // one (rel). An entry saved by a newer release (this tab has older data) or met
 // while the rename map can't be loaded is kept for later.
 let renamesLoad = null;
+let renameMapNow = null;   // the map once fetched (loadedLevel reads it synchronously)
 function loadRenameMap() {
   if (!renamesLoad) {
     renamesLoad = fetchJson("data/legacy/renames.json")
-      .then(r => (r && r.ids && typeof r.ids === "object" ? r.ids : {}))
+      .then(r => (renameMapNow = (r && r.ids && typeof r.ids === "object" ? r.ids : {})))
       .catch(err => { renamesLoad = null; throw err; });
   }
   return renamesLoad;
@@ -2392,6 +2417,8 @@ function updateReview(id, topic, isCorrect) {
   }
   if (list.length) m[topic] = list; else delete m[topic];
   saveMistakes(m);
+  // Its level is noted against this data now, so the next page load needn't fetch its section to know it.
+  if (!isCorrect && questionById(id)) noteWeakSpotLevels();
 }
 
 // Weak spots due today (or overdue), oldest due date first. Not those whose
@@ -2401,6 +2428,7 @@ function dueItems(m, all) {
   const today = localDateString();
   const out = [];
   for (const [topic, arr] of Object.entries(m || loadMistakes())) {
+    if (!all && !shownTopic(topic)) continue;   // a hidden topic (nothing servable): not offered
     for (const item of arr) if (COACH.isDue(item, today) && (all || !knownBelowFloor(item))) out.push({ ...item, topic });
   }
   const dueKey = (x) => (COACH.isDay(x.due) ? x.due : "0000-00-00");
@@ -2419,23 +2447,39 @@ function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
 // content release renamed gets its new question's level, and one whose
 // question is confirmed gone (as reconcileMissing would drop it) RETIRED_LEVEL;
 // the saved weak spots themselves are only rewritten by a review.
-const levelKnown = (x) => typeof x.lv === "string" || typeof weakLevels()[x.id] === "string";
+// A level noted against this data version, or a loaded question, counts as
+// known (lv saved with a miss doesn't: it may be from older data).
+const levelKnown = (x) => typeof weakLevels()[x.id] === "string";
+// Notes (or, for a stale record, notes again) every weak spot whose question
+// or rename target is loaded, and marks RETIRED_LEVEL those confirmed gone.
 function noteWeakSpotLevels(ren) {
-  const lv = { ...weakLevels() };
-  let changed = false;
+  ren = ren || renameMapNow;
+  const raw = weakLevelsRaw();
+  const fresh = raw[WEAK_LEVELS_VERSION_KEY] === CONTENT.version;
+  // A record from other data: its SAT levels go (pack entries stay).
+  const lv = {};
+  for (const [k, v] of Object.entries(raw)) if (fresh || (v && typeof v === "object")) lv[k] = v;
+  let changed = !fresh;
   for (const arr of Object.values(loadMistakes())) for (const x of arr) {
-    if (levelKnown(x)) continue;
+    if (!x || typeof x.id !== "string") continue;
     let q = questionById(x.id);
     if (!q && ren) {
       const to = Object.prototype.hasOwnProperty.call(ren, x.id) ? ren[x.id] : null;
       q = to ? questionById(to) : null;
-      if (!q && sectionData[sectionOfId(x.id)] && (Number.isInteger(x.rel) ? x.rel : 0) <= DATA_RELEASE) { lv[x.id] = RETIRED_LEVEL; changed = true; continue; }
+      if (!q && sectionData[sectionOfId(x.id)] && (Number.isInteger(x.rel) ? x.rel : 0) <= DATA_RELEASE) {
+        if (lv[x.id] !== RETIRED_LEVEL) { lv[x.id] = RETIRED_LEVEL; changed = true; }
+        continue;
+      }
     }
     if (!q) continue;
-    lv[x.id] = difficultyFor(q);
-    changed = true;
+    const d = difficultyFor(q);
+    if (lv[x.id] !== d) { lv[x.id] = d; changed = true; }
   }
-  if (changed) { weakLevelsCache = lv; try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {} }
+  if (changed) {
+    lv[WEAK_LEVELS_VERSION_KEY] = CONTENT.version;
+    weakLevelsCache = lv;
+    try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {}
+  }
   return changed;
 }
 // On the dashboard: weak spots whose level isn't known yet (saved before the
@@ -2472,7 +2516,8 @@ function renderMistakeBank() {
   restoreMistakesFromCopy(); // undo anything an older tab removed meanwhile
   checkWeakSpotLevels();
   const m = loadMistakes();
-  const entries = Object.entries(m).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
+  // (Not hidden topics: nothing in them can be served.)
+  const entries = Object.entries(m).filter(([topic]) => shownTopic(topic)).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
   const today = localDateString();
   const dueTotal = dueItems(m).length;
 
@@ -2628,8 +2673,15 @@ function runBankReview(topic, items) {
 // they were removed from the bank (and so from the weak spots), or they belong
 // to a newer version of the app than this page. Back to the menu, saying which.
 function nothingToReview(topic) {
-  const left = topic === null ? dueItems().length > 0 : liveItems(loadMistakes()[topic] || []).length > 0;
-  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x)) : (loadMistakes()[topic] || []).some(x => knownBelowFloor(x));
+  const pool = topic === null ? dueItems(null, true) : (loadMistakes()[topic] || []);
+  // Not in this page's data and not renamed to a loaded question: kept for a
+  // newer version (saved by a newer release than this page's data), or not
+  // checked (the rename map couldn't be fetched). Only these get a "kept" message;
+  // one below the floor or in a hidden topic is set aside.
+  const missing = (x) => !loadedLevel(x.id) && weakLevels()[x.id] !== RETIRED_LEVEL;
+  const left = pool.some(x => missing(x) && (Number.isInteger(x.rel) ? x.rel : 0) > DATA_RELEASE);
+  const unchecked = !left && renameMapNow === null && pool.some(missing);
+  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x) || !shownTopic(x.topic)) : (!shownTopic(topic) || pool.some(x => knownBelowFloor(x)));
   const topicName = topic === null ? null : TOPIC_NAMES[topic] || topic;
   showScreen("landing");
   if (floored && !left) {
@@ -2638,6 +2690,8 @@ function nothingToReview(topic) {
     renderMistakeBank();
   } else if (left) {
     celebrate("🔄", "Reload to review these", "These weak spots are from a newer version of " + APP_NAME + ". Reload the app to review them; they're kept until then.");
+  } else if (unchecked) {
+    celebrate("📶", "Couldn't open these weak spots", "Check your connection and try again; they're kept until then.");
   } else {
     celebrate("🗂️", topicName ? "Nothing left to review in " + topicName : "Nothing due to review",
       "The questions you missed " + (topicName ? "here " : "") + "were retired in a question-bank update, so they were taken off your weak spots. New misses will show up here again.");
