@@ -158,8 +158,8 @@ function questionRow(it, intern, setIndex) {
     if (pyq.shift) row.py.s = pyq.shift;
     if (pyq.section) row.py.x = pyq.section;
     if (pyq.key_source && pyq.key_source !== "official") row.py.k = pyq.key_source;
-    // The answer may have changed since the exam (provenance.asOf set): shown "As of <year>", kept out of practice.
-    if (it.provenance.asOf) row.py.a = 1;
+    // The answer may have changed since the exam (provenance.validUntil set): shown "As of <year>", kept out of practice.
+    if (it.provenance.validUntil) row.py.a = 1;
   }
   return row;
 }
