@@ -340,7 +340,7 @@ const SESSIONS = {
     const d = new Driver("g8-psat89", { ability: { easy: 0.8, medium: 0.6, hard: 0.35 } });
     await d.start();
     await d.onboard({ grade: 8, date: "2026-05-20", target: 1000 });
-    const diffs = ["auto", "mixed", "easy", "medium", "hard"];
+    const diffs = ["auto", "mixed", "medium", "hard"];   // no "easy" since the difficulty floor (owner, 2026-11-20)
     for (const [k, diff] of diffs.entries()) {
       await d.practice("rw", { difficulty: diff, length: 5 });
       await d.playSet(`rw ${diff}`, k === 0 ? TOOLS.all : k === 1 ? TOOLS.keys : TOOLS.plain);

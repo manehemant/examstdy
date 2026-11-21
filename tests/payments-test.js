@@ -236,11 +236,13 @@ async function student(browser, BASE) {
   const pr = await page.evaluate(() => {
     const d = document.getElementById("plansDialog");
     return { open: d.open, text: d.innerText, rows: [...d.querySelectorAll("#plTable tbody tr")].map(r => ({ id: r.dataset.plExam, text: r.innerText.replace(/\s+/g, " ") })),
-      placeholder: !!document.getElementById("plPlaceholder"), honest: (document.getElementById("plHonest") || {}).textContent || "", terms: (document.getElementById("plTerms") || {}).textContent || "", buy: !!document.getElementById("plBuy") };
+      placeholder: !!document.getElementById("plPlaceholder"), honest: (document.getElementById("plLimits") || {}).textContent || "", oldHonest: !!document.getElementById("plHonest"), terms: (document.getElementById("plTerms") || {}).textContent || "", buy: !!document.getElementById("plBuy") };
   });
   const neetRow = pr.rows.find(r => r.id === "neet") || { text: "" };
-  check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Early practice: questions for 7 of 75 chapters/.test(neetRow.text) && /₹—/.test(neetRow.text) && /Coming soon/.test((pr.rows.find(r => r.id === "gre") || {}).text || ""),
-    "Plans: every exam but the SAT, with its coverage (\"Early practice: questions for 7 of 75 chapters\"), ₹— prices; GRE not on sale yet", pr.rows.map(r => r.text.slice(0, 90)));
+  // Owner 2026-11-21: no "Early practice" tag or coverage line; what a plan includes; GRE plain "Coming soon".
+  check(pr.open && pr.rows.length === 6 && !pr.rows.some(r => r.id === "sat") && /Practice questions; 1 mock test paper\./.test(neetRow.text) && /₹—/.test(neetRow.text) && /Coming soon/.test((pr.rows.find(r => r.id === "gre") || {}).text || "")
+      && !/early practice|so far|limited coverage|chapters/i.test(pr.text) && !pr.oldHonest && /What's included/i.test(pr.text),
+    "Plans: every exam but the SAT, with what's included (\"Practice questions; 1 mock test paper.\"), ₹— prices; GRE Coming soon; no Early practice, coverage or \"so far\" wording", pr.rows.map(r => r.text.slice(0, 90)));
   check(pr.placeholder && /20 practice questions a day/.test(pr.text) && /PSAT™ and SAT® practice stays free/.test(pr.text) && /No daily limit on practice/.test(pr.text) && /2 mock test papers/.test(pr.text) && !/[Uu]nlimited/.test(pr.text) && /doesn't guarantee any score, rank or result/.test(pr.honest) && !/guaranteed results|we guarantee/i.test(pr.text) && /Cancelling:/.test(pr.terms) && !/legal review/.test(pr.text + pr.terms) && pr.buy,
     "Plans: the free tier, \"prices aren't set yet\", honest copy (no guarantees), cancel/refund terms with no visible review marker, and a buy form for an adult", { honest: pr.honest });
   await page.setViewport({ width: 360, height: 760 });
@@ -312,7 +314,7 @@ async function student(browser, BASE) {
   await page.waitForFunction(() => !document.getElementById("coPay").hidden, { timeout: 20000 });
   check(await page.evaluate(() => location.search === "" && /checkout\.html$/.test(location.pathname)), "N1: checkout.html takes the plan, exam and child out of its address at once (kept in memory)", page.url());
   const co = await page.evaluate(() => ({ sum: document.getElementById("coSummary").innerText, pay: document.getElementById("coPay").disabled, rz: !!document.querySelector('script[src*="razorpay"]'), text: document.getElementById("coText").textContent }));
-  check(/One exam, yearly/.test(co.sum) && /NEET-UG/.test(co.sum) && /₹—/.test(co.sum) && /Early practice: questions for 7 of 75 chapters so far; 1 mock test paper/.test(co.sum) && co.pay && !co.rz, "checkout: the plan, exam and price (₹—); pay stays off until \"I'm 18 or older\" is ticked; Razorpay isn't loaded on a local copy", co);
+  check(/One exam, yearly/.test(co.sum) && /NEET-UG/.test(co.sum) && /₹—/.test(co.sum) && /What's included\s*Practice questions; 1 mock test paper/.test(co.sum) && !/early practice|so far|chapters/i.test(co.sum) && co.pay && !co.rz, "checkout: the plan, exam and price (₹—); pay stays off until \"I'm 18 or older\" is ticked; Razorpay isn't loaded on a local copy", co);
   await page.setViewport({ width: 360, height: 760 });
   check((await overflow(page)).length === 0, "checkout: nothing overflows at 360 px", await overflow(page));
   await L.shot(page, "p7-checkout-360", false);

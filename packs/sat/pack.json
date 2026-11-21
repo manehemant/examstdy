@@ -4,6 +4,7 @@
   "status": "live",
   "names": { "en": "PSAT and SAT practice" },
   "description": { "en": "Reading and Writing, and Math practice for the PSAT™ 8/9, PSAT/NMSQT®, PSAT™ 10 and SAT® tests." },
+  "tagline": { "en": "Sharper every set, stronger on test day." },
   "trademark": { "file": "supabase/functions/_shared/brand.js", "marks": "SATPREP_BRAND.MARKS", "notice": "SATPREP_BRAND.trademarkNotice" },
   "languages": {
     "ui": ["en"],

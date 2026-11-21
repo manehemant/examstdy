@@ -92,6 +92,10 @@
   const LEVEL_B = { easy: -1, medium: 0, "medium-hard": 0.6, hard: 1.2 };
   const BUCKET = { easy: "easy", medium: "medium", "medium-hard": "hard", hard: "hard" };
   const DIFF_NAMES = { auto: "Auto (your level)", mixed: "Mixed", easy: "Easy", medium: "Medium", hard: "Hard" };
+  // The difficulty floor (core/variety.js, owner 2026-11-20): nothing below
+  // medium is served, in practice, plans, reviews, guest sets or mocks.
+  const FLOOR = () => root.VARIETY || { servable: d => d !== "easy", floor: d => (d === "easy" ? "medium" : d), choices: l => l.filter(d => d !== "easy"),
+    floorMix: m => { const o = Object.assign({}, m); o.medium = (o.medium || 0) + (o.easy || 0); delete o.easy; return o; } };
   const GUEST_KEY = "satprep:guest";
   const GUEST_CAP = 10;
 
@@ -130,19 +134,22 @@
     for (const sec of p.model.sections) for (const s of sec.subjects) sectionOfSubject[s] = sec.id;
     const series = root.dashSeries(p);
     const seriesOf = (subject) => { const k = sectionOfSubject[subject]; return series.some(x => x.key === k) ? k : series.some(x => x.key === subject) ? subject : null; };
-    // Questions per chapter for this pack (manifest counts are per topic).
+    // Questions per chapter for this pack (manifest counts are per topic and
+    // level). count: only levels at or above the difficulty floor; a chapter
+    // with only easy questions stays known (names in old results and mocks)
+    // but isn't in order, so no set, plan or mock offers it.
     const counts = M.counts || {};
     const chapter = {};
     for (const c of M.chunks) {
       const subject = subjectOfChapter[c.id];
       if (!subject) continue;
-      let n = 0;
-      for (const t of c.topics) for (const lv of Object.values(counts[t] || {})) for (const k of Object.values(lv)) n += k;
-      if (!n) continue;
+      let n = 0, all = 0;
+      for (const t of c.topics) for (const [level, lv] of Object.entries(counts[t] || {})) for (const k of Object.values(lv)) { all += k; if (FLOOR().servable(level)) n += k; }
+      if (!all) continue;
       chapter[c.id] = { id: c.id, name: chapterName[c.id] || c.id, subject, series: seriesOf(subject), bank: c.bank, count: n };
     }
     const order = [];
-    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t]) order.push(t);
+    for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t] && chapter[t].count) order.push(t);
     const out = {
       id: p.id, json: J, store, chapter, order, subjectName,
       // total: the series' chapters in the syllabus (with questions or not), for "k of K chapters".
@@ -171,6 +178,8 @@
 
   // ── Questions ──
   const levelOf = (C, q) => (q._levels && q._levels[C.id]) || q._difficulty || "medium";
+  // Whether q may be served in this pack (its level here at or above the floor).
+  const servable = (C, q) => FLOOR().servable(levelOf(C, q));
   const chapterOf = (q) => q._section;   // format 4: the chunk id is the chapter
   function itemParams(C, q) { return root.SCORING.itemParams(Object.assign({}, q, { _difficulty: levelOf(C, q) }), C.priors); }
 
@@ -193,8 +202,9 @@
   }
 
   // ── Picking a set ──
+  // Every pool of this runner (sets, plan tasks, reviews by id, guest sets) comes from here: only servable questions.
   function loadChapters(C, chapters) {
-    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)]));
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q)));
   }
   function seenSet(C) {
     const s = new Set();
@@ -217,6 +227,8 @@
   }
   function pickUnits(C, pool, n, difficulty, series) {
     const V = root.VARIETY;
+    difficulty = FLOOR().floor(difficulty);
+    pool = pool.filter(q => servable(C, q));
     const ctx = V ? V.newSet(n, pool) : null;
     const fits = (u, level) => !V || u.every(q => V.allows(ctx, q, level));
     const took = (u) => { if (V) for (const q of u) V.add(ctx, q); };
@@ -232,10 +244,10 @@
     let want = null;
     if (difficulty === "auto") {
       const lv = root.skillLevels(pack)[series] || root.skillLevels(pack)[Object.keys(root.skillLevels(pack))[0]];
-      const mix = (lv && lv.mix) || { easy: 0.25, medium: 0.5, hard: 0.25 };
+      const mix = FLOOR().floorMix((lv && lv.mix) || { medium: 0.75, hard: 0.25 });
       want = {};
       let left = n;
-      for (const k of ["medium", "easy", "hard"]) { want[k] = Math.round(n * (mix[k] || 0)); }
+      for (const k of ["medium", "easy", "hard"]) { want[k] = Math.round(n * (mix[k] || 0)); }   // easy: 0 (the floor)
       const sum = want.easy + want.medium + want.hard;
       want.medium += left - sum;
     } else if (difficulty && difficulty !== "mixed") {
@@ -303,7 +315,16 @@
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
     const load = s.ids
-      ? C.store.locate(s.ids).then(where => loadChapters(C, [...new Set(where.filter(Boolean))]).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean)))
+      ? C.store.locate(s.ids).then(where => {
+        const chunks = [...new Set(where.filter(Boolean))];
+        // How many of the IDs exist but are below the difficulty floor (for the message when none can be shown).
+        return C.store.ensureChunks(chunks).then(list => {
+          const byId = new Map();
+          for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+          s.floored = s.ids.filter(id => { const q = byId.get(id); return !!q && !!q._levels && !!q._levels[C.id] && !servable(C, q); }).length;
+          return loadChapters(C, chunks).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
+        });
+      })
       : loadChapters(C, chapters).then(pool => {
         // A chosen chapter with fewer new questions than the set (repetition audit fix 7): the set says so.
         const seen = seenSet(C);
@@ -313,6 +334,8 @@
         return pick(C, pool, s.length, s.difficulty, s.series, !!s.guest);
       });
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
+      // Weak spots that exist but are below the floor say so; retired ones get the usual line (tester, 2026-11-21).
+      if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
       run = {
@@ -648,11 +671,13 @@
       const m = readObj(mk);
       for (const x of list) {
         const id = x.q._id, e = m[id];
-        if (!mastered(x.st.answer)) m[id] = { t: chapterOf(x.q), s: 0, d: addDays(day, REVIEW_STEPS[0]) };
+        // lv: the question's level in each pack (a bank is shared by packs), so due counts can leave out those below the floor.
+        const lv = x.q._levels && typeof x.q._levels === "object" ? { ...x.q._levels } : (e && e.lv) || null;
+        if (!mastered(x.st.answer)) m[id] = Object.assign({ t: chapterOf(x.q), s: 0, d: addDays(day, REVIEW_STEPS[0]) }, lv ? { lv } : null);
         else if (e) {
           const s = (Number.isInteger(e.s) ? e.s : 0) + 1;
           if (s >= REVIEW_STEPS.length) delete m[id];
-          else m[id] = { t: e.t, s, d: addDays(day, REVIEW_STEPS[s]) };
+          else m[id] = Object.assign({ t: e.t, s, d: addDays(day, REVIEW_STEPS[s]) }, lv ? { lv } : null);
         }
       }
       writeJson(mk, m);
@@ -700,7 +725,7 @@
         if (res.moved && root.celebrate && !spec.imported) {
           const name = (C.series.find(s => s.key === key) || {}).label || key;
           const to = root.COACH.LEVELS[root.COACH.levelIndex(res.to)].label;
-          root.celebrate(res.moved === "up" ? "📈" : "🧭", name + " level: " + to, res.moved === "up" ? "Your recent sets were strong, so Auto sets now include more harder questions." : "Auto sets ease off a little for now, so you can build back up.");
+          root.celebrate(res.moved === "up" ? "📈" : "🧭", name + " level: " + to, res.moved === "up" ? "Your recent sets were strong, so Auto sets now include more harder questions." : "Auto sets have more medium questions for now, so you can build back up.");
         }
       }
     }
@@ -810,9 +835,9 @@
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
 
   // What every estimate this runner shows must say (compliance F5, E2.5): the
-  // figure comes from a few chapters and uncalibrated question settings, so it
+  // figure comes from uncalibrated question settings, so it
   // is a trend, not a predicted score; for GRE also that it isn't ETS's.
-  const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+  const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
   function estimateCaveat(C) { return ROUGH + (C && C.unscored ? " This isn't an ETS score." : ""); }
 
   // ── Plan, levels and the practice tiles (#ehPractice) ──
@@ -822,14 +847,50 @@
     d.setDate(d.getDate() + n);
     return root.localDateString(d);
   }
+  // Levels of weak spots noted on this device (noteLevels): device only, never
+  // synced, question IDs and their level per pack; shared with script.js
+  // (WEAK_LEVELS_KEY), kept apart from the weak spots so opening an exam
+  // rewrites no saved progress.
+  const WEAK_LEVELS_KEY = "satprep:weak-levels";
+  const levelsOf = (id, e) => (e && e.lv && typeof e.lv === "object" ? e.lv : (() => { const v = readObj(WEAK_LEVELS_KEY)[id]; return v && typeof v === "object" ? v : null; })());
+  // A saved weak spot this pack can't serve, by its levels (lv on a miss saved
+  // since the floor, or noted on this device): below the floor here, or not
+  // one of this pack's questions at all (a shared bank's question with no level here).
+  const entryFloored = (C, id, e) => { const lv = levelsOf(id, e); return !!lv && (typeof lv[C.id] !== "string" || !FLOOR().servable(lv[C.id])); };
   function dueIds(C) {
     const out = [];
     const t = today();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t) out.push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, id, e)) out.push(id);
     }
     return out;
+  }
+  // Weak spots saved before the difficulty floor have no levels (lv): their
+  // chapters load quietly, once per pack and page, and each gets its
+  // question's levels, so the due count and the plan's review leave out the
+  // ones below the floor from then on (tester, 2026-11-21: an easy-only
+  // review task that never checked off). Resolves to whether anything changed.
+  const levelsAsked = {};
+  function noteLevels(C) {
+    if (levelsAsked[C.id]) return Promise.resolve(false);
+    levelsAsked[C.id] = true;
+    const want = {};
+    for (const b of C.banks) {
+      const m = readObj(keyOf("mistakes", b));
+      for (const [id, e] of Object.entries(m)) if (e && !levelsOf(id, e) && C.store.chunkIds().includes(e.t)) (want[b] = want[b] || []).push(id);
+    }
+    const chunks = [...new Set([].concat(...Object.entries(want).map(([b, ids]) => ids.map(id => readObj(keyOf("mistakes", b))[id].t))))];
+    if (!chunks.length) return Promise.resolve(false);
+    return C.store.ensureChunks(chunks).then(list => {
+      const byId = new Map();
+      for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+      const lv = readObj(WEAK_LEVELS_KEY);
+      let changed = false;
+      for (const ids of Object.values(want)) for (const id of ids) { const q = byId.get(id); if (q && q._levels && !lv[id]) { lv[id] = { ...q._levels }; changed = true; } }
+      if (changed) writeJson(WEAK_LEVELS_KEY, lv);
+      return changed;
+    }).catch(() => { levelsAsked[C.id] = false; return false; });
   }
 
   function planState(C) {
@@ -867,6 +928,12 @@
       // once the student starts one of its tasks (startTask), so it can be
       // checked off; until then the same plan is simply made again.
     }
+    // Nothing due (old weak spots below the floor): a review task not started yet goes; it could never be done.
+    if (st.due === 0) store.tasks = store.tasks.filter(t => !t || t.kind !== "review" || (store.done || []).includes(t.id));
+    // A set planned before the difficulty floor reads as medium (its id stays, so it still checks off).
+    for (const t of store.tasks) {
+      if (t && t.kind === "set" && t.difficulty === "easy") { t.difficulty = "medium"; if (typeof t.label === "string") t.label = t.label.replace(/, easy$/, ", medium"); }
+    }
     return { store, state: st };
   }
   function markTaskDone(C, id) {
@@ -885,11 +952,12 @@
     writeJson(keyOf("plan", C.id), store);   // kept from now on, so finishing the task checks it off
     if (t.kind === "review") {
       const ids = dueIds(C).slice(0, t.count || 10);
-      if (!ids.length) return;
+      // Nothing left to review (all below the floor, or done elsewhere): the task is done.
+      if (!ids.length) { markTaskDone(C, t.id); renderHome(pack); return; }
       start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
       return;
     }
-    const diff = { easy: "easy", medium: "medium", hard: "hard" }[t.difficulty] || "mixed";
+    const diff = { easy: "medium", medium: "medium", hard: "hard" }[t.difficulty] || "mixed";   // easy: a task planned before the floor
     const chapters = (t.topics || []).filter(c => C.chapter[c]);
     start({ series: t.section === "mixed" ? null : t.section, chapters, difficulty: diff, length: t.length || 10, task: t.id,
       label: "Plan · " + (chapters.length ? chapters.map(c => C.chapter[c].name).join(", ") : "Mixed") + " · " + (DIFF_NAMES[diff] || diff) });
@@ -920,12 +988,14 @@
     const box = $("ehPractice");
     if (!box) return;
     const C = ctx(p);
+    // Old weak spots without levels: noted quietly, then drawn again (see noteLevels).
+    noteLevels(C).then(changed => { if (changed && pack && pack.id === p.id && !box.hidden && !(run && run.pack === p.id)) renderHome(p); });
     const { store, state } = currentPlan(C);
     const lv = state.skill;
     const pr = practiceStore();
     const length = [5, 10, 20].includes(pr.length) ? pr.length : ((p.json.practice || {}).defaultLength || 10);
     const lens = ((p.json.practice || {}).setLengths || [5, 10, 20]);
-    const diffs = ((p.json.practice || {}).difficulties || ["auto", "mixed", "easy", "medium", "hard"]);
+    const diffs = FLOOR().choices((p.json.practice || {}).difficulties || ["auto", "mixed", "medium", "hard"]);
     const level = root.levelEstimate(p);
     const scale = (p.json.dashboard || {}).chartScale || {};
     const unit = scale.unit === "percent" ? "%" : scale.unit === "marks" ? " marks" : "";
@@ -943,7 +1013,7 @@
       const l = lv[s.key];
       const level = l ? `<span class="pf-level">${esc(l.label)}</span>` : `<span class="pf-level is-none">Not yet<span class="sr-only"> (after your first set)</span></span>`;
       const head = `<th scope="row" class="pf-series-name">${esc(s.label)}</th><td class="pf-series-level"><span class="pf-cell-label">Your level: </span>${level}</td>`;
-      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters so far</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
+      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
       const id = "pf-" + s.key;
       return `<tr class="pf-series" data-series="${esc(s.key)}">${head}` +
         `<td class="pf-series-q">${n} question${n === 1 ? "" : "s"}</td><td class="pf-series-count">${s.chapters.length} of ${s.total} chapters</td>` +
@@ -973,11 +1043,9 @@
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
       `<section class="eh-card pf-practice" id="pfPracticeCard" aria-labelledby="pfPracticeTitle"><div class="pf-practice-head"><h2 id="pfPracticeTitle" class="eh-card-title" tabindex="-1">Practice by subject</h2>` +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
-      // What practice covers so far, when the pack says (compliance F6: UPSC, MPSC).
-      (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col">Chapters ready</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
       `<tbody>${rows}</tbody></table>` +
-      `<p class="hint">Auto sets mix easier and harder questions to suit your level in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
+      `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
       // Full mock tests per paper (core/mock.js, P5).
       (root.MOCK ? root.MOCK.homeHtml(p) : "");
     box.hidden = false;
@@ -1129,8 +1197,6 @@
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Try ${name} practice</h2>${offer}` +
-      // What practice covers so far, as on the signed-in home (compliance F6; ads gate G3).
-      (ready && T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
       `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. ${under18Line()}</p>${signUpButtons()}</div></section>`;
     box.hidden = false;
