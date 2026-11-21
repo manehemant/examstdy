@@ -1,10 +1,11 @@
 {
  "note": "New SAT Writing items from build-writing-style-fill.js (branch writing-style-fill, cut from origin/production), for the solver and content reviewer. cell = topic/difficulty, rule = group, f = template id (row f).",
- "count": 122,
+ "count": 158,
  "byCell": {
   "style/medium": 50,
   "style/hard": 40,
-  "grammar/hard": 32
+  "grammar/hard": 32,
+  "structure/hard": 36
  },
  "items": [
   {
@@ -738,6 +739,222 @@
    "cell": "grammar/hard",
    "rule": "sf-tense-hard",
    "f": 705
+  },
+  {
+   "id": "wed8b37f479",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 706
+  },
+  {
+   "id": "wd679bbac38",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 707
+  },
+  {
+   "id": "w7a9e5112c6",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 708
+  },
+  {
+   "id": "w9baab481d6",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 498
+  },
+  {
+   "id": "wc355a8de09",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 709
+  },
+  {
+   "id": "w53479c3e7b",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 710
+  },
+  {
+   "id": "w9537a9cfd1",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 503
+  },
+  {
+   "id": "wc2dfae8030",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 711
+  },
+  {
+   "id": "w54dab70d28",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 712
+  },
+  {
+   "id": "w31e14cfba0",
+   "cell": "structure/hard",
+   "rule": "sf-modifier-hard",
+   "f": 713
+  },
+  {
+   "id": "wf75129383c",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 714
+  },
+  {
+   "id": "w915d44412a",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 715
+  },
+  {
+   "id": "w4de9196a6e",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 716
+  },
+  {
+   "id": "w43a1b834ec",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 717
+  },
+  {
+   "id": "wa3296604a7",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 718
+  },
+  {
+   "id": "wfc0f37f196",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 719
+  },
+  {
+   "id": "w90fd0a7cb3",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 720
+  },
+  {
+   "id": "w7d589c2e0c",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 721
+  },
+  {
+   "id": "wdb9538c70a",
+   "cell": "structure/hard",
+   "rule": "sf-parallel-hard",
+   "f": 722
+  },
+  {
+   "id": "w3eae0c3dce",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 723
+  },
+  {
+   "id": "wdb860951da",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 724
+  },
+  {
+   "id": "w6d719fe73f",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 725
+  },
+  {
+   "id": "w0aacd22c3a",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 726
+  },
+  {
+   "id": "wc9ef5483f4",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 727
+  },
+  {
+   "id": "w4bc947aa22",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 728
+  },
+  {
+   "id": "w170fbc8fa1",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 729
+  },
+  {
+   "id": "w5411656fcf",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 730
+  },
+  {
+   "id": "w1922f398f9",
+   "cell": "structure/hard",
+   "rule": "sf-comparison-hard",
+   "f": 731
+  },
+  {
+   "id": "wc6528f1965",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 732
+  },
+  {
+   "id": "we77043ab8f",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 733
+  },
+  {
+   "id": "w5154a711f1",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 734
+  },
+  {
+   "id": "w68e91da72a",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 735
+  },
+  {
+   "id": "w5ec0d90bf5",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 736
+  },
+  {
+   "id": "w064414a4d8",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 737
+  },
+  {
+   "id": "w401141bc68",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 738
+  },
+  {
+   "id": "w4d46a89d60",
+   "cell": "structure/hard",
+   "rule": "sf-finite-hard",
+   "f": 739
   }
  ]
 }
