@@ -231,7 +231,7 @@ module.exports = function (U) {
       setup: (eq) => `An elevator moves down from the top floor of a tower at a constant speed. Its height E, in meters, above the ground s seconds after it starts down is E = ${eq.split(" = ")[1]}.`, start: "The height of the elevator when it starts down", end: "elevator is at ground level" },
   ];
   add({
-    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "lin-interp", seed: 20261121, topic: LE, targets: { easy: 40, medium: 120, hard: 0 }, typedShare: 0.3,
+    name: "lin-interp", seed: 20261121, topic: LE, targets: { easy: 40, medium: 120, hard: 0 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const c = choose(A2);
       const m = c.ms ? dec(rstep(c.ms[0], c.ms[1], c.step || 1)) : c.m;

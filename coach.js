@@ -1266,6 +1266,7 @@
     "mn-ineq-no-base": "This leaves out the starting fee when solving the inequality.",
     "mn-box-whisker-box": "This puts the extremes at the edges of the box; the box holds only the middle half of the values.",
     "mn-tr-add-output": "This adds the shift to the output instead of replacing x with x minus the shift.",
+    "mn-cs-square-as-b": "This uses the square that completes the square as b, instead of the constant left over after subtracting it.",
     // 2026-11-20 SAT Math new families: wrong-choice notes END
   };
 

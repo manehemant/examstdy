@@ -206,7 +206,7 @@ module.exports = function (U) {
   function eqStd(a, b, c, xv, yv) { return `${terms([[a, xv || "x"], [b, yv || "y"]])} = ${fmt(c)}`; }
   function coprime3(a, b, c) { return gcd(gcd(a, b), c) === 1; }
   add({
-    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "sys-param", seed: 20261125, topic: SY, targets: { easy: 0, medium: 90, hard: 120 }, typedShare: 0.25,
+    name: "sys-param", seed: 20261125, topic: SY, targets: { easy: 0, medium: 90, hard: 120 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-sys-param";
       const vars = choose([["x", "y"], ["x", "y"], ["x", "y"], ["a", "b"], ["p", "q"]]);

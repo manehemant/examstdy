@@ -250,7 +250,7 @@ module.exports = function (U) {
 
   // ── M7 Radical and rational equations (extraneous solutions) ─────────────
   add({
-    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "rad-rat-eq", seed: 20261152, topic: AL, targets: { easy: 0, medium: 60, hard: 80 }, typedShare: 0.3,
+    name: "rad-rat-eq", seed: 20261152, topic: AL, targets: { easy: 0, medium: 60, hard: 80 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-rad";
       // Round 6: the isolate-and-square medium has no root to reject and plays easy; retired.

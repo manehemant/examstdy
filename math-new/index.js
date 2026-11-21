@@ -20,6 +20,40 @@
 "use strict";
 const REP = require("../tools/repetition-lib.js");
 const CUE = require("./cue-lib.js");
+const crypto = require("crypto");
+// Families in the 2026-11-21 release (generator names; typed-<name> supplements follow their base).
+// Every other family is withheld: its stream is untouched, but none of its items enter the bank.
+// Re-release a family by adding its name here (tests/math-new-release-check.js pins the result).
+const RELEASED_FAMILIES = [
+  // Tier 1 (final audit 2026-11-21)
+  "abs-context", "circle-eq", "complete-square", "disc-param", "equiv-rational", "fn-notation", "ineq-compare", "ineq-context",
+  "ineq-system", "lin-count", "lin-meet", "lin-model", "lin-table", "lin-vs-exp", "nonlin-system", "pct-reverse", "pct-hard",
+  "prob-context", "quad-model", "unit-rates", "rates-hard", "ratio-context", "special-right", "sys-context", "trig-ratios", "poly-zeros",
+  // Tier 2 shipped after the r5 solve and the release fixes
+  "exp-model", "lines-xy", "moe", "radians", "study-design", "transform", "volume", "box-dot", "similar-fig", "cond-prob",
+];
+// Item-level release overrides from the Tier-1 final audit (fault IDs at 797de4b), applied by ID.
+const OVR = require("./release-overrides.json");
+const OVR_RELABEL = new Set(OVR.relabelMedium), OVR_AN8 = new Set(OVR.rewordAn8), OVR_TOTAL = new Set(OVR.rewordTotal), OVR_ABS = new Set(OVR.retagAbs);
+// The bank's ID (build-bank.js questionId) for the item as generated, so overrides match the audited IDs.
+function bankId(q) {
+  let key = q._spr
+    ? ["math", q._topic || "", q.passage || "", q.question, "spr", q.answers.join("\u0002"), q.tolerance || ""].join("\u0001")
+    : ["math", q._topic || "", q.passage || "", q.question, q.options.join("\u0002"), q.correct].join("\u0001");
+  if (q.fig !== undefined) key += "\u0001fig\u0001" + JSON.stringify(q.fig);
+  return "m" + crypto.createHash("sha1").update(key).digest("hex").slice(0, 10);
+}
+// Convergence (medoid) cue: the key shares the most parts (numbers, signs, letters) with the other choices.
+function medoidKey(q) {
+  // Expression choices only (the audited pattern); sentence choices share words by nature.
+  if (q._spr || q.options.some(o => /[A-Za-z]{3,}/.test(o))) return false;
+  const parts = (o) => String(o).replace(/\s+/g, "").match(/−?\d+(?:\.\d+)?|[a-zA-Zπ√]+|[<>≤≥=+−/()²³^|]/g) || [];
+  const P = q.options.map(parts);
+  const share = (a, b) => { const m = new Map(); for (const t of a) m.set(t, (m.get(t) || 0) + 1); let n = 0; for (const t of b) if (m.get(t) > 0) { n++; m.set(t, m.get(t) - 1); } return n; };
+  const score = P.map((a, i) => P.reduce((s, b, j) => s + (i === j ? 0 : share(a, b)), 0));
+  const top = Math.max(...score);
+  return score[q.correct] === top && score.filter(x => x === top).length === 1;
+}
 
 // 30, below the build guard's 40, so that no stem frame repeats more than 30
 // times in a difficulty (the guard's 15%-of-a-cell rule holds for every cell of
@@ -69,6 +103,7 @@ module.exports = function (H) {
     // at display), and no stem is used twice across the new families.
     const rankCount = new Map(), longCount = new Map(), sprCount = new Map(), posCount = new Map();
     const stems = new Set(), twins = new Set();
+    const held = [], relabelled = [], medoidCount = new Map();
     const STRICT_COPY = new Set(["exp-model", "lines-xy", "moe", "radians", "study-design", "transform", "volume", "box-dot", "similar-fig", "cond-prob"]);
     const dataSig = (q) => {
       const nums = (t) => (String(t).match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, ""));
@@ -82,10 +117,10 @@ module.exports = function (H) {
     for (const f of fams) {
       if (seenSeeds.has(f.seed)) throw new Error("math-new: seed " + f.seed + " used twice");
       seenSeeds.add(f.seed);
-      // Serve switch (2026-11-21): a family with serve: false is withheld from the release; none of its
+      // Release switch (2026-11-21): a family not in RELEASED_FAMILIES is withheld; none of its
       // items enter the bank until the switch is flipped back. Its stream is untouched, so the same
       // items come back when it is re-enabled.
-      if (f.serve === false) { report.push({ name: f.name, domain: f.domain, targets: {}, withheld: true, heldTargets: f.targets, got: {} }); continue; }
+      if (!RELEASED_FAMILIES.includes(f.name.replace(/^typed-/, ""))) { report.push({ name: f.name, domain: f.domain, targets: {}, withheld: true, heldTargets: f.targets, got: {} }); continue; }
       H.useStream(f.seed);
       const seen = new Set();
       const got = {};
@@ -182,16 +217,28 @@ module.exports = function (H) {
           tmplCount.set(tk, (tmplCount.get(tk) || 0) + 1);
           if (ctx) ctxCount.set(ctx, (ctxCount.get(ctx) || 0) + 1);
           q._repl = "math-new " + f.name;
-          out.push(q);
           got[d].n++;
           if (q._spr) got[d].typed++;
+          // Release pass (2026-11-21). The item has been accepted (every counter above is updated), so a
+          // withheld item doesn't pull a replacement out of the stream and the other IDs stay the same.
+          const oid = bankId(q);
+          if (OVR.withhold[oid]) { held.push([oid, OVR.withhold[oid]]); continue; }
+          // Convergence cue cap per kind (about 40%, like the rank cap); over the cap the item is withheld.
+          { const mk = "medoid\u0001" + kk, mc0 = medoidCount.get(mk) || [0, 0], isM = medoidKey(q) ? 1 : 0;
+            if (isM && mc0[1] >= 3 && mc0[0] + 1 > 0.4 * (mc0[1] + 1) + 1) { held.push([oid, "convergence cue cap"]); continue; }
+            mc0[0] += isM; mc0[1]++; medoidCount.set(mk, mc0); }
+          if (OVR_RELABEL.has(oid) && q._difficulty === "hard") { q._difficulty = "medium"; relabelled.push(oid); }
+          if (OVR_AN8.has(oid)) q.question = q.question.replace(/\ba 8-/g, "an 8-");
+          if (OVR_TOTAL.has(oid) || f.name === "sys-context") q.question = q.question.replace(/(sold|bought|ordered|planted|rented out) ([\d,]+) (.+?) and (.+?) for a total of /, "$1 a total of $2 $3 and $4 for ");
+          if (OVR_ABS.has(oid)) q._topic = "algebra";
+          out.push(q);
         }
       }
       report.push({ name: f.name, domain: f.domain, targets: f.targets, got });
       if (process.env.MN_DEBUG) console.error("math-new rejections", f.name, JSON.stringify(rejN));
     }
-    return { questions: out, report };
+    return { questions: out, report, held, relabelled };
   }
 
-  return { FAMILIES, build, TEMPLATE_CAP };
+  return { FAMILIES, build, TEMPLATE_CAP, RELEASED_FAMILIES };
 };

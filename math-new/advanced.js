@@ -644,7 +644,7 @@ module.exports = function (U) {
           `(${v} ${sg(h)})² ${sg(kk)} expands to ${terms([[1, v + "²"], [b, v], [c, ""]])}.`,
           `Subtracting ${Math.abs(b)} (the coefficient) or ${b * b} (its square) instead of ${h * h} (the square of half of it) is the common slip.`);
         const err = (kv) => (askA ? h + kv : kv);
-        const wrongs = [[err(c - b * b), "mn-cs-no-half"], [err(c + h * h), "mn-cs-add"], [err(c - Math.abs(b)), "mn-cs-subtract-b"], [err(h * h), "mn-cs-square-only"]];
+        const wrongs = [[err(c - b * b), "mn-cs-no-half"], [err(c + h * h), "mn-cs-add"], [err(c - Math.abs(b)), "mn-cs-subtract-b"], [err(h * h), askA ? "mn-cs-square-as-b" : "mn-cs-square-only"]];
         const ok = wrongs.filter(w => w[0] !== key).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d: kind === "monicA" ? "hard" : d, topic: QD, hint: H, stem, key: fmt(key), answer: key, ex: exs, wrongs: ok });
       }

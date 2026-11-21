@@ -4812,6 +4812,7 @@ const mathCells = new Map();
 }
 const mathNew = MATH_NEW.build({ cells: mathCells });
 for (const q of mathNew.questions) replacements.math.push(q);
+if (process.env.MN_DEBUG) console.error("math-new release pass: withheld", mathNew.held.length, JSON.stringify(mathNew.held.reduce((m, h) => { const k = h[1].replace(/: .*$/, "").replace(/ of m\w+$/, ""); m[k] = (m[k] || 0) + 1; return m; }, {})), "relabelled", mathNew.relabelled.length);
 for (const r of mathNew.report) {
   const short = ["easy", "medium", "hard"].filter(d => r.targets[d] && r.got[d].n < r.targets[d]);
   if (short.length) console.warn("math-new " + r.name + ": short of target in " + short.map(d => d + " " + r.got[d].n + "/" + r.targets[d]).join(", "));
