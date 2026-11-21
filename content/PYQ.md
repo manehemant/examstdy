@@ -22,7 +22,7 @@ Real past exam papers, stored as items of origin `pyq` in a pack's banks, and pr
   | `key_url`, `key_note` | no | the answer key's url; anything the key page says ("A or B", a footnote) |
   | `dropped` | no | `true` when the examiner dropped the question: the item is then `retired` (never served) and may have `key: null` |
   | `factCheck`, `dispute` | no | notes for the fact-checker / second check (never shipped) |
-  | `optionMarks` | no | one number per option, printed order: the exam grades every option (MPSC decision-making, e.g. `[1.5, 1, 2.5, 0]`); the key is the top-marks option; never negative |
+  | `optionMarks` | no | one number per option, printed order: the exam grades every option (MPSC decision-making, e.g. `[1.5, 1, 2.5, 0]`, no negatives), or accepts two keys (UPSC 2021 CSAT Q39 "C or D": `[-0.8333, -0.8333, 2.5, 2.5]`). Every top-marks option counts as right |
   | `key_disputed` | no | `true`: we believe the official key is wrong, or no option is correct. Full papers still score it by the official key; topic and daily practice and mocks leave it out (`PYQ.inPractice`) |
   | `key_dispute` | with key_disputed | shown to students in the review: "UPSC's key: option (c). Many solvers argue for (d), because …" |
   | `noNegative` | no | `true`: a wrong answer costs nothing (MPSC Paper II decision-making) |

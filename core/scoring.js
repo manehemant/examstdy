@@ -280,7 +280,8 @@
     // Graded options (a past paper's decision-making question, core/pyq.js schemeFor): each option its own marks.
     if (Array.isArray(s.optionMarks) && Number.isInteger(chosen) && chosen >= 0 && chosen < s.optionMarks.length) {
       const m = num(s.optionMarks[chosen], 0);
-      return { marks: m, kind: result.correct ? "correct" : m > 0 ? "partial" : "wrong" };
+      // Every top-marks option counts as right (a key that accepts two options, e.g. UPSC's "C or D").
+      return { marks: m, kind: result.correct || m >= Math.max(...s.optionMarks) ? "correct" : m > 0 ? "partial" : "wrong" };
     }
     const wrongMarks = num(s.wrong, num(s.otherwise, num(s.anyWrong, 0)));
     if (typeof s.full === "number") {

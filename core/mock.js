@@ -819,7 +819,7 @@
       let res = null;
       if (given) res = root.QTYPES.result(q, Object.assign(root.QTYPES.of(q).fromSaved(a), { hinted: false }));
       const m = root.SCORING.marks(given ? res : null, sch);
-      const kind = !given || m.kind === "blank" ? "blank" : res.correct ? "correct" : m.kind === "partial" ? "partial" : "wrong";
+      const kind = !given || m.kind === "blank" ? "blank" : res.correct || m.kind === "correct" ? "correct" : m.kind === "partial" ? "partial" : "wrong";
       return { q, i, si: live.sec[i], a: given ? a : null, marks: m.marks, max, kind, secs: Math.round((live.qMs[i] || 0) / 1000), marked: !!live.mark[i], ch: C.chapter[q._section] };
     });
     const sum = (list) => {

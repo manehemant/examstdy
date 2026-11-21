@@ -107,6 +107,12 @@ function nodeChecks(dir) {
   const disputed = pyq.filter(q => PY.isDisputed(q));
   check(disputed.length === 9 && disputed.every(q => !PY.inPractice(p, q) && q._pyq.disputeNote) && /^<div class="pyq-dispute"><b>Disputed key\.<\/b> UPSC(&#39;|')s (provisional )?key: option \([a-d]\)\. /.test(PY.disputeHtml(disputed[0])),
     "disputed keys: 9 UPSC questions flagged keyDisputed, out of practice, with \"UPSC's key: option X.\" and the solvers' case in the review", PY.disputeHtml(disputed[0]));
+  // A key that accepts two options (2021 CSAT Q39, UPSC: "C or D"): both earn full marks, a wrong answer still costs.
+  const q39 = all.find(q => q._pyq && q._pyq.year === 2021 && q._pyq.paper === "csat" && q._pyq.n === 39);
+  const s39 = PY.schemeFor(q39, p.json.marking["upsc-csat"]);
+  const m39 = [0, 1, 2, 3].map(i => global.SCORING.marks({ chosen: i, correct: i === q39.correct }, s39));
+  check(m39[2].marks === 2.5 && m39[3].marks === 2.5 && m39[3].kind === "correct" && m39[0].marks < 0 && m39[1].marks < 0,
+    "2021 CSAT Q39: UPSC's 'C or D' scores both C and D +2.5; A and B −0.83", m39);
   // Topic sets: every chapter, mixed and past-only, every year range, many seeds.
   const C = global.RUNNER.ctxFor(p);
   let bad = 0, drawn = 0, pastOnlyMix = 0;
