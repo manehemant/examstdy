@@ -5250,6 +5250,9 @@ function repetitionPass(section, merged, removed) {
   const fam = (q) => REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question, passage: q.passage });
   const diffOf = (q) => q._difficulty || "medium";
   const retire = (q, why) => { q._repRetire = why; removed[why] = (removed[why] || 0) + 1; (REP_RETIRED[section] = REP_RETIRED[section] || []).push(questionId(section, q)); };
+  // 2026-11-21 release fixes (build-writing-release-fixes.js): retire / relabel / hint by ID,
+  // before the template cap so relabelled items count in their new cell.
+  if (section === "writing") { const RF = require("./build-writing-release-fixes.js"); for (const q of merged) RF.apply(questionId(section, q), q); }
   if (section === "writing") {
     // Fix 2
     const byFam = new Map();
@@ -5291,7 +5294,7 @@ function repetitionPass(section, merged, removed) {
   // 2026-11-21 (refill revision 11, final content audit): refill items marked _refillRetire
   // (concision not tested on the digital SAT, plays easy, near-duplicate). They keep their
   // families' places like the clones above.
-  if (section === "writing") for (const q of merged) if (q._refillRetire && !q._repRetire) { retire(q, "refill-" + q._refillRetire); q._keepFamSlot = true; }
+  if (section === "writing") for (const q of merged) if (q._refillRetire && !q._repRetire) { retire(q, (String(q._repl || "").startsWith("style-fill") ? "style-fill-" : "refill-") + q._refillRetire); q._keepFamSlot = true; }
   // Template ids, in order of first appearance. The retired clones keep their families' places, so
   // no other template's id moves (the build guard's record is keyed by these ids).
   const famIndex = new Map();
@@ -5526,6 +5529,7 @@ const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
   const retired = {};
   try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) retired[id] = 1; } catch (_) {}
   for (const sec of Object.keys(REP_RETIRED)) for (const id of REP_RETIRED[sec]) retired[id] = 1;
+  for (const id of require("./build-writing-release-fixes.js").REPLACED) retired[id] = 1;
   for (const id of liveIds) delete retired[id];
   // An ID that renames.json maps to a served question is renamed, not retired: list it once (refill revision 11).
   for (const [from, to] of Object.entries(sortedRenames)) if (liveIds.has(to)) delete retired[from];
