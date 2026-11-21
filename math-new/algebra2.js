@@ -149,6 +149,8 @@ module.exports = function (U) {
         if ((x + y) % 2 || (x % 5 && y % 5) || x < 2 || y < 2) continue;
         cands.push([x, y]);
       }
+      // Round 5: keep every listed combination plausible for the setting (no total far beyond the limit).
+      for (let i = cands.length - 1; i >= 0; i--) if (cands[i][0] + cands[i][1] > 1.25 * N || cands[i][0] + cands[i][1] < 0.5 * N) cands.splice(i, 1);
       const ok1 = (x, y) => (rel1 === "≤" ? x + y <= N : x + y >= N), ok2 = (x, y, a, b) => (rel2 === "≤" ? a * x + b * y <= R + 1e-9 : a * x + b * y >= R - 1e-9);
       const good = cands.filter(([x, y]) => ok1(x, y) && ok2(x, y, p, q) && x > 0 && y > 0);
       const fail1 = cands.filter(([x, y]) => !ok1(x, y) && ok2(x, y, p, q) && x > 0 && y > 0);
@@ -416,7 +418,7 @@ module.exports = function (U) {
           `With b ${c.B}: ${fmt(p)}(${n} − b) + ${co(q)}b = ${fmt(T)} gives b = ${y}, so there were ${x} ${c.A}, and the difference is ${key}.`,
           `${x} + ${y} = ${n} and ${x} × ${fmt(p)} + ${y} × ${fmt(q)} = ${fmt(T)}.`,
           `Reporting one of the counts (${y} or ${x}) instead of their difference is the usual slip on a multi-step question.`);
-        const wrongs = [[y, "mn-sys-one-var"], [x, "mn-sys-one-var"], [dec(q - p), "mn-sys-price-diff"]];
+        const wrongs = [[y, "mn-sys-one-var"], [x, "mn-sys-one-var"], [dec(q - p), "mn-sys-price-diff"], [dec((T - n * p) / q), "mn-sys-elim-divide"], [n, "mn-sys-total-not-diff"]];
         const ok = wrongs.filter(w => w[0] > 0 && w[0] !== key && isInt(w[0]));
         return either(wantTyped, { d, topic: SY, hint: H, ctx: c.id, stem, key: String(key), answer: key, ex: exs, wrongs: tail(ok).map(w => [String(w[0]), w[1]]) });
       }

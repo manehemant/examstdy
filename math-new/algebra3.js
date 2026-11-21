@@ -52,17 +52,19 @@ module.exports = function (U) {
         const c = choose(TAB_CTX);
         const m = rstep(...c.m), b = rstep(...c.b), dx = choose(c.dx);
         const x0 = choose([1, 2, 3]) * dx;
-        const xs = [0, 1, 2, 3].map(i => x0 + i * dx);
+        // Round 5 (2026-11-21): the rows are unevenly spaced, so the rate per unit needs a division.
+        const offs = choose([[0, 1, 3, 6], [0, 2, 3, 5], [0, 1, 4, 5], [0, 3, 4, 7]]);
+        const xs = offs.map(i => x0 + i * dx), s1 = offs[1] * dx;
         const rows = xs.map(x => [fmt(x), fmt(m * x + b)]);
         const fig = { type: "table", title: c.yh.replace(/ \(.*\)$/, "") + " by " + c.xh.replace(/ \(.*\)$/, "").toLowerCase(), cols: [c.xh, c.yh], rows };
         const askB = ri(0, 1) === 0;
         if (askB) {
           const stem = `The table shows ${c.what} for several values of ${c.x}. The relationship is linear. What is the value of ${c.fn} when ${c.x} = 0?`;
           const exs = ex(`Find the rate from two rows, then step back to ${c.x} = 0.`,
-            `Each step of ${dx} in ${c.x} changes ${c.fn} by ${fmt(m * dx)}, so the rate is ${fmt(m)} per unit. Going back ${x0} units from the first row: ${fmt(m * x0 + b)} − ${pn(m)} × ${x0} = ${fmt(b)}.`,
+            `From the first two rows, ${c.fn} changes by ${fmt(m * s1)} while ${c.x} changes by ${s1}, so the rate is ${fmt(m * s1)} ÷ ${s1} = ${fmt(m)} per unit. Going back ${x0} units from the first row: ${fmt(m * x0 + b)} − ${pn(m)} × ${x0} = ${fmt(b)}.`,
             `${fmt(b)} ${sg(m)} × ${fmt(xs[2])} = ${fmt(m * xs[2] + b)}, the third row.`,
-            `Taking the change between rows (${fmt(m * dx)}) as the rate per unit forgets that the rows are ${dx} apart.`);
-          const wrongs = [[m * x0 + b - m * dx * x0, "mn-table-norun"], [m * x0 + b - m, "mn-model-one-unit"], [m * x0 + b, "mn-model-first-value"], [b + 2 * m * x0, "mn-model-sign"]];
+            `The rows are not evenly spaced, so the change from one row to the next (${fmt(m * s1)} for the first pair) is not the rate per unit.`);
+          const wrongs = [[m * x0 + b - m * s1 * x0, "mn-table-norun"], [m * x0 + b - m * s1, "mn-table-row-step"], [m * x0 + b - m, "mn-model-one-unit"], [m * x0 + b, "mn-model-first-value"], [b + 2 * m * x0, "mn-model-sign"]];
           const ok = wrongs.filter(w => w[0] !== b && w[0] > 0).map(w => [fmt(w[0]), w[1]]);
           return either(wantTyped, { d, topic: LG, hint: H, ctx: c.id, stem, key: fmt(b), answer: b, fig, ex: exs, wrongs: tail(ok) });
         }
@@ -71,10 +73,10 @@ module.exports = function (U) {
         if (val <= 0) return null;
         const stem = `The table shows values of a linear function ${c.fn}, where ${c.x} is measured in ${c.xu}. What is the value of ${c.fn} when ${c.x} = ${fmt(X)}?`;
         const exs = ex(`Find the constant rate of change from the table, then extend the pattern.`,
-          `${c.fn} changes by ${fmt(m * dx)} for each increase of ${dx} in ${c.x}, so the rate is ${fmt(m)} per unit. From ${c.x} = ${fmt(xs[3])}: ${fmt(m * xs[3] + b)} ${sg(m)} × ${X - xs[3]} = ${fmt(val)}.`,
+          `${c.fn} changes by ${fmt(m * s1)} while ${c.x} increases by ${s1}, so the rate is ${fmt(m)} per unit. From ${c.x} = ${fmt(xs[3])}: ${fmt(m * xs[3] + b)} ${sg(m)} × ${X - xs[3]} = ${fmt(val)}.`,
           `${fmt(b)} ${sg(m)} × ${fmt(X)} = ${fmt(val)}, using the value at ${c.x} = 0.`,
-          `Adding the row-to-row change once for each unit of ${c.x} counts the change ${dx} times too often.`);
-        const wrongs = [[m * xs[3] + b + m * dx * (X - xs[3]), "mn-table-norun"], [dec((m * xs[0] + b) * X / xs[0]), "mn-model-ratio"], [m * X, "mn-model-nofee"]];
+          `Adding the change between the first two rows once for each unit of ${c.x} counts it ${s1} times too often.`);
+        const wrongs = [[m * xs[3] + b + m * s1 * (X - xs[3]), "mn-table-norun"], [dec((m * xs[0] + b) * X / xs[0]), "mn-model-ratio"], [m * X, "mn-model-nofee"]];
         const ok = wrongs.filter(w => w[0] !== val && w[0] > 0 && isInt(w[0] * 10)).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: LG, hint: H, ctx: c.id, stem, key: fmt(val), answer: val, fig, ex: exs, wrongs: tail(ok) });
       }
@@ -143,12 +145,8 @@ module.exports = function (U) {
       "Multiply by 2 and divide by h: 2A/h = b + c. Then subtract c: b = 2A/h − c.", "with h = 2, b = 3, c = 5, A = 8, and 2(8)/2 − 5 = 3.", "Dividing by 2h instead of multiplying by 2 treats the 1/2 the wrong way."],
     ["v = u + at", "a", "a = (v − u)/t", [["a = v/t − u", "mn-formula-order"], ["a = (v + u)/t", "mn-formula-sign"], ["a = t(v − u)", "mn-formula-noinvert"]],
       "Subtract u, then divide by t: at = v − u, so a = (v − u)/t.", "with u = 2, a = 3, t = 4, v = 14, and (14 − 2)/4 = 3.", "Dividing only v by t (v/t − u) undoes the operations in the wrong order."],
-    ["S = 180(n − 2)", "n", "n = S/180 + 2", [["n = (S + 2)/180", "mn-formula-order"], ["n = S/180 − 2", "mn-formula-sign"], ["n = 180S + 2", "mn-formula-noinvert"]],
-      "Divide by 180 first, then add 2: S/180 = n − 2, so n = S/180 + 2.", "a pentagon has n = 5 and S = 540; 540/180 + 2 = 5.", "Adding 2 before dividing by 180 reverses the order of the steps."],
     ["A = P(1 + rt)", "t", "t = (A − P)/(Pr)", [["t = (A − 1)/(Pr)", "mn-formula-distribute"], ["t = A/(Pr) − P", "mn-formula-order"], ["t = (A − P)/r", "mn-formula-partial"]],
       "Expand: A = P + Prt. Subtract P and divide by Pr: t = (A − P)/(Pr).", "with P = 100, r = 0.05, t = 2, A = 110, and (110 − 100)/(100 × 0.05) = 2.", "Subtracting 1 instead of P comes from dividing only part of the right side by P."],
-    ["P = 2(l + w)", "w", "w = P/2 − l", [["w = P − 2l", "mn-formula-partial"], ["w = 2P − l", "mn-formula-noinvert"], ["w = P/2 + l", "mn-formula-sign"]],
-      "Divide by 2, then subtract l: P/2 = l + w, so w = P/2 − l.", "with l = 5, w = 3, P = 16, and 16/2 − 5 = 3.", "Writing w = P − 2l forgets that w is also doubled; it would need to be divided by 2 as well."],
     ["A = P + Prt", "P", "P = A/(1 + rt)", [["P = A(1 + rt)", "mn-formula-noinvert"], ["P = A/(rt)", "mn-formula-partial"], ["P = A − rt", "mn-formula-distribute"]],
       "Factor P out of the right side: A = P(1 + rt). Then divide by (1 + rt): P = A/(1 + rt).", "with P = 200, r = 0.1, t = 3, A = 260, and 260/(1 + 0.3) = 200.", "A = P + Prt has P in two terms, so P must be factored out first; writing P = A − Prt would leave P on both sides."],
     ["1/f = 1/a + 1/b", "f", "f = ab/(a + b)", [["f = a + b", "mn-formula-recip-sum"], ["f = (a + b)/(ab)", "mn-formula-recip"], ["f = ab", "mn-formula-partial"]],
@@ -169,8 +167,8 @@ module.exports = function (U) {
       "Multiply by (y − 2): xy − 2x = y + 3. Collect the y-terms: xy − y = 2x + 3, so y(x − 1) = 2x + 3 and y = (2x + 3)/(x − 1).", "with y = 7, x = 10/5 = 2, and (4 + 3)/(2 − 1) = 7.", "Collecting the y-terms on one side and factoring out y is the step that is easy to miss; an answer that still contains y hasn't solved for it."],
     ["q = (p − c)/c", "c", "c = p/(q + 1)", [["c = p(q + 1)", "mn-formula-noinvert"], ["c = p/q − 1", "mn-formula-order"], ["c = p/q", "mn-formula-partial"]],
       "Multiply by c: qc = p − c. Add c and factor: c(q + 1) = p, so c = p/(q + 1).", "with c = 4 and p = 10, q = 6/4 = 1.5, and 10/2.5 = 4.", "Stopping at c = p − qc leaves c on both sides; collect the c-terms and factor c out."],
-    ["T = (D − 1500)/150 + 2", "D", "D = 150(T − 2) + 1500", [["D = 150T − 2 + 1500", "mn-formula-order"], ["D = (T − 2)/150 + 1500", "mn-formula-noinvert"], ["D = 150(T + 2) + 1500", "mn-formula-sign"]],
-      "Subtract 2, multiply by 150, then add 1500: D = 150(T − 2) + 1500.", "D = 1800 gives T = 300/150 + 2 = 4, and 150(2) + 1500 = 1800.", "The steps are undone in reverse order, so the 2 is subtracted before multiplying by 150."],
+    ["T = (D − 600)/150 + 2", "D", "D = 150(T − 2) + 600", [["D = 150T − 2 + 600", "mn-formula-order"], ["D = (T − 2)/150 + 600", "mn-formula-noinvert"], ["D = 150(T + 2) + 600", "mn-formula-sign"]],
+      "Subtract 2, multiply by 150, then add 600: D = 150(T − 2) + 600.", "D = 900 gives T = 300/150 + 2 = 4, and 150(2) + 600 = 900.", "The steps are undone in reverse order, so the 2 is subtracted before multiplying by 150."],
     ["y = (3x − 4)/5", "x", "x = (5y + 4)/3", [["x = (5y − 4)/3", "mn-formula-sign"], ["x = 5y/3 + 4", "mn-formula-order"], ["x = (3y + 4)/5", "mn-formula-swap-letters"]],
       "Multiply by 5, add 4, then divide by 3: 5y = 3x − 4, so x = (5y + 4)/3.", "x = 3 gives y = 1, and (5 + 4)/3 = 3.", "Adding 4 after dividing by 3 undoes the steps in the wrong order."],
     ["E = mgh + (1/2)mv²", "h", "h = (E − (1/2)mv²)/(mg)", [["h = E/(mg) − (1/2)mv²", "mn-formula-order"], ["h = (E − (1/2)mv²)/g", "mn-formula-partial"], ["h = E − (1/2)mv² − mg", "mn-formula-subtract"]],

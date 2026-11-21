@@ -255,7 +255,9 @@ module.exports = function (U) {
       const H = "mn-rad";
       const kind = d === "medium" ? choose(["isolate", "isolate", "ratlin"]) : choose(["sqrtlin", "sqrtlin", "sqrtsum", "ratlin", "ratquad"]);
       if (kind === "isolate") {
-        const a = U.ri(1, 5), b = U.ri(-9, 9), cc = U.ri(1, 9), k = U.ri(2, 8);
+        // Round 5: a ≥ 2, so squaring leaves a real equation to solve (√(x + 1) + 8 = 12 plays easy).
+        const a = U.ri(2, 6), b = U.ri(-9, 9), cc = U.ri(1, 9), k = U.ri(2, 8);
+        if (b === 0) return null;
         // √(a x + b) + cc = cc + k  ->  a x + b = k²
         if ((k * k - b) % a !== 0) return null;
         const x = (k * k - b) / a;
@@ -389,8 +391,21 @@ module.exports = function (U) {
         const ok = wrongs.filter(w => w[0] !== gv).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: PG, hint: H, fig, stem, key: fmt(gv), answer: gv, ex: exs, wrongs: ok });
       }
+      if (d === "medium" && ri(0, 1) === 0) {
+        // Round 5: reflect across the x-axis, then shift (medium).
+        const F = choose([{ f: "2^x", neg: "−2^x", ref: "2^(−x)" }, { f: "3^x", neg: "−3^x", ref: "3^(−x)" }, { f: "√x", neg: "−√x", ref: "√(−x)" }, { f: "|x − 2|", neg: "−|x − 2|", ref: "|−x − 2|" }]);
+        const k0 = U.ri(1, 6);
+        const key = `y = ${F.neg} + ${k0}`;
+        const wrongs = [[`y = −(${F.f} + ${k0})`, "mn-tr-order"], [`y = ${F.ref} + ${k0}`, "mn-tr-reflect-axis"], [`y = ${F.neg} − ${k0}`, "mn-tr-vert-dir"]];
+        return mc({ d, topic: FN, hint: H, ctx: "ref-" + F.f, stem: `The graph of y = ${F.f} is reflected across the x-axis, and the result is then shifted up ${k0} unit${k0 === 1 ? "" : "s"}. Which equation describes the final graph?`, key, wrongs,
+          ex: ex(`Apply the changes in order: reflecting across the x-axis negates y; shifting up then adds to that result.`,
+            `Reflect: y = ${F.neg}. Then shift up ${k0}: ${key}.`,
+            `the point (0, ${F.f === "2^x" || F.f === "3^x" ? 1 : F.f === "√x" ? 0 : 2}) on the original graph goes to (0, ${fmt(F.f === "2^x" || F.f === "3^x" ? -1 + k0 : F.f === "√x" ? k0 : -2 + k0)}).`,
+            `−(${F.f} + ${k0}) shifts first and then reflects, which moves the graph down instead of up; reflecting across the y-axis would replace x with −x instead.`) });
+      }
       if (d === "medium") {
-        // Words -> equation for |x|, 2^x, √x, x³.
+        // Words -> equation for |x|, 2^x, √x, x³ (round 5: easy, not served).
+        if (true) return null;
         const F = choose([{ f: "|x|", g: (h0, k0) => `|x ${sg(h0)}| ${sg(k0)}`, n: "y = |x|" }, { f: "2^x", g: (h0, k0) => `2^(x ${sg(h0)}) ${sg(k0)}`, n: "y = 2^x" }, { f: "√x", g: (h0, k0) => `√(x ${sg(h0)}) ${sg(k0)}`, n: "y = √x" }, { f: "x³", g: (h0, k0) => `(x ${sg(h0)})³ ${sg(k0)}`, n: "y = x³" }]);
         const L = U.ri(1, 6), D = U.ri(1, 6), left = ri(0, 1) === 1, up = ri(0, 1) === 1;
         const h0 = left ? L : -L, k0 = up ? D : -D;
@@ -403,8 +418,22 @@ module.exports = function (U) {
             `the point that was at x = 0 on ${F.n} is now at x = ${fmt(-h0)}, and its y-value changed by ${fmt(k0)}.`,
             `Moving left means adding inside the function, which feels backward; that is the usual mistake.`) });
       }
-      // hard (non-figure): reflect-then-shift order, or substitute and expand.
+      // hard (non-figure): a point under g(x) = a·f(x − h) + k (three changes), or substitute and expand.
       if (ri(0, 1) === 0) {
+        const px = U.ri(-6, 6), py = U.ri(-6, 6), a = choose([-3, -2, -1, 2, 3]), h0 = U.ri(1, 5) * choose([1, -1]), k0 = U.ri(1, 6) * choose([1, -1]);
+        if (py === 0) return null;
+        const T = (x, y) => `(${fmt(x)}, ${fmt(y)})`;
+        const key = T(px + h0, a * py + k0);
+        const gTxt = `g(x) = ${a === -1 ? "−" : fmt(a)}f(x ${sg(-h0)}) ${sg(k0)}`;
+        const wrongs = [[T(px - h0, a * py + k0), "mn-tr-shift-dir"], [T(px + h0, a * (py + k0)), "mn-tr-order"], [T(px + h0, -a * py + k0), "mn-tr-sign-a"], [T(a * px + h0, py + k0), "mn-tr-stretch-x"], [T(px + h0, py + a + k0), "mn-tr-add-coef"]]
+          .filter((w, i, arr) => w[0] !== key && arr.findIndex(z => z[0] === w[0]) === i);
+        return mc({ d, topic: FN, hint: H, stem: `The point ${T(px, py)} lies on the graph of y = f(x). The function g is defined by ${gTxt}. Which point must lie on the graph of y = g(x)?`, key, wrongs,
+          ex: ex(`Inside the parentheses, x ${sg(-h0)} moves the graph ${Math.abs(h0)} unit${Math.abs(h0) === 1 ? "" : "s"} ${h0 > 0 ? "right" : "left"}; outside, multiply the y-value by ${fmt(a)} first, then add ${fmt(k0)}.`,
+            `At x = ${fmt(px + h0)}, g(${fmt(px + h0)}) = ${a === -1 ? "−" : fmt(a)}f(${fmt(px)}) ${sg(k0)} = ${pn(a)}(${fmt(py)}) ${sg(k0)} = ${fmt(a * py + k0)}, so ${key} is on the graph of g.`,
+            `substituting x = ${fmt(px + h0)} makes the input to f equal ${fmt(px)}, where f is known.`,
+            `Adding ${fmt(k0)} before multiplying by ${fmt(a)} reverses the order; the horizontal shift goes against the sign inside the parentheses.`) });
+      }
+      if (false) {
         const F = choose([{ f: "2^x", neg: "−2^x", ref: "2^(−x)" }, { f: "3^x", neg: "−3^x", ref: "3^(−x)" }, { f: "√x", neg: "−√x", ref: "√(−x)" }, { f: "|x − 2|", neg: "−|x − 2|", ref: "|−x − 2|" }]);
         const k0 = U.ri(1, 6);
         const key = `y = ${F.neg} + ${k0}`;

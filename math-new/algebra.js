@@ -249,15 +249,19 @@ module.exports = function (U) {
         const PER = { hour: [["30 minutes", 0.5], ["15 minutes", 0.25], ["2 hours", 2]], minute: [["30 seconds", 0.5], ["5 minutes", 5]], day: [["week", 7], ["4 days", 4]], week: [["4 weeks", 4], ["2 weeks", 2]], second: [["minute", 60], ["10 seconds", 10]], mile: [["half mile", 0.5], ["10 miles", 10]] }[c.xu];
         const kind = PER && ri(0, 1) === 0 ? "convert" : "change";
         if (kind === "change") {
-          const k = choose([3, 4, 5, 6, 8, 10, 12]);
+          // Round 5 (2026-11-21): "over any period of N units" alone is one multiplication (easy); the
+          // period is now given in a different unit, so it must be converted first.
+          const PER2 = { hour: [["90 minutes", 1.5, 90], ["45 minutes", 0.75, 45], ["150 minutes", 2.5, 150]], minute: [["90 seconds", 1.5, 90], ["2 hours", 120, 2], ["45 seconds", 0.75, 45]], day: [["3 weeks", 21, 3], ["2 weeks", 14, 2]], week: [["84 days", 12, 84], ["56 days", 8, 56]], second: [["2 minutes", 120, 2], ["1.5 minutes", 90, 1.5]] }[c.xu];
+          if (!PER2) return null;
+          const [per, k, shown] = choose(PER2);
           const ch = dec(r * k);
           if (!isInt(ch * 100)) return null;
-          const stem = c.setup(eq) + ` According to the model, by how much does the ${c.noun} ${down ? "decrease" : "increase"} over any period of ${k} ${c.xus}?`;
-          const exs = ex(`The coefficient of ${c.x} is the change for each 1-unit increase in ${c.x}; over ${k} units the change is ${k} times as large.`,
-            `Each ${c.xu} changes ${c.y} by ${uv(r)}, so ${k} ${c.xus} change it by ${fmt(r)} × ${k} = ${uv(ch)}.`,
-            `the model gives ${uv(dec(b + m * 2))} at ${c.x} = 2 and ${uv(dec(b + m * (2 + k)))} at ${c.x} = ${2 + k}, a difference of ${uv(ch)}.`,
-            `The constant ${fmt(b)} is the starting value; it cancels when two values of the model are compared.`);
-          const wrongs = [[r, "mn-interp-one-unit"], [dec(b + m * k), "mn-interp-value-not-change"], [b, "mn-interp-start"], [dec(r / k), "mn-interp-divide-k"], [dec(r * (k + 1)), "mn-interp-count-k"]];
+          const stem = c.setup(eq) + ` According to the model, by how much does the ${c.noun} ${down ? "decrease" : "increase"} over any period of ${per}?`;
+          const exs = ex(`The coefficient of ${c.x} is the change for each ${c.xu}; write the period in ${c.xus} first, then multiply.`,
+            `${per} is ${fmt(k)} ${c.xus}, and each ${c.xu} changes ${c.y} by ${uv(r)}, so the change is ${fmt(r)} × ${fmt(k)} = ${uv(ch)}.`,
+            `the model gives ${uv(b)} at ${c.x} = 0 and ${uv(dec(b + m * k))} at ${c.x} = ${fmt(k)}, a difference of ${uv(ch)}.`,
+            `Multiplying the rate by ${fmt(shown)} uses the period in the wrong unit; the rate is per ${c.xu}.`);
+          const wrongs = [[dec(r * shown), "mn-interp-period-unit"], [dec(r / k), "mn-interp-convert-dir"], [r, "mn-interp-one-unit"], [dec(b + m * k), "mn-interp-value-not-change"], [dec(r * k * 2), "mn-interp-double-period"]];
           const show = (v) => (c.cash ? money(v) : fmt(v));
           const ok = wrongs.filter(w => w[0] > 0 && w[0] !== ch && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [show(w[0]), w[1]]);
           return either(wantTyped, { d, topic: LE, hint: H, ctx: c.id + "-k", stem, key: show(ch), answer: ch, ex: exs, wrongs: ok });

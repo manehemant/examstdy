@@ -80,7 +80,24 @@ module.exports = function (U) {
         return either(wantTyped, { d, topic: EX, hint: H, ctx: c.id, stem: simpleStem, key: c.cash ? money(val) : fmt(val), answer: val, ex: exs, wrongs: ok });
       }
       if (d === "medium") {
-        const kind = choose(["which", "which", "double", "growth2"]);
+        // Round 5 (2026-11-21): "r% each period, which function" is one step (easy, retired); the
+        // medium version states the change over several periods, so the exponent is t/k.
+        const kind = choose(["whichK", "whichK", "double", "growth2"]);
+        if (kind === "whichK") {
+          const c = choose(EXP.filter(x => x.id !== "tickets"));
+          const A = rstep(...c.A), r = dec(rstep(...c.r)), rr = dec(r / 100), b = dec(1 + (c.up ? 1 : -1) * rr), k = choose([2, 3, 4, 5]);
+          const per = c.per + "s";
+          const F = (base, e) => `${c.f}(${c.v}) = ${fmt(A)}(${fac(base)})^${e}`;
+          const key = F(b, `(${c.v}/${k})`);
+          const wrongs = [[F(b, c.v), "mn-exp-period-ignore"], [F(b, `(${k}${c.v})`), "mn-exp-period-invert"], [F(dec(1 + (c.up ? -1 : 1) * rr), `(${c.v}/${k})`), "mn-exp-direction"],
+            [F(dec(1 + (c.up ? 1 : -1) * rr / k), c.v), "mn-exp-split-rate"]].filter(w => !/\(0\)|\(1\)/.test(w[0]) && w[0] !== key);
+          const stem = `Let ${c.f}(${c.v}) be the ${c.noun}${c.unit ? ", in " + c.unit + "," : ""} ${c.v} ${per} after ${c.from}. ${c.f}(0) = ${fmt(A)}, and the ${c.noun} ${c.up ? "increases" : "decreases"} by ${fmt(r)}% every ${k} ${per}. Which function gives ${c.f}(${c.v})?`;
+          return mc({ d, topic: EX, hint: H, ctx: c.id + "-k", stem, key, wrongs,
+            ex: ex(`A ${fmt(r)}% change every ${k} ${per} is one factor of ${fac(b)} per ${k}-${c.per} period, so the exponent counts periods: ${c.v}/${k}.`,
+              `b = 1 ${c.up ? "+" : "−"} ${fac(rr)} = ${fac(b)} for each period, so ${key}.`,
+              `at ${c.v} = ${k} the exponent is 1, giving ${fmt(A)} × ${fac(b)} = ${fmt(dec(A * b))}, which is ${fmt(r)}% ${c.up ? "above" : "below"} ${fmt(A)}.`,
+              `An exponent of ${c.v} would apply the ${fmt(r)}% change every ${c.per}, ${k} times too often; spreading the rate as ${fmt(dec(r / k))}% per ${c.per} isn't the same as ${fmt(r)}% every ${k} ${per}.`) });
+        }
         if (kind === "which") {
           const c = choose(EXP);
           const A = rstep(...c.A), r = dec(rstep(...c.r)), rr = dec(r / 100), b = dec(1 + (c.up ? 1 : -1) * rr);
@@ -121,7 +138,29 @@ module.exports = function (U) {
         return either(wantTyped, { d, topic: EX, hint: H, ctx: c.id + "-2", stem, key: fmt(tot) + "%", answer: tot, ex: exs, wrongs: wrongs.map(w => [fmt(w[0]) + "%", w[1]]) });
       }
       // hard
-      const kind = choose(["months", "halflife", "reverse", "halflife", "interp-a"]);
+      // Round 5: "halflife" (time for a whole number of doublings) plays medium; hard uses "unit"
+      // (a doubling or half-life model written in a different time unit).
+      const kind = choose(["months", "unit", "reverse", "unit", "interp-a"]);
+      if (kind === "unit") {
+        const c = choose(DOUBLE);
+        const k = rstep(...c.k), A = rstep(...c.A);
+        const toMin = c.per === "hours";
+        const mult = toMin ? 60 : 24, nv = toMin ? "m" : "h", nu = toMin ? "minutes" : "hours";
+        const B = c.base === 2 ? "2" : "1/2";
+        const den = mult * k;
+        // (p/q)·nv written as "3m", "m/20" or "3m/20".
+        const ratio = (pp, qq) => { const g = gcd(pp, qq); pp /= g; qq /= g; return (pp === 1 ? "" : String(pp)) + nv + (qq === 1 ? "" : "/" + qq); };
+        const F = (e) => `${c.f}(${nv}) = ${fmt(A)}(${B})^(${e})`;
+        const key = F(`${nv}/${fmt(den)}`);
+        const wrongs = [[F(`${nv}/${k}`), "mn-exp-no-convert"], [F(ratio(mult, k)), "mn-exp-convert-dir"], [F(ratio(k, mult)), "mn-exp-period-invert"], [F(`${nv}/${mult}`), "mn-exp-unit-only"]]
+          .filter((w, i, arr) => w[0] !== key && arr.findIndex(z => z[0] === w[0]) === i);
+        const what = c.what.replace(/ (h|t|d) (hours|days) after/, ` ${nv} ${nu} after`).replace(/ after (h|t|d) (hours|days)/, ` after ${nv} ${nu}`);
+        return mc({ d, topic: EX, hint: H, ctx: c.id + "-u", stem: `${c.txt(A, k)} Which function gives ${what}?`, key, wrongs,
+          ex: ex(`Count periods in the new unit: one ${c.base === 2 ? "doubling" : "halving"} takes ${k} ${c.per}, which is ${k} × ${mult} = ${fmt(den)} ${nu}, so the exponent is ${nv}/${fmt(den)}.`,
+            `${fmt(A)} is the starting amount and the factor is ${B} per ${fmt(den)} ${nu}: ${key}.`,
+            `at ${nv} = ${fmt(den)} (that is, ${k} ${c.per}) the exponent is 1 and the amount is ${fmt(dec(A * c.base))}.`,
+            `Using ${nv}/${k} keeps the period in ${c.per} while ${nv} counts ${nu}, so the amount would ${c.base === 2 ? "double" : "halve"} ${mult} times too often.`) });
+      }
       if (kind === "months") {
         const c = choose(EXP.filter(x => x.per === "year" && !/the deposit/.test(x.from) || x.id === "savings"));
         const A = rstep(...c.A), r = dec(rstep(...c.r)), b = dec(1 + (c.up ? 1 : -1) * r / 100);

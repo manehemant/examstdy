@@ -19,6 +19,7 @@
  */
 "use strict";
 const REP = require("../tools/repetition-lib.js");
+const CUE = require("./cue-lib.js");
 
 // 30, below the build guard's 40, so that no stem frame repeats more than 30
 // times in a difficulty (the guard's 15%-of-a-cell rule holds for every cell of
@@ -67,7 +68,12 @@ module.exports = function (H) {
     // Then the key is put in the least-used stored position for its family (choices are not shuffled
     // at display), and no stem is used twice across the new families.
     const rankCount = new Map(), longCount = new Map(), sprCount = new Map(), posCount = new Map();
-    const stems = new Set();
+    const stems = new Set(), twins = new Set();
+    const dataSig = (q) => {
+      const nums = (t) => (String(t).match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, ""));
+      const figNums = q.fig ? nums(JSON.stringify(q.fig.alt || q.fig.rows || q.fig.pts || q.fig.curves || "")) : [];
+      return nums(q.question).concat(["|"], figNums).sort().join(",");
+    };
     const over = (counts, i, frac) => { const tot = counts.reduce((x, y) => x + y, 0); return tot >= 3 && counts[i] + 1 > frac * (tot + 1) + 1; };
     const out = [];
     const report = [];
@@ -78,6 +84,7 @@ module.exports = function (H) {
       H.useStream(f.seed);
       const seen = new Set();
       const got = {};
+      const rejN = {}; const rej = (why) => { rejN[why] = (rejN[why] || 0) + 1; };
       for (const d of DIFFS) {
         const target = f.targets[d] || 0;
         got[d] = { n: 0, typed: 0 };
@@ -92,7 +99,7 @@ module.exports = function (H) {
           const wantTyped = got[d].typed < typedTarget && got[d].typed <= (f.typedShare || 0) * got[d].n;
           let q;
           try { q = f.gen(d, wantTyped); } catch (e) { if (/^makeQ:/.test(e.message)) continue; throw new Error("math-new " + f.name + " failed: " + e.stack); }
-          if (!q) continue;
+          if (!q) { rej("null"); continue; }
           if (q._difficulty !== d) throw new Error("math-new " + f.name + ": asked for " + d + ", got " + q._difficulty);
           // "1 hours" -> "1 hour" (slot-filled counts).
           const SING = { hours: "hour", minutes: "minute", seconds: "second", days: "day", weeks: "week", months: "month", years: "year", units: "unit", miles: "mile", gigabytes: "gigabyte", meters: "meter", feet: "foot", inches: "inch", centimeters: "centimeter", kilometers: "kilometer", liters: "liter", grams: "gram", kilograms: "kilogram", pounds: "pound", pages: "page", guests: "guest", posters: "poster" };
@@ -100,27 +107,38 @@ module.exports = function (H) {
           q.question = one(q.question); q.explanation = one(q.explanation); if (q.options) q.options = q.options.map(one);
           const ctx = q._ctx || "";
           delete q._ctx;
-          if (ctx && (ctxCount.get(ctx) || 0) >= ctxCap) continue;
+          if (ctx && (ctxCount.get(ctx) || 0) >= ctxCap) { rej("ctx"); continue; }
           const key = q.question + "\u0001" + (q._spr ? q.answers.join("|") : q.options.slice().sort().join("|")) + "\u0001" + JSON.stringify(q.fig || null);
           if (seen.has(key)) continue;
           const tk = REP.familyKey({ topic: q._topic, hint: q._hint || "", question: q.question }) + "\u0001" + d;
-          if ((tmplCount.get(tk) || 0) >= capFor(q._topic, d)) continue;
+          if ((tmplCount.get(tk) || 0) >= capFor(q._topic, d)) { rej("tmpl"); continue; }
           const stemKey = q.question + "\u0001" + JSON.stringify(q.fig || null);
-          if (stems.has(stemKey)) continue;
+          if (stems.has(stemKey)) { rej("stem"); continue; }
+          // Near-twins (round 5): no two items of a family may share the same data (the multiset of
+          // numbers in the stem and figure) and the same answer: a reworded stem or renamed groups over
+          // the same data set or the same drawn figure count as twins.
+          const twinKey = f.name.replace(/^typed-/, "") + "\u0001" + dataSig(q) + "\u0001" + String(q._spr ? q.answers[0] : q.options[q.correct]).replace(/[−-]/g, "-");
+          if (twins.has(twinKey)) { rej("twin"); continue; }
           let cue = null;
+          // Caps also apply per item kind (the stem's last sentence with numbers masked), so a kind
+          // whose key always holds one rank is caught even inside a mixed template (round 5).
+          const kk = "kind\u0001" + CUE.kindOf(q._hint || "", q.question) + "\u0001" + d;
           if (!q._spr) {
             const vals = q.options.map(U.numOf);
             if (vals.every(v => v !== null)) {
               const rank = vals.slice().sort((x, y) => x - y).indexOf(vals[q.correct]);
-              const rc = rankCount.get(tk) || [0, 0, 0, 0], fk = f.name + "|" + d, frc = rankCount.get(fk) || [0, 0, 0, 0];
-              if (over(rc, rank, 0.4) || over(frc, rank, 0.31)) continue;
-              cue = () => { rc[rank]++; rankCount.set(tk, rc); frc[rank]++; rankCount.set(fk, frc); };
+              const rc = rankCount.get(tk) || [0, 0, 0, 0], fk = f.name + "|" + d, frc = rankCount.get(fk) || [0, 0, 0, 0], krc = rankCount.get(kk) || [0, 0, 0, 0];
+              if (over(rc, rank, 0.4) || over(frc, rank, 0.31) || over(krc, rank, 0.4)) { rej(over(krc, rank, 0.4) ? "rank-kind" : "rank"); continue; }
+              cue = () => { rc[rank]++; rankCount.set(tk, rc); frc[rank]++; rankCount.set(fk, frc); krc[rank]++; rankCount.set(kk, krc); };
             } else {
               const L = q.options.map(o => o.length), kl = L[q.correct];
               const longest = L.filter(x => x >= kl).length === 1 ? 1 : 0;
-              const lc = longCount.get(tk) || [0, 0], flk = f.name + "|" + d, flc = longCount.get(flk) || [0, 0];
-              if (longest && (over([lc[0], lc[1] - lc[0]], 0, 0.34) || over([flc[0], flc[1] - flc[0]], 0, 0.3))) continue;
-              cue = () => { lc[0] += longest; lc[1]++; longCount.set(tk, lc); flc[0] += longest; flc[1]++; longCount.set(flk, flc); };
+              const shortest = L.filter(x => x <= kl).length === 1 ? 1 : 0;
+              const lc = longCount.get(tk) || [0, 0], flk = f.name + "|" + d, flc = longCount.get(flk) || [0, 0], klc = longCount.get(kk) || [0, 0];
+              const ksc = longCount.get("short" + kk) || [0, 0];
+              if (longest && (over([lc[0], lc[1] - lc[0]], 0, 0.34) || over([flc[0], flc[1] - flc[0]], 0, 0.3) || over([klc[0], klc[1] - klc[0]], 0, 0.34))) continue;
+              if (shortest && over([ksc[0], ksc[1] - ksc[0]], 0, 0.4)) continue;
+              cue = () => { lc[0] += longest; lc[1]++; longCount.set(tk, lc); flc[0] += longest; flc[1]++; longCount.set(flk, flc); klc[0] += longest; klc[1]++; longCount.set(kk, klc); ksc[0] += shortest; ksc[1]++; longCount.set("short" + kk, ksc); };
             }
           } else if (/^[0-4]$/.test(q.answers[0])) {
             const v = +q.answers[0], sc = sprCount.get(tk) || [0, 0, 0, 0, 0], fsk = f.name + "|" + d, fsc = sprCount.get(fsk) || [0, 0, 0, 0, 0];
@@ -129,6 +147,7 @@ module.exports = function (H) {
           }
           if (cue) cue();
           stems.add(stemKey);
+          twins.add(twinKey);
           if (!q._spr) {
             // Least-used stored position for this family (ties broken by the stream).
             const pc = posCount.get(f.name) || [0, 0, 0, 0];
@@ -151,6 +170,7 @@ module.exports = function (H) {
         }
       }
       report.push({ name: f.name, domain: f.domain, targets: f.targets, got });
+      if (process.env.MN_DEBUG) console.error("math-new rejections", f.name, JSON.stringify(rejN));
     }
     return { questions: out, report };
   }

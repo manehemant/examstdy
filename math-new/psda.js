@@ -35,7 +35,9 @@ module.exports = function (U) {
       const N = rstep(...c.popN), n = choose([200, 250, 300, 400, 500, 600, 800, 1000, 1200]), p = U.ri(12, 78), m = choose([2, 3, 4, 5, 6]);
       if (n >= N / 4) return null;
       const intro = `A random sample of ${fmt(n)} of the ${fmt(N)} ${c.pop.replace(/^(\w+)/, "$1")} was surveyed. Of those surveyed, ${p}% said they ${c.trait}, and the margin of error for this estimate is ${m} percentage points.`;
-      const kind = d === "medium" ? choose(["concl", "concl2", "plaus", "estimate"]) : choose(["reduce", "compare"]);
+      // Round 5 (2026-11-21): "which change gives a smaller margin" is medium; hard asks the sample
+      // size for a target margin (the margin shrinks with the square root of n).
+      const kind = d === "medium" ? choose(["concl", "concl2", "plaus", "estimate", "reduce"]) : choose(["resize", "compare", "compare"]);
       if (kind === "concl" || kind === "concl2") {
         const lo = p - m, hi = p + m;
         const key = `It is plausible that between ${lo}% and ${hi}% of ${c.all} ${c.trait}.`;
@@ -76,10 +78,25 @@ module.exports = function (U) {
             `quadrupling the sample size roughly halves the margin of error.`,
             `Volunteers don't form a random sample, so their answers can be biased; and asking the same people again adds no new information about the population.`) });
       }
-      // compare two groups
-      const p1 = U.ri(30, 60), gap = choose([2, 3, 4, 6, 8, 12]), p2 = p1 + gap, mm = choose([3, 4, 5]);
+      if (kind === "resize") {
+        const k = choose([2, 2, 3]);
+        const m2 = m / k;
+        if (!isInt(m2 * 10)) return null;
+        const key = k * k * n;
+        const stem = `${intro} The researchers plan a new random sample from the same population and want a margin of error of about ${fmt(m2)} percentage points, with the same level of confidence. About how many ${c.unit} should they survey?`;
+        const wrongs = [[k * n, "mn-moe-linear-n"], [Math.round(n / k), "mn-moe-smaller"], [(k + 1) * n, "mn-moe-add-linear"], [(k * k + 1) * n, "mn-moe-add-sample"], [k * k * k * n, "mn-moe-cube"]];
+        const ok = wrongs.filter(w => w[0] !== key && w[0] > 0 && w[0] < N).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d, topic: ST, hint: H, ctx: c.id + "-n", stem, key: fmt(key), answer: key, wrongs: ok,
+          ex: ex(`For a random sample, the margin of error is roughly proportional to 1/√n: dividing the margin by k takes about k² times as many people.`,
+            `${fmt(m)} ÷ ${fmt(m2)} = ${k}, so the sample must be about ${k}² = ${k * k} times as large: ${k * k} × ${fmt(n)} = ${fmt(key)}.`,
+            `√(${fmt(key)}/${fmt(n)}) = ${k}, so the margin shrinks by a factor of ${k}.`,
+            `Multiplying the sample size by ${k} cuts the margin only by a factor of √${k}; the margin depends on the square root of the sample size.`) });
+      }
+      // compare two groups (the gap is kept away from twice the margin, where the intervals just touch)
+      const p1 = U.ri(30, 60), gap = choose([2, 3, 4, 6, 8, 12, 14]), p2 = p1 + gap, mm = choose([3, 4, 5]);
+      if (Math.abs(gap - 2 * mm) < 2) return null;
       const overlap = gap < 2 * mm;
-      const G = { compost: ["apartment households", "house households"], bike: ["juniors", "seniors"], park: ["voters under 40", "voters 40 or older"], library: ["card holders under 30", "card holders 30 or older"], remote: ["full-time employees", "part-time employees"], news: ["teenagers aged 13 to 15", "teenagers aged 16 to 19"], drip: ["farms under 100 acres", "farms of 100 acres or more"], museum: ["first-time visitors", "returning visitors"], transit: ["commuters under 40", "commuters 40 or older"] }[c.id];
+      const G = { compost: ["households in apartments", "households in houses"], bike: ["juniors", "seniors"], park: ["voters under 40", "voters 40 or older"], library: ["card holders under 30", "card holders 30 or older"], remote: ["full-time employees", "part-time employees"], news: ["teenagers aged 13 to 15", "teenagers aged 16 to 19"], drip: ["farms under 100 acres", "farms of 100 acres or more"], museum: ["first-time visitors", "returning visitors"], transit: ["commuters under 40", "commuters 40 or older"] }[c.id];
       const stem = `Two random samples were taken from the ${c.pop}: one of ${G[0]} and one of ${G[1]}. ${p1}% of the ${G[0]} and ${p2}% of the ${G[1]} said they ${c.trait}. Each estimate has a margin of error of ${mm} percentage points. Which conclusion is best supported?`;
       const key = overlap ? `The data don't give convincing evidence that the percents differ for all ${G[0]} and all ${G[1]}.` : `The percent is likely higher for all ${G[1]} than for all ${G[0]}.`;
       const wrongs = overlap ? [[`The percent is certainly higher for all ${G[1]} than for all ${G[0]}.`, "mn-moe-overlap"], [`Exactly ${gap} percentage points more of all ${G[1]} than ${G[0]} ${c.trait}.`, "mn-moe-exact"], [`The percents for all ${G[0]} and all ${G[1]} must be equal.`, "mn-moe-equal"]]
@@ -106,6 +123,8 @@ module.exports = function (U) {
     { id: "light", pop: "the lettuce growers in a cooperative", u: "growers", T: "Growing under LED lights", v: "grow under LED lights", o: "higher yields", wide: "lettuce growers everywhere" },
     { id: "bins", pop: "the apartment buildings in a city", u: "buildings", T: "Placing a recycling bin on every floor", v: "place a recycling bin on every floor", o: "higher recycling rates", wide: "apartment buildings everywhere" },
   ];
+  // After the first mention the population is "the" one sampled (round 5): "the adults in the town".
+  for (const c of STUDY) c.the = c.pop.replace(/ a large /, " the ").replace(/ a /, " the ");
   add({
     name: "study-design", seed: 20261161, topic: ST, targets: { easy: 0, medium: 40, hard: 60 }, typedShare: 0,
     gen(d) {
@@ -116,11 +135,11 @@ module.exports = function (U) {
       const design = d === "medium" ? "observational" : choose(["volunteers", "random-both"]);
       if (design === "observational") {
         const stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. For each one, they recorded whether it was the case that they ${c.v.replace(/^(\w+)/, (w) => w)} and whether they had ${c.o}. Those who ${c.v.replace(/^get /, "got ").replace(/^use /, "used ").replace(/^receive /, "received ").replace(/^read /, "read ").replace(/^attend /, "attended ").replace(/^take /, "took ").replace(/^grow /, "grew ").replace(/^place /, "placed ")} were more likely to have ${c.o}. Which conclusion is best supported by the study?`.replace("whether it was the case that they ", "whether they ").replace(/(farms|buildings) at random from (.*?)\. For each one, they recorded whether they (\w+)/, "$1 at random from $2. For each one, they recorded whether its owners $3");
-        const key = `Among ${c.pop}, ${t} is linked with ${c.o}.`;
-        const wrongs = [[`Among ${c.pop}, ${t} is the cause of ${c.o}.`, "mn-study-causal"], [`Among ${c.wide}, ${t} is linked with ${c.o}.`, "mn-study-scope"], [`Among ${c.wide}, ${t} is the cause of ${c.o}.`, "mn-study-causal-broad"]];
+        const key = `Among ${c.the}, ${t} is linked with ${c.o}.`;
+        const wrongs = [[`Among ${c.the}, ${t} is the cause of ${c.o}.`, "mn-study-causal"], [`Among ${c.wide}, ${t} is linked with ${c.o}.`, "mn-study-scope"], [`Among ${c.wide}, ${t} is the cause of ${c.o}.`, "mn-study-causal-broad"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id, stem, key, wrongs,
           ex: ex(`Random selection lets you generalize to the population sampled; only random assignment to treatments supports a cause-and-effect conclusion.`,
-            `The ${c.u} were chosen at random from ${c.pop}, but none were assigned a treatment, so the study shows an association in that population only.`,
+            `The ${c.u} were chosen at random from ${c.the}, but none were assigned a treatment, so the study shows an association in that population only.`,
             `ask two questions: was the sample random (scope), and were the treatments randomly assigned (cause)? Here: yes, then no.`,
             `In an observational study, other differences between the groups could explain the link, so "causes" goes too far.`) });
       }
@@ -128,21 +147,21 @@ module.exports = function (U) {
         const who = c.u === "buildings" ? `${n} apartment buildings in a city, whose managers volunteered,` : c.u === "farms" ? `${n} tomato farms in a region, whose owners volunteered,` : `${n} volunteers from ${c.pop}`;
         const stem = `${who} took part in a study. Half of them were randomly assigned to ${c.v}, and the other half were assigned not to. Those assigned to ${c.v} had ${c.o}. Which conclusion is best supported?`;
         const key = `${c.T} likely caused ${c.o} for ${c.u} like those in the study.`;
-        const wrongs = [[`${c.T} likely causes ${c.o} for all of ${c.pop}.`, "mn-study-scope"],
+        const wrongs = [[`${c.T} likely causes ${c.o} for all of ${c.the}.`, "mn-study-scope"],
           [`No cause can be shown, because the study used volunteers.`, "mn-study-no-cause"], [`${c.T} is only associated with ${c.o} here.`, "mn-study-assign-assoc"]];
         return mc({ d, topic: ST, hint: H, ctx: c.id + "-v", stem, key, wrongs,
           ex: ex(`Random assignment supports a cause-and-effect conclusion; random selection is what allows generalizing to a population.`,
-            `The treatment was randomly assigned, so a causal conclusion is reasonable; but the volunteers weren't a random sample of ${c.pop}, so it applies to ${c.u} like them.`,
+            `The treatment was randomly assigned, so a causal conclusion is reasonable; but the volunteers weren't a random sample of ${c.the}, so it applies to ${c.u} like them.`,
             `random assignment: yes (cause). Random sample of the population: no (scope limited to the volunteers).`,
             `Using volunteers limits whom the result applies to; it doesn't stop a randomized experiment from showing cause.`) });
       }
       const stem = `Researchers selected ${n} ${c.u} at random from ${c.pop}. They then randomly assigned half of them to ${c.v}, and the other half were assigned not to. Those assigned to ${c.v} had ${c.o}. Which conclusion is best supported?`;
-      const key = `${c.T} likely causes ${c.o} for ${c.pop}.`;
+      const key = `${c.T} likely causes ${c.o} for ${c.the}.`;
       const wrongs = [[`${c.T} is associated with ${c.o}, but cause can't be shown.`, "mn-study-no-cause-rand"], [`${c.T} likely causes ${c.o} for ${c.wide}.`, "mn-study-scope"], [`${c.T} likely caused ${c.o} only for the ${n} in the study.`, "mn-study-too-narrow"]];
       return mc({ d, topic: ST, hint: H, ctx: c.id + "-r", stem, key, wrongs,
         ex: ex(`With both random selection and random assignment, a causal conclusion can be generalized to the population sampled.`,
-          `The ${n} ${c.u} were a random sample of ${c.pop}, and the treatment was randomly assigned, so the effect likely holds for ${c.pop}.`,
-          `random sample: yes (scope is ${c.pop}). Random assignment: yes (cause).`,
+          `The ${n} ${c.u} were a random sample of ${c.the}, and the treatment was randomly assigned, so the effect likely holds for ${c.the}.`,
+          `random sample: yes (scope is ${c.the}). Random assignment: yes (cause).`,
           `The conclusion still can't be stretched beyond the population that was sampled.`) });
     },
   });
@@ -167,7 +186,10 @@ module.exports = function (U) {
     gen(d, wantTyped) {
       const H = "mn-spread";
       const c = choose(DSET);
-      const kind = d === "medium" ? choose(["outlier", "sdcompare", "addvalue"]) : choose(["outlier2", "iqr", "addvalue2", "sdcompare2"]);
+      // Round 5 (2026-11-21): the SD comparisons are medium and use fresh data each time (equal ranges
+      // with different spread, a shifted copy with equal spread, or a tight set against a wide one);
+      // hard adds a unit conversion of a whole data set (mean and SD under y = ax + b).
+      const kind = d === "medium" ? choose(["outlier", "sdcompare", "sdcompare", "addvalue", "sdcompare2"]) : choose(["outlier2", "iqr", "addvalue2", "convert"]);
       const n = choose([7, 8, 9, 10]);
       const base = Array.from({ length: n }, () => U.ri(c.lo, c.hi));
       if (kind === "outlier" || kind === "outlier2") {
@@ -201,34 +223,72 @@ module.exports = function (U) {
           `Dividing the outlier by ${n + 1} gives its share of the old sum, not the change in the mean.`), wrongs: ok });
       }
       if (kind === "sdcompare" || kind === "sdcompare2") {
-        const ctr = Math.round((c.lo + c.hi) / 2);
-        const spread = Math.max(2, Math.round((c.hi - c.lo) / 4));
-        const A = Array.from({ length: 6 }, (_, i) => ctr + [-1, 0, 0, 1, -1, 1][i] * Math.max(1, Math.round(spread / 3)));
-        const B = Array.from({ length: 6 }, (_, i) => ctr + [-2, -1, 0, 0, 1, 2][i] * spread);
-        if (Math.abs(mean(A) - mean(B)) > 1e-9) return null;
-        const names = choose([["Group A", "Group B"], ["Sample 1", "Sample 2"], ["the first set", "the second set"], ["Set P", "Set Q"]]);
+        // Two data sets of six values with the same mean. form: "range" (same range, values bunched at
+        // the ends in one set and in the middle in the other), "shift" (one set is the other plus a
+        // constant: same SD, different means), "wide" (a tight set and a wide one).
+        const form = kind === "sdcompare2" ? choose(["range", "wide"]) : choose(["range", "range", "shift", "wide"]);
+        const ctr = U.ri(c.lo + 3, c.hi - 3), g = Math.max(1, Math.round((c.hi - c.lo) / U.ri(6, 10)));
+        let A, B, sh = 0;
+        if (form === "range") { A = [-3, -3, -2, 2, 3, 3].map(v => ctr + v * g); B = [-3, -1, 0, 0, 1, 3].map(v => ctr + v * g); }
+        else if (form === "wide") { A = [-1, 0, 0, 0, 0, 1].map(v => ctr + v * g); B = [-3, -2, 0, 0, 2, 3].map(v => ctr + v * g); }
+        else { A = [-3, -1, 0, 1, 2, 1].map(v => ctr + v * g); sh = U.ri(2, 6) * (ri(0, 1) ? 1 : -1); B = A.map(v => v + sh); }
+        if (A.concat(B).some(v => v < Math.max(0, c.lo - 2) || v > c.hi + 3)) return null;
+        A = shuf(A); B = shuf(B);
+        const names = choose([["Set P", "Set Q"], ["Group A", "Group B"], ["Sample 1", "Sample 2"], ["List J", "List K"], ["Team R", "Team S"], ["Week 1", "Week 2"], ["Site A", "Site B"], ["Set M", "Set N"]]);
         const flip = ri(0, 1) === 1;
         const [X, Y] = flip ? [B, A] : [A, B];
-        const bigger = flip ? names[0] : names[1];
-        const stem = `The ${c.what} for six ${c.who} in ${names[0]} are ${X.join(", ")}, and for six ${c.who} in ${names[1]} they are ${Y.join(", ")}. ${d === "medium" ? "Which data set has the greater standard deviation?" : "Which statement about the two data sets is true?"}`;
-        if (d === "medium") {
-          const key = `${bigger}, because its values lie farther from the mean`;
+        const sdX = sd(X), sdY = sd(Y);
+        const bigger = form === "shift" ? null : sdX > sdY ? names[0] : names[1];
+        const big = sdX > sdY ? X : Y;
+        const stem0 = `The ${c.what} for six ${c.who} in ${names[0]} are ${X.join(", ")}, and for six ${c.who} in ${names[1]} they are ${Y.join(", ")}.`;
+        const r1 = (v) => fmt(Math.round(v * 10) / 10);
+        if (kind === "sdcompare") {
+          const wv = ri(0, 1);
+          const S = (nm) => (wv ? `${nm} has the greater standard deviation.` : `The standard deviation of ${nm} is larger.`);
+          const eq = wv ? `The two standard deviations are equal.` : `The standard deviations are the same.`, cant = wv ? `The data aren't enough to compare them.` : `They can't be compared from these data.`;
+          const key = bigger ? S(bigger) : eq;
           const other = bigger === names[0] ? names[1] : names[0];
-          const wrongs = [[`${other}, because its values lie closer to the mean`, "mn-spread-sd-close"], [`Neither one, because the two means are equal`, "mn-spread-sd-mean"], [`${other}, because its largest value is the biggest`, "mn-spread-sd-max"]];
-          return mc({ d, topic: ST, hint: H, ctx: c.id + "-sd", stem, key, wrongs,
-            ex: ex(`Standard deviation measures how far values typically are from the mean; you can compare it without computing it.`,
-              `Both sets have mean ${fmt(mean(A))}. The values for ${bigger} are farther from it (${(bigger === names[0] ? X : Y).join(", ")}), so that set has the greater standard deviation.`,
-              `the ranges are ${Math.max(...X) - Math.min(...X)} and ${Math.max(...Y) - Math.min(...Y)}, consistent with the comparison.`,
-              `Equal means say nothing about spread.`) });
+          const hiMean = mean(X) > mean(Y) ? names[0] : names[1], loMean = hiMean === names[0] ? names[1] : names[0];
+          const wrongs = bigger ? [[S(other), "mn-spread-sd-close"], [eq, form === "range" ? "mn-spread-sd-range" : "mn-spread-sd-mean"], [cant, "mn-spread-sd-cant-tell"]]
+            : [[S(hiMean), "mn-spread-sd-shift"], [S(loMean), "mn-spread-sd-shift-low"], [cant, "mn-spread-sd-cant-tell"]];
+          return mc({ d, topic: ST, hint: H, ctx: c.id + "-sd", stem: `${stem0} Which statement about the standard deviations of the two data sets is true?`, key, wrongs,
+            ex: ex(`Standard deviation measures how far the values typically are from their own mean; adding the same number to every value moves the mean but not the spread.`,
+              bigger ? `Both sets have mean ${fmt(mean(A))}${form === "range" ? ` and the same range, ${Math.max(...A) - Math.min(...A)}` : ""}. The values of ${bigger} sit farther from the mean (${big.slice().sort((u, v) => u - v).join(", ")}), so ${bigger} has the greater standard deviation (about ${r1(Math.max(sdX, sdY))} versus ${r1(Math.min(sdX, sdY))}).`
+                : `Each value of one set is a value of the other plus ${Math.abs(sh)}, so the distances from each set's own mean are the same and the standard deviations are equal (about ${r1(sdX)}).`,
+              bigger ? `list each set's distances from the mean ${fmt(mean(A))}: the larger distances belong to ${bigger}.` : `the means are ${fmt(dec(mean(X)))} and ${fmt(dec(mean(Y)))}, but the gaps between the sorted values match exactly.`,
+              form === "range" ? `Equal ranges don't mean equal spread: the range uses only the two extremes, while the standard deviation uses every value.` : form === "shift" ? `A higher mean doesn't mean more spread.` : `Equal means say nothing about spread.`) });
         }
+        // sdcompare2 (medium): a statement about the means and the SDs together.
         const key = `The means are equal, and the standard deviation is greater for ${bigger}.`;
         const other = bigger === names[0] ? names[1] : names[0];
-        const wrongs = [[`The means are equal, and the standard deviation is greater for ${other}.`, "mn-spread-sd-close"], [`The mean is greater for ${bigger}, and the standard deviations are equal.`, "mn-spread-mean-spread"], [`The means and the standard deviations are both equal.`, "mn-spread-sd-mean"]];
-        return mc({ d, topic: ST, hint: H, ctx: c.id + "-sd2", stem, key, wrongs,
+        const wrongs = [[`The means are equal, and the standard deviation is greater for ${other}.`, "mn-spread-sd-close"], [`The mean is greater for ${bigger}, and the standard deviations are equal.`, "mn-spread-mean-spread"], [`The means and the standard deviations are both equal.`, form === "range" ? "mn-spread-sd-range" : "mn-spread-sd-mean"]];
+        return mc({ d, topic: ST, hint: H, ctx: c.id + "-sd2", stem: `${stem0} Which statement about the two data sets is true?`, key, wrongs,
           ex: ex(`Compare the centers and the spreads separately: the mean is the balance point, and the standard deviation is the typical distance from it.`,
-            `Both sums are ${A.reduce((a, b) => a + b, 0)}, so both means are ${fmt(mean(A))}. ${bigger}'s values are farther from ${fmt(mean(A))}, so its standard deviation is greater (about ${fmt(Math.round(sd(B) * 10) / 10)} versus ${fmt(Math.round(sd(A) * 10) / 10)}).`,
-            `the symmetric patterns around ${fmt(mean(A))} confirm the equal means.`,
-            `Spreading values out evenly on both sides keeps the mean the same but raises the standard deviation.`) });
+            `Both sums are ${A.reduce((u, v) => u + v, 0)}, so both means are ${fmt(mean(A))}. ${bigger}'s values are farther from ${fmt(mean(A))}, so its standard deviation is greater (about ${r1(Math.max(sdX, sdY))} versus ${r1(Math.min(sdX, sdY))}).`,
+            `the sums match, so the means match; then compare how far the values sit from that mean.`,
+            form === "range" ? `The two ranges are equal, but the standard deviation depends on every value, not just the extremes.` : `Spreading values out on both sides keeps the mean the same but raises the standard deviation.`) });
+      }
+      if (kind === "convert") {
+        // y = a·x + b applied to every value: the mean becomes a·mean + b, the SD becomes |a|·SD.
+        const CV = choose([
+          { id: "temp", txt: (m, s0) => `The daily high temperatures in a city over 30 days had a mean of ${fmt(m)} degrees Celsius and a standard deviation of ${fmt(s0)} degrees Celsius. Each temperature is converted to degrees Fahrenheit using F = 1.8C + 32.`, a: 1.8, b: 32, m: [10, 30, 1], s: [2, 6, 0.5] },
+          { id: "pay", txt: (m, s0) => `The hourly wages of the 40 workers at a store have a mean of ${money(m)} and a standard deviation of ${money(s0)}. Every worker gets a raise of 10% of their wage plus $0.50 an hour.`, a: 1.1, b: 0.5, m: [12, 24, 1], s: [1, 4, 0.5], cash: true },
+          { id: "score", txt: (m, s0) => `The raw scores on a test taken by 25 students have a mean of ${fmt(m)} points and a standard deviation of ${fmt(s0)} points. Each raw score r is rescaled to 2r + 10.`, a: 2, b: 10, m: [30, 60, 1], s: [4, 10, 1] },
+          { id: "len", txt: (m, s0) => `The lengths of 50 bolts have a mean of ${fmt(m)} millimeters and a standard deviation of ${fmt(s0)} millimeters. Each bolt is then fitted with a cap that adds 3 millimeters to its length.`, a: 1, b: 3, m: [40, 90, 1], s: [1, 4, 0.5] },
+        ]);
+        const m0 = dec(rstep(...CV.m)), s0 = dec(rstep(...CV.s));
+        const nm = dec(CV.a * m0 + CV.b), ns = dec(CV.a * s0);
+        const show = (v) => (CV.cash ? money(v) : fmt(v));
+        const O = (mm, ss) => `Mean ${show(mm)}, standard deviation ${show(ss)}`;
+        const key = O(nm, ns);
+        let wrongs = [[O(nm, dec(CV.a * s0 + CV.b)), "mn-spread-shift-sd"], [O(nm, s0), CV.a === 1 ? "mn-spread-shift-sd" : "mn-spread-scale-sd"], [O(dec(CV.a * m0), ns), "mn-spread-skip-shift"], [O(dec(m0 + CV.b), dec(s0 + CV.b)), "mn-spread-shift-sd"]];
+        if (CV.a === 1) wrongs = [[O(nm, dec(s0 + CV.b)), "mn-spread-shift-sd"], [O(m0, s0), "mn-spread-skip-shift"], [O(dec(m0 + 2 * CV.b), ns), "mn-spread-double-shift"], [O(m0, dec(s0 + CV.b)), "mn-spread-shift-sd-only"]];
+        wrongs = wrongs.filter((w, i, arr) => w[0] !== key && arr.findIndex(z => z[0] === w[0]) === i);
+        return mc({ d, topic: ST, hint: H, ctx: "cv-" + CV.id, stem: `${CV.txt(m0, s0)} What are the mean and the standard deviation of the new values?`, key, wrongs,
+          ex: ex(`Applying y = ax + b to every value multiplies the mean by a and adds b, but only multiplies the standard deviation by |a|: adding a constant shifts every value and the mean together, so the distances from the mean don't change.`,
+            `Mean: ${fmt(CV.a)} × ${fmt(m0)} + ${fmt(CV.b)} = ${fmt(nm)}. Standard deviation: ${fmt(CV.a)} × ${fmt(s0)} = ${fmt(ns)}.`,
+            `two values one standard deviation apart, ${fmt(m0)} and ${fmt(dec(m0 + s0))}, become ${fmt(nm)} and ${fmt(dec(CV.a * (m0 + s0) + CV.b))}, which are ${fmt(ns)} apart.`,
+            `Adding ${fmt(CV.b)} to the standard deviation treats a shift as if it spread the data out.`) });
       }
       if (kind === "addvalue" || kind === "addvalue2") {
         const k = choose([5, 6, 8, 9, 10, 12]), m0 = U.ri(c.lo + 2, c.hi - 2), delta = choose([1, 2, 3, -1, -2]);
@@ -352,7 +412,7 @@ module.exports = function (U) {
             `A ${a}% increase followed by a ${b}% decrease is not a ${Math.abs(a - b)}% ${a > b ? "increase" : "decrease"}, because the ${b}% is taken of the larger, new amount.`) });
       }
       if (c.kind === "rev" || c.kind === "revup") {
-        const O = choose([40, 60, 80, 120, 150, 200, 240, 300, 400, 500]) * (c.id === "goal" ? 10 : 1), a = c.kind === "rev" ? choose([10, 15, 20, 25, 30, 40]) : choose([5, 8, 10, 20, 25, 40]);
+        const O = choose([40, 60, 80, 120, 150, 200, 240, 300, 400, 500]) * (c.id === "goal" ? 10 : 1), a = c.kind === "rev" ? choose([10, 15, 20, 25, 30, 40]) : c.id === "tax" ? choose([4, 5, 6, 8, 10]) : choose([5, 8, 10, 20, 25, 40]);
         const f = c.kind === "rev" ? 1 - a / 100 : 1 + a / 100;
         const P = dec(O * f);
         if (!isInt(P * 100) || (!c.cash && !isInt(P * 10))) return null;
@@ -396,15 +456,15 @@ module.exports = function (U) {
 
   // ── Rewrite: ratio-parts in context (part-to-part changes) ────────────────
   const RAT = [
-    { id: "paint", inW: "In the mix", count: false, a: "blue paint", b: "white paint", u: "liters", whole: "the mix" },
-    { id: "punch", inW: "In the punch", count: false, a: "juice", b: "sparkling water", u: "cups", whole: "the punch" },
-    { id: "concrete", inW: "In the mix", count: false, a: "cement", b: "sand", u: "buckets", whole: "the mix" },
+    { id: "paint", inW: "In the mix", count: false, a: "blue paint", b: "white paint", u: "liters", whole: "the mix", c3: "yellow paint" },
+    { id: "punch", inW: "In the punch", count: false, a: "juice", b: "sparkling water", u: "cups", whole: "the punch", c3: "ginger ale" },
+    { id: "concrete", inW: "In the mix", count: false, a: "cement", b: "sand", u: "buckets", whole: "the mix", c3: "gravel" },
     { id: "seats", inW: "On the bus", count: true, a: "window seats", b: "aisle seats", u: "seats", whole: "the bus" },
-    { id: "club", inW: "In the club", count: true, a: "seventh graders", b: "eighth graders", u: "students", whole: "the club" },
-    { id: "garden", inW: "In the garden", count: true, a: "tomato plants", b: "pepper plants", u: "plants", whole: "the garden" },
-    { id: "library", inW: "On the shelf", count: true, a: "fiction books", b: "nonfiction books", u: "books", whole: "the shelf" },
+    { id: "club", inW: "In the club", count: true, a: "seventh graders", b: "eighth graders", u: "students", whole: "the club", c3: "sixth graders" },
+    { id: "garden", inW: "In the garden", count: true, a: "tomato plants", b: "pepper plants", u: "plants", whole: "the garden", c3: "bean plants" },
+    { id: "library", inW: "On the shelf", count: true, a: "fiction books", b: "nonfiction books", u: "books", whole: "the shelf", c3: "poetry books" },
     { id: "trail", inW: "On a hiking route", count: false, a: "uphill trail", b: "flat trail", u: "kilometers", whole: "a hiking route" },
-    { id: "orchestra", inW: "In the orchestra", count: true, a: "string players", b: "wind players", u: "players", whole: "the orchestra" },
+    { id: "orchestra", inW: "In the orchestra", count: true, a: "string players", b: "wind players", u: "players", whole: "the orchestra", c3: "percussion players" },
   ];
   add({
     name: "ratio-context", seed: 20261165, topic: RA, targets: { easy: 0, medium: 60, hard: 60 }, typedShare: 0.35,
@@ -416,16 +476,41 @@ module.exports = function (U) {
       const k = U.ri(3, 12);
       const A = p * k, B = q * k;
       if (d === "medium") {
-        // part to whole
-        const T = A + B;
-        const askA = ri(0, 1) === 1;
-        const stem = `${c.inW}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}. There are ${T} ${c.u} in all. ${c.count ? `How many ${askA ? c.a : c.b} are there?` : `How many ${c.u} of ${askA ? c.a : c.b} are there?`}`;
-        const key = askA ? A : B;
-        const wrongs = [[askA ? B : A, "mn-ratio-other-part"], [isInt(T * p / q) ? T * p / q : null, "mn-ratio-part-as-whole"], [isInt(T / (p + q)) ? T / (p + q) : null, "mn-ratio-one-part"], [isInt(T * (askA ? p : q) / (p + q + 1)) ? T * (askA ? p : q) / (p + q + 1) : null, "mn-ratio-parts-count"], [T, "mn-ratio-total"], [isInt(T * (askA ? p : q) / Math.abs(p - q)) ? T * (askA ? p : q) / Math.abs(p - q) : null, "mn-ratio-diff-denominator"]];
-        const ok = wrongs.filter(w => w[0] !== null && w[0] !== key && w[0] > 0).map(w => [fmt(w[0]), w[1]]);
-        return either(wantTyped, { d, topic: RA, hint: H, ctx: c.id, stem, key: fmt(key), answer: key, wrongs: ok,
-          ex: ex(`A ratio of ${p} to ${q} splits the whole into ${p + q} equal parts.`, `${T} ÷ ${p + q} = ${k} per part, so there are ${p} × ${k} = ${A} ${c.count ? c.a : c.u + " of " + c.a} and ${q} × ${k} = ${B} ${c.count ? c.b : c.u + " of " + c.b}.`,
-            `${A} + ${B} = ${T}, and ${A} : ${B} simplifies to ${p} : ${q}.`, `The ${p} in the ratio is a number of parts, not a fraction of the whole; the whole has ${p + q} parts.`) });
+        // Round 5 (2026-11-21): part-whole with the total given is easy (retired). Mediums chain two
+        // ratios (a : b and b : c) or start from the difference between the parts.
+        const what = (nm) => (c.count ? nm : `${c.u} of ${nm}`);
+        if (c.c3 && ri(0, 1) === 0) {
+          // a : b = p : q and b : c = r : s; given the amount of c, find a.
+          const r = U.ri(1, 6), s0 = U.ri(1, 6);
+          if (U.gcd(r, s0) !== 1 || r === s0) return null;
+          const g = U.gcd(q, r), mA = p * r / g, mB = q * r / g, mC = q * s0 / g;
+          const kk = U.ri(1, 6), a = mA * kk, b = mB * kk, cc = mC * kk;
+          if (cc > 120 || a > 200 || a === cc) return null;
+          const stem = `${c.inW}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}, and the ratio of ${c.b} to ${c.c3} is ${r} to ${s0}. There are ${cc} ${c.count ? c.c3 : c.u + " of " + c.c3}. How many ${what(c.a)} are there?`;
+          const wrongs = [[b, "mn-ratio-chain-middle"], [isInt(cc * p / s0) ? cc * p / s0 : null, "mn-ratio-chain-link"], [isInt(cc * q / s0) ? cc * q / s0 : null, "mn-ratio-chain-wrong-link"], [a + b + cc, "mn-ratio-total"], [isInt(cc * r / s0) ? cc * r / s0 : null, "mn-ratio-chain-wrong-link"]];
+          const ok = wrongs.filter(w => w[0] !== null && w[0] !== a && w[0] > 0).filter((w, i2, arr) => arr.findIndex(z => z[0] === w[0]) === i2).map(w => [fmt(w[0]), w[1]]);
+          return either(wantTyped, { d, topic: RA, hint: H, ctx: c.id + "-ch", stem, key: fmt(a), answer: a, wrongs: ok,
+            ex: ex(`Link the two ratios through the shared quantity (${c.b}): rewrite them so that ${c.b} has the same number of parts in both.`,
+              `${p} : ${q} = ${mA} : ${mB} and ${r} : ${s0} = ${mB} : ${mC}, so ${c.a} : ${c.b} : ${c.c3} = ${mA} : ${mB} : ${mC}. ${cc} ÷ ${mC} = ${kk} per part, so there are ${mA} × ${kk} = ${a}.`,
+              `${a} : ${b} simplifies to ${p} : ${q}, and ${b} : ${cc} simplifies to ${r} : ${s0}.`,
+              `The ${q} in the first ratio and the ${r} in the second are different numbers of parts for the same ${c.b}; using ${p} : ${s0} directly skips that step.`) });
+        }
+        // The difference between the parts is given; find the total (or the larger part).
+        if (Math.abs(p - q) < 2) return null;
+        const big = p > q ? "a" : "b";
+        const D = Math.abs(A - B), T = A + B;
+        const askT = ri(0, 1) === 0;
+        const key = askT ? T : Math.max(A, B);
+        const more = big === "a" ? c.a : c.b, less = big === "a" ? c.b : c.a;
+        const stem = `${c.inW}, the ratio of ${c.a} to ${c.b} is ${p} to ${q}. There are ${D} more ${what(more)} than ${what(less)}. ${askT ? `How many ${c.u} are there in all?` : `How many ${what(more)} are there?`}`;
+        const wrongs = askT ? [[D * (p + q), "mn-ratio-diff-as-part"], [Math.max(A, B), "mn-ratio-part-not-total"], [D + (p + q), "mn-ratio-add-parts"], [Math.min(A, B), "mn-ratio-other-part"], [isInt(D * (p + q) / Math.max(p, q)) ? D * (p + q) / Math.max(p, q) : null, "mn-ratio-diff-wrong-part"]]
+          : [[D * Math.max(p, q), "mn-ratio-diff-as-part"], [Math.min(A, B), "mn-ratio-other-part"], [T, "mn-ratio-total"], [D, "mn-ratio-diff-only"], [isInt(D * Math.max(p, q) / (p + q)) ? D * Math.max(p, q) / (p + q) : null, "mn-ratio-sum-denominator"]];
+        const ok = wrongs.filter(w => w[0] !== null && w[0] !== key && w[0] > 0).filter((w, i2, arr) => arr.findIndex(z => z[0] === w[0]) === i2).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d, topic: RA, hint: H, ctx: c.id + "-df", stem, key: fmt(key), answer: key, wrongs: ok,
+          ex: ex(`The parts differ by ${Math.abs(p - q)} ${Math.abs(p - q) === 1 ? "part" : "parts"} of the ratio, so the difference of ${D} gives the size of one part.`,
+            `${D} ÷ ${Math.abs(p - q)} = ${k} per part, so there are ${p} × ${k} = ${A} ${what(c.a)} and ${q} × ${k} = ${B} ${what(c.b)}${askT ? `, ${T} ${c.u} in all` : ""}.`,
+            `${Math.max(A, B)} − ${Math.min(A, B)} = ${D}, and ${A} : ${B} simplifies to ${p} : ${q}.`,
+            `The difference ${D} is ${Math.abs(p - q)} ${Math.abs(p - q) === 1 ? "part" : "parts"}, not one part per unit of the ratio; multiplying ${D} by ${p + q} treats it as a single part.`) });
       }
       // hard: after adding x of one part, the ratio becomes p2 : q2
       const addTo = ri(0, 1) === 1 ? "a" : "b";

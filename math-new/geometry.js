@@ -39,24 +39,60 @@ module.exports = function (U) {
       const D = -2 * h, E = -2 * k, F = h * h + k * k - r * r;
       const gen0 = `${terms([[1, "x²"], [1, "y²"], [D, "x"], [E, "y"], [F, ""]])} = 0`;
       const P = (a, b) => `(${fmt(a)}, ${fmt(b)})`;
-      const kind = d === "medium" ? choose(["centerStd", "radiusStd", "whichEq"]) : choose(["radiusGen", "radiusGen", "centerGen", "pointOn", "diameter"]);
-      if (kind === "centerStd") {
-        return mc({ d, topic: GE, hint: H, stem: `In the xy-plane, the graph of  ${std}  is a circle. What are the coordinates of its center?`, key: P(h, k),
-          wrongs: [[P(-h, -k), "mn-circ-center-sign"], [P(h, -k), "mn-circ-center-one-sign"], [P(-h, k), "mn-circ-center-one-sign"], [P(k, h), "mn-circ-swap"]].filter(w => w[0] !== P(h, k)),
-          ex: ex(`In (x − h)² + (y − k)² = r², the center is (h, k).`, `x ${sg(-h)} is x − ${pn(h)} and y ${sg(-k)} is y − ${pn(k)}, so the center is ${P(h, k)}.`,
-            `substituting x = ${fmt(h)}, y = ${fmt(k)} makes both squares 0, the center.`, `The center's coordinates have the opposite signs of the numbers written inside the parentheses.`) });
+      // Round 5 (2026-11-21): mediums take two steps (a distance or midpoint, or one completed
+      // square); reading r or the center off the standard form is retired.
+      const kind = d === "medium" ? choose(["throughPt", "oneVar", "oneVar", "diameterR"]) : choose(["radiusGen", "radiusGen", "centerGen", "pointOn", "diameter"]);
+      const fixq = (t) => t.replace("(x )", "x").replace("(y )", "y");
+      if (kind === "throughPt") {
+        const [u, w] = choose([[3, 4], [4, 3], [5, 12], [12, 5], [6, 8], [8, 6], [0, 5], [5, 0], [0, 7]]);
+        const px = h + u * choose([1, -1]), py = k + w * choose([1, -1]);
+        const R2 = u * u + w * w, R = Math.sqrt(R2);
+        const E2 = (x0, y0, rr) => fixq(`(x ${sg(-x0)})² + (y ${sg(-y0)})² = ${rr}`);
+        const key = E2(h, k, R2);
+        const wrongs = [[E2(h, k, R), "mn-circ-r-not-r2"], [E2(-h, -k, R2), "mn-circ-center-sign"], [E2(px, py, R2), "mn-circ-point-center"], [E2(h, k, (u + w) * (u + w)), "mn-circ-add-legs"]];
+        return mc({ d, topic: GE, hint: H, stem: `A circle in the xy-plane has its center at ${P(h, k)} and passes through the point ${P(px, py)}. Which equation represents the circle?`, key, wrongs: wrongs.filter(w => w[0] !== key),
+          ex: ex(`The radius is the distance from the center to any point on the circle; then use (x − h)² + (y − k)² = r².`,
+            `r² = (${fmt(px)} − ${pn(h)})² + (${fmt(py)} − ${pn(k)})² = ${u * u} + ${w * w} = ${R2}, so the circle is ${key}.`,
+            `substituting ${P(px, py)} into ${key} gives ${u * u} + ${w * w} = ${R2}.`,
+            `The right side is r² = ${R2}, not r = ${R}; and the center is ${P(h, k)}, not the point on the circle.`) });
       }
-      if (kind === "radiusStd") {
-        const stem = `In the xy-plane, the graph of  ${std}  is a circle. What is the radius of the circle?`;
-        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(r), answer: r, wrongs: [[fmt(r * r), "mn-circ-r2"], [fmt(2 * r), "mn-circ-diameter"], [fmt(r * r / 2), "mn-circ-half-r2"]].filter(w => w[0] !== fmt(r)),
-          ex: ex(`The right side of (x − h)² + (y − k)² = r² is the radius squared.`, `r² = ${r * r}, so r = ${r}.`, `${r}² = ${r * r}.`, `${r * r} is r², not r.`) });
+      if (kind === "oneVar") {
+        // Only one variable needs a completed square: x² + y² + Dx = c (or the y version).
+        const inX = ri(0, 1) === 1;
+        const c0 = r * r - h * h;
+        if (c0 === 0) return null;
+        const eqTxt = inX ? `x² ${sg(D)}x + y² = ${fmt(c0)}` : `x² + y² ${sg(D)}y = ${fmt(c0)}`;
+        const cen = inX ? P(h, 0) : P(0, h);
+        if (ri(0, 1) === 0) {
+          const stem = `In the xy-plane, the graph of  ${eqTxt}  is a circle. What is the radius of the circle?`;
+          const wrongs = [[r * r, "mn-circ-r2"], [c0 > 0 && isInt(Math.sqrt(c0)) ? Math.sqrt(c0) : null, "mn-circ-forgot-add"], [Math.abs(c0), "mn-circ-constant"], [2 * r, "mn-circ-diameter"], [isInt(Math.sqrt(Math.abs(c0 - h * h))) && c0 - h * h !== 0 ? Math.sqrt(Math.abs(c0 - h * h)) : null, "mn-circ-subtract-square"]];
+          const ok = wrongs.filter(w => w[0] !== null && w[0] !== r && w[0] > 0).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
+          return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(r), answer: r, wrongs: ok,
+            ex: ex(`Complete the square in ${inX ? "x" : "y"}, adding the same number to both sides, then read r² from the right side.`,
+              `${inX ? "x" : "y"}² ${sg(D)}${inX ? "x" : "y"} + ${h * h} = (${inX ? "x" : "y"} ${sg(-h)})², so the equation becomes ${inX ? `(x ${sg(-h)})² + y²` : `x² + (y ${sg(-h)})²`} = ${fmt(c0)} + ${h * h} = ${r * r}, and r = ${r}.`,
+              `${r}² = ${r * r}.`, `The ${h * h} added to complete the square must be added to the right side too; leaving it out, or reporting r² = ${r * r}, are the usual errors.`) });
+        }
+        const other = inX ? [P(-h, 0), "mn-circ-center-sign"] : [P(0, -h), "mn-circ-center-sign"];
+        const wrongs = [other, [inX ? P(D, 0) : P(0, D), "mn-circ-no-half"], [inX ? P(0, h) : P(h, 0), "mn-circ-swap"], [inX ? P(h, h) : P(h, h), "mn-circ-both-coords"]].filter(w => w[0] !== cen);
+        return mc({ d, topic: GE, hint: H, stem: `In the xy-plane, the graph of  ${eqTxt}  is a circle. What are the coordinates of its center?`, key: cen, wrongs,
+          ex: ex(`Complete the square in ${inX ? "x" : "y"}; the variable without a linear term is centered at 0.`,
+            `${inX ? "x" : "y"}² ${sg(D)}${inX ? "x" : "y"} = (${inX ? "x" : "y"} ${sg(-h)})² − ${h * h}, so the center is ${cen}.`,
+            `the ${inX ? "x" : "y"}-coordinate of the center is half the coefficient ${fmt(D)} with the opposite sign: ${fmt(h)}.`,
+            `Using ${fmt(D)} without halving it doubles the distance from the axis; and the other coordinate is 0 because there is no ${inX ? "y" : "x"}-term.`) });
       }
-      if (kind === "whichEq") {
-        const key = std;
-        const wrongs = [[`(x ${sg(h)})² + (y ${sg(k)})² = ${r * r}`, "mn-circ-center-sign"], [`(x ${sg(-h)})² + (y ${sg(-k)})² = ${r}`, "mn-circ-r-not-r2"], [`(x ${sg(-h)})² + (y ${sg(-k)})² = ${4 * r * r}`, "mn-circ-diameter-sq"]].map(w => [w[0].replace("(x )", "x").replace("(y )", "y"), w[1]]);
-        return mc({ d, topic: GE, hint: H, stem: `Which equation represents the circle in the xy-plane with center ${P(h, k)} and radius ${r}?`, key, wrongs,
-          ex: ex(`Use (x − h)² + (y − k)² = r² with the center (h, k) and the radius r.`, `h = ${fmt(h)}, k = ${fmt(k)}, r² = ${r * r}: ${key}.`, `the point ${P(h + r, k)}, ${r} units right of the center, satisfies the equation.`,
-            `The right side is r², not r, and the signs inside the parentheses are opposite to the center's coordinates.`) });
+      if (kind === "diameterR") {
+        const a0 = [U.ri(-8, 8), U.ri(-8, 8)];
+        const [u, w] = choose([[3, 4], [6, 8], [5, 12], [8, 6], [0, 10], [12, 5], [4, 3], [8, 15]]);
+        const b0 = [a0[0] + 2 * u * choose([1, -1]), a0[1] + 2 * w * choose([1, -1])];
+        const rr = Math.hypot(u, w);
+        const stem = `In the xy-plane, the points ${P(a0[0], a0[1])} and ${P(b0[0], b0[1])} are the endpoints of a diameter of a circle. What is the radius of the circle?`;
+        const wrongs = [[2 * rr, "mn-circ-diameter"], [rr * rr, "mn-circ-r2"], [u + w, "mn-circ-add-legs"], [2 * (u + w), "mn-circ-add-legs-diameter"]];
+        const ok = wrongs.filter(w2 => w2[0] !== rr).filter((w2, i, arr) => arr.findIndex(z => z[0] === w2[0]) === i).map(w2 => [fmt(w2[0]), w2[1]]);
+        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(rr), answer: rr, wrongs: ok,
+          ex: ex(`Find the length of the diameter with the distance formula, then halve it.`,
+            `The diameter is √(${2 * u}² + ${2 * w}²) = ${2 * rr}, so the radius is ${rr}.`,
+            `the center (${fmt((a0[0] + b0[0]) / 2)}, ${fmt((a0[1] + b0[1]) / 2)}) is ${rr} from each endpoint: √(${u}² + ${w}²) = ${rr}.`,
+            `The distance between the endpoints is the diameter, not the radius; and distances combine with the Pythagorean theorem, not by adding the changes in x and y.`) });
       }
       if (kind === "radiusGen" || kind === "centerGen") {
         if (kind === "centerGen") {
@@ -108,180 +144,208 @@ module.exports = function (U) {
   });
 
   // ── G2 Radians, arc length and sectors ───────────────────────────────────
+  // Round 5 (2026-11-21): every served kind takes two steps (a conversion plus a formula, or a
+  // formula used backward), and each kind has named errors on both sides of the key so its
+  // rank varies. The one-step reads (degrees to radians, s = rθ with θ in radians) are retired.
   add({
     name: "radians", seed: 20261171, topic: GE, targets: { easy: 0, medium: 40, hard: 50 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-radians";
-      const kind = d === "medium" ? choose(["arc", "convert", "convertBack"]) : choose(["sector", "findAngle", "context", "arcToRad"]);
+      const kind = d === "medium" ? choose(["arcDeg", "arcDeg", "findAngle", "sectorDeg", "degFromArc"]) : choose(["sector", "perim", "areaToArc", "areaToArc"]);
       const angs = [[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [1, 1], [5, 4], [4, 3], [3, 2], [5, 3], [7, 6], [7, 4]];
-      if (kind === "arc") {
-        const [n, dd] = choose(angs), r = choose([2, 3, 4, 6, 8, 9, 10, 12]);
-        const keyN = n * r, keyD = dd;
-        const key = piT(keyN, keyD);
-        const wrongs = [[piT(2 * n * r, dd), "mn-rad-double"], [piT(n * r * r, dd), "mn-rad-area"], [fr(n * r, dd), "mn-rad-drop-pi"], [piT(n * r, 2 * dd), "mn-rad-half-arc"]];
-        return mc({ d, topic: GE, hint: H, stem: `A circle has radius ${r}. What is the length of the arc intercepted by a central angle of ${piT(n, dd)} radians?`, key, wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`In radians, arc length = radius × angle: s = rθ.`, `s = ${r} × ${piT(n, dd)} = ${key}.`, `a full turn is 2π radians, which gives the whole circumference 2π(${r}) = ${piT(2 * r)}; ${piT(n, dd)} is ${fr(n, 2 * dd)} of a turn.`,
-            `s = rθ works only with the angle in radians; and r²θ/2 is the sector's area, not the arc.`) });
+      const uniq = (ws, key) => ws.filter(w => w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
+      if (kind === "arcDeg") {
+        // Arc length from an angle in degrees: convert (or take the fraction of the circumference).
+        const D = choose([20, 30, 40, 45, 60, 72, 80, 90, 100, 120, 135, 150, 160, 210, 225, 240, 270, 300]), r = choose([3, 4, 5, 6, 8, 9, 10, 12, 15, 18]);
+        const kn = r * D, kd = 180;
+        const key = piT(kn, kd);
+        const wrongs = [[fr(kn, kd), "mn-rad-drop-pi"], [piT(D, 180), "mn-rad-angle-only"], [piT(kn, 360), "mn-rad-half-turn"],
+          [piT(2 * kn, kd), "mn-rad-diameter"], [piT(r * r * D, 360), "mn-rad-area"], [fmt(r * D), "mn-rad-degrees-as-radians"]];
+        return mc({ d, topic: GE, hint: H, stem: `A circle has a radius of ${r} centimeters. What is the length, in centimeters, of the arc intercepted by a central angle of ${D}°?`, key, wrongs: uniq(wrongs, key),
+          ex: ex(`Convert the angle to radians (multiply by π/180), then use s = rθ; or take ${D}/360 of the circumference.`,
+            `${D}° = ${piT(D, 180)} radians, so s = ${r} × ${piT(D, 180)} = ${key}.`,
+            `the circumference is 2π(${r}) = ${piT(2 * r)}, and ${fr(D, 360)} of it is ${key}.`,
+            `s = rθ needs θ in radians; multiplying the radius by ${D} treats degrees as radians, and r²θ/2 is the sector's area, not the arc.`) });
       }
-      if (kind === "convert") {
-        const [n, dd] = choose(angs), deg = 180 * n / dd;
-        const key = piT(n, dd);
-        const wrongs = [[piT(n, 2 * dd), "mn-rad-360"], [fr(n, dd), "mn-rad-drop-pi"], [piT(deg), "mn-rad-no-divide"]];
-        return mc({ d, topic: GE, hint: H, stem: `What is the measure, in radians, of an angle of ${fmt(deg)}°?`, key, wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`180° = π radians, so multiply degrees by π/180.`, `${fmt(deg)} × π/180 = ${key}.`, `${key} × 180/π = ${fmt(deg)}°.`, `Using 360° = π instead of 180° = π halves the result; dropping π gives a number of radians that is too small by a factor of π.`) });
-      }
-      if (kind === "convertBack") {
-        const [n, dd] = choose(angs), deg = 180 * n / dd;
-        const stem = `An angle measures ${piT(n, dd)} radians. What is its measure in degrees?`;
-        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(deg) + "°", answer: deg, wrongs: [[fmt(2 * deg) + "°", "mn-rad-360"], [fr(n, dd) + "°", "mn-rad-coef-only"], [fmt(dec(n / dd * 3.14 * 100) / 100) + "°", "mn-rad-pi-as-number"]].filter(w => w[0] !== fmt(deg) + "°"),
-          ex: ex(`π radians = 180°, so replace π with 180°.`, `${piT(n, dd)} = ${fr(n, dd)} × 180° = ${fmt(deg)}°.`, `${fmt(deg)} ÷ 180 = ${fr(n, dd)}, the coefficient of π.`, `π radians is half a turn (180°), not a full turn (360°).`) });
-      }
-      if (kind === "sector") {
-        const [n, dd] = choose(angs.filter(a => a[0] / a[1] < 2)), r = choose([2, 3, 4, 6, 8, 10, 12]);
-        const keyN = n * r * r, keyD = 2 * dd;
-        const key = piT(keyN, keyD);
-        const wrongs = [[piT(n * r, dd), "mn-rad-arc-not-area"], [piT(n * r * r, dd), "mn-rad-no-half"], [piT(r * r * n, 360 * dd), "mn-rad-degree-formula"]];
-        return mc({ d, topic: GE, hint: H, stem: `A sector of a circle with radius ${r} has a central angle of ${piT(n, dd)} radians. What is the area of the sector?`, key, wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`The sector is θ/(2π) of the circle, so its area is (θ/(2π)) × πr² = (1/2)r²θ.`, `(1/2)(${r})²(${piT(n, dd)}) = ${key}.`, `the whole circle's area is ${piT(r * r)}, and ${fr(n, 2 * dd)} of it is ${key}.`,
-            `rθ = ${piT(n * r, dd)} is the arc length, not the area; forgetting the 1/2 doubles the area.`) });
+      if (kind === "sectorDeg") {
+        const D = choose([30, 40, 45, 60, 72, 80, 90, 120, 135, 150, 240, 270]), r = choose([3, 4, 5, 6, 8, 9, 10, 12]);
+        const key = piT(D * r * r, 360);
+        const wrongs = [[piT(D * r, 180), "mn-rad-arc-not-area"], [fr(D * r * r, 360), "mn-rad-drop-pi"], [piT(D * r, 360), "mn-rad-no-square"],
+          [piT(D * r * r, 180), "mn-rad-sector-180"], [piT(4 * D * r * r, 360), "mn-rad-diameter"]];
+        return mc({ d, topic: GE, hint: H, stem: `A circle has a radius of ${r} inches. What is the area, in square inches, of a sector of the circle with a central angle of ${D}°?`, key, wrongs: uniq(wrongs, key),
+          ex: ex(`A sector with central angle ${D}° is ${D}/360 of the whole circle, so its area is (${D}/360) × πr².`,
+            `The circle's area is π(${r})² = ${piT(r * r)}, and ${fr(D, 360)} of it is ${key}.`,
+            `in radians, (1/2)r²θ = (1/2)(${r * r})(${piT(D, 180)}) = ${key}.`,
+            `A full turn is 360°, not 180°; and (${D}/180)πr is the arc's length, not the sector's area.`) });
       }
       if (kind === "findAngle") {
         const [n, dd] = choose(angs), r = choose([3, 4, 5, 6, 8, 9, 10, 12]);
         const s = piT(n * r, dd);
         const stem = `In a circle with radius ${r}, an arc has length ${s}. What is the measure, in radians, of the central angle that intercepts the arc?`;
         const key = piT(n, dd);
-        const wrongs = [[piT(n * r * r, dd), "mn-rad-multiply-r"], [piT(n, dd * r), "mn-rad-divide-r2"], [piT(n * r, dd), "mn-rad-arc-as-angle"]];
-        return mc({ d, topic: GE, hint: H, stem, key, wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`From s = rθ, θ = s/r.`, `θ = ${s} ÷ ${r} = ${key}.`, `${r} × ${key} = ${s}.`, `The question asks for radians; ${fmt(180 * n / dd)}° is the same angle in degrees, not the requested unit.`) });
+        const wrongs = [[piT(n * r * r, dd), "mn-rad-multiply-r"], [piT(n, dd * r), "mn-rad-divide-r2"], [piT(n * r, dd), "mn-rad-arc-as-angle"],
+          [fr(n, dd), "mn-rad-drop-pi"], [fr(n, 2 * dd), "mn-rad-fraction-not-angle"], [fmt(180 * n / dd), "mn-rad-degrees-not-radians"]].filter(w => U.numOf(w[0]) !== null);
+        return mc({ d, topic: GE, hint: H, stem, key, wrongs: uniq(wrongs, key),
+          ex: ex(`From s = rθ, θ = s/r: divide the arc length by the radius.`, `θ = ${s} ÷ ${r} = ${key}.`, `${r} × ${key} = ${s}.`,
+            `The question asks for radians; ${fmt(180 * n / dd)} is the same angle in degrees, and ${fr(n, 2 * dd)} is the fraction of the full circle, not the angle.`) });
       }
-      if (kind === "context") {
-        const C = choose([
-          { id: "wheel", txt: (r, a) => `A bicycle wheel has a radius of ${r} inches. A point on the tire turns through an angle of ${a} radians. How far, in inches, does the point travel along the circle?` },
-          { id: "track", txt: (r, a) => `A curved section of a running track is an arc of a circle with radius ${r} meters. The arc subtends an angle of ${a} radians at the center. What is the length, in meters, of this section?` },
-          { id: "pendulum", txt: (r, a) => `A pendulum ${r} centimeters long swings through an angle of ${a} radians. What is the length, in centimeters, of the arc its tip travels?` },
-          { id: "sprinkler", txt: (r, a) => `A lawn sprinkler sprays water ${r} feet and rotates through ${a} radians. What is the length, in feet, of the outer edge of the watered region?` },
-        ]);
-        const r = choose([12, 15, 18, 20, 24, 30, 36, 40]), a = choose([0.5, 0.75, 1.2, 1.5, 2, 2.5]);
-        const s = dec(r * a);
-        const stem = C.txt(r, a);
-        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: fmt(s), answer: s, wrongs: [[dec(r * a * Math.PI / 180), "mn-rad-as-degrees"], [dec(r * r * a / 2), "mn-rad-area"], [dec(2 * r * a), "mn-rad-double"]].filter(w => w[0] !== s && isInt(w[0] * 100)).map(w => [fmt(w[0]), w[1]]),
-          ex: ex(`With the angle in radians, the arc length is s = rθ; no conversion and no π are needed.`, `s = ${r} × ${fmt(a)} = ${fmt(s)}.`, `${fmt(a)} radians is about ${Math.round(a * 180 / Math.PI)}°, so the arc is about ${Math.round(a * 180 / Math.PI)}/360 of the circumference ${fmt(Math.round(2 * Math.PI * r))}.`,
-            `Treating ${fmt(a)} as degrees (and converting) gives a far shorter arc.`) });
+      if (kind === "degFromArc") {
+        // Arc length kπ and radius r: the angle in degrees (θ = s/r, then convert).
+        const r = choose([3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20]), k = U.ri(1, 2 * r - 1);
+        const deg = 180 * k / r;
+        if (!isInt(deg) || deg >= 360 || deg < 15) return null;
+        const stem = `In a circle with a radius of ${r} meters, an arc has a length of ${piT(k)} meters. What is the measure, in degrees, of the central angle that intercepts the arc?`;
+        const wrongs = [[fr(k, r), "mn-rad-coef-only"], [dec(90 * k / r), "mn-rad-half-turn"], [dec(360 * k / r), "mn-rad-360"], [180 * k * r, "mn-rad-multiply-r"]]
+          .filter(w => typeof w[0] !== "number" || isInt(w[0] * 100)).map(w => [typeof w[0] === "number" ? fmt(w[0]) : w[0], w[1]]);
+        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(deg), answer: deg, wrongs: uniq(wrongs, fmt(deg)),
+          ex: ex(`Find the angle in radians with θ = s/r, then convert to degrees by multiplying by 180/π.`,
+            `θ = ${piT(k)} ÷ ${r} = ${piT(k, r)} radians, and ${piT(k, r)} × 180/π = ${fmt(deg)}°.`,
+            `${fmt(deg)}/360 of the circumference 2π(${r}) = ${piT(2 * r)} is ${piT(k)}.`,
+            `π radians is half a turn, 180°; stopping at ${fr(k, r)} gives the coefficient of π, not the angle.`) });
       }
-      // arcToRad (hard): sector perimeter
-      const [n, dd] = choose(angs.filter(a => a[0] / a[1] <= 1)), r = choose([3, 4, 6, 9, 12]);
-      const arcN = n * r;
-      const stem = `A sector has radius ${r} and a central angle of ${piT(n, dd)} radians. What is the perimeter of the sector, including its two radii?`;
-      const key = `${2 * r} + ${piT(arcN, dd)}`;
-      const wrongs = [[piT(arcN, dd), "mn-rad-arc-only"], [`${r} + ${piT(arcN, dd)}`, "mn-rad-one-radius"], [`${2 * r} + ${piT(n * r * r, 2 * dd)}`, "mn-rad-area"]];
-      return mc({ d, topic: GE, hint: H, stem, key, wrongs,
-        ex: ex(`A sector's perimeter is two radii plus the arc, and the arc is rθ.`, `2(${r}) + ${r} × ${piT(n, dd)} = ${key}.`, `the arc ${piT(arcN, dd)} is about ${fmt(Math.round(arcN / dd * Math.PI * 10) / 10)}, so the perimeter is about ${fmt(Math.round((2 * r + arcN / dd * Math.PI) * 10) / 10)}.`,
-          `The arc alone leaves out the two straight edges; using the sector's area instead of the arc mixes up length and area.`) });
+      if (kind === "sector") {
+        const [n, dd] = choose(angs.filter(a => a[0] / a[1] < 2)), r = choose([3, 4, 5, 6, 8, 10, 12]);
+        const key = piT(n * r * r, 2 * dd);
+        const wrongs = [[piT(n * r, dd), "mn-rad-arc-not-area"], [piT(n * r, 2 * dd), "mn-rad-half-arc"], [piT(r * r * n, 360 * dd), "mn-rad-degree-formula"],
+          [piT(n * r * r, dd), "mn-rad-no-half"], [piT(4 * n * r * r, 2 * dd), "mn-rad-diameter"]];
+        const stem = `A sector of a circle with a diameter of ${2 * r} has a central angle of ${piT(n, dd)} radians. What is the area of the sector?`;
+        return mc({ d, topic: GE, hint: H, stem, key, wrongs: uniq(wrongs, key),
+          ex: ex(`Halve the diameter to get the radius; the sector is θ/(2π) of the circle, so its area is (1/2)r²θ.`, `r = ${r}, so (1/2)(${r})²(${piT(n, dd)}) = ${key}.`, `the whole circle's area is ${piT(r * r)}, and ${fr(n, 2 * dd)} of it is ${key}.`,
+            `Using the diameter ${2 * r} as the radius makes the area 4 times too big; rθ is the arc length, and forgetting the 1/2 doubles the area.`) });
+      }
+      if (kind === "perim") {
+        const [n, dd] = choose(angs.filter(a => a[0] / a[1] <= 1)), r = choose([3, 4, 6, 9, 12]);
+        const arcN = n * r;
+        const stem = `A sector has radius ${r} and a central angle of ${piT(n, dd)} radians. What is the perimeter of the sector, including its two radii?`;
+        const key = `${2 * r} + ${piT(arcN, dd)}`;
+        const wrongs = [[piT(arcN, dd), "mn-rad-arc-only"], [`${r} + ${piT(arcN, dd)}`, "mn-rad-one-radius"], [`${2 * r} + ${piT(n * r * r, 2 * dd)}`, "mn-rad-area"],
+          [`${2 * r} + ${piT(2 * arcN, dd)}`, "mn-rad-diameter-arc"], [`${2 * r} + ${piT(2 * r)}`, "mn-rad-full-circle"]];
+        return mc({ d, topic: GE, hint: H, stem, key, wrongs: uniq(wrongs, key),
+          ex: ex(`A sector's perimeter is two radii plus the arc, and the arc is rθ.`, `2(${r}) + ${r} × ${piT(n, dd)} = ${key}.`, `the arc ${piT(arcN, dd)} is about ${fmt(Math.round(arcN / dd * Math.PI * 10) / 10)}, so the perimeter is about ${fmt(Math.round((2 * r + arcN / dd * Math.PI) * 10) / 10)}.`,
+            `The arc alone leaves out the two straight edges; the whole circumference ${piT(2 * r)} is the boundary of the full circle, not of the sector.`) });
+      }
+      // areaToArc (hard): the area of a sector-shaped region and its radius give the arc (s = 2A/r).
+      const C = choose([
+        { id: "sprinkler", txt: (r, A) => `A lawn sprinkler waters a sector-shaped region with a radius of ${r} feet and an area of ${fmt(A)} square feet. What is the length, in feet, of the curved outer edge of the watered region?` },
+        { id: "fan", txt: (r, A) => `A paper fan opens into a sector of a circle with a radius of ${r} centimeters. The open fan covers an area of ${fmt(A)} square centimeters. What is the length, in centimeters, of the fan's curved edge?` },
+        { id: "pizza", txt: (r, A) => `A slice of a large flatbread is a sector of a circle with a radius of ${r} inches and an area of ${fmt(A)} square inches. What is the length, in inches, of the slice's curved crust edge?` },
+        { id: "lamp", txt: (r, A) => `A floodlight lights a sector-shaped patch of ground with a radius of ${r} meters and an area of ${fmt(A)} square meters. What is the length, in meters, of the curved edge of the lit patch?` },
+      ]);
+      const r = choose([6, 8, 10, 12, 15, 16, 20, 24]), th = choose([0.6, 0.8, 1.2, 1.5, 1.8, 2, 2.4]);
+      const A = dec(r * r * th / 2), s = dec(r * th);
+      if (!isInt(A * 10) || !isInt(s * 10)) return null;
+      const wrongs = [[dec(A / r), "mn-rad-area-no-double"], [th, "mn-rad-angle-not-arc"], [dec(Math.round(r * th * Math.PI / 180 * 100) / 100), "mn-rad-as-degrees"],
+        [dec(s + 2 * r), "mn-rad-perimeter-not-arc"], [dec(2 * s), "mn-rad-diameter"]].filter(w => w[0] > 0 && w[0] !== s && isInt(w[0] * 100)).map(w => [fmt(w[0]), w[1]]);
+      return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: C.txt(r, A), key: fmt(s), answer: s, wrongs: uniq(wrongs, fmt(s)),
+        ex: ex(`Use the area to find the angle in radians, A = (1/2)r²θ, then the arc s = rθ (together, s = 2A/r).`,
+          `${fmt(A)} = (1/2)(${r})²θ gives θ = ${fmt(2 * A)} ÷ ${r * r} = ${fmt(th)} radians, so s = ${r} × ${fmt(th)} = ${fmt(s)}.`,
+          `(1/2)(${r})(${fmt(s)}) = ${fmt(A)}: a sector's area is half the radius times the arc.`,
+          `Stopping at θ = ${fmt(th)} gives the angle, not the length; dividing the area by the radius forgets the 2 in A = (1/2)rs.`) });
     },
   });
 
   // ── G4 Complementary angles and trig ratios in context ───────────────────
+  // Round 5 (2026-11-21): mediums need the third side first (Pythagorean theorem, then a ratio);
+  // hards scale a triangle from one ratio and a side, or use sin x = cos y for acute angles
+  // without being told the angles belong to one right triangle. One-step reads are retired.
   const TRI = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [6, 8, 10], [12, 16, 20]];
   add({
     name: "trig-ratios", seed: 20261172, topic: GE, targets: { easy: 0, medium: 50, hard: 50 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-trig";
-      const [a, b, c] = choose(TRI);
-      const kind = d === "medium" ? choose(["comp", "comp", "ladder", "ramp", "compEq"]) : choose(["compVar", "fromOne", "fromOne", "ramp2"]);
-      if (kind === "comp") {
-        const f = choose(["sin", "cos"]), g = f === "sin" ? "cos" : "sin";
-        const x = choose(["x", "A"]);
-        const v = fr(a, c);
-        const stem = x === "x" ? `In a right triangle, ${f}(x°) = ${v}. What is the value of ${g}((90 − x)°)?` : `In right triangle ABC, angle C is a right angle and ${f} A = ${v}. What is the value of ${g} B?`;
-        const key = v;
-        const wrongs = [[fr(b, c), "mn-trig-other-ratio"], [fr(c, a), "mn-trig-recip"], [fr(a, b), "mn-trig-tan"], [fr(c - a, c), "mn-trig-one-minus"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(b, a), "mn-trig-tan-recip"]];
-        return either(wantTyped, { d, topic: GE, hint: H, stem, key, answer: [a, c], wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`The two acute angles of a right triangle are complementary, and the sine of one equals the cosine of the other.`,
-            x === "x" ? `${g}((90 − x)°) = ${f}(x°) = ${v}.` : `A and B add to 90°, so ${g} B = ${f} A = ${v}: the side opposite A is the side adjacent to B.`,
-            `with legs ${a} and ${b} and hypotenuse ${c}, both ratios use the same two sides, ${a} and ${c}.`,
-            `${fr(b, c)} would be ${g} of the same angle, not of its complement.`) });
-      }
-      if (kind === "ladder") {
-        const C = choose([
-          { id: "ladder", txt: (L, cv) => `A ${L}-foot ladder leans against a wall. The cosine of the angle between the ladder and the ground is ${cv}. How far, in feet, is the base of the ladder from the wall?`, f: "cos" },
-          { id: "kite", txt: (L, cv) => `A kite string ${L} meters long is pulled tight. The sine of the angle the string makes with the level ground is ${cv}. How high, in meters, is the kite above the point where the string is held?`, f: "sin" },
-          { id: "roof", txt: (L, cv) => `A roof rafter is ${L} feet long. The cosine of the angle between the rafter and the horizontal ceiling joist is ${cv}. What is the horizontal distance, in feet, covered by the rafter?`, f: "cos" },
-          { id: "zip", txt: (L, cv) => `A zip line ${L} meters long runs straight from a platform down to the ground. The sine of the angle it makes with the ground is ${cv}. How high, in meters, is the platform?`, f: "sin" },
-        ]);
-        const k = choose([1, 2, 3, 4, 5]);
-        const L = c * k;
-        const cv = fr(a, c);
-        const val = a * k;
-        const wrongs = [[b * k, "mn-trig-other-ratio"], [dec(c * c * k / a), "mn-trig-divide"], [dec(L * c / a), "mn-trig-divide"], [L - a * k > 0 ? L - a * k : null, "mn-trig-subtract"]];
-        const ok = wrongs.filter(w => w[0] !== null && w[0] !== val && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
-        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: C.txt(L, cv), key: fmt(val), answer: val, wrongs: ok,
-          ex: ex(`${C.f === "cos" ? "Cosine is adjacent ÷ hypotenuse" : "Sine is opposite ÷ hypotenuse"}, and the ${C.id === "ladder" || C.id === "roof" ? "ladder or rafter" : "string or line"} is the hypotenuse.`,
-            `${C.f}(angle) = side ÷ ${L}, so side = ${L} × ${cv} = ${fmt(val)}.`, `the other leg is ${fmt(b * k)}, and ${fmt(val)}² + ${fmt(b * k)}² = ${fmt(L)}².`,
-            `Dividing the hypotenuse by the ratio (instead of multiplying) gives a leg longer than the hypotenuse, which is impossible.`) });
-      }
-      if (kind === "compVar") {
-        // sin(ax + b)° = cos(cx + e)° with the angles complementary: solve for x.
-        const x = U.ri(5, 25), p = U.ri(2, 4), q = U.ri(1, 3), e1 = U.ri(-10, 20);
-        const e2 = 90 - (p + q) * x - e1;
-        const A1 = p * x + e1, A2 = q * x + e2;
-        if (A1 <= 0 || A2 <= 0 || A1 >= 90) return null;
-        const stem = `In a right triangle, the measures of the two acute angles are (${terms([[p, "x"], [e1, ""]])})° and (${terms([[q, "x"], [e2, ""]])})°. If sin((${terms([[p, "x"], [e1, ""]])})°) = cos((${terms([[q, "x"], [e2, ""]])})°), what is the value of x?`;
-        const sumWrong = (180 - e1 - e2) / (p + q), eqWrong = (e2 - e1) / (p - q);
-        const wrongs = [[isInt(sumWrong) ? sumWrong : null, "mn-trig-supplementary"], [p !== q && isInt(eqWrong) && eqWrong > 0 ? eqWrong : null, "mn-trig-equal-angles"], [A1, "mn-trig-angle-not-x"]];
-        const ok = wrongs.filter(w => w[0] !== null && w[0] !== x).map(w => [fmt(w[0]), w[1]]);
-        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(x), answer: x, wrongs: ok,
-          ex: ex(`sin(A) = cos(B) for acute angles exactly when A + B = 90°.`, `(${terms([[p, "x"], [e1, ""]])}) + (${terms([[q, "x"], [e2, ""]])}) = 90 gives ${co(p + q)}x ${sg(e1 + e2)} = 90, so x = ${x}.`,
-            `the angles are ${A1}° and ${A2}°, which add to 90°.`, `Setting the two angles equal (or making them add to 180°) uses the wrong relationship.`) });
-      }
+      const [a0, b0, c] = choose(TRI);
+      // Either leg may be the one opposite P.
+      const [a, b] = ri(0, 1) ? [a0, b0] : [b0, a0];
+      const uniq = (ws, key) => ws.filter(w => w[0] !== null && w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
+      const kind = d === "medium" ? choose(["fromOne", "fromOne", "ramp2", "ladder2"]) : choose(["compVar", "areaFrom", "tanScaled", "tanScaled"]);
       if (kind === "fromOne") {
         const f = choose(["sin", "cos"]);
         const v = f === "sin" ? fr(a, c) : fr(b, c);
         const askQ = ri(0, 1) === 1;
         const stem = `In right triangle PQR, angle R is a right angle and ${f} P = ${v}. What is the value of tan ${askQ ? "Q" : "P"}?`;
-        if (askQ) {
-          const keyQ = fr(b, a);
-          const wq = [[fr(a, b), "mn-trig-tan-other-angle"], [f === "sin" ? fr(c, a) : fr(c, b), "mn-trig-recip"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a + b, a), "mn-trig-sum-legs-q"]];
-          return either(wantTyped, { d, topic: GE, hint: H, stem, key: keyQ, answer: [b, a], wrongs: wq.filter(w => w[0] !== keyQ),
-            ex: ex(`Sketch the triangle from the given ratio, find the third side with the Pythagorean theorem, then use tan Q = (side opposite Q) ÷ (side adjacent to Q).`,
-              `${f} P = ${v} gives sides ${a} (opposite P), ${b} (adjacent to P) and hypotenuse ${c}. The side opposite Q is the one adjacent to P, so tan Q = ${b}/${a} = ${keyQ}.`,
-              `tan P × tan Q = (${a}/${b})(${b}/${a}) = 1, as it must for complementary angles.`, `tan Q is the reciprocal of tan P; using tan P answers for the wrong angle.`) });
-        }
-        const key = fr(a, b);
-        const wrongs = [[fr(b, a), "mn-trig-tan-recip"], [f === "sin" ? fr(b, c) : fr(a, c), "mn-trig-other-ratio"], [fr(a, c - b > 0 ? c - b : 1), "mn-trig-subtract-sides"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(c, b), "mn-trig-recip"]];
-        return either(wantTyped, { d, topic: GE, hint: H, stem, key, answer: [a, b], wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`Draw the triangle with sides that fit the given ratio, find the missing side with the Pythagorean theorem, then form tan = opposite ÷ adjacent.`,
-            `${f} P = ${v} gives ${f === "sin" ? `opposite ${a} and hypotenuse ${c}` : `adjacent ${b} and hypotenuse ${c}`}; the third side is √(${c}² − ${f === "sin" ? a : b}²) = ${f === "sin" ? b : a}. tan P = ${a}/${b} = ${key}.`,
-            `${a}² + ${b}² = ${c}².`, `tan P is opposite over adjacent; flipping it gives tan Q instead.`) });
-      }
-      if (kind === "ramp") {
-        const C = choose([
-          { id: "ramp", txt: (run, rise) => `A wheelchair ramp rises ${fmt(rise)} meters over a horizontal distance of ${fmt(run)} meters. What is the tangent of the angle the ramp makes with the ground?`, f: (run, rise) => [rise, run] },
-          { id: "slide", txt: (run, rise) => `A playground slide drops ${fmt(rise)} feet over a horizontal distance of ${fmt(run)} feet. What is the tangent of the angle between the slide and the ground?`, f: (run, rise) => [rise, run] },
-          { id: "trail", txt: (run, rise) => `A straight trail climbs ${fmt(rise)} meters while covering a horizontal distance of ${fmt(run)} meters. What is the tangent of the angle of the trail above the horizontal?`, f: (run, rise) => [rise, run] },
-        ]);
-        const k = choose([0.1, 0.2, 0.5, 1, 2]);
-        const rise = dec(a * k), run = dec(b * k), hyp = dec(c * k);
-        const key = fr(a, b);
-        const wrongs = [[fr(b, a), "mn-trig-tan-recip"], [fr(a, c), "mn-trig-sin-not-tan"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(c, b), "mn-trig-hyp-over-adj"]];
-        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: C.txt(run, rise), key, answer: [a, b], wrongs,
-          ex: ex(`Tangent = opposite ÷ adjacent: the rise over the horizontal run.`, `tan = ${fmt(rise)} ÷ ${fmt(run)} = ${key}.`, `the ramp itself is the hypotenuse, √(${fmt(rise)}² + ${fmt(run)}²) = ${fmt(hyp)}, which is not used for the tangent.`,
-            `Dividing by the length of the ramp gives the sine, not the tangent.`) });
+        const key = askQ ? fr(b, a) : fr(a, b);
+        const wrongs = askQ
+          ? [[fr(a, b), "mn-trig-tan-other-angle"], [f === "sin" ? fr(c, a) : fr(c, b), "mn-trig-recip"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a, c), "mn-trig-sin-not-tan"], [fr(a + b, a), "mn-trig-sum-legs-q"]]
+          : [[fr(b, a), "mn-trig-tan-recip"], [f === "sin" ? fr(b, c) : fr(a, c), "mn-trig-other-ratio"], [fr(a, a + b), "mn-trig-sum-legs"], [fr(c, b), "mn-trig-hyp-over-adj"], [fr(c, a), "mn-trig-recip"]];
+        return either(wantTyped, { d, topic: GE, hint: H, stem, key, answer: askQ ? [b, a] : [a, b], wrongs: uniq(wrongs, key),
+          ex: ex(`Sketch the triangle from the given ratio, find the third side with the Pythagorean theorem, then form the tangent (opposite ÷ adjacent) for the angle asked about.`,
+            `${f} P = ${v} gives ${f === "sin" ? `the side opposite P as ${a} and the hypotenuse as ${c}` : `the side adjacent to P as ${b} and the hypotenuse as ${c}`}; the third side is √(${c}² − ${f === "sin" ? a : b}²) = ${f === "sin" ? b : a}. ${askQ ? `The side opposite Q is the one adjacent to P, so tan Q = ${b}/${a} = ${key}.` : `tan P = ${a}/${b} = ${key}.`}`,
+            `${a}² + ${b}² = ${c}².`, askQ ? `tan Q is the reciprocal of tan P; using tan P answers for the wrong angle.` : `tan P is opposite over adjacent; flipping it gives tan Q instead.`) });
       }
       if (kind === "ramp2") {
         const k = choose([0.1, 0.2, 0.5, 1, 2]);
-        const rise = dec(a * k), hyp = dec(c * k);
-        const C = choose([{ id: "ramp2", t: `A straight ramp is ${fmt(hyp)} meters long and rises ${fmt(rise)} meters from bottom to top.` }, { id: "slide2", t: `A straight slide is ${fmt(hyp)} feet long, and its top is ${fmt(rise)} feet above the ground.` }, { id: "cable", t: `A cable ${fmt(hyp)} meters long runs straight from the top of a ${fmt(rise)}-meter pole to a stake in level ground.` }]);
+        const rise = dec(a * k), hyp = dec(c * k), run = dec(b * k);
+        const C = choose([{ id: "ramp2", t: `A straight ramp is ${fmt(hyp)} meters long and rises ${fmt(rise)} meters from bottom to top.`, q: "it makes with the horizontal", obj: "ramp" },
+          { id: "slide2", t: `A straight slide is ${fmt(hyp)} feet long, and its top is ${fmt(rise)} feet above the ground.`, q: "it makes with the ground", obj: "slide" },
+          { id: "cable", t: `A cable ${fmt(hyp)} meters long runs straight from the top of a ${fmt(rise)}-meter pole to a stake in level ground.`, q: "the cable makes with the ground", obj: "cable" }]);
         const key = fr(a, b);
-        const wrongs = [[fr(a, c), "mn-trig-sin-not-tan"], [fr(b, a), "mn-trig-tan-recip"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a, c - a), "mn-trig-subtract-sides"]];
-        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: `${C.t} What is the tangent of the angle ${C.id === "cable" ? "the cable makes with the ground" : "it makes with the horizontal"}?`, key, answer: [a, b], wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`The tangent needs the horizontal run, which isn't given: find it with the Pythagorean theorem first.`, `run = √(${fmt(hyp)}² − ${fmt(rise)}²) = ${fmt(dec(b * k))}, so tan = ${fmt(rise)} ÷ ${fmt(dec(b * k))} = ${key}.`,
-            `${fmt(rise)}² + ${fmt(dec(b * k))}² = ${fmt(hyp)}².`, `Dividing the rise by the length of the ${C.id === "cable" ? "cable" : "ramp"} gives the sine, not the tangent.`) });
+        const wrongs = [[fr(a, c), "mn-trig-sin-not-tan"], [fr(b, a), "mn-trig-tan-recip"], [fr(b, c), "mn-trig-cos-not-tan"], [fr(a, c - a), "mn-trig-subtract-sides"], [fr(c, b), "mn-trig-hyp-over-adj"]];
+        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: `${C.t} What is the tangent of the angle ${C.q}?`, key, answer: [a, b], wrongs: uniq(wrongs, key),
+          ex: ex(`The tangent needs the horizontal run, which isn't given: find it with the Pythagorean theorem first.`, `run = √(${fmt(hyp)}² − ${fmt(rise)}²) = ${fmt(run)}, so tan = ${fmt(rise)} ÷ ${fmt(run)} = ${key}.`,
+            `${fmt(rise)}² + ${fmt(run)}² = ${fmt(hyp)}².`, `Dividing the rise by the length of the ${C.obj} gives the sine, not the tangent.`) });
       }
-      // compEq: sin(x) = cos(y), find y given x (degrees)
-      const xv = U.ri(12, 78);
-      const stem = `For acute angles x° and y°, sin(x°) = cos(y°). If x = ${xv}, what is the value of y?`;
-      return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(90 - xv), answer: 90 - xv, wrongs: [[fmt(xv), "mn-trig-equal-angles"], [fmt(180 - xv), "mn-trig-supplementary"], [fmt(90 + xv), "mn-trig-add-90"]].filter(w => w[0] !== fmt(90 - xv)),
-        ex: ex(`For acute angles, sin(x°) = cos(y°) exactly when x + y = 90.`, `y = 90 − ${xv} = ${90 - xv}.`, `sin(${xv}°) ≈ ${fmt(Math.round(Math.sin(xv * Math.PI / 180) * 1000) / 1000)} and cos(${90 - xv}°) ≈ ${fmt(Math.round(Math.cos((90 - xv) * Math.PI / 180) * 1000) / 1000)}.`, `Equal angles give sin = cos only at 45°; the general rule is that the angles are complementary.`) });
+      if (kind === "ladder2") {
+        // The ratio is for one leg; the question asks for the other leg.
+        const C = choose([
+          { id: "ladder", txt: (L, cv) => `A ${L}-foot ladder leans against a vertical wall. The cosine of the angle between the ladder and the level ground is ${cv}. How high, in feet, up the wall does the ladder reach?`, f: "cos" },
+          { id: "kite", txt: (L, cv) => `A kite string ${L} meters long is pulled tight. The sine of the angle the string makes with the level ground is ${cv}. What is the horizontal distance, in meters, from the person holding the string to the point directly below the kite?`, f: "sin" },
+          { id: "roof", txt: (L, cv) => `A roof rafter is ${L} feet long. The cosine of the angle between the rafter and the horizontal ceiling joist is ${cv}. How high, in feet, does the rafter rise?`, f: "cos" },
+          { id: "zip", txt: (L, cv) => `A zip line ${L} meters long runs straight from a platform down to level ground. The sine of the angle it makes with the ground is ${cv}. What is the horizontal distance, in meters, the zip line covers?`, f: "sin" },
+        ]);
+        const k = choose([1, 2, 3, 4, 5]);
+        const L = c * k, cv = fr(a, c);
+        if (L > (C.id === "ladder" || C.id === "roof" ? 40 : 100)) return null;
+        const val = b * k;
+        const wrongs = [[a * k, "mn-trig-given-leg"], [dec(L - a * k), "mn-trig-subtract"], [dec(c * c * k / a), "mn-trig-divide"], [dec(a * k + b * k), "mn-trig-add-legs"], [b, "mn-trig-unscaled"]];
+        const ok = uniq(wrongs.filter(w => w[0] > 0 && isInt(w[0] * 100)), val).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: C.txt(L, cv), key: fmt(val), answer: val, wrongs: ok,
+          ex: ex(`The given ratio fixes one leg (${C.f === "cos" ? "adjacent" : "opposite"} ÷ hypotenuse); the question asks for the other leg, so find it with the Pythagorean theorem.`,
+            `The given leg is ${L} × ${cv} = ${fmt(a * k)}, so the other leg is √(${L}² − ${fmt(a * k)}²) = ${fmt(val)}.`,
+            `${fmt(a * k)}² + ${fmt(val)}² = ${fmt(L)}².`,
+            `${fmt(a * k)} is the leg the ratio gives directly, but it is not the one asked about; subtracting it from ${L} doesn't give a side of a right triangle.`) });
+      }
+      if (kind === "compVar") {
+        // sin(px + e1)° = cos(qx + e2)° for acute angles: solve for x (the angles must be complementary).
+        const x = U.ri(5, 25), p = U.ri(2, 4), q = U.ri(1, 3), e1 = U.ri(-10, 20);
+        const e2 = 90 - (p + q) * x - e1;
+        const A1 = p * x + e1, A2 = q * x + e2;
+        if (A1 <= 0 || A2 <= 0 || A1 >= 90 || A2 >= 90) return null;
+        const S1 = terms([[p, "x"], [e1, ""]]), S2 = terms([[q, "x"], [e2, ""]]);
+        const stem = `In the equation sin((${S1})°) = cos((${S2})°), both angles are acute. What is the value of x?`;
+        const sumWrong = (180 - e1 - e2) / (p + q), eqWrong = (e2 - e1) / (p - q), signWrong = (90 + e1 + e2) / (p + q);
+        const wrongs = [[isInt(sumWrong) ? sumWrong : null, "mn-trig-supplementary"], [p !== q && isInt(eqWrong) && eqWrong > 0 ? eqWrong : null, "mn-trig-equal-angles"], [A1, "mn-trig-angle-not-x"], [A2, "mn-trig-angle-not-x"],
+          [isInt(signWrong) && signWrong > 0 ? signWrong : null, "mn-trig-constant-sign"], [isInt(90 / (p + q)) ? 90 / (p + q) : null, "mn-trig-drop-constants"], [isInt((90 - e1 - e2) / (p + q + 1)) && p + q + 1 !== 0 ? (90 - e1 - e2) / (p + q + 1) : null, "mn-trig-count-x"]];
+        const ok = uniq(wrongs, x).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(x), answer: x, wrongs: ok,
+          ex: ex(`For acute angles, sin A = cos B exactly when A + B = 90°, because the sine of an angle is the cosine of its complement.`, `(${S1}) + (${S2}) = 90 gives ${co(p + q)}x ${sg(e1 + e2)} = 90, so x = ${x}.`,
+            `the angles are ${A1}° and ${A2}°, which add to 90°.`, `Setting the two angles equal (or making them add to 180°) uses the wrong relationship; and ${A1} is an angle, not x.`) });
+      }
+      if (kind === "areaFrom") {
+        const k = choose([2, 3, 4, 5]);
+        const f = choose(["sin", "cos"]);
+        const v = f === "sin" ? fr(a, c) : fr(b, c);
+        const area = a * b * k * k / 2;
+        const stem = `In right triangle PQR, angle R is a right angle, ${f} P = ${v}, and the hypotenuse PQ has length ${c * k}. What is the area of triangle PQR?`;
+        const wrongs = [[a * b * k * k, "mn-srt-area-no-half"], [dec(c * (f === "sin" ? a : b) * k * k / 2), "mn-trig-hyp-as-leg"], [a * b * k / 2, "mn-trig-scale-once"], [a * b / 2, "mn-trig-unscaled"], [dec(c * c * k * k / 2), "mn-trig-hyp-squared"], [a * b * k * k / 4, "mn-srt-quarter"], [dec(a * b * k * k / 2 - a * b / 2), "mn-trig-scale-difference"]];
+        const ok = uniq(wrongs.filter(w => isInt(w[0] * 100)), area).map(w => [fmt(w[0]), w[1]]);
+        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(area), answer: area, wrongs: ok,
+          ex: ex(`Scale the triangle that the ratio describes to the given hypotenuse, find both legs, then take half their product.`,
+            `${f} P = ${v} with hypotenuse ${c * k} means the scale factor is ${k}: the legs are ${a} × ${k} = ${a * k} and ${b} × ${k} = ${b * k}. Area = (1/2)(${a * k})(${b * k}) = ${fmt(area)}.`,
+            `${a * k}² + ${b * k}² = ${(c * k) ** 2} = ${c * k}².`,
+            `The hypotenuse is not a leg, so it is not a base-height pair with either leg; and both legs must be scaled by ${k}, not just one.`) });
+      }
+      // tanScaled (hard): tan P and the hypotenuse give a leg.
+      const k = choose([2, 3, 4, 5, 6]);
+      const askOpp = ri(0, 1) === 1;
+      const key = (askOpp ? a : b) * k;
+      const stem = `In right triangle PQR, angle R is a right angle, tan P = ${fr(a, b)}, and the hypotenuse PQ has length ${c * k}. What is the length of side ${askOpp ? "QR" : "PR"}?`;
+      const wrongs = [[(askOpp ? b : a) * k, "mn-trig-other-leg"], [dec(askOpp ? a * c * k / b : b * c * k / a), "mn-trig-hyp-as-adj"], [askOpp ? a : b, "mn-trig-unscaled"], [dec((c - (askOpp ? b : a)) * k), "mn-trig-subtract"], [dec((a + b) * k), "mn-trig-add-legs"]];
+      const ok = uniq(wrongs.filter(w => w[0] > 0 && isInt(w[0] * 100)), key).map(w => [fmt(w[0]), w[1]]);
+      return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(key), answer: key, wrongs: ok,
+        ex: ex(`tan P = ${fr(a, b)} means the legs are in the ratio ${a} : ${b}; the hypotenuse of that triangle is √(${a}² + ${b}²) = ${c}, so compare it with ${c * k} to get the scale.`,
+          `The scale factor is ${c * k} ÷ ${c} = ${k}, so the side opposite P (QR) is ${a * k} and the side adjacent to P (PR) is ${b * k}; ${askOpp ? "QR" : "PR"} = ${fmt(key)}.`,
+          `${a * k}/${b * k} = ${fr(a, b)} and ${a * k}² + ${b * k}² = ${(c * k) ** 2}.`,
+          `tan P uses the two legs, not the hypotenuse; treating ${c * k} as the adjacent side mixes up which sides the ratio compares.`) });
     },
   });
 
@@ -290,24 +354,41 @@ module.exports = function (U) {
     name: "volume", seed: 20261173, topic: GE, targets: { easy: 0, medium: 39, hard: 70 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-volume";
-      const kind = d === "medium" ? choose(["cone", "sphere", "coneD"]) : choose(["pour", "composite", "scale", "sphereFromV", "hemiTank"]);
-      if (kind === "cone" || kind === "coneD") {
-        const r = U.ri(2, 9), h = 3 * U.ri(1, 6);
-        const giveD = kind === "coneD";
-        const key = piT(r * r * h, 3);
-        const stem = `A cone has a ${giveD ? "diameter of " + 2 * r : "radius of " + r} centimeters and a height of ${h} centimeters. What is the volume of the cone, in cubic centimeters?`;
-        const wrongs = [[piT(r * r * h), "mn-vol-no-third"], [piT(4 * r * r * h, 3), "mn-vol-diameter"], [piT(r * h, 3), "mn-vol-no-square"], [piT(2 * r * h, 3), "mn-vol-double-r"]];
-        return mc({ d, topic: GE, hint: H, stem, key, wrongs: (giveD ? wrongs : wrongs.filter(w => w[1] !== "mn-vol-diameter")).filter(w => w[0] !== key),
-          ex: ex(`V = (1/3)πr²h for a cone${giveD ? ", with the radius half the diameter" : ""}.`, `${giveD ? `r = ${2 * r}/2 = ${r}. ` : ""}(1/3)π(${r})²(${h}) = (1/3)π(${r * r})(${h}) = ${key}.`,
-            `a cylinder with the same base and height holds ${piT(r * r * h)}, three times as much.`, `Leaving out the 1/3 gives the cylinder's volume${giveD ? "; using the diameter as the radius makes the volume 4 times too big" : ""}.`) });
+      // Round 5 (2026-11-21): mediums work a reference-sheet formula backward (a dimension from the
+      // volume); the plug-in volumes are retired.
+      const kind = d === "medium" ? choose(["coneH", "coneR", "sphereFromV", "sphereFromV"]) : choose(["pour", "composite", "scale", "hemiTank"]);
+      const uniq = (ws, key) => ws.filter(w => w[0] !== null && w[0] !== key && w[0] > 0 && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
+      if (kind === "coneH" || kind === "coneR") {
+        const r = U.ri(2, 9), h = U.ri(2, 18);
+        if ((r * r * h) % 3 !== 0) return null;
+        const VN = r * r * h / 3;
+        const C = choose([{ id: "cup", o: "A paper cup shaped like a cone", u: "centimeters" }, { id: "pile", o: "A cone-shaped pile of sand", u: "feet" }, { id: "funnel", o: "A cone-shaped funnel", u: "inches" }, { id: "roof", o: "A cone-shaped tower roof", u: "meters" }]);
+        if (kind === "coneH") {
+          const stem = `${C.o} has a volume of ${piT(VN)} cubic ${C.u} and a base radius of ${r} ${C.u}. What is its height, in ${C.u}?`;
+          const wrongs = [[dec(h / 3), "mn-vol-no-third"], [h * r, "mn-vol-no-square"], [dec(h / 9), "mn-vol-third-wrong-side"], [dec(h * r / 3), "mn-vol-no-square-no-third"], [dec(h / 4), "mn-vol-diameter"]];
+          return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: fmt(h), answer: h, wrongs: uniq(wrongs, h).map(w => [fmt(w[0]), w[1]]),
+            ex: ex(`Set V = (1/3)πr²h equal to the volume and solve for h: h = 3V/(πr²).`, `(1/3)π(${r})²h = ${piT(VN)} gives ${fr(r * r, 3)}h = ${VN}, so h = 3(${VN}) ÷ ${r * r} = ${h}.`,
+              `(1/3)π(${r})²(${h}) = ${piT(VN)}.`, `Dividing ${VN} by ${r * r} without multiplying by 3 forgets the cone's 1/3; dividing by ${r} instead of ${r}² forgets the square.`) });
+        }
+        const stem = `${C.o} has a volume of ${piT(VN)} cubic ${C.u} and a height of ${h} ${C.u}. What is the radius of its base, in ${C.u}?`;
+        const wrongs = [[r * r, "mn-vol-square-answer"], [isInt(Math.sqrt(VN / h)) ? Math.sqrt(VN / h) : null, "mn-vol-no-third"], [dec(r * r / 2), "mn-vol-half-not-root"], [2 * r, "mn-vol-diameter-answer"]];
+        if (r < 3) return null;
+        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: fmt(r), answer: r, wrongs: uniq(wrongs, r).map(w => [fmt(w[0]), w[1]]),
+          ex: ex(`Set V = (1/3)πr²h equal to the volume, solve for r², then take the square root.`, `(1/3)πr²(${h}) = ${piT(VN)} gives r² = 3(${VN}) ÷ ${h} = ${r * r}, so r = ${r}.`,
+            `(1/3)π(${r})²(${h}) = ${piT(VN)}.`, `${r * r} is r², not r: the last step is a square root, not halving.`) });
       }
-      if (kind === "sphere") {
-        const r = U.ri(1, 9) * (ri(0, 1) ? 1 : 3);
-        if (r > 12) return null;
-        const key = piT(4 * r * r * r, 3);
-        const wrongs = [[piT(4 * r * r, 3), "mn-vol-r2-not-r3"], [piT(4 * r * r), "mn-vol-surface"], [piT(4 * r * r * r), "mn-vol-no-third"], [piT(r * r * r, 3), "mn-vol-no-four"]];
-        return mc({ d, topic: GE, hint: H, stem: `A ball in the shape of a sphere has a radius of ${r} inches. What is the volume of the ball, in cubic inches?`, key, wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`V = (4/3)πr³ for a sphere.`, `(4/3)π(${r})³ = (4/3)π(${r * r * r}) = ${key}.`, `the volume grows with the cube of the radius, so doubling r would multiply it by 8.`, `4πr² is the surface area, not the volume.`) });
+      if (kind === "sphereFromV") {
+        const r = U.ri(1, 9) * choose([1, 3]);
+        if (r > 15) return null;
+        const VN = 4 * r * r * r, VD = 3;
+        const askD = ri(0, 1) === 1;
+        const C = choose([{ id: "ball", t: (v) => `A ball in the shape of a sphere has a volume of ${v} cubic inches.`, u: "inches" }, { id: "tank", t: (v) => `A spherical water tank holds ${v} cubic meters.`, u: "meters" }, { id: "bead", t: (v) => `A spherical glass bead has a volume of ${v} cubic millimeters.`, u: "millimeters" }]);
+        const stem = `${C.t(piT(VN, VD))} What is the ${askD ? "diameter" : "radius"} of the sphere, in ${C.u}?`;
+        const key = askD ? 2 * r : r;
+        const wrongs = askD ? [[r, "mn-vol-radius-not-diameter"], [r * r, "mn-vol-square-answer"], [Math.sqrt(VN / VD) % 1 === 0 ? 2 * Math.sqrt(VN / VD) : null, "mn-vol-sqrt-not-cbrt"], [4 * r, "mn-vol-double-twice"], [Math.cbrt(VN) % 1 === 0 ? 2 * Math.cbrt(VN) : null, "mn-vol-no-third"]]
+          : [[Math.sqrt(VN / VD) % 1 === 0 ? Math.sqrt(VN / VD) : null, "mn-vol-sqrt-not-cbrt"], [r * r, "mn-vol-square-answer"], [Math.cbrt(VN) % 1 === 0 ? Math.cbrt(VN) : null, "mn-vol-no-third"], [2 * r, "mn-vol-diameter-answer"], [r % 2 === 0 ? r / 2 : null, "mn-vol-halve-radius"]];
+        return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: fmt(key), answer: key, wrongs: uniq(wrongs, key).map(w => [fmt(w[0]), w[1]]),
+          ex: ex(`Set (4/3)πr³ equal to the volume and solve for r: divide by (4/3)π, then take the cube root${askD ? "; the diameter is twice the radius" : ""}.`, `(4/3)πr³ = ${piT(VN, VD)} gives r³ = ${r * r * r}, so r = ${r}${askD ? ` and the diameter is ${2 * r}` : ""}.`, `(4/3)π(${r})³ = ${piT(VN, VD)}.`, `The last step is a cube root, not a square root${askD ? "; and the question asks for the diameter, not the radius" : ""}.`) });
       }
       if (kind === "pour") {
         const C = choose([
@@ -318,8 +399,10 @@ module.exports = function (U) {
         const r = U.ri(2, 8), h = U.ri(3, 15), R = r * choose([1, 1, 2]);
         const hc = r * r * h / (3 * R * R);
         const stem = `${C.a} with a radius of ${r} centimeters and a height of ${h} centimeters is filled with water. All the water is poured into ${C.b} with a radius of ${R} centimeters. How high, in centimeters, does the water reach in the ${C.b.split(" ").slice(-1)[0]}?`;
-        const wrongs = [[r * r * h / (R * R), "mn-vol-no-third"], [h / 3, R === r ? "mn-vol-ignore-radius" : "mn-vol-ignore-radius"], [r * h / (3 * R), "mn-vol-no-square"], [h, "mn-vol-same-height"]];
-        const ok = wrongs.filter(w => !close(w[0], hc)).filter((w, i, arr) => arr.findIndex(z => close(z[0], w[0])) === i).map(w => [fr(Math.round(w[0] * 12), 12), w[1]]);
+        // Round 5: each named error as an exact fraction [numerator, denominator].
+        const wrongsF = [[[r * r * h, R * R], "mn-vol-no-third"], [[h, 3], "mn-vol-ignore-radius"], [[r * h, 3 * R], "mn-vol-no-square"], [[h, 1], "mn-vol-same-height"], [[r * r * h, 9 * R * R], "mn-vol-third-wrong-side"], [[r * r * h, 12 * R * R], "mn-vol-diameter"]];
+        const wrongs = wrongsF.map(w => [w[0][0] / w[0][1], w[1], w[0]]);
+        const ok = wrongs.filter(w => !close(w[0], hc)).filter((w, i, arr) => arr.findIndex(z => close(z[0], w[0])) === i).map(w => [fr(w[2][0], w[2][1]), w[1]]);
         const keyT = fr(r * r * h, 3 * R * R);
         return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem, key: keyT, answer: [r * r * h, 3 * R * R], wrongs: ok.filter(w => w[0] !== keyT),
           ex: ex(`The volume of water stays the same: set the cone's volume equal to the cylinder's volume πR²(height) and solve.`,
@@ -336,7 +419,7 @@ module.exports = function (U) {
         const C = choose([{ id: "silo", t: `A grain silo is a cylinder with a hemisphere on top. The cylinder has radius ${r} meters and height ${h} meters. What is the total volume of the silo, in cubic meters?` },
           { id: "capsule", t: `A storage tank is a cylinder of radius ${r} feet and height ${h} feet with a hemisphere of the same radius on one end. What is the volume of the tank, in cubic feet?` },
           { id: "lamp", t: `A lamp base is shaped like a cylinder with radius ${r} centimeters and height ${h} centimeters, topped by a hemisphere with the same radius. What is its volume, in cubic centimeters?` }]);
-        const wrongs = [[piT(3 * r * r * h + 4 * r * r * r, 3), "mn-vol-whole-sphere"], [piT(r * r * h), "mn-vol-cylinder-only"], [piT(3 * r * r * h + r * r * r, 3), "mn-vol-half-wrong"], [piT(r * r * h + 2 * r * r, 1), "mn-vol-hemi-area"]];
+        const wrongs = [[piT(3 * r * r * h + 4 * r * r * r, 3), "mn-vol-whole-sphere"], [piT(r * r * h), "mn-vol-cylinder-only"], [piT(3 * r * r * h + r * r * r, 3), "mn-vol-half-wrong"], [piT(r * r * h + 2 * r * r, 1), "mn-vol-hemi-area"], [piT(r * r * (h + r)), "mn-vol-hemi-as-cylinder"]];
         return mc({ d, topic: GE, hint: H, ctx: C.id, stem: C.t, key, wrongs: wrongs.filter(w => w[0] !== key),
           ex: ex(`Add the parts: a cylinder, V = πr²h, and a hemisphere, half of (4/3)πr³.`, `Cylinder: π(${r})²(${h}) = ${piT(r * r * h)}. Hemisphere: (1/2)(4/3)π(${r})³ = ${piT(2 * r * r * r, 3)}. Total: ${key}.`,
             `the hemisphere adds less than the full sphere ${piT(4 * r * r * r, 3)}.`, `Only half a sphere sits on top; using the whole sphere's volume counts it twice.`) });
@@ -352,21 +435,11 @@ module.exports = function (U) {
           { id: "statue", t: (V, s) => `A sculptor makes a copy of a statue with every length ${s} times the original. The original uses ${V} liters of clay. How many liters of clay does the copy use?` }]);
         const sTxt = kd === 1 ? fmt(kn) : fr(kn, kd);
         if (C.id === "box" && kn < kd) return null;
-        const wrongs = [[V * kn / kd, "mn-sim-linear-volume"], [V * kn * kn / (kd * kd), "mn-sim-area-not-volume"], [V + (kn / kd - 1) * V * 3, "mn-sim-add-scale"]];
+        const wrongs = [[V * kn / kd, "mn-sim-linear-volume"], [V * kn * kn / (kd * kd), "mn-sim-area-not-volume"], [V + (kn / kd - 1) * V * 3, "mn-sim-add-scale"], [kn > kd ? V + V2 : null, "mn-sim-add-original"], [kn < kd ? dec(V * kd / kn) : null, "mn-sim-invert-scale"]].filter(w => w[0] !== null);
         const ok = wrongs.filter(w => isInt(w[0] * 100) && w[0] !== V2 && w[0] > 0).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
         return either(wantTyped, { d, topic: GE, hint: H, ctx: C.id, stem: C.t(V, sTxt), key: fmt(V2), answer: V2, wrongs: ok,
           ex: ex(`When every length is multiplied by k, area is multiplied by k² and volume by k³.`, `k = ${sTxt}, so k³ = ${fr(kn * kn * kn, kd * kd * kd)} and the volume is ${V} × ${fr(kn * kn * kn, kd * kd * kd)} = ${fmt(V2)}.`,
             `a cube of side 1 scaled by ${sTxt} has volume (${sTxt})³ = ${fr(kn * kn * kn, kd * kd * kd)}.`, `Multiplying the volume by ${sTxt} (or by its square) applies the scale factor as if volume were a length or an area.`) });
-      }
-      if (kind === "sphereFromV") {
-        const r = U.ri(1, 9) * choose([1, 3]);
-        if (r > 15) return null;
-        const VN = 4 * r * r * r, VD = 3;
-        const stem = `A sphere has a volume of ${piT(VN, VD)} cubic units. What is the radius of the sphere?`;
-        const wrongs = [[Math.sqrt(VN / VD) % 1 === 0 ? Math.sqrt(VN / VD) : null, "mn-vol-sqrt-not-cbrt"], [r * r, "mn-vol-square-answer"], [Math.cbrt(VN) % 1 === 0 ? Math.cbrt(VN) : null, "mn-vol-no-third"], [2 * r, "mn-vol-diameter-answer"]];
-        const ok = wrongs.filter(w => w[0] !== null && w[0] !== r).map(w => [fmt(w[0]), w[1]]);
-        return either(wantTyped, { d, topic: GE, hint: H, stem, key: fmt(r), answer: r, wrongs: ok,
-          ex: ex(`Set (4/3)πr³ equal to the volume and solve for r: divide by (4/3)π, then take the cube root.`, `(4/3)πr³ = ${piT(VN, VD)} gives r³ = ${r * r * r}, so r = ${r}.`, `(4/3)π(${r})³ = ${piT(VN, VD)}.`, `The last step is a cube root, not a square root.`) });
       }
       // hemiTank: a hemispherical bowl filled from a cylinder: number of pours
       const R = U.ri(3, 9), r = U.ri(1, 3), h = U.ri(2, 6);
@@ -374,7 +447,7 @@ module.exports = function (U) {
       const nP = Math.ceil(bowl / cup - 1e-9);
       if (nP > 60 || nP < 3 || isInt(bowl / cup)) return null;
       const stem = `A bowl is a hemisphere with an inside radius of ${R} inches. It is filled using a cylindrical cup with an inside radius of ${r} inches and a height of ${h} inches. What is the least number of full cups needed to fill the bowl completely?`;
-      const wrongs = [[Math.ceil(2 * bowl / cup), "mn-vol-whole-sphere"], [Math.floor(bowl / cup), "mn-vol-round-down"], [Math.ceil(bowl * 3 / cup), "mn-vol-cone-cup"]];
+      const wrongs = [[Math.ceil(2 * bowl / cup), "mn-vol-whole-sphere"], [Math.floor(bowl / cup), "mn-vol-round-down"], [Math.ceil(bowl * 3 / cup), "mn-vol-cone-cup"], [Math.ceil(bowl / 2 / cup), "mn-vol-hemi-cone"], [Math.ceil(bowl / (4 * cup)), "mn-vol-diameter"]];
       const ok = wrongs.filter(w => w[0] !== nP && w[0] > 0).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
       return either(wantTyped, { d, topic: GE, hint: H, ctx: "bowl", stem, key: fmt(nP), answer: nP, wrongs: ok,
         ex: ex(`Compare volumes: the bowl is half a sphere, (2/3)πR³; each cup is a cylinder, πr²h. Divide and round up.`,
@@ -407,13 +480,19 @@ module.exports = function (U) {
     gen(d, wantTyped) {
       const H = "mn-special-rt";
       const type = choose(["30", "30", "45"]);
-      const s = U.ri(2, 12);
+      const s = U.ri(2, 16);
       // Vertices: C right angle at origin, A on the x-axis, B on the y-axis.
       let pts, sides, angA;
       if (type === "30") { pts = [[s * Math.sqrt(3), 0], [0, s], [0, 0]]; sides = { BC: [s, 1], AC: [s, 3], AB: [2 * s, 1] }; angA = "30°"; }
       else { pts = [[s, 0], [0, s], [0, 0]]; sides = { BC: [s, 1], AC: [s, 1], AB: [s, 2] }; angA = "45°"; }
       const S = (k) => rad(sides[k][0], sides[k][1]);
-      const kinds = d === "medium" ? (type === "30" ? [["AB", "BC"], ["BC", "AB"], ["BC", "AC"]] : [["AC", "AB"], ["AB", "AC"]]) : (type === "30" ? [["AC", "BC"], ["AC", "AB"], ["AB", "AC"], ["area", "AB"]] : [["perim", "AB"], ["area", "AB"]]);
+      // c√r halved or divided by 3, in simplest form ("3√2", "(5√2)/2", "5/2", "√3").
+      const half = (c0, r0) => (c0 % 2 === 0 ? rad(c0 / 2, r0) : r0 === 1 ? `${c0}/2` : `(${rad(c0, r0)})/2`);
+      const third = (c0) => (c0 % 3 === 0 ? rad(c0 / 3, 3) : `(${rad(c0, 3)})/3`);
+      // Round 5 (2026-11-21): one ratio step from a labelled side is medium; hard needs both missing
+      // sides (an area or a perimeter) from any one labelled side.
+      const kinds = d === "medium" ? (type === "30" ? [["AB", "BC"], ["BC", "AB"], ["BC", "AC"], ["AC", "BC"], ["AC", "AB"], ["AB", "AC"]] : [["AC", "AB"], ["AB", "AC"]])
+        : (type === "30" ? [["area", "AB"], ["area", "AC"], ["area", "BC"], ["perim", "AB"], ["perim", "AC"], ["perim", "BC"]] : [["perim", "AB"], ["area", "AB"], ["perim", "AC"], ["area", "AC"]]);
       const [ask, given] = choose(kinds);
       const f = fit(pts, 300, 190, 30), V = pts.map(f), cen = [(V[0][0] + V[1][0] + V[2][0]) / 3, (V[0][1] + V[1][1] + V[2][1]) / 3];
       const lab = { AB: [V[0], V[1]], BC: [V[1], V[2]], AC: [V[0], V[2]] };
@@ -431,19 +510,31 @@ module.exports = function (U) {
           const keyN = type === "30" ? [s * s, 3] : [s * s, 1];
           const key = type === "30" ? rad(s * s, 3).replace(/^(\d+)√3$/, (m0, a) => (s * s % 2 === 0 ? (s * s / 2 === 1 ? "√3" : s * s / 2 + "√3") : `(${s * s}√3)/2`)) : (s * s % 2 === 0 ? fmt(s * s / 2) : `${s * s}/2`);
           const half = (t) => t;
+          const RF = (n, den) => { const g = gcd(n, den); n /= g; den /= g; return den === 1 ? rad(n, 3) : n === 1 ? `√3/${den}` : `(${n}√3)/${den}`; };
+          const HF = (n, den) => { const g = gcd(n, den); n /= g; den /= g; return den === 1 ? fmt(n) : `${n}/${den}`; };
           const wrongs = type === "30"
-            ? [[rad(s * s, 3), "mn-srt-area-no-half"], [rad(s * s, 1), "mn-srt-wrong-ratio"], [rad(2 * s * s, 3), "mn-srt-hyp-as-leg"]]
-            : [[fmt(s * s), "mn-srt-area-no-half"], [`${s * s}√2/2`.replace(/^(\d+)√2\/2$/, (m0, a) => (+a % 2 === 0 ? (+a / 2) + "√2" : m0)), "mn-srt-hyp-as-leg"], [fmt(2 * s * s), "mn-srt-hyp-squared"]];
+            ? [[rad(s * s, 3), "mn-srt-area-no-half"], [rad(s * s, 1), "mn-srt-wrong-ratio"], [rad(2 * s * s, 3), "mn-srt-hyp-as-leg"], [HF(s * s, 2), "mn-srt-missing-root"], [RF(s * s, 4), "mn-srt-quarter"], [s * s % 2 === 0 ? rad(s * s / 2, 2) : `(${rad(s * s, 2)})/2`, "mn-srt-wrong-ratio"]]
+            : [[fmt(s * s), "mn-srt-area-no-half"], [`${s * s}√2/2`.replace(/^(\d+)√2\/2$/, (m0, a) => (+a % 2 === 0 ? (+a / 2) + "√2" : m0)), "mn-srt-hyp-as-leg"], [fmt(2 * s * s), "mn-srt-hyp-squared"], [HF(s * s, 4), "mn-srt-leg-as-hyp"]];
           return mc({ d, topic: GF, hint: H, fig, stem: `In the triangle shown, what is the area of triangle ABC?`, key, wrongs: wrongs.filter(w => w[0] !== key),
             ex: ex(`Use the side ratios of a ${type === "30" ? "30°-60°-90° triangle (1 : √3 : 2)" : "45°-45°-90° triangle (1 : 1 : √2)"} to find both legs, then area = (1/2) × leg × leg.`,
-              type === "30" ? `The hypotenuse is ${2 * s}, so the short leg BC is ${s} and the long leg AC is ${rad(s, 3)}. Area = (1/2)(${s})(${rad(s, 3)}) = ${key}.` : `The hypotenuse is ${rad(s, 2)}, so each leg is ${s}. Area = (1/2)(${s})(${s}) = ${key}.`,
+              type === "30" ? `Side ${given} = ${S(given)}, so the short leg BC is ${s}, the long leg AC is ${rad(s, 3)} and the hypotenuse AB is ${2 * s}. Area = (1/2)(${s})(${rad(s, 3)}) = ${key}.` : `Side ${given} = ${S(given)}, so each leg is ${s} and the hypotenuse is ${rad(s, 2)}. Area = (1/2)(${s})(${s}) = ${key}.`,
               `the legs ${type === "30" ? `${s} and ${rad(s, 3)}` : `${s} and ${s}`} satisfy the Pythagorean theorem with the hypotenuse.`,
               `The area of a triangle is half of base times height; leaving out the 1/2 doubles it.`) });
         }
+        if (type === "30") {
+          const key = `${3 * s} + ${rad(s, 3)}`;
+          const wrongs = [[`${2 * s} + ${rad(s, 3)}`, "mn-srt-missing-side"], [`${3 * s} + ${rad(s, 2)}`, "mn-srt-wrong-ratio"], [`${3 * s} + ${rad(2 * s, 3)}`, "mn-srt-double-wrong-leg"], [`${s} + ${rad(3 * s, 3)}`, "mn-srt-swap-legs"],
+            [`${s} + ${rad(s, 3)}`, "mn-srt-legs-only"], [fmt(6 * s), "mn-srt-mult-3"]];
+          return mc({ d, topic: GF, hint: H, fig, stem: `In the triangle shown, what is the perimeter of triangle ABC?`, key, wrongs: wrongs.filter(w => w[0] !== key),
+            ex: ex(`A 30°-60°-90° triangle has sides in the ratio 1 : √3 : 2 (short leg, long leg, hypotenuse); find all three sides from the labelled one, then add.`,
+              `Side ${given} = ${S(given)}, so BC = ${s}, AC = ${rad(s, 3)} and AB = ${2 * s}. Perimeter = ${s} + ${rad(s, 3)} + ${2 * s} = ${key}.`,
+              `${s}² + (${rad(s, 3)})² = ${4 * s * s} = (${2 * s})².`, `The side opposite the 30° angle is the shortest; swapping the two legs puts √3 on the wrong side.`) });
+        }
         const key = `${2 * s} + ${rad(s, 2)}`;
-        const wrongs = [[`${3 * s}`, "mn-srt-hyp-equal-leg"], [`${s} + ${rad(2 * s, 2)}`, "mn-srt-hyp-as-leg"], [`${2 * s} + ${2 * s}`.replace(/^(\d+) \+ \1$/, (m0, a) => fmt(4 * s)), "mn-srt-wrong-ratio"]];
-        return mc({ d, topic: GF, hint: H, fig, stem: `In the triangle shown, what is the perimeter of triangle ABC?`.replace("hypotenuse", "hypotenuse"), key: key, wrongs: wrongs.filter(w => w[0] !== key),
-          ex: ex(`A 45°-45°-90° triangle has legs that are equal and a hypotenuse √2 times a leg.`, `The given side ${S(given)} is the hypotenuse, so each leg is ${s}. Perimeter = ${s} + ${s} + ${rad(s, 2)} = ${key}.`,
+        const wrongs = [[`${3 * s}`, "mn-srt-hyp-equal-leg"], [`${s} + ${rad(2 * s, 2)}`, "mn-srt-hyp-as-leg"], [`${2 * s} + ${2 * s}`.replace(/^(\d+) \+ \1$/, (m0, a) => fmt(4 * s)), "mn-srt-wrong-ratio"], [`${s} + ${rad(s, 2)}`, "mn-srt-missing-side"],
+          [fmt(2 * s), "mn-srt-legs-only"], [`${2 * s} + ${rad(2 * s, 2)}`, "mn-srt-double-hyp"]];
+        return mc({ d, topic: GF, hint: H, fig, stem: `In the triangle shown, what is the perimeter of triangle ABC?`, key: key, wrongs: wrongs.filter(w => w[0] !== key),
+          ex: ex(`A 45°-45°-90° triangle has legs that are equal and a hypotenuse √2 times a leg.`, `Side ${given} = ${S(given)}, so each leg is ${s} and the hypotenuse is ${rad(s, 2)}. Perimeter = ${s} + ${s} + ${rad(s, 2)} = ${key}.`,
             `${s}² + ${s}² = 2(${s})² = (${rad(s, 2)})².`, `The hypotenuse is longer than each leg, so it can't equal one of them.`) });
       }
       const [an, ar] = sides[ask];
@@ -451,12 +542,15 @@ module.exports = function (U) {
       // Named errors, by what is asked and what is given.
       let wrongs;
       if (type === "30") {
-        if (ask === "BC") wrongs = [[rad(s, 3), "mn-srt-swap-legs"], [rad(s, 2), "mn-srt-wrong-ratio"], [fmt(2 * s), "mn-srt-hyp-not-leg"]].concat(given === "AC" ? [[fmt(3 * s), "mn-srt-mult-div"]] : []);
-        else if (ask === "AC") wrongs = [[fmt(s), "mn-srt-swap-legs"], [rad(s, 2), "mn-srt-wrong-ratio"], [fmt(2 * s), "mn-srt-hyp-not-leg"], [rad(2 * s, 3), "mn-srt-double-wrong-leg"]];
-        else wrongs = [[rad(2 * s, 3), "mn-srt-double-wrong-leg"], [rad(s, 2), "mn-srt-wrong-ratio"], [rad(s, 3), "mn-srt-leg-not-hyp"]].concat(given === "AC" ? [[fmt(3 * s), "mn-srt-mult-div"]] : []);
+        // Round 5: named errors on both sides of the key for every (ask, given) pair.
+        if (ask === "BC") wrongs = [[rad(s, 3), "mn-srt-swap-legs"], [rad(s, 2), "mn-srt-wrong-ratio"], [fmt(2 * s), "mn-srt-hyp-not-leg"]]
+          .concat(given === "AC" ? [[fmt(3 * s), "mn-srt-mult-div"], [half(s, 3), "mn-srt-half-long"], [third(s), "mn-srt-divide-3"]] : [[half(s, 1), "mn-srt-halve-twice"]]);
+        else if (ask === "AC") wrongs = [[fmt(s), "mn-srt-swap-legs"], [rad(s, 2), "mn-srt-wrong-ratio"], [fmt(2 * s), "mn-srt-hyp-not-leg"], [rad(2 * s, 3), "mn-srt-double-wrong-leg"], [half(s, 3), "mn-srt-half-long"]]
+          .concat(given === "BC" ? [[fmt(3 * s), "mn-srt-mult-3"]] : []);
+        else wrongs = [[rad(2 * s, 3), "mn-srt-double-wrong-leg"], [rad(s, 2), "mn-srt-wrong-ratio"], [rad(s, 3), "mn-srt-leg-not-hyp"], [fmt(4 * s), "mn-srt-double-twice"]].concat(given === "AC" ? [[fmt(3 * s), "mn-srt-mult-div"]] : [[fmt(s), "mn-srt-leg-not-hyp"]]);
       } else {
-        if (ask === "AB") wrongs = [[fmt(2 * s), "mn-srt-double-leg"], [fmt(s), "mn-srt-hyp-equal-leg"], [rad(s, 3), "mn-srt-wrong-ratio"]];
-        else wrongs = [[fmt(2 * s), "mn-srt-mult-div"], [rad(s, 2), "mn-srt-hyp-equal-leg"], [s % 2 === 0 ? fmt(s / 2) : `${s}/2`, "mn-srt-half-hyp-45"]];
+        if (ask === "AB") wrongs = [[fmt(2 * s), "mn-srt-double-leg"], [fmt(s), "mn-srt-hyp-equal-leg"], [rad(s, 3), "mn-srt-wrong-ratio"], [half(s, 2), "mn-srt-divide-not-multiply"], [rad(2 * s, 2), "mn-srt-double-hyp"]];
+        else wrongs = [[fmt(2 * s), "mn-srt-mult-div"], [rad(s, 2), "mn-srt-hyp-equal-leg"], [half(s, 2), "mn-srt-half-hyp-45"], [half(s, 1), "mn-srt-halve-twice"]];
       }
       const ok = wrongs.filter(w => w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
       return mc({ d, topic: GF, hint: H, fig, stem: choose([`In the triangle shown, what is the value of x?`, `In right triangle ABC shown, what is the length of the side labeled x?`, `The figure shows right triangle ABC. What is the length of side ${ask}?`, `Based on the figure, which of the following is equal to x?`]), key, wrongs: ok,
@@ -557,14 +651,14 @@ module.exports = function (U) {
 
   // ── P4 Box plots and dot plots (figures) ─────────────────────────────────
   const BOX = [
-    { id: "commute", rng: [5, 5, 15], items: "commute times, in minutes, of workers", what: "commute times, in minutes, of a group of workers", axis: "Commute time (minutes)" },
-    { id: "exercise", rng: [5, 5, 20], items: "daily exercise times, in minutes, reported by students", what: "minutes of daily exercise reported by a group of students", axis: "Exercise (minutes)" },
-    { id: "rain", rng: [10, 10, 40], items: "monthly rainfall totals, in millimeters, for a city", what: "monthly rainfall, in millimeters, in a city over several years", axis: "Rainfall (millimeters)" },
-    { id: "points", rng: [5, 40, 60], items: "point totals from games played by a basketball team", what: "points scored per game by a basketball team", axis: "Points per game" },
-    { id: "seedlings", rng: [2, 2, 8], items: "seedling heights, in centimeters, measured in a greenhouse", what: "heights, in centimeters, of seedlings in a greenhouse", axis: "Height (centimeters)" },
-    { id: "recycle", rng: [5, 10, 30], items: "weekly amounts of recycling, in kilograms, collected at a school", what: "kilograms of recycling collected each week at a school", axis: "Recycling (kilograms)" },
-    { id: "sleep", rng: [0.5, 4, 5], items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", axis: "Sleep (hours)" },
-    { id: "quiz", rng: [2, 2, 6], items: "quiz scores from a class", what: "quiz scores in a class", axis: "Quiz score" },
+    { id: "commute", rng: [5, 5, 15], items: "commute times, in minutes, of workers", what: "commute times, in minutes, of a group of workers", what2: "commute times, in minutes, of workers at two offices", G: ["Office A", "Office B"], axis: "Commute time (minutes)" },
+    { id: "exercise", rng: [5, 5, 20], items: "daily exercise times, in minutes, reported by students", what: "minutes of daily exercise reported by a group of students", what2: "minutes of daily exercise reported by students in grade 9 and in grade 12", G: ["Grade 9", "Grade 12"], axis: "Exercise (minutes)" },
+    { id: "rain", rng: [10, 10, 40], items: "monthly rainfall totals, in millimeters, for a city", what: "monthly rainfall, in millimeters, in a city over several years", what2: "monthly rainfall, in millimeters, in two cities over the same years", G: ["City P", "City Q"], axis: "Rainfall (millimeters)" },
+    { id: "points", rng: [5, 40, 60], items: "point totals from games played by a basketball team", what: "points scored per game by a basketball team", what2: "points scored per game by two basketball teams in one season", G: ["Team A", "Team B"], axis: "Points per game" },
+    { id: "seedlings", rng: [2, 2, 8], items: "seedling heights, in centimeters, measured in a greenhouse", what: "heights, in centimeters, of seedlings in a greenhouse", what2: "heights, in centimeters, of seedlings grown in two kinds of soil", G: ["Soil A", "Soil B"], axis: "Height (centimeters)" },
+    { id: "recycle", rng: [5, 10, 30], items: "weekly amounts of recycling, in kilograms, collected at a school", what: "kilograms of recycling collected each week at a school", what2: "kilograms of recycling collected each week at two schools", G: ["School A", "School B"], axis: "Recycling (kilograms)" },
+    { id: "sleep", rng: [0.5, 4, 5], items: "nightly amounts of sleep, in hours, reported by students", what: "hours of sleep reported by a group of students", what2: "hours of sleep reported by students in grade 9 and in grade 12", G: ["Grade 9", "Grade 12"], axis: "Sleep (hours)" },
+    { id: "quiz", rng: [2, 2, 6], items: "quiz scores from a class", what: "quiz scores in a class", what2: "quiz scores in two classes", G: ["Class 1", "Class 2"], axis: "Quiz score" },
   ];
   function axisItems(lo, hi, step, y, x0, x1, label) {
     const X = (v) => r1(x0 + (v - lo) / (hi - lo) * (x1 - x0));
@@ -612,23 +706,39 @@ module.exports = function (U) {
               `Values ${which[0]} make up ${key / 25} of the four quarters, about ${key}%.`, `the median splits the data in half, and each half is split again by a quartile.`,
               `A longer whisker or box section doesn't hold more data; it only means those values are more spread out.`) });
         }
-        // hard single-plot: which must be true
+        // hard single-plot: which must be true. Round 5: the true statement rotates among several
+        // kinds (median, quartiles, extremes), and the false ones misread what a box plot shows.
         const n = choose([20, 24, 40, 60, 80]);
-        const keyTxt = `At least ${n / 2} of the ${n} values are ${md} or more.`;
-        const wrongs = [[`The mean of the data is ${md}.`, "mn-box-mean"], [`Exactly ${n / 4} of the values are ${q1}.`, "mn-box-exact"], [`More values are between ${q3} and ${mx} than between ${q1} and ${md}.`, "mn-box-share-length"]];
-        return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-h", fig, stem: `The box plot summarizes ${n} ${c.items}. Which statement must be true?`, key: keyTxt, wrongs,
-          ex: ex(`A box plot shows the five-number summary only: it fixes the median and quartiles, not the mean or exact counts at a value.`,
-            `The median is ${md}, so at least half of the ${n} values, ${n / 2}, are ${md} or more.`,
-            `each of the other statements needs information a box plot doesn't give (the mean, or how many values equal a quartile), or misreads length as count.`,
-            `Each quarter of a box plot holds about the same number of values, however long it looks.`) });
+        const TRUE = [
+          [`At least ${n / 2} of the ${n} values are ${md} or more.`, `The median is ${md}, so at least half of the ${n} values, ${n / 2}, are ${md} or more.`],
+          [`At least ${n / 2} of the ${n} values are ${md} or less.`, `The median is ${md}, so at least half of the ${n} values, ${n / 2}, are ${md} or less.`],
+          [`At least ${n / 4} of the ${n} values are ${q3} or more.`, `The third quartile is ${q3}, so about a quarter of the values, at least ${n / 4}, are ${q3} or more.`],
+          [`At least ${3 * n / 4} of the ${n} values are ${q1} or more.`, `The first quartile is ${q1}, so about three quarters of the values, at least ${3 * n / 4}, are ${q1} or more.`],
+          [`No value is greater than ${mx}, and none is less than ${mn}.`, `The whiskers end at the minimum ${mn} and the maximum ${mx}, so every value is between them.`],
+        ];
+        const FALSE = [
+          [`The mean of the ${n} values is ${md}.`, "mn-box-mean"],
+          [`Exactly ${n / 4} of the ${n} values are ${q1}.`, "mn-box-exact"],
+          [`More values are between ${q3} and ${mx} than between ${q1} and ${md}.`, "mn-box-share-length"],
+          [`At least ${n / 2} of the ${n} values are ${q3} or more.`, "mn-box-share-half"],
+          [`At most ${n / 4} of the ${n} values are ${md} or more.`, "mn-box-share-side"],
+          [`The range of the ${n} values is ${q3 - q1}.`, "mn-box-iqr-as-range"],
+        ];
+        const T0 = choose(TRUE);
+        const wrongs = shuf(FALSE).slice(0, 3);
+        return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-h", fig, stem: `The box plot summarizes ${n} ${c.items}. Which statement must be true?`, key: T0[0], wrongs,
+          ex: ex(`A box plot shows the five-number summary only: it fixes the median, the quartiles and the extremes, not the mean or exact counts at a value.`,
+            T0[1],
+            `each other statement needs information a box plot doesn't give (the mean, or how many values equal a quartile), or misreads a length on the plot as a count.`,
+            `Each quarter of a box plot holds about the same number of values, however long it looks; the box's width is the IQR, not the range.`) });
       }
       // Two box plots (hard): compare medians, IQRs, ranges.
       const A5 = pickInc(), B5 = pickInc();
       const { it, X } = axisItems(lo, lo + 10 * step, step, 170, 50, 296, c.axis);
       const draw = (f5, y) => [["seg", X(f5[0]), y, X(f5[1]), y], ["seg", X(f5[3]), y, X(f5[4]), y], ["poly", [X(f5[1]), y - 14, X(f5[3]), y - 14, X(f5[3]), y + 14, X(f5[1]), y + 14]], ["seg", X(f5[2]), y - 14, X(f5[2]), y + 14], ["seg", X(f5[0]), y - 7, X(f5[0]), y + 7], ["seg", X(f5[4]), y - 7, X(f5[4]), y + 7]];
-      const G = choose([["Group A", "Group B"], ["Class 1", "Class 2"], ["Site P", "Site Q"], ["Year 1", "Year 2"]]);
+      const G = c.G;
       const items = it.concat(draw(A5, 52), draw(B5, 120), [T(46, 56, G[0], "end"), T(46, 124, G[1], "end")]);
-      const fig = { type: "geo", w: 320, h: 214, items, alt: `Two box plots of ${c.what}, on an axis from ${lo} to ${lo + 10 * step} marked every ${step}. ${G[0]}: minimum ${A5[0]}, first quartile ${A5[1]}, median ${A5[2]}, third quartile ${A5[3]}, maximum ${A5[4]}. ${G[1]}: minimum ${B5[0]}, first quartile ${B5[1]}, median ${B5[2]}, third quartile ${B5[3]}, maximum ${B5[4]}.` };
+      const fig = { type: "geo", w: 320, h: 214, items, alt: `Two box plots of ${c.what2}, on an axis from ${lo} to ${lo + 10 * step} marked every ${step}. ${G[0]}: minimum ${A5[0]}, first quartile ${A5[1]}, median ${A5[2]}, third quartile ${A5[3]}, maximum ${A5[4]}. ${G[1]}: minimum ${B5[0]}, first quartile ${B5[1]}, median ${B5[2]}, third quartile ${B5[3]}, maximum ${B5[4]}.` };
       const iqrA = A5[3] - A5[1], iqrB = B5[3] - B5[1], rgA = A5[4] - A5[0], rgB = B5[4] - B5[0];
       if (iqrA === iqrB || rgA === rgB || A5[2] === B5[2]) return null;
       const stmts = [
@@ -642,7 +752,7 @@ module.exports = function (U) {
       const trues = stmts.filter(s0 => s0[1]), falses = stmts.filter(s0 => !s0[1]);
       const key = choose(trues);
       const wrongs = shuf(falses).slice(0, 3).map(s0 => [s0[0], s0[2]]);
-      return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-2", fig, stem: `The box plots summarize the ${c.what} for two groups. Which statement is true?`, key: key[0], wrongs,
+      return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-2", fig, stem: `The box plots summarize the ${c.what2}. Which statement is true?`, key: key[0], wrongs,
         ex: ex(`Read the five-number summary of each plot, then compare the median (center line), the IQR (box width) and the range (whisker to whisker).`,
           `${G[0]}: median ${A5[2]}, IQR ${A5[3]} − ${A5[1]} = ${iqrA}, range ${A5[4]} − ${A5[0]} = ${rgA}. ${G[1]}: median ${B5[2]}, IQR ${B5[3]} − ${B5[1]} = ${iqrB}, range ${B5[4]} − ${B5[0]} = ${rgB}.`,
           `compare each pair of numbers directly.`, `The box shows the middle half of the data; its width is the IQR, while the whiskers set the range.`) });

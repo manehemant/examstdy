@@ -78,7 +78,7 @@ module.exports = function (U, earlier) {
       const wrongs = askV ? [[t, "mn-meet-time-not-value"], [dec(a + c.sa * ra * wrongT), "mn-meet-rate-combo"], [gap, "mn-meet-gap"], [dec((a + b) / 2), "mn-meet-average"], [Math.max(a, b), "mn-meet-start-value"]]
         : [[dec(wrongT), "mn-meet-rate-combo"], [gap, "mn-meet-gap"], [V, "mn-meet-value-not-time"], [dec(gap / Math.max(ra, rb)), "mn-meet-one-rate"], [dec(gap / Math.min(ra, rb)), "mn-meet-one-rate"]];
       const ok = wrongs.filter(w => w[0] > 0 && w[0] !== key && isInt(w[0] * 100)).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
-      return either(wantTyped, { d: "medium", topic: "systems", hint: H, ctx: c.id + (askV ? "-v" : ""), stem: `${c.txt(a, ra, b, rb)} ${askV ? `At some time they ${c.eq}. ${c.val}` : `After how many ${c.u} will they ${c.eq}?`}`, key: fmt(key), answer: key, wrongs: ok, ex: exs });
+      return either(wantTyped, { d: "medium", topic: "systems", hint: H, ctx: c.id + (askV ? "-v" : ""), stem: `${c.txt(a, ra, b, rb)} ${askV ? `At some time they will ${c.eq}. ${c.val}` : `After how many ${c.u} will they ${c.eq}?`}`, key: fmt(key), answer: key, wrongs: ok, ex: exs });
     },
   });
 
@@ -87,7 +87,6 @@ module.exports = function (U, earlier) {
     { id: "syrup", txt: (r) => `A sap evaporator turns 40 liters of maple sap into 1 liter of syrup. A farm collects ${r} liters of sap per hour. How many hours of collecting does it take to make 18 liters of syrup?`, f: (r) => 720 / r, r: [12, 90, 6], w: (r) => [[18 / r, "mn-rate-skip-ratio"], [720 * r, "mn-rate-invert"], [40 / r, "mn-rate-one-unit"]] },
     { id: "density", txt: (r) => `A metal has a density of ${r} grams per cubic centimeter and costs $0.05 per gram. What is the cost, in dollars, of a solid block of the metal measuring 2 cm by 5 cm by 10 cm?`, f: (r) => 100 * r * 0.05, r: [2, 11, 1], w: (r) => [[100 * 0.05, "mn-rate-skip-density"], [100 * r, "mn-rate-grams-not-cost"], [100 / r * 0.05, "mn-rate-invert"]] },
     { id: "speed", txt: (r) => `A train travels at ${r} kilometers per hour. How many meters does it travel in 30 seconds?`, f: (r) => r * 1000 / 3600 * 30, r: [36, 144, 36], w: (r) => [[r * 30, "mn-rate-no-convert"], [r * 1000 / 60 * 30, "mn-rate-one-convert"], [r / 3600 * 30, "mn-rate-forgot-km"]] },
-    { id: "heart", txt: (r) => `A resting heart beats ${r} times per minute. About how many times does it beat in 6 hours?`, f: (r) => r * 360, r: [55, 90, 5], w: (r) => [[r * 6, "mn-rate-no-convert"], [r * 60, "mn-rate-one-hour"], [r * 3600 * 6, "mn-rate-extra-convert"]] },
     { id: "irrigate", txt: (r) => `A field of 3 hectares needs 25 millimeters of water. One hectare is 10,000 square meters, and 1 millimeter of water over 1 square meter is 1 liter. A pump delivers ${r} liters per minute. How many hours does the pump need?`, f: (r) => 750000 / r / 60, r: [250, 1250, 250], w: (r) => [[750000 / r, "mn-rate-no-convert"], [250000 / r / 60, "mn-rate-one-hectare"], [7500 / r / 60, "mn-rate-forgot-hectare"]] },
     { id: "printer2", txt: (r) => `A print shop has 3 printers that each print ${r} pages per minute. How many minutes will it take them, working together, to print 450 copies of a 12-page booklet?`, f: (r) => 5400 / (3 * r), r: [20, 60, 10], w: (r) => [[5400 / r, "mn-rate-one-machine"], [450 / (3 * r), "mn-rate-copies-not-pages"], [5400 * 3 / r, "mn-rate-multiply-machines"]] },
   ];
@@ -148,11 +147,11 @@ module.exports = function (U, earlier) {
       const w1 = w0 * (1 - loss / 100), w2 = dec(w1 * (1 + gain / 100));
       const net = dec((w2 - w0) / w0 * 100);
       if (!isInt(net * 10)) return null;
-      const stem = `A batch of clay weighs ${w0} grams. It loses ${loss}% of its weight as it dries, and then a glaze adds ${gain}% to the dried weight. By what percent did the weight change from the start to the end?`;
+      const stem = `A batch of clay weighs ${fmt(w0)} grams. It loses ${loss}% of its weight as it dries, and then a glaze adds ${gain}% to the dried weight. By what percent did the weight change from the start to the end?`;
       const wrongs = [[gain - loss, "mn-pct-net"], [dec((w2 - w0) / w2 * 100), "mn-pct-base"], [dec(w2 / w0 * 100), "mn-exp-factor-as-rate"]];
       const pctTxt = (v) => (v < 0 ? "a decrease of " + fmt(-v) + "%" : "an increase of " + fmt(v) + "%");
       return either(wantTyped && net > 0, { d: "hard", topic: "percentages", hint: "mn-pct2", stem, key: pctTxt(net), answer: net, wrongs: wrongs.filter(w => w[0] !== net && isInt(w[0] * 10) && Math.abs(w[0]) < 100).map(w => [pctTxt(w[0]), w[1]]),
-        ex: ex(`Multiply the factors for the two changes and compare the result with 1.`, `${dec(1 - loss / 100)} × ${dec(1 + gain / 100)} = ${dec(w2 / w0)}, so the weight went from ${w0} to ${fmt(w2)} grams: ${pctTxt(net)}.`,
+        ex: ex(`Multiply the factors for the two changes and compare the result with 1.`, `${dec(1 - loss / 100)} × ${dec(1 + gain / 100)} = ${dec(w2 / w0)}, so the weight went from ${fmt(w0)} to ${fmt(w2)} grams: ${pctTxt(net)}.`,
           `${w0} → ${fmt(w1)} → ${fmt(w2)}.`, `The ${gain}% gain is on the smaller, dried weight, so it doesn't cancel ${gain} points of the ${loss}% loss.`) });
     },
   });
@@ -218,14 +217,14 @@ module.exports = function (U, earlier) {
 
   // ── prob-context: probability rewrites ───────────────────────────────────
   const PC = [
-    { id: "raffle", what: "raffle tickets", kinds: ["sold by ninth graders", "sold by tenth graders", "sold by eleventh graders"], one: "ticket" },
-    { id: "playlist", what: "songs on a playlist", kinds: ["jazz songs", "folk songs", "pop songs"], one: "song" },
-    { id: "seeds", what: "seeds in a packet", kinds: ["red pepper seeds", "green pepper seeds", "yellow pepper seeds"], one: "seed" },
-    { id: "parking", what: "parking spaces in a lot", kinds: ["compact spaces", "standard spaces", "van spaces"], one: "space" },
-    { id: "puzzles", what: "puzzles in a game app", kinds: ["word puzzles", "number puzzles", "logic puzzles"], one: "puzzle" },
-    { id: "marbles", what: "beads in a craft kit", kinds: ["glass beads", "wooden beads", "clay beads"], one: "bead" },
-    { id: "books", what: "books on a cart", kinds: ["mysteries", "biographies", "science books"], one: "book" },
-    { id: "shirts", what: "shirts in a box", kinds: ["small shirts", "medium shirts", "large shirts"], one: "shirt" },
+    { id: "raffle", what: "raffle tickets", kinds: ["tickets sold by ninth graders", "tickets sold by tenth graders", "tickets sold by eleventh graders"], one: "ticket", intro: (l) => `A raffle drum holds ${l}.` },
+    { id: "playlist", what: "songs on a playlist", kinds: ["jazz songs", "folk songs", "pop songs"], one: "song", intro: (l) => `A playlist has ${l}.` },
+    { id: "seeds", what: "seeds in a packet", kinds: ["red pepper seeds", "green pepper seeds", "yellow pepper seeds"], one: "seed", intro: (l) => `A seed packet holds ${l}.` },
+    { id: "parking", what: "parking spaces in a lot", kinds: ["compact spaces", "standard spaces", "van spaces"], one: "space", intro: (l) => `A parking lot has ${l}.` },
+    { id: "puzzles", what: "puzzles in a game app", kinds: ["word puzzles", "number puzzles", "logic puzzles"], one: "puzzle", intro: (l) => `A game app has ${l}.` },
+    { id: "marbles", what: "beads in a craft kit", kinds: ["glass beads", "wooden beads", "clay beads"], one: "bead", intro: (l) => `A craft kit has ${l}.` },
+    { id: "books", what: "books on a cart", kinds: ["mysteries", "biographies", "science books"], one: "book", intro: (l) => `A library cart holds ${l}.` },
+    { id: "shirts", what: "shirts in a box", kinds: ["small shirts", "medium shirts", "large shirts"], one: "shirt", intro: (l) => `A box holds ${l}.` },
   ];
   add({
     name: "prob-context", seed: 20261184, topic: "probability", domain: "Problem-Solving and Data Analysis", targets: { medium: 50, hard: 50 }, typedShare: 0.35,
@@ -233,22 +232,51 @@ module.exports = function (U, earlier) {
       const H = "mn-prob2";
       const c = choose(PC);
       const n = [U.ri(3, 15), U.ri(3, 15), U.ri(3, 15)], T = n[0] + n[1] + n[2];
-      const list = `${n[0]} ${c.kinds[0]}, ${n[1]} ${c.kinds[1]} and ${n[2]} ${c.kinds[2]}`;
-      const intro = `A collection of ${c.what} has ${list}.`;
-      const kind = d === "medium" ? choose(["not", "or"]) : choose(["noreplace", "add", "add"]);
-      if (kind === "not" || kind === "or") {
-        const i = U.ri(0, 2), j = (i + 1) % 3;
-        const keyN = kind === "not" ? T - n[i] : n[i] + n[j];
-        const stem = kind === "not" ? `${intro} If one ${c.one} is chosen at random, what is the probability that it is not one of the ${c.kinds[i].replace(/^sold by .*$/, "tickets " + c.kinds[i])}?` : `${intro} If one ${c.one} is chosen at random, what is the probability that it is one of the ${c.kinds[i]} or one of the ${c.kinds[j]}?`;
-        const key = fr(keyN, T);
-        const wrongs = kind === "not" ? [[fr(n[i], T), "mn-prob2-complement"], [fr(T - n[i], n[i]), "mn-prob2-odds"], [fr(n[(i + 1) % 3], T), "mn-prob2-one-other"]] : [[fr(n[i] * n[j], T * T), "mn-prob2-multiply"], [fr(n[i], T), "mn-prob2-one-other"], [fr(n[i] + n[j], T - n[i] - n[j]), "mn-prob2-odds"]];
-        if (kind === "or") wrongs.push([fr(T - n[i] - n[j], T), "mn-prob2-complement-or"]);
-        if (kind === "not") wrongs.push([fr(T - n[i], 2 * T), "mn-prob2-half"]);
-        const ok = wrongs.filter(w => w[0] !== key && U.numOf(w[0]) <= 1).filter((w, k, arr) => arr.findIndex(z => z[0] === w[0]) === k);
-        return either(wantTyped, { d, topic: "probability", hint: H, ctx: c.id, stem, key, answer: [keyN, T], wrongs: ok,
-          ex: ex(`Probability = favorable outcomes ÷ all equally likely outcomes; count the favorable ones directly or use 1 − P(the rest).`, `There are ${T} in all and ${keyN} favorable, so the probability is ${keyN}/${T} = ${key}.`,
-            kind === "not" ? `1 − ${fr(n[i], T)} = ${key}.` : `${fr(n[i], T)} + ${fr(n[j], T)} = ${key}; the two kinds can't overlap.`,
-            kind === "not" ? `Dividing the favorable count by the unfavorable count gives odds, not a probability.` : `For "or" with kinds that can't happen together, add the probabilities; multiplying gives the chance of two picks both happening.`) });
+      const list = `${n[0]} ${c.kinds[0]}, ${n[1]} ${c.kinds[1]}, and ${n[2]} ${c.kinds[2]}`;
+      const intro = c.intro(list);
+      // Round 5 (2026-11-21): a single pick (count ÷ total) is easy and retired. Mediums: the second
+      // pick after one is removed, the probability after more are added, or an expected count over
+      // repeated picks with replacement.
+      const kind = d === "medium" ? choose(["afterOne", "afterAdd", "expected"]) : choose(["noreplace", "add", "add"]);
+      if (kind === "afterOne") {
+        // One of kind i is drawn and kept out; the probability that the next pick is also kind i.
+        const i = U.ri(0, 2);
+        if (n[i] < 2) return null;
+        const key = fr(n[i] - 1, T - 1);
+        const stem = `${intro} One ${c.one} is chosen at random and is one of the ${c.kinds[i]}. It is not put back. If a second ${c.one} is then chosen at random, what is the probability that it is also one of the ${c.kinds[i]}?`;
+        const wrongs = [[fr(n[i], T), "mn-prob2-replace"], [fr(n[i] - 1, T), "mn-prob2-total-same"], [fr(n[i], T - 1), "mn-prob2-count-same"], [fr(n[i] * (n[i] - 1), T * (T - 1)), "mn-prob2-both-not-given"], [fr(T - n[i], T - 1), "mn-prob2-not-kind"]];
+        const ok = wrongs.filter(w => w[0] !== key && U.numOf(w[0]) <= 1).filter((w, k2, arr) => arr.findIndex(z => z[0] === w[0]) === k2);
+        return either(wantTyped, { d, topic: "probability", hint: H, ctx: c.id + "-1", stem, key, answer: [n[i] - 1, T - 1], wrongs: ok,
+          ex: ex(`Update both counts for what was removed, then divide: favorable left ÷ total left.`,
+            `After one of the ${c.kinds[i]} is removed, ${n[i] - 1} of them remain out of ${T - 1} in all, so the probability is ${n[i] - 1}/${T - 1} = ${key}.`,
+            `the favorable count and the total each went down by 1.`,
+            `The first pick has already happened, so its probability isn't multiplied in; and keeping ${n[i]}/${T} ignores that one ${c.one} is gone.`) });
+      }
+      if (kind === "afterAdd") {
+        const i = U.ri(0, 2), x = U.ri(2, 9);
+        const key = fr(n[i] + x, T + x);
+        const stem = `${intro} Then ${x} more ${c.kinds[i]} are added. If one ${c.one} is now chosen at random, what is the probability that it is one of the ${c.kinds[i]}?`.replace(/more sold by (\w+) graders are added/, "more tickets sold by $1 graders are added");
+        const wrongs = [[fr(n[i] + x, T), "mn-prob2-fixed-total"], [fr(n[i], T + x), "mn-prob2-count-same"], [fr(n[i], T), "mn-prob2-ignore-added"], [fr(x, T + x), "mn-prob2-added-only"], [fr(T - n[i], T + x), "mn-prob2-not-kind"]];
+        const ok = wrongs.filter(w => w[0] !== key && U.numOf(w[0]) <= 1).filter((w, k2, arr) => arr.findIndex(z => z[0] === w[0]) === k2);
+        return either(wantTyped, { d, topic: "probability", hint: H, ctx: c.id + "-a", stem, key, answer: [n[i] + x, T + x], wrongs: ok,
+          ex: ex(`Adding ${x} of one kind raises both the favorable count and the total by ${x}.`,
+            `There are now ${n[i]} + ${x} = ${n[i] + x} ${c.kinds[i]} out of ${T} + ${x} = ${T + x} in all, so the probability is ${key}.`,
+            `${n[i] + x}/${T + x} is between ${fr(n[i], T)} and 1, as it should be after adding more of that kind.`,
+            `Dividing by the old total ${T} forgets that the added ${c.kinds[i]} are also part of the total.`) });
+      }
+      if (kind === "expected") {
+      // expected (medium): repeated picks with replacement; expected count of kind i.
+      const i = U.ri(0, 2), reps = choose([20, 30, 40, 50, 60, 80, 100, 120]);
+      const ev = reps * n[i] / T;
+      if (!isInt(ev * 10)) return null;
+      const stem = `${intro} One ${c.one} is chosen at random, noted, and put back, and this is done ${reps} times. How many times would one of the ${c.kinds[i]} be expected to be chosen?`;
+      const wrongs = [[dec(reps / 3), "mn-prob2-equal-kinds"], [n[i], "mn-prob2-count-not-expected"], [dec(reps * (T - n[i]) / T), "mn-prob2-not-kind"], [dec(reps * n[i] / (T - n[i])), "mn-prob2-odds"], [dec(reps * n[i] / 100), "mn-prob2-count-as-percent"]];
+      const ok = wrongs.filter(w => w[0] !== ev && w[0] > 0 && isInt(w[0] * 10)).filter((w, k2, arr) => arr.findIndex(z => z[0] === w[0]) === k2).map(w => [fmt(w[0]), w[1]]);
+      return either(wantTyped, { d, topic: "probability", hint: H, ctx: c.id + "-e", stem, key: fmt(ev), answer: ev, wrongs: ok,
+        ex: ex(`Expected count = number of trials × probability on each trial; putting the ${c.one} back keeps the probability the same every time.`,
+          `The probability on each pick is ${n[i]}/${T} = ${fr(n[i], T)}, so over ${reps} picks the expected count is ${reps} × ${fr(n[i], T)} = ${fmt(ev)}.`,
+          `${fmt(ev)} out of ${reps} is the same share as ${n[i]} out of ${T}.`,
+          `The three kinds are not equally likely, so ${reps}/3 doesn't apply; and dividing by the other ${T - n[i]} instead of the total ${T} gives odds, not a probability.`) });
       }
       if (kind === "noreplace") {
         const i = U.ri(0, 2);
@@ -311,8 +339,11 @@ module.exports = function (U, earlier) {
         const fig = { type: "scatter", title: "", xLabel: c.x, yLabel: c.y, x: [x0, x1, xstep], y: [y0, y1, ystep], pts, mark: [P[0], P[1], "P"] };
         const eq = `y = ${terms([[m, "x"], [b, ""]])}`;
         const stem = `The scatterplot shows ${pts.length} data points. A model for the data is ${eq}, where x is the ${c.x.replace(/ \(.*\)$/, "").toLowerCase()} and y is the ${c.y.replace(/ \(.*\)$/, "").toLowerCase()}. What is the residual for point P (the actual y-value minus the value the model predicts)?`;
-        const wrongs = [[-res, "mn-scat-resid-sign"], [pred, "resid-pred"], [P[1], "resid-actual"], [dec(P[1] - b), "mn-scat-resid-no-slope"], ].concat(Math.abs(m) >= 2 ? [[dec(res - Math.abs(m)), "mn-scat-resid-next-x"], [dec(res + Math.abs(m)), "mn-scat-resid-next-x"]] : []);
+        const wrongs = [[-res, "mn-scat-resid-sign"], [pred, "resid-pred"], [P[1], "resid-actual"], [dec(P[1] - b), "mn-scat-resid-no-slope"], ].concat(Math.abs(m) >= 2 ? [[dec(res - Math.abs(m)), "mn-scat-resid-next-x"], [dec(res + Math.abs(m)), "mn-scat-resid-next-x"]] : [])
+          .concat(ystep !== Math.abs(m) ? [[dec(res - ystep), "mn-scat-resid-misread"], [dec(res + ystep), "mn-scat-resid-misread"]] : []);
         const ok = wrongs.filter(w => w[0] !== res).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i).map(w => [fmt(w[0]), w[1]]);
+        // Tiny residuals with tiny distractors make choice sets that repeat across the bank.
+        if (!wantTyped && Math.abs(res) <= 4 && Math.abs(m) < 2) return null;
         return either(wantTyped, { d, topic: "scatterplots", hint: H, ctx: c.id, fig, stem, key: fmt(res), answer: res, wrongs: ok,
           ex: ex(`Residual = actual value − predicted value: read P from the plot and substitute its x-value into the model.`, `P is (${fmt(P[0])}, ${fmt(P[1])}). The model predicts ${U.tm(m, fmt(P[0]))} ${sg(b)} = ${fmt(pred)}, so the residual is ${fmt(P[1])} − ${pn(pred)} = ${fmt(res)}.`,
             `P is ${res > 0 ? "above" : "below"} the model's line, so the residual is ${res > 0 ? "positive" : "negative"}.`, `Predicted minus actual gives the opposite sign.`) });
@@ -330,13 +361,17 @@ module.exports = function (U, earlier) {
       const E = (aa, rr) => `y = ${fmt(aa)}(${fmt(rr)})^x`, L = (aa, s0) => `y = ${terms([[s0, "x"], [aa, ""]])}`;
       const slope = dec((f(7) - f(0)) / 7);
       const key = expo ? E(a, r) : L(a, (r > 1 ? 1 : -1) * mm);
-      const wrongs = expo ? [[L(a, Math.round(slope * 10) / 10), "mn-scat-linear-for-curve"], [E(a, dec(1 / r) === r ? 1.1 : dec(Math.round(1 / r * 100) / 100)), "mn-scat-direction"], [E(Math.round(f(7)), r), "mn-scat-start-value"]]
-        : [[E(a, r > 1 ? 1.3 : 0.7), "mn-scat-curve-for-linear"], [L(a, -(r > 1 ? 1 : -1) * mm), "mn-scat-direction"], [L(Math.round(f(7)), (r > 1 ? 1 : -1) * mm), "mn-scat-start-value"]];
+      // Round 5 (2026-11-21): every rival starts at the same value and moves the same way, so the
+      // choice turns on the rate (or the shape), checked against points away from x = 0.
+      const rFit = dec(Math.round(Math.pow(f(7) / a, 1 / 7) * 100) / 100);
+      const wrongs = expo ? [[L(a, Math.round(slope * 10) / 10), "mn-scat-linear-for-curve"], [E(a, dec(r + (r > 1 ? 0.15 : -0.1))), "mn-scat-close-rate"], [E(a, dec(r - (r > 1 ? 0.1 : -0.1))), "mn-scat-close-rate"]]
+        : [[E(a, rFit), "mn-scat-curve-for-linear"], [L(a, (r > 1 ? 1 : -1) * (mm + 1)), "mn-scat-close-rate"], [L(a, (r > 1 ? 1 : -1) * Math.max(1, mm - 1)), "mn-scat-close-rate"]];
+      if (wrongs.some(w => w[0] === key) || (!expo && Math.abs(rFit - 1) < 0.02)) return null;
       const sse = (eqs) => { const rhs = eqs.split(" = ")[1].replace(/−/g, "-"); const g = (x) => { const me = /^([\d.]+)\(([\d.]+)\)\^x$/.exec(rhs); if (me) return +me[1] * Math.pow(+me[2], x); const ml = /^(-?[\d.]*)x ([+-]) ([\d.]+)$/.exec(rhs.replace(/\s+/g, " ")); if (ml) return (ml[1] === "" ? 1 : ml[1] === "-" ? -1 : +ml[1]) * x + (ml[2] === "-" ? -1 : 1) * ml[3]; return NaN; }; return pts.reduce((s, p) => s + (p[1] - g(p[0])) ** 2, 0); };
       const kS = sse(key);
       if (!Number.isFinite(kS) || wrongs.some(w => !(sse(w[0]) > kS * 1.2))) return null;
       return mc({ d: "hard", topic: "scatterplots", hint: H, fig, stem: `The scatterplot shows ${pts.length} data points. Which equation best models the data?`, key, wrongs,
-        ex: ex(`Decide first whether the points change by equal amounts (linear) or by equal factors (exponential), then match the starting value and the rate.`,
+        ex: ex(`All four models start near the same value, so compare their predictions with the plotted points away from x = 0: decide whether the points change by equal amounts (linear) or by equal factors (exponential), then check the rate.`,
           expo ? `The y-values are multiplied by about ${fmt(r)} for each increase of 1 in x, starting near ${a}, so ${key} fits best.` : `The y-values change by about ${fmt((r > 1 ? 1 : -1) * mm)} for each increase of 1 in x, starting near ${a}, so ${key} fits best.`,
           `at x = 0 the model gives ${a}, and at x = 4 it gives ${fmt(dec(Math.round(f(4) * 10) / 10))}, close to the plotted points.`,
           expo ? `A straight line can join the first and last points but misses the curve in between.` : `An exponential model curves away from points that lie close to a straight line.`) });

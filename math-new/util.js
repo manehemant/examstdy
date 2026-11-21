@@ -89,13 +89,8 @@ module.exports = function (H) {
   // mc(spec): spec = { d, topic, hint, stem, key, wrongs: [[v, code]…], ex, fig?, ctx? }
   // Returns null (the draw is skipped) unless three distinct named errors survive.
   // A number written as a choice ("$1,250", "−3/4", "12.5%"), or null.
-  function numOf(t) {
-    t = String(t).replace(/−/g, "-").replace(/[$,%°]/g, "").trim();
-    let m;
-    if ((m = /^(-?\d+(?:\.\d+)?)$/.exec(t))) return +m[1];
-    if ((m = /^(-?)(\d+)\/(\d+)$/.exec(t))) return (m[1] ? -1 : 1) * m[2] / m[3];
-    return null;
-  }
+  // (π multiples and radicals count as numbers too: math-new/cue-lib.js, round 5.)
+  const numOf = require("./cue-lib.js").numOf;
   // Numeric choices: when named errors fall on both sides of the key, keep at
   // least one below it and one above it, so the key is not always the largest or
   // the smallest choice (the order is otherwise random).
@@ -115,7 +110,10 @@ module.exports = function (H) {
   function mc(s) {
     if (!s.wrongs || s.wrongs.length < 3) return null;
     for (const w of s.wrongs) if (!w[1]) throw new Error("math-new: wrong choice without a rationale code in " + s.hint);
-    const wrongs = s.keepOrder ? s.wrongs : balance(s.key, s.wrongs);
+    // A distractor with more decimal places than the key (3.571429) reads as a throwaway (round 5).
+    const places = (t) => Math.max(0, ...(String(t).match(/\d\.(\d+)/g) || []).map(x => x.length - 2));
+    const pool = s.wrongs.filter(w => places(w[0]) <= Math.max(2, places(s.key)));
+    const wrongs = s.keepOrder ? pool : balance(s.key, pool);
     if (wrongs.length < 3) return null;
     let q;
     try { q = makeQ(s.stem, s.key, wrongs.map(([v, c]) => why(v, c)), s.ex, s.topic); } catch (e) { return null; }

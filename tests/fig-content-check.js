@@ -102,7 +102,17 @@ function newGeo(r, f, q, key, D0) {
     if (/interquartile range of the data/.test(q)) D("box plot: IQR", q3 - q1);
     else if (/What is the range of the data/.test(q)) D("box plot: range", mx - mn);
     else if ((m = /percent of the data values are (greater than or equal to|between|less than or equal to) (\d+(?:\.\d+)?)/.exec(q))) { const v = +m[2]; const e = m[1] === "between" ? 50 : m[1].startsWith("greater") ? (v === q3 ? 25 : v === q1 ? 75 : v === md ? 50 : NaN) : (v === md ? 50 : v === q1 ? 25 : v === q3 ? 75 : NaN); D("box plot: share", e); }
-    else if ((m = /The box plot summarizes (\d+) .*Which statement must be true/.exec(q))) D("box plot: must be true", null, (o) => norm(o) === norm("At least " + (+m[1] / 2) + " of the " + m[1] + " values are " + md + " or more."));
+    else if ((m = /The box plot summarizes (\d+) .*Which statement must be true/.exec(q))) {
+      // Round 5: each statement is judged from the five-number summary; exactly one must hold.
+      const n = +m[1];
+      const must = (o) => { o = norm(o); let mm;
+        if ((mm = /^At least (\d+) of the (\d+) values are ([\d.]+) or (more|less)\.$/.exec(o))) { const k = +mm[1], v = +mm[3];
+          return mm[4] === "more" ? (v === md && k <= n / 2) || (v === q3 && k <= n / 4) || (v === q1 && k <= 3 * n / 4) || (v === mn && k <= n) : (v === md && k <= n / 2) || (v === q1 && k <= n / 4) || (v === q3 && k <= 3 * n / 4) || (v === mx && k <= n); }
+        if ((mm = /^No value is greater than ([\d.]+), and none is less than ([\d.]+)\.$/.exec(o))) return +mm[1] === mx && +mm[2] === mn;
+        if ((mm = /^The range of the (\d+) values is ([\d.]+)\.$/.exec(o))) return +mm[2] === mx - mn;
+        return false; };
+      D("box plot: must be true", null, must);
+    }
     else if (/Which statement is true/.test(q) && sums.length === 2) {
       const [A5, B5] = sums; const names = /: minimum/.test(f.alt) ? [...f.alt.matchAll(/\. ([A-Z][\w ]+?): minimum/g)].map(x => x[1]) : [];
       const facts = (o) => { o = norm(o); let mm; if ((mm = /^The (median|interquartile range|range) of (.+?) is (greater|less) than (?:the median of |that of )(.+)\.$/.exec(o))) { const g = mm[2] === names[0] ? [A5, B5] : [B5, A5]; const stat = (x) => mm[1] === "median" ? x[2] : mm[1] === "range" ? x[4] - x[0] : x[3] - x[1]; return mm[3] === "greater" ? stat(g[0]) > stat(g[1]) : stat(g[0]) < stat(g[1]); } return false; };
