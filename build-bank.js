@@ -5662,8 +5662,14 @@ for (const section of Object.keys(output)) {
   const used = new Set(rows.map(r => r.t));
   const strays = [...used].filter(t => !packSubjects[section].includes(t));
   if (strays.length) throw new Error(section + ": topics not in packs/sat/pack.json's " + section + " subject: " + strays.join(", "));
+  // levels: questions per topic and difficulty, so the page knows (before any
+  // data file loads) which topics have nothing at or above the difficulty
+  // floor and hides them (script.js HIDDEN_TOPICS).
+  const levels = {};
+  for (const t of packSubjects[section].filter(x => used.has(x))) levels[t] = { easy: 0, medium: 0, hard: 0 };
+  for (const r of rows) { const d = r.d || "medium"; levels[r.t][d] = (levels[r.t][d] || 0) + 1; }
   manifestChunks.push({ id: section, file: section + ".json", idPrefix: ID_PREFIX[section], topics: packSubjects[section].filter(t => used.has(t)),
-    count: rows.length, sha256: crypto.createHash("sha256").update(json).digest("hex") });
+    count: rows.length, sha256: crypto.createHash("sha256").update(json).digest("hex"), levels });
   const gz = require("zlib").gzipSync(json).length;
   console.log(`  ${(section + ".json").padEnd(14)} ${String(rows.length).padStart(6)} questions  ${String(passages.length).padStart(5)} passages  ${String(strings.length).padStart(6)} strings  ` +
     `${(json.length / 1048576).toFixed(2)} MB  (gzip ${(gz / 1048576).toFixed(2)} MB)`);

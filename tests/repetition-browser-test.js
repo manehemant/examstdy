@@ -58,12 +58,16 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       return { inAuto: pool.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, group: scoreGroupOf(activePack(), "arithmetic", "math"), groupLinear: scoreGroupOf(activePack(), "linear-functions", "math"),
         chosen: practicePool("math", { topics: ["arithmetic"], difficulty: "auto", length: 10 }).length,
         chosenServable: servableOf(sectionData.math.byTopic.arithmetic || []).length, foundations: MATH_DOMAINS.filter(d => d.unscored).map(d => d.key),
+        hidden: [...HIDDEN_TOPICS].sort(), inMathTopics: SECTION_TOPICS.math.filter(t => ["arithmetic", "numbers"].includes(t)),
         tfDup: set.length - new Set(set.map(q => VARIETY.familyOf(q))).size, modFound: mod.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, modN: mod.length };
     });
-    // (With the difficulty floor, Foundations is served only as far as it has medium or hard items:
-    // since the math-quality retag it has none, so choosing it gives an empty pool. Release decision.)
-    check(mq.inAuto === 0 && mq.chosen === mq.chosenServable && (mq.chosenServable === 0 || mq.chosen > 0) && mq.group === null && mq.groupLinear === "math" && mq.foundations.join() === "foundations" && mq.modFound === 0 && mq.modN > 15,
-      "Foundations (arithmetic, numbers): not in Auto Math or full tests, not scored; when chosen, only its servable (medium/hard) items", mq);
+    // (With the difficulty floor a topic with nothing servable is hidden (script.js HIDDEN_TOPICS): since the
+    // math-quality retag Foundations has no medium or hard items, so its topics and domain are hidden;
+    // once it has some, it shows, unscored, and serves them when chosen.)
+    const fHidden = mq.chosenServable === 0;
+    check(mq.inAuto === 0 && mq.chosen === mq.chosenServable && mq.group === null && mq.groupLinear === "math" && mq.modFound === 0 && mq.modN > 15 &&
+      (fHidden ? mq.hidden.join() === "arithmetic,numbers" && mq.inMathTopics.length === 0 && mq.foundations.length === 0 : mq.foundations.join() === "foundations" && mq.chosen > 0),
+      "Foundations (arithmetic, numbers): not in Auto Math or full tests, not scored; hidden while it has no medium/hard items, else served when chosen", mq);
     check(mq.tfDup === 0, "Math Auto 20 after the retag: no template twice (variety first across difficulties)", mq.tfDup);
 
     // Full tests and hard Math: the Harder module has its 22 questions with no template twice; where hard runs

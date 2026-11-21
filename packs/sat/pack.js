@@ -264,7 +264,54 @@
         "idPrefix": "r",
         "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
         "count": 12416,
-        "sha256": "8932abce26b9d0fdc9559ec0f22d9af25916c6ff549a31234f50c7007c379bf9"
+        "sha256": "8932abce26b9d0fdc9559ec0f22d9af25916c6ff549a31234f50c7007c379bf9",
+        "levels": {
+          "main-idea": {
+            "easy": 79,
+            "medium": 114,
+            "hard": 42
+          },
+          "vocabulary": {
+            "easy": 50,
+            "medium": 80,
+            "hard": 54
+          },
+          "detail": {
+            "easy": 2563,
+            "medium": 80,
+            "hard": 38
+          },
+          "inference": {
+            "easy": 1270,
+            "medium": 1175,
+            "hard": 56
+          },
+          "purpose": {
+            "easy": 43,
+            "medium": 211,
+            "hard": 44
+          },
+          "tone": {
+            "easy": 1349,
+            "medium": 1353,
+            "hard": 54
+          },
+          "cross-text": {
+            "easy": 393,
+            "medium": 369,
+            "hard": 438
+          },
+          "evidence-text": {
+            "easy": 297,
+            "medium": 1003,
+            "hard": 61
+          },
+          "evidence-data": {
+            "easy": 487,
+            "medium": 526,
+            "hard": 187
+          }
+        }
       },
       {
         "id": "writing",
@@ -272,7 +319,44 @@
         "idPrefix": "w",
         "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
         "count": 11065,
-        "sha256": "4107f64ab7976785ea5cb49f2ac93497df0ab63975c7f3a71d3be980ef3d99a6"
+        "sha256": "4107f64ab7976785ea5cb49f2ac93497df0ab63975c7f3a71d3be980ef3d99a6",
+        "levels": {
+          "grammar": {
+            "easy": 300,
+            "medium": 222,
+            "hard": 80
+          },
+          "punctuation": {
+            "easy": 300,
+            "medium": 584,
+            "hard": 32
+          },
+          "word-choice": {
+            "easy": 14,
+            "medium": 2960,
+            "hard": 40
+          },
+          "structure": {
+            "easy": 300,
+            "medium": 289,
+            "hard": 83
+          },
+          "style": {
+            "easy": 2312,
+            "medium": 41,
+            "hard": 22
+          },
+          "transitions": {
+            "easy": 578,
+            "medium": 1137,
+            "hard": 209
+          },
+          "synthesis": {
+            "easy": 385,
+            "medium": 1117,
+            "hard": 60
+          }
+        }
       },
       {
         "id": "math",
@@ -280,7 +364,109 @@
         "idPrefix": "m",
         "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"],
         "count": 18629,
-        "sha256": "02b0dfa42e59fe79fd0f06f6713a9ab66040371619cd91c3d9d5c3b26553561c"
+        "sha256": "02b0dfa42e59fe79fd0f06f6713a9ab66040371619cd91c3d9d5c3b26553561c",
+        "levels": {
+          "linear-equations": {
+            "easy": 1159,
+            "medium": 435,
+            "hard": 149
+          },
+          "geometry": {
+            "easy": 815,
+            "medium": 279,
+            "hard": 296
+          },
+          "percentages": {
+            "easy": 547,
+            "medium": 132,
+            "hard": 44
+          },
+          "functions": {
+            "easy": 650,
+            "medium": 91,
+            "hard": 148
+          },
+          "ratios": {
+            "easy": 446,
+            "medium": 77,
+            "hard": 94
+          },
+          "algebra": {
+            "easy": 526,
+            "medium": 62,
+            "hard": 55
+          },
+          "statistics": {
+            "easy": 649,
+            "medium": 100,
+            "hard": 130
+          },
+          "exponents": {
+            "easy": 665,
+            "medium": 120,
+            "hard": 97
+          },
+          "arithmetic": {
+            "easy": 881,
+            "medium": 0,
+            "hard": 0
+          },
+          "numbers": {
+            "easy": 578,
+            "medium": 0,
+            "hard": 0
+          },
+          "systems": {
+            "easy": 588,
+            "medium": 365,
+            "hard": 59
+          },
+          "quadratics": {
+            "easy": 198,
+            "medium": 507,
+            "hard": 271
+          },
+          "probability": {
+            "easy": 235,
+            "medium": 294,
+            "hard": 94
+          },
+          "geo-figures": {
+            "easy": 712,
+            "medium": 562,
+            "hard": 86
+          },
+          "line-graphs": {
+            "easy": 650,
+            "medium": 288,
+            "hard": 240
+          },
+          "parabola-graphs": {
+            "easy": 469,
+            "medium": 561,
+            "hard": 0
+          },
+          "scatterplots": {
+            "easy": 780,
+            "medium": 220,
+            "hard": 0
+          },
+          "data-displays": {
+            "easy": 742,
+            "medium": 258,
+            "hard": 40
+          },
+          "two-way-tables": {
+            "easy": 396,
+            "medium": 604,
+            "hard": 0
+          },
+          "linear-functions": {
+            "easy": 110,
+            "medium": 75,
+            "hard": 0
+          }
+        }
       }
     ]
   };

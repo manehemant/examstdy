@@ -53,6 +53,27 @@ const testTimerWrap = document.getElementById("testTimerWrap");
 // keeps the name, shape and key order script.js has always used.
 const PACK_VIEWS = EXAM_PACKS.views(EXAM_PACKS.active().id);
 
+// Topics with no question at or above the difficulty floor in this data
+// release (SAT 2026-11-21: Foundations, arithmetic and numbers, all easy since
+// the Math quality retag) are hidden: not in topic lists, the practice dialog,
+// test domains or the study plan; a saved choice or planned set naming one
+// drops it. The counts are the content manifest's (build-bank.js, levels per
+// chunk), so nothing is fetched to know; a topic it gives no counts for shows.
+// Lookups (names, sections, domains of a topic) keep every topic.
+const HIDDEN_TOPICS = (() => {
+  const out = new Set();
+  try {
+    const ok = (window.VARIETY && window.VARIETY.servable) || (d => d !== "easy");
+    for (const c of LOADER.forPack(EXAM_PACKS.active().id).manifest.chunks) {
+      for (const [t, lv] of Object.entries(c.levels || {})) if (!Object.entries(lv || {}).some(([d, n]) => n > 0 && ok(d))) out.add(t);
+    }
+  } catch (_) {}
+  return out;
+})();
+const shownTopic = (t) => !HIDDEN_TOPICS.has(t);
+// A domain list without hidden topics; a domain left with none goes.
+const shownDomains = (list) => list.map(d => ({ ...d, topics: d.topics.filter(shownTopic) })).filter(d => d.topics.length);
+
 const SECTION_LABELS = PACK_VIEWS.sectionLabels; // rw, reading, writing, math, mixed
 // Layout breakpoints (match styles.css): phones scroll one column with the
 // floating Submit bar; from 768px the quiz has fixed top and bottom bars;
@@ -91,16 +112,18 @@ const TOPIC_DIFFICULTY = PACK_VIEWS.topicDifficulty;
 // reading and writing data files, under the same topic keys as before. So
 // SECTION_TOPICS also has rw (reading then writing), and TOPIC_SECTION maps a
 // topic to reading, writing or math, never rw.
-const SECTION_TOPICS = PACK_VIEWS.sectionTopics;
+const SECTION_TOPICS = Object.fromEntries(Object.entries(PACK_VIEWS.sectionTopics).map(([k, v]) => [k, v.filter(shownTopic)]));
 const TOPIC_SECTION = PACK_VIEWS.topicSection;
 
 // Content domains of the digital test. Reading and Writing sets and test
 // modules are ordered by domain in this order, as on the real test; in a test
 // module, questions of one type (topic) are grouped in the order listed here.
 // Each is { key, name, topics }; TOPIC_DOMAIN maps a topic to its domain object.
-const RW_DOMAINS = PACK_VIEWS.domains.rw;     // craft, info, conventions, expression
-const MATH_DOMAINS = PACK_VIEWS.domains.math; // algebra, advanced, psda, geometry
-const TOPIC_DOMAIN = PACK_VIEWS.topicDomain;
+const RW_DOMAINS = shownDomains(PACK_VIEWS.domains.rw);     // craft, info, conventions, expression
+const MATH_DOMAINS = shownDomains(PACK_VIEWS.domains.math); // algebra, advanced, psda, geometry
+// (A hidden topic still maps to its pack domain.)
+const TOPIC_DOMAIN = { ...PACK_VIEWS.topicDomain };
+for (const d of RW_DOMAINS.concat(MATH_DOMAINS)) for (const t of d.topics) TOPIC_DOMAIN[t] = d;
 const RW_DOMAIN_ORDER = Object.fromEntries(RW_DOMAINS.map((d, i) => [d.key, i]));
 
 // Reading and Writing questions in domain order (stable within a domain).
@@ -1985,6 +2008,7 @@ function seriesTopics(pack) {
   for (const key of seriesKeys(pack)) {
     const sec = syl.sections.find(x => x.id === key);
     out[key] = sec ? [].concat(...sec.subjects.map(x => bySubject[x] || [])) : [];
+    if (pack === activePack()) out[key] = out[key].filter(shownTopic);
   }
   return out;
 }
@@ -5390,6 +5414,13 @@ function currentPlan() {
   // Weak spots are due but all below the difficulty floor (saved before it):
   // a review task not started yet goes (it could never be done), rather than reading "done".
   if (st.due === 0 && dueItems(null, true).length > 0) store.tasks = store.tasks.filter(t => t.kind !== "review" || store.done.includes(t.id));
+  // A set planned on topics that are now hidden (nothing servable): the hidden
+  // topics leave it, and a set left with none goes (it could never be done).
+  store.tasks = store.tasks.filter(t => {
+    if (t.kind !== "set" || store.done.includes(t.id) || !Array.isArray(t.topics) || !t.topics.some(x => !shownTopic(x))) return true;
+    t.topics = t.topics.filter(shownTopic);
+    return t.topics.length > 0;
+  });
   for (const t of store.tasks) {
     if (store.done.includes(t.id)) continue;
     // A set planned before the difficulty floor: medium now (its id stays, so it still checks off).
