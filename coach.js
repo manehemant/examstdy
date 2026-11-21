@@ -1293,6 +1293,28 @@
     "mn-tr-add-output": "This adds the shift to the output instead of replacing x with x minus the shift.",
     "mn-cs-square-as-b": "This uses the square that completes the square as b, instead of the constant left over after subtracting it.",
     // 2026-11-20 SAT Math new families: wrong-choice notes END
+
+    // Reading, named errors for the authored 2026-11 questions (reading-fill/).
+    "rd-wrong-part": "This repeats a detail from another part of the text; it doesn't answer what the question asks.",
+    "rd-distorts": "This uses the text's own words but changes what the text says about them.",
+    "rd-reversed": "This turns around the relationship the text describes (cause and effect, more and less, before and after).",
+    "rd-too-far": "This goes beyond the text: it may sound reasonable, but nothing in the text establishes it.",
+    "rd-half-right": "One part of this matches the text, but another part doesn't.",
+    "rd-other-view": "This is a view the text gives to someone else (an expectation, an earlier belief, another group), not the one asked about.",
+    "rd-too-narrow": "This is one detail of the text, not the point the whole text makes.",
+    "rd-too-broad": "This claims more than the text does; the text's point is narrower.",
+    "rd-content-not-role": "This says what the part is about, not what it does in the text.",
+    "rd-wrong-role": "This misdescribes how this part relates to the rest of the text.",
+    "rd-tone-strength": "This attitude is stronger or weaker than the text's wording shows.",
+    "rd-tone-absent": "Nothing in the text's wording shows this attitude.",
+    "rd-tone-one-side": "This keeps only one side of a mixed attitude and drops the other.",
+    "rd-irrelevant": "This may be true, but it doesn't bear on the claim in question.",
+    "rd-opposite-effect": "This pushes the wrong way: it would weaken what it should support, or support what it should weaken.",
+    "rd-quote-partial": "This quotation shows only part of what the claim describes.",
+    "rd-restates": "This only repeats something the text already says; it isn't what the text's reasoning leads to.",
+    "rd-wrong-shade": "This meaning is close, but it doesn't fit the logic or tone of the sentence.",
+    "syn-off-goal": "These notes are accurate, but the sentence doesn't do what the goal asks.",
+    "syn-wrong-item": "This is about a different item in the notes from the one the goal names.",
   };
 
   // Topic-level advice for Reading questions, shown after answering.

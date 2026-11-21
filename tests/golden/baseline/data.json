@@ -4,12 +4,12 @@
   "bytes": 6104039
  },
  "data/v4/reading.json": {
-  "sha256": "c565dd2387f773cf07172a19bdc18837ba5a8365e9353c07fde9fde8c0d895a0",
-  "bytes": 6854801
+  "sha256": "8932abce26b9d0fdc9559ec0f22d9af25916c6ff549a31234f50c7007c379bf9",
+  "bytes": 7230923
  },
  "data/v4/writing.json": {
-  "sha256": "8d3fa043f963c074cd4f081a4348f73d0f51e88907290e55a472f64f91ba7af6",
-  "bytes": 4161738
+  "sha256": "7a8e3dcbb822ea829dcb56cc2184d37c2e30c1ddde6affcec8dca5c337b2c0ae",
+  "bytes": 4191705
  },
  "data/legacy/math.json": {
   "sha256": "ece84a2a7b8ec37f38b11a11254f82daa0ebc2ab54c1bc930f495abaa812ca08",
