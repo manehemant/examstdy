@@ -12,7 +12,8 @@
  *      the generators could name are gone (fewer than before);
  *   6. no "fictional" in a stem, no ASCII minus before a number in stems,
  *      choices or explanations;
- *   7. every generated non-easy item's explanation is Method / Work / Check.
+ *   7. every generated non-easy item's explanation is Method / Work / Check
+ *      (except the new families, math-new/ "mn-" hints, written as they are).
  *   node tests/math-quality-test.js
  */
 const fs = require("fs");
@@ -38,7 +39,8 @@ check(found && found.unscored === true && found.topics.map(t => t.id).sort().joi
 const want = (f, d) => { const t = typeof f.toughness === "number" ? f.toughness : null; return t === null ? null : t <= 2 ? "easy" : t === 3 ? "medium" : "hard"; };
 const off = items.filter(x => { const f = famOf(x); const w = f && want(f, x.d); return w && w !== x.d; });
 check(off.length === 0, "2: every single-toughness family's items carry the audit's difficulty", off.slice(0, 3).map(x => [x.id, x.t, x.h, x.d]));
-check(items.filter(x => x.d === "hard").length < 600, "2: hard Math is rare until the new families land (tags no longer inflated)", items.filter(x => x.d === "hard").length);
+// (The new families, math-new/ "mn-" hints, are hard by design; the cap is on the older items' tags.)
+check(items.filter(x => x.d === "hard" && !/^mn-/.test(x.h)).length < 600, "2: hard Math outside the new families stays rare (tags no longer inflated)", items.filter(x => x.d === "hard" && !/^mn-/.test(x.h)).length);
 // 3
 check(domainOf("algebra") === "advanced" && domainOf("linear-functions") === "algebra" && domainOf("functions") === "advanced", "3: algebra in Advanced Math, linear-functions in Algebra", { algebra: domainOf("algebra"), lf: domainOf("linear-functions") });
 check(items.filter(x => x.t === "functions" && ["fn-linear", "fn-solve"].includes(x.h)).length === 0 && items.filter(x => x.t === "linear-functions").length > 150, "3: fn-linear and fn-solve are in linear-functions");
@@ -57,7 +59,8 @@ check(!items.some(x => /fictional/i.test(x.q)), "6: no \"fictional\" in a stem")
 const ascii = (s) => /(^|[\s(\[{=,+×÷*/<>≤≥:;|])-\d/.test(String(s));
 check(!items.some(x => ascii(x.q) || (x.o && x.o.some(ascii)) || ascii(x.e)), "6: no ASCII minus before a number in stems, choices or explanations", items.filter(x => ascii(x.q) || (x.o && x.o.some(ascii)) || ascii(x.e)).slice(0, 3).map(x => x.id));
 // 7
-const gen = items.filter(x => x.d !== "easy");
+// (Not the new families, math-new/ "mn-" hints: build-bank.js leaves their audited method/work/check explanations as written.)
+const gen = items.filter(x => x.d !== "easy" && !/^mn-/.test(x.h));
 const templ = gen.filter(x => /^Method: .+ Work: .+ Check: /.test(x.e));
 check(templ.length >= gen.length - 60, "7: generated non-easy explanations follow Method / Work / Check (hand-written items keep theirs)", { nonEasy: gen.length, templated: templ.length });
 check(templ.filter(x => / Common trap: /.test(x.e)).length > 300, "7: explanations name the common trap where a named error is among the choices");
