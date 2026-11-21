@@ -347,10 +347,10 @@ scenarios.adaptive = async () => {
   info("mixes: " + JSON.stringify({ rwStd: res.rwStd.d, rwHard: res.rwHard.d, rwEasy: res.rwEasy.d, m1: res.m1, m2: res.m2.d }));
   // Phase 2C: 25 scored questions per R&W module (7/7/6/5 in Module 1) plus 2 unscored pretest ones in any domain.
   const atLeast = (a, b) => Object.keys(b).every(k => (a[k] || 0) >= b[k]);
-  check(res.rwStd.n === 27 && atLeast(res.rwStd.dom, { craft: 7, info: 7, conventions: 6, expression: 5 }) && Object.values(res.rwStd.dom).reduce((x, y) => x + y, 0) === 27 && JSON.stringify(res.rwStd.d) === JSON.stringify({ easy: 9, medium: 9, hard: 9 }), "R&W module: 27 questions (7/7/6/5 scored by domain + 2 pretest), 9/9/9 by difficulty", res.rwStd);
+  check(res.rwStd.n === 27 && atLeast(res.rwStd.dom, { craft: 7, info: 7, conventions: 6, expression: 5 }) && Object.values(res.rwStd.dom).reduce((x, y) => x + y, 0) === 27 && JSON.stringify(res.rwStd.d) === JSON.stringify({ easy: 0, medium: 18, hard: 9 }), "R&W module: 27 questions (7/7/6/5 scored by domain + 2 pretest), 0/18/9 by difficulty (easy slots are medium: the difficulty floor)", res.rwStd);
   check(res.rwStd.order.every((d, i) => i === 0 || res.rwStd.order[i - 1] <= d), "R&W module ordered by domain");
   check(res.rwStd.passages === res.rwStd.withPassage, "one question per passage in a module", [res.rwStd.passages, res.rwStd.withPassage]);
-  check(res.rwHard.d.hard > res.rwStd.d.hard && res.rwEasy.d.easy > res.rwStd.d.easy && res.rwHard.d.hard > res.rwEasy.d.hard, "harder Module 2 has more hard questions, easier more easy ones", [res.rwStd.d, res.rwHard.d, res.rwEasy.d]);
+  check(res.rwHard.d.hard > res.rwStd.d.hard && res.rwEasy.d.medium > res.rwStd.d.medium && res.rwHard.d.hard > res.rwEasy.d.hard && [res.rwStd.d, res.rwHard.d, res.rwEasy.d].every(d => d.easy === 0), "harder Module 2 has more hard questions, the other more medium ones; none has an easy question", [res.rwStd.d, res.rwHard.d, res.rwEasy.d]);
   const same = (a, b) => Object.keys(b).every(k => a[k] === b[k]) && Object.keys(a).length === Object.keys(b).length;
   void same;
   check(res.m1.n === 22 && res.m1.spr === 6 && atLeast(res.m1.dom, { algebra: 9, advanced: 4, psda: 5, geometry: 2 }), "PSAT 8/9 math module: 22 questions, 6 typed answers, domain mix (9/4/5/2 scored + 2 pretest)", res.m1);

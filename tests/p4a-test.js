@@ -151,7 +151,7 @@ scen.settings = async () => {
   check(p.test === "psat89" && p.grade === 8 && p.targetScore === 1000, "taking the offer and saving switches to PSAT 8/9", p);
   await page.keyboard.press("Escape"); await sleep(200);
   const lv = await page.$eval("#skillLevel", e => e.textContent);
-  check(/Math level:\s*Easy/.test(lv), "the level follows the new grade (8: Easy)", lv);
+  check(/Math level:\s*Medium/.test(lv), "the level follows the new grade (8: Medium, the difficulty floor)", lv);
   // clearing the grade
   await page.click("#settingsBtn"); await sleep(200);
   await page.select("#settingsGrade", ""); await page.click("#settingsForm button[type=submit]"); await sleep(200);
@@ -173,7 +173,8 @@ scen.practice = async () => {
   const dlg = await page.evaluate(() => ({ checked: practiceForm.elements.difficulty.value, note: document.getElementById("practiceLevelNote").textContent }));
   check(dlg.checked === "auto" && /around your level \(Reading and Writing: Medium\)/.test(dlg.note), "the dialog selects Auto and explains it", dlg);
   await L.shot(page, "p4a-practice-dialog-1440", false);
-  await page.click('#practiceForm input[name="difficulty"][value="easy"]'); await sleep(100);
+  check(!(await page.$('#practiceForm input[name="difficulty"][value="easy"]')), "no Easy choice (difficulty floor)");
+  await page.click('#practiceForm input[name="difficulty"][value="medium"]'); await sleep(100);
   check(/stays as you set it/.test(await page.$eval("#practiceLevelNote", e => e.textContent)), "an explicit difficulty says it stays");
   await page.click("#practiceCancel");
   // Auto mix: grade 8 vs grade 12 math, 300 picks each
@@ -197,10 +198,12 @@ scen.practice = async () => {
   });
   info(JSON.stringify(mix));
   const share = (c, d) => c[d] / (c.easy + c.medium + c.hard);
-  check(share(mix.out[8].math, "easy") + share(mix.out[8].math, "medium") >= 0.85 && share(mix.out[8].math, "hard") <= 0.15, "grade 8 Auto Math sets are mostly easy/medium", mix.out[8].math);
+  check(mix.out[8].math.easy === 0 && mix.out[8].rw.easy === 0 && share(mix.out[8].math, "medium") >= 0.6, "grade 8 Auto sets are mostly medium, never easy (difficulty floor)", mix.out[8]);
+  check(mix.out[12].math.easy === 0 && mix.out[12].rw.easy === 0, "grade 12 Auto sets have no easy questions", mix.out[12]);
   check(share(mix.out[12].math, "hard") >= 0.55 && share(mix.out[12].rw, "hard") >= 0.55, "grade 12 Auto sets are mostly hard (Math and R&W)", mix.out[12]);
   check(mix.hard, "an explicit Hard set is all hard");
-  check(mix.mixedLen === 20 && mix.mixedMath >= 2 && mix.mixedMath <= 8, "an Auto Mixed set still mixes sections", mix);
+  // Math is about 46% of the served (medium and hard) pool since the difficulty floor, so about 9 of 20.
+  check(mix.mixedLen === 20 && mix.mixedMath >= 2 && mix.mixedMath <= 12, "an Auto Mixed set still mixes sections", mix);
   check(log.errors.length === 0, "no page errors", log.errors);
   await browser.close();
 };
@@ -237,7 +240,7 @@ scen.plan = async () => {
     await browser.close();
   }
   info(JSON.stringify(res));
-  check(res[8].split(",").every(d => d === "easy") && res[12].split(",").every(d => d === "hard") && res[9].split(",").every(d => d === "medium") && res.null === res[9], "plan sets for new topics: grade 8 easy, 9 medium, 12 hard, no grade medium (as before)", res);
+  check(res[8].split(",").every(d => d === "medium") && res[12].split(",").every(d => d === "hard") && res[9].split(",").every(d => d === "medium") && res.null === res[9], "plan sets for new topics: grade 8 and 9 medium (the floor), 12 hard, no grade medium", res);
 };
 
 scen.focus = async () => {
@@ -380,7 +383,7 @@ scen.phone = async () => {
   await page.click("#gradeOfferKeep");
   await page.click('[data-options-for="math"]'); await sleep(400);
   const o3 = await L.overflowReport(page);
-  check(o3.offenders.length === 0 && o3.smallTargets.length === 0, "360: practice dialog with five difficulty choices fits", { off: o3.offenders, small: o3.smallTargets });
+  check(o3.offenders.length === 0 && o3.smallTargets.length === 0, "360: practice dialog with four difficulty choices fits", { off: o3.offenders, small: o3.smallTargets });
   await L.shot(page, "p4a-practice-360", false);
   await page.click("#practiceCancel");
   await page.click("#settingsBtn"); await sleep(200);

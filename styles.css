@@ -3431,7 +3431,8 @@ body.has-update-banner .float-dock { display: none !important; }
 .skill-rising .skill-trend, .skill-top .skill-trend { color: var(--ok-ink); font-weight: 600; }
 
 /* Difficulty choices: five, so they wrap to two rows when narrow. */
-.segmented.seg-wrap { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+/* Difficulty: Auto, Mixed, Medium, Hard (no Easy since the difficulty floor) fit one row from 360px; wraps only with larger text. */
+.segmented.seg-wrap { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr)); }
 #practiceLevelNote { margin-top: 0.25rem; }
 
 /* Daily progress before any score: one line, no empty chart. */

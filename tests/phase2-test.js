@@ -186,7 +186,7 @@ scenarios.practice = async () => {
     // find a topic/difficulty pair with 1–9 questions
     for (const s of ["reading", "writing"]) {
       if (!sectionData[s]) continue;
-      for (const t of SECTION_TOPICS[s]) for (const d of ["easy", "medium", "hard"]) {
+      for (const t of SECTION_TOPICS[s]) for (const d of ["medium", "hard"]) {
         const n = practicePool(s, { topics: [t], difficulty: d, length: 10 }).length;
         if (n > 0 && n < 10) return { s, t, d, n };
       }
@@ -197,8 +197,8 @@ scenarios.practice = async () => {
   if (!tiny) {
     // No real topic/difficulty pair is that small: shrink one topic in memory to exercise the path.
     tiny = await page.evaluate(() => {
-      sectionData.writing.byTopic.style = sectionData.writing.byTopic.style.filter(q => difficultyFor(q) === "easy").slice(0, 4);
-      return { s: "writing", t: "style", d: "easy", n: 4 };
+      sectionData.writing.byTopic.style = sectionData.writing.byTopic.style.filter(q => difficultyFor(q) === "medium").slice(0, 4);
+      return { s: "writing", t: "style", d: "medium", n: 4 };
     });
   }
   if (tiny) {
@@ -218,7 +218,7 @@ scenarios.practice = async () => {
   const zero = await page.evaluate(() => {
     for (const s of ["reading", "writing", "math"]) {
       if (!sectionData[s]) continue;
-      for (const t of SECTION_TOPICS[s]) for (const d of ["easy", "medium", "hard"]) {
+      for (const t of SECTION_TOPICS[s]) for (const d of ["medium", "hard"]) {
         if (practicePool(s, { topics: [t], difficulty: d, length: 10 }).length === 0) return { s, t, d };
       }
     }
@@ -261,12 +261,13 @@ scenarios.practice = async () => {
   await page.click("#backBtn");
   await page.click('[data-options-for="mixed"]');
   check(await page.$eval("#topicGroup", e => e.hidden), "Mixed options have no topic list");
-  await page.click('.practice-dialog input[name=difficulty][value=easy] + span');
+  check(!(await page.$('.practice-dialog input[name=difficulty][value=easy]')), "no Easy choice (difficulty floor)");
+  await page.click('.practice-dialog input[name=difficulty][value=medium] + span');
   await page.click('.practice-dialog input[name=setLength][value="5"] + span');
   await page.click("#practiceStart");
   await L.waitScreen(page, "quiz", 30000);
   set = await page.evaluate(() => currentQuestions.map(q => difficultyFor(q)));
-  check(set.length === 5 && set.every(d => d === "easy"), "Mixed: 5 easy questions", set);
+  check(set.length === 5 && set.every(d => d === "medium"), "Mixed: 5 medium questions", set);
   check(log.errors.length === 0, "no errors in practice scenario", log.errors);
   await browser.close();
 };

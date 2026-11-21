@@ -196,7 +196,7 @@ scenarios.unit = async () => {
   // Weakest topic first, with its reason and a difficulty that suits the accuracy.
   const p1 = COACH.buildPlan({ ...base, today: "2026-10-06", daysLeft: 60, testDate: "2026-12-05", lastTestDate: "2026-10-04" });
   const firstSet = p1.tasks.find(t => t.kind === "set");
-  check(firstSet && firstSet.section === "math" && firstSet.topics[0] === "quadratics" && firstSet.difficulty === "easy" && /weakest/.test(firstSet.why), "plan: weakest topic of the weaker section first, easy at 30%", firstSet);
+  check(firstSet && firstSet.section === "math" && firstSet.topics[0] === "quadratics" && firstSet.difficulty === "medium" && /weakest/.test(firstSet.why), "plan: weakest topic of the weaker section first, medium at 30% (never easy: the difficulty floor)", firstSet);
   check(p1.tasks.filter(t => t.kind === "set").reduce((a, t) => a + t.length, 0) === 20, "plan sets add up to the daily goal (20 questions)", p1.tasks.map(t => t.length));
   const p2 = COACH.buildPlan({ ...base, today: "2026-10-06", due: 6, lastTestDate: "2026-10-04" });
   check(p2.tasks[0].kind === "review" && p2.tasks[0].label === "Review 6 due weak spots" && p2.tasks.length <= 3, "due weak spots become a review task first", p2.tasks.map(t => t.label));
@@ -448,9 +448,11 @@ scenarios.migration = async () => {
   const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
   const prev = execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString();
   const prevIds = JSON.parse(prev).ids;
-  const newRenames = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
+  // Medium or harder questions only: easy weak spots aren't counted as due since the difficulty floor.
+  const mathD = new Map(math.questions.map(r => [r.id, r.d]));
+  const newRenames = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k] && mathD.get(ren[k]) && mathD.get(ren[k]) !== "easy");
   const oldId = newRenames[0], newId = ren[oldId];
-  const keep = math.questions.find(r => r.t === "geometry" && r.o);
+  const keep = math.questions.find(r => r.t === "geometry" && r.o && r.d !== "easy");
   const mistakes = { probability: [{ id: oldId, timesMissed: 2, timesFixed: 1 }], geometry: [{ id: keep.id, timesMissed: 1, timesFixed: 0 }] };
   const scores = { "2026-10-01": { rw: [0.7], math: [0.6] }, "2026-10-02": { math: [0.8] }, "2026-10-05": { rw: [0.5] } };
   const tests = [{ v: 1, id: 1, date: "2026-10-04", test: "psat89", sections: { rw: { correct: 40, total: 54, route: "harder" }, math: { correct: 30, total: 44, route: "harder" } },
@@ -486,12 +488,14 @@ scenarios.migration = async () => {
 scenarios.resume2b = async () => {
   const ren = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
   const prevIds = JSON.parse(execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString()).ids;
-  const renamedW = Object.keys(ren).filter(k => k.startsWith("w") && !prevIds[k]);
-  const renamedM = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
   const wr = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/writing.json")));
   const mt = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
   const topicOf = new Map(wr.questions.concat(mt.questions).map(r => [r.id, r.t]));
-  const plainW = wr.questions.filter(r => r.o && !Object.values(ren).includes(r.id)).slice(0, 25).map(r => r.id);
+  // Medium or harder questions in the test in progress: easy ones are swapped on resume since the difficulty floor.
+  const dOf = new Map(wr.questions.concat(mt.questions).map(r => [r.id, r.d]));
+  const renamedW = Object.keys(ren).filter(k => k.startsWith("w") && !prevIds[k] && dOf.get(ren[k]) && dOf.get(ren[k]) !== "easy");
+  const renamedM = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
+  const plainW = wr.questions.filter(r => r.o && r.d !== "easy" && !Object.values(ren).includes(r.id)).slice(0, 25).map(r => r.id);
   const mod = (section, n, ids, extra) => ({ section, n, tier: n === 1 ? "standard" : "harder", ids, topics: ids.map(id => topicOf.get(ren[id] || id)),
     answers: ids.map(() => null), flagged: ids.map(() => false), struck: ids.map(() => [false, false, false, false]), index: 0,
     limitMs: 1920000, remainingMs: 1500000, usedMs: 420000, warned: false, submitted: false, timeUp: false, results: null, correct: null, ...extra });
@@ -537,8 +541,11 @@ scenarios.resume2b = async () => {
 scenarios.keepspots = async () => {
   const ren = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
   const prevIds = JSON.parse(execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString()).ids;
-  const oldProb = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]).slice(0, 2);
-  const real = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json"))).questions.find(r => r.t === "probability" && r.o).id;
+  // Weak spots on easy questions aren't served (the difficulty floor), so the ones reviewed here are medium or hard.
+  const mathRows = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json"))).questions;
+  const diffOf = new Map(mathRows.map(r => [r.id, r.d]));
+  const oldProb = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k] && diffOf.get(ren[k]) !== "easy").slice(0, 2);
+  const real = mathRows.find(r => r.t === "probability" && r.o && r.d !== "easy").id;
   const m = { probability: [
     { id: real, timesMissed: 1, timesFixed: 0, due: "2026-10-01", rel: 3 },
     { id: oldProb[0], timesMissed: 2, timesFixed: 0, due: "2026-10-01" },         // renamed: followed
@@ -760,7 +767,7 @@ scenarios.fulltest = async () => {
   }));
   info(JSON.stringify(r));
   check(r["rw-harder"].hard >= 0.55 && r["math-harder"].hard >= 0.55, "harder Module 2: at least 55% hard questions in both sections", r);
-  check(r["rw-easier"].hard <= 0.15 && r["math-easier"].hard <= 0.15 && r["math-harder"].easy <= 0.1, "easier Module 2 mostly easy/medium; harder has few easy", r);
+  check(r["rw-easier"].hard <= 0.15 && r["math-easier"].hard <= 0.15 && r["math-harder"].easy === 0 && r["rw-easier"].easy === 0 && r["math-easier"].easy === 0, "the other Module 2 mostly medium; no module has an easy question (difficulty floor)", r);
   check(realErrors(log).length === 0, "no errors in fulltest scenario", realErrors(log));
   await browser.close();
 };

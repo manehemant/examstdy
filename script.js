@@ -130,6 +130,44 @@ function difficultyLabel(d) {
   return d === "easy" ? "Easy" : d === "hard" ? "Hard" : "Medium";
 }
 
+// The difficulty floor (core/variety.js, owner 2026-11-20): no question below
+// medium is served in any mode. The data keeps its easy questions; every pool
+// below asks servable(q), and every difficulty asked for goes through floor.
+const DIFF_FLOOR = window.VARIETY || {
+  servable: d => d !== "easy", floor: d => (d === "easy" ? "medium" : d), choices: l => l.filter(d => d !== "easy"),
+  floorMix: m => { const o = { ...m }; o.medium = (o.medium || 0) + (o.easy || 0); delete o.easy; return o; },
+};
+function servable(q) { return DIFF_FLOOR.servable(difficultyFor(q)); }
+// A loaded list's servable questions, worked out once per list (a section's byTopic lists don't change once loaded).
+const servableLists = new WeakMap();
+function servableOf(list) {
+  let s = servableLists.get(list);
+  if (!s) { s = list.filter(servable); servableLists.set(list, s); }
+  return s;
+}
+// Levels of weak spots noted on this device (noteWeakSpotLevels): device
+// only, never synced, nothing about the student (question IDs and their
+// level); shared with core/runner.js (pack IDs: { pack: level }). Kept apart
+// from the weak spots themselves so that opening the app rewrites no saved
+// progress (tests/exam-routing-test.js "byte for byte").
+const WEAK_LEVELS_KEY = "satprep:weak-levels";
+let weakLevelsCache = null;
+function weakLevels() {
+  if (weakLevelsCache) return weakLevelsCache;
+  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); weakLevelsCache = v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { weakLevelsCache = {}; }
+  return weakLevelsCache;
+}
+// A weak spot below the floor: by its level (lv on a miss saved since the
+// floor, or noted on this device), else by its question if that is loaded
+// now (an unknown one isn't counted as below). x: the saved entry or an ID.
+function knownBelowFloor(x) {
+  const id = typeof x === "string" ? x : x && x.id;
+  const lv = (x && typeof x === "object" && typeof x.lv === "string") ? x.lv : weakLevels()[id];
+  if (typeof lv === "string") return !DIFF_FLOOR.servable(lv);
+  const q = questionById(id);
+  return !!q && !servable(q);
+}
+
 function topicFor(q) {
   return (q && q._topic) || null;
 }
@@ -673,13 +711,16 @@ function renderLanding() {
 
 const PRACTICE_KEY = "sat-prep-practice";
 const SET_LENGTHS = PACK_VIEWS.practice.setLengths;   // [5, 10, 20]
-const DIFFICULTIES = PACK_VIEWS.practice.difficulties; // ["auto", "mixed", "easy", "medium", "hard"]
+// The pack's choices without those below the difficulty floor: ["auto", "mixed", "medium", "hard"].
+const DIFFICULTIES = DIFF_FLOOR.choices(PACK_VIEWS.practice.difficulties);
 
 function loadPractice(section) {
   const all = parseStoredObject(PRACTICE_KEY);
   const o = all[section] && typeof all[section] === "object" ? all[section] : {};
   const allowed = SECTION_TOPICS[section] || [];
-  let difficulty = DIFFICULTIES.includes(o.difficulty) ? o.difficulty : "auto";
+  // A saved "easy" (from before the difficulty floor) reads as medium.
+  const saved = DIFF_FLOOR.floor(o.difficulty);
+  let difficulty = DIFFICULTIES.includes(saved) ? saved : "auto";
   if (difficulty === "mixed" && o.v !== 2) difficulty = "auto";
   return {
     topics: Array.isArray(o.topics) ? [...new Set(o.topics.filter(t => allowed.includes(t)))] : [],
@@ -709,7 +750,8 @@ function practicePool(section, opts) {
   const pool = [];
   for (const s of sectionsFor(section, opts)) {
     const data = sectionData[s];
-    const source = opts.topics.length ? opts.topics.flatMap(t => data.byTopic[t] || []) : data.questions;
+    // Only questions at or above the difficulty floor.
+    const source = opts.topics.length ? opts.topics.flatMap(t => (data.byTopic[t] ? servableOf(data.byTopic[t]) : [])) : servableOf(data.questions);
     for (const q of source) {
       if (opts.difficulty === "mixed" || opts.difficulty === "auto" || difficultyFor(q) === opts.difficulty) pool.push(q);
     }
@@ -724,12 +766,12 @@ function practicePool(section, opts) {
 const THIN_CELL = 60;
 const unseenIn = (pool) => pool.reduce((n, q) => n + (seenIds[q._section] && seenIds[q._section].has(q._id) ? 0 : 1), 0);
 function thinDifficulty(section, opts, d) {
-  return ["easy", "medium", "hard"].includes(d) && unseenIn(practicePool(section, { ...opts, difficulty: d })) < THIN_CELL;
+  return ["medium", "hard"].includes(d) && unseenIn(practicePool(section, { ...opts, difficulty: d })) < THIN_CELL;
 }
 // The options to use for a set: opts, or, at a thin difficulty, the next one with enough new questions, else all difficulties.
 function widenThin(section, opts) {
   if (!thinDifficulty(section, opts, opts.difficulty)) return { opts, widened: null };
-  const next = { easy: ["medium"], hard: ["medium"], medium: [] }[opts.difficulty] || [];
+  const next = { hard: ["medium"], medium: [] }[opts.difficulty] || [];
   for (const d of next) if (!thinDifficulty(section, opts, d)) return { opts: { ...opts, difficulty: d }, widened: d };
   return { opts: { ...opts, difficulty: opts.difficulty === "auto" ? "auto" : "mixed" }, widened: "mixed" };
 }
@@ -775,6 +817,8 @@ function renderSetupSummaries() {
 // practice options stay as they are), plus the plan task it completes.
 function startSection(section, { allowShort = false, opts: planOpts = null, label: planLabel = null, planTask = null } = {}) {
   let opts = planOpts || loadPractice(section);
+  // A plan task from before the difficulty floor may still ask for easy.
+  if (planOpts) opts = { ...opts, difficulty: DIFF_FLOOR.floor(opts.difficulty) };
   ensureSections(sectionsFor(section, opts)).then(ready => {
     if (!ready) return;
     const asked = opts.difficulty;
@@ -870,7 +914,7 @@ function syncPracticeLevelNote(opts) {
     : practiceSection === "mixed" ? "Reading and Writing: " + lv.rw.label + ", Math: " + lv.math.label
     : "Reading and Writing: " + lv.rw.label;
   document.getElementById("practiceLevelNote").textContent = opts.difficulty === "auto"
-    ? "Auto mixes difficulties around your level (" + names + ") and adapts as your results change."
+    ? "Auto mixes medium and hard questions around your level (" + names + ") and adapts as your results change."
     : "This difficulty stays as you set it. Choose Auto to follow your level (" + names + ").";
 }
 
@@ -1053,7 +1097,7 @@ function pickByLevel(pool, n, ctx) {
   const want = {};
   for (const key of Object.keys(parts)) {
     const [sec, diff] = key.split(":");
-    const mix = levels[sec].mix;
+    const mix = DIFF_FLOOR.floorMix(levels[sec].mix);
     // Present difficulties of the section share its part of the set.
     const present = Object.keys(mix).filter(d => parts[sec + ":" + d]);
     const total = present.reduce((a, d) => a + mix[d], 0);
@@ -2288,21 +2332,65 @@ function updateReview(id, topic, isCorrect) {
     if (next) list[i] = next === list[i] ? next : { ...next, rel: DATA_RELEASE }; else list.splice(i, 1);
   } else {
     const item = { ...COACH.srsMiss(i >= 0 ? COACH.srsFromLegacy(list[i], today) : { id, timesMissed: 0 }, today), rel: DATA_RELEASE };
+    const q = questionById(id);
+    if (q) item.lv = difficultyFor(q);
     if (i >= 0) list[i] = item; else list.push(item);
   }
   if (list.length) m[topic] = list; else delete m[topic];
   saveMistakes(m);
 }
 
-// Weak spots due today (or overdue), oldest due date first.
-function dueItems(m) {
+// Weak spots due today (or overdue), oldest due date first. Not those whose
+// question is loaded and below the difficulty floor (they stay saved, never
+// served), unless all: every due one.
+function dueItems(m, all) {
   const today = localDateString();
   const out = [];
   for (const [topic, arr] of Object.entries(m || loadMistakes())) {
-    for (const item of arr) if (COACH.isDue(item, today)) out.push({ ...item, topic });
+    for (const item of arr) if (COACH.isDue(item, today) && (all || !knownBelowFloor(item))) out.push({ ...item, topic });
   }
   const dueKey = (x) => (COACH.isDay(x.due) ? x.due : "0000-00-00");
   return out.sort((a, b) => dueKey(a).localeCompare(dueKey(b)) || (b.timesMissed || 0) - (a.timesMissed || 0));
+}
+
+// A topic's weak spots without those known to be below the difficulty floor.
+function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
+
+// Each weak spot's level is noted (WEAK_LEVELS_KEY) once its question is
+// loaded on this device, so the due counts leave out those below the floor
+// from then on, before any section loads (tester, 2026-11-21: old easy weak
+// spots kept showing as "N due today" and a plan review after every reload).
+// Returns whether anything was noted.
+const levelKnown = (x) => typeof x.lv === "string" || typeof weakLevels()[x.id] === "string";
+function noteWeakSpotLevels() {
+  const lv = { ...weakLevels() };
+  let changed = false;
+  for (const arr of Object.values(loadMistakes())) for (const x of arr) {
+    if (levelKnown(x)) continue;
+    const q = questionById(x.id);
+    if (!q) continue;
+    lv[x.id] = difficultyFor(q);
+    changed = true;
+  }
+  if (changed) { weakLevelsCache = lv; try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {} }
+  return changed;
+}
+// On the dashboard: weak spots whose level isn't known yet (saved before the
+// floor) load their sections quietly, once per page, then the counts and the
+// plan are drawn again.
+let weakSpotLevelsAsked = false;
+function checkWeakSpotLevels() {
+  if (weakSpotLevelsAsked) return;
+  weakSpotLevelsAsked = true;
+  const need = new Set();
+  for (const arr of Object.values(loadMistakes())) for (const x of arr) {
+    if (levelKnown(x)) continue;
+    const s = sectionOfId(x.id);
+    if (s && !sectionData[s]) need.add(s);
+  }
+  const redraw = () => { if (noteWeakSpotLevels() && !landing.hidden) renderLanding(); };
+  if (!need.size) { redraw(); return; }
+  loadSections([...need]).then(redraw).catch(() => { weakSpotLevelsAsked = false; });
 }
 
 function renderMistakeBank() {
@@ -2313,8 +2401,9 @@ function renderMistakeBank() {
   if (!listEl || !wrap) return;
 
   restoreMistakesFromCopy(); // undo anything an older tab removed meanwhile
+  checkWeakSpotLevels();
   const m = loadMistakes();
-  const entries = Object.entries(m).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+  const entries = Object.entries(m).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
   const today = localDateString();
   const dueTotal = dueItems(m).length;
 
@@ -2418,8 +2507,10 @@ function startBankReview(topic) {
 
 function runBankReview(topic, items) {
   currentPlanTask = null;
-  // Entries without a question here were reconciled before (see reconcileMissing).
-  items = items.filter(x => questionById(x.id));
+  // Entries without a question here were reconciled before (see reconcileMissing);
+  // those below the difficulty floor stay saved but aren't served.
+  noteWeakSpotLevels();
+  items = items.filter(x => questionById(x.id) && !knownBelowFloor(x));
   if (items.length === 0) { nothingToReview(topic); return; }
   const missedIds = new Set(items.map(x => x.id));
   // Due ones first (oldest first), then the rest by when they come due.
@@ -2438,7 +2529,7 @@ function runBankReview(topic, items) {
   // Layer 2: additional questions in the same topic you have NOT missed yet.
   // Topics live in a single section, so only that section's data is needed.
   const sameTopic = (sectionData[TOPIC_SECTION[topic]] || { byTopic: {} }).byTopic[topic] || [];
-  const additionalQuestions = sameTopic.filter(q => !missedIds.has(q._id));
+  const additionalQuestions = sameTopic.filter(q => !missedIds.has(q._id) && servable(q));
 
   // Mix: missed ones first (due before not yet due), then fill up to 10 with fresh same-topic questions
   const target = 10;
@@ -2468,10 +2559,15 @@ function runBankReview(topic, items) {
 // they were removed from the bank (and so from the weak spots), or they belong
 // to a newer version of the app than this page. Back to the menu, saying which.
 function nothingToReview(topic) {
-  const left = topic === null ? dueItems().length > 0 : (loadMistakes()[topic] || []).length > 0;
+  const left = topic === null ? dueItems().length > 0 : liveItems(loadMistakes()[topic] || []).length > 0;
+  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x)) : (loadMistakes()[topic] || []).some(x => knownBelowFloor(x));
   const topicName = topic === null ? null : TOPIC_NAMES[topic] || topic;
   showScreen("landing");
-  if (left) {
+  if (floored && !left) {
+    celebrate("🎯", topicName ? "Nothing to review in " + topicName : "Nothing due to review",
+      "The questions you missed " + (topicName ? "here " : "") + "are easy ones, and practice now starts at medium, so they're set aside. New misses will show up here again.");
+    renderMistakeBank();
+  } else if (left) {
     celebrate("🔄", "Reload to review these", "These weak spots are from a newer version of " + APP_NAME + ". Reload the app to review them; they're kept until then.");
   } else {
     celebrate("🗂️", topicName ? "Nothing left to review in " + topicName : "Nothing due to review",
@@ -2495,9 +2591,12 @@ function startDueReview(planTaskId) {
         const now = loadToken; // ensureSections took a new token; still current unless the user left
         return reconcileMissing(items).then(found => {
         if (now !== loadToken) return;
-        const qs = found.map(x => questionById(x.id)).filter(Boolean).map(q => ({ ...q, _fromBank: true }));
-        // All of these were removed from the bank: try the next ones that are due.
-        if (!qs.length && countItems(loadMistakes()) < stored && dueItems().length > 0) { startDueReview(planTaskId); return; }
+        const qs = found.map(x => questionById(x.id)).filter(q => q && servable(q)).map(q => ({ ...q, _fromBank: true }));
+        // All of these were removed from the bank, or are below the difficulty floor
+        // (dueItems leaves those out now that their section is loaded): try the next ones that are due.
+        noteWeakSpotLevels();
+        const floored = found.some(x => knownBelowFloor(x.id));
+        if (!qs.length && (countItems(loadMistakes()) < stored || floored) && dueItems().length > 0) { startDueReview(planTaskId); return; }
         if (!qs.length) { nothingToReview(null); return; }
         currentSection = "due";
         currentQuestions = qs;
@@ -3050,9 +3149,12 @@ const TEST_MODULES = [
 ];
 const BREAK_MS = 10 * 60 * 1000;
 const WARNING_MS = 5 * 60 * 1000;
-// Difficulty mix of each kind of module (see irt.js).
-const TIER_MIX = IRT.CONFIG.tierMix;
-const TIER_LABELS = { standard: "Mixed difficulty", harder: "Harder", easier: "Easier" };
+// Difficulty mix of each kind of module (see irt.js), with every easy slot
+// made medium by the difficulty floor (core/variety.js): Module 1 is 2/3
+// medium and 1/3 hard, the harder Module 2 30% medium and 70% hard, the
+// other Module 2 90% medium and 10% hard. The route names say so.
+const TIER_MIX = Object.fromEntries(Object.entries(IRT.CONFIG.tierMix).map(([k, m]) => [k, DIFF_FLOOR.floorMix(m)]));
+const TIER_LABELS = { standard: "Medium and hard", harder: "Harder", easier: "Medium" };
 
 let fullTest = loadFullTest();   // the test in progress, or null
 let testMode = false;            // a module is on screen (quiz or its review page)
@@ -3245,9 +3347,11 @@ function typeRank(q) {
 // question, relaxing (unseen → seen, difficulty, typed/choice) only as needed.
 // variety: the module's rules (core/variety.js), tried strictest first inside each tier.
 function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages, variety) {
+  diff = DIFF_FLOOR.floor(diff);
+  // Only questions at or above the difficulty floor, whichever tier finds one.
   const all = (t) => {
     const data = sectionData[TOPIC_SECTION[t]];
-    return (data && data.byTopic[t]) || [];
+    return data && data.byTopic[t] ? servableOf(data.byTopic[t]) : [];
   };
   const tiers = [
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr) && !seenIds[q._section].has(q._id),
@@ -3445,7 +3549,17 @@ function beginModule() {
 // routing work as for any module. Returns how many were replaced, or -1 if one
 // couldn't be (nothing is changed then).
 function replaceMissingTestQuestions(mod) {
-  const missing = mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0);
+  return swapTestQuestions(mod, mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0));
+}
+// The difficulty floor: a test started before it (tester, 2026-11-21: 9 of
+// 27 easy in a resumed Module 1) has its questions below the floor in the
+// module on screen swapped the same way, for a medium or hard one (an easy
+// slot is drawn as medium). Their answers, if any, are dropped: the module
+// isn't submitted yet. Returns how many were swapped, or -1 (nothing changed).
+function replaceBelowFloorTestQuestions(mod) {
+  return swapTestQuestions(mod, mod.ids.map((id, i) => { const q = questionById(id); return q && !servable(q) ? i : -1; }).filter(i => i >= 0));
+}
+function swapTestQuestions(mod, missing) {
   if (!missing.length) return 0;
   const used = new Set(), passages = new Set();
   for (const m of fullTest.modules) for (const id of m.ids) {
@@ -3486,8 +3600,9 @@ function replaceMissingTestQuestions(mod) {
 function enterModule() {
   const mod = fullTest.modules[fullTest.mod];
   const replaced = replaceMissingTestQuestions(mod);
+  const floored = replaced < 0 ? 0 : replaceBelowFloorTestQuestions(mod);
   const qs = mod.ids.map(questionById);
-  if (replaced < 0 || qs.some(q => !q)) {
+  if (replaced < 0 || floored < 0 || qs.some(q => !q)) {
     // A question vanished and nothing could stand in for it: the module can't be shown.
     window.alert("This test's questions are no longer available after an update, so it has to be discarded.");
     fullTest = null;
@@ -3499,6 +3614,11 @@ function enterModule() {
     celebrate("🔄", "Your test was updated",
       plural(replaced, "question") + " in this module " + (replaced === 1 ? "was" : "were") + " retired from the question bank and replaced with " +
       (replaced === 1 ? "a similar one" : "similar ones") + ". " + (replaced === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
+  }
+  if (floored > 0) {
+    celebrate("🔄", "Your test was updated",
+      plural(floored, "easy question") + " in this module " + (floored === 1 ? "was" : "were") + " replaced with " + (floored === 1 ? "a medium or hard one" : "medium or hard ones") +
+      ", because practice now starts at medium. " + (floored === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
   }
   testMode = true;
   currentSection = "test";
@@ -5045,7 +5165,7 @@ function recordLevelSets(pack) {
     if (res.moved) {
       const to = COACH.LEVELS[COACH.levelIndex(res.to)].label;
       if (res.moved === "up") celebrate("📈", names[key] + " level up: " + to, "Your recent sets were strong, so Auto sets now include more harder questions.");
-      else celebrate("🧭", names[key] + " level: " + to, "Auto sets ease off a little for now, so you can build back up.");
+      else celebrate("🧭", names[key] + " level: " + to, "Auto sets have more medium questions for now, so you can build back up.");
     }
   }
   if (changed) { try { localStorage.setItem(levelKey, JSON.stringify(raw)); } catch (_) {} }
@@ -5203,8 +5323,16 @@ function currentPlan() {
     store.sig = sig;
   }
   const testedToday = loadTestHistory().some(e => e.date === st.today);
+  // Weak spots are due but all below the difficulty floor (saved before it):
+  // a review task not started yet goes (it could never be done), rather than reading "done".
+  if (st.due === 0 && dueItems(null, true).length > 0) store.tasks = store.tasks.filter(t => t.kind !== "review" || store.done.includes(t.id));
   for (const t of store.tasks) {
     if (store.done.includes(t.id)) continue;
+    // A set planned before the difficulty floor: medium now (its id stays, so it still checks off).
+    if (t.kind === "set" && DIFF_FLOOR.floor(t.difficulty) !== t.difficulty) {
+      t.difficulty = DIFF_FLOOR.floor(t.difficulty);
+      if (typeof t.label === "string") t.label = t.label.replace(/, easy$/, ", " + t.difficulty);
+    }
     if ((t.kind === "review" && st.due === 0) || (t.kind === "test" && testedToday)) store.done.push(t.id);
     else if (t.kind === "review" && st.due < t.count) {
       t.count = st.due;
@@ -5227,7 +5355,7 @@ function startPlanTask(id) {
   const t = store.tasks.find(x => x.id === id);
   if (!t) return;
   if (t.kind === "set") {
-    const label = "Plan · " + (t.section === "mixed" ? "Mixed" : (t.topics || []).map(x => TOPIC_NAMES[x] || x).join(", ")) + " · " + difficultyLabel(t.difficulty);
+    const label = "Plan · " + (t.section === "mixed" ? "Mixed" : (t.topics || []).map(x => TOPIC_NAMES[x] || x).join(", ")) + " · " + difficultyLabel(DIFF_FLOOR.floor(t.difficulty));
     startSection(t.section, { allowShort: true, opts: { topics: t.topics || [], difficulty: t.difficulty, length: t.length }, label, planTask: t.id });
   } else if (t.kind === "review") {
     startDueReview(t.id);
