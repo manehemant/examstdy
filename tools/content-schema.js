@@ -71,7 +71,7 @@ const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web",
 // provenance.pyq fields (content/PYQ.md). exam and year always; a pyq-origin item also needs paper and
 // question_number (its place in the real paper), source_url and key_source.
 const PYQ_KEYS = ["exam", "year", "paper", "shift", "section", "question_number", "series", "source_url", "key_url", "key_source", "key_note", "dropped", "factCheck", "dispute", "optionMarks", "noNegative"];
-const PYQ_KEY_SOURCES = ["official", "official-provisional", "solved"];
+const PYQ_KEY_SOURCES = ["official", "official-copy", "official-provisional", "solved"];   // official-copy: the examiner's own key PDF from a mirror (the examiner no longer hosts it)
 const FIG_KINDS = ["img", "svg", "chem", "circuit", "sat"];
 // Quant comparison: the four fixed answers (the page shows them in the UI language).
 const QC_OPTIONS = ["Quantity A is greater", "Quantity B is greater", "The two quantities are equal", "The relationship cannot be determined from the information given"];
