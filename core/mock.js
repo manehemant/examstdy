@@ -439,7 +439,7 @@
       (left.length ? `<p class="mk-note">Not in this mock: ${esc(left.map(s => s.name).join(", "))} (written answers aren't marked here yet).</p>` : "") +
       (q ? `<p class="mk-note mk-qual-note">This paper is qualifying: in the exam you need at least ${q.minPercent}% of its marks${q.minMarks ? " (" + q.minMarks + " of " + fullMax(p, paper) + ")" : ""}; its marks don't count toward the merit list.</p>` : "") +
       (meritNote(p, paper) ? `<p class="mk-note">${esc(meritNote(p, paper))}</p>` : "") +
-      `<p class="mk-note">The paper follows the exam's sections and question types, with the chapters spread by their share of the syllabus.</p>` +
+      `<p class="mk-note">The paper follows the exam's sections and question types, with questions spread across the chapters in our question bank by their share of the syllabus.</p>` +
       `<h2 class="eh-card-title">How it works</h2><ul class="mk-rules">` +
       `<li>The timer starts when you start and doesn't pause. If the page reloads, the mock picks up where you were, on this device.</li>` +
       (paper.sectionTimed ? `<li>Each section has its own time. When a section's time is up, the next one starts and you can't go back.</li>` : `<li>Move between sections and questions freely with the section tabs and the question palette.</li>`) +
