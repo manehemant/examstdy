@@ -4744,3 +4744,31 @@ body[data-shell="picker"] .home-top [data-open-settings] { display: none; }
   body[data-shell="picker"] .home-top { display: none; }
   body[data-shell="picker"] .home .exam-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ── PREVIEW BANNER (core/preview.js): a strip across the top while preview mode
+   is on. --preview-h is its measured height (0 otherwise); the page and the
+   top-anchored bars move down by it, so it covers no content at any width. ── */
+:root { --preview-h: 0px; }
+.preview-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 35;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 0.5rem;
+  padding: max(0.15rem, env(safe-area-inset-top)) 0.75rem 0.15rem;
+  background: #fff3cd; color: #5c4400; border-bottom: 1px solid #e0c36c;
+  font-size: 0.8rem; font-weight: 600; line-height: 1.3; text-align: center;
+}
+.preview-banner a { color: inherit; text-decoration: underline; display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.25rem; }
+body[data-preview] { padding-top: var(--preview-h); }
+body[data-preview] .toast { top: calc(max(0.75rem, env(safe-area-inset-top)) + var(--preview-h)); }
+body[data-preview] .mk-bar { top: var(--preview-h); }
+@media (min-width: 768px) {
+  body[data-preview] #quiz { top: var(--preview-h); }
+}
+@media (min-width: 1024px) {
+  body[data-preview]:is([data-shell="exam"], [data-shell="picker"]) .app-nav { top: var(--preview-h); }
+  body[data-preview] .auth-brand { top: var(--preview-h); }
+  body[data-preview] .pf-quiz-body.has-stimulus .pf-passage { top: calc(1rem + var(--preview-h)); }
+  body[data-preview] .mk-side { top: calc(4.5rem + var(--preview-h)); }
+  body[data-preview] .mk-qarea.has-stimulus .pf-passage { top: calc(5rem + var(--preview-h)); }
+  body[data-preview] .result-summary { top: calc(1.5rem + var(--preview-h)); }
+  body[data-preview] .detail-body.has-stim .detail-stim { top: calc(var(--sp-4) + var(--preview-h)); }
+}

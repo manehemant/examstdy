@@ -996,7 +996,7 @@
   function setTask(s, section, pick, length, firstOfDay) {
     const why = pick.n >= 5
       ? (pick.acc < 0.7 ? "Your weakest area lately: " : "Keep it sharp: ") + pct(pick.acc) + " right on your last " + pick.n + " " + s.topicNames[pick.topic] + " questions."
-      : "You haven't practiced " + s.topicNames[pick.topic] + " much yet" + (pick.n ? " (" + pick.n + " so far)." : ".");
+      : "You haven't practiced " + s.topicNames[pick.topic] + " much yet" + (pick.n ? " (" + pick.n + " answered)." : ".");
     // The section's skill level when known; otherwise the medium level, which
     // is the same as difficultyForAcc (kept for reference and the tests).
     const difficulty = s.skill && s.skill[section] ? planDifficulty(s.skill[section], pick.acc, pick.n) : difficultyForAcc(pick.acc, pick.n);
