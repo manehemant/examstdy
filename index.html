@@ -126,13 +126,14 @@
                this says so kindly. Nothing is asked for: no parent, no email, no plans. -->
           <div class="auth-panel" data-panel="adult-only" hidden>
             <div class="auth-icon" aria-hidden="true">📚</div>
-            <h1 class="auth-title" tabindex="-1">We can't set up an account for you yet</h1>
+            <h1 class="auth-title" tabindex="-1" data-adult-only-title>We can't set up an account for you yet</h1>
             <p class="auth-sub">We can't open an account of their own for students under 18 yet.</p>
             <p class="auth-note" data-adult-only-started hidden>We haven't kept the sign-in you started.</p>
             <p class="auth-note" data-adult-only-kept hidden>The practice you did on this device before is still kept on it.</p>
             <div class="auth-links" data-adult-only-kept hidden>
               <button type="button" class="link-btn" data-act="device-remove">Remove it from this device</button>
             </div>
+            <button type="button" class="btn btn-secondary auth-submit" data-adult-only-kept data-act="kept-browse" hidden>Back to the exams</button>
             <p class="auth-switch" data-adult-only-kept hidden>New here? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </div>
@@ -1624,7 +1625,7 @@
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
   <script type="text/plain" data-app-src="core/workspace.js?v=26"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=2"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=22"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=23"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=13"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=3"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=3"></script>
@@ -1640,7 +1641,7 @@
   <script src="backend.js?v=47"></script>
   <script src="core/plans.js?v=7"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=39"></script>
+  <script src="account.js?v=40"></script>
   <script src="track.js?v=8"></script>
 </body>
 </html>

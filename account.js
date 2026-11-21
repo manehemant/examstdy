@@ -575,11 +575,15 @@
   const ADULT_ONLY_SUB = () => `We can't open an account of their own for students under 18 yet. We haven't kept your birth year.`;
   const YOUNG_SUB = () => `Students under 13 can't practise on ${BRAND.name} yet. From 13, a parent or guardian in India can add you to their own account. We haven't kept your birth year.`;
   const KEPT_SUB = () => `Practice on ${BRAND.name} now needs an account.`;
+  // A former device guest may sign up (an adult or a parent on this browser now), so its title doesn't say no.
+  const ADULT_ONLY_TITLE = "We can't set up an account for you yet", KEPT_TITLE = "Practice now needs an account";
   function showAdultOnly({ started = false, young = false, kept = false } = {}) {
     const p = panel("adult-only");
     p.querySelector("[data-adult-only-started]").hidden = !started;
     // kept: the remove button and a way to sign up (an adult or a parent on this browser now), only for a former device guest.
     for (const el of p.querySelectorAll("[data-adult-only-kept]")) el.hidden = !kept;
+    const title = p.querySelector("[data-adult-only-title]");
+    if (title) title.textContent = kept ? KEPT_TITLE : ADULT_ONLY_TITLE;
     const sub = p.querySelector(".auth-sub");
     if (sub) sub.textContent = kept ? KEPT_SUB() : young ? YOUNG_SUB() : ADULT_ONLY_SUB();
     showPanel("adult-only");
@@ -697,6 +701,10 @@
     // From the "region" panel: back to the exams (guest mode), or start again
     // as a visitor (a page whose Google or email-link sign-in was just deleted).
     "region-browse": () => { if (guestBooted) hideAuth(); else location.replace(location.pathname + keptTags()); },
+    // From the former device guest's panel: the exams as a visitor (overviews,
+    // patterns, syllabi and the sign-up cards; no question). Visitor mode
+    // writes no progress key, so the device's kept practice stays as it is.
+    "kept-browse": () => (guestBooted ? hideAuth() : startGuest()),
     // A former device guest's progress (practised without an account before
     // sign up first), removed from this browser on the adult-only panel
     // (compliance F3): their progress keys if this browser's data is theirs,
@@ -1185,7 +1193,7 @@
     const p = panel("hold");
     p.querySelector("[data-hold-why]").textContent = parent
       ? "Parent and child accounts are switched off for now, so this account is on hold and nothing new is saved to it. You can download your data or delete the account, which also deletes your children's profiles and progress."
-      : "This account is on hold because of your age and country, and nothing new is saved to it. You can download your data or delete the account.";
+      : "This account is on hold because of your age, and nothing new is saved to it. You can download your data or delete the account.";
     showPanel("hold");
   }
 

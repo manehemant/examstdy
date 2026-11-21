@@ -1156,8 +1156,10 @@
     (noCard() ? `<span class="pf-guest-nocard">No card needed</span>` : "") + `</div>`;
   const brandName = () => (root.SATPREP_BRAND && root.SATPREP_BRAND.name) || "Our";
   // Who can sign up (owner, 2026-11-21: India only for now; no adults-only framing).
+  // Through a parent only in India and only from 13 (compliance G2): an under-13 reading it
+  // mustn't expect a parent can add them.
   const under18Line = () => (minorOn()
-    ? "Accounts are open to students in India for now. Under 18? A parent or guardian adds you to their account."
+    ? "Accounts are open to students in India for now. Aged 13 to 17 in India? A parent or guardian adds you to their account."
     : "Accounts are open to students in India for now.");
   // #ehPractice for a visitor without an account: what practice offers and
   // Sign up / Sign in (sign up first: nothing to answer here). The overview,

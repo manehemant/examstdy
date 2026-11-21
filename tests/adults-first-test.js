@@ -495,6 +495,21 @@ async function browser() {
     const tools = await a.page.evaluate(() => ({ remove: !!document.querySelector('[data-panel="adult-only"] [data-act="device-remove"]') && document.querySelector('[data-panel="adult-only"] [data-act="device-remove"]').getClientRects().length > 0,
       signup: [...document.querySelectorAll('[data-panel="adult-only"] [data-go="signup"]')].some(b => b.getClientRects().length > 0) }));
     check(tools.remove && tools.signup, "device guest from before: 'Remove it from this device' and a way to create an account (not only Sign in)", tools);
+    // Its title doesn't contradict "Create an account"; "Back to the exams" opens the exams as a visitor
+    // (overviews and the sign-up card, no question), and the kept practice stays as it is (tester 2026-11-21).
+    const keptTitle = await a.page.evaluate(() => document.querySelector('[data-panel="adult-only"] .auth-title').textContent.trim());
+    check(keptTitle === "Practice now needs an account", "device guest from before: titled 'Practice now needs an account' (not 'We can't set up an account')", keptTitle);
+    await a.page.click('[data-panel="adult-only"] [data-act="kept-browse"]');
+    await a.page.waitForFunction(() => document.body.dataset.guest === "1" && window.RUNNER && !document.getElementById("examPicker").hidden, { timeout: 30000 }).catch(() => {});
+    await a.page.click('.exam-option[data-exam="neet"]').catch(() => {});
+    await a.page.waitForFunction(() => document.getElementById("pfGuest"), { timeout: 30000 }).catch(() => {});
+    const browsed = await a.page.evaluate(() => ({ guest: document.body.dataset.guest || null, auth: !document.getElementById("authScreen").hidden, card: !!document.getElementById("pfGuest"),
+      overview: !document.getElementById("examHome").hidden, choices: document.querySelectorAll(".choice, .option, .pf-choice").length,
+      practice: localStorage.getItem("xp.neet.practice"), owner: localStorage.getItem("satprep:owner"), dg: localStorage.getItem("satprep:device-guest") }));
+    check(browsed.guest === "1" && !browsed.auth && browsed.card && browsed.overview && browsed.choices === 0 && !!browsed.practice && browsed.owner === "~device" && browsed.dg === "1",
+      "device guest from before: 'Back to the exams' opens NEET's overview with the sign-up card (no question); the kept practice and its note stay", browsed);
+    await a.page.goto(BASE, { waitUntil: "networkidle0" });
+    check(await waitPanel(a.page, "adult-only", 20000), "device guest from before: on reload, the same panel again");
     // Remove it (declined first: nothing changes).
     await a.page.evaluate(() => { window.confirm = () => false; });
     await a.page.click('[data-panel="adult-only"] [data-act="device-remove"]');
@@ -583,7 +598,7 @@ async function browser() {
     await d.page.goto(BASE, { waitUntil: "networkidle0" });
     check(await waitPanel(d.page, "hold", 20000), "an under-18 account from before: the hold panel, not the app");
     const hold = await visibleText(d.page, '[data-panel="hold"]');
-    check(/because of your age and country/.test(hold) && !/18 and over/.test(hold) && /Download my data/.test(hold) && /Delete my account/.test(hold) && !/email my parent/i.test(hold), "hold: why, Download my data, Delete my account; no consent request", hold);
+    check(/because of your age, and nothing new/.test(hold) && !/country/.test(hold) && !/18 and over/.test(hold) && /Download my data/.test(hold) && /Delete my account/.test(hold) && !/email my parent/i.test(hold), "hold: why, Download my data, Delete my account; no consent request", hold);
     await noScroll(d.page, "hold panel");
     await d.page.click('[data-panel="hold"] [data-act="hold-export"]');
     await sleep(500);
