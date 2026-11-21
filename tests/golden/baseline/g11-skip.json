@@ -1163,6 +1163,14 @@
      },
      "since": "2026-03-02"
     },
+    "satprep:weak-levels": {
+     "rf2eb0fc1d9": "medium",
+     "_v": "fb6a01019947",
+     "rf7254088ba": "medium",
+     "r4dd4ea8b8f": "medium",
+     "r7f1f2b59b6": "medium",
+     "rc5cf6e5cd0": "medium"
+    },
     "sat-prep-level": {
      "rw": {
       "tier": null,
@@ -2716,6 +2724,21 @@
       ]
      }
     },
+    "satprep:weak-levels": {
+     "rf2eb0fc1d9": "medium",
+     "_v": "fb6a01019947",
+     "rf7254088ba": "medium",
+     "r4dd4ea8b8f": "medium",
+     "r7f1f2b59b6": "medium",
+     "rc5cf6e5cd0": "medium",
+     "m82dc4ef11d": "hard",
+     "m20c51049eb": "hard",
+     "m9355c8d078": "hard",
+     "m40078a8eaa": "hard",
+     "m9e42bf302a": "hard",
+     "m656712e524": "hard",
+     "md6cd5715cb": "hard"
+    },
     "sat-prep-mistakes": {
      "vocabulary": [
       {
@@ -3232,6 +3255,21 @@
      13
     ]
    }
+  },
+  "satprep:weak-levels": {
+   "rf2eb0fc1d9": "medium",
+   "_v": "fb6a01019947",
+   "rf7254088ba": "medium",
+   "r4dd4ea8b8f": "medium",
+   "r7f1f2b59b6": "medium",
+   "rc5cf6e5cd0": "medium",
+   "m82dc4ef11d": "hard",
+   "m20c51049eb": "hard",
+   "m9355c8d078": "hard",
+   "m40078a8eaa": "hard",
+   "m9e42bf302a": "hard",
+   "m656712e524": "hard",
+   "md6cd5715cb": "hard"
   },
   "sat-prep-seen": {
    "reading": [

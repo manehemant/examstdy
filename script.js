@@ -2459,7 +2459,8 @@ function noteWeakSpotLevels(ren) {
   // A record from other data: its SAT levels go (pack entries stay).
   const lv = {};
   for (const [k, v] of Object.entries(raw)) if (fresh || (v && typeof v === "object")) lv[k] = v;
-  let changed = !fresh;
+  // (Nothing is written for a student with no SAT levels to note or drop.)
+  let changed = !fresh && Object.entries(raw).some(([k, v]) => k !== WEAK_LEVELS_VERSION_KEY && typeof v === "string");
   for (const arr of Object.values(loadMistakes())) for (const x of arr) {
     if (!x || typeof x.id !== "string") continue;
     let q = questionById(x.id);

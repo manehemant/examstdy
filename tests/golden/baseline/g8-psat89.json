@@ -861,20 +861,6 @@
     "sat-prep-study-time"
    ],
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 5,
-      "c": 4
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       5,
-       4
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 394
     },
@@ -955,6 +941,27 @@
       }
      }
     },
+    "sat-prep-badges": {
+     "first-set": "2026-03-02"
+    },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 5,
+      "c": 4
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       5,
+       4
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -966,9 +973,6 @@
        "lv": "hard"
       }
      ]
-    },
-    "sat-prep-badges": {
-     "first-set": "2026-03-02"
     }
    },
    "lsRemoved": []
@@ -1073,23 +1077,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68"
-     ],
-     "math": []
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -1115,6 +1102,23 @@
       "t:reading:4153",
       "c:the number of surviving seedlings at plot a rose from 80 in 2019 to 140 in 2024 | the number of surviving seedlings at plot c was 80 in 2019 | the number of surviving seedlings at plot d was 60 in 2024 | the number of surviving seedlings at plot e rose from 40 in 2019 to 120 in 2024"
      ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68"
+     ],
+     "math": []
     },
     "sat-prep-practice": {
      "rw": {
@@ -1475,20 +1479,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 10,
-      "c": 4
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       10,
-       4
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 773
     },
@@ -1631,6 +1621,29 @@
        "math": []
       }
      }
+    },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 10,
+      "c": 4
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       10,
+       4
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard"
     },
     "sat-prep-mistakes": {
      "tone": [
@@ -1793,28 +1806,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b"
-     ],
-     "math": []
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -1850,6 +1841,28 @@
       "t:reading:2054",
       "c:nervous but determined | quietly hopeful | quietly proud | sheepish and self-conscious"
      ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b"
+     ],
+     "math": []
     },
     "sat-prep-practice": {
      "rw": {
@@ -2217,20 +2230,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 15,
-      "c": 7
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       15,
-       7
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 1153
     },
@@ -2414,6 +2413,31 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 15,
+      "c": 7
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       15,
+       7
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -2593,33 +2617,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b"
-     ],
-     "math": []
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -2665,6 +2662,33 @@
       "t:reading:5473",
       "c:advance booking | modesty | self-restraint | supply"
      ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b"
+     ],
+     "math": []
     },
     "sat-prep-practice": {
      "rw": {
@@ -3040,21 +3064,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 20,
-      "c": 8,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       20,
-       8
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 1536
     },
@@ -3291,6 +3300,36 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 20,
+      "c": 8,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       20,
+       8
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -3516,44 +3555,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -3617,6 +3618,44 @@
       "t:math:1293",
       "c:15 | 225 | 30 | 60",
       "t:math:395"
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af"
      ]
     },
     "sat-prep-practice": {
@@ -4185,25 +4224,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 30,
-      "c": 14,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       20,
-       8
-      ],
-      "math": [
-       10,
-       6
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 2229
     },
@@ -4528,6 +4548,44 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 30,
+      "c": 14,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       20,
+       8
+      ],
+      "math": [
+       10,
+       6
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -4781,49 +4839,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af",
-      "m77798520d9",
-      "mfb67ad0e75",
-      "m62c086dfc2",
-      "m050a4a890b",
-      "m7f3c18738a"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -4896,6 +4911,49 @@
       "c:k < 25 | k = 25 | k > 25 | k ≤ 25",
       "t:math:1385",
       "c:1/3 | 2/17 | 33/289 | 36/289"
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af",
+      "m77798520d9",
+      "mfb67ad0e75",
+      "m62c086dfc2",
+      "m050a4a890b",
+      "m7f3c18738a"
      ]
     },
     "sat-prep-practice": {
@@ -5328,25 +5386,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 35,
-      "c": 17,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       20,
-       8
-      ],
-      "math": [
-       15,
-       9
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 2610
     },
@@ -5708,6 +5747,46 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 35,
+      "c": 17,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       20,
+       8
+      ],
+      "math": [
+       15,
+       9
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -5981,54 +6060,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af",
-      "m77798520d9",
-      "mfb67ad0e75",
-      "m62c086dfc2",
-      "m050a4a890b",
-      "m7f3c18738a",
-      "m41e62d25ad",
-      "m2e783b9364",
-      "ma1c62fef99",
-      "m45fede42d0",
-      "m4465699575"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -6110,6 +6141,54 @@
       "c:16 | 2 | 6 | 8",
       "t:math:883",
       "c:f is exponential, and f(x) is multiplied by 5 each time x increases by 1. | f is exponential, and f(x) is multiplied by 7/2 each time x increases by 1. | f is linear, and f(x) increases by 10 each time x increases by 1. | f is linear, and f(x) increases by 5 each time x increases by 1."
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af",
+      "m77798520d9",
+      "mfb67ad0e75",
+      "m62c086dfc2",
+      "m050a4a890b",
+      "m7f3c18738a",
+      "m41e62d25ad",
+      "m2e783b9364",
+      "ma1c62fef99",
+      "m45fede42d0",
+      "m4465699575"
      ]
     },
     "sat-prep-practice": {
@@ -6551,25 +6630,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 40,
-      "c": 20,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       20,
-       8
-      ],
-      "math": [
-       20,
-       12
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 2976
     },
@@ -6963,6 +7023,48 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 40,
+      "c": 20,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       20,
+       8
+      ],
+      "math": [
+       20,
+       12
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard",
+     "m2e783b9364": "medium",
+     "ma1c62fef99": "medium"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -7256,59 +7358,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af",
-      "m77798520d9",
-      "mfb67ad0e75",
-      "m62c086dfc2",
-      "m050a4a890b",
-      "m7f3c18738a",
-      "m41e62d25ad",
-      "m2e783b9364",
-      "ma1c62fef99",
-      "m45fede42d0",
-      "m4465699575",
-      "md46ba0894e",
-      "m5f671837ba",
-      "m0a75eae843",
-      "m70349a9aec",
-      "ma45a143e5b"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -7399,6 +7448,59 @@
       "c:3x² + 4x + 4 | 3x² + 4x - 2 | 3x² - 14x + 16 | 3x² - 14x + 28",
       "t:math:1251",
       "c:(-4, 7) | (-8, 14) | (4, -7) | (8, -14)"
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af",
+      "m77798520d9",
+      "mfb67ad0e75",
+      "m62c086dfc2",
+      "m050a4a890b",
+      "m7f3c18738a",
+      "m41e62d25ad",
+      "m2e783b9364",
+      "ma1c62fef99",
+      "m45fede42d0",
+      "m4465699575",
+      "md46ba0894e",
+      "m5f671837ba",
+      "m0a75eae843",
+      "m70349a9aec",
+      "ma45a143e5b"
      ]
     },
     "sat-prep-practice": {
@@ -7844,25 +7946,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 45,
-      "c": 20,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       20,
-       8
-      ],
-      "math": [
-       25,
-       12
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 3391
     },
@@ -8312,6 +8395,53 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 45,
+      "c": 20,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       20,
+       8
+      ],
+      "math": [
+       25,
+       12
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard",
+     "m2e783b9364": "medium",
+     "ma1c62fef99": "medium",
+     "m0a75eae843": "hard",
+     "md46ba0894e": "hard",
+     "ma45a143e5b": "hard",
+     "m5f671837ba": "hard",
+     "m70349a9aec": "hard"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -8659,69 +8789,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6",
-      "r3111068623",
-      "r25c815b612",
-      "r174af22d97"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b",
-      "wafad459954",
-      "w5c13304d3e",
-      "w76873549be",
-      "w6ddd70c3dd"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af",
-      "m77798520d9",
-      "mfb67ad0e75",
-      "m62c086dfc2",
-      "m050a4a890b",
-      "m7f3c18738a",
-      "m41e62d25ad",
-      "m2e783b9364",
-      "ma1c62fef99",
-      "m45fede42d0",
-      "m4465699575",
-      "md46ba0894e",
-      "m5f671837ba",
-      "m0a75eae843",
-      "m70349a9aec",
-      "ma45a143e5b",
-      "mefebb77181",
-      "m43687da3cb",
-      "m023746ab69"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -8832,6 +8899,69 @@
       "c:1/3 | 1/5 | 2/21 | 2/7",
       "t:math:667",
       "c:10 small boxes and 54 large boxes | 4 small boxes and 60 large boxes | 40 small boxes and 24 large boxes | 67 small boxes and 5 large boxes"
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6",
+      "r3111068623",
+      "r25c815b612",
+      "r174af22d97"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b",
+      "wafad459954",
+      "w5c13304d3e",
+      "w76873549be",
+      "w6ddd70c3dd"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af",
+      "m77798520d9",
+      "mfb67ad0e75",
+      "m62c086dfc2",
+      "m050a4a890b",
+      "m7f3c18738a",
+      "m41e62d25ad",
+      "m2e783b9364",
+      "ma1c62fef99",
+      "m45fede42d0",
+      "m4465699575",
+      "md46ba0894e",
+      "m5f671837ba",
+      "m0a75eae843",
+      "m70349a9aec",
+      "ma45a143e5b",
+      "mefebb77181",
+      "m43687da3cb",
+      "m023746ab69"
      ]
     },
     "sat-prep-practice": {
@@ -9410,25 +9540,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 55,
-      "c": 27,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       27,
-       13
-      ],
-      "math": [
-       28,
-       14
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 4104
     },
@@ -9915,6 +10026,56 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 55,
+      "c": 27,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       27,
+       13
+      ],
+      "math": [
+       28,
+       14
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard",
+     "m2e783b9364": "medium",
+     "ma1c62fef99": "medium",
+     "m0a75eae843": "hard",
+     "md46ba0894e": "hard",
+     "ma45a143e5b": "hard",
+     "m5f671837ba": "hard",
+     "m70349a9aec": "hard",
+     "w6ddd70c3dd": "hard",
+     "m023746ab69": "hard",
+     "r3111068623": "medium"
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -10276,74 +10437,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6",
-      "r3111068623",
-      "r25c815b612",
-      "r174af22d97",
-      "rbe2430db39",
-      "rf59f31831a"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b",
-      "wafad459954",
-      "w5c13304d3e",
-      "w76873549be",
-      "w6ddd70c3dd",
-      "wc0859c43e4",
-      "w23b7d05499",
-      "w19f67485f1"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af",
-      "m77798520d9",
-      "mfb67ad0e75",
-      "m62c086dfc2",
-      "m050a4a890b",
-      "m7f3c18738a",
-      "m41e62d25ad",
-      "m2e783b9364",
-      "ma1c62fef99",
-      "m45fede42d0",
-      "m4465699575",
-      "md46ba0894e",
-      "m5f671837ba",
-      "m0a75eae843",
-      "m70349a9aec",
-      "ma45a143e5b",
-      "mefebb77181",
-      "m43687da3cb",
-      "m023746ab69"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -10464,6 +10557,74 @@
       "c:1/3 | 1/5 | 2/21 | 2/7",
       "t:math:667",
       "c:10 small boxes and 54 large boxes | 4 small boxes and 60 large boxes | 40 small boxes and 24 large boxes | 67 small boxes and 5 large boxes"
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6",
+      "r3111068623",
+      "r25c815b612",
+      "r174af22d97",
+      "rbe2430db39",
+      "rf59f31831a"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b",
+      "wafad459954",
+      "w5c13304d3e",
+      "w76873549be",
+      "w6ddd70c3dd",
+      "wc0859c43e4",
+      "w23b7d05499",
+      "w19f67485f1"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af",
+      "m77798520d9",
+      "mfb67ad0e75",
+      "m62c086dfc2",
+      "m050a4a890b",
+      "m7f3c18738a",
+      "m41e62d25ad",
+      "m2e783b9364",
+      "ma1c62fef99",
+      "m45fede42d0",
+      "m4465699575",
+      "md46ba0894e",
+      "m5f671837ba",
+      "m0a75eae843",
+      "m70349a9aec",
+      "ma45a143e5b",
+      "mefebb77181",
+      "m43687da3cb",
+      "m023746ab69"
      ]
     },
     "sat-prep-practice": {
@@ -10920,25 +11081,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 60,
-      "c": 29,
-      "met": true
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       32,
-       15
-      ],
-      "math": [
-       28,
-       14
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 4480
     },
@@ -11457,6 +11599,59 @@
        ]
       }
      }
+    },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 60,
+      "c": 29,
+      "met": true
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       32,
+       15
+      ],
+      "math": [
+       28,
+       14
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard",
+     "m2e783b9364": "medium",
+     "ma1c62fef99": "medium",
+     "m0a75eae843": "hard",
+     "md46ba0894e": "hard",
+     "ma45a143e5b": "hard",
+     "m5f671837ba": "hard",
+     "m70349a9aec": "hard",
+     "w6ddd70c3dd": "hard",
+     "m023746ab69": "hard",
+     "r3111068623": "medium",
+     "w23b7d05499": "medium",
+     "wc0859c43e4": "hard",
+     "w19f67485f1": "medium"
     },
     "sat-prep-mistakes": {
      "tone": [
@@ -12624,35 +12819,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 60,
-      "c": 29,
-      "met": true
-     },
-     "2026-03-03": {
-      "q": 10,
-      "c": 5
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       32,
-       15
-      ],
-      "math": [
-       28,
-       14
-      ]
-     },
-     "2026-03-03": {
-      "rw": [
-       10,
-       5
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 4480,
      "2026-03-03": 733
@@ -13106,6 +13272,35 @@
        ],
        "math": []
       }
+     }
+    },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 60,
+      "c": 29,
+      "met": true
+     },
+     "2026-03-03": {
+      "q": 10,
+      "c": 5
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       32,
+       15
+      ],
+      "math": [
+       28,
+       14
+      ]
+     },
+     "2026-03-03": {
+      "rw": [
+       10,
+       5
+      ]
      }
     },
     "sat-prep-mistakes": {
@@ -14024,76 +14219,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 60,
-      "c": 29,
-      "met": true
-     },
-     "2026-03-03": {
-      "q": 20,
-      "c": 9,
-      "met": true
-     }
-    },
-    "sat-prep-plan": {
-     "day": "2026-03-03",
-     "sig": "psat89|questions|20|0123456|2026-05-20|1000",
-     "kind": "study",
-     "note": "Next full practice test: Saturday, Mar 7.",
-     "tasks": [
-      {
-       "id": "review",
-       "kind": "review",
-       "count": 10,
-       "label": "Review 10 due weak spots",
-       "why": "Spaced review: these questions you missed are due again today, so they stick."
-      },
-      {
-       "id": "set:rw:tone:medium:10",
-       "kind": "set",
-       "section": "rw",
-       "topics": [
-        "tone"
-       ],
-       "difficulty": "medium",
-       "length": 10,
-       "label": "10-question Reading and Writing set: Tone & Mood, medium",
-       "why": "Your weakest area lately: 17% right on your last 6 Tone & Mood questions. Reading and Writing is furthest below your target (about 400 of 500)."
-      }
-     ],
-     "done": [
-      "review"
-     ],
-     "log": {
-      "2026-03-02": [
-       2,
-       0
-      ]
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       32,
-       15
-      ],
-      "math": [
-       28,
-       14
-      ]
-     },
-     "2026-03-03": {
-      "rw": [
-       14,
-       7
-      ],
-      "math": [
-       6,
-       2
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 4480,
      "2026-03-03": 1419
@@ -14552,6 +14677,76 @@
       }
      }
     },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 60,
+      "c": 29,
+      "met": true
+     },
+     "2026-03-03": {
+      "q": 20,
+      "c": 9,
+      "met": true
+     }
+    },
+    "sat-prep-plan": {
+     "day": "2026-03-03",
+     "sig": "psat89|questions|20|0123456|2026-05-20|1000",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 7.",
+     "tasks": [
+      {
+       "id": "review",
+       "kind": "review",
+       "count": 10,
+       "label": "Review 10 due weak spots",
+       "why": "Spaced review: these questions you missed are due again today, so they stick."
+      },
+      {
+       "id": "set:rw:tone:medium:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "tone"
+       ],
+       "difficulty": "medium",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Tone & Mood, medium",
+       "why": "Your weakest area lately: 17% right on your last 6 Tone & Mood questions. Reading and Writing is furthest below your target (about 400 of 500)."
+      }
+     ],
+     "done": [
+      "review"
+     ],
+     "log": {
+      "2026-03-02": [
+       2,
+       0
+      ]
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       32,
+       15
+      ],
+      "math": [
+       28,
+       14
+      ]
+     },
+     "2026-03-03": {
+      "rw": [
+       14,
+       7
+      ],
+      "math": [
+       6,
+       2
+      ]
+     }
+    },
     "sat-prep-mistakes": {
      "tone": [
       {
@@ -14935,84 +15130,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-seen": {
-     "reading": [
-      "rb61fcc7ea8",
-      "r54bb30b52b",
-      "rcec35d943e",
-      "rc5bf544233",
-      "r719d20f5ba",
-      "r1b781db2c9",
-      "r0e28d3f5c8",
-      "r7eaba4546f",
-      "r382f60150c",
-      "rc945f2d931",
-      "r327ba83bfa",
-      "re3247cefe6",
-      "r3111068623",
-      "r25c815b612",
-      "r174af22d97",
-      "rbe2430db39",
-      "rf59f31831a",
-      "rc9a4694967",
-      "rf0f5477ecf",
-      "r7f5d0c3f87",
-      "r1f86e13585",
-      "r3736856060",
-      "r9d5b71b70c",
-      "rfd929c9618",
-      "rd72a13b368",
-      "r450552f34b",
-      "r385c068d1a"
-     ],
-     "writing": [
-      "w80bb27615c",
-      "w789413b054",
-      "w123af7646f",
-      "wf0cafc1800",
-      "w401141bc68",
-      "wa5b17d3f4d",
-      "w3f0687690c",
-      "w35f53dfc3b",
-      "wafad459954",
-      "w5c13304d3e",
-      "w76873549be",
-      "w6ddd70c3dd",
-      "wc0859c43e4",
-      "w23b7d05499",
-      "w19f67485f1"
-     ],
-     "math": [
-      "m32e34c663c",
-      "m3abe3b628c",
-      "m125978913f",
-      "m05fa8e873b",
-      "m69153473b6",
-      "m8158011c9a",
-      "m5ad32f00a7",
-      "mb38e1763e9",
-      "m365be3ae89",
-      "mc46b27c2af",
-      "m77798520d9",
-      "mfb67ad0e75",
-      "m62c086dfc2",
-      "m050a4a890b",
-      "m7f3c18738a",
-      "m41e62d25ad",
-      "m2e783b9364",
-      "ma1c62fef99",
-      "m45fede42d0",
-      "m4465699575",
-      "md46ba0894e",
-      "m5f671837ba",
-      "m0a75eae843",
-      "m70349a9aec",
-      "ma45a143e5b",
-      "mefebb77181",
-      "m43687da3cb",
-      "m023746ab69"
-     ]
-    },
     "satprep:variety": {
      "writing": [
       "t:writing:261",
@@ -15153,6 +15270,84 @@
       "c:1/3 | 1/5 | 2/21 | 2/7",
       "t:math:667",
       "c:10 small boxes and 54 large boxes | 4 small boxes and 60 large boxes | 40 small boxes and 24 large boxes | 67 small boxes and 5 large boxes"
+     ]
+    },
+    "sat-prep-seen": {
+     "reading": [
+      "rb61fcc7ea8",
+      "r54bb30b52b",
+      "rcec35d943e",
+      "rc5bf544233",
+      "r719d20f5ba",
+      "r1b781db2c9",
+      "r0e28d3f5c8",
+      "r7eaba4546f",
+      "r382f60150c",
+      "rc945f2d931",
+      "r327ba83bfa",
+      "re3247cefe6",
+      "r3111068623",
+      "r25c815b612",
+      "r174af22d97",
+      "rbe2430db39",
+      "rf59f31831a",
+      "rc9a4694967",
+      "rf0f5477ecf",
+      "r7f5d0c3f87",
+      "r1f86e13585",
+      "r3736856060",
+      "r9d5b71b70c",
+      "rfd929c9618",
+      "rd72a13b368",
+      "r450552f34b",
+      "r385c068d1a"
+     ],
+     "writing": [
+      "w80bb27615c",
+      "w789413b054",
+      "w123af7646f",
+      "wf0cafc1800",
+      "w401141bc68",
+      "wa5b17d3f4d",
+      "w3f0687690c",
+      "w35f53dfc3b",
+      "wafad459954",
+      "w5c13304d3e",
+      "w76873549be",
+      "w6ddd70c3dd",
+      "wc0859c43e4",
+      "w23b7d05499",
+      "w19f67485f1"
+     ],
+     "math": [
+      "m32e34c663c",
+      "m3abe3b628c",
+      "m125978913f",
+      "m05fa8e873b",
+      "m69153473b6",
+      "m8158011c9a",
+      "m5ad32f00a7",
+      "mb38e1763e9",
+      "m365be3ae89",
+      "mc46b27c2af",
+      "m77798520d9",
+      "mfb67ad0e75",
+      "m62c086dfc2",
+      "m050a4a890b",
+      "m7f3c18738a",
+      "m41e62d25ad",
+      "m2e783b9364",
+      "ma1c62fef99",
+      "m45fede42d0",
+      "m4465699575",
+      "md46ba0894e",
+      "m5f671837ba",
+      "m0a75eae843",
+      "m70349a9aec",
+      "ma45a143e5b",
+      "mefebb77181",
+      "m43687da3cb",
+      "m023746ab69"
      ]
     }
    },
@@ -15729,77 +15924,6 @@
     }
    },
    "lsChanged": {
-    "sat-prep-daily": {
-     "2026-03-02": {
-      "q": 60,
-      "c": 29,
-      "met": true
-     },
-     "2026-03-03": {
-      "q": 30,
-      "c": 12,
-      "met": true
-     }
-    },
-    "sat-prep-plan": {
-     "day": "2026-03-03",
-     "sig": "psat89|questions|20|0123456|2026-05-20|1000",
-     "kind": "study",
-     "note": "Next full practice test: Saturday, Mar 7.",
-     "tasks": [
-      {
-       "id": "review",
-       "kind": "review",
-       "count": 10,
-       "label": "Review 10 due weak spots",
-       "why": "Spaced review: these questions you missed are due again today, so they stick."
-      },
-      {
-       "id": "set:rw:tone:medium:10",
-       "kind": "set",
-       "section": "rw",
-       "topics": [
-        "tone"
-       ],
-       "difficulty": "medium",
-       "length": 10,
-       "label": "10-question Reading and Writing set: Tone & Mood, medium",
-       "why": "Your weakest area lately: 17% right on your last 6 Tone & Mood questions. Reading and Writing is furthest below your target (about 400 of 500)."
-      }
-     ],
-     "done": [
-      "review",
-      "set:rw:tone:medium:10"
-     ],
-     "log": {
-      "2026-03-02": [
-       2,
-       0
-      ]
-     }
-    },
-    "sat-prep-activity": {
-     "2026-03-02": {
-      "rw": [
-       32,
-       15
-      ],
-      "math": [
-       28,
-       14
-      ]
-     },
-     "2026-03-03": {
-      "rw": [
-       24,
-       10
-      ],
-      "math": [
-       6,
-       2
-      ]
-     }
-    },
     "sat-prep-study-time": {
      "2026-03-02": 4480,
      "2026-03-03": 2184
@@ -16396,6 +16520,118 @@
        ]
       }
      }
+    },
+    "sat-prep-daily": {
+     "2026-03-02": {
+      "q": 60,
+      "c": 29,
+      "met": true
+     },
+     "2026-03-03": {
+      "q": 30,
+      "c": 12,
+      "met": true
+     }
+    },
+    "sat-prep-plan": {
+     "day": "2026-03-03",
+     "sig": "psat89|questions|20|0123456|2026-05-20|1000",
+     "kind": "study",
+     "note": "Next full practice test: Saturday, Mar 7.",
+     "tasks": [
+      {
+       "id": "review",
+       "kind": "review",
+       "count": 10,
+       "label": "Review 10 due weak spots",
+       "why": "Spaced review: these questions you missed are due again today, so they stick."
+      },
+      {
+       "id": "set:rw:tone:medium:10",
+       "kind": "set",
+       "section": "rw",
+       "topics": [
+        "tone"
+       ],
+       "difficulty": "medium",
+       "length": 10,
+       "label": "10-question Reading and Writing set: Tone & Mood, medium",
+       "why": "Your weakest area lately: 17% right on your last 6 Tone & Mood questions. Reading and Writing is furthest below your target (about 400 of 500)."
+      }
+     ],
+     "done": [
+      "review",
+      "set:rw:tone:medium:10"
+     ],
+     "log": {
+      "2026-03-02": [
+       2,
+       0
+      ]
+     }
+    },
+    "sat-prep-activity": {
+     "2026-03-02": {
+      "rw": [
+       32,
+       15
+      ],
+      "math": [
+       28,
+       14
+      ]
+     },
+     "2026-03-03": {
+      "rw": [
+       24,
+       10
+      ],
+      "math": [
+       6,
+       2
+      ]
+     }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard",
+     "m2e783b9364": "medium",
+     "ma1c62fef99": "medium",
+     "m0a75eae843": "hard",
+     "md46ba0894e": "hard",
+     "ma45a143e5b": "hard",
+     "m5f671837ba": "hard",
+     "m70349a9aec": "hard",
+     "w6ddd70c3dd": "hard",
+     "m023746ab69": "hard",
+     "r3111068623": "medium",
+     "w23b7d05499": "medium",
+     "wc0859c43e4": "hard",
+     "w19f67485f1": "medium",
+     "rc9a4694967": "medium",
+     "rf0f5477ecf": "medium",
+     "r7f5d0c3f87": "medium",
+     "r1f86e13585": "medium",
+     "r3736856060": "medium",
+     "rd72a13b368": "medium",
+     "r385c068d1a": "medium"
     },
     "sat-prep-mistakes": {
      "tone": [
@@ -18838,6 +19074,51 @@
        1
       ]
      }
+    },
+    "satprep:weak-levels": {
+     "rcec35d943e": "hard",
+     "_v": "fb6a01019947",
+     "w123af7646f": "medium",
+     "wf0cafc1800": "medium",
+     "rc5bf544233": "medium",
+     "r719d20f5ba": "medium",
+     "w401141bc68": "hard",
+     "r0e28d3f5c8": "medium",
+     "w3f0687690c": "medium",
+     "r7eaba4546f": "hard",
+     "r382f60150c": "hard",
+     "re3247cefe6": "hard",
+     "rc945f2d931": "hard",
+     "m8158011c9a": "hard",
+     "m125978913f": "medium",
+     "m3abe3b628c": "medium",
+     "mc46b27c2af": "hard",
+     "m7f3c18738a": "hard",
+     "m62c086dfc2": "hard",
+     "m2e783b9364": "medium",
+     "ma1c62fef99": "medium",
+     "m0a75eae843": "hard",
+     "md46ba0894e": "hard",
+     "ma45a143e5b": "hard",
+     "m5f671837ba": "hard",
+     "m70349a9aec": "hard",
+     "w6ddd70c3dd": "hard",
+     "m023746ab69": "hard",
+     "r3111068623": "medium",
+     "w23b7d05499": "medium",
+     "wc0859c43e4": "hard",
+     "w19f67485f1": "medium",
+     "rc9a4694967": "medium",
+     "rf0f5477ecf": "medium",
+     "r7f5d0c3f87": "medium",
+     "r1f86e13585": "medium",
+     "r3736856060": "medium",
+     "rd72a13b368": "medium",
+     "r385c068d1a": "medium",
+     "maa863b9339": "hard",
+     "m48938f21f2": "hard",
+     "mf7a883e097": "hard",
+     "me4e40da4f5": "hard"
     },
     "sat-prep-mistakes": {
      "tone": [
@@ -24229,6 +24510,51 @@
      1
     ]
    }
+  },
+  "satprep:weak-levels": {
+   "rcec35d943e": "hard",
+   "_v": "fb6a01019947",
+   "w123af7646f": "medium",
+   "wf0cafc1800": "medium",
+   "rc5bf544233": "medium",
+   "r719d20f5ba": "medium",
+   "w401141bc68": "hard",
+   "r0e28d3f5c8": "medium",
+   "w3f0687690c": "medium",
+   "r7eaba4546f": "hard",
+   "r382f60150c": "hard",
+   "re3247cefe6": "hard",
+   "rc945f2d931": "hard",
+   "m8158011c9a": "hard",
+   "m125978913f": "medium",
+   "m3abe3b628c": "medium",
+   "mc46b27c2af": "hard",
+   "m7f3c18738a": "hard",
+   "m62c086dfc2": "hard",
+   "m2e783b9364": "medium",
+   "ma1c62fef99": "medium",
+   "m0a75eae843": "hard",
+   "md46ba0894e": "hard",
+   "ma45a143e5b": "hard",
+   "m5f671837ba": "hard",
+   "m70349a9aec": "hard",
+   "w6ddd70c3dd": "hard",
+   "m023746ab69": "hard",
+   "r3111068623": "medium",
+   "w23b7d05499": "medium",
+   "wc0859c43e4": "hard",
+   "w19f67485f1": "medium",
+   "rc9a4694967": "medium",
+   "rf0f5477ecf": "medium",
+   "r7f5d0c3f87": "medium",
+   "r1f86e13585": "medium",
+   "r3736856060": "medium",
+   "rd72a13b368": "medium",
+   "r385c068d1a": "medium",
+   "maa863b9339": "hard",
+   "m48938f21f2": "hard",
+   "mf7a883e097": "hard",
+   "me4e40da4f5": "hard"
   },
   "sat-prep-seen": {
    "reading": [
