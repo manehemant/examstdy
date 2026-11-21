@@ -4770,6 +4770,7 @@ const REPLACEMENT_STREAMS = [
   // 2026-11-21 fill (owner's no-easy rule, 2026-11-20): authored questions,
   // one stream per batch, after everything above (reading-fill/index.js).
   ["reading", FILL.genFillDetail, FILL.COUNTS.detail],
+  ["reading", FILL.genFillHardA, FILL.COUNTS.hardA],
 ];
 const REPLACEMENT_SEED = 20261025;
 REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {

@@ -248,15 +248,15 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "905dc413ea1f",
+    "version": "a2b760b71e36",
     "chunks": [
       {
         "id": "reading",
         "file": "reading.json",
         "idPrefix": "r",
         "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
-        "count": 12198,
-        "sha256": "d1ccd6c4032cac261a919b8a607d1d18d66dd98fe7025900c17557b52356edb9"
+        "count": 12326,
+        "sha256": "69c6e6758f6be0453d4ddd3fa10b018d0b0238b418f288bfcc332591c5968fb9"
       },
       {
         "id": "writing",

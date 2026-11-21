@@ -27,7 +27,25 @@ const BATCHES = {
     ["detail", require("./detail-m2.js")],
     ["detail", require("./detail-h.js")],
   ],
+  // Batch 2: hard main idea, vocabulary, inference and purpose.
+  hardA: [
+    ["main-idea", require("./main-idea-h.js")],
+    ["vocabulary", require("./vocab-h.js")],
+    ["inference", require("./inference-h.js")],
+    ["purpose", require("./purpose-h.js")],
+  ],
+  // Batch 3: hard tone and textual evidence (reading), and rhetorical
+  // synthesis (writing, built in its own stream).
+  hardB: [
+    ["tone", require("./tone-h.js")],
+    ["evidence-text", require("./evidence-h.js")],
+  ],
+  synthesis: [
+    ["synthesis", require("./synthesis-h.js")],
+  ],
 };
+// The writing section's synthesis questions carry the generated ones' hint code.
+const HINT = { synthesis: "synthesis" };
 
 module.exports = function readingFill(h) {
   const { makeQ, why } = h;
@@ -53,10 +71,14 @@ module.exports = function readingFill(h) {
       const q = makeQ(question, key, wrongs.map(([w, code]) => why(w, code)), e, topic);
       q.passage = text;
       q._difficulty = LEVEL[level];
+      if (HINT[topic]) q._hint = HINT[topic];
       return q;
     };
   };
-  const genFillDetail = make("detail");
-  Object.defineProperty(genFillDetail, "name", { value: "genFillDetail" });
-  return { genFillDetail, COUNTS: Object.fromEntries(Object.keys(BATCHES).map(n => [n, rows(n).length])), rows };
+  const named = (name, fn) => Object.defineProperty(fn, "name", { value: name });
+  const genFillDetail = named("genFillDetail", make("detail"));
+  const genFillHardA = named("genFillHardA", make("hardA"));
+  const genFillHardB = named("genFillHardB", make("hardB"));
+  const genFillSynthesis = named("genFillSynthesis", make("synthesis"));
+  return { genFillDetail, genFillHardA, genFillHardB, genFillSynthesis, COUNTS: Object.fromEntries(Object.keys(BATCHES).map(n => [n, rows(n).length])), rows };
 };
