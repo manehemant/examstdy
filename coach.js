@@ -1263,6 +1263,7 @@
     "mn-vol-hemi-cone": "This uses (1/3)πr³ for the hemisphere, half of its actual volume (2/3)πr³.",
     "mn-sys-elim-divide": "This divides by the larger price instead of by the difference of the prices when eliminating a variable.",
     "mn-sys-total-not-diff": "This is the total number of items, not the difference between the two counts.",
+    "mn-ineq-no-base": "This leaves out the starting fee when solving the inequality.",
     // 2026-11-20 SAT Math new families: wrong-choice notes END
   };
 

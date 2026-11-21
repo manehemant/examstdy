@@ -75,6 +75,8 @@ module.exports = function (U) {
       if (f) wrongs.push([adj(dec((M - b0) / p)), "mn-ineq-one-rate"]);
       if (f) wrongs.push([adj(dec((M - b0) / f)), "mn-ineq-one-rate"]);
       if (b0) wrongs.push([adj(dec((M + b0) / (p - f))), "mn-ineq-addbase"]);
+      // Round 5: leaving out the starting fee lands above the key (so the key is not always near the bottom).
+      if (b0) wrongs.push([adj(dec(M / (p - f))), "mn-ineq-no-base"]);
       wrongs.push([adj(dec((M - b0) / (p + f))), "mn-ineq-rate-sum"]);
       const ok = wrongs.filter(w => w[0] > 0 && w[0] !== key && w[0] < 400);
       return either(wantTyped, { d, topic: LE, hint: H, ctx: c.id, stem: askA ? stemA : stem, key: String(key), answer: key, ex: exs, wrongs: ok.map(w => [String(w[0]), w[1]]) });
