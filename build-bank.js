@@ -5279,10 +5279,14 @@ function repetitionPass(section, merged, removed) {
   }
   // 2026-11-20 (refill round 7): two easy older agreement templates retired (marked _easyClone by the generator).
   if (section === "writing") for (const q of merged) if (q._easyClone && !q._repRetire) retire(q, "easy-agreement-clone");
+  // 2026-11-21 (refill revision 11, final content audit): refill items marked _refillRetire
+  // (concision not tested on the digital SAT, plays easy, near-duplicate). They keep their
+  // families' places like the clones above.
+  if (section === "writing") for (const q of merged) if (q._refillRetire && !q._repRetire) { retire(q, "refill-" + q._refillRetire); q._keepFamSlot = true; }
   // Template ids, in order of first appearance. The retired clones keep their families' places, so
   // no other template's id moves (the build guard's record is keyed by these ids).
   const famIndex = new Map();
-  for (const q of merged) if (!q._repRetire || q._repRetire === "easy-agreement-clone") { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); }
+  for (const q of merged) if (!q._repRetire || q._repRetire === "easy-agreement-clone" || q._keepFamSlot) { const k = fam(q); if (!famIndex.has(k)) famIndex.set(k, famIndex.size); }
   const out = merged.filter(q => !q._repRetire);
   for (const q of out) q._tf = famIndex.get(fam(q));
   // Guard counts.
@@ -5514,6 +5518,8 @@ const renamesJson = JSON.stringify({ format: 1, ids: sortedRenames });
   try { for (const id of JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, "retired-repetition.json"), "utf8")).ids || []) retired[id] = 1; } catch (_) {}
   for (const sec of Object.keys(REP_RETIRED)) for (const id of REP_RETIRED[sec]) retired[id] = 1;
   for (const id of liveIds) delete retired[id];
+  // An ID that renames.json maps to a served question is renamed, not retired: list it once (refill revision 11).
+  for (const [from, to] of Object.entries(sortedRenames)) if (liveIds.has(to)) delete retired[from];
   const ids = Object.keys(retired).sort();
   pendingWrites.push([path.join(LEGACY_DIR, "retired-repetition.json"), JSON.stringify({ format: 1, note: "Question IDs retired by the 2026-11-19 repetition fixes (build-bank.js repetitionPass); script.js drops saved progress on them.", ids })]);
   console.log("legacy/retired-repetition.json: " + ids.length + " retired IDs");
