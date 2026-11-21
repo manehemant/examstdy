@@ -14,7 +14,7 @@ For every item in scope:
 3. Classify: `match` (same item: the same numbers or wording), `near` (same structure and numbers, reworded; or a classic textbook problem with new wrapping), `concept-only` (same standard concept, different numbers and wording: acceptable), `none`. A short generic expression that only an auto-solver page contains (Symbolab, Mathway) is `concept-only`. A bare textbook exercise with identical numbers is `near` (trivial collision).
 4. Also check:
    - Test-maker wording: directions copied from ETS, College Board, NTA or UPSC (e.g. GRE Sentence Equivalence directions) are `match`.
-   - `pyq` fields are null and no item claims to be a past-paper question; no "official", "actual exam" or "previous year" wording.
+   - Original items: `pyq` is null and no original item claims to be a past-paper question. Previous-year items (owner, 2026-11-21: reproducing UPSC/government exam past papers is approved) carry `provenance.pyq` with exam, year, paper, question number and source URL, and are labelled as such; don't flag them for matching their own past paper. Never claim affiliation with the exam body ("official" ExamStdy content, emblems).
    - Source quotes (NCERT and other textbooks) are short, attributed and used only to support facts in explanations; flag long verbatim passages.
    - Trademarks in item text: marks used only descriptively, with ®/™ on first use where the brand rules say so (`supabase/functions/_shared/brand.js`).
 5. Note what you could not search (paywalled or print-only books such as the ETS Official Guide, R. S. Aggarwal, Cengage, Arihant) so a human can spot-check those.
