@@ -299,6 +299,17 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const o2 = await order();
     const sortAttr = await adm.$eval('#trSourcesTable th[aria-sort]', t => t.getAttribute("aria-sort"));
     check(o1[0] === "Facebook" && o2[0] === "<b>bold</b>" && sortAttr === "ascending", "Traffic: the tables sort (visits: most first, then fewest first)", { o1, o2, sortAttr });
+    // Real sign-ups (20261206000001_real_signups.sql): the table's sign-ups add up to the tile, the untracked ones in "Unknown source".
+    const sumUp = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#trSourcesTable tbody tr")].map(r => [...r.children].map(c => c.textContent)),
+      tile: document.querySelector('#view-traffic [data-kpi="signups"] .adm-kpi-value').textContent, tileNote: document.querySelector('#view-traffic [data-kpi="signups"] .adm-kpi-note').textContent,
+      made: (document.querySelector('#trFunnel .adm-bar[data-key="signups"]') || {}).textContent || "", note: document.getElementById("trSourcesNote").textContent }));
+    const nOf = (t) => Number(String(t).replace(/,/g, ""));
+    const unknownRow = sumUp.rows.find(r => r[0] === "Unknown source");
+    const tracked = F.traffic.top.source.reduce((s0, x) => s0 + x.value, 0), wantUnknown = F.accounts.totals.signups - tracked;
+    check(wantUnknown > 0 && sumUp.rows.reduce((s0, r) => s0 + nOf(r[3]), 0) === F.accounts.totals.signups && sumUp.tile === nf.format(F.accounts.totals.signups) &&
+      unknownRow && nOf(unknownRow[3]) === wantUnknown && unknownRow[1] === "–" && unknownRow[2] === "–" && sumUp.made.includes(nf.format(F.accounts.totals.signups)) &&
+      sumUp.note.startsWith("Sign-ups add up to " + nf.format(F.accounts.totals.signups) + ", the Sign-ups tile.") && sumUp.tileNote === "Started, not finished: " + F.accounts.totals.started_not_finished,
+      "Traffic: \"Where visits come from\" adds up to the Sign-ups tile and the funnel's \"Made an account\" (the untracked ones in an \"Unknown source\" row); the tile notes the sign-ups started, not finished", { sumUp, tracked, wantUnknown });
 
     // More reports: the visit details (pages with markup as text, devices, countries, time on site, tags).
     await adm.click("#tab-accounts");
@@ -342,7 +353,10 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
 
     await adm.click("#tab-accounts");
     const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
-    check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.unfinished_signups_deleted) && ac.rows === 30, "Accounts: sign-ups, held, unfinished sign-ups deleted and the days", ac);
+    const acUnf = await adm.evaluate(() => ({ label: document.querySelector('#view-accounts [data-kpi="unfinished"] .adm-kpi-label').textContent, note: document.querySelector('#view-accounts [data-kpi="unfinished"] .adm-kpi-note').textContent }));
+    check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.started_not_finished) && ac.rows === 30 &&
+      acUnf.label === "Started, not finished" && acUnf.note === F.accounts.totals.unfinished_signups_deleted + " removed, 2 still open: no confirmed email or no birth year",
+      "Accounts: sign-ups (the same as the Traffic tile), held, started and not finished (removed and still open) and the days", { ac, acUnf });
     // Parent accounts phase 0: admin_account_stats' now.parents and now.children, counts only, under the held tile.
     const heldNote = await adm.$eval('#view-accounts [data-kpi="held"] .adm-kpi-note', e => e.textContent).catch(() => null);
     check(heldNote === "0 parent and 0 child accounts", "Accounts (phase 0): the held tile notes the parent and child account counts", heldNote);

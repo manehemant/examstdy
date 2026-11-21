@@ -47,7 +47,7 @@
         engaged_seconds: Math.round(sessions * (95 + 60 * rnd(d, "e"))), signups: Math.round(sessions * (0.03 + 0.02 * rnd(d, "u"))) };
     });
     const S = sum(rows, r => r.sessions), PV = sum(rows, r => r.page_views), LD = sum(rows, r => r.page_loads), E = sum(rows, r => r.engaged_seconds);
-    const share = (k, list) => list.map(([key, f, extra]) => Object.assign({ key, sessions: Math.round(S * f), events: Math.round(LD * f), value: Math.round(S * f * 0.12) }, extra || {}));
+    const share = (k, list) => list.map(([key, f, extra]) => Object.assign({ key, sessions: Math.round(S * f), events: Math.round(LD * f), value: Math.round(S * f * 0.04) }, extra || {}));
     const funnel = [["landing", 1, 1, "count"], ["exam_picked", 0.58, 0.8, "count"], ["first_question", 0.37, 0.7, "count"], ["free_limit_reached", 0.09, 0.2, "count"],
       ["signup_started", 0.05, 0.3, "adults"], ["signup_completed", 0.03, 0.15, "adults"], ["set_completed", 0.12, 0.45, "adults"]]
       .map(([step, fc, fa, basis]) => { const events = Math.round(LD * fc), sessions = Math.round(S * fa); return { step, basis, events, sessions, n: basis === "count" ? events : sessions }; });
@@ -85,7 +85,7 @@
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn, filter: a.dim ? { dim: a.dim, key: a.key } : null,
       days: t.days.map(r => ({ day: r.day, visits: r.page_loads, page_views: r.page_views, exams_picked: Math.round(r.page_loads * 0.58),
         practice_starts: Math.round(r.page_loads * (0.33 + 0.08 * rnd(r.day, "fq"))), free_limit: Math.round(r.page_loads * 0.09), signups: r.signups,
-        f_visits: share == null ? null : Math.round(r.page_loads * share), f_signups: share == null ? null : Math.round(r.sessions * share * 0.12) })),
+        f_visits: share == null ? null : Math.round(r.page_loads * share), f_signups: share == null ? null : Math.round(r.sessions * share * 0.04) })),
     };
   }
 
@@ -111,7 +111,8 @@
     const email = sum(rows, r => r.email), google = sum(rows, r => r.google);
     return {
       range: { from: a.from, to: a.to, days: ds.length }, include_own: !!a.includeOwn,
-      totals: { signups: email + google, email, google, other: 0, deleted: sum(rows, r => r.deleted), unfinished_signups_deleted: sum(rows, r => r.unfinished_signups_deleted) },
+      totals: { signups: email + google, email, google, other: 0, deleted: sum(rows, r => r.deleted), unfinished_signups_deleted: sum(rows, r => r.unfinished_signups_deleted),
+        still_unfinished: 2, started_not_finished: sum(rows, r => r.unfinished_signups_deleted) + 2 },
       days: rows,
       now: { accounts: 612, students: 612, parents: 0, children: 0, held: 3, unfinished: 2, active_30d: 241, staff: 1, team: 2 },
     };
