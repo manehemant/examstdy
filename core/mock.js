@@ -323,6 +323,7 @@
   function markingText(m) {
     if (!m) return "";
     const parts = [];
+    if (Array.isArray(m.optionMarks)) return "graded options (" + m.optionMarks.map(x => signed(x).replace(/^\+/, "")).join(" / ") + "), no negative marking";
     if (typeof m.full === "number") { parts.push(signed(m.full) + " all correct"); if (Array.isArray(m.partial) && m.partial.length) parts.push("partial marks"); }
     else if (typeof m.correct === "number") parts.push(signed(m.correct) + " correct");
     const wrong = typeof m.wrong === "number" ? m.wrong : typeof m.otherwise === "number" ? m.otherwise : null;
@@ -634,7 +635,7 @@
     run.shownAt = now();
     run.st = newState(q);
     if (L.ans[i] !== null && L.ans[i] !== undefined) t.restore(run.st, L.ans[i], null);
-    const sch = schemeOf(pack, sec);
+    const sch = root.PYQ ? root.PYQ.schemeFor(q, schemeOf(pack, sec)) : schemeOf(pack, sec);
     $("mkQNum").textContent = "Question " + (i + 1) + " of " + run.questions.length;
     $("mkQSec").textContent = sec.name;
     $("mkQMarks").textContent = markingText(sch);
@@ -813,7 +814,7 @@
   function score(p, paper, live, questions, sections, auto) {
     const C = ctx(p);
     const items = questions.map((q, i) => {
-      const sec = sections[live.sec[i]], sch = schemeOf(p, sec), max = root.SCORING.maxMarks(sch), a = live.ans[i];
+      const sec = sections[live.sec[i]], sch = root.PYQ ? root.PYQ.schemeFor(q, schemeOf(p, sec)) : schemeOf(p, sec), max = root.SCORING.maxMarks(sch), a = live.ans[i];
       const given = a !== null && a !== undefined;
       let res = null;
       if (given) res = root.QTYPES.result(q, Object.assign(root.QTYPES.of(q).fromSaved(a), { hinted: false }));

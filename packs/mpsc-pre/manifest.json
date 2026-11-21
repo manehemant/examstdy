@@ -4,24 +4,24 @@
   "dataFormat": 4,
   "release": 1,
   "dir": "content-dist/",
-  "version": "ef4950e94a65",
+  "version": "c1b60bb87b71",
   "generator": "tools/build-content.js",
   "asOf": "2026-11-16",
   "banks": {
     "csat": {
       "idPrefix": "csat:",
       "ids": {
-        "file": "csat/ids.ca043345061e.json",
-        "bytes": 791,
-        "sha256": "ca043345061e6f5a028d06bb43a14526768156134623a6fe73fe88f5fa46aebc"
+        "file": "csat/ids.b587fbe36cd9.json",
+        "bytes": 917,
+        "sha256": "b587fbe36cd9de46cd5f716f208e73ee51aff486a4ae8f070948bcb0cc9e84c7"
       }
     },
     "gs": {
       "idPrefix": "gs:",
       "ids": {
-        "file": "gs/ids.f07b67f6a5dc.json",
-        "bytes": 948,
-        "sha256": "f07b67f6a5dc1d79d5ce31e63cd77837d374a5eceb5ac5eb72dd217e7b34ab1c"
+        "file": "gs/ids.e1f44589dd6e.json",
+        "bytes": 1220,
+        "sha256": "e1f44589dd6e9c3868cae72bf06654c5c7b4fde47efcdcdaf107116c294fa603"
       }
     }
   },

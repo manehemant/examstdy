@@ -245,9 +245,9 @@
         "chapters": [
           {
             "id": "gs.history",
-            "weight": 0.1071,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.113,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.history.prehistory-harappan"
@@ -303,13 +303,14 @@
               {
                 "id": "gs.history.independence-partition"
               }
-            ]
+            ],
+            "pyqCount": 113
           },
           {
             "id": "gs.geography",
-            "weight": 0.0952,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.131,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.geography.earth-geomorphology"
@@ -347,13 +348,14 @@
               {
                 "id": "gs.geography.world-economic"
               }
-            ]
+            ],
+            "pyqCount": 131
           },
           {
             "id": "gs.polity",
-            "weight": 0.0857,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.147,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.polity.constitution-making"
@@ -403,13 +405,14 @@
               {
                 "id": "gs.polity.rights-issues"
               }
-            ]
+            ],
+            "pyqCount": 147
           },
           {
             "id": "gs.economy",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.138,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.economy.growth-development"
@@ -444,13 +447,14 @@
               {
                 "id": "gs.economy.social-sector"
               }
-            ]
+            ],
+            "pyqCount": 138
           },
           {
             "id": "gs.environment",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.064,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.environment.ecology-ecosystems"
@@ -470,13 +474,14 @@
               {
                 "id": "gs.environment.pollution-waste"
               }
-            ]
+            ],
+            "pyqCount": 64
           },
           {
             "id": "gs.science",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.197,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.science.physics"
@@ -496,7 +501,8 @@
               {
                 "id": "gs.science.biotech"
               }
-            ]
+            ],
+            "pyqCount": 197
           }
         ]
       },
@@ -510,9 +516,9 @@
         "chapters": [
           {
             "id": "mh-gs.history",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.041,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.history.ancient-medieval"
@@ -535,13 +541,14 @@
               {
                 "id": "mh-gs.history.samyukta-maharashtra"
               }
-            ]
+            ],
+            "pyqCount": 41
           },
           {
             "id": "mh-gs.geography",
-            "weight": 0.0476,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.028,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.geography.physiography"
@@ -564,13 +571,14 @@
               {
                 "id": "mh-gs.geography.population-divisions"
               }
-            ]
+            ],
+            "pyqCount": 28
           },
           {
             "id": "mh-gs.polity",
-            "weight": 0.0571,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.006,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.polity.state-executive-legislature"
@@ -587,7 +595,8 @@
               {
                 "id": "mh-gs.polity.state-bodies"
               }
-            ]
+            ],
+            "pyqCount": 6
           }
         ]
       },
@@ -601,9 +610,9 @@
         "chapters": [
           {
             "id": "ca.national",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.064,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.national.polity-governance"
@@ -614,13 +623,14 @@
               {
                 "id": "ca.national.persons-places-events"
               }
-            ]
+            ],
+            "pyqCount": 64
           },
           {
             "id": "ca.international",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.042,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.international.bilateral"
@@ -631,13 +641,14 @@
               {
                 "id": "ca.international.world-events"
               }
-            ]
+            ],
+            "pyqCount": 42
           },
           {
             "id": "ca.economy",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.008,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.economy.budget-survey"
@@ -648,13 +659,14 @@
               {
                 "id": "ca.economy.trade-indicators"
               }
-            ]
+            ],
+            "pyqCount": 8
           },
           {
             "id": "ca.science-environment",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.01,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.science-environment.space-tech"
@@ -665,13 +677,14 @@
               {
                 "id": "ca.science-environment.environment-climate"
               }
-            ]
+            ],
+            "pyqCount": 10
           },
           {
             "id": "ca.maharashtra",
-            "weight": 0.0476,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.011,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.maharashtra.state-government"
@@ -679,7 +692,8 @@
               {
                 "id": "ca.maharashtra.state-events"
               }
-            ]
+            ],
+            "pyqCount": 11
           }
         ]
       },
@@ -693,9 +707,9 @@
         "chapters": [
           {
             "id": "csat.comprehension",
-            "weight": 0.2486,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.5536,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.comprehension.main-idea"
@@ -712,13 +726,14 @@
               {
                 "id": "csat.comprehension.word-meaning"
               }
-            ]
+            ],
+            "pyqCount": 443
           },
           {
             "id": "csat.interpersonal",
-            "weight": 0.06,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.0063,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.interpersonal.communication"
@@ -726,13 +741,14 @@
               {
                 "id": "csat.interpersonal.workplace"
               }
-            ]
+            ],
+            "pyqCount": 5
           },
           {
             "id": "csat.reasoning",
-            "weight": 0.1286,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.1,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.reasoning.statements-conclusions"
@@ -752,13 +768,14 @@
               {
                 "id": "csat.reasoning.truth-statements"
               }
-            ]
+            ],
+            "pyqCount": 80
           },
           {
             "id": "csat.decision-making",
-            "weight": 0.0171,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.0588,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.decision-making.administrative-situations"
@@ -766,13 +783,14 @@
               {
                 "id": "csat.decision-making.problem-solving"
               }
-            ]
+            ],
+            "pyqCount": 47
           },
           {
             "id": "csat.mental-ability",
-            "weight": 0.0857,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.065,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.mental-ability.series-patterns"
@@ -789,13 +807,14 @@
               {
                 "id": "csat.mental-ability.puzzles"
               }
-            ]
+            ],
+            "pyqCount": 52
           },
           {
             "id": "csat.numeracy",
-            "weight": 0.2657,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.1013,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.numeracy.number-system"
@@ -821,13 +840,14 @@
               {
                 "id": "csat.numeracy.mensuration"
               }
-            ]
+            ],
+            "pyqCount": 81
           },
           {
             "id": "csat.data-interpretation",
-            "weight": 0.0514,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.01,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.data-interpretation.tables-charts"
@@ -835,13 +855,14 @@
               {
                 "id": "csat.data-interpretation.data-sufficiency"
               }
-            ]
+            ],
+            "pyqCount": 8
           },
           {
             "id": "csat.language",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.105,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.language.marathi-comprehension"
@@ -849,7 +870,8 @@
               {
                 "id": "csat.language.english-comprehension"
               }
-            ]
+            ],
+            "pyqCount": 84
           }
         ]
       }
@@ -1005,6 +1027,35 @@
         "verifiedOn": "2026-11-13",
         "exceptions": "No negative marking for questions on 'Decision Making & Problem Solving' (wrong = 0); the 25% deduction applies to every other question in Paper I and Paper II (scheme §6.2.2; Paper II booklet instruction 7(ब)). Free text: scoring code must not read this until schema proposal 2 in facts.md is adopted.",
         "note": "+2.5 = 200 marks / 80 equal-mark questions (mpsc-qp-2026-p2). Wrong -0.625 = 25% of 2.5 (§6.2.1); multiple answers = wrong (§6.2.3); blank 0 (§6.2.4)."
+      },
+      "mpsc-gs1-third": {
+        "correct": 2,
+        "wrong": -0.6667,
+        "wrongFraction": "1/3",
+        "blank": 0,
+        "source": "question booklets 2017-2020, Paper 1, instruction 7 (एक तृतीयांश गुण वजा)",
+        "verifiedOn": "2026-11-21"
+      },
+      "mpsc-csat-third": {
+        "correct": 2.5,
+        "wrong": -0.8333,
+        "wrongFraction": "1/3",
+        "blank": 0,
+        "exceptions": "decision-making questions: no deduction",
+        "source": "question booklets 2017-2020, Paper 2, instruction 7(अ)/(ब)",
+        "verifiedOn": "2026-11-21"
+      },
+      "upsc-gs1-ref": {
+        "correct": 2,
+        "wrong": -0.6667,
+        "blank": 0,
+        "note": "UPSC GS Paper I marking, only for the source line of UPSC questions shared with this pack (they are scored by MPSC's sections in practice)."
+      },
+      "upsc-csat-ref": {
+        "correct": 2.5,
+        "wrong": -0.8333,
+        "blank": 0,
+        "note": "UPSC CSAT marking, only for the source line of UPSC questions shared with this pack."
       }
     },
     "scoring": {
@@ -1045,9 +1096,6 @@
       }
     },
     "practice": {
-      "pyq": {
-        "reserveRecentYears": 3
-      },
       "coverageNote": {
         "en": "Practice so far uses questions shared with UPSC Prelims: modern Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet."
       },
@@ -1064,7 +1112,122 @@
         "medium",
         "hard"
       ],
-      "qtypeShare": {}
+      "qtypeShare": {},
+      "pyq": {
+        "reserveRecentYears": 3,
+        "reserveNote": "Owner 2026-11-21: the newest 3 years of MPSC's own papers (counted from MPSC's newest year, here 2024-2026) are served only as full timed papers, never in daily practice."
+      }
+    },
+    "pyq": {
+      "title": {
+        "en": "Previous year papers",
+        "mr": "मागील वर्षांच्या प्रश्नपत्रिका"
+      },
+      "intro": {
+        "en": "The real MPSC State Services (Preliminary) papers, 2017 to 2026, keyed from MPSC's final answer keys. Take a paper timed, as in the exam, with that year's marking, or practise past questions by topic. Each question shows its source: year, paper and question number.",
+        "mr": "राज्य सेवा पूर्व परीक्षेच्या 2017 ते 2026 च्या मूळ प्रश्नपत्रिका."
+      },
+      "label": "{exam} {year}, {paper}, Q{n}",
+      "exams": [
+        {
+          "exam": "MPSC State Services Prelims",
+          "short": "MPSC Prelims",
+          "optionLabels": "numeric"
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "short": "UPSC Prelims",
+          "listPapers": false
+        }
+      ],
+      "papers": [
+        {
+          "id": "GS Paper I",
+          "name": {
+            "en": "GS Paper I",
+            "mr": "पेपर 1 (सामान्य अध्ययन)"
+          },
+          "fullName": {
+            "en": "Paper I (General Studies)"
+          },
+          "subject": "gs1",
+          "count": 100,
+          "minutes": 120,
+          "marking": "mpsc-gs1"
+        },
+        {
+          "id": "CSAT Paper II",
+          "name": {
+            "en": "CSAT Paper II",
+            "mr": "पेपर 2 (CSAT)"
+          },
+          "fullName": {
+            "en": "Paper II (CSAT)"
+          },
+          "subject": "csat",
+          "count": 80,
+          "minutes": 120,
+          "marking": "mpsc-csat"
+        },
+        {
+          "id": "gs1",
+          "exam": "UPSC CSE Prelims",
+          "name": {
+            "en": "GS Paper I"
+          },
+          "subject": "gs1",
+          "count": 100,
+          "minutes": 120,
+          "marking": "upsc-gs1-ref"
+        },
+        {
+          "id": "csat",
+          "exam": "UPSC CSE Prelims",
+          "name": {
+            "en": "CSAT Paper II"
+          },
+          "subject": "csat",
+          "count": 80,
+          "minutes": 120,
+          "marking": "upsc-csat-ref"
+        }
+      ],
+      "overrides": [
+        {
+          "exam": "MPSC State Services Prelims",
+          "paper": "GS Paper I",
+          "years": [
+            2017,
+            2020
+          ],
+          "marking": "mpsc-gs1-third"
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "paper": "CSAT Paper II",
+          "years": [
+            2017,
+            2020
+          ],
+          "marking": "mpsc-csat-third"
+        }
+      ],
+      "yearNotes": {
+        "2017": {
+          "en": "Keys are our own solutions: MPSC's final key for 2017 isn't online."
+        },
+        "2018": {
+          "en": "Keys are our own solutions: MPSC's final key for 2018 isn't online."
+        }
+      },
+      "notes": [
+        {
+          "en": "Each paper is marked by the rule printed in its booklet: 2017–2020 deduct one third of a question's marks for a wrong answer, 2021–2026 one quarter. Decision-making questions in Paper II carry no negative marks, and where MPSC's key grades every option, each option earns its own marks."
+        },
+        {
+          "en": "Questions MPSC cancelled in its final key are left out, so a paper may have fewer than its full count; the paper's time stays the same."
+        }
+      ]
     },
     "levels": {
       "ladder": [
@@ -1151,24 +1314,24 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "ef4950e94a65",
+    "version": "c1b60bb87b71",
     "generator": "tools/build-content.js",
     "asOf": "2026-11-16",
     "banks": {
       "csat": {
         "idPrefix": "csat:",
         "ids": {
-          "file": "csat/ids.ca043345061e.json",
-          "bytes": 791,
-          "sha256": "ca043345061e6f5a028d06bb43a14526768156134623a6fe73fe88f5fa46aebc"
+          "file": "csat/ids.b587fbe36cd9.json",
+          "bytes": 917,
+          "sha256": "b587fbe36cd9de46cd5f716f208e73ee51aff486a4ae8f070948bcb0cc9e84c7"
         }
       },
       "gs": {
         "idPrefix": "gs:",
         "ids": {
-          "file": "gs/ids.f07b67f6a5dc.json",
-          "bytes": 948,
-          "sha256": "f07b67f6a5dc1d79d5ce31e63cd77837d374a5eceb5ac5eb72dd217e7b34ab1c"
+          "file": "gs/ids.e1f44589dd6e.json",
+          "bytes": 1220,
+          "sha256": "e1f44589dd6e9c3868cae72bf06654c5c7b4fde47efcdcdaf107116c294fa603"
         }
       }
     },

@@ -82,7 +82,7 @@ function lockText(ids) {
 }
 
 // A previous-year paper file: pyq-*.jsonl (content/PYQ.md).
-function isPyqFile(f) { return /^pyq-[a-z0-9-]+\.jsonl$/.test(f); }
+function isPyqFile(f) { return /^pyq-[a-z0-9-]+\.jsonl$/.test(f) || /^[a-z0-9]+-pyq-[a-z0-9-]+\.jsonl$/.test(f); }   // pyq-upsc-2023.jsonl, mpsc-pyq-2022.jsonl
 
 // Items of a bank: [{ file, chapter, line, item | parseError }] in file then line order.
 function readBank(bankDir, bank) {
@@ -201,7 +201,10 @@ function validateBank(bank, opts = {}) {
     if (it && it.review && typeof it.review.status === "string") report.byStatus[it.review.status] = (report.byStatus[it.review.status] || 0) + 1;
     if (it && it.content && it.content.en && it.qtype !== "set" && !(it.review && it.review.status === "retired")) {
       const fp = S.fingerprint(it);
-      if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
+      // Past-paper figure questions with the same words but different figures are not duplicates.
+      const figKey = (x) => x && x.fig && x.fig.src ? x.fig.src : null;
+      if (prints.has(fp) && figKey(it) && figKey(prints.get(fp).item) && figKey(it) !== figKey(prints.get(fp).item)) { /* different figure */ }
+      else if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
       else prints.set(fp, r);
     }
   }

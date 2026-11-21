@@ -70,7 +70,7 @@ const TR_SHIP = ["reviewed", "approved"];
 const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web", "original", "pyq-inspired", "pyq"];
 // provenance.pyq fields (content/PYQ.md). exam and year always; a pyq-origin item also needs paper and
 // question_number (its place in the real paper), source_url and key_source.
-const PYQ_KEYS = ["exam", "year", "paper", "shift", "section", "question_number", "series", "source_url", "key_url", "key_source", "key_note", "dropped", "factCheck", "dispute"];
+const PYQ_KEYS = ["exam", "year", "paper", "shift", "section", "question_number", "series", "source_url", "key_url", "key_source", "key_note", "dropped", "factCheck", "dispute", "optionMarks", "noNegative"];
 const PYQ_KEY_SOURCES = ["official", "official-provisional", "solved"];
 const FIG_KINDS = ["img", "svg", "chem", "circuit", "sat"];
 // Quant comparison: the four fixed answers (the page shows them in the UI language).
@@ -908,14 +908,17 @@ function validateItem(item, ctx) {
           for (const k of Object.keys(q)) if (!PYQ_KEYS.includes(k)) err("provenance", "provenance.pyq." + k, "unknown pyq field (allowed: " + PYQ_KEYS.join(", ") + ")");
           if (item.origin === "pyq") {
             if (!isStr(q.paper)) err("provenance", "provenance.pyq.paper", "a previous-year question names its paper (the pack's pyq.papers id)");
-            if (!isInt(q.question_number, 1, 1000)) err("provenance", "provenance.pyq.question_number", "a previous-year question gives its number in the paper");
+            if (item.qtype !== "set" && !isInt(q.question_number, 1, 1000)) err("provenance", "provenance.pyq.question_number", "a previous-year question gives its number in the paper");
             if (!isStr(q.source_url) || !/^https:\/\//.test(q.source_url)) err("provenance", "provenance.pyq.source_url", "the paper's https url");
-            if (!PYQ_KEY_SOURCES.includes(q.key_source)) err("provenance", "provenance.pyq.key_source", "key_source is one of " + PYQ_KEY_SOURCES.join(", "));
+            if (!(item.qtype === "set" && q.key_source === undefined) && !PYQ_KEY_SOURCES.includes(q.key_source)) err("provenance", "provenance.pyq.key_source", "key_source is one of " + PYQ_KEY_SOURCES.join(", "));
           }
           for (const k of ["shift", "section", "series", "key_note", "factCheck", "dispute"]) if (q[k] !== undefined && typeof q[k] !== "string") err("provenance", "provenance.pyq." + k, k + " is text");
           if (q.key_url !== undefined && (typeof q.key_url !== "string" || !/^https:\/\//.test(q.key_url))) err("provenance", "provenance.pyq.key_url", "an https url");
           if (q.dropped !== undefined && typeof q.dropped !== "boolean") err("provenance", "provenance.pyq.dropped", "dropped is true or false");
           if (q.dropped === true && !(isObj(item.review) && item.review.status === "retired")) err("provenance", "provenance.pyq.dropped", "a question the exam dropped is retired (never served)");
+          // Graded option marks (MPSC decision-making: e.g. [1.5, 1, 2.5, 0], no negative marking) and no-negative questions.
+          if (q.optionMarks !== undefined && !(Array.isArray(q.optionMarks) && Array.isArray(content && content.en && content.en.options) && q.optionMarks.length === content.en.options.length && q.optionMarks.every(x => typeof x === "number" && isFinite(x)))) err("provenance", "provenance.pyq.optionMarks", "optionMarks is one number per option, in the printed order");
+          if (q.noNegative !== undefined && typeof q.noNegative !== "boolean") err("provenance", "provenance.pyq.noNegative", "noNegative is true or false");
         }
       } else if (item.origin === "pyq") err("provenance", "provenance.pyq", "a pyq-origin item needs provenance.pyq");
       for (const k of ["asOf", "validUntil"]) if (prov[k] !== undefined && prov[k] !== null && (typeof prov[k] !== "string" || !DATE_RE.test(prov[k]))) err("provenance", "provenance." + k, "a date, YYYY-MM-DD");

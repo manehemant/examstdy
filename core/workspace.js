@@ -701,7 +701,7 @@
     const kinds = new Set();
     for (const s of syl) for (const d of s.subjects) for (const c of d.chapters) { const k = weightKind(c); if (k) kinds.add(k); }
     const out = [];
-    for (const k of kinds) if (k.startsWith("pyq:")) { const [a, b] = k.slice(4).split("-"); out.push("% = the chapter's share of the questions in the " + a + " to " + b + " papers (our count of the past papers on this site; current-affairs questions counted under their subject)."); }
+    for (const k of kinds) if (k.startsWith("pyq:")) { const [a, b] = k.slice(4).split("-"); out.push("% = the chapter's share of the questions in the " + a + " to " + b + " papers (our count of the past papers on this site)."); }
     if (kinds.has("syllabus")) out.push("% = the chapter's share of the official syllabus topics (our count), not how many questions it gets in the paper.");
     for (const k of kinds) if (k.startsWith("paper:")) out.push("CSAT % = the chapter's share of the questions in the " + k.slice(6) + " paper (our count); later papers differ.");
     if (kinds.has("borrowed")) out.push("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet.");

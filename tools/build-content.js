@@ -158,8 +158,11 @@ function questionRow(it, intern, setIndex) {
     if (pyq.shift) row.py.s = pyq.shift;
     if (pyq.section) row.py.x = pyq.section;
     if (pyq.key_source && pyq.key_source !== "official") row.py.k = pyq.key_source;
-    // The answer may have changed since the exam (provenance.asOf set): shown "As of <year>", kept out of practice.
-    if (it.provenance.asOf) row.py.a = 1;
+    // The answer may have changed since the exam (provenance.validUntil set): shown "As of <year>", kept out of practice.
+    if (it.provenance.validUntil) row.py.a = 1;
+    // Graded option marks (in shipped order: pyq items keep the printed order) and no negative marking.
+    if (Array.isArray(pyq.optionMarks)) row.py.om = pyq.optionMarks.slice();
+    if (pyq.noNegative) row.py.nn = 1;
   }
   return row;
 }

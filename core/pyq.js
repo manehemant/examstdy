@@ -47,7 +47,7 @@
       intro: T(c.intro) || "",
       notes: Array.isArray(c.notes) ? c.notes.map(T).filter(Boolean) : [],
       label: typeof c.label === "string" ? c.label : LABEL,
-      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam })),
+      exams: c.exams.filter(e => e && typeof e.exam === "string").map(e => ({ exam: e.exam, short: T(e.short) || e.exam, optionLabels: e.optionLabels || "letters", listPapers: e.listPapers !== false })),
       papers: c.papers.filter(x => x && typeof x.id === "string"),
       overrides: Array.isArray(c.overrides) ? c.overrides.filter(o => o && typeof o === "object") : [],
       yearNotes: c.yearNotes && typeof c.yearNotes === "object" ? c.yearNotes : {},
@@ -66,7 +66,7 @@
   // A paper's settings for one sitting: the paper entry, then every override
   // that matches (exam, year or years [from, to], paper, shift), in order.
   function settings(cfg, exam, year, paperId, shift) {
-    const base = cfg.papers.find(x => x.id === paperId);
+    const base = cfg.papers.find(x => x.id === paperId && (!x.exam || x.exam === exam));
     if (!base) return null;
     const out = Object.assign({}, base);
     for (const o of cfg.overrides) {
@@ -85,7 +85,7 @@
     if (!cfg || !M || !Array.isArray(M.papers)) return [];
     const out = [];
     for (const m of M.papers) {
-      if (!cfg.exams.some(e => e.exam === m.exam)) continue;
+      if (!cfg.exams.some(e => e.exam === m.exam && e.listPapers)) continue;
       const s = settings(cfg, m.exam, m.year, m.paper, m.shift || null);
       if (!s) continue;
       const name = T(s.name) || m.paper;
@@ -228,6 +228,30 @@
       note("The paper couldn't load. Check your connection and try again.");
     });
   }
+  // ── Per-question marking and option labels ──
+  // A question's scheme: its section's (base), except a question the exam
+  // marks on its own terms: graded option marks (MPSC decision-making: each
+  // option earns its marks, never negative; SCORING.marks reads optionMarks),
+  // or no negative marking.
+  function schemeFor(q, base) {
+    const y = q && q._pyq;
+    if (!y) return base;
+    if (Array.isArray(y.optionMarks) && y.optionMarks.length) return Object.assign({}, base, { correct: Math.max(...y.optionMarks), wrong: 0, optionMarks: y.optionMarks });
+    if (y.noNegative) return Object.assign({}, base, { wrong: 0 });
+    return base;
+  }
+  // How the exam labels its options: "letters" (A-D, the default) or "numeric" (1-4, MPSC's booklets).
+  function examConfig(q) {
+    const y = q && q._pyq;
+    if (!y) return null;
+    for (const p of [root.RUNNER && root.RUNNER.pack && root.RUNNER.pack(), root.MOCK && root.MOCK.pack && root.MOCK.pack(), pack]) {
+      const cfg = p && config(p), e = cfg && cfg.exams.find(x => x.exam === y.exam);
+      if (e) return e;
+    }
+    return null;
+  }
+  function optionStyle(q) { const e = examConfig(q); return e ? e.optionLabels : "letters"; }
+
   // ── What practice may draw (owner decisions 2026-11-21) ──
   // The newest practice.pyq.reserveRecentYears years of each exam in the pack
   // (counted back from that exam's newest paper in the manifest, so it rolls
@@ -305,6 +329,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);

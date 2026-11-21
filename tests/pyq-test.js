@@ -46,9 +46,9 @@ function fixtureTree() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "satprep-pyq-"));
   L.copyTree(ROOT, dir, [".git", "node_modules", "public", "reports", "marketing", "screenshots", "ops", "content-preview", "content-test"]);
   const steps = [["draft", "auto-checked"], ["auto-checked", "solved-agree"], ["solved-agree", "reviewed"], ["reviewed", "approved"]];
-  for (const bank of ["gs", "csat"]) {
+  for (const bank of ["gs", "csat", "mh-gs", "ca"]) {
     const bd = path.join(dir, "content", bank);
-    for (const f of fs.readdirSync(bd).filter(f => /^pyq-.*\.jsonl$/.test(f))) {
+    for (const f of fs.readdirSync(bd).filter(f => /(^|-)pyq-.*\.jsonl$/.test(f))) {
       const out = fs.readFileSync(path.join(bd, f), "utf8").split("\n").filter(Boolean).map(line => {
         const it = JSON.parse(line);
         if (it.review.status === "draft") {
@@ -152,8 +152,60 @@ function nodeChecks(dir) {
   check(/^As of \d{4}: the answer may have changed since$/.test(PY.asOfText(outdated[0])) && /qt-pyq[\s\S]*qt-asof/.test(global.QTYPES.stemHtml(outdated[0])), "label: outdated questions show \"As of <year>\" under the source line");
   // MPSC: shares the banks, reserves the same newest years with its own config, lists only its own exams' papers.
   const mp = EP.get("mpsc-pre");
-  check(PY.reserveYears(mp) === 3 && pool(dir, "mpsc-pre").filter(q => q._pyq && q._pyq.year >= 2024).every(q => PY.isReserved(mp, q)) && PY.sittings(mp).length === 0,
-    "MPSC: UPSC questions in the shared banks are reserved the same way (reserveRecentYears 3); MPSC lists no papers until its own pyq config names an exam");
+  // ── MPSC: its own papers in the same generic mode ──
+  const mpool = pool(dir, "mpsc-pre");
+  const MX = "MPSC State Services Prelims";
+  const msit = PY.sittings(mp);
+  check(msit.length === 20 && msit.every(x => x.exam === MX) && [...new Set(msit.map(x => x.year))].length === 10,
+    "MPSC: 20 papers listed (2017–2026, GS Paper I and CSAT Paper II); UPSC papers aren't listed in MPSC", msit.map(x => x.year + " " + x.paper + ":" + x.n).join(" | "));
+  check(!all.some(q => q._pyq && q._pyq.exam === MX) && PY.sittings(p).every(x => x.exam === "UPSC CSE Prelims"),
+    "UPSC: no MPSC question in the UPSC pack's pool or paper list (MPSC items name mpsc-pre only)");
+  const mreserved = mpool.filter(q => q._pyq && q._pyq.exam === MX && PY.isReserved(mp, q));
+  check(PY.reserveYears(mp) === 3 && PY.newestYear(mp, MX) === 2026 && mreserved.length > 0 && mpool.filter(q => q._pyq && q._pyq.exam === MX).every(q => PY.isReserved(mp, q) === (q._pyq.year >= 2024)),
+    `MPSC: reserve 2024–2026 (${mreserved.length} questions) for the full papers; 2017–2023 practise`);
+  check(mpool.filter(q => q._pyq && q._pyq.exam === "UPSC CSE Prelims").every(q => PY.isReserved(mp, q) === (q._pyq.year >= 2024)),
+    "MPSC: UPSC questions in MPSC practice keep UPSC's own reserve (2024–2026)");
+  const MC = global.RUNNER.ctxFor(mp);
+  let mbad = 0, mdrawn = 0;
+  for (const ch of MC.order) {
+    const qs = mpool.filter(q => q._section === ch);
+    for (const source of ["mixed", "past"]) for (let k = 0; k < 4; k++) {
+      const got = PY.topicIds(mp, qs, { source, length: 20, random: rnd }).map(id => mpool.find(q => q._id === id));
+      mdrawn += got.length;
+      mbad += got.filter(q => q && (PY.isReserved(mp, q) || PY.isOutdated(q))).length;
+    }
+  }
+  check(mdrawn > 500 && mbad === 0, `MPSC topic sets: ${mdrawn} questions drawn, none reserved or "As of"`, { mdrawn, mbad });
+  let mmock = 0;
+  const mSafe = mpool.filter(q => PY.inPractice(mp, q));
+  for (const paper of M.papers(mp)) for (let k = 1; k <= 4; k++) { let t = k; const r = () => { t = (t * 16807) % 2147483647; return t / 2147483647; }; mmock += M.plan(mp, paper, mSafe, { random: r }).questions.filter(q => PY.isReserved(mp, q) || PY.isOutdated(q)).length; }
+  check(mmock === 0 && mpool.filter(q => q._pyq && q._pyq.exam === MX && PY.isOutdated(q)).length > 0, "MPSC: assembled mocks hold no reserved or \"As of\" question; MPSC has outdated (validUntil) questions, kept out");
+  // Per-year marking: 2017–2020 deduct one third, 2021–2026 one quarter.
+  const mk = (y, pp) => { const s = msit.find(x => x.year === y && x.paper === pp); return s && PY.paperOf(mp, s.key).sections[0].marking; };
+  check(mk(2018, "GS Paper I") === "mpsc-gs1-third" && mk(2020, "CSAT Paper II") === "mpsc-csat-third" && mk(2021, "GS Paper I") === "mpsc-gs1" && mk(2026, "CSAT Paper II") === "mpsc-csat" &&
+    Math.abs(mp.json.marking["mpsc-gs1-third"].wrong + 2 / 3) < 1e-3 && mp.json.marking["mpsc-gs1"].wrong === -0.5,
+    "MPSC: per-year marking (2018 GS −1/3, 2020 CSAT −1/3, 2021 GS −1/4, 2026 CSAT −1/4)");
+  const m22 = PY.planFor(mp, msit.find(x => x.year === 2022 && x.paper === "GS Paper I").key, mpool);
+  check(m22.n === 97 && m22.minutes === 120 && m22.questions.every((q, i) => i === 0 || q._pyq.n > m22.questions[i - 1]._pyq.n), "MPSC: 2022 GS Paper I = 97 questions (3 cancelled by MPSC), printed order, 120 minutes", m22.n);
+  // Graded decision-making options and no negative marking.
+  const graded = mpool.find(q => q._pyq && Array.isArray(q._pyq.optionMarks));
+  const sch = PY.schemeFor(graded, mp.json.marking["mpsc-csat"]);
+  const S = global.SCORING;
+  const byOpt = graded._pyq.optionMarks.map((m, i) => S.marks({ chosen: i, correct: i === graded.correct }, sch).marks);
+  check(JSON.stringify(byOpt) === JSON.stringify(graded._pyq.optionMarks) && Math.max(...byOpt) === 2.5 && byOpt.every(x => x >= 0) && S.maxMarks(sch) === 2.5,
+    "MPSC: a graded decision-making question earns each option's own marks (" + byOpt.join(" / ") + "), never negative");
+  const nn = mpool.find(q => q._pyq && q._pyq.noNegative && !q._pyq.optionMarks);
+  check(!nn || S.marks({ chosen: (nn.correct + 1) % 4, correct: false }, PY.schemeFor(nn, mp.json.marking["mpsc-csat"])).marks === 0, "MPSC: a decision-making question without graded marks has no negative marking");
+  // Option labels and source lines.
+  const mq = mpool.find(q => q._pyq && q._pyq.exam === MX && q._pyq.year === 2022 && q._pyq.paper === "GS Paper I" && q._pyq.n === 1);
+  global.__pk = mp;
+  check(PY.labelFor(mq, mp) === "MPSC Prelims 2022, GS Paper I, Q1", "MPSC label: " + PY.labelFor(mq, mp));
+  const uq = mpool.find(q => q._pyq && q._pyq.exam === "UPSC CSE Prelims" && q._pyq.paper === "gs1");
+  check(/^UPSC Prelims \d{4}, GS Paper I, Q\d+$/.test(PY.labelFor(uq, mp)), "MPSC: a UPSC question in MPSC practice is labelled " + PY.labelFor(uq, mp));
+  // Figures: MPSC's figure questions ship and carry an image url.
+  const figs = mpool.filter(q => q._pyq && q._pyq.exam === MX && q.fig && q.fig.kind === "img");
+  check(figs.length >= 30 && figs.every(q => /^content-dist\/(gs|csat|mh-gs|ca)\/img\/.+\.[0-9a-f]{12}\.png$/.test(q.fig.url) && fs.existsSync(path.join(dir, q.fig.url))),
+    `MPSC: ${figs.length} figure questions ship with their images (content-dist/<bank>/img)`);
 }
 
 // ── Browser ──
@@ -232,6 +284,21 @@ async function browserChecks(dir) {
     const pastOnlyOurs = flat.filter(x => x.src === "past" && !x.past);
     check(flat.length >= 40 && leaks.length === 0 && pastOnlyOurs.length === 0 && flat.some(x => x.past),
       `browser sets: ${flat.length} questions over topic sets (past only, mixed) and Auto sets: no reserved-year (2024–2026) or "As of" question; past-only sets only past questions`, { n: flat.length, leaks, pastOnlyOurs: pastOnlyOurs.length });
+    // MPSC: its own card (10 years), a timed 2022 GS Paper I with options numbered 1-4 as in MPSC's booklets.
+    await page.evaluate(() => WORKSPACE.openExam("mpsc-pre"));
+    await page.waitForFunction(() => { const p = document.getElementById("ehPractice"); return p && !p.hidden && document.getElementById("pyqHome") && RUNNER.pack() && RUNNER.pack().id === "mpsc-pre"; }, { timeout: 30000 });
+    await L.sleep(400);
+    const mcard = await page.evaluate(() => ({ rows: document.querySelectorAll("#pyqTable tbody tr").length, buttons: document.querySelectorAll("[data-pyq-start]").length, from: [...document.querySelectorAll("#pyqFrom option")].map(o => o.value) }));
+    check(mcard.rows === 10 && mcard.buttons === 20 && mcard.from.join(",") === "2017,2018,2019,2020,2021,2022,2023", "MPSC card: 10 years × 2 papers; topic practice offers 2017–2023", mcard);
+    await L.shot(page, "pyq-mpsc-home-1280");
+    const mkey = await page.evaluate(() => PYQ.sittings(RUNNER.pack()).find(x => x.year === 2022 && x.paper === "GS Paper I").key);
+    await page.click(`[data-pyq-start="${mkey}"]`);
+    await page.waitForFunction(() => { const t = document.getElementById("mkTest"); return t && !t.hidden && MOCK.state(); }, { timeout: 30000 });
+    const mst = await page.evaluate(() => ({ n: MOCK.state().questions.length, title: document.getElementById("mkTitle").textContent, label: (document.querySelector("#mkQText .qt-pyq") || {}).textContent,
+      letters: [...document.querySelectorAll("#mkOptions .option-letter")].map(e => e.textContent), marks: document.getElementById("mkQMarks").textContent }));
+    check(mst.n === 97 && mst.title === "MPSC Prelims 2022 · GS Paper I" && mst.label === "MPSC Prelims 2022, GS Paper I, Q1" && mst.letters.join("") === "1234" && /−0\.5 wrong/.test(mst.marks),
+      "MPSC paper: 97 questions, labelled, options numbered 1–4, marked +2 / −0.5 (2022: one quarter)", mst);
+    await L.shot(page, "pyq-mpsc-paper-1280", false);
     const errs = log.errors.concat(log.console.filter(c => /^error/i.test(c)), log.failed);
     check(errs.length === 0, "no page errors, console errors or failed requests", errs.slice(0, 5));
   } finally {

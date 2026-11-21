@@ -155,6 +155,9 @@
   }
 
   function letter(i) { return String.fromCharCode(65 + i); }
+  // A choice's label for one item: A, B, C... or 1, 2, 3... where the exam numbers its options
+  // (a past paper whose pack config says optionLabels "numeric", core/pyq.js).
+  function lab(o, i) { return o && o._pyq && root.PYQ && root.PYQ.optionStyle(o) === "numeric" ? String(i + 1) : letter(i); }
   // Letters for every choice (up to 26), digits for the first nine.
   function optionKeys(k) {
     const keys = {};
@@ -206,7 +209,7 @@
   function choiceRows(el, q, options) {
     const doc = el.ownerDocument;
     options.forEach((opt, i) => {
-      const L = letter(i);
+      const L = lab(q, i);
       const row = doc.createElement("div");
       row.className = "option-row";
       const btn = doc.createElement("button");
@@ -235,7 +238,7 @@
       .sort((a, b) => (b.picked ? 1 : 0) - (a.picked ? 1 : 0) || a.i - b.i);
     if (!list.length) return "";
     return `<div class="feedback-why"><div class="why-title">${title}</div><ul class="why-list">` +
-      list.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${letter(n.i)}</b> <span>${textHtml(q, n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("") +
+      list.map(n => `<li${n.picked ? ' class="why-picked"' : ""}><b class="why-letter">${lab(q, n.i)}</b> <span>${textHtml(q, n.text)}${n.picked ? ' <span class="why-tag">(your answer)</span>' : ""}</span></li>`).join("") +
       `</ul></div>`;
   }
 
@@ -254,7 +257,7 @@
       el.querySelectorAll(".option-row").forEach((row, i) => {
         const btn = row.querySelector(".option");
         const strike = row.querySelector(".strike-btn");
-        const L = letter(i);
+        const L = lab(q, i);
         const struck = st.struck[i];
         const selected = !view.answered && i === view.selected;
         btn.classList.toggle("selected", selected);
@@ -309,7 +312,7 @@
         if (i === a.correct) { cls += " correct"; tag = " · correct answer"; }
         if (i === a.picked && !a.isCorrect) { cls += " wrong"; tag = " · your answer"; }
         else if (i === a.picked && a.isCorrect) { tag = " · your answer"; }
-        const L = letter(i);
+        const L = lab(a, i);
         const note = platform(a) ? (a.whyText && a.whyText[i]) || "" : a.why && a.why[i] ? UI.rationaleText(a.why[i], opt) : "";
         return `<div class="${cls}"><span class="detail-letter">${L}</span><span>${textHtml(a, opt)}${tag ? '<span class="detail-tag">' + tag + '</span>' : ''}` +
           `${note ? '<span class="detail-why">' + textHtml(a, note) + '</span>' : ''}</span></div>`;

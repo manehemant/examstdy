@@ -189,7 +189,9 @@
   }
   function schemeFor(C, q) {
     const s = sectionFor(C, q);
-    return (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+    const base = (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+    // A past question marked on its own terms (graded options, no negative marks): core/pyq.js.
+    return root.PYQ ? root.PYQ.schemeFor(q, base) : base;
   }
 
   // ── Picking a set ──
