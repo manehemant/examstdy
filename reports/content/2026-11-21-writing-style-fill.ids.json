@@ -1,9 +1,10 @@
 {
  "note": "New SAT Writing items from build-writing-style-fill.js (branch writing-style-fill, cut from origin/production), for the solver and content reviewer. cell = topic/difficulty, rule = group, f = template id (row f).",
- "count": 90,
+ "count": 122,
  "byCell": {
   "style/medium": 50,
-  "style/hard": 40
+  "style/hard": 40,
+  "grammar/hard": 32
  },
  "items": [
   {
@@ -545,6 +546,198 @@
    "cell": "style/hard",
    "rule": "sf-concise-clear",
    "f": 673
+  },
+  {
+   "id": "wec47d445d3",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 674
+  },
+  {
+   "id": "wde6f23adb1",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 675
+  },
+  {
+   "id": "w2d084b2407",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 676
+  },
+  {
+   "id": "w3990ffc5d1",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 677
+  },
+  {
+   "id": "we1064bb3d2",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 678
+  },
+  {
+   "id": "wa86b18feb1",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 679
+  },
+  {
+   "id": "w4f36bdaf25",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 680
+  },
+  {
+   "id": "wc5515d909f",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 681
+  },
+  {
+   "id": "w959ee44422",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 682
+  },
+  {
+   "id": "w011e97c75d",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 683
+  },
+  {
+   "id": "we20d823198",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 684
+  },
+  {
+   "id": "w8b00b44cfc",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 685
+  },
+  {
+   "id": "w96f18c8f38",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 686
+  },
+  {
+   "id": "w1450808271",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 687
+  },
+  {
+   "id": "w0d13e30f31",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 688
+  },
+  {
+   "id": "w361a092980",
+   "cell": "grammar/hard",
+   "rule": "sf-sv-hard",
+   "f": 689
+  },
+  {
+   "id": "w80bef323b7",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 690
+  },
+  {
+   "id": "w370d2ff47e",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 691
+  },
+  {
+   "id": "w088d996877",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 692
+  },
+  {
+   "id": "w072cca82ba",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 693
+  },
+  {
+   "id": "w476cb460cd",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 694
+  },
+  {
+   "id": "wfa569a6276",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 695
+  },
+  {
+   "id": "wf29755aca8",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 696
+  },
+  {
+   "id": "w4e1dd40611",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 697
+  },
+  {
+   "id": "w8e908295cc",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 698
+  },
+  {
+   "id": "w40257c0680",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 699
+  },
+  {
+   "id": "wcda8901549",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 700
+  },
+  {
+   "id": "we61a541c3c",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 701
+  },
+  {
+   "id": "w002fc9785d",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 702
+  },
+  {
+   "id": "w4853fb07af",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 703
+  },
+  {
+   "id": "w2a9b63f867",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 704
+  },
+  {
+   "id": "w61268ed913",
+   "cell": "grammar/hard",
+   "rule": "sf-tense-hard",
+   "f": 705
   }
  ]
 }
