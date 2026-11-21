@@ -4789,8 +4789,8 @@ REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
 });
 
 // ── 2026-11-21 Writing style fill (no easy items served) ──
-// Hand-written medium and hard items for SAT Writing Style and hard items for
-// Grammar, Sentence Structure, Word Choice and Punctuation
+// Hand-written hard items for SAT Writing Grammar, Sentence Structure, Word Choice
+// and Punctuation (round 2 dropped the Style concision and redundancy groups)
 // (build-writing-style-fill.js). Appended after everything above from their own
 // seeded stream (only the keyed choice's place is drawn), so no earlier question moves.
 const STYLE_FILL = require("./build-writing-style-fill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });

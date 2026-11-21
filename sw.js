@@ -30,7 +30,7 @@ const SHELL_VERSION = "87";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
-const DATA_VERSION = "6a2d8b7f7d3b";
+const DATA_VERSION = "a5c1e5a96b93";
 
 // Must match SUPABASE_JS.url in backend.js. Versioned and immutable, so its cache
 // outlives shell updates and is only replaced when the version changes.

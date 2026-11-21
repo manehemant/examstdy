@@ -5,7 +5,7 @@ const R=process.argv[2]||".";const m=require(require("path").resolve(R,"build-wr
 const tok=s=>s.toLowerCase().replace(/[.,]/g,"").split(/\s+/);
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 const pct=(a,n)=>String(Math.round(100*a/n)).padStart(3)+"%";
-for(const g of m.GROUPS){let sh=0,tie=0,lo=0,med=0,odd=0;const n=g.items.length;
+for(const g0 of m.GROUPS){const g={...g0,items:g0.items.filter(Boolean)};if(!g.items.length)continue;let sh=0,tie=0,lo=0,med=0,odd=0;const n=g.items.length;
  for(const it of g.items){const o=[it[1],...it[2].map(w=>w[0])];const L=o.map(x=>x.length);
   if(L.slice(1).every(x=>x>L[0]))sh++;if(L.slice(1).every(x=>x>=L[0]))tie++;if(L.slice(1).every(x=>x<L[0]))lo++;
   const T=o.map(tok);const t=T.map(a=>T.reduce((q,b)=>q+lev(a,b),0));const mn=Math.min(...t);if(t[0]===mn&&t.filter(x=>x===mn).length===1)med++;
