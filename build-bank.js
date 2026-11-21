@@ -4828,6 +4828,36 @@ REPLACEMENT_STREAMS.forEach(([section, gen, target, keyOf], i) => {
   if (n < Math.min(target, 20)) throw new Error(gen.name + ": only " + n + " questions");
 });
 
+// ── 2026-11-20 SAT Math quality audit: new families (math-new/) ──
+// The brief in reports/content/2026-11-20-math-quality-audit.md. After every
+// other stream, one seeded stream per family (math-new/index.js), so no
+// earlier question moves or changes ID. Every item carries an "mn-" hint code.
+const MATH_NEW = require("./math-new/index.js")({ ri, choose, shuf, makeQ, makeSpr, why, dec, useStream, rand: () => rand() });
+// Size of each math topic × difficulty cell so far, counted as the data files will
+// have it (retired draws and exact copies left out), so a new template stays under
+// the build guard's 15%-of-a-cell limit.
+const mathCells = new Map();
+{
+  const seenCopy = new Set();
+  const all = [].concat(...Object.entries(output.math).map(([t, arr]) => arr.map(q => ({ ...q, _topic: q._topic || t }))), appendix.math, replacements.math);
+  for (const q0 of all) {
+    const q = q0._before ? { ...q0, ...q0._before } : q0;
+    if (q0._retire) continue;
+    const k = [q.passage || "", q.question, q._spr ? "spr:" + q.answers.slice().sort().join("\u0002") : q.options.slice().sort().join("\u0002"), JSON.stringify(q.fig || null)].join("\u0001");
+    if (seenCopy.has(k)) continue;
+    seenCopy.add(k);
+    const c = q0._topic + "|" + (q0._difficulty || "medium");
+    mathCells.set(c, (mathCells.get(c) || 0) + 1);
+  }
+}
+const mathNew = MATH_NEW.build({ cells: mathCells });
+for (const q of mathNew.questions) replacements.math.push(q);
+if (process.env.MN_DEBUG) console.error("math-new release pass: withheld", mathNew.held.length, JSON.stringify(mathNew.held.reduce((m, h) => { const k = h[1].replace(/: .*$/, "").replace(/ of m\w+$/, ""); m[k] = (m[k] || 0) + 1; return m; }, {})), "relabelled", mathNew.relabelled.length);
+for (const r of mathNew.report) {
+  const short = ["easy", "medium", "hard"].filter(d => r.targets[d] && r.got[d].n < r.targets[d]);
+  if (short.length) console.warn("math-new " + r.name + ": short of target in " + short.map(d => d + " " + r.got[d].n + "/" + r.targets[d]).join(", "));
+}
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {
@@ -5299,8 +5329,10 @@ function mathQualityPass(merged) {
     q.explanation = minusText(q.explanation);
     // (A question revised by reviseChoices, _fp, already renames from its previous ID.)
     if (questionId("math", q) !== before) { if (!q._fp) q._oldId2 = before; MQ.worded++; }
-    // 7. One explanation template for generated non-easy items.
-    if (!q._hand && (q._difficulty === "medium" || q._difficulty === "hard") && !/^Method: /.test(q.explanation)) {
+    // 7. One explanation template for generated non-easy items. (Not the new
+    // families, math-new/ "mn-" hints: their explanations are already written
+    // as method, work and check, and were solved and audited as they are.)
+    if (!q._hand && (q._difficulty === "medium" || q._difficulty === "hard") && !/^Method: /.test(q.explanation) && !/^mn-/.test(q._hint || "")) {
       const [method, check] = SKILL_TEXT[f && f.skill] || ["Work out what the question asks for, then solve step by step.", "Substitute your answer back into the question."];
       let trap = "";
       if (!q._spr && q._why) {

@@ -90,6 +90,61 @@ function judge(r, expected, cmp) {
   return hits.length === 1 && hits[0] === r.c;
 }
 
+// 2026-11-20 SAT Math new families (math-new/): geo figures whose numbers are stated in the alt text.
+// Returns true when the question is one of these (and records its check).
+function newGeo(r, f, q, key, D0) {
+  let m;
+  // Numbers may carry thousands separators ("1,452").
+  const D = (t, e, cmp) => D0(t, e, cmp || (typeof e === "number" ? (o) => Math.abs(Number(String(o).replace(/[−]/g, "-").replace(/[,%]/g, "")) - e) < 1e-6 : undefined));
+    if (/^Box plot of /.test(f.alt) || /^Two box plots of /.test(f.alt)) {
+    const sums = [...f.alt.matchAll(/minimum (\d+(?:\.\d+)?), first quartile (\d+(?:\.\d+)?), median (\d+(?:\.\d+)?), third quartile (\d+(?:\.\d+)?), maximum (\d+(?:\.\d+)?)/gi)].map(x => x.slice(1, 6).map(Number));
+    const [mn, q1, md, q3, mx] = sums[0];
+    if (/interquartile range of the data/.test(q)) D("box plot: IQR", q3 - q1);
+    else if (/What is the range of the data/.test(q)) D("box plot: range", mx - mn);
+    else if ((m = /percent of the data values are (greater than or equal to|between|less than or equal to) (\d+(?:\.\d+)?)/.exec(q))) { const v = +m[2]; const e = m[1] === "between" ? 50 : m[1].startsWith("greater") ? (v === q3 ? 25 : v === q1 ? 75 : v === md ? 50 : NaN) : (v === md ? 50 : v === q1 ? 25 : v === q3 ? 75 : NaN); D("box plot: share", e); }
+    else if ((m = /The box plot summarizes (\d+) .*Which statement must be true/.exec(q))) {
+      // Round 5: each statement is judged from the five-number summary; exactly one must hold.
+      const n = +m[1];
+      const must = (o) => { o = norm(o); let mm;
+        if ((mm = /^At least (\d+) of the (\d+) values are ([\d.]+) or (more|less)\.$/.exec(o))) { const k = +mm[1], v = +mm[3];
+          return mm[4] === "more" ? (v === md && k <= n / 2) || (v === q3 && k <= n / 4) || (v === q1 && k <= 3 * n / 4) || (v === mn && k <= n) : (v === md && k <= n / 2) || (v === q1 && k <= n / 4) || (v === q3 && k <= 3 * n / 4) || (v === mx && k <= n); }
+        if ((mm = /^No value is greater than ([\d.]+), and none is less than ([\d.]+)\.$/.exec(o))) return +mm[1] === mx && +mm[2] === mn;
+        if ((mm = /^The range of the (\d+) values is ([\d.]+)\.$/.exec(o))) return +mm[2] === mx - mn;
+        return false; };
+      D("box plot: must be true", null, must);
+    }
+    else if (/Which statement is true/.test(q) && sums.length === 2) {
+      const [A5, B5] = sums; const names = /: minimum/.test(f.alt) ? [...f.alt.matchAll(/\. ([A-Z][\w ]+?): minimum/g)].map(x => x[1]) : [];
+      const facts = (o) => { o = norm(o); let mm; if ((mm = /^The (median|interquartile range|range) of (.+?) is (greater|less) than (?:the median of |that of )(.+)\.$/.exec(o))) { const g = mm[2] === names[0] ? [A5, B5] : [B5, A5]; const stat = (x) => mm[1] === "median" ? x[2] : mm[1] === "range" ? x[4] - x[0] : x[3] - x[1]; return mm[3] === "greater" ? stat(g[0]) > stat(g[1]) : stat(g[0]) < stat(g[1]); } return false; };
+      D("two box plots: true statement", null, facts);
+    } else record(r.t, "box plot (unparsed)", false, { q });
+  }
+  else if ((m = /^Right triangle ABC with the right angle at C\. Angle A measures (30|45)°\. Side (AB|BC|AC) is labeled ([\d√]+)(?: and side (AB|BC|AC) is labeled x)?\./.exec(f.alt))) {
+    const rv = (t) => { const mm = /^(\d*)√(\d+)$/.exec(t); return mm ? (mm[1] === "" ? 1 : +mm[1]) * Math.sqrt(+mm[2]) : +t; };
+    const g = rv(m[3]); const unit = m[1] === "30" ? { BC: 1, AC: Math.sqrt(3), AB: 2 } : { BC: 1, AC: 1, AB: Math.SQRT2 };
+    const s0 = g / unit[m[2]];
+    const cmpV = (e) => (o) => { const t = norm(o).replace(/\s/g, ""); let v; if ((v = /^\((\d+)√(\d+)\)\/(\d+)$/.exec(t))) return Math.abs(+v[1] * Math.sqrt(+v[2]) / +v[3] - e) < 1e-6; if ((v = /^(\d+)√(\d+)\/(\d+)$/.exec(t))) return Math.abs(+v[1] * Math.sqrt(+v[2]) / +v[3] - e) < 1e-6; if ((v = /^(\d+)\+(\d*)√(\d+)$/.exec(t))) return Math.abs(+v[1] + (v[2] === "" ? 1 : +v[2]) * Math.sqrt(+v[3]) - e) < 1e-6; if ((v = /^(\d+)\/(\d+)$/.exec(t))) return Math.abs(v[1] / v[2] - e) < 1e-6; return Math.abs(rv(t) - e) < 1e-6; };
+    if (m[4]) D("special right triangle: side", null, cmpV(s0 * unit[m[4]]));
+    else if (/area of triangle ABC/.test(q)) D("special right triangle: area", null, cmpV(s0 * s0 * unit.BC * unit.AC / 2));
+    else if (/perimeter of triangle ABC/.test(q)) D("special right triangle: perimeter", null, cmpV(s0 * (unit.AB + unit.BC + unit.AC)));
+    else record(r.t, "special right (unparsed)", false, { q });
+  }
+  else if (/^Triangle ABC with point D on side AB and point E on side AC; segment DE is parallel to BC\./.test(f.alt)) {
+    const get = (k) => { const mm = new RegExp("\\b" + k + " = ([\\d.]+)").exec(f.alt); return mm ? +mm[1] : null; };
+    const AD = get("AD"), DB = get("DB"), DE = get("DE"), BC = get("BC"), AE = get("AE"), EC = get("EC");
+    const ask = (/(\w\w) is labeled x/.exec(f.alt) || [])[1];
+    if (ask === "BC") D("similar: BC", DE * (AD + DB) / AD);
+    else if (ask === "DE") D("similar: DE", BC * AD / (AD + DB));
+    else if (ask === "DB") D("similar: DB", AD * EC / AE);
+    else if (ask === "AD") D("similar: AD", DB * DE / (BC - DE));
+    else if ((m = /area of triangle ADE is (\d+) square units\. What is the area of (the region DECB|triangle ABC)/.exec(q))) { const k2 = ((AD + DB) / AD) ** 2; D("similar: area", m[2] === "triangle ABC" ? +m[1] * k2 : +m[1] * (k2 - 1)); }
+    else record(r.t, "similar (unparsed)", false, { q });
+  }
+  else if ((m = /^Two right triangles side by side.* The small one has height ([\d.]+) and shadow ([\d.]+); the large one has shadow ([\d.]+) and height h\./.exec(f.alt))) D("shadow height", +m[3] * +m[1] / +m[2]);
+  else return false;
+  return true;
+}
+
 for (const r of raw.questions) {
   const f = r.fig;
   if (!f) continue;
@@ -128,6 +183,13 @@ for (const r of raw.questions) {
     else if (/What is the minimum value of f/.test(q)) D("min", Q.a > 0 ? Q.v : NaN);
     else if (/coordinates of the vertex/.test(q)) D("vertex", [Q.h, Q.v]);
     else if (/Which equation could define the parabola shown/.test(q)) D("parabola equation", null, (o) => { const g = parseQuad(o) || parseFactored(o); return !!g && sameFn(g, fq); });
+    // 2026-11-20 SAT Math new families (math-new/): lines from a graph, shifted and reflected parabolas.
+    else if ((m = /parallel to the line shown and passes through the point \((-?\d+), (-?\d+)\)\. What is the x-coordinate of the x-intercept/.exec(q))) { const bk = +m[2] - L1.m * +m[1]; D("parallel through a point: x-intercept", -bk / L1.m); }
+    else if ((m = /passes through the point \((-?\d+), (-?\d+)\) and is perpendicular to the line shown\. What is the y-coordinate/.exec(q))) { const s1 = -1 / L1.m; D("perpendicular through a point: y-intercept", +m[2] - s1 * +m[1]); }
+    else if (/perpendicular to the line shown and crosses it at the y-axis\. Which of the following points lies on line k/.test(q)) D("perpendicular at the y-intercept: point", null, (o) => { const p = val(o); return Array.isArray(p) && Math.abs(p[1] - (L1.b - p[0] / L1.m)) < 1e-9; });
+    else if ((m = /g\(x\) = f\(x\) ([+-]) (\d+)\. What is the vertex of the graph of y = g\(x\)/.exec(q))) D("vertex of f + k", [Q.h, Q.v + (m[1] === "+" ? 1 : -1) * +m[2]]);
+    else if ((m = /g\(x\) = f\(x ([+-]) (\d+)\) ([+-]) (\d+)\. What is the vertex of the graph of y = g\(x\)/.exec(q))) D("vertex of f(x + h) + k", [Q.h - (m[1] === "+" ? 1 : -1) * +m[2], Q.v + (m[3] === "+" ? 1 : -1) * +m[4]]);
+    else if ((m = /g\(x\) = -f\(x\) ([+-]) (\d+)\. What is the (maximum|minimum) value of g\(x\)/.exec(q))) D("extreme of -f + k", (Q.a > 0) === (m[3] === "maximum") ? -Q.v + (m[1] === "+" ? 1 : -1) * +m[2] : NaN);
     else record(r.t, "xy (unparsed): " + q.slice(0, 60), false, { q });
   } else if (f.type === "scatter" && !f.fit) {
     const P = f.pts, n = P.length;
@@ -146,6 +208,14 @@ for (const r of raw.questions) {
     const want = r2q - r2l > 0.25 && r2q > 0.6 ? "curved" : rr > 0.5 ? "positive" : rr < -0.5 ? "negative" : Math.abs(rr) < 0.3 ? "no" : "unclear";
     record(r.t, "association: data clearly shows one kind (r, quadratic gain)", want !== "unclear", { rr: rr.toFixed(2), r2q: r2q.toFixed(2), key });
     if (/best describes the association/.test(q)) D("association", null, (o) => (want === "curved" ? /curved/i : want === "positive" ? /positive linear/i : want === "negative" ? /negative linear/i : /^No association/i).test(o));
+    // 2026-11-20 SAT Math new families (math-new/): residual from a stated model; best-fitting model.
+    else if ((m = /A model for the data is y = (-?[\d.]*)x ([+-]) ([\d.]+), .*residual for point P/.exec(q)) && f.mark) { const mm = m[1] === "" ? 1 : m[1] === "-" ? -1 : +m[1]; const bb = (m[2] === "-" ? -1 : 1) * +m[3]; D("residual from a stated model", f.mark[1] - (mm * f.mark[0] + bb)); }
+    else if (/Which equation best models the data\?/.test(q)) {
+      const g = (o) => { const t = norm(o).replace(/^y = /, ""); let mm; if ((mm = /^([\d.,]+)\(([\d.]+)\)\^x$/.exec(t))) return (x) => +mm[1].replace(/,/g, "") * Math.pow(+mm[2], x); if ((mm = /^(-?[\d.]*)x ([+-]) ([\d.]+)$/.exec(t))) return (x) => (mm[1] === "" ? 1 : mm[1] === "-" ? -1 : +mm[1]) * x + (mm[2] === "-" ? -1 : 1) * +mm[3]; return null; };
+      const sse = (o) => { const h = g(o); return h ? P.reduce((a, p) => a + (p[1] - h(p[0])) ** 2, 0) : Infinity; };
+      const best = r.o.map(i => S[i]).map(sse); const k = best.indexOf(Math.min(...best));
+      record(r.t, "best-fitting model (least squared error)", k === r.c, { q, best });
+    }
     else record(r.t, "scatter (no fit, unparsed): " + q.slice(0, 80), false, { q });
   } else if (f.type === "scatter") {
     const [m0, b0] = f.fit;
@@ -209,6 +279,15 @@ for (const r of raw.questions) {
     } else if (/What is the mean number/.test(q)) {
       D("mean", bins.reduce((s, b, i) => s + lo(b) * counts[i], 0) / N);
     } else record(r.t, "hist (unparsed): " + q.slice(0, 80), false, { q });
+  } else if (f.type === "table" && r.t === "line-graphs") {
+    // 2026-11-20 SAT Math new families: a table of values of a linear function.
+    const pts = f.rows.map(rr => rr.map(x => +norm(x).replace(/,/g, "")));
+    const sl = (pts[1][1] - pts[0][1]) / (pts[1][0] - pts[0][0]), b0 = pts[0][1] - sl * pts[0][0];
+    record(r.t, "linear table is linear", pts.every(([x, y]) => Math.abs(sl * x + b0 - y) < 1e-9), { rows: f.rows });
+    if (/Which equation defines f/.test(q)) D("linear table: equation", null, (o) => { const p = parseLine(o); return !!p && Math.abs(p.m - sl) < 1e-6 && Math.abs(p.b - b0) < 1e-6; });
+    else if (/value of f\(0\)|when [a-z] = 0\?/.test(q)) D("linear table: value at 0", b0);
+    else if ((m = /when [a-z] = ([\d,]+)\?/.exec(q))) { const e = sl * +m[1].replace(/,/g, "") + b0; D("linear table: value", e, (o) => Math.abs(Number(String(o).replace(/−/g, "-").replace(/,/g, "")) - e) < 1e-6); }
+    else record(r.t, "linear table (unparsed)", false, { q });
   } else if (f.type === "table") {
     const rows = f.rows, cols = f.cols;
     const num = (x) => (x === "?" ? null : +x);
@@ -268,6 +347,8 @@ for (const r of raw.questions) {
     } else how = "other: " + q.slice(60, 140);
     if (e === null) record(r.t, "table (unparsed " + how + ")", false, { q: q.slice(60) });
     else D("table " + how, e, (o) => eq(val(o), e) || (typeof e === "number" && Math.abs(val(o) - Math.round(e)) < 1e-9 && how === "percent of group"));
+  } else if (f.type === "geo" && newGeo(r, f, q, key, D)) {
+    // handled above
   } else if (f.type === "geo") {
     // right-triangle trig: side labels next to the sides; check from the three numbers and the vertex letters
     if ((m = /In right triangle ABC, what is the value of (sin|cos|tan) (A|B)\?/.exec(q))) {
@@ -310,7 +391,8 @@ for (const r of raw.questions) {
         const ok = expect !== null && ex === expect;
         record(r.t, "exterior angle: x from labels", ok, { angs, key: ex, alt: f.alt && f.alt.slice(0, 160) });
       } else record(r.t, "geometry (by eye)", true, {});
-    } else record(r.t, "geo (unparsed): " + q.slice(0, 80), false, { q });
+    }
+    else record(r.t, "geo (unparsed): " + q.slice(0, 80), false, { q });
   }
 }
 let tot = 0, bad = 0;

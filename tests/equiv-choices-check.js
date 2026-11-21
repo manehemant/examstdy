@@ -86,7 +86,9 @@ function equivalent(A, B) {
     const a = ev(A, p), b = ev(B, p);
     if (!isFinite(a) || !isFinite(b)) return false;
     if (Math.abs(a) < 1e-12 && Math.abs(b) < 1e-12) continue;
-    if (Math.abs(b) < 1e-12) return false;
+    // One side zero and the other not: an identity (every value works) is not
+    // the same solution set as an equation with one or no solution (2026-11-20).
+    if (Math.abs(b) < 1e-12 || Math.abs(a) < 1e-12) return false;
     const r = a / b;
     if (ratio === null) ratio = r; else if (!close(r, ratio)) return false;
   }
