@@ -208,7 +208,12 @@ async function satPart(browser) {
   check(mb2.rows.length > 0, "SAT: new medium misses appear in the weak spots after reload", mb2);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("sat-prep-mistakes") || "{}"));
   const oldStored = JSON.parse(oldSat["sat-prep-mistakes"]);
-  check(Object.entries(oldStored).every(([t, arr]) => arr.every(x => (stored[t] || []).some(y => y.id === x.id))), "SAT: the 9b31e0e easy weak spots are kept in storage (not deleted)");
+  // (A content release may rename a weak spot's question, which moves it to the new ID, or retire it,
+  // which drops it: data/legacy/renames.json and retired-repetition.json.)
+  const REN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "legacy", "renames.json"), "utf8")).ids;
+  const RET = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "legacy", "retired-repetition.json"), "utf8")).ids);
+  check(Object.entries(oldStored).every(([t, arr]) => arr.every(x => RET.has(x.id) || (stored[t] || []).some(y => y.id === x.id || y.id === REN[x.id]))), "SAT: the 9b31e0e easy weak spots are kept in storage (not deleted; renamed or retired ones followed)",
+    Object.entries(oldStored).flatMap(([t, arr]) => arr.filter(x => !RET.has(x.id) && !(stored[t] || []).some(y => y.id === x.id || y.id === REN[x.id])).map(x => x.id)));
 
   // Only the 9b31e0e easy weak spots, all due: fresh page load (sections not loaded yet).
   const saveM = JSON.stringify(stored);

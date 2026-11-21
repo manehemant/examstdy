@@ -56,11 +56,14 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       const set = pickPracticeSet(pool, 20, "math", true);
       const mod = buildModule({ section: "math", n: 1, tier: "standard", minutes: 35 }, "sat", new Set(), new Set());
       return { inAuto: pool.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, group: scoreGroupOf(activePack(), "arithmetic", "math"), groupLinear: scoreGroupOf(activePack(), "linear-functions", "math"),
-        chosen: practicePool("math", { topics: ["arithmetic"], difficulty: "auto", length: 10 }).length, foundations: MATH_DOMAINS.filter(d => d.unscored).map(d => d.key),
+        chosen: practicePool("math", { topics: ["arithmetic"], difficulty: "auto", length: 10 }).length,
+        chosenServable: servableOf(sectionData.math.byTopic.arithmetic || []).length, foundations: MATH_DOMAINS.filter(d => d.unscored).map(d => d.key),
         tfDup: set.length - new Set(set.map(q => VARIETY.familyOf(q))).size, modFound: mod.filter(q => ["arithmetic", "numbers"].includes(q._topic)).length, modN: mod.length };
     });
-    check(mq.inAuto === 0 && mq.chosen > 0 && mq.group === null && mq.groupLinear === "math" && mq.foundations.join() === "foundations" && mq.modFound === 0 && mq.modN > 15,
-      "Foundations (arithmetic, numbers): not in Auto Math or full tests, not scored, available when chosen", mq);
+    // (With the difficulty floor, Foundations is served only as far as it has medium or hard items:
+    // since the math-quality retag it has none, so choosing it gives an empty pool. Release decision.)
+    check(mq.inAuto === 0 && mq.chosen === mq.chosenServable && (mq.chosenServable === 0 || mq.chosen > 0) && mq.group === null && mq.groupLinear === "math" && mq.foundations.join() === "foundations" && mq.modFound === 0 && mq.modN > 15,
+      "Foundations (arithmetic, numbers): not in Auto Math or full tests, not scored; when chosen, only its servable (medium/hard) items", mq);
     check(mq.tfDup === 0, "Math Auto 20 after the retag: no template twice (variety first across difficulties)", mq.tfDup);
 
     // Full tests and hard Math: the Harder module has its 22 questions with no template twice; where hard runs

@@ -151,6 +151,9 @@ function servableOf(list) {
 // from the weak spots themselves so that opening the app rewrites no saved
 // progress (tests/exam-routing-test.js "byte for byte").
 const WEAK_LEVELS_KEY = "satprep:weak-levels";
+// Noted for a weak spot whose question left the bank in a content release
+// (not in the loaded data, not renamed): never due; the next review drops it.
+const RETIRED_LEVEL = "retired";
 let weakLevelsCache = null;
 function weakLevels() {
   if (weakLevelsCache) return weakLevelsCache;
@@ -163,6 +166,7 @@ function weakLevels() {
 function knownBelowFloor(x) {
   const id = typeof x === "string" ? x : x && x.id;
   const lv = (x && typeof x === "object" && typeof x.lv === "string") ? x.lv : weakLevels()[id];
+  if (lv === RETIRED_LEVEL) return true;   // its question left the bank: nothing to review
   if (typeof lv === "string") return !DIFF_FLOOR.servable(lv);
   const q = questionById(id);
   return !!q && !servable(q);
@@ -2387,13 +2391,22 @@ function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
 // from then on, before any section loads (tester, 2026-11-21: old easy weak
 // spots kept showing as "N due today" and a plan review after every reload).
 // Returns whether anything was noted.
+// ren (renames.json's map, when loaded): a weak spot saved under an ID that a
+// content release renamed gets its new question's level, and one whose
+// question is confirmed gone (as reconcileMissing would drop it) RETIRED_LEVEL;
+// the saved weak spots themselves are only rewritten by a review.
 const levelKnown = (x) => typeof x.lv === "string" || typeof weakLevels()[x.id] === "string";
-function noteWeakSpotLevels() {
+function noteWeakSpotLevels(ren) {
   const lv = { ...weakLevels() };
   let changed = false;
   for (const arr of Object.values(loadMistakes())) for (const x of arr) {
     if (levelKnown(x)) continue;
-    const q = questionById(x.id);
+    let q = questionById(x.id);
+    if (!q && ren) {
+      const to = Object.prototype.hasOwnProperty.call(ren, x.id) ? ren[x.id] : null;
+      q = to ? questionById(to) : null;
+      if (!q && sectionData[sectionOfId(x.id)] && (Number.isInteger(x.rel) ? x.rel : 0) <= DATA_RELEASE) { lv[x.id] = RETIRED_LEVEL; changed = true; continue; }
+    }
     if (!q) continue;
     lv[x.id] = difficultyFor(q);
     changed = true;
@@ -2414,7 +2427,13 @@ function checkWeakSpotLevels() {
     const s = sectionOfId(x.id);
     if (s && !sectionData[s]) need.add(s);
   }
-  const redraw = () => { if (noteWeakSpotLevels() && !landing.hidden) renderLanding(); };
+  const redraw = () => {
+    const done = (ren) => { if (noteWeakSpotLevels(ren) && !landing.hidden) renderLanding(); };
+    // Weak spots still not in the data after loading: follow renames.json (fetched only then).
+    const missing = Object.values(loadMistakes()).some(arr => arr.some(x => !levelKnown(x) && sectionData[sectionOfId(x.id)] && !questionById(x.id)));
+    if (!missing) { done(null); return; }
+    loadRenameMap().then(done, () => done(null));
+  };
   if (!need.size) { redraw(); return; }
   loadSections([...need]).then(redraw).catch(() => { weakSpotLevelsAsked = false; });
 }
