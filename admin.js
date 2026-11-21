@@ -21,8 +21,9 @@
  *              Razorpay fees (est.), AI, Meta ads and their 18% GST (on costs
  *              marked "before GST"), the bills); the cost ledger (add and remove
  *              costs), costs per month, per sign-up and per student
- *   Campaigns  per utm_campaign: visits, adult sign-ups through its link,
- *              confirmed, practised in the first day, "Best"; sign-ups by
+ *   Campaigns  per utm_campaign: visits, sign-ups through its link (the
+ *              same sign-ups as the Traffic tile; deleted since: Unknown
+ *              source), practised in the first day, "Best"; sign-ups by
  *              source, campaign and ad (admin_acquisition_stats)
  *   Practice   students who practised, questions, sets, minutes, practice
  *              starts, the free limit; per day; which exams
@@ -962,7 +963,9 @@
   });
 
   // ── Campaigns: visits (the campaign tag on the visit's first page) and the
-  // adult accounts made through the campaign's link (admin_acquisition_stats) ──
+  // sign-ups through the campaign's link (admin_acquisition_stats: the same
+  // sign-ups as the Traffic tile; those deleted since, tags gone, in an
+  // "Unknown source" row) ──
   function renderCampaigns(d) {
     const tr = d.traffic || {}, q = d.acquisition;
     const by = {};
@@ -970,25 +973,25 @@
     let tagged = 0;
     for (const x of top(tr, "campaign")) { row(x.key).visits += num(x.events); tagged += num(x.events); }
     for (const x of (q && Array.isArray(q.rows) ? q.rows : [])) {
-      const r = row(x.campaign);
+      const r = row(x.unknown ? UNKNOWN_SOURCE : x.campaign);
       r.signups += num(x.signups); r.confirmed += num(x.confirmed);
       if (x.activated != null) r.activated = num(r.activated) + num(x.activated);
     }
     const untagged = Math.max(0, num(T(tr).page_loads) - tagged);
     if (untagged || by[""]) row(null).visits = untagged;
     const rows = Object.values(by);
-    const named = rows.filter(r => r.campaign != null && r.visits >= 30 && r.signups > 0);
+    const named = rows.filter(r => r.campaign != null && r.campaign !== UNKNOWN_SOURCE && r.visits >= 30 && r.signups > 0);
     const best = named.sort((a, b) => b.signups / b.visits - a.signups / a.visits || b.signups - a.signups)[0];
     table($("cpTable"), "cpTableT", [
-      { key: "campaign", label: "Campaign", sortValue: r => (r.campaign == null ? "~" : r.campaign),
-        fmt: (v, r) => el("span", {}, [v == null ? "No campaign (direct, search, other sites)" : String(v), best && r === best ? el("span", { class: "adm-badge best", text: "Best" }) : null]) },
-      { key: "visits", label: "Visits", num: true, fmt: v => int(v) },
+      { key: "campaign", label: "Campaign", sortValue: r => (r.campaign == null ? "~" : r.campaign === UNKNOWN_SOURCE ? "~~" : r.campaign),
+        fmt: (v, r) => el("span", {}, [v == null ? "No campaign (direct, search, other sites)" : v === UNKNOWN_SOURCE ? "Unknown source (account deleted since)" : String(v),
+          best && r === best ? el("span", { class: "adm-badge best", text: "Best" }) : null]) },
+      { key: "visits", label: "Visits", num: true, fmt: (v, r) => (r.campaign === UNKNOWN_SOURCE ? "–" : int(v)) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => (q ? int(v) : "–") },
-      { key: "rate", label: "Visit → sign-up", num: true, sortValue: r => ratio(r.signups, r.visits) || 0, fmt: (v, r) => (q ? pct(ratio(r.signups, r.visits)) : "–") },
-      { key: "confirmed", label: "Email confirmed", num: true, fmt: v => (q ? int(v) : "–") },
+      { key: "rate", label: "Visit → sign-up", num: true, sortValue: r => ratio(r.signups, r.visits) || 0, fmt: (v, r) => (q && r.campaign !== UNKNOWN_SOURCE ? pct(ratio(r.signups, r.visits)) : "–") },
       { key: "activated", label: "Practised in the first day", num: true, sortValue: r => (r.activated == null ? -1 : r.activated), fmt: v => (v == null ? "–" : int(v)) }],
-      rows.filter(r => r.visits || r.signups), { sort: { key: "visits", dir: -1 }, empty: "No visits in these dates yet.", rowAttrs: r => ({ "data-campaign": r.campaign == null ? "" : r.campaign }) });
-    $("cpNote").textContent = (q ? "Sign-ups: adult accounts made after arriving through the campaign's link (counted on the day the account was made). Email confirmed: bots and mistyped addresses don't confirm, so judge an ad on this. Practised in the first day: finished a practice set by the end of the next day (tagged sign-ups only). "
+      rows.filter(r => r.visits || r.signups), { sort: { key: "visits", dir: -1 }, last: r => r.campaign === UNKNOWN_SOURCE, empty: "No visits in these dates yet.", rowAttrs: r => ({ "data-campaign": r.campaign == null ? "" : r.campaign }) });
+    $("cpNote").textContent = (q ? "Sign-ups: the same as the Sign-ups tile (email confirmed or Google, birth year given), by the campaign of the link they arrived through, on the day the sign-up was finished. Practised in the first day: finished a practice set by the end of the next day (tagged sign-ups only). "
       : "Sign-ups by campaign aren't available from the server yet. ") + "Payments aren't linked to campaigns, so there is no paid or revenue column; ad spend per campaign is in Meta Ads Manager.";
     renderAcquisition(q);
   }
@@ -1002,17 +1005,17 @@
     if (!box) return;
     if (!q) { clear(box); $("acAcqNote").textContent = ""; box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
     const t = T(q);
-    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through one of our tagged links (" + int(t.tagged_confirmed) + " of them confirmed their email); " + int(t.tagged_activated) + " practised in the first day. " +
+    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " sign-ups came through one of our tagged links; " + int(t.tagged_activated) + " practised in the first day. " +
+      (num(t.unknown_signups) ? int(t.unknown_signups) + " were deleted since, so their tags are gone (Unknown source). " : "") +
       "Tags are cleared 90 days after sign-up, so older sign-ups show as (none).";
     table(box, "acAcqTable", [
-      { key: "source", label: "Source", fmt: v => label(v) },
-      { key: "campaign", label: "Campaign", fmt: v => label(v) },
-      { key: "content", label: "Ad", fmt: v => label(v) },
+      { key: "source", label: "Source", fmt: (v, r) => (r.unknown ? "Unknown source" : label(v)) },
+      { key: "campaign", label: "Campaign", fmt: (v, r) => (r.unknown ? "–" : label(v)) },
+      { key: "content", label: "Ad", fmt: (v, r) => (r.unknown ? "–" : label(v)) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => int(v) },
-      { key: "confirmed", label: "Confirmed", num: true, fmt: v => int(v) },
       { key: "activated", label: "Practised", num: true, fmt: v => (v == null ? "–" : int(v)) },
       { key: "rate", label: "Rate", num: true, sortValue: r => (r.activated == null ? -1 : ratio(r.activated, r.signups)), fmt: (v, r) => (r.activated == null ? "–" : pct(ratio(r.activated, r.signups))) }],
-      Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, empty: "No adult sign-ups in these dates." });
+      Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, last: r => !!r.unknown, empty: "No sign-ups in these dates." });
   }
 
   // ── Practice: synced progress (signed-in students) and the visit counts ──

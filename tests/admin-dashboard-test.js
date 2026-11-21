@@ -331,9 +331,12 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const starter = cp.rows.find(r => r.c === CAMP), none = cp.rows.find(r => r.c === "");
     const starterSignups = FA0.rows.filter(r => r.campaign === CAMP).reduce((s, r) => s + r.signups, 0);
     const tagged = F.traffic.top.campaign.reduce((s, x) => s + x.events, 0);
-    check(cp.rows.length === 4 && starter && starter.cells[1] === nf.format(crow.events) && starter.cells[2] === nf.format(starterSignups) && none && none.cells[1] === nf.format(F.traffic.totals.page_loads - tagged) &&
-      none.cells[5] === "–" && cp.best.join() === CAMP && /aren't linked to campaigns/.test(cp.note),
-      "Campaigns: each campaign's visits and sign-ups through its link, visits without a campaign, Best on the one with the most sign-ups per visit (30+ visits)", cp);
+    const gone = cp.rows.find(r => r.c === "(unknown source)");
+    const cpSum = cp.rows.reduce((s0, r) => s0 + Number(r.cells[2].replace(/,/g, "")), 0);
+    check(cp.rows.length === 5 && starter && starter.cells[1] === nf.format(crow.events) && starter.cells[2] === nf.format(starterSignups) && none && none.cells[1] === nf.format(F.traffic.totals.page_loads - tagged) &&
+      none.cells[4] === "–" && cp.best.join() === CAMP && /aren't linked to campaigns/.test(cp.note) && /same as the Sign-ups tile/.test(cp.note) &&
+      gone && gone.cells[0] === "Unknown source (account deleted since)" && gone.cells[1] === "–" && cp.rows[cp.rows.length - 1] === gone && cpSum === F.accounts.totals.signups && !cp.rows[0].cells.some(c => /confirmed/i.test(c)),
+      "Campaigns: each campaign's visits and sign-ups through its link, visits without a campaign, sign-ups deleted since as Unknown source (last); the sign-ups add up to the Traffic tile; Best on the one with the most sign-ups per visit (30+ visits)", { cp, cpSum });
 
     await adm.click("#tab-practice");
     const ln = await adm.evaluate(() => ({ exams: [...document.querySelectorAll("#lnExamsTable tbody tr")].map(r => r.dataset.exam), mau: (document.querySelector('#lnKpis [data-kpi="mau"] .adm-kpi-value') || {}).textContent,
@@ -366,10 +369,13 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const aq = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acAcqTable tbody tr")].map(tr => [...tr.children].map(c => c.textContent)),
       note: document.getElementById("acAcqNote").textContent, imgs: document.querySelectorAll("#acAcq img").length }));
     const fbRow = aq.rows.find(r => r[0] === "facebook" && r[2] === "a-v1");
-    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].confirmed) && fbRow[5] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[6]) &&
-      aq.rows.some(r => r[0] === "(none)" && r[5] === "–" && r[6] === "–") &&
-      aq.rows.some(r => r[0] === "(none)" && r[1] === "(none)") && aq.rows.some(r => r[2] === "/<img src=x onerror=alert(1)>") && aq.imgs === 0 && new RegExp("^" + FA.totals.tagged_signups + " of " + FA.totals.signups + " adult sign-ups").test(aq.note),
-    "Accounts: where adult sign-ups came from: source, campaign, ad, sign-ups, confirmed, activated and rate per row; untagged as (none) with sign-ups only; markup in an ad name shown as text", aq);
+    const unk = aq.rows[aq.rows.length - 1];
+    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[5]) &&
+      aq.rows.some(r => r[0] === "(none)" && r[4] === "–" && r[5] === "–") && unk[0] === "Unknown source" && unk[3] === nf.format(FA.totals.unknown_signups) &&
+      aq.rows.reduce((s0, r) => s0 + Number(r[3].replace(/,/g, "")), 0) === F.accounts.totals.signups &&
+      aq.rows.some(r => r[0] === "(none)" && r[1] === "(none)") && aq.rows.some(r => r[2] === "/<img src=x onerror=alert(1)>") && aq.imgs === 0 &&
+      new RegExp("^" + FA.totals.tagged_signups + " of " + nf.format(FA.totals.signups) + " sign-ups came").test(aq.note) && /deleted since/.test(aq.note),
+    "Campaigns: where sign-ups came from: source, campaign, ad, sign-ups, activated and rate per row; untagged as (none) with sign-ups only; deleted since as Unknown source (last); adds up to the Traffic tile; markup in an ad name shown as text", { aq, unk });
 
     // Team accounts (left out of the numbers): the panel, add by email, remove; text only.
     await adm.click("#tab-accounts");

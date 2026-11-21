@@ -46,6 +46,15 @@
 --     rows unless include_own (no more "team now" netting: the labels are
 --     kept right instead). Same signature, so admin_money_stats() reads it
 --     unchanged.
+--   * admin_acquisition_stats() (the Campaigns tab): as in 20261123000001,
+--     except that its sign-ups are the same ones: counted accounts
+--     (signup_counted) on the day they were counted, team and test addresses
+--     left out unless include_own, grouped by the tags on their profile; the
+--     sign-ups of accounts deleted since (their tags went with them) in one
+--     row with unknown = true ("Unknown source"), so totals.signups is the
+--     Sign-ups tile's number for the same dates and toggle. Every row has
+--     unknown (false but that one). confirmed is now the same as signups
+--     (a sign-up has its email confirmed or is Google's), kept for the page.
 --   * admin_account_stats(): as in 20261124000001, plus totals.still_unfinished
 --     (accounts made in the dates and not finished yet) and
 --     totals.started_not_finished (those plus the unfinished ones deleted in
@@ -83,7 +92,8 @@
 --   drop trigger if exists signup_team_changed on public.staff;
 --   then run count_signup() and its trigger, count_account_deleted(),
 --   account_daily_net() and admin_account_stats() from
---   20261119000001_site_stats.sql and 20261124000001_minors_phase0.sql again,
+--   20261119000001_site_stats.sql and 20261124000001_minors_phase0.sql, and
+--   admin_acquisition_stats() from 20261123000001_acquisition.sql again,
 --   after: delete from public.account_daily where team; alter table
 --   public.account_daily drop constraint account_daily_pkey, drop column team,
 --   add primary key (day, metric);
@@ -379,6 +389,69 @@ begin
   return out;
 end $$;
 
+-- As in 20261123000001, except: the sign-ups are the counted ones (above),
+-- plus the "Unknown source" row for those deleted since; activated as before
+-- (a practice set by the end of the day 24 hours after the account was made),
+-- for tagged rows only.
+create or replace function public.admin_acquisition_stats(p_from date, p_to date, p_include_own boolean default false)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  out jsonb;
+  v_all bigint;
+begin
+  perform public.admin_require();
+  perform public.admin_check_range(p_from, p_to);
+  -- The Sign-ups tile's number (admin_account_stats()).
+  select coalesce(sum(n), 0) into v_all from public.account_daily_net(p_from, p_to, p_include_own) where metric like 'signup_%';
+  with acc as (
+    select p.id, p.acq_source, p.acq_campaign, p.acq_content, p.created_at,
+           case when exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p.timezone) then p.timezone else 'Asia/Kolkata' end as tz
+      from public.signup_counted c join public.profiles p on p.id = c.user_id
+     where c.day between p_from and p_to and (coalesce(p_include_own, false) or not c.team)
+  ),
+  win as (
+    select acc.*, (created_at at time zone tz)::date as d0, ((created_at + interval '24 hours') at time zone tz)::date as d1,
+           (acq_source is not null or acq_campaign is not null or acq_content is not null) as tagged from acc
+  ),
+  act as (
+    select w.id, exists (
+      select 1 from public.progress g, jsonb_each(case when jsonb_typeof(g.value) = 'object' then g.value else '{}'::jsonb end) e
+       where g.user_id = w.id
+         and (g.key = 'sat-prep-scores' or g.key ~ '^xp\.[a-z0-9][a-z0-9-]{1,19}\.scores$')
+         and jsonb_typeof(e.value) = 'object'
+         and public.site_day(e.key) between w.d0 and w.d1
+         and (select coalesce(sum(case when jsonb_typeof(s.value) = 'array' then jsonb_array_length(s.value) else 0 end), 0)
+                from jsonb_each(case when jsonb_typeof(e.value -> 'irt') = 'object' then e.value -> 'irt' else '{}'::jsonb end) s) > 0
+    ) as activated from win w where w.tagged
+  ),
+  grp as (
+    select w.acq_source as source, w.acq_campaign as campaign, w.acq_content as content, false as unknown,
+           count(*) as signups,
+           case when bool_or(w.tagged) then count(*) filter (where a.activated) end as activated
+      from win w left join act a on a.id = w.id
+     group by 1, 2, 3
+    union all
+    -- Deleted since: counted, but their tags are gone.
+    select null, null, null, true, x.n, null
+      from (select v_all - (select count(*) from acc) as n) x where x.n > 0
+  )
+  select jsonb_build_object(
+    'range', jsonb_build_object('from', p_from, 'to', p_to, 'days', p_to - p_from + 1),
+    'include_own', coalesce(p_include_own, false),
+    'totals', jsonb_build_object(
+      'signups', (select coalesce(sum(signups), 0) from grp),
+      'confirmed', (select coalesce(sum(signups), 0) from grp),
+      'unknown_signups', (select coalesce(sum(signups), 0) from grp where unknown),
+      'tagged_signups', (select coalesce(sum(signups), 0) from grp where source is not null or campaign is not null or content is not null),
+      'tagged_confirmed', (select coalesce(sum(signups), 0) from grp where source is not null or campaign is not null or content is not null),
+      'tagged_activated', (select coalesce(sum(activated), 0) from grp where source is not null or campaign is not null or content is not null)),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('source', source, 'campaign', campaign, 'content', content, 'unknown', unknown,
+                                                          'signups', signups, 'confirmed', signups, 'activated', activated)
+                                       order by unknown, (source is null and campaign is null and content is null), signups desc, source, campaign, content) from grp), '[]'::jsonb)
+  ) into out;
+  return out;
+end $$;
+
 -- ── Grants ───────────────────────────────────────────────────
 
 revoke execute on function public.is_test_email(text) from public, anon, authenticated;
@@ -393,3 +466,5 @@ revoke execute on function public.signup_team_changed() from public, anon, authe
 revoke execute on function public.account_daily_net(date, date, boolean) from public, anon, authenticated;
 revoke execute on function public.admin_account_stats(date, date, boolean) from public, anon;
 grant execute on function public.admin_account_stats(date, date, boolean) to authenticated;
+revoke execute on function public.admin_acquisition_stats(date, date, boolean) from public, anon;
+grant execute on function public.admin_acquisition_stats(date, date, boolean) to authenticated;
