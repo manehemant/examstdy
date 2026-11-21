@@ -1732,6 +1732,8 @@
     if (uid && ownerTag() === uid) {
       clearProgress();
       try { localStorage.removeItem("sat-prep-settings"); localStorage.removeItem("sat-prep-layout"); } catch (_) {}
+      // Its browser-only working lists go too, as at sign-out (recent templates; weak-spot levels, the difficulty floor).
+      try { localStorage.removeItem("satprep:variety"); localStorage.removeItem("satprep:weak-levels"); } catch (_) {}
       device.set("owner", SIGNED_OUT);
     }
     if (uid) {
