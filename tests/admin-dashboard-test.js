@@ -69,7 +69,7 @@ async function mcqIds(page, pack, n) {
   return page.evaluate((p, k) => {
     const st = LOADER.forPack(p);
     return Promise.all(st.chunkIds().map(c => st.loadChunk(c))).then(ds => [].concat(...ds.map(d => d.questions))
-      .filter(q => q._levels && q._levels[p] && q.qtype === "mcq-single" && !q._set).slice(0, k).map(q => q._id));
+      .filter(q => q._levels && q._levels[p] && VARIETY.servable(q._levels[p]) && q.qtype === "mcq-single" && !q._set).slice(0, k).map(q => q._id));
   }, pack, n);
 }
 const shown = (page, id) => page.waitForFunction((x) => { const e = document.getElementById(x); return !!e && !e.hidden; }, { timeout: 30000 }, id);

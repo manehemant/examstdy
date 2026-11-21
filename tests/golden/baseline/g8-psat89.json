@@ -928,7 +928,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -952,7 +953,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -1547,21 +1549,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -1570,7 +1575,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -1579,7 +1585,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -1588,7 +1595,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -1613,21 +1621,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -1636,7 +1647,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -1645,7 +1657,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -1654,7 +1667,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -2285,21 +2299,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -2308,7 +2325,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -2317,7 +2335,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -2326,7 +2345,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -2335,7 +2355,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -2344,7 +2365,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -2370,21 +2392,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -2393,7 +2418,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -2402,7 +2428,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -2411,7 +2438,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -2420,7 +2448,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -2429,7 +2458,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -3091,21 +3121,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -3114,7 +3147,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -3123,7 +3157,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -3132,21 +3167,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -3155,7 +3193,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -3164,7 +3203,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -3173,7 +3213,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -3182,7 +3223,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -3209,21 +3251,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -3232,7 +3277,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -3241,7 +3287,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -3250,21 +3297,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -3273,7 +3323,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -3282,7 +3333,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -3291,7 +3343,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -3300,7 +3353,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -4256,21 +4310,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -4279,7 +4336,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -4288,7 +4346,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -4297,21 +4356,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -4320,7 +4382,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -4329,7 +4392,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -4338,7 +4402,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -4347,7 +4412,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -4356,14 +4422,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -4372,14 +4440,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -4408,21 +4478,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -4431,7 +4504,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -4440,7 +4514,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -4449,21 +4524,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -4472,7 +4550,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -4481,7 +4560,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -4490,7 +4570,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -4499,7 +4580,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -4508,14 +4590,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -4524,14 +4608,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -5374,21 +5460,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -5397,7 +5486,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -5406,7 +5496,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -5415,21 +5506,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -5438,7 +5532,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -5447,7 +5542,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -5456,7 +5552,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -5465,7 +5562,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -5474,14 +5572,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -5490,14 +5590,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -5506,7 +5608,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -5515,7 +5618,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -5545,21 +5649,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -5568,7 +5675,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -5577,7 +5685,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -5586,21 +5695,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -5609,7 +5721,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -5618,7 +5731,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -5627,7 +5741,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -5636,7 +5751,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -5645,14 +5761,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -5661,14 +5779,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -5677,7 +5797,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -5686,7 +5807,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -6563,21 +6685,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -6586,7 +6711,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -6595,7 +6721,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -6604,21 +6731,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -6627,7 +6757,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -6636,7 +6767,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -6645,7 +6777,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -6654,7 +6787,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -6663,14 +6797,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -6679,14 +6815,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -6695,7 +6833,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -6704,7 +6843,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -6713,7 +6853,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -6722,7 +6863,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -6753,21 +6895,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -6776,7 +6921,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -6785,7 +6931,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -6794,21 +6941,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -6817,7 +6967,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -6826,7 +6977,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -6835,7 +6987,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -6844,7 +6997,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -6853,14 +7007,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -6869,14 +7025,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -6885,7 +7043,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -6894,7 +7053,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -6903,7 +7063,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -6912,7 +7073,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -7813,21 +7975,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -7836,7 +8001,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -7845,7 +8011,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -7854,21 +8021,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -7877,7 +8047,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -7886,7 +8057,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -7895,7 +8067,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -7904,7 +8077,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -7913,14 +8087,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -7929,14 +8105,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -7945,7 +8123,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -7954,7 +8133,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -7963,7 +8143,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -7972,7 +8153,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -7981,7 +8163,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -7990,7 +8173,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -7999,7 +8183,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -8008,7 +8193,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -8040,21 +8226,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -8063,7 +8252,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -8072,7 +8262,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -8081,21 +8272,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -8104,7 +8298,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -8113,7 +8308,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -8122,7 +8318,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -8131,7 +8328,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -8140,14 +8338,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -8156,14 +8356,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -8172,7 +8374,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -8181,7 +8384,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -8190,7 +8394,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -8199,7 +8404,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -8208,7 +8414,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -8217,7 +8424,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -8226,7 +8434,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -8235,7 +8444,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -9350,21 +9560,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -9373,7 +9586,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -9382,7 +9596,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -9391,21 +9606,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -9414,7 +9632,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -9423,7 +9642,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -9432,7 +9652,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -9441,7 +9662,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -9450,14 +9672,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -9466,14 +9690,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -9482,7 +9708,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -9491,7 +9718,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -9500,7 +9728,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -9509,7 +9738,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -9518,7 +9748,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -9527,7 +9758,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -9536,7 +9768,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -9545,14 +9778,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -9586,21 +9821,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -9609,7 +9847,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -9618,7 +9857,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -9627,21 +9867,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "tone": [
@@ -9650,7 +9893,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -9659,7 +9903,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -9668,7 +9913,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -9677,7 +9923,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -9686,14 +9933,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -9702,14 +9951,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -9718,7 +9969,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -9727,7 +9979,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -9736,7 +9989,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -9745,7 +9999,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -9754,7 +10009,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -9763,7 +10019,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -9772,7 +10029,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -9781,14 +10039,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -10799,21 +11059,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -10822,7 +11085,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -10831,7 +11095,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -10840,42 +11105,48 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -10884,7 +11155,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -10893,7 +11165,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -10902,7 +11175,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -10911,7 +11185,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -10920,14 +11195,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -10936,14 +11213,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -10952,7 +11231,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -10961,7 +11241,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -10970,7 +11251,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -10979,7 +11261,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -10988,7 +11271,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -10997,7 +11281,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -11006,7 +11291,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -11015,14 +11301,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -11031,14 +11319,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -11073,21 +11363,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -11096,7 +11389,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -11105,7 +11399,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -11114,42 +11409,48 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -11158,7 +11459,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -11167,7 +11469,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -11176,7 +11479,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -11185,7 +11489,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -11194,14 +11499,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -11210,14 +11517,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -11226,7 +11535,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -11235,7 +11545,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -11244,7 +11555,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -11253,7 +11565,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -11262,7 +11575,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -11271,7 +11585,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -11280,7 +11595,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -11289,14 +11605,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -11305,14 +11623,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -12401,21 +12721,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -12424,7 +12747,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -12433,7 +12757,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -12442,42 +12767,48 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -12486,7 +12817,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -12495,7 +12827,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -12504,7 +12837,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -12513,7 +12847,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -12522,14 +12857,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -12538,14 +12875,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -12554,7 +12893,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -12563,7 +12903,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -12572,7 +12913,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -12581,7 +12923,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -12590,7 +12933,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -12599,7 +12943,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -12608,7 +12953,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -12617,14 +12963,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -12633,14 +12981,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -12686,21 +13036,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -12709,7 +13062,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -12718,7 +13072,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -12727,42 +13082,48 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -12771,7 +13132,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -12780,7 +13142,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -12789,7 +13152,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -12798,7 +13162,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -12807,14 +13172,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -12823,14 +13190,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -12839,7 +13208,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -12848,7 +13218,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -12857,7 +13228,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -12866,7 +13238,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -12875,7 +13248,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -12884,7 +13258,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -12893,7 +13268,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -12902,14 +13278,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -12918,14 +13296,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -13794,21 +14174,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -13817,7 +14200,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -13826,7 +14210,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -13835,42 +14220,48 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -13879,7 +14270,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -13888,7 +14280,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -13897,7 +14290,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -13906,7 +14300,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -13915,14 +14310,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -13931,14 +14328,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -13947,7 +14346,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -13956,7 +14356,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -13965,7 +14366,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -13974,7 +14376,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -13983,7 +14386,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -13992,7 +14396,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -14001,7 +14406,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -14010,14 +14416,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -14026,14 +14434,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -14082,21 +14492,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -14105,7 +14518,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -14114,7 +14528,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -14123,42 +14538,48 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -14167,7 +14588,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -14176,7 +14598,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -14185,7 +14608,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -14194,7 +14618,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -14203,14 +14628,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -14219,14 +14646,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -14235,7 +14664,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -14244,7 +14674,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -14253,7 +14684,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -14262,7 +14694,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -14271,7 +14704,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -14280,7 +14714,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -14289,7 +14724,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -14298,14 +14734,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -14314,14 +14752,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -15537,21 +15977,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -15560,7 +16003,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -15569,7 +16013,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -15578,84 +16023,96 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -15664,7 +16121,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -15673,7 +16131,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -15682,7 +16141,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -15691,7 +16151,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -15700,14 +16161,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -15716,14 +16179,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -15732,7 +16197,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -15741,7 +16207,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -15750,7 +16217,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -15759,7 +16227,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -15768,7 +16237,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -15777,7 +16247,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -15786,7 +16257,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -15795,14 +16267,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -15811,14 +16285,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -15868,21 +16344,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -15891,7 +16370,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -15900,7 +16380,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -15909,84 +16390,96 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -15995,7 +16488,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -16004,7 +16498,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -16013,7 +16508,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -16022,7 +16518,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -16031,14 +16528,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -16047,14 +16546,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -16063,7 +16564,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -16072,7 +16574,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -16081,7 +16584,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -16090,7 +16594,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -16099,7 +16604,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -16108,7 +16614,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -16117,7 +16624,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -16126,14 +16634,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -16142,14 +16652,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     }
@@ -17833,21 +18345,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -17856,7 +18371,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -17865,7 +18381,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -17874,84 +18391,96 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -17960,7 +18489,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -17969,7 +18499,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -17978,7 +18509,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -17987,7 +18519,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -17996,14 +18529,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -18012,14 +18547,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -18028,7 +18565,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -18037,7 +18575,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -18046,7 +18585,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -18055,7 +18595,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -18064,14 +18605,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "md2b83740d6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -18080,7 +18623,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -18089,14 +18633,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m50d40a7789",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -18105,21 +18651,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m33efddf5f5",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -18128,14 +18677,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "numbers": [
@@ -18144,7 +18695,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -18249,21 +18801,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -18272,7 +18827,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -18281,7 +18837,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -18290,84 +18847,96 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -18376,7 +18945,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -18385,7 +18955,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -18394,7 +18965,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -18403,7 +18975,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -18412,14 +18985,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -18428,14 +19003,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -18444,7 +19021,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -18453,7 +19031,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -18462,7 +19041,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -18471,7 +19051,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -18480,14 +19061,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "md2b83740d6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -18496,7 +19079,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -18505,14 +19089,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m50d40a7789",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -18521,21 +19107,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m33efddf5f5",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -18544,14 +19133,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "numbers": [
@@ -18560,7 +19151,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -19402,21 +19994,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -19425,7 +20020,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -19434,7 +20030,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -19443,84 +20040,96 @@
        "timesMissed": 3,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -19529,7 +20138,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -19538,7 +20148,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -19547,7 +20158,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -19556,7 +20168,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -19565,14 +20178,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -19581,14 +20196,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -19597,7 +20214,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -19606,7 +20224,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -19615,7 +20234,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -19624,7 +20244,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -19633,14 +20254,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "md2b83740d6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -19649,7 +20272,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -19658,14 +20282,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m50d40a7789",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -19674,21 +20300,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m33efddf5f5",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -19697,14 +20326,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "numbers": [
@@ -19713,7 +20344,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -19828,21 +20460,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -19851,7 +20486,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -19860,7 +20496,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -19869,84 +20506,96 @@
        "timesMissed": 3,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -19955,7 +20604,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -19964,7 +20614,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -19973,7 +20624,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -19982,7 +20634,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -19991,14 +20644,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -20007,14 +20662,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -20023,7 +20680,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -20032,7 +20690,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -20041,7 +20700,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -20050,7 +20710,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -20059,14 +20720,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "md2b83740d6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -20075,7 +20738,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -20084,14 +20748,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m50d40a7789",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -20100,21 +20766,24 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m33efddf5f5",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -20123,14 +20792,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "numbers": [
@@ -20139,7 +20810,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -21335,21 +22007,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -21358,7 +22033,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -21367,7 +22043,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -21376,84 +22053,96 @@
        "timesMissed": 3,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -21462,7 +22151,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -21471,7 +22161,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -21480,7 +22171,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -21489,7 +22181,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -21498,14 +22191,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -21514,14 +22209,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -21530,7 +22227,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -21539,7 +22237,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -21548,7 +22247,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -21557,7 +22257,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -21566,14 +22267,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "md2b83740d6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -21582,7 +22285,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -21591,14 +22295,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m50d40a7789",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -21607,21 +22313,24 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m33efddf5f5",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -21630,14 +22339,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "numbers": [
@@ -21646,7 +22357,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -21784,21 +22496,24 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w2081d72d0b",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w6f8903e4f1",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "inference": [
@@ -21807,7 +22522,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "main-idea": [
@@ -21816,7 +22532,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "transitions": [
@@ -21825,84 +22542,96 @@
        "timesMissed": 3,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wa110bafd4a",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wdd3826bf5d",
        "timesMissed": 2,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "wff65b0ab19",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wac90342ee8",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wf89218502e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "wb061b50c78",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w62c031c65d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8192f16c54",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w1db3022f2f",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w8ef8f27241",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "w306cd0804c",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-07",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "tone": [
@@ -21911,7 +22640,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "synthesis": [
@@ -21920,7 +22650,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "cross-text": [
@@ -21929,7 +22660,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "evidence-data": [
@@ -21938,7 +22670,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geometry": [
@@ -21947,14 +22680,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "m4cb96d8760",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -21963,14 +22698,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m999b6daa0d",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "linear-equations": [
@@ -21979,7 +22716,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "data-displays": [
@@ -21988,7 +22726,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "scatterplots": [
@@ -21997,7 +22736,8 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "algebra": [
@@ -22006,7 +22746,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "probability": [
@@ -22015,14 +22756,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "md2b83740d6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -22031,7 +22774,8 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "systems": [
@@ -22040,14 +22784,16 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m50d40a7789",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "quadratics": [
@@ -22056,21 +22802,24 @@
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m5c9c3b95dd",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-08",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "m33efddf5f5",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "vocabulary": [
@@ -22079,14 +22828,16 @@
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "r0788df6382",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-10",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "numbers": [
@@ -22095,7 +22846,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-05",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -22889,21 +23641,24 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w2081d72d0b",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w6f8903e4f1",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "inference": [
@@ -22912,7 +23667,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "main-idea": [
@@ -22921,7 +23677,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "transitions": [
@@ -22930,84 +23687,96 @@
      "timesMissed": 3,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wa110bafd4a",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "wdd3826bf5d",
      "timesMissed": 2,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "wff65b0ab19",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wac90342ee8",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wf89218502e",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wb061b50c78",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w62c031c65d",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w8192f16c54",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w1db3022f2f",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w8ef8f27241",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w306cd0804c",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "tone": [
@@ -23016,7 +23785,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "synthesis": [
@@ -23025,7 +23795,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "cross-text": [
@@ -23034,7 +23805,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "evidence-data": [
@@ -23043,7 +23815,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "geometry": [
@@ -23052,14 +23825,16 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "m4cb96d8760",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "parabola-graphs": [
@@ -23068,14 +23843,16 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m999b6daa0d",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "linear-equations": [
@@ -23084,7 +23861,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "data-displays": [
@@ -23093,7 +23871,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "scatterplots": [
@@ -23102,7 +23881,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "algebra": [
@@ -23111,7 +23891,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "probability": [
@@ -23120,14 +23901,16 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "md2b83740d6",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "exponents": [
@@ -23136,7 +23919,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "systems": [
@@ -23145,14 +23929,16 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m50d40a7789",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "quadratics": [
@@ -23161,21 +23947,24 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m5c9c3b95dd",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m33efddf5f5",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "vocabulary": [
@@ -23184,14 +23973,16 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "r0788df6382",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "numbers": [
@@ -23200,7 +23991,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ]
   },
@@ -23487,21 +24279,24 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w2081d72d0b",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w6f8903e4f1",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "inference": [
@@ -23510,7 +24305,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "main-idea": [
@@ -23519,7 +24315,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "transitions": [
@@ -23528,84 +24325,96 @@
      "timesMissed": 3,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wa110bafd4a",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "wdd3826bf5d",
      "timesMissed": 2,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "wff65b0ab19",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wac90342ee8",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wf89218502e",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "wb061b50c78",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w62c031c65d",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w8192f16c54",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w1db3022f2f",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w8ef8f27241",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "w306cd0804c",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-07",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "tone": [
@@ -23614,7 +24423,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "synthesis": [
@@ -23623,7 +24433,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "cross-text": [
@@ -23632,7 +24443,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "evidence-data": [
@@ -23641,7 +24453,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "geometry": [
@@ -23650,14 +24463,16 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "m4cb96d8760",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "parabola-graphs": [
@@ -23666,14 +24481,16 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m999b6daa0d",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "linear-equations": [
@@ -23682,7 +24499,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "data-displays": [
@@ -23691,7 +24509,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "scatterplots": [
@@ -23700,7 +24519,8 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "algebra": [
@@ -23709,7 +24529,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "probability": [
@@ -23718,14 +24539,16 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "md2b83740d6",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "exponents": [
@@ -23734,7 +24557,8 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "systems": [
@@ -23743,14 +24567,16 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m50d40a7789",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "quadratics": [
@@ -23759,21 +24585,24 @@
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m5c9c3b95dd",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-08",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "m33efddf5f5",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "vocabulary": [
@@ -23782,14 +24611,16 @@
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "r0788df6382",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-10",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "numbers": [
@@ -23798,7 +24629,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-05",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ]
   },

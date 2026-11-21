@@ -145,9 +145,13 @@ function servableOf(list) {
   if (!s) { s = list.filter(servable); servableLists.set(list, s); }
   return s;
 }
-// A weak spot whose question is loaded here and below the floor (an unloaded one isn't known yet).
-function knownBelowFloor(id) {
-  const q = questionById(id);
+// A weak spot below the floor: by its saved level (lv, noted the first time
+// its question was loaded here, see noteWeakSpotLevels), else by its question
+// if that is loaded now (an unknown one isn't counted as below). x: the saved
+// entry ({ id, lv?, ... }) or just an ID.
+function knownBelowFloor(x) {
+  if (x && typeof x === "object" && typeof x.lv === "string") return !DIFF_FLOOR.servable(x.lv);
+  const q = questionById(typeof x === "string" ? x : x && x.id);
   return !!q && !servable(q);
 }
 
@@ -2315,6 +2319,8 @@ function updateReview(id, topic, isCorrect) {
     if (next) list[i] = next === list[i] ? next : { ...next, rel: DATA_RELEASE }; else list.splice(i, 1);
   } else {
     const item = { ...COACH.srsMiss(i >= 0 ? COACH.srsFromLegacy(list[i], today) : { id, timesMissed: 0 }, today), rel: DATA_RELEASE };
+    const q = questionById(id);
+    if (q) item.lv = difficultyFor(q);
     if (i >= 0) list[i] = item; else list.push(item);
   }
   if (list.length) m[topic] = list; else delete m[topic];
@@ -2328,14 +2334,50 @@ function dueItems(m, all) {
   const today = localDateString();
   const out = [];
   for (const [topic, arr] of Object.entries(m || loadMistakes())) {
-    for (const item of arr) if (COACH.isDue(item, today) && (all || !knownBelowFloor(item.id))) out.push({ ...item, topic });
+    for (const item of arr) if (COACH.isDue(item, today) && (all || !knownBelowFloor(item))) out.push({ ...item, topic });
   }
   const dueKey = (x) => (COACH.isDay(x.due) ? x.due : "0000-00-00");
   return out.sort((a, b) => dueKey(a).localeCompare(dueKey(b)) || (b.timesMissed || 0) - (a.timesMissed || 0));
 }
 
 // A topic's weak spots without those known to be below the difficulty floor.
-function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x.id)); }
+function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
+
+// Each weak spot's level (lv) is noted once its question is loaded on this
+// device, so the due counts leave out those below the floor from then on,
+// before any section loads (tester, 2026-11-21: old easy weak spots kept
+// showing as "N due today" and a plan review after every reload). Returns
+// whether anything was noted.
+function noteWeakSpotLevels() {
+  const m = loadMistakes();
+  let changed = false;
+  for (const arr of Object.values(m)) for (const x of arr) {
+    if (typeof x.lv === "string") continue;
+    const q = questionById(x.id);
+    if (!q) continue;
+    x.lv = difficultyFor(q);
+    changed = true;
+  }
+  if (changed) saveMistakes(m);
+  return changed;
+}
+// On the dashboard: weak spots whose level isn't known yet (saved before the
+// floor) load their sections quietly, once per page, then the counts and the
+// plan are drawn again.
+let weakSpotLevelsAsked = false;
+function checkWeakSpotLevels() {
+  if (weakSpotLevelsAsked) return;
+  weakSpotLevelsAsked = true;
+  const need = new Set();
+  for (const arr of Object.values(loadMistakes())) for (const x of arr) {
+    if (typeof x.lv === "string") continue;
+    const s = sectionOfId(x.id);
+    if (s && !sectionData[s]) need.add(s);
+  }
+  const redraw = () => { if (noteWeakSpotLevels() && !landing.hidden) renderLanding(); };
+  if (!need.size) { redraw(); return; }
+  loadSections([...need]).then(redraw).catch(() => { weakSpotLevelsAsked = false; });
+}
 
 function renderMistakeBank() {
   const listEl = document.getElementById("mbTopicList");
@@ -2345,6 +2387,7 @@ function renderMistakeBank() {
   if (!listEl || !wrap) return;
 
   restoreMistakesFromCopy(); // undo anything an older tab removed meanwhile
+  checkWeakSpotLevels();
   const m = loadMistakes();
   const entries = Object.entries(m).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
   const today = localDateString();
@@ -2452,7 +2495,8 @@ function runBankReview(topic, items) {
   currentPlanTask = null;
   // Entries without a question here were reconciled before (see reconcileMissing);
   // those below the difficulty floor stay saved but aren't served.
-  items = items.filter(x => questionById(x.id) && !knownBelowFloor(x.id));
+  noteWeakSpotLevels();
+  items = items.filter(x => questionById(x.id) && !knownBelowFloor(x));
   if (items.length === 0) { nothingToReview(topic); return; }
   const missedIds = new Set(items.map(x => x.id));
   // Due ones first (oldest first), then the rest by when they come due.
@@ -2502,7 +2546,7 @@ function runBankReview(topic, items) {
 // to a newer version of the app than this page. Back to the menu, saying which.
 function nothingToReview(topic) {
   const left = topic === null ? dueItems().length > 0 : liveItems(loadMistakes()[topic] || []).length > 0;
-  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x.id)) : (loadMistakes()[topic] || []).some(x => knownBelowFloor(x.id));
+  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x)) : (loadMistakes()[topic] || []).some(x => knownBelowFloor(x));
   const topicName = topic === null ? null : TOPIC_NAMES[topic] || topic;
   showScreen("landing");
   if (floored && !left) {
@@ -2536,6 +2580,7 @@ function startDueReview(planTaskId) {
         const qs = found.map(x => questionById(x.id)).filter(q => q && servable(q)).map(q => ({ ...q, _fromBank: true }));
         // All of these were removed from the bank, or are below the difficulty floor
         // (dueItems leaves those out now that their section is loaded): try the next ones that are due.
+        noteWeakSpotLevels();
         const floored = found.some(x => knownBelowFloor(x.id));
         if (!qs.length && (countItems(loadMistakes()) < stored || floored) && dueItems().length > 0) { startDueReview(planTaskId); return; }
         if (!qs.length) { nothingToReview(null); return; }
@@ -3490,7 +3535,17 @@ function beginModule() {
 // routing work as for any module. Returns how many were replaced, or -1 if one
 // couldn't be (nothing is changed then).
 function replaceMissingTestQuestions(mod) {
-  const missing = mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0);
+  return swapTestQuestions(mod, mod.ids.map((id, i) => (questionById(id) ? -1 : i)).filter(i => i >= 0));
+}
+// The difficulty floor: a test started before it (tester, 2026-11-21: 9 of
+// 27 easy in a resumed Module 1) has its questions below the floor in the
+// module on screen swapped the same way, for a medium or hard one (an easy
+// slot is drawn as medium). Their answers, if any, are dropped: the module
+// isn't submitted yet. Returns how many were swapped, or -1 (nothing changed).
+function replaceBelowFloorTestQuestions(mod) {
+  return swapTestQuestions(mod, mod.ids.map((id, i) => { const q = questionById(id); return q && !servable(q) ? i : -1; }).filter(i => i >= 0));
+}
+function swapTestQuestions(mod, missing) {
   if (!missing.length) return 0;
   const used = new Set(), passages = new Set();
   for (const m of fullTest.modules) for (const id of m.ids) {
@@ -3531,8 +3586,9 @@ function replaceMissingTestQuestions(mod) {
 function enterModule() {
   const mod = fullTest.modules[fullTest.mod];
   const replaced = replaceMissingTestQuestions(mod);
+  const floored = replaced < 0 ? 0 : replaceBelowFloorTestQuestions(mod);
   const qs = mod.ids.map(questionById);
-  if (replaced < 0 || qs.some(q => !q)) {
+  if (replaced < 0 || floored < 0 || qs.some(q => !q)) {
     // A question vanished and nothing could stand in for it: the module can't be shown.
     window.alert("This test's questions are no longer available after an update, so it has to be discarded.");
     fullTest = null;
@@ -3544,6 +3600,11 @@ function enterModule() {
     celebrate("🔄", "Your test was updated",
       plural(replaced, "question") + " in this module " + (replaced === 1 ? "was" : "were") + " retired from the question bank and replaced with " +
       (replaced === 1 ? "a similar one" : "similar ones") + ". " + (replaced === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
+  }
+  if (floored > 0) {
+    celebrate("🔄", "Your test was updated",
+      plural(floored, "easy question") + " in this module " + (floored === 1 ? "was" : "were") + " replaced with " + (floored === 1 ? "a medium or hard one" : "medium or hard ones") +
+      ", because practice now starts at medium. " + (floored === 1 ? "It starts" : "They start") + " unanswered; your other answers are kept.");
   }
   testMode = true;
   currentSection = "test";
@@ -5248,6 +5309,9 @@ function currentPlan() {
     store.sig = sig;
   }
   const testedToday = loadTestHistory().some(e => e.date === st.today);
+  // Weak spots are due but all below the difficulty floor (saved before it):
+  // a review task not started yet goes (it could never be done), rather than reading "done".
+  if (st.due === 0 && dueItems(null, true).length > 0) store.tasks = store.tasks.filter(t => t.kind !== "review" || store.done.includes(t.id));
   for (const t of store.tasks) {
     if (store.done.includes(t.id)) continue;
     // A set planned before the difficulty floor: medium now (its id stays, so it still checks off).

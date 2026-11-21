@@ -448,9 +448,11 @@ scenarios.migration = async () => {
   const math = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
   const prev = execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString();
   const prevIds = JSON.parse(prev).ids;
-  const newRenames = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
+  // Medium or harder questions only: easy weak spots aren't counted as due since the difficulty floor.
+  const mathD = new Map(math.questions.map(r => [r.id, r.d]));
+  const newRenames = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k] && mathD.get(ren[k]) && mathD.get(ren[k]) !== "easy");
   const oldId = newRenames[0], newId = ren[oldId];
-  const keep = math.questions.find(r => r.t === "geometry" && r.o);
+  const keep = math.questions.find(r => r.t === "geometry" && r.o && r.d !== "easy");
   const mistakes = { probability: [{ id: oldId, timesMissed: 2, timesFixed: 1 }], geometry: [{ id: keep.id, timesMissed: 1, timesFixed: 0 }] };
   const scores = { "2026-10-01": { rw: [0.7], math: [0.6] }, "2026-10-02": { math: [0.8] }, "2026-10-05": { rw: [0.5] } };
   const tests = [{ v: 1, id: 1, date: "2026-10-04", test: "psat89", sections: { rw: { correct: 40, total: 54, route: "harder" }, math: { correct: 30, total: 44, route: "harder" } },
@@ -486,12 +488,14 @@ scenarios.migration = async () => {
 scenarios.resume2b = async () => {
   const ren = JSON.parse(fs.readFileSync(path.join(ROOT, "data/legacy/renames.json"))).ids;
   const prevIds = JSON.parse(execSync(`git -C "${ROOT}" show 9664e89:data/legacy/renames.json`).toString()).ids;
-  const renamedW = Object.keys(ren).filter(k => k.startsWith("w") && !prevIds[k]);
-  const renamedM = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
   const wr = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/writing.json")));
   const mt = JSON.parse(fs.readFileSync(path.join(ROOT, "data/v4/math.json")));
   const topicOf = new Map(wr.questions.concat(mt.questions).map(r => [r.id, r.t]));
-  const plainW = wr.questions.filter(r => r.o && !Object.values(ren).includes(r.id)).slice(0, 25).map(r => r.id);
+  // Medium or harder questions in the test in progress: easy ones are swapped on resume since the difficulty floor.
+  const dOf = new Map(wr.questions.concat(mt.questions).map(r => [r.id, r.d]));
+  const renamedW = Object.keys(ren).filter(k => k.startsWith("w") && !prevIds[k] && dOf.get(ren[k]) && dOf.get(ren[k]) !== "easy");
+  const renamedM = Object.keys(ren).filter(k => k.startsWith("m") && !prevIds[k]);
+  const plainW = wr.questions.filter(r => r.o && r.d !== "easy" && !Object.values(ren).includes(r.id)).slice(0, 25).map(r => r.id);
   const mod = (section, n, ids, extra) => ({ section, n, tier: n === 1 ? "standard" : "harder", ids, topics: ids.map(id => topicOf.get(ren[id] || id)),
     answers: ids.map(() => null), flagged: ids.map(() => false), struck: ids.map(() => [false, false, false, false]), index: 0,
     limitMs: 1920000, remainingMs: 1500000, usedMs: 420000, warned: false, submitted: false, timeUp: false, results: null, correct: null, ...extra });

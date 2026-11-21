@@ -1,0 +1,15 @@
+{
+ "sat-prep-daily": "{\"2026-11-21\":{\"q\":20,\"c\":0,\"met\":true}}",
+ "sat-prep-study-time": "{\"2026-11-21\":8}",
+ "sat-prep-stats": "{\"v\":1,\"total\":0,\"correct\":0,\"sets\":0,\"tests\":0,\"hints\":0,\"bestStreak\":0,\"topics\":{},\"since\":\"2026-11-21\"}",
+ "xp.jee-main.level": "{\"phy\":{\"tier\":null,\"sets\":[{\"d\":\"2026-11-21\",\"n\":10,\"c\":0,\"th\":-2.23}],\"moved\":null,\"dir\":null}}",
+ "xp.neet.practice": "{\"chapters\":{\"phy.laws-of-motion\":{\"n\":4,\"c\":0,\"r\":\"0000\"},\"phy.kinematics\":{\"n\":6,\"c\":0,\"r\":\"000000\"}},\"length\":10}",
+ "xp.phy.mistakes": "{\"phy:yqk5mrewpw\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:f9jlscq05h\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:mnk2icxguc\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:ef043r8683\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:b81fqf860k\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:tw8kf7id2s\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:kdolyiy67r\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:9sowdpinti\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:koitcv7385\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:ltu10ckzng\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:ui0wkl1qef\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:49odbdm9m4\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:fc19m0xndn\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:prvs26ywan\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:lyhhcaixbv\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:oae919wsw6\":{\"t\":\"phy.laws-of-motion\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:fqr16992cw\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"},\"phy:rqic5hczas\":{\"t\":\"phy.kinematics\",\"s\":0,\"d\":\"2026-11-22\"}}",
+ "sat-prep-schema": "6",
+ "xp.jee-main.practice": "{\"chapters\":{\"phy.laws-of-motion\":{\"n\":5,\"c\":0,\"r\":\"00000\"},\"phy.kinematics\":{\"n\":5,\"c\":0,\"r\":\"00000\"}},\"length\":10}",
+ "xp.jee-main.scores": "{\"2026-11-21\":{\"math\":[],\"phy\":[],\"chem\":[],\"irt\":{\"phy\":[0],\"chem\":[],\"math\":[]}}}",
+ "xp.neet.level": "{\"phy\":{\"tier\":null,\"sets\":[{\"d\":\"2026-11-21\",\"n\":10,\"c\":0,\"th\":-2.23}],\"moved\":null,\"dir\":null}}",
+ "xp.pf.enrol": "{\"exams\":[\"jee-main\",\"neet\"],\"activeExam\":\"neet\"}",
+ "xp.phy.seen": "[\"phy:yqk5mrewpw\",\"phy:f9jlscq05h\",\"phy:mnk2icxguc\",\"phy:ef043r8683\",\"phy:b81fqf860k\",\"phy:kdolyiy67r\",\"phy:9sowdpinti\",\"phy:ltu10ckzng\",\"phy:ui0wkl1qef\",\"phy:49odbdm9m4\",\"phy:fc19m0xndn\",\"phy:prvs26ywan\",\"phy:lyhhcaixbv\",\"phy:oae919wsw6\",\"phy:fqr16992cw\",\"phy:rqic5hczas\",\"phy:koitcv7385\",\"phy:tw8kf7id2s\"]",
+ "xp.neet.scores": "{\"2026-11-21\":{\"phy\":[],\"chem\":[],\"bio\":[],\"irt\":{\"phy\":[0.0465],\"chem\":[],\"bio\":[]}}}"
+}

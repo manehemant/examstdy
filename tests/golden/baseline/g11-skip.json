@@ -1185,35 +1185,40 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "radb4b4e28e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "ra5148575f9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rf00bd74c30",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rd001478404",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -1237,35 +1242,40 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "radb4b4e28e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "ra5148575f9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rf00bd74c30",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rd001478404",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ]
     },
@@ -2570,35 +2580,40 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "radb4b4e28e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "ra5148575f9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rf00bd74c30",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rd001478404",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "systems": [
@@ -2607,7 +2622,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "line-graphs": [
@@ -2616,14 +2632,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "mbf76262924",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "data-displays": [
@@ -2632,7 +2650,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -2641,7 +2660,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -2650,7 +2670,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geo-figures": [
@@ -2659,7 +2680,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "statistics": [
@@ -2668,7 +2690,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     },
@@ -2712,35 +2735,40 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "radb4b4e28e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "ra5148575f9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rf00bd74c30",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       },
       {
        "id": "rd001478404",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "medium"
       }
      ],
      "systems": [
@@ -2749,7 +2777,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "line-graphs": [
@@ -2758,14 +2787,16 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       },
       {
        "id": "mbf76262924",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "data-displays": [
@@ -2774,7 +2805,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "exponents": [
@@ -2783,7 +2815,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "parabola-graphs": [
@@ -2792,7 +2825,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "geo-figures": [
@@ -2801,7 +2835,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ],
      "statistics": [
@@ -2810,7 +2845,8 @@
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
-       "rel": 4
+       "rel": 4,
+       "lv": "hard"
       }
      ]
     }
@@ -3026,35 +3062,40 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "radb4b4e28e",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "ra5148575f9",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "rf00bd74c30",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "rd001478404",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "systems": [
@@ -3063,7 +3104,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "line-graphs": [
@@ -3072,14 +3114,16 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "mbf76262924",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "data-displays": [
@@ -3088,7 +3132,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "exponents": [
@@ -3097,7 +3142,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "parabola-graphs": [
@@ -3106,7 +3152,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "geo-figures": [
@@ -3115,7 +3162,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "statistics": [
@@ -3124,7 +3172,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ]
   },
@@ -3270,35 +3319,40 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "radb4b4e28e",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "ra5148575f9",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "rf00bd74c30",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     },
     {
      "id": "rd001478404",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "medium"
     }
    ],
    "systems": [
@@ -3307,7 +3361,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "line-graphs": [
@@ -3316,14 +3371,16 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     },
     {
      "id": "mbf76262924",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "data-displays": [
@@ -3332,7 +3389,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "exponents": [
@@ -3341,7 +3399,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "parabola-graphs": [
@@ -3350,7 +3409,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "geo-figures": [
@@ -3359,7 +3419,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ],
    "statistics": [
@@ -3368,7 +3429,8 @@
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
-     "rel": 4
+     "rel": 4,
+     "lv": "hard"
     }
    ]
   },

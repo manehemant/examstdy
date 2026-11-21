@@ -315,7 +315,16 @@
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
     const load = s.ids
-      ? C.store.locate(s.ids).then(where => loadChapters(C, [...new Set(where.filter(Boolean))]).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean)))
+      ? C.store.locate(s.ids).then(where => {
+        const chunks = [...new Set(where.filter(Boolean))];
+        // How many of the IDs exist but are below the difficulty floor (for the message when none can be shown).
+        return C.store.ensureChunks(chunks).then(list => {
+          const byId = new Map();
+          for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+          s.floored = s.ids.filter(id => { const q = byId.get(id); return !!q && !!q._levels && !!q._levels[C.id] && !servable(C, q); }).length;
+          return loadChapters(C, chunks).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
+        });
+      })
       : loadChapters(C, chapters).then(pool => {
         // A chosen chapter with fewer new questions than the set (repetition audit fix 7): the set says so.
         const seen = seenSet(C);
@@ -325,7 +334,8 @@
         return pick(C, pool, s.length, s.difficulty, s.series, !!s.guest);
       });
     return Promise.all([load, root.EXAM_ROUTER.loadMath().catch(() => null)]).then(([questions]) => {
-      if (!questions.length && s.ids && s.ids.length) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
+      // Weak spots that exist but are below the floor say so; retired ones get the usual line (tester, 2026-11-21).
+      if (!questions.length && s.ids && s.floored) { backHome("These weak spots are easy questions. Practice now starts at medium, so they're set aside."); return; }
       if (!questions.length) { backHome("There are no questions for that choice yet."); return; }
       if (run) stopRun();   // a set already running ends first (its clock with it)
       run = {
@@ -661,11 +671,13 @@
       const m = readObj(mk);
       for (const x of list) {
         const id = x.q._id, e = m[id];
-        if (!mastered(x.st.answer)) m[id] = { t: chapterOf(x.q), s: 0, d: addDays(day, REVIEW_STEPS[0]) };
+        // lv: the question's level in each pack (a bank is shared by packs), so due counts can leave out those below the floor.
+        const lv = x.q._levels && typeof x.q._levels === "object" ? { ...x.q._levels } : (e && e.lv) || null;
+        if (!mastered(x.st.answer)) m[id] = Object.assign({ t: chapterOf(x.q), s: 0, d: addDays(day, REVIEW_STEPS[0]) }, lv ? { lv } : null);
         else if (e) {
           const s = (Number.isInteger(e.s) ? e.s : 0) + 1;
           if (s >= REVIEW_STEPS.length) delete m[id];
-          else m[id] = { t: e.t, s, d: addDays(day, REVIEW_STEPS[s]) };
+          else m[id] = Object.assign({ t: e.t, s, d: addDays(day, REVIEW_STEPS[s]) }, lv ? { lv } : null);
         }
       }
       writeJson(mk, m);
@@ -835,14 +847,47 @@
     d.setDate(d.getDate() + n);
     return root.localDateString(d);
   }
+  // A saved weak spot this pack can't serve, by its saved levels (lv; see
+  // noteLevels): below the floor here, or not one of this pack's questions at
+  // all (a shared bank's question with no level for this pack).
+  const entryFloored = (C, e) => !!(e && e.lv && typeof e.lv === "object" && (typeof e.lv[C.id] !== "string" || !FLOOR().servable(e.lv[C.id])));
   function dueIds(C) {
     const out = [];
     const t = today();
     for (const b of C.banks) {
       const m = readObj(keyOf("mistakes", b));
-      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t) out.push(id);
+      for (const [id, e] of Object.entries(m)) if (e && C.chapter[e.t] && typeof e.d === "string" && e.d <= t && !entryFloored(C, e)) out.push(id);
     }
     return out;
+  }
+  // Weak spots saved before the difficulty floor have no levels (lv): their
+  // chapters load quietly, once per pack and page, and each gets its
+  // question's levels, so the due count and the plan's review leave out the
+  // ones below the floor from then on (tester, 2026-11-21: an easy-only
+  // review task that never checked off). Resolves to whether anything changed.
+  const levelsAsked = {};
+  function noteLevels(C) {
+    if (levelsAsked[C.id]) return Promise.resolve(false);
+    levelsAsked[C.id] = true;
+    const want = {};
+    for (const b of C.banks) {
+      const m = readObj(keyOf("mistakes", b));
+      for (const [id, e] of Object.entries(m)) if (e && !e.lv && C.store.chunkIds().includes(e.t)) (want[b] = want[b] || []).push(id);
+    }
+    const chunks = [...new Set([].concat(...Object.entries(want).map(([b, ids]) => ids.map(id => readObj(keyOf("mistakes", b))[id].t))))];
+    if (!chunks.length) return Promise.resolve(false);
+    return C.store.ensureChunks(chunks).then(list => {
+      const byId = new Map();
+      for (const d of list) for (const q of d.questions) byId.set(q._id, q);
+      let changed = false;
+      for (const [b, ids] of Object.entries(want)) {
+        const key = keyOf("mistakes", b), m = readObj(key);
+        let mine = false;
+        for (const id of ids) { const q = byId.get(id); if (q && q._levels && m[id] && !m[id].lv) { m[id].lv = { ...q._levels }; mine = true; } }
+        if (mine) { writeJson(key, m); changed = true; }
+      }
+      return changed;
+    }).catch(() => { levelsAsked[C.id] = false; return false; });
   }
 
   function planState(C) {
@@ -880,6 +925,8 @@
       // once the student starts one of its tasks (startTask), so it can be
       // checked off; until then the same plan is simply made again.
     }
+    // Nothing due (old weak spots below the floor): a review task not started yet goes; it could never be done.
+    if (st.due === 0) store.tasks = store.tasks.filter(t => !t || t.kind !== "review" || (store.done || []).includes(t.id));
     // A set planned before the difficulty floor reads as medium (its id stays, so it still checks off).
     for (const t of store.tasks) {
       if (t && t.kind === "set" && t.difficulty === "easy") { t.difficulty = "medium"; if (typeof t.label === "string") t.label = t.label.replace(/, easy$/, ", medium"); }
@@ -902,7 +949,8 @@
     writeJson(keyOf("plan", C.id), store);   // kept from now on, so finishing the task checks it off
     if (t.kind === "review") {
       const ids = dueIds(C).slice(0, t.count || 10);
-      if (!ids.length) return;
+      // Nothing left to review (all below the floor, or done elsewhere): the task is done.
+      if (!ids.length) { markTaskDone(C, t.id); renderHome(pack); return; }
       start({ ids, review: true, label: "Review weak spots", task: t.id, length: ids.length });
       return;
     }
@@ -937,6 +985,8 @@
     const box = $("ehPractice");
     if (!box) return;
     const C = ctx(p);
+    // Old weak spots without levels: noted quietly, then drawn again (see noteLevels).
+    noteLevels(C).then(changed => { if (changed && pack && pack.id === p.id && !box.hidden && !(run && run.pack === p.id)) renderHome(p); });
     const { store, state } = currentPlan(C);
     const lv = state.skill;
     const pr = practiceStore();
