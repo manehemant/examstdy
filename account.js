@@ -90,6 +90,16 @@
  * age panel ends preview and reloads to that panel (leavePreview); a page
  * that starts with preview off puts preview's progress aside
  * ("satprep:stash:~preview") so it never reaches an account.
+ *
+ * Sign-in intent (core/intent.js, owner-approved 2026-11-21): every sign-in
+ * or sign-up button ([data-guest-act]) saves what the visitor was doing (the
+ * button's data-intent, else the exam on show, else nothing), as does
+ * leavePreview; the "check your email" panel ties a copy to that address;
+ * enterApp takes it once and applies it (applyIntent): an exam opens and
+ * becomes the active exam, a request goes to core/workspace.js
+ * (SATPREP_AFTER_AUTH). With no intent, an account whose only SAT "choice"
+ * is the old silent default (no SAT answers or tests) gets the picker, once
+ * per account on this device (checkSatDefault).
  */
 (function () {
   "use strict";
@@ -689,6 +699,7 @@
 
   function checkEmail(email, text, canResend) {
     checkEmailFor = email;
+    if (self.EXAMSTDY_INTENT) self.EXAMSTDY_INTENT.forEmail(email);
     const p = panel("check-email");
     p.querySelector("[data-check-text]").textContent = text;
     p.querySelector("[data-act=resend-verify]").hidden = !canResend;
@@ -1094,7 +1105,7 @@
     const g = e.target.closest && e.target.closest("[data-guest-act]");
     if (!g || !self.SATPREP_GUEST) return;
     const act = { signup: "signUp", signin: "signIn" }[g.dataset.guestAct];
-    if (act) self.SATPREP_GUEST[act]();
+    if (act) { saveIntent(g); self.SATPREP_GUEST[act](); }
   });
 
   // ── Practising without an account, on this device only (adults first; see the top) ──
@@ -1139,8 +1150,74 @@
     try { self.EXAMSTDY_PREVIEW.exit(); } catch (_) {}
     try { sessionStorage.setItem(PREVIEW_PANEL_KEY, name); } catch (_) {}
     for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    saveIntent(null);
     locked = true; // the page's last writes before it reloads are dropped
     location.replace(location.pathname);
+  }
+  // ── Sign-in intent (core/intent.js; see the top) ──
+  const INTENT = self.EXAMSTDY_INTENT || null;
+  // What a sign-in or sign-up button (or leaving preview) was for: the
+  // button's data-intent, else the exam on show, else none (the home page).
+  function saveIntent(btn) {
+    if (!INTENT) return;
+    let x = null;
+    try { x = btn && btn.dataset.intent ? JSON.parse(btn.dataset.intent) : null; } catch (_) { x = null; }
+    if (!x) {
+      let id = null;
+      try { id = self.WORKSPACE && self.WORKSPACE.current(); } catch (_) {}
+      if (id) x = { kind: "exam", id };
+    }
+    if (x) INTENT.save(x); else INTENT.clear();
+  }
+  // The exam's own address: SAT and GRE live at the root (core/exam-router.js NO_PATH).
+  const examPath = (id) => (id === "sat" || id === "gre" ? "/" : "/" + id + "/");
+  // Applies the intent taken at sign-in, before the app's scripts load.
+  function applyIntent(intent) {
+    self.SATPREP_AFTER_AUTH = null;
+    if (!intent || !self.STORAGE_KEYS) return;
+    const K = self.STORAGE_KEYS;
+    if (intent.kind === "exam") {
+      try { K.writeActiveExam(localStorage, intent.id); K.addMyExam(localStorage, intent.id); } catch (_) { return; }
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+      const want = examPath(intent.id);
+      const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+      if ((want === "/" && seg && seg !== "index.html") || (want !== "/" && seg !== intent.id)) {
+        try { history.replaceState(history.state, "", want + location.search + location.hash); } catch (_) {}
+      }
+      if (intent.mode === "mock") self.SATPREP_AFTER_AUTH = intent;
+      return;
+    }
+    if (intent.kind === "request") {
+      // No enrolment: the exam a guest may have opened before isn't taken either.
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+      if (location.pathname !== "/") { try { history.replaceState(history.state, "", "/" + location.search + location.hash); } catch (_) {} }
+      self.SATPREP_AFTER_AUTH = intent;
+    }
+  }
+  // An account whose active exam is SAT only from the old silent default (no
+  // SAT answers, tests or mocks) gets the picker, once per account on this
+  // device; one with SAT activity keeps SAT. Not for the test autologin.
+  const SAT_ACTIVITY = ["sat-prep-history", "sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-fulltest"];
+  function checkSatDefault(u) {
+    self.SATPREP_NO_SAT_DEFAULT = false;
+    if (backend.autologin || !self.STORAGE_KEYS || device.get("sat-default-checked:" + u.id) === "1") return;
+    device.set("sat-default-checked:" + u.id, "1");
+    const K = self.STORAGE_KEYS;
+    const active = K.readActiveExam(localStorage);
+    if (active && active !== "sat") return;
+    const used = SAT_ACTIVITY.some((k) => {
+      const v = readLocal(k);
+      return v != null && (Array.isArray(v) ? v.length > 0 : typeof v === "object" ? Object.keys(v).length > 0 : true);
+    });
+    if (used) return;
+    if (active === "sat") {
+      try {
+        const enrol = readLocal(K.ACTIVE_EXAM ? K.ACTIVE_EXAM.key : "xp.pf.enrol") || {};
+        delete enrol.activeExam;
+        localStorage.setItem(K.ACTIVE_EXAM ? K.ACTIVE_EXAM.key : "xp.pf.enrol", JSON.stringify(enrol));
+      } catch (_) {}
+    }
+    self.SATPREP_NO_SAT_DEFAULT = true;
   }
   // Someone signed in to an account in another tab (the owner tag changed):
   // this tab stops writing at once and asks for a reload.
@@ -1269,6 +1346,7 @@
   let pickerOf = null; // { u, kids, pick } while the picker shows
 
   async function enterFamily(u) {
+    if (self.EXAMSTDY_INTENT) self.EXAMSTDY_INTENT.clear();
     user = u;
     cacheAccount(u);
     const active = readJson(ACTIVE_KEY);
@@ -1569,7 +1647,13 @@
       if (first || restored) showPanel("loading", { focus: false });
       await withTimeout(engine.syncNow(), first ? 10000 : 4000);
     }
-    applyGuestExam();
+    // Sign-in intent (see the top): what they were doing before signing in wins;
+    // without one, the old silent SAT default gives way to the picker.
+    const intent = INTENT && !u.childMode && u.role !== "child" ? INTENT.take(u.email) : null;
+    if (INTENT && !intent) INTENT.clear();
+    applyIntent(intent);
+    if (!intent || intent.kind !== "exam") applyGuestExam();
+    if (!intent && !offline) checkSatDefault(u); else self.SATPREP_NO_SAT_DEFAULT = false;
     // An account opens the app here: practising without an account (adults
     // first) doesn't come back by itself; its progress stays set aside.
     device.remove("device-guest");

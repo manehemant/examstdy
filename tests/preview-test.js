@@ -260,6 +260,8 @@ async function browserChecks() {
     s = await state(page);
     const stash = await page.evaluate(() => !!localStorage.getItem("satprep:stash:~preview"));
     check(!s.flag && !s.banner && s.nocount === null && s.owner === "-" && stash, "sign-in from preview: preview ends first (flag and opt-out gone), the sign-in panel opens, preview's progress is set aside", { ...s, stash });
+    const kept = await page.evaluate(() => self.EXAMSTDY_INTENT && EXAMSTDY_INTENT.peek());
+    check(kept && kept.kind === "exam" && kept.id === "upsc-pre" && s.path === "/upsc-pre/", "sign-in from preview: the page they were on is kept (exam intent upsc-pre, still on /upsc-pre/)", { kept, path: s.path });
 
     // ── Back into preview, then ?preview=off ──
     await page.goto(BASE + "upsc-pre/?preview=" + TEST_TOKEN, { waitUntil: "load" });

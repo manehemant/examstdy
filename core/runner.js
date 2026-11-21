@@ -1200,7 +1200,12 @@
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Try ${name} practice</h2>${offer}` +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
-      `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. ${under18Line()}</p>${signUpButtons()}</div></section>`;
+      `<p class="pf-guest-text">Your plan, levels, progress chart and full mock tests need a free account. ${under18Line()}</p>${signUpButtons()}` +
+      // A mock needs an account: signing up from here opens this exam's mock
+      // start screen afterwards (sign-in intent, core/intent.js).
+      (ready && root.MOCK && root.MOCK.available(p) && root.MOCK.papers(p).length
+        ? `<p class="pf-guest-mock"><button type="button" class="link-btn" id="pfGuestMock" data-guest-act="signup" data-intent="${esc(JSON.stringify({ kind: "exam", id: p.id, mode: "mock" }))}">Start a mock test</button></p>` : "") +
+      `</div></section>`;
     box.hidden = false;
   }
   // The results screen of a guest set: the same prompt (or nothing, for a signed-in set).

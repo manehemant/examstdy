@@ -48,6 +48,7 @@ const SHELL_FILES = [
   "styles.css",
   "config.js",
   "core/preview.js",
+  "core/intent.js",
   "supabase/functions/_shared/brand.js",
   "consent.js",
   "core/storage-keys.js",
