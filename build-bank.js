@@ -4829,6 +4829,15 @@ const REFILL = require("./build-writing-refill.js")({ makeQ, why, BLANK, Q_CONVE
 useStream(20261120);
 for (const q of REFILL.build()) replacements.writing.push(q);
 
+// ── 2026-11-21 Writing style fill (no easy items served) ──
+// Hand-written hard items for SAT Writing Grammar, Sentence Structure, Word Choice
+// and Punctuation (round 2 dropped the Style concision and redundancy groups)
+// (build-writing-style-fill.js). Appended after everything above from their own
+// seeded stream (only the keyed choice's place is drawn), so no earlier question moves.
+const STYLE_FILL = require("./build-writing-style-fill.js")({ makeQ, why, BLANK, Q_CONVENTIONS, Q_PRECISE });
+useStream(20261121);
+for (const q of STYLE_FILL.build()) replacements.writing.push(q);
+
 // Report
 let total = 0;
 for (const section of Object.keys(output)) {

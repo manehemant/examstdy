@@ -101,6 +101,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     ["admin_traffic_stats", "$1::date, $1::date, false"], ["admin_learning_stats", "$1::date, $1::date, false"],
     ["admin_account_stats", "$1::date, $1::date, false"], ["admin_content_stats", "$1::date, $1::date"],
     ["admin_money_stats", "$1::date, $1::date, false"], ["admin_add_cost", "$1::date, 'ads', 10, '', ''"], ["admin_delete_cost", "1"],
+    ["admin_traffic_days", "$1::date, $1::date, false, null, null"], ["admin_cost_gst_base", "$1::date, $1::date"],
   ];
   for (const [fn, args] of calls) {
     const params = args.includes("$1") ? [today] : [];
@@ -406,6 +407,54 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   }
   check(diff.length === 0, "the dashboard's test data has the same keys as admin_traffic/learning/account/content/money_stats()", diff);
 
+  // ── The Money tab's GST base (20261204000001_cost_gst_base.sql) ──
+  {
+    const add = (d, cat, amt, src, note) => adm("select public.admin_add_cost($1::date, $2, $3, $4, $5) r", [d, cat, amt, src, note]);
+    const gstBase = async (from, to) => (await adm("select public.admin_cost_gst_base($1::date, $2::date) r", [from, to])).rows[0].r;
+    const before = await gstBase(day(-700), today);
+    const t0 = Number(before.total);
+    const old = day(-400);
+    for (const [d, cat, amt, src, note] of [[old, "ads", 1000, "Meta Ads before GST", ""], [old, "ads", 500, "Meta", "spend BEFORE   gst"], [old, "ads", 300, "Meta invoice", ""],
+                                            [old, "ai", 200, "before GST", ""], [today, "ads", 250, "Meta Ads beforeGST", ""]]) await add(d, cat, amt, src, note);
+    // 501 newer costs: admin_money_stats() returns the newest 500 entries only.
+    for (let i = 0; i < 501; i++) await add(today, "other", 1, "bulk", "");
+    const g = await gstBase(day(-700), today);
+    const mOld = g.months.find(x => x.month === old.slice(0, 7));
+    const mn500 = (await adm("select public.admin_money_stats($1::date, $2::date, false) r", [day(-700), today])).rows[0].r;
+    check(Number(mOld.ads_before_gst) === 1500 && Number(g.total) - t0 === 1750 && mn500.costs.entries.length === 500 && !mn500.costs.entries.some(e => e.day === old),
+      "admin_cost_gst_base: per month, the ad costs marked \"before GST\" (any case or spacing, in source or note; not an invoice, not another category), also past the 500 entries admin_money_stats() returns", { months: g.months, total: g.total, t0 });
+    const bad = await adm("select public.admin_cost_gst_base($1::date, $2::date) r", [today, day(-1)]);
+    check(/invalid range/.test(bad.error || "") && keys(g) === "months,range,total", "admin_cost_gst_base: a bad range is refused; range, months and total only", bad.error);
+  }
+
+  // ── The dashboard's days (20261203000001_dashboard_days.sql) ──
+  {
+    const days = async (from, to, own, dim, key) => adm("select public.admin_traffic_days($1::date, $2::date, $3, $4, $5) r", [from, to, !!own, dim || null, key || null]);
+    const tr = await traffic(day(-6), today);
+    const d = (await days(day(-6), today)).rows[0].r;
+    const sum = (k) => d.days.reduce((s, x) => s + Number(x[k]), 0);
+    const fn = (k) => Number(tr.funnel.find(x => x.step === k).events);
+    check(d.days.length === 7 && sum("visits") === Number(tr.totals.page_loads) && sum("page_views") === Number(tr.totals.page_views) && sum("practice_starts") === fn("first_question") &&
+      sum("exams_picked") === fn("exam_picked") && sum("free_limit") === fn("free_limit_reached") && sum("signups") === Number(tr.funnel.find(x => x.step === "signup_completed").sessions) &&
+      d.filter === null && d.days.every(x => x.f_visits === null && x.f_signups === null),
+      "admin_traffic_days: per day, the same visits, page views, practice starts, exams picked, free limit and sign-ups as admin_traffic_stats(); no filter, no filtered columns", { visits: sum("visits"), loads: tr.totals.page_loads, starts: sum("practice_starts"), first: fn("first_question") });
+    const tops = [];
+    for (const dim of ["source", "campaign", "device"]) for (const x of (tr.top[dim] || []).slice(0, 2)) {
+      const f = (await days(day(-6), today, false, dim, x.key)).rows[0].r;
+      const fv = f.days.reduce((s, y) => s + Number(y.f_visits), 0), fs = f.days.reduce((s, y) => s + Number(y.f_signups), 0);
+      if (fv !== Number(x.events) || fs !== Number(x.value) || f.filter.dim !== dim || f.filter.key !== x.key) tops.push({ dim, key: x.key, fv, events: x.events, fs, value: x.value });
+    }
+    check(tops.length === 0 && (tr.top.source || []).length > 0, "admin_traffic_days: with one source, campaign or device, its visits and sign-ups add up to admin_traffic_stats()'s top lists", tops);
+    const own1 = (await days(day(-6), today, true)).rows[0].r;
+    check(own1.days.reduce((s, x) => s + Number(x.visits), 0) === Number((await traffic(day(-6), today, true)).totals.page_loads), "admin_traffic_days: test traffic in only when asked, as admin_traffic_stats()");
+    const bad = [await days(day(-6), today, false, "lang", "en"), await days(day(-6), today, false, "source", null), await days(day(-6), today, false, "source", "x".repeat(201)), await days(today, day(-1))];
+    check(bad.slice(0, 3).every(r => /invalid filter/.test(r.error || "")) && /invalid range/.test(bad[3].error || ""), "admin_traffic_days: another dimension, a missing or long key, a bad range: refused", bad.map(r => r.error));
+    const fx = FIX("days", { from: day(-6), to: today });
+    const fxc = FIX("days", { from: day(-6), to: today, dim: "campaign", key: "x" });
+    const fr = (await days(day(-6), today, false, "campaign", "x")).rows[0].r;
+    check(keys(fx) === keys(d) && keys(fx.days[0]) === keys(d.days[0]) && keys(fxc.filter) === keys(fr.filter), "the dashboard's test data has admin_traffic_days()' keys", { fx: keys(fx), real: keys(d), fday: keys(fx.days[0]), rday: keys(d.days[0]) });
+  }
+
   // ── Team accounts (20261122000001_team_accounts.sql) ──
   const T1 = await mk("tester@ExamStdy.com", { birth_year: Y - 28, country: "IN" }, "email");          // team by its address
   const T2 = await mk("friend@example.org", { birth_year: Y - 27, country: "IN" }, "google");           // team once the admin adds it
@@ -620,7 +669,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   const rules = [
     ["\"Don't count my visits\"", { adult: true, local: { "examstdy.nocount": "1" } }, "opt-out"],
     ["Do Not Track", { adult: true, nav: { doNotTrack: "1" } }, "dnt"], ["Global Privacy Control", { nav: { globalPrivacyControl: true } }, "dnt"],
-    ["a device guest (under 18, no account)", { local: { "satprep:device-guest": "1" } }, "minor"], ["an under-18 birth year entered here", { local: { "satprep:age-entry": "{\"y\":2012,\"c\":\"IN\"}" } }, "minor"],
+    ["a device guest (under 18, no account)", { local: { "satprep:device-guest": "1" } }, "minor"], ["a child practised here (known minor)", { local: { "satprep:known-minor": "1" } }, "minor"], ["an under-18 birth year entered here (satprep:minor-seen)", { local: { "satprep:minor-seen": "1" } }, "minor"],
     ["account.js says a minor is here", { account: { minorHere: () => true, adultHere: () => false } }, "minor"], ["127.0.0.1", { host: "127.0.0.1" }, "test-host"], ["localhost", { host: "localhost" }, "test-host"],
     ["the mock backend", { backend: "mock" }, "backend"], ["automation (webdriver)", { nav: { webdriver: true } }, "automated"],
   ];
@@ -630,6 +679,9 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     check(x.T.blocked() === why && !okSend && x.fetched.length === 0 && x.w.sessionStorage.getItem("examstdy.tab") === null && x.w.localStorage.getItem("examstdy.visited") === null,
       "track.js: nothing sent and nothing stored with " + name, { blocked: x.T.blocked(), fetched: x.fetched.length });
   }
+  // The device's old under-18 entry (satprep:age-entry) no longer decides anything (owner, 2026-11-19; account.js removes it).
+  const oldEntry = page({ adult: true, local: { "satprep:age-entry": "{\"y\":2012,\"c\":\"IN\"}" } });
+  check(oldEntry.T.event("page_view") && oldEntry.T.blocked() === null, "track.js: an old satprep:age-entry left in a browser doesn't block counting (an adult in this tab)", { blocked: oldEntry.T.blocked() });
   const oo = page({ adult: true });
   oo.T.event("page_view");
   oo.T.optOut(true);

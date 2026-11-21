@@ -125,11 +125,11 @@
   const firstVisitOn = () => !!(B.firstVisit && B.firstVisit());
   // Adults first (see the top): accounts for under-18s only with the flag on.
   const minorOn = () => !!(B.minorAccounts && B.minorAccounts());
-  // Whether a birth year is too young for an account of their own: under 18
-  // anywhere, flag on or off (the family picker, owner 2026-11-19). With the
-  // flag on, an under-18 in India practises in a parent's account (the parent
-  // signs up, "parent-needed"); anywhere else, as a guest on this device.
-  const tooYoung = (birthYear) => C.isUnder18(birthYear);
+  // A birth year too young for an account of their own: under 18 anywhere,
+  // flag on or off (C.isUnder18; the family picker, owner 2026-11-19). With
+  // the flag on, an under-18 in India aged 13 to 17 practises in a parent's
+  // account (the parent signs up, "parent-needed"); anyone else under 18, as a
+  // guest on this device.
   const PARENT_COUNTRY = "IN";
   // A parent adds children aged 13 to 17 (the owner's India rule): by the
   // birth year alone, (this year - birth year) of 13 or more. Younger (12 or
@@ -275,13 +275,23 @@
 
   const gisClientId = () => String((self.SATPREP_CONFIG || {}).GOOGLE_CLIENT_ID || "").trim();
   // A visitor this device knows is under 18 (practising without an account,
-  // an under-18 birth year entered here, AGE_KEY, or a child who signed in
+  // an under-18 birth year entered in this tab, or a child who signed in
   // here with their code, KNOWN_MINOR_KEY) never gets Google's script:
   // nothing from accounts.google.com loads for a known minor (compliance,
   // 2026-11-17), even after the child signs out. Our own button stays;
   // Google is reached only if they click it.
   const KNOWN_MINOR_KEY = "known-minor";
-  const knownMinor = () => device.get("device-guest") === "1" || device.get(KNOWN_MINOR_KEY) === "1" || !!readJson(AGE_KEY) ||
+  // Compliance C3 (2026-11-20): an under-18 birth year entered on this device
+  // sets satprep:minor-seen = "1" (no year, no country). It only switches
+  // tracking off on this browser (no Google script here, no full visit events;
+  // track.js reads it too); it never blocks the age step or a sign-up. An
+  // adult account signing in here clears it (adultSignedIn).
+  const MINOR_SEEN_KEY = "minor-seen";
+  function adultSignedIn(u) {
+    const adult = !!u && !u.childMode && (u.role === "parent" || (u.role !== "child" && !!u.profile && Number.isInteger(u.profile.birthYear) && !C.isUnder18(u.profile.birthYear)));
+    if (adult) device.remove(MINOR_SEEN_KEY);
+  }
+  const knownMinor = () => device.get("device-guest") === "1" || device.get(KNOWN_MINOR_KEY) === "1" || device.get(MINOR_SEEN_KEY) === "1" ||
     !!(ageStep && C.isUnder18(ageStep.birthYear));
   // The visit counts (track.js) send nothing for a known minor: the above,
   // practising without an account in this tab, or an under-18 or child
@@ -532,28 +542,13 @@
     return { birthYear, country, grade: g >= 1 && g <= 12 ? g : null, parentEmail: null };
   }
 
-  // The age screen remembers an under-age entry on this device (compliance
-  // F2; the FTC's COPPA FAQ on age screening): once a birth year and country
-  // that need a parent's consent were saved here, a later sign-up on this
-  // device can't use an older birth year, or an entry that would skip the
-  // parent. Only the year and the country are kept (no email, no account), and
-  // they stay after sign-out and deletion. The message doesn't say why.
-  // Adults first (minor accounts off): the same, for an under-18 entry.
-  const AGE_KEY = "age-entry";
-  function rememberAgeEntry(prof) {
-    if (!tooYoung(prof.birthYear, prof.country)) return;
-    const had = readJson(AGE_KEY);
-    if (had && had.y >= prof.birthYear) return;
-    device.set(AGE_KEY, JSON.stringify({ y: prof.birthYear, c: prof.country }));
-  }
-  function ageEntryRefused(prof) {
-    const had = readJson(AGE_KEY);
-    if (!had || !C.isBirthYear(had.y) || !C.isCountry(had.c)) return false;
-    return prof.birthYear < had.y || (tooYoung(had.y, had.c) && !tooYoung(prof.birthYear, prof.country));
-  }
-  const ageRefusedText = () => (minorOn()
-    ? "A birth year was already entered on this device. To use a different one, sign in to the account that was set up here, or ask a parent or guardian for help."
-    : "A birth year was already entered on this device, so a different one can't be used here.");
+  // The age screen keeps nothing on the device (owner, 2026-11-19): any birth
+  // year and country can be entered each time, and the routing decides
+  // (18+: sign-up; India 13 to 17: ask a parent; India 12 or under and
+  // elsewhere under 18: practise without an account). The device lock of
+  // before ("age-entry": the year and country of an under-age entry) is
+  // removed from this browser on load and never written again.
+  device.remove("age-entry");
 
   // Adults first: an under-18 birth year never reaches sign-up (see the top).
   // started: a Google or email-link sign-in was begun (and has been deleted).
@@ -570,6 +565,7 @@
   // parent to sign up; India, 12 or under, and anywhere else: practise without
   // an account on this device.
   function showUnderage(country, { started = false, birthYear = null } = {}) {
+    device.set(MINOR_SEEN_KEY, "1");
     if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
     panel("parent-needed").querySelector("[data-parent-why]").textContent = started
       ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`
@@ -584,10 +580,12 @@
     if (go) {
       let to = go.dataset.go;
       // First-visit flow (P2): "Create an account" starts with the birth year.
-      if (to === "signup" && firstVisitOn() && !ageStep) to = "age";
+      // An under-18 entry earlier in this tab doesn't stick: the age step again (owner, 2026-11-19).
+      if (to === "signup" && firstVisitOn() && (!ageStep || C.isUnder18(ageStep.birthYear))) to = "age";
       // Adults first: the parked family and consent panels don't open.
       if (MINOR_PANELS.has(to) && !minorOn()) { if (user && held(user)) showHold(user); else showPanel("signin"); return; }
       if (to === "parent-signup") prefillParentSignup();
+      if (to === "signin") panel("signin").querySelector("[data-note]").textContent = SIGNIN_NOTE;
       if (to === "signup") applyAgeStep();
       // Carry the typed email between sign-in, sign-up and reset.
       const from = go.closest("[data-panel]");
@@ -697,6 +695,18 @@
   // ── First-visit flow (P2): birth year first, then the student's own sign-up
   // (18 or over) or a parent's (under it), and the child's code + PIN sign-in ──
 
+  // A sign-up for an email that already has an account (Supabase Auth's own
+  // answer, backend signUpAnswer): no second account is made; the sign-in
+  // form, with the email filled in, says so and offers "Forgot password?".
+  const SIGNIN_NOTE = "Sign in to pick up where you left off.";
+  function showExistingAccount(email) {
+    const p = panel("signin");
+    p.querySelector("[data-note]").textContent = "You already have an account with this email. Sign in, or choose \u201cForgot password?\u201d to set a new password.";
+    p.elements.email.value = email;
+    p.elements.password.value = "";
+    showPanel("signin");
+  }
+
   // The signup form after the "age" panel: its birth year and country are the
   // ones given there (shown, locked: "Change" goes back to the age panel).
   function applyAgeStep() {
@@ -727,10 +737,6 @@
     if (!C.isBirthYear(birthYear)) { showError("age", "Choose your birth year."); return; }
     if (!C.isCountry(country)) { showError("age", "Choose your country."); return; }
     const prof = { birthYear, country };
-    // The age screen stays neutral (compliance F2): the same entry can't be
-    // changed to an older year on this device afterwards.
-    if (ageEntryRefused(prof)) { showError("age", ageRefusedText()); return; }
-    rememberAgeEntry(prof);
     ageStep = prof;
     // Under 18: no account of their own (see showUnderage).
     if (C.isUnder18(birthYear)) { showUnderage(country, { birthYear }); return; }
@@ -796,6 +802,7 @@
     try {
       const res = await busy(f, () => backend.signUpParent({ email, password, birthYear, country }));
       f.elements.password.value = "";
+      if (res.alreadyRegistered) return showExistingAccount(email);
       if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email; then you can add your children.`, true);
       else await resolve();
     } catch (err) { showError("parent-signup", errorText(err)); }
@@ -810,17 +817,16 @@
     const prof = readProfileFields(f, "signup");
     if (!prof) return;
     // An under-18 birth year never reaches the server (see showUnderage).
-    if (C.isUnder18(prof.birthYear)) { rememberAgeEntry(prof); showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
-    if (ageEntryRefused(prof)) { showError("signup", ageRefusedText()); return; }
+    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
     adultEntered = !C.isUnder18(prof.birthYear);
     track("signup_started", { value: 1 });
     try {
       const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
+      f.elements.password.value = "";
+      if (res.alreadyRegistered) return showExistingAccount(email);
       track("signup_completed", { value: 1 });
-      rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
-      f.elements.password.value = "";
       if (res.needsVerification) checkEmail(email, `We sent a link to ${email}. Open it to confirm your email, then you're in.`, true);
       else await resolve();
     } catch (err) { showError("signup", errorText(err)); }
@@ -853,7 +859,6 @@
     const f = e.currentTarget;
     const prof = readProfileFields(f, "complete");
     if (!prof) return;
-    if (ageEntryRefused(prof)) { showError("complete", ageRefusedText()); return; }
     // Adults first: an under-18 who started with Google or an email link
     // doesn't keep that account (it holds only an email so far): it is
     // deleted, whatever the first-visit flag (see the top).
@@ -861,7 +866,6 @@
     // account (it holds only an email so far): it is deleted; in India a parent
     // or guardian sets one up instead, elsewhere they practise without one.
     if (C.isUnder18(prof.birthYear)) {
-      rememberAgeEntry(prof);
       ageStep = { birthYear: prof.birthYear, country: prof.country };
       await dropUnfinished(f);
       device.remove("account");
@@ -877,7 +881,6 @@
       // the server checks the age again and keeps only our own values). An
       // under-18 never gets here (above). Never holds up the sign-up.
       if (adultEntered) backend.recordAcquisition().catch(() => {});
-      rememberAgeEntry(prof);
       saveSignupGrade(prof.grade);
       parentEmailGiven = prof.parentEmail || "";
       await resolve();
@@ -1046,8 +1049,8 @@
     guestBooted = true;
     self.SATPREP_GUEST = {
       signUp: () => {
-        if (!ageStep) return showPanel("age");
-        if (C.isUnder18(ageStep.birthYear)) return showUnderage(ageStep.country, { birthYear: ageStep.birthYear });
+        // The age step each time an under-18 year was entered (nothing sticks; owner, 2026-11-19).
+        if (!ageStep || C.isUnder18(ageStep.birthYear)) return showPanel("age");
         applyAgeStep();
         showPanel("signup");
       },
@@ -1461,6 +1464,7 @@
   // them, and the app's scripts never load. parent.js renders #parentMain.
   async function enterParent(u) {
     user = u;
+    adultSignedIn(u);
     cacheAccount(u);
     clearTimeout(loadingTimer);
     authScreen.hidden = true;
@@ -1494,6 +1498,7 @@
 
   async function enterApp(u, { offline = false } = {}) {
     user = u;
+    adultSignedIn(u);
     offlineStart = offline;
     if (appBooted) {
       hideAuth();
@@ -1752,6 +1757,8 @@
     await releaseData();
     device.remove("account");
     device.remove(ACTIVE_KEY);
+    // The across-sets window of recent templates (core/variety.js, always in localStorage) is this person's: it goes too (compliance V1).
+    try { localStorage.removeItem("satprep:variety"); } catch (_) {}
     await backend.signOut().catch(() => {});
     location.replace(location.pathname);
   }
@@ -1788,6 +1795,49 @@
   };
   const PROVIDERS = { google: "Signed in with Google", email: "Signed in with email" };
 
+  // Settings, "Birth year" (20261202000001_birth_year_edit.sql): an adult
+  // account (student or parent) changes its own birth year, to another adult
+  // year only; the server refuses an under-18 year (backend minor-year: email
+  // privacy@). Not for a child profile, child mode or an unfinished profile.
+  const birth = { box: $("acctBirth"), year: $("acctBirthYear"), edit: $("acctBirthEdit"), form: $("acctBirthForm"), select: $("acctBirthSelect"),
+    cancel: $("acctBirthCancel"), error: $("acctBirthError"), saved: $("acctBirthSaved") };
+  {
+    const year = new Date().getFullYear();
+    for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) birth.select.add(new Option(String(y), String(y)));
+  }
+  function renderBirthYear() {
+    const p = user && user.profile;
+    const show = !!user && user.role !== "child" && !user.childMode && !!p && Number.isInteger(p.birthYear) && !C.isUnder18(p.birthYear) && !!backend.updateMyBirthYear;
+    birth.box.hidden = !show;
+    if (!show) return;
+    birth.year.textContent = String(p.birthYear);
+  }
+  birth.edit.addEventListener("click", () => {
+    birth.select.value = String(user.profile.birthYear);
+    birth.form.hidden = false; birth.edit.hidden = true; birth.error.hidden = true; birth.saved.hidden = true;
+    birth.select.focus();
+  });
+  birth.cancel.addEventListener("click", () => { birth.form.hidden = true; birth.edit.hidden = false; birth.error.hidden = true; birth.edit.focus(); });
+  birth.form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const y = parseInt(birth.select.value, 10);
+    birth.error.hidden = true; birth.saved.hidden = true;
+    // The same rule as the server, said before asking it.
+    if (C.isUnder18(y)) { birth.error.textContent = "If your birth year is wrong and you're under 18, email privacy@examstdy.com"; birth.error.hidden = false; return; }
+    const btn = birth.form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const r = await backend.updateMyBirthYear(y);
+      user.profile.birthYear = r.birthYear;
+      cacheAccount(user);
+      birth.form.hidden = true; birth.edit.hidden = false; birth.saved.hidden = false;
+      renderAccount();
+    } catch (err) {
+      birth.error.textContent = err && (err.code === "minor-year" || err.code === "rate-limited") ? err.message : errorText(err);
+      birth.error.hidden = false;
+    } finally { btn.disabled = false; }
+  });
+
   function renderAccount() {
     if (deviceGuest) return renderDeviceGuest();
     if (!user) return;
@@ -1795,6 +1845,7 @@
     const child = user.role === "child";
     acct.email.textContent = child ? (user.displayName || "Child profile") : user.email;
     acct.meta.textContent = [user.childMode ? "Practising on a parent's account" : child ? "Signed in with a child code" : PROVIDERS[user.provider] || "Signed in", p.country ? countryName(p.country) : "", p.birthYear ? "born " + p.birthYear : ""].filter(Boolean).join(" · ");
+    renderBirthYear();
     // Child mode: leaving needs the parent PIN; the data export is the parent's (their parent page).
     $("acctSignOut").textContent = user.childMode ? "Leave " + (user.displayName || "this") + "'s practice" : "Sign out";
     $("acctExport").hidden = !!user.childMode;
@@ -2096,6 +2147,7 @@
     device.remove("owner:sat-prep-settings");
     device.remove("stash:" + user.id);
     device.remove("account");
+    try { localStorage.removeItem("satprep:variety"); } catch (_) {}
     location.replace(location.pathname + "?deleted=1");
   });
 

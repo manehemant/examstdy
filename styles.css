@@ -3614,6 +3614,12 @@ body.has-update-banner .float-dock { display: none !important; }
 }
 .acct-email { font-weight: 700; overflow-wrap: anywhere; }
 .acct-meta { font-size: 0.85rem; color: var(--ink-soft); }
+/* Settings, "Birth year" (account.js renderBirthYear) */
+.acct-birth { margin-top: 0.4rem; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.acct-birth-line { font-size: 0.85rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.acct-birth-line .link-btn, .ph-birth .link-btn { min-width: 44px; min-height: 44px; }
+.acct-birth-form { display: flex; flex-direction: column; gap: 0.4rem; max-width: 18rem; }
+.acct-birth-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .acct-sync {
   display: flex;
   flex-wrap: wrap;

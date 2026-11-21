@@ -73,6 +73,13 @@ const BASE = `http://127.0.0.1:${PORT}/`;
       setTimeout(() => { clearInterval(t); res(null); }, 15000);
     }));
     check(plan && plan.n === 5 && /Grammar, medium \(few new hard questions left\)/.test(plan.label), "a planned Grammar / Hard set moves to Medium and says so", plan);
+    // Compliance V1: signing out removes the across-sets window.
+    const before = await page.evaluate(() => localStorage.getItem("satprep:variety") !== null);
+    await page.evaluate(() => { document.getElementById("acctSignOut").click(); });
+    await page.waitForFunction(() => document.readyState === "complete" && !!document.getElementById("authScreen"), { timeout: 30000 }).catch(() => {});
+    await sleep(1500);
+    const after = await page.evaluate(() => localStorage.getItem("satprep:variety"));
+    check(before && after === null, "signing out removes satprep:variety (compliance V1)", { before, after });
     const errs = log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|desmos/i.test(c)));
     check(errs.length === 0, "no console errors", errs);
   } catch (e) { check(false, "ran to the end", e.stack); }
