@@ -89,7 +89,8 @@
     marked: "Marked for review", "answered-marked": "Answered and marked for review",
   };
   // What every estimate says (compliance F5's wording, for a mock).
-  const ROUGH = "Rough practice estimate: this mock draws on only some chapters of the syllabus, and our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score.";
+  // The last sentence: compliance F1 on the difficulty floor (2026-11-21).
+  const ROUGH = "Rough practice estimate: this mock draws on only some chapters of the syllabus, and our questions aren't calibrated against the real paper yet. Read it as a trend, not a predicted score. Unlike the real paper, our mocks leave out easy questions, so they may feel harder; the estimate allows for each question's difficulty.";
 
   let pack = null;      // the pack on show
   let run = null;       // the mock in progress on screen: { live, plan-ish data, questions, st, ... }
