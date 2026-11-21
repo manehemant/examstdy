@@ -69,6 +69,7 @@ module.exports = function (H) {
     // at display), and no stem is used twice across the new families.
     const rankCount = new Map(), longCount = new Map(), sprCount = new Map(), posCount = new Map();
     const stems = new Set(), twins = new Set();
+    const STRICT_COPY = new Set(["exp-model", "lines-xy", "moe", "radians", "study-design", "transform", "volume", "box-dot", "similar-fig", "cond-prob"]);
     const dataSig = (q) => {
       const nums = (t) => (String(t).match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, ""));
       const figNums = q.fig ? nums(JSON.stringify(q.fig.alt || q.fig.rows || q.fig.pts || q.fig.curves || "")) : [];
@@ -81,6 +82,10 @@ module.exports = function (H) {
     for (const f of fams) {
       if (seenSeeds.has(f.seed)) throw new Error("math-new: seed " + f.seed + " used twice");
       seenSeeds.add(f.seed);
+      // Serve switch (2026-11-21): a family with serve: false is withheld from the release; none of its
+      // items enter the bank until the switch is flipped back. Its stream is untouched, so the same
+      // items come back when it is re-enabled.
+      if (f.serve === false) { report.push({ name: f.name, domain: f.domain, targets: {}, withheld: true, heldTargets: f.targets, got: {} }); continue; }
       H.useStream(f.seed);
       const seen = new Set();
       const got = {};
@@ -119,6 +124,12 @@ module.exports = function (H) {
           // the same data set or the same drawn figure count as twins.
           const twinKey = f.name.replace(/^typed-/, "") + "\u0001" + dataSig(q) + "\u0001" + String(q._spr ? q.answers[0] : q.options[q.correct]).replace(/[−-]/g, "");
           if (twins.has(twinKey)) { rej("twin"); continue; }
+          // Release families (2026-11-21): no numeric key, typed or multiple choice, may equal a number in the stem.
+          if (STRICT_COPY.has(f.name.replace(/^typed-/, ""))) {
+            const stemNums0 = new Set((q.question.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, "")));
+            const kt0 = String(q._spr ? q.answers[0] : q.options[q.correct]).replace(/[$,%°]/g, "").replace(/[−-]/g, "").trim();
+            if (/^\d+(\.\d+)?$/.test(kt0) && stemNums0.has(kt0)) { rej("stem-number"); continue; }
+          }
           // Round 6: a numeric key that copies a number from the stem (when no wrong choice does) rewards copying.
           if (!q._spr) {
             const stemNums = new Set((q.question.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, "")));

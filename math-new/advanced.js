@@ -155,7 +155,7 @@ module.exports = function (U) {
         const ratio = (pp, qq) => (pp === 1 ? "" : String(pp)) + nv + (qq === 1 ? "" : "/" + qq);
         const F = (e) => `${c.f}(${nv}) = ${fmt(A)}(${B})^(${e})`;
         const key = F(`${nv}/${fmt(den)}`);
-        const wrongs = [[F(`${nv}/${k}`), "mn-exp-no-convert"], [F(ratio(mult, k)), "mn-exp-convert-dir"], [F(ratio(k, mult)), "mn-exp-period-invert"], [F(`${nv}/${mult}`), "mn-exp-unit-only"]]
+        const wrongs = [[F(`${nv}/${k}`), "mn-exp-no-convert"], [F(ratio(mult, k)), "mn-exp-convert-dir"], [F(`${nv}/${mult}`), "mn-exp-unit-only"]]
           .filter((w, i, arr) => w[0] !== key && arr.findIndex(z => z[0] === w[0]) === i);
         const what = c.what.replace(/ (h|t|d) (hours|days) after/, ` ${nv} ${nu} after`).replace(/ after (h|t|d) (hours|days)/, ` after ${nv} ${nu}`);
         return mc({ d, topic: EX, hint: H, ctx: c.id + "-u", stem: `${c.txt(A, k)} Which function gives ${what}?`, key, wrongs,

@@ -185,6 +185,7 @@ module.exports = function (U, earlier) {
       const kind = d === "medium" ? "givenNot" : "givenA";
       if (kind === "givenB" || kind === "givenNot") {
         const notA = kind === "givenNot";
+        if (2 * nAB === nB) return null; // release fix: "n/2 of n" needs no work
         const keyN = notA ? nB - nAB : nAB;
         const stem = `${intro} If one of these ${c.who} is chosen at random, what is the probability that the one chosen ${notA ? c.An : c.As}, given that it ${c.Bs}?`.replace("that it is", "that the one chosen is").replace(/given that it (\w)/, "given that the one chosen $1");
         const key = P(keyN, nB);
@@ -321,7 +322,7 @@ module.exports = function (U, earlier) {
   const niceStep = (lo, hi) => { const r = hi - lo; for (const s of [1, 2, 5, 10, 20, 25, 50, 100]) if (r / s <= 10) return s; return 200; };
   add({
     // Round 6: the hard best-model kind is retired (its close rivals made the middle parameter the key).
-    name: "scat-model", seed: 20261185, topic: "scatterplots", domain: "Problem-Solving and Data Analysis", targets: { medium: 40, hard: 0 }, typedShare: 0.3,
+    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "scat-model", seed: 20261185, topic: "scatterplots", domain: "Problem-Solving and Data Analysis", targets: { medium: 40, hard: 0 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-scat-model";
       if (d === "medium") {
@@ -398,7 +399,7 @@ module.exports = function (U, earlier) {
   for (const [base, seed, targets] of T) {
     const f0 = earlier.find(f => f.name === base);
     if (!f0) throw new Error("math-new batch3: no family " + base);
-    add({ name: "typed-" + base, seed, topic: f0.topic, topics: f0.topics, domain: f0.domain, targets, typedShare: 1,
+    add({ name: "typed-" + base, seed, serve: f0.serve, topic: f0.topic, topics: f0.topics, domain: f0.domain, targets, typedShare: 1,
       gen(d) { const q = f0.gen(d, true); return q && q._spr && q._difficulty === d ? q : null; } });
   }
 

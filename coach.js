@@ -241,7 +241,7 @@
     "mn-lin-meet": "Write each quantity as start ± rate × time and set the two expressions equal; for \"more than\" or \"less than\", solve that inequality and take the next whole number.",
     "mn-cond-prob": "\"Given that\" names the group the choice is made from; that group's size goes in the denominator.",
     "mn-prob2": "Probability = favorable outcomes ÷ all equally likely outcomes. Update both counts when items are removed or added; expected count = trials × probability.",
-    "mn-scat-model": "A residual is actual minus predicted. To choose a model, check whether the points change by equal amounts or by equal factors, then test a point away from x = 0.",
+    "mn-scat-model": "A residual is the actual value minus the value the model predicts: read the point's coordinates, then substitute its x-value into the model.",
     // 2026-11-20 SAT Math new families: hints END
   };
 
@@ -1265,6 +1265,7 @@
     "mn-sys-total-not-diff": "This is the total number of items, not the difference between the two counts.",
     "mn-ineq-no-base": "This leaves out the starting fee when solving the inequality.",
     "mn-box-whisker-box": "This puts the extremes at the edges of the box; the box holds only the middle half of the values.",
+    "mn-tr-add-output": "This adds the shift to the output instead of replacing x with x minus the shift.",
     // 2026-11-20 SAT Math new families: wrong-choice notes END
   };
 

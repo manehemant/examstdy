@@ -587,6 +587,8 @@ module.exports = function (U) {
       const lbl = (P, Q, txt, off) => { const m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2]; return T(m[0] + (off || [0, 0])[0], m[1] + (off || [0, 0])[1], txt); };
       const note = "In the figure, D lies on AB, E lies on AC, and DE is parallel to BC.";
       if (kind === "findBC" || kind === "findDE" || kind === "findDB" || kind === "findBC2") {
+        // Release fix: AD = DB (a midsegment) reduces the medium to a halving or doubling; not served.
+        if (d === "medium" && AD === DB) return null;
         let given, ask, key, wrongs, explain;
         if (kind === "findBC2") {
           items.push(lbl(A, Dp, "x", [-14, 0]), lbl(Dp, B, String(DB), [-14, 0]), lbl(Dp, Ep, fmt(DE), [0, -6]), lbl(B, C, fmt(BC), [0, 16]));
@@ -685,7 +687,8 @@ module.exports = function (U) {
       // Five-number summary on tick marks, strictly increasing.
       const marks = []; for (let v = lo; v <= lo + 10 * step; v += step) marks.push(v);
       const pickInc = () => { const idx = shuf([...Array(11).keys()]).slice(0, 5).sort((x, y) => x - y); return idx.map(i => marks[i]); };
-      if (d === "medium" || ri(0, 1) === 0) {
+      // Release fix: the two-box "which is true" kind (key in the only complementary pair) is retired.
+      if (true) {
         const [mn, q1, md, q3, mx] = pickInc();
         const { it, X } = axisItems(lo, lo + 10 * step, step, 150, 24, 296, c.axis);
         const items = it.concat([["seg", X(mn), 110, X(q1), 110], ["seg", X(q3), 110, X(mx), 110], ["seg", X(mn), 102, X(mn), 118], ["seg", X(mx), 102, X(mx), 118],
@@ -720,8 +723,7 @@ module.exports = function (U) {
           [`At least ${n / 2} of the ${n} values are ${md} or less.`, `The median is ${md}, so at least half of the ${n} values, ${n / 2}, are ${md} or less.`],
           [`At least ${n / 4} of the ${n} values are ${q3} or more.`, `The third quartile is ${q3}, so about a quarter of the values, at least ${n / 4}, are ${q3} or more.`],
           [`At least ${3 * n / 4} of the ${n} values are ${q1} or more.`, `The first quartile is ${q1}, so about three quarters of the values, at least ${3 * n / 4}, are ${q1} or more.`],
-          [`No value is greater than ${mx}, and none is less than ${mn}.`, `The whiskers end at the minimum ${mn} and the maximum ${mx}, so every value is between them.`],
-        ];
+        ]; // (release fix: the min/max statement is true by definition and is no longer a key)
         const FALSE_FORM = [
           // Round 6: false statements in the same forms as the true ones, so the form never picks the key.
           [`At least ${n / 2} of the ${n} values are ${q3} or more.`, "mn-box-share-half"],
@@ -740,7 +742,7 @@ module.exports = function (U) {
         const T0 = choose(TRUE);
         // At least two of the three wrong choices share a form with the true statements.
         // and the true statement's own form always appears among them.
-        const sameForm = FALSE_FORM.filter(f => /^No value/.test(f[0]) === /^No value/.test(T0[0]));
+        const sameForm = FALSE_FORM.filter(f => /^At least/.test(f[0]));
         const first = choose(sameForm);
         const wrongs = [first].concat(shuf(FALSE_FORM.filter(f => f !== first)).slice(0, 1), shuf(FALSE.filter(f => !/^At least/.test(f[0]))).slice(0, 1));
         return mc({ d: "hard", topic: DD, hint: H, ctx: c.id + "-h", fig, stem: `The box plot summarizes ${n} ${c.items}. Which statement must be true?`, key: T0[0], wrongs,

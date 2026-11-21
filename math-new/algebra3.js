@@ -175,7 +175,7 @@ module.exports = function (U) {
       "Multiply by 2/n: 2d/n = 2a + (n − 1)k. Then subtract (n − 1)k and divide by 2: a = d/n − (n − 1)k/2.", "with n = 3, a = 1, k = 2, d = (3/2)(2 + 4) = 9, and 9/3 − 2 = 1.", "Forgetting to divide the last step by 2 gives 2a, not a."],
   ];
   add({
-    name: "lit-formula", seed: 20261129, topic: LE, targets: { easy: 0, medium: 70, hard: 40 }, typedShare: 0.15,
+    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "lit-formula", seed: 20261129, topic: LE, targets: { easy: 0, medium: 70, hard: 40 }, typedShare: 0.15,
     gen(d, wantTyped) {
       const H = "mn-formula";
       if (d === "hard") {

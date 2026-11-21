@@ -193,7 +193,7 @@ module.exports = function (U) {
   const median = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
   const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / a.length); };
   add({
-    name: "spread", seed: 20261162, topic: ST, targets: { easy: 0, medium: 50, hard: 70 }, typedShare: 0.25,
+    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "spread", seed: 20261162, topic: ST, targets: { easy: 0, medium: 50, hard: 70 }, typedShare: 0.25,
     gen(d, wantTyped) {
       const H = "mn-spread";
       const c = choose(DSET);

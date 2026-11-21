@@ -250,7 +250,7 @@ module.exports = function (U) {
 
   // ── M7 Radical and rational equations (extraneous solutions) ─────────────
   add({
-    name: "rad-rat-eq", seed: 20261152, topic: AL, targets: { easy: 0, medium: 60, hard: 80 }, typedShare: 0.3,
+    serve: false, /* withheld from the 2026-11-21 release (r5 hold); rework pending */ name: "rad-rat-eq", seed: 20261152, topic: AL, targets: { easy: 0, medium: 60, hard: 80 }, typedShare: 0.3,
     gen(d, wantTyped) {
       const H = "mn-rad";
       // Round 6: the isolate-and-square medium has no root to reject and plays easy; retired.
@@ -453,7 +453,8 @@ module.exports = function (U) {
       const A = a, B = -2 * a * s + b, C = a * s * s - b * s + c;
       const fx = quad(a, b, c);
       const key = quad(A, B, C);
-      const wrongs = [[quad(a, b, c - s), "mn-tr-subtract-output"], [quad(a, 2 * a * s + b, a * s * s + b * s + c), "mn-tr-shift-dir"], [quad(a, B, a * s * s + c), "mn-tr-partial"]];
+      // Release fix: the wrong choices form a second pair sharing an x-coefficient, so "the only pair" no longer marks the key.
+      const wrongs = [[quad(a, b, c - s), "mn-tr-subtract-output"], [quad(a, b, c + s), "mn-tr-add-output"], [quad(a, B, a * s * s + c), "mn-tr-partial"]];
       const ok = wrongs.filter(w => w[0] !== key).filter((w, i, arr) => arr.findIndex(z => z[0] === w[0]) === i);
       if (!distinctExprs([key].concat(ok.map(w => w[0])))) return null;
       return mc({ d, topic: FN, hint: H, stem: `The function f is defined by f(x) = ${fx}. The function g is defined by g(x) = f(x ${sg(-s)}). Which expression is equal to g(x)?`, key, wrongs: ok,
