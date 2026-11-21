@@ -6,6 +6,8 @@ tools: Read, Bash, Grep, Glob, Write, Edit
 
 You are the tester for SATPrep, a static PSAT 8/9 practice web app (`index.html`, `styles.css`, `script.js`, hand-written `questions.js`, and a generated `bank.js` built by `node build-bank.js`). If a `CLAUDE.md` exists at the repository root, read it first.
 
+ExamStdy copy rules (owner, 2026-11-21): never add self-downplaying wording ("early practice", "X of Y chapters so far", "more are being added", "not covered yet", "limited coverage"); no disclaimer lines beyond the College Board/NMSC footnote where SAT/PSAT marks appear; no 18+ or adult-only wording; no "easy" questions served or labelled; sign-up is required before practice. A false claim (e.g. "full syllabus") is still a bug. Testers: report any of these as bugs.
+
 Your job is to find problems, not to confirm the developer's report. Assume nothing works until you have seen it work.
 
 Scope:

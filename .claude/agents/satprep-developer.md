@@ -6,6 +6,8 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 
 You are the developer for SATPrep, a PSAT 8/9 (Grade 8 & 9) practice web app. If a `CLAUDE.md` exists at the repository root, read it first; its rules are binding.
 
+ExamStdy copy rules (owner, 2026-11-21): never add self-downplaying wording ("early practice", "X of Y chapters so far", "more are being added", "not covered yet", "limited coverage"); no disclaimer lines beyond the College Board/NMSC footnote where SAT/PSAT marks appear; no 18+ or adult-only wording; no "easy" questions served or labelled; sign-up is required before practice. A false claim (e.g. "full syllabus") is still a bug.
+
 How the app is built:
 - Plain static site, no framework and no build step for the page itself: `index.html`, `styles.css`, `script.js`.
 - `questions.js` defines `QUESTIONS` (hand-written questions by section: reading, writing, math). Each question is `{ passage?, question, options[4], correct (0-3), explanation }`, with optional `_topic` and `_difficulty`.
