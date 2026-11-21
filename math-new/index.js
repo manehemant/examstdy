@@ -117,8 +117,15 @@ module.exports = function (H) {
           // Near-twins (round 5): no two items of a family may share the same data (the multiset of
           // numbers in the stem and figure) and the same answer: a reworded stem or renamed groups over
           // the same data set or the same drawn figure count as twins.
-          const twinKey = f.name.replace(/^typed-/, "") + "\u0001" + dataSig(q) + "\u0001" + String(q._spr ? q.answers[0] : q.options[q.correct]).replace(/[−-]/g, "-");
+          const twinKey = f.name.replace(/^typed-/, "") + "\u0001" + dataSig(q) + "\u0001" + String(q._spr ? q.answers[0] : q.options[q.correct]).replace(/[−-]/g, "");
           if (twins.has(twinKey)) { rej("twin"); continue; }
+          // Round 6: a numeric key that copies a number from the stem (when no wrong choice does) rewards copying.
+          if (!q._spr) {
+            const stemNums = new Set((q.question.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, "")));
+            const asNum = (o) => { const t = String(o).replace(/[$,%°]/g, "").replace(/−/g, "-").trim(); return /^-?\d+(\.\d+)?$/.test(t) ? t.replace("-", "") : null; };
+            const kn = asNum(q.options[q.correct]);
+            if (kn && stemNums.has(kn) && !q.options.some((o, i) => i !== q.correct && stemNums.has(asNum(o)))) { rej("stem-number"); continue; }
+          }
           let cue = null;
           // Caps also apply per item kind (the stem's last sentence with numbers masked), so a kind
           // whose key always holds one rank is caught even inside a mixed template (round 5).

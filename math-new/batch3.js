@@ -332,6 +332,10 @@ module.exports = function (U, earlier) {
         const pts = []; const used = new Set();
         for (let i = 0; i < n * 3 && pts.length < n; i++) { const x = U.ri(c.xs[0], c.xs[1]); if (used.has(x)) continue; used.add(x); pts.push([x, Math.round(m * x + b + U.ri(-4, 4))]); }
         if (pts.length < 8 || pts.some(p => p[1] <= 0)) return null;
+        // Round 6: the points must show a clear linear trend (|r| >= 0.7), so the stated model is plausible.
+        { const n0 = pts.length, mx = pts.reduce((t, p) => t + p[0], 0) / n0, my = pts.reduce((t, p) => t + p[1], 0) / n0;
+          const sxy = pts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0), sxx = pts.reduce((t, p) => t + (p[0] - mx) ** 2, 0), syy = pts.reduce((t, p) => t + (p[1] - my) ** 2, 0);
+          if (!(Math.abs(sxy / Math.sqrt(sxx * syy)) >= 0.7)) return null; }
         const P = pts[U.ri(0, pts.length - 1)];
         const pred = dec(m * P[0] + b), res = dec(P[1] - pred);
         if (res === 0) return null;
