@@ -1454,7 +1454,7 @@
     "n": 1,
     "tier": "standard",
     "ids": [
-     "r75e7086efe",
+     "r2f2b6967c0",
      "w79e04c7221",
      "reb2e422ffb",
      "rdd6eebe875",
@@ -1463,7 +1463,7 @@
      "rabca76a641",
      "r2ae8f60ac6",
      "r8166f114d5",
-     "rbe589765f2",
+     "r1d4a88bf9f",
      "r82dee5f6fc",
      "rd3bdc6173c",
      "r48e622a822",
@@ -1490,7 +1490,7 @@
      "quiz"
     ],
     "quizHead": "Reading and Writing\nModule 1",
-    "question": "When the Okafor family bought a small orchard outside town in 1975, neighbors thought they had paid too much. Over the next forty years, as the town spread toward their fields, the land appreciated more than any investment the family could have chosen, and its sale paid for three grandchildren's college tuition.\n1\nMark for review\nAs used in the text, what does the word \"appreciated\" most nearly mean?\nA\nwas fully understood\nB\nwas improved\nC\nwas admired\nD\nincreased in value",
+    "question": "When the fictional Okafor family opened their bakery, they put a single loaf of black rye in the front window, though the shop sold mostly white bread. Customers rarely bought the rye. Still, Mrs. Okafor kept it there for years, and the reason became clear to anyone who watched the street: people walking past slowed, stared at the dark, oddly shaped loaf, and then, more often than not, came inside. It was an arresting sight in a row of tidy shop windows.\n1\nMark for review\nAs used in the text, what does the word \"arresting\" most nearly mean?\nA\nhalting\nB\nalarming\nC\ndetaining\nD\nstriking",
     "feedback": null,
     "intro": "(gone)"
    },
@@ -1509,7 +1509,7 @@
     "set": {
      "section": "test",
      "ids": [
-      "r75e7086efe",
+      "r2f2b6967c0",
       "w79e04c7221",
       "reb2e422ffb",
       "rdd6eebe875",
@@ -1518,7 +1518,7 @@
       "rabca76a641",
       "r2ae8f60ac6",
       "r8166f114d5",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r82dee5f6fc",
       "rd3bdc6173c",
       "r48e622a822",
@@ -1547,7 +1547,7 @@
       "r7953d086d6",
       "r74687cc5ca",
       "redd4e7dea5",
-      "r75e7086efe",
+      "r2f2b6967c0",
       "reb2e422ffb",
       "rb4450fc30a",
       "r2ae8f60ac6",
@@ -1560,7 +1560,7 @@
       "r39f1e028d0",
       "r48e622a822",
       "rd3bdc6173c",
-      "rbe589765f2"
+      "r1d4a88bf9f"
      ],
      "writing": [
       "w82a792cfac",
@@ -1598,7 +1598,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -1607,7 +1607,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -1885,7 +1885,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -1930,7 +1930,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -2103,7 +2103,7 @@
    "answers": [
     {
      "i": 0,
-     "id": "r75e7086efe",
+     "id": "r2f2b6967c0",
      "topic": "vocabulary",
      "diff": "hard",
      "spr": false,
@@ -2112,7 +2112,7 @@
      "answers": null,
      "params": {
       "a": 1,
-      "b": 0.94,
+      "b": 1.04,
       "c": 0.22
      },
      "intendedRight": false,
@@ -2236,7 +2236,7 @@
     "set": {
      "section": "test",
      "ids": [
-      "r75e7086efe",
+      "r2f2b6967c0",
       "w79e04c7221",
       "reb2e422ffb",
       "rdd6eebe875",
@@ -2245,7 +2245,7 @@
       "rabca76a641",
       "r2ae8f60ac6",
       "r8166f114d5",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r82dee5f6fc",
       "rd3bdc6173c",
       "r48e622a822",
@@ -2320,7 +2320,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -2329,7 +2329,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -2607,7 +2607,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -2652,7 +2652,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -2904,7 +2904,7 @@
     },
     {
      "i": 9,
-     "id": "rbe589765f2",
+     "id": "r1d4a88bf9f",
      "topic": "detail",
      "diff": "hard",
      "spr": false,
@@ -2913,7 +2913,7 @@
      "answers": null,
      "params": {
       "a": 0.95,
-      "b": 0.83,
+      "b": 0.94,
       "c": 0.22
      },
      "intendedRight": true,
@@ -3223,7 +3223,7 @@
     "set": {
      "section": "test",
      "ids": [
-      "r75e7086efe",
+      "r2f2b6967c0",
       "w79e04c7221",
       "reb2e422ffb",
       "rdd6eebe875",
@@ -3232,7 +3232,7 @@
       "rabca76a641",
       "r2ae8f60ac6",
       "r8166f114d5",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r82dee5f6fc",
       "rd3bdc6173c",
       "r48e622a822",
@@ -3307,7 +3307,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -3316,7 +3316,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -3594,7 +3594,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -3639,7 +3639,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -3843,7 +3843,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -3852,7 +3852,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -4130,7 +4130,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -4175,7 +4175,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -4300,7 +4300,7 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
@@ -4380,10 +4380,10 @@
     "n": 2,
     "tier": "harder",
     "ids": [
-     "r2f65700278",
+     "r10f729254e",
      "waf48e699ab",
      "wa68e285694",
-     "r9df748190e",
+     "r2b04ca44ff",
      "r3d0ca5349b",
      "r8fa10ccb07",
      "r360d22c1b6",
@@ -4403,8 +4403,8 @@
      "w6fc838790b",
      "wb19cf478c9",
      "w7b9ef8b6ee",
-     "w069547a316",
      "w6886c4a6d0",
+     "wf86ce94da9",
      "w0f7cea42de",
      "w2447c3e3f9"
     ],
@@ -4416,7 +4416,7 @@
      "quiz"
     ],
     "quizHead": "Reading and Writing\nModule 2",
-    "question": "The fictional Brandt Company had promised to finish the bridge by spring, and for months its managers insisted they were on schedule. By January, however, engineers inspecting the site reported that the steel had not yet arrived, and the city's transportation director expressed grave doubts that the bridge would open before the end of the year.\n1\nMark for review\nAs used in the text, what does the word \"grave\" most nearly mean?\nA\nserious\nB\ngloomy\nC\nsilent\nD\nburial",
+    "question": "The fictional Tavistrom Company had promised to finish the bridge by spring, and for months its managers insisted they were on schedule. By January, however, engineers inspecting the site reported that the steel had not yet arrived, and the city's transportation director expressed grave doubts that the bridge would open before the end of the year.\n1\nMark for review\nAs used in the text, what does the word \"grave\" most nearly mean?\nA\nserious\nB\ngloomy\nC\nsilent\nD\nburial",
     "feedback": null,
     "intro": "(gone)"
    },
@@ -4435,10 +4435,10 @@
     "set": {
      "section": "test",
      "ids": [
-      "r2f65700278",
+      "r10f729254e",
       "waf48e699ab",
       "wa68e285694",
-      "r9df748190e",
+      "r2b04ca44ff",
       "r3d0ca5349b",
       "r8fa10ccb07",
       "r360d22c1b6",
@@ -4458,8 +4458,8 @@
       "w6fc838790b",
       "wb19cf478c9",
       "w7b9ef8b6ee",
-      "w069547a316",
       "w6886c4a6d0",
+      "wf86ce94da9",
       "w0f7cea42de",
       "w2447c3e3f9"
      ],
@@ -4473,7 +4473,7 @@
       "r7953d086d6",
       "r74687cc5ca",
       "redd4e7dea5",
-      "r75e7086efe",
+      "r2f2b6967c0",
       "reb2e422ffb",
       "rb4450fc30a",
       "r2ae8f60ac6",
@@ -4486,12 +4486,12 @@
       "r39f1e028d0",
       "r48e622a822",
       "rd3bdc6173c",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r360d22c1b6",
-      "r9df748190e",
+      "r2b04ca44ff",
       "r3d0ca5349b",
       "r8fa10ccb07",
-      "r2f65700278",
+      "r10f729254e",
       "r64ea9d84b8",
       "rebcd46218a",
       "rb6cb0d668f",
@@ -4533,7 +4533,7 @@
       "w6886c4a6d0",
       "w2447c3e3f9",
       "w0f7cea42de",
-      "w069547a316",
+      "wf86ce94da9",
       "w7b9ef8b6ee"
      ],
      "math": []
@@ -4551,7 +4551,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -4560,7 +4560,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -4838,7 +4838,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -4883,7 +4883,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -5008,17 +5008,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -5038,8 +5038,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -5302,7 +5302,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -5317,7 +5317,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -5417,12 +5417,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -5499,7 +5499,7 @@
    "answers": [
     {
      "i": 0,
-     "id": "r2f65700278",
+     "id": "r10f729254e",
      "topic": "vocabulary",
      "diff": "hard",
      "spr": false,
@@ -5508,7 +5508,7 @@
      "answers": null,
      "params": {
       "a": 1,
-      "b": 0.92,
+      "b": 1.05,
       "c": 0.22
      },
      "intendedRight": false,
@@ -5550,7 +5550,7 @@
     },
     {
      "i": 3,
-     "id": "r9df748190e",
+     "id": "r2b04ca44ff",
      "topic": "tone",
      "diff": "hard",
      "spr": false,
@@ -5559,7 +5559,7 @@
      "answers": null,
      "params": {
       "a": 0.85,
-      "b": 0.93,
+      "b": 0.85,
       "c": 0.22
      },
      "intendedRight": true,
@@ -5895,23 +5895,6 @@
     },
     {
      "i": 23,
-     "id": "w069547a316",
-     "topic": "synthesis",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 1,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": 0.97,
-      "c": 0.22
-     },
-     "intendedRight": true,
-     "given": 1
-    },
-    {
-     "i": 24,
      "id": "w6886c4a6d0",
      "topic": "synthesis",
      "diff": "hard",
@@ -5926,6 +5909,23 @@
      },
      "intendedRight": true,
      "given": 3
+    },
+    {
+     "i": 24,
+     "id": "wf86ce94da9",
+     "topic": "synthesis",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 1.03,
+      "c": 0.22
+     },
+     "intendedRight": true,
+     "given": 1
     },
     {
      "i": 25,
@@ -5976,10 +5976,10 @@
     "set": {
      "section": "test",
      "ids": [
-      "r2f65700278",
+      "r10f729254e",
       "waf48e699ab",
       "wa68e285694",
-      "r9df748190e",
+      "r2b04ca44ff",
       "r3d0ca5349b",
       "r8fa10ccb07",
       "r360d22c1b6",
@@ -5999,8 +5999,8 @@
       "w6fc838790b",
       "wb19cf478c9",
       "w7b9ef8b6ee",
-      "w069547a316",
       "w6886c4a6d0",
+      "wf86ce94da9",
       "w0f7cea42de",
       "w2447c3e3f9"
      ],
@@ -6060,7 +6060,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -6069,7 +6069,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -6347,7 +6347,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -6392,7 +6392,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -6517,17 +6517,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -6547,8 +6547,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -6605,8 +6605,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -6811,7 +6811,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -6826,7 +6826,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -6926,12 +6926,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -7039,7 +7039,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -7048,7 +7048,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -7326,7 +7326,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -7371,7 +7371,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -7496,17 +7496,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -7526,8 +7526,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -7584,8 +7584,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -7790,7 +7790,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -7805,7 +7805,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -7905,12 +7905,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -8030,7 +8030,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -8039,7 +8039,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -8317,7 +8317,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -8362,7 +8362,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -8487,17 +8487,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -8517,8 +8517,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -8575,8 +8575,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -8781,7 +8781,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -8796,7 +8796,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -8896,12 +8896,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -9037,7 +9037,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -9046,7 +9046,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -9324,7 +9324,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -9369,7 +9369,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -9494,17 +9494,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -9524,8 +9524,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -9582,8 +9582,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -9788,7 +9788,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -9803,7 +9803,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -9903,12 +9903,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -10099,7 +10099,7 @@
       "r7953d086d6",
       "r74687cc5ca",
       "redd4e7dea5",
-      "r75e7086efe",
+      "r2f2b6967c0",
       "reb2e422ffb",
       "rb4450fc30a",
       "r2ae8f60ac6",
@@ -10112,12 +10112,12 @@
       "r39f1e028d0",
       "r48e622a822",
       "rd3bdc6173c",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r360d22c1b6",
-      "r9df748190e",
+      "r2b04ca44ff",
       "r3d0ca5349b",
       "r8fa10ccb07",
-      "r2f65700278",
+      "r10f729254e",
       "r64ea9d84b8",
       "rebcd46218a",
       "rb6cb0d668f",
@@ -10159,7 +10159,7 @@
       "w6886c4a6d0",
       "w2447c3e3f9",
       "w0f7cea42de",
-      "w069547a316",
+      "wf86ce94da9",
       "w7b9ef8b6ee"
      ],
      "math": [
@@ -10200,7 +10200,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -10209,7 +10209,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -10487,7 +10487,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -10532,7 +10532,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -10657,17 +10657,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -10687,8 +10687,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -10745,8 +10745,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -10951,7 +10951,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -10966,7 +10966,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -11066,12 +11066,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -11966,7 +11966,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -11975,7 +11975,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -12253,7 +12253,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -12298,7 +12298,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -12423,17 +12423,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -12453,8 +12453,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -12511,8 +12511,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -12717,7 +12717,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -12732,7 +12732,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -12832,12 +12832,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -13282,7 +13282,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -13291,7 +13291,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -13569,7 +13569,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -13614,7 +13614,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -13739,17 +13739,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -13769,8 +13769,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -13827,8 +13827,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -14033,7 +14033,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -14048,7 +14048,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -14148,12 +14148,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -14677,7 +14677,7 @@
       "r7953d086d6",
       "r74687cc5ca",
       "redd4e7dea5",
-      "r75e7086efe",
+      "r2f2b6967c0",
       "reb2e422ffb",
       "rb4450fc30a",
       "r2ae8f60ac6",
@@ -14690,12 +14690,12 @@
       "r39f1e028d0",
       "r48e622a822",
       "rd3bdc6173c",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r360d22c1b6",
-      "r9df748190e",
+      "r2b04ca44ff",
       "r3d0ca5349b",
       "r8fa10ccb07",
-      "r2f65700278",
+      "r10f729254e",
       "r64ea9d84b8",
       "rebcd46218a",
       "rb6cb0d668f",
@@ -14737,7 +14737,7 @@
       "w6886c4a6d0",
       "w2447c3e3f9",
       "w0f7cea42de",
-      "w069547a316",
+      "wf86ce94da9",
       "w7b9ef8b6ee"
      ],
      "math": [
@@ -14800,7 +14800,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -14809,7 +14809,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -15087,7 +15087,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -15132,7 +15132,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -15257,17 +15257,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -15287,8 +15287,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -15345,8 +15345,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -15551,7 +15551,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -15566,7 +15566,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -15666,12 +15666,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -16901,7 +16901,7 @@
        "n": 1,
        "tier": "standard",
        "ids": [
-        "r75e7086efe",
+        "r2f2b6967c0",
         "w79e04c7221",
         "reb2e422ffb",
         "rdd6eebe875",
@@ -16910,7 +16910,7 @@
         "rabca76a641",
         "r2ae8f60ac6",
         "r8166f114d5",
-        "rbe589765f2",
+        "r1d4a88bf9f",
         "r82dee5f6fc",
         "rd3bdc6173c",
         "r48e622a822",
@@ -17188,7 +17188,7 @@
        "params": [
         [
          1,
-         0.94,
+         1.04,
          0.22
         ],
         [
@@ -17233,7 +17233,7 @@
         ],
         [
          0.95,
-         0.83,
+         0.94,
          0.22
         ],
         [
@@ -17358,17 +17358,17 @@
         0
        ],
        "correct": 19,
-       "theta": 0.608
+       "theta": 0.617
       },
       {
        "section": "rw",
        "n": 2,
        "tier": "harder",
        "ids": [
-        "r2f65700278",
+        "r10f729254e",
         "waf48e699ab",
         "wa68e285694",
-        "r9df748190e",
+        "r2b04ca44ff",
         "r3d0ca5349b",
         "r8fa10ccb07",
         "r360d22c1b6",
@@ -17388,8 +17388,8 @@
         "w6fc838790b",
         "wb19cf478c9",
         "w7b9ef8b6ee",
-        "w069547a316",
         "w6886c4a6d0",
+        "wf86ce94da9",
         "w0f7cea42de",
         "w2447c3e3f9"
        ],
@@ -17446,8 +17446,8 @@
         0,
         3,
         1,
-        1,
         3,
+        1,
         null,
         3
        ],
@@ -17652,7 +17652,7 @@
        "params": [
         [
          1,
-         0.92,
+         1.05,
          0.22
         ],
         [
@@ -17667,7 +17667,7 @@
         ],
         [
          0.85,
-         0.93,
+         0.85,
          0.22
         ],
         [
@@ -17767,12 +17767,12 @@
         ],
         [
          1,
-         0.97,
+         0.99,
          0.22
         ],
         [
          1,
-         0.99,
+         1.03,
          0.22
         ],
         [
@@ -18525,7 +18525,7 @@
     "screens": [
      "testReport"
     ],
-    "report": "Score report · estimate\nPSAT/NMSQT® & PSAT™ 10 practice test\nTaken 2026-03-02\nBack to menu\nTOTAL SCORE ESTIMATE\n1080\n/1520\nLikely range 1020–1140 (about ±1 standard error of each section estimate)\nReading and Writing\n530/760\nRange 500–560\n33 of 50 scored questions correct · 4 unscored · Module 2: Harder\nMath\n550/760\nRange 520–580\n25 of 40 scored questions correct · 4 unscored · Module 2: Harder\nThis is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official PSAT/NMSQT & PSAT 10 score.\nHow scoring works\nBy content domain\nReading and Writing\nCraft and Structure\n7/14 · 50%\nInformation and Ideas\n10/13 · 77%\nStandard English Conventions\n8/13 · 62%\nExpression of Ideas\n8/10 · 80%\nMath\nAlgebra\n9/14 · 64%\nAdvanced Math\n7/13 · 54%\nProblem-Solving and Data Analysis\n5/8 · 63%\nGeometry and Trigonometry\n4/5 · 80%\nTIME USED\nReading and Writing · Module 1\n22:03 of 32:00\nReading and Writing · Module 2\n22:03 of 32:00\nMath · Module 1\n24:12 of 35:00\nMath · Module 2\n24:12 of 35:00\n36 missed or unanswered questions went to your weak spots for review.\nAnswer review\nAll\nMissed\nMarked\nUnscored\nReading and Writing · Module 1 · 19/25 correct · 2 unscored\nAs used in the text, what does the word \"appreciated\" most nearly mean?HARD\nYour answer: was fully understood · Correct: increased in value\nShow detailed explanation\nThe historian tried to ______ the events leading up to the treaty.EASY\nYour answer: reconstruct ✓\nShow detailed explanation\nWhich choice best describes the function of the second sentence in the overall structure of the text?MEDIUM\nYour answer: It describes how Nakashima gathered evidence for the study. ✓\nShow detailed explanation\nThe tone of the passage is best described asEASY\nYour answer: nervous but determined ✓\nShow detailed explanation\nThe tone of the passage is best described asMEDIUMMarked for review\nYour answer: quietly proud ✓\nShow detailed explanation\nBased on the texts, Nakashima (Text 1) and Ilves (Text 2) would most likely agree with which statement?MEDIUM\nYour answer: The amber moth is now found across most of the Mirren Hills. ✓\nShow detailed explanation\nBased on the texts, how would Lucia Petrakis (Text 2) most likely respond to Lindgren's explanation in Text 1?MEDIUMUnscored (pretest)\nYour answer: By accepting it only in part, since warmer summer water temperatures seem to have mattered only near the mouth of the main stream · Correct: By arguing that it is mistaken, since algae bloomed just as heavily in bays of the lake where the water stayed cool all summer\nShow detailed explanation\nBased on the texts, how would Bram Kamau (Text 2) most likely respond to Petrakis's explanation in Text 1?MEDIUM\nYour answer: By accepting it only in part, since families moving to the mainland for jobs seem to have mattered only in the island's two largest villages · Correct: By arguing that it is mistaken, since young people had dropped the old words just as much in villages where few families moved away\nShow detailed explanation\nAccording to the text, why were more hares caught by foxes in recent years?MEDIUM\nYour answer: The hares turned white before the snow had arrived. ✓\nShow detailed explanation\nAccording to the survey described in the text, who made up most of the Tuesday audience?HARD\nYour answer: Regulars who used to pay full price on weekends. ✓\nShow detailed explanation\nAccording to the text, why did Takeda limit the comparison to twelve sites?HARD\nYour answer: Those were the only sites where the butterfly had been seen since 1990. · Correct: Those were the only sites that volunteers had visited in every year of the count.\nShow detailed explanation\nWhich finding, if true, would most directly support Tamura's hypothesis?EASY\nYour answer: Garden plots that held more than 40 earthworms per square meter took an average of 23 minutes to drain after a heavy rain, while those that held fewer than 10 earthworms per square meter took an average of 104 minutes to drain after a heavy rain. ✓\nShow detailed explanation\nWhich finding, if true, would most strongly support Lindqvist's hypothesis?EASY\nYour answer: Glaciers that were longer thinned by an average of 3.4 meters per year, while those that were shorter thinned by an average of 4.5 meters per year. · Correct: Glaciers that were buried under a thick layer of rock and gravel thinned by an average of 2.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 4.3 meters per year.\nShow detailed explanation\nWater engineer Bram Varga recorded average household water use at four districts of the fictional city of Daventon in…MEDIUMMarked for review\nYour answer: average household water use at Southwick fell from 350 in 2017 to 200 in 2022 ✓\nShow detailed explanation\nLibrarian Oren Varga tracked average daily attendance at four branches of the fictional Daventon Public Library in 20…HARD\nYour answer: the Belmont branch's average daily attendance was 80 higher than the Eastgate branch's in 2017 but only 20 higher in 2022 ✓\nShow detailed explanation\nThe author ______ petition won the award will speak tonight.EASY\nYour answer: whose ✓\nShow detailed explanation\nThe prize was awarded to Felix and ______.EASYUnscored (pretest)\nYour answer: me ✓\nShow detailed explanation\nThe quality of the photographs taken by the island's lighthouse keepers ______ historians who study the coast.HARD\nYour answer: impresses ✓\nShow detailed explanation\nThe team's captain—the youngest player on the ______ scored the winning goal in the final minute.HARD\nYour answer: roster— ✓\nShow detailed explanation\nThe council members agreed on only one ______ the old library must not be torn down.HARD\nYour answer: point · Correct: point:\nShow detailed explanation\nIris missed the deadline for the screenplay. ______, the project was delayed by a week.EASY\nYour answer: Thus ✓\nShow detailed explanation\nThe coach valued players who arrived early, who listened carefully, and ______HARD\nYour answer: who encouraged their teammates. ✓\nShow detailed explanation\nThe chef chops the vegetables before the dinner rush begins. ______, the chef prepares the sauces for the evening.EASYMarked for review\nYour answer: Later ✓\nShow detailed explanation\nSofia studied for hours the night before. ______, Sofia felt unprepared when the test began.EASY\nYour answer: Nevertheless ✓\nShow detailed explanation\nThe student wants to introduce the Penhallow Library to an audience unfamiliar with it. Which choice most effectively…MEDIUM\nYour answer: The Penhallow Library, a library in Nevada, was opened in 1876. ✓\nShow detailed explanation\nEarly results from the trial ______ the new treatment shortens recovery time.MEDIUM\nYour answer: indicate that ✓\nShow detailed explanation\nThe bakery ______. By noon, both are usually sold out.HARD\nYour answer: sells bread in only two different varieties, or two kinds · Correct: sells only two kinds of bread\nShow detailed explanation\nReading and Writing · Module 2 · 14/25 correct · 2 unscored\nAs used in the text, what does the word \"grave\" most nearly mean?HARD\nYour answer: gloomy · Correct: serious\nShow detailed explanation\nColleagues praised the ______ attitude that the volunteer brought to the poem: the volunteer weighed every option car…MEDIUM\nYour answer: candid · Correct: judicious\nShow detailed explanation\nThe scientist's claim was ______: three separate laboratories repeated the experiment and got the same result.HARD\nYour answer: fabricated · Correct: corroborated\nShow detailed explanation\nWhich choice best describes the author's attitude toward the restoration project?HARD\nYour answer: Admiring of the volunteers but uneasy about a lingering problem ✓\nShow detailed explanation\nBased on the texts, Petrakis (Text 1) and Varga (Text 2) would most likely agree with which statement?MEDIUMMarked for review\nYour answer: Wexley uses more electricity than it did six years ago. ✓\nShow detailed explanation\nBased on the texts, how would Teodor Achterberg (Text 2) most likely respond to Marchetti's explanation in Text 1?HARD\nYour answer: By supporting it with evidence that the moth never became established in areas where winters stayed harsh · Correct: By agreeing that it holds along the main roads but doubting that it holds anywhere else\nShow detailed explanation\nBased on the texts, how would Arjun Mendoza (Text 2) most likely respond to Marchetti's explanation in Text 1?HARD\nYour answer: By arguing that fewer bumblebees visiting the flowers, not deer eating the flower buds, explain the drop in seed production · Correct: By agreeing that it holds in the wetlands' open meadows but doubting that it holds anywhere else\nShow detailed explanation\nWhich choice best states the main idea of the text?HARD\nYour answer: Although Hollin lost its main employer, the town survived by building a more varied economy. ✓\nShow detailed explanation\nWhich finding, if true, would most directly support Mensah's claim?HARD\nYour answer: Students at nearby schools without the change eat fewer vegetables at lunch. · Correct: When vegetables were briefly moved back to the end of the line, servings fell again.\nShow detailed explanation\nAgricultural scientist Bram Lindgren measured the harvest at four orchards in the fictional Asker Plains in 2017 and …MEDIUM\nYour answer: the harvest at Hollin Orchard was higher than at Thorne Orchard in both 2017 and 2022 ✓\nShow detailed explanation\nSeabird biologist Aiyana Szabo tracked the number of nesting pairs at four islands off the fictional Corvel coast in …HARD\nYour answer: Gull Island's number of nesting pairs was 200 higher than Heron Island's in 2016 but only 50 higher in 2021 ✓\nShow detailed explanation\nThe passage most strongly suggests that DiyaMEDIUM\nYour answer: feels a gentle sense of loss for something now changed ✓\nShow detailed explanation\nThe passage most strongly suggests that EthanMEDIUM\nYour answer: is cautiously optimistic about what comes next ✓\nShow detailed explanation\nUrban planner Arjun Petrakis wanted to know whether narrowing the lanes on Millbrook Avenue in the fictional city of …HARDUnscored (pretest)Marked for review\nYour answer: drivers will keep driving more slowly once they are used to the narrower lanes ✓\nShow detailed explanation\nThe report on the effects of the new bus routes, which were added in three neighborhoods, ______ that ridership rose …HARD\nYour answer: have shown · Correct: shows\nShow detailed explanation\nIn 2019, longtime composer ______ the first solar-powered ferry in the region.MEDIUM\nYour answer: Hana designed ✓\nShow detailed explanation\nThe town's oldest building—a stone mill on the bank of the ______ now houses a small museum.HARD\nYour answer: river— ✓\nShow detailed explanation\nThe recipe—handed down from the chef's grandmother and never written ______ uses only five ingredients.HARD\nYour answer: down: · Correct: down—\nShow detailed explanation\nThe ______ Hiro Takeda narrated the documentary about the fictional Kestrel Islands.HARD\nYour answer: actor, · Correct: actor\nShow detailed explanation\nThe volunteers who spent three summers restoring the fictional Velden Hills ______ were honored at the town's spring …HARD\nYour answer: trail ✓\nShow detailed explanation\nRavi would rather spend the afternoon reading in the park than ______HARD\nYour answer: a crowded theater. · Correct: sit in a crowded theater.\nShow detailed explanation\nThe student wants to emphasize how much older the Tamsin Railway Station is than the Greywater Railway Station. Which…MEDIUM\nYour answer: The Tamsin Railway Station was built in 1881, 49 years before the Greywater Railway Station. ✓\nShow detailed explanation\nThe student wants to present Quintero's finding and explain how it was reached. Which choice most effectively uses re…HARDUnscored (pretest)Marked for review\nYour answer: In 2006, 6 years after Szabo's study, Quintero studied how middle school students read at Eastgate School in the fictional Mirren district and found that students read more on paper than on screens. · Correct: Quintero surveyed the students and found that students read more on paper than on screens.\nShow detailed explanation\nThe student wants to acknowledge a drawback of the policy while emphasizing its benefits. Which choice most effective…HARD\nYour answer: Families sometimes slowed routine care, but they caught missed problems and patients left a day sooner. ✓\nShow detailed explanation\nThe student wants to contrast the two studies' methods while noting where each study was done. Which choice most effe…HARD\nYour answer: Szabo surveyed the students at Eastgate School in the fictional Mirren district, whereas Petrakis studied the school library's lending records at Southgate School in the fictional Mirren district. ✓\nShow detailed explanation\nThe student wants to contrast the two studies' methods while noting where each study was done. Which choice most effe…HARD\nYour answer: No answer · Correct: Rasmussen counted the tree rings in the oldest timbers in the settlement's western houses, whereas Lindqvist compared the styles of pottery found there in the settlement's eastern houses.\nShow detailed explanation\nThe fictional Linden Academy science fair is held every March in the school gym. Students in every grade may enter a …MEDIUM\nYour answer: will award a prize for the best use of recycled materials ✓\nShow detailed explanation\nMath · Module 1 · 14/20 correct · 2 unscored\nSimplify: 29 / 22EASYUnscored (pretest)\nYour answer: 27 ✓\nShow detailed explanation\nIf 6x − 5 = 43, what is x?EASY\nYour answer: 8 ✓\nShow detailed explanation\nA card is drawn at random from a standard 52-card deck. What is the probability of drawing a heart?EASY\nYour answer: 1/4 ✓\nShow detailed explanation\nWhat are the coordinates of the vertex of the parabola shown in the xy-plane?EASY\nYour answer: (1, 7) ✓\nShow detailed explanation\nSolve: x² = 9EASYMarked for review\nYour answer: x = 3 or x = -3 ✓\nShow detailed explanation\nIf f(x) = 4x − 7, what is f(5)?EASY\nYour answer: 13 ✓\nShow detailed explanation\nWhat is one possible value of x for which x² = 36?EASY\nYour answer: 0 · Correct: 6 or −6\nShow detailed explanation\nThe line shown in the xy-plane crosses the y-axis at the point (0, b). What is the value of b?EASY\nYour answer: 3 ✓\nShow detailed explanation\nSimplify: (2x²)(3x³)MEDIUM\nYour answer: 6x⁶ · Correct: 6x⁵\nShow detailed explanation\nThe sum of two numbers is 32 and their difference is 22. What is the larger number?MEDIUM\nYour answer: 27 ✓\nShow detailed explanation\nWhat is the mean of the numbers 31, 29, 30, 2, 18?MEDIUMUnscored (pretest)\nYour answer: 22 ✓\nShow detailed explanation\nSolve for x: 7(x + 2) = 42MEDIUM\nYour answer: 4 ✓\nShow detailed explanation\nA bag contains 3 red and 6 blue marbles. What is the probability of drawing a red marble at random?MEDIUM\nYour answer: 1/3 ✓\nShow detailed explanation\nIf f(x) = 3x − 8 and f(a) = -23, what is a?MEDIUMMarked for review\nYour answer: -6 · Correct: -5\nShow detailed explanation\nA right triangle has a hypotenuse of length 15 and one leg of length 9. What is the length of the other leg?MEDIUM\nYour answer: 12 ✓\nShow detailed explanation\nTwo similar pentagons have corresponding sides of lengths 8 and 16. The area of the smaller one is 8 square units. Wh…HARD\nYour answer: 32 ✓\nShow detailed explanation\nSolve the system: 2x + 3y = 13 and 3x − 2y = -13HARD\nYour answer: x = -1, y = 5 ✓\nShow detailed explanation\nWhat is the value of 60 − 30 ÷ 6 × 4?HARD\nYour answer: 80 · Correct: 40\nShow detailed explanation\nWhat is the product (8 × 104)(4 × 104) written in scientific notation?HARD\nYour answer: 3.2 × 1017 · Correct: 3.2 × 109\nShow detailed explanation\nFor the linear function h, h(3) = -11 and h(6) = -26. What is the value of h(0)?HARD\nYour answer: 4 ✓\nShow detailed explanation\nThe graph of y = 4x − 7 crosses the x-axis at the point (a, 0). What is the value of a?HARD\nYour answer: 0 · Correct: 7/4 (or 1.75)\nShow detailed explanation\nThe mean of five numbers is 23. Four of the numbers are 36, 33, 24, 13. What is the fifth number?HARD\nYour answer: 9 ✓\nShow detailed explanation\nMath · Module 2 · 11/20 correct · 2 unscored\nSimplify: (2x4)(9x3)MEDIUM\nYour answer: 18x7 ✓\nShow detailed explanation\nWhich expression is equivalent to (2x2)3 · x3?MEDIUM\nYour answer: 8x9 ✓\nShow detailed explanation\nThe histogram shows the number of days with rain for each of 34 weeks. What is the median number of days with rain?MEDIUM\nYour answer: 3 ✓\nShow detailed explanation\nIn the figure, line ℓ is parallel to line m. What is the value of x?MEDIUM\nYour answer: 41 ✓\nShow detailed explanation\nA cube has side length 6. What is its volume?MEDIUMMarked for review\nYour answer: 216 ✓\nShow detailed explanation\nIn the right triangle shown, what is the value of x?MEDIUM\nYour answer: 0 · Correct: 15\nShow detailed explanation\nThe function f is defined by f(x) = x² − 5x + 8. What is the value of f(3)?MEDIUM\nYour answer: 0 · Correct: 2\nShow detailed explanation\nThe graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) + 4. Which equation defines g?HARD\nYour answer: g(x) = 2x + 5 ✓\nShow detailed explanation\nExpand: (x − 4)(x − 4)HARD\nYour answer: x² − 8x + 16 ✓\nShow detailed explanation\nThe table shows the results of a survey of 70 plants in a fictional greenhouse study; one entry is missing. If one of…HARD\nYour answer: 4/15 · Correct: 11/15\nShow detailed explanation\nThe graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 1 have?HARD\nYour answer: 2 · Correct: 0\nShow detailed explanation\nIf f(x) = 2x² + 1 and g(x) = 2x, what is f(g(1))?HARD\nYour answer: 10 · Correct: 9\nShow detailed explanation\nWhich equation could define the parabola shown in the xy-plane?HARD\nYour answer: y = −x(x + 2) ✓\nShow detailed explanation\nIn the figure, all angles are right angles. What is the perimeter of the figure?HARDUnscored (pretest)Marked for review\nYour answer: 45 · Correct: 52\nShow detailed explanation\nThe table shows the results of a survey of 171 voters in a fictional town; one entry is missing. If one of the voters…HARDUnscored (pretest)\nYour answer: 65/81 · Correct: 16/81\nShow detailed explanation\nThe graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) − 3. Which equation defines g?HARD\nYour answer: g(x) = (1/3)x − 6 ✓\nShow detailed explanation\nWhat is the sum of the roots of 3x² − 9x − 30 = 0?HARD\nYour answer: 3 ✓\nShow detailed explanation\nThe average (arithmetic mean) of 5 numbers is 20. Four of the numbers are 15, 18, 22, and 25. What is the fifth number?HARD\nYour answer: 21 · Correct: 20\nShow detailed explanation\nSolve the system: 5x + 3y = -8 and 4x − 2y = -2HARD\nYour answer: x = 1, y = 1 · Correct: x = -1, y = -1\nShow detailed explanation\nThe mean of five numbers is 26. Four of the numbers are 34, 34, 28, 9. What is the fifth number?HARD\nYour answer: 25 ✓\nShow detailed explanation\nA theater sold 19 tickets for a total of $106. Adult tickets cost $10 and child tickets cost $4. How many adult ticke…HARD\nYour answer: 0 · Correct: 5\nShow detailed explanation\nThe graph of y = 3x + 11 crosses the x-axis at the point (a, 0). What is the value of a?HARD\nYour answer: 0 · Correct: −11/3 (or −3.667)\nShow detailed explanation\nExamStdy is an independent practice site, not affiliated with any exam body. SAT®, PSAT™ 10 and PSAT™ 8/9 are trademarks registered or owned by the College Board, which is not affiliated with, and does not endorse, this product. PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product.\nTrademarks and disclaimers →",
+    "report": "Score report · estimate\nPSAT/NMSQT® & PSAT™ 10 practice test\nTaken 2026-03-02\nBack to menu\nTOTAL SCORE ESTIMATE\n1080\n/1520\nLikely range 1020–1150 (about ±1 standard error of each section estimate)\nReading and Writing\n530/760\nRange 500–570\n33 of 50 scored questions correct · 4 unscored · Module 2: Harder\nMath\n550/760\nRange 520–580\n25 of 40 scored questions correct · 4 unscored · Module 2: Harder\nThis is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official PSAT/NMSQT & PSAT 10 score.\nHow scoring works\nBy content domain\nReading and Writing\nCraft and Structure\n7/14 · 50%\nInformation and Ideas\n10/13 · 77%\nStandard English Conventions\n8/13 · 62%\nExpression of Ideas\n8/10 · 80%\nMath\nAlgebra\n9/14 · 64%\nAdvanced Math\n7/13 · 54%\nProblem-Solving and Data Analysis\n5/8 · 63%\nGeometry and Trigonometry\n4/5 · 80%\nTIME USED\nReading and Writing · Module 1\n22:03 of 32:00\nReading and Writing · Module 2\n22:03 of 32:00\nMath · Module 1\n24:12 of 35:00\nMath · Module 2\n24:12 of 35:00\n36 missed or unanswered questions went to your weak spots for review.\nAnswer review\nAll\nMissed\nMarked\nUnscored\nReading and Writing · Module 1 · 19/25 correct · 2 unscored\nAs used in the text, what does the word \"arresting\" most nearly mean?HARD\nYour answer: halting · Correct: striking\nShow detailed explanation\nThe historian tried to ______ the events leading up to the treaty.EASY\nYour answer: reconstruct ✓\nShow detailed explanation\nWhich choice best describes the function of the second sentence in the overall structure of the text?MEDIUM\nYour answer: It describes how Nakashima gathered evidence for the study. ✓\nShow detailed explanation\nThe tone of the passage is best described asEASY\nYour answer: nervous but determined ✓\nShow detailed explanation\nThe tone of the passage is best described asMEDIUMMarked for review\nYour answer: quietly proud ✓\nShow detailed explanation\nBased on the texts, Nakashima (Text 1) and Ilves (Text 2) would most likely agree with which statement?MEDIUM\nYour answer: The amber moth is now found across most of the Mirren Hills. ✓\nShow detailed explanation\nBased on the texts, how would Lucia Petrakis (Text 2) most likely respond to Lindgren's explanation in Text 1?MEDIUMUnscored (pretest)\nYour answer: By accepting it only in part, since warmer summer water temperatures seem to have mattered only near the mouth of the main stream · Correct: By arguing that it is mistaken, since algae bloomed just as heavily in bays of the lake where the water stayed cool all summer\nShow detailed explanation\nBased on the texts, how would Bram Kamau (Text 2) most likely respond to Petrakis's explanation in Text 1?MEDIUM\nYour answer: By accepting it only in part, since families moving to the mainland for jobs seem to have mattered only in the island's two largest villages · Correct: By arguing that it is mistaken, since young people had dropped the old words just as much in villages where few families moved away\nShow detailed explanation\nAccording to the text, why were more hares caught by foxes in recent years?MEDIUM\nYour answer: The hares turned white before the snow had arrived. ✓\nShow detailed explanation\nBased on the text, why did ticket revenue fall even though Tuesday audiences grew?HARD\nYour answer: Most Tuesday buyers had moved over from full-price nights. ✓\nShow detailed explanation\nAccording to the text, why did Takeda limit the comparison to twelve sites?HARD\nYour answer: Those were the only sites where the butterfly had been seen since 1990. · Correct: Those were the only sites that volunteers had visited in every year of the count.\nShow detailed explanation\nWhich finding, if true, would most directly support Tamura's hypothesis?EASY\nYour answer: Garden plots that held more than 40 earthworms per square meter took an average of 23 minutes to drain after a heavy rain, while those that held fewer than 10 earthworms per square meter took an average of 104 minutes to drain after a heavy rain. ✓\nShow detailed explanation\nWhich finding, if true, would most strongly support Lindqvist's hypothesis?EASY\nYour answer: Glaciers that were longer thinned by an average of 3.4 meters per year, while those that were shorter thinned by an average of 4.5 meters per year. · Correct: Glaciers that were buried under a thick layer of rock and gravel thinned by an average of 2.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 4.3 meters per year.\nShow detailed explanation\nWater engineer Bram Varga recorded average household water use at four districts of the fictional city of Daventon in…MEDIUMMarked for review\nYour answer: average household water use at Southwick fell from 350 in 2017 to 200 in 2022 ✓\nShow detailed explanation\nLibrarian Oren Varga tracked average daily attendance at four branches of the fictional Daventon Public Library in 20…HARD\nYour answer: the Belmont branch's average daily attendance was 80 higher than the Eastgate branch's in 2017 but only 20 higher in 2022 ✓\nShow detailed explanation\nThe author ______ petition won the award will speak tonight.EASY\nYour answer: whose ✓\nShow detailed explanation\nThe prize was awarded to Felix and ______.EASYUnscored (pretest)\nYour answer: me ✓\nShow detailed explanation\nThe quality of the photographs taken by the island's lighthouse keepers ______ historians who study the coast.HARD\nYour answer: impresses ✓\nShow detailed explanation\nThe team's captain—the youngest player on the ______ scored the winning goal in the final minute.HARD\nYour answer: roster— ✓\nShow detailed explanation\nThe council members agreed on only one ______ the old library must not be torn down.HARD\nYour answer: point · Correct: point:\nShow detailed explanation\nIris missed the deadline for the screenplay. ______, the project was delayed by a week.EASY\nYour answer: Thus ✓\nShow detailed explanation\nThe coach valued players who arrived early, who listened carefully, and ______HARD\nYour answer: who encouraged their teammates. ✓\nShow detailed explanation\nThe chef chops the vegetables before the dinner rush begins. ______, the chef prepares the sauces for the evening.EASYMarked for review\nYour answer: Later ✓\nShow detailed explanation\nSofia studied for hours the night before. ______, Sofia felt unprepared when the test began.EASY\nYour answer: Nevertheless ✓\nShow detailed explanation\nThe student wants to introduce the Penhallow Library to an audience unfamiliar with it. Which choice most effectively…MEDIUM\nYour answer: The Penhallow Library, a library in Nevada, was opened in 1876. ✓\nShow detailed explanation\nEarly results from the trial ______ the new treatment shortens recovery time.MEDIUM\nYour answer: indicate that ✓\nShow detailed explanation\nThe bakery ______. By noon, both are usually sold out.HARD\nYour answer: sells bread in only two different varieties, or two kinds · Correct: sells only two kinds of bread\nShow detailed explanation\nReading and Writing · Module 2 · 14/25 correct · 2 unscored\nAs used in the text, what does the word \"grave\" most nearly mean?HARD\nYour answer: gloomy · Correct: serious\nShow detailed explanation\nColleagues praised the ______ attitude that the volunteer brought to the poem: the volunteer weighed every option car…MEDIUM\nYour answer: candid · Correct: judicious\nShow detailed explanation\nThe scientist's claim was ______: three separate laboratories repeated the experiment and got the same result.HARD\nYour answer: fabricated · Correct: corroborated\nShow detailed explanation\nWhich choice best describes the author's attitude toward the restoration project?HARD\nYour answer: Admiring of the volunteers but uneasy about a lingering problem ✓\nShow detailed explanation\nBased on the texts, Petrakis (Text 1) and Varga (Text 2) would most likely agree with which statement?MEDIUMMarked for review\nYour answer: Wexley uses more electricity than it did six years ago. ✓\nShow detailed explanation\nBased on the texts, how would Teodor Achterberg (Text 2) most likely respond to Marchetti's explanation in Text 1?HARD\nYour answer: By supporting it with evidence that the moth never became established in areas where winters stayed harsh · Correct: By agreeing that it holds along the main roads but doubting that it holds anywhere else\nShow detailed explanation\nBased on the texts, how would Arjun Mendoza (Text 2) most likely respond to Marchetti's explanation in Text 1?HARD\nYour answer: By arguing that fewer bumblebees visiting the flowers, not deer eating the flower buds, explain the drop in seed production · Correct: By agreeing that it holds in the wetlands' open meadows but doubting that it holds anywhere else\nShow detailed explanation\nWhich choice best states the main idea of the text?HARD\nYour answer: Although Hollin lost its main employer, the town survived by building a more varied economy. ✓\nShow detailed explanation\nWhich finding, if true, would most directly support Mensah's claim?HARD\nYour answer: Students at nearby schools without the change eat fewer vegetables at lunch. · Correct: When vegetables were briefly moved back to the end of the line, servings fell again.\nShow detailed explanation\nAgricultural scientist Bram Lindgren measured the harvest at four orchards in the fictional Asker Plains in 2017 and …MEDIUM\nYour answer: the harvest at Hollin Orchard was higher than at Thorne Orchard in both 2017 and 2022 ✓\nShow detailed explanation\nSeabird biologist Aiyana Szabo tracked the number of nesting pairs at four islands off the fictional Corvel coast in …HARD\nYour answer: Gull Island's number of nesting pairs was 200 higher than Heron Island's in 2016 but only 50 higher in 2021 ✓\nShow detailed explanation\nThe passage most strongly suggests that DiyaMEDIUM\nYour answer: feels a gentle sense of loss for something now changed ✓\nShow detailed explanation\nThe passage most strongly suggests that EthanMEDIUM\nYour answer: is cautiously optimistic about what comes next ✓\nShow detailed explanation\nUrban planner Arjun Petrakis wanted to know whether narrowing the lanes on Millbrook Avenue in the fictional city of …HARDUnscored (pretest)Marked for review\nYour answer: drivers will keep driving more slowly once they are used to the narrower lanes ✓\nShow detailed explanation\nThe report on the effects of the new bus routes, which were added in three neighborhoods, ______ that ridership rose …HARD\nYour answer: have shown · Correct: shows\nShow detailed explanation\nIn 2019, longtime composer ______ the first solar-powered ferry in the region.MEDIUM\nYour answer: Hana designed ✓\nShow detailed explanation\nThe town's oldest building—a stone mill on the bank of the ______ now houses a small museum.HARD\nYour answer: river— ✓\nShow detailed explanation\nThe recipe—handed down from the chef's grandmother and never written ______ uses only five ingredients.HARD\nYour answer: down: · Correct: down—\nShow detailed explanation\nThe ______ Hiro Takeda narrated the documentary about the fictional Kestrel Islands.HARD\nYour answer: actor, · Correct: actor\nShow detailed explanation\nThe volunteers who spent three summers restoring the fictional Velden Hills ______ were honored at the town's spring …HARD\nYour answer: trail ✓\nShow detailed explanation\nRavi would rather spend the afternoon reading in the park than ______HARD\nYour answer: a crowded theater. · Correct: sit in a crowded theater.\nShow detailed explanation\nThe student wants to emphasize how much older the Tamsin Railway Station is than the Greywater Railway Station. Which…MEDIUM\nYour answer: The Tamsin Railway Station was built in 1881, 49 years before the Greywater Railway Station. ✓\nShow detailed explanation\nThe student wants to present Quintero's finding and explain how it was reached. Which choice most effectively uses re…HARDUnscored (pretest)Marked for review\nYour answer: In 2006, 6 years after Szabo's study, Quintero studied how middle school students read at Eastgate School in the fictional Mirren district and found that students read more on paper than on screens. · Correct: Quintero surveyed the students and found that students read more on paper than on screens.\nShow detailed explanation\nThe student wants to contrast the two studies' methods while noting where each study was done. Which choice most effe…HARD\nYour answer: Szabo surveyed the students at Eastgate School in the fictional Mirren district, whereas Petrakis studied the school library's lending records at Southgate School in the fictional Mirren district. ✓\nShow detailed explanation\nThe student wants to acknowledge a drawback of the policy while emphasizing its benefits. Which choice most effective…HARD\nYour answer: Families sometimes slowed routine care, but they caught missed problems and patients left a day sooner. ✓\nShow detailed explanation\nThe student wants to contrast the two studies' methods while noting where each study was done. Which choice most effe…HARD\nYour answer: No answer · Correct: Rasmussen counted the tree rings in the oldest timbers in the settlement's western houses, whereas Lindqvist compared the styles of pottery found there in the settlement's eastern houses.\nShow detailed explanation\nThe fictional Linden Academy science fair is held every March in the school gym. Students in every grade may enter a …MEDIUM\nYour answer: will award a prize for the best use of recycled materials ✓\nShow detailed explanation\nMath · Module 1 · 14/20 correct · 2 unscored\nSimplify: 29 / 22EASYUnscored (pretest)\nYour answer: 27 ✓\nShow detailed explanation\nIf 6x − 5 = 43, what is x?EASY\nYour answer: 8 ✓\nShow detailed explanation\nA card is drawn at random from a standard 52-card deck. What is the probability of drawing a heart?EASY\nYour answer: 1/4 ✓\nShow detailed explanation\nWhat are the coordinates of the vertex of the parabola shown in the xy-plane?EASY\nYour answer: (1, 7) ✓\nShow detailed explanation\nSolve: x² = 9EASYMarked for review\nYour answer: x = 3 or x = -3 ✓\nShow detailed explanation\nIf f(x) = 4x − 7, what is f(5)?EASY\nYour answer: 13 ✓\nShow detailed explanation\nWhat is one possible value of x for which x² = 36?EASY\nYour answer: 0 · Correct: 6 or −6\nShow detailed explanation\nThe line shown in the xy-plane crosses the y-axis at the point (0, b). What is the value of b?EASY\nYour answer: 3 ✓\nShow detailed explanation\nSimplify: (2x²)(3x³)MEDIUM\nYour answer: 6x⁶ · Correct: 6x⁵\nShow detailed explanation\nThe sum of two numbers is 32 and their difference is 22. What is the larger number?MEDIUM\nYour answer: 27 ✓\nShow detailed explanation\nWhat is the mean of the numbers 31, 29, 30, 2, 18?MEDIUMUnscored (pretest)\nYour answer: 22 ✓\nShow detailed explanation\nSolve for x: 7(x + 2) = 42MEDIUM\nYour answer: 4 ✓\nShow detailed explanation\nA bag contains 3 red and 6 blue marbles. What is the probability of drawing a red marble at random?MEDIUM\nYour answer: 1/3 ✓\nShow detailed explanation\nIf f(x) = 3x − 8 and f(a) = -23, what is a?MEDIUMMarked for review\nYour answer: -6 · Correct: -5\nShow detailed explanation\nA right triangle has a hypotenuse of length 15 and one leg of length 9. What is the length of the other leg?MEDIUM\nYour answer: 12 ✓\nShow detailed explanation\nTwo similar pentagons have corresponding sides of lengths 8 and 16. The area of the smaller one is 8 square units. Wh…HARD\nYour answer: 32 ✓\nShow detailed explanation\nSolve the system: 2x + 3y = 13 and 3x − 2y = -13HARD\nYour answer: x = -1, y = 5 ✓\nShow detailed explanation\nWhat is the value of 60 − 30 ÷ 6 × 4?HARD\nYour answer: 80 · Correct: 40\nShow detailed explanation\nWhat is the product (8 × 104)(4 × 104) written in scientific notation?HARD\nYour answer: 3.2 × 1017 · Correct: 3.2 × 109\nShow detailed explanation\nFor the linear function h, h(3) = -11 and h(6) = -26. What is the value of h(0)?HARD\nYour answer: 4 ✓\nShow detailed explanation\nThe graph of y = 4x − 7 crosses the x-axis at the point (a, 0). What is the value of a?HARD\nYour answer: 0 · Correct: 7/4 (or 1.75)\nShow detailed explanation\nThe mean of five numbers is 23. Four of the numbers are 36, 33, 24, 13. What is the fifth number?HARD\nYour answer: 9 ✓\nShow detailed explanation\nMath · Module 2 · 11/20 correct · 2 unscored\nSimplify: (2x4)(9x3)MEDIUM\nYour answer: 18x7 ✓\nShow detailed explanation\nWhich expression is equivalent to (2x2)3 · x3?MEDIUM\nYour answer: 8x9 ✓\nShow detailed explanation\nThe histogram shows the number of days with rain for each of 34 weeks. What is the median number of days with rain?MEDIUM\nYour answer: 3 ✓\nShow detailed explanation\nIn the figure, line ℓ is parallel to line m. What is the value of x?MEDIUM\nYour answer: 41 ✓\nShow detailed explanation\nA cube has side length 6. What is its volume?MEDIUMMarked for review\nYour answer: 216 ✓\nShow detailed explanation\nIn the right triangle shown, what is the value of x?MEDIUM\nYour answer: 0 · Correct: 15\nShow detailed explanation\nThe function f is defined by f(x) = x² − 5x + 8. What is the value of f(3)?MEDIUM\nYour answer: 0 · Correct: 2\nShow detailed explanation\nThe graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) + 4. Which equation defines g?HARD\nYour answer: g(x) = 2x + 5 ✓\nShow detailed explanation\nExpand: (x − 4)(x − 4)HARD\nYour answer: x² − 8x + 16 ✓\nShow detailed explanation\nThe table shows the results of a survey of 70 plants in a fictional greenhouse study; one entry is missing. If one of…HARD\nYour answer: 4/15 · Correct: 11/15\nShow detailed explanation\nThe graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 1 have?HARD\nYour answer: 2 · Correct: 0\nShow detailed explanation\nIf f(x) = 2x² + 1 and g(x) = 2x, what is f(g(1))?HARD\nYour answer: 10 · Correct: 9\nShow detailed explanation\nWhich equation could define the parabola shown in the xy-plane?HARD\nYour answer: y = −x(x + 2) ✓\nShow detailed explanation\nIn the figure, all angles are right angles. What is the perimeter of the figure?HARDUnscored (pretest)Marked for review\nYour answer: 45 · Correct: 52\nShow detailed explanation\nThe table shows the results of a survey of 171 voters in a fictional town; one entry is missing. If one of the voters…HARDUnscored (pretest)\nYour answer: 65/81 · Correct: 16/81\nShow detailed explanation\nThe graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) − 3. Which equation defines g?HARD\nYour answer: g(x) = (1/3)x − 6 ✓\nShow detailed explanation\nWhat is the sum of the roots of 3x² − 9x − 30 = 0?HARD\nYour answer: 3 ✓\nShow detailed explanation\nThe average (arithmetic mean) of 5 numbers is 20. Four of the numbers are 15, 18, 22, and 25. What is the fifth number?HARD\nYour answer: 21 · Correct: 20\nShow detailed explanation\nSolve the system: 5x + 3y = -8 and 4x − 2y = -2HARD\nYour answer: x = 1, y = 1 · Correct: x = -1, y = -1\nShow detailed explanation\nThe mean of five numbers is 26. Four of the numbers are 34, 34, 28, 9. What is the fifth number?HARD\nYour answer: 25 ✓\nShow detailed explanation\nA theater sold 19 tickets for a total of $106. Adult tickets cost $10 and child tickets cost $4. How many adult ticke…HARD\nYour answer: 0 · Correct: 5\nShow detailed explanation\nThe graph of y = 3x + 11 crosses the x-axis at the point (a, 0). What is the value of a?HARD\nYour answer: 0 · Correct: −11/3 (or −3.667)\nShow detailed explanation\nExamStdy is an independent practice site, not affiliated with any exam body. SAT®, PSAT™ 10 and PSAT™ 8/9 are trademarks registered or owned by the College Board, which is not affiliated with, and does not endorse, this product. PSAT/NMSQT® is a registered trademark of the College Board and the National Merit Scholarship Corporation, which are not affiliated with, and do not endorse, this product.\nTrademarks and disclaimers →",
     "moduleReview": "(gone)"
    },
    "model": {
@@ -18961,11 +18961,11 @@
         "correct": 33,
         "total": 50,
         "route": "harder",
-        "theta": 0.525,
-        "se": 0.242,
-        "f": 0.6194,
-        "lo": 0.5643,
-        "hi": 0.6745
+        "theta": 0.533,
+        "se": 0.243,
+        "f": 0.6212,
+        "lo": 0.566,
+        "hi": 0.6764
        },
        "math": {
         "correct": 25,
@@ -18984,7 +18984,7 @@
         "n": 1,
         "tier": "standard",
         "ids": [
-         "r75e7086efe",
+         "r2f2b6967c0",
          "w79e04c7221",
          "reb2e422ffb",
          "rdd6eebe875",
@@ -18993,7 +18993,7 @@
          "rabca76a641",
          "r2ae8f60ac6",
          "r8166f114d5",
-         "rbe589765f2",
+         "r1d4a88bf9f",
          "r82dee5f6fc",
          "rd3bdc6173c",
          "r48e622a822",
@@ -19138,7 +19138,7 @@
         "params": [
          [
           1,
-          0.94,
+          1.04,
           0.22
          ],
          [
@@ -19183,7 +19183,7 @@
          ],
          [
           0.95,
-          0.83,
+          0.94,
           0.22
          ],
          [
@@ -19272,17 +19272,17 @@
           0.22
          ]
         ],
-        "theta": 0.608
+        "theta": 0.617
        },
        {
         "section": "rw",
         "n": 2,
         "tier": "harder",
         "ids": [
-         "r2f65700278",
+         "r10f729254e",
          "waf48e699ab",
          "wa68e285694",
-         "r9df748190e",
+         "r2b04ca44ff",
          "r3d0ca5349b",
          "r8fa10ccb07",
          "r360d22c1b6",
@@ -19302,8 +19302,8 @@
          "w6fc838790b",
          "wb19cf478c9",
          "w7b9ef8b6ee",
-         "w069547a316",
          "w6886c4a6d0",
+         "wf86ce94da9",
          "w0f7cea42de",
          "w2447c3e3f9"
         ],
@@ -19360,8 +19360,8 @@
          0,
          3,
          1,
-         1,
          3,
+         1,
          null,
          3
         ],
@@ -19433,7 +19433,7 @@
         "params": [
          [
           1,
-          0.92,
+          1.05,
           0.22
          ],
          [
@@ -19448,7 +19448,7 @@
          ],
          [
           0.85,
-          0.93,
+          0.85,
           0.22
          ],
          [
@@ -19548,12 +19548,12 @@
          ],
          [
           1,
-          0.97,
+          0.99,
           0.22
          ],
          [
           1,
-          0.99,
+          1.03,
           0.22
          ],
          [
@@ -20082,14 +20082,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -20420,14 +20420,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -21070,8 +21070,8 @@
     "ids": [
      "r7953d086d6",
      "wc992cd12a0",
-     "r75e7086efe",
-     "r2f65700278",
+     "r2f2b6967c0",
+     "r10f729254e",
      "rabca76a641",
      "r2ae8f60ac6",
      "r8fa10ccb07",
@@ -21110,8 +21110,8 @@
      "ids": [
       "r7953d086d6",
       "wc992cd12a0",
-      "r75e7086efe",
-      "r2f65700278",
+      "r2f2b6967c0",
+      "r10f729254e",
       "rabca76a641",
       "r2ae8f60ac6",
       "r8fa10ccb07",
@@ -21178,7 +21178,7 @@
     },
     {
      "i": 2,
-     "id": "r75e7086efe",
+     "id": "r2f2b6967c0",
      "topic": "vocabulary",
      "diff": "hard",
      "spr": false,
@@ -21187,7 +21187,7 @@
      "answers": null,
      "params": {
       "a": 1,
-      "b": 0.94,
+      "b": 1.04,
       "c": 0.22
      },
      "given": 2,
@@ -21195,14 +21195,14 @@
      "feedback": {
       "cls": "feedback wrong",
       "title": "Not quite.\nHARD",
-      "expl": "The land is compared with \"any investment,\" and its sale paid for tuition, so it increased in value. Being admired or understood are other senses of \"appreciate\"; and nothing says the land itself was improved; the town spread toward it. WHY THE OTHER CHOICES ARE WRONG C This meaning is close, but it doesn't fit the logic or tone of the sentence. (your answer) A This meaning doesn't fit how the word is used in the passage. B Nothing in the passage says or suggests this. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "expl": "Passers-by \"slowed, stared\" and came in: the loaf caught their attention, so it was striking. \"Detaining\" is the police sense; \"halting\" fits their slowing down but describes stopping something, not drawing the eye; and \"alarming\" adds a fear the scene doesn't show, since people were drawn in. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning is close, but it doesn't fit the logic or tone of the sentence. B This meaning is close, but it doesn't fit the logic or tone of the sentence. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
       "answered": true,
       "isCorrect": false
      }
     },
     {
      "i": 3,
-     "id": "r2f65700278",
+     "id": "r10f729254e",
      "topic": "vocabulary",
      "diff": "hard",
      "spr": false,
@@ -21211,7 +21211,7 @@
      "answers": null,
      "params": {
       "a": 1,
-      "b": 0.92,
+      "b": 1.05,
       "c": 0.22
      },
      "given": 0,
@@ -21375,20 +21375,15 @@
     ],
     "result": "💪\nNice effort!\n7 / 10\n70%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
     "score": "7/10 70%",
-    "estimate": "📋 PSAT/NMSQT® & PSAT™ 10 READING AND WRITING SCORE ESTIMATE\n550\n/760\nLikely range 480–630. 10 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official PSAT/NMSQT & PSAT 10 score.\nHow this estimate works",
+    "estimate": "📋 PSAT/NMSQT® & PSAT™ 10 READING AND WRITING SCORE ESTIMATE\n560\n/760\nLikely range 480–630. 10 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official PSAT/NMSQT & PSAT 10 score.\nHow this estimate works",
     "session": "SESSION PROGRESS\n7 / 10 · 70%",
     "insights": "Where you stand\nStrengths\nTransitions\n1/1 · 100%\nSupporting Details\n1/1 · 100%\nCommand of Evidence: Textual\n1/1 · 100%\nTo work on\nCommand of Evidence: Quantitative\n0/1 · 0%\nVocabulary in Context\n1/2 · 50%\nYour weakest area is Command of Evidence: Quantitative (0%). Practice more Reading problems targeting this.",
-    "review": "Agricultural scientist Liesel Van Aalst tracked the harvest at four orchards in the fictional Asker Plains in 2015 an…Hard Your answer: the harvest at Larch Orchard fell from 70 in 2015 to 50 in 2020 · Correct: Larch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020 Show detailed explanation Agricultural scientist Liesel Van Aalst tracked the harvest at four orchards in the fictional Asker Plains in 2015 and 2020 (see graph). Van Aalst argues that Ridley Orchard was catching up to Larch Orchard, which had the higher harvest: ______.Completed text. Agricultural scientist Liesel Van Aalst tracked the harvest at four orchards in the fictional Asker Plains in 2015 and 2020 (see graph). Van Aalst argues that Ridley Orchard was catching up to Larch Orchard, which had the higher harvest: Larch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020.Kilograms of apples per tree, by orchard01020304050607080Kilograms of apples per treeOrchardLarchOrchardRidleyOrchardMossOrchardThorneOrchard20152020Data shown in the bar graphOrchard20152020Larch Orchard7050Ridley Orchard3040Moss Orchard1060Thorne Orchard3070 Which choice most effectively uses data from the graph to complete the statement? Athe harvest at Moss Orchard was 10 in 2015BLarch Orchard's harvest was 50 higher than Ridley Orchard's in 2015 but only 10 higher in 2020CLarch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020 · correct answerDthe harvest at Larch Orchard fell from 70 in 2015 to 50 in 2020 · your answer Explanation. The graph shows that Larch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020, which is exactly what Van Aalst's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Hana's first design for the birdhouse looked simple on paper. Building it, ______ took most of the semester.Hard Your answer: nevertheless, ✓ Show detailed explanation Hana's first design for the birdhouse looked simple on paper. Building it, ______ took most of the semester.Completed text. Hana's first design for the birdhouse looked simple on paper. Building it, nevertheless, took most of the semester. Which choice completes the text with the most logical transition? Afor example,\"for example,\" introduces an example, but the sentence after the blank isn't an example of the one before it.Bthat is,\"that is,\" signals a restatement, but the sentence after the blank doesn't say the same thing in other words.Cnevertheless, · your answerDas a result,\"as a result,\" signals a result, which isn't how these sentences are related. Explanation. The second part goes against what the first part leads the reader to expect, so \"nevertheless\" is the logical transition. The other choices signal a different relationship. 💡 Speed tip. 🔀 Name the relationship between the two sentences first (contrast, cause, example, sequence), then pick the transition that signals it. Report a problem As used in the text, what does the word \"appreciated\" most nearly mean?Hard Your answer: was admired · Correct: increased in value Show detailed explanation When the Okafor family bought a small orchard outside town in 1975, neighbors thought they had paid too much. Over the next forty years, as the town spread toward their fields, the land appreciated more than any investment the family could have chosen, and its sale paid for three grandchildren's college tuition. As used in the text, what does the word \"appreciated\" most nearly mean? Awas fully understoodThis meaning doesn't fit how the word is used in the passage.Bwas improvedNothing in the passage says or suggests this.Cwas admired · your answerThis meaning is close, but it doesn't fit the logic or tone of the sentence.Dincreased in value · correct answer Explanation. The land is compared with \"any investment,\" and its sale paid for tuition, so it increased in value. Being admired or understood are other senses of \"appreciate\"; and nothing says the land itself was improved; the town spread toward it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"grave\" most nearly mean?Hard Your answer: serious ✓ Show detailed explanation The fictional Brandt Company had promised to finish the bridge by spring, and for months its managers insisted they were on schedule. By January, however, engineers inspecting the site reported that the steel had not yet arrived, and the city's transportation director expressed grave doubts that the bridge would open before the end of the year. As used in the text, what does the word \"grave\" most nearly mean? Aserious · your answerBgloomyThis meaning is close, but it doesn't fit the logic or tone of the sentence.CsilentNothing in the passage says or suggests this.DburialThis meaning doesn't fit how the word is used in the passage. Explanation. With the steel not delivered, the director had serious doubts about the schedule. \"Burial\" is the noun sense; \"gloomy\" describes a mood, but the director's doubts are about likelihood, which \"serious\" captures; and the director \"expressed\" the doubts, so they weren't silent. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem Based on the texts, how would Lucia Petrakis (Text 2) most likely respond to Lindgren's explanation in Text 1?Medium Your answer: By arguing that it is mistaken, since algae bloomed just as heavily in bays of the lake where the water stayed cool all summer ✓ Show detailed explanation Text 1 Why the fictional Lake Orrin has turned green with algae nearly every summer since 2015 has puzzled researchers. According to limnologist Matteo Lindgren, the main cause is warmer summer water temperatures, since the blooms began soon after summer water temperatures rose. Text 2 Lucia Petrakis doubts this account. In bays of the lake where the water stayed cool all summer, Petrakis observes, algae bloomed just as heavily. Petrakis instead links the blooms to fertilizer washing in from nearby farms. Based on the texts, how would Lucia Petrakis (Text 2) most likely respond to Lindgren's explanation in Text 1? ABy accepting it only in part, since warmer summer water temperatures seem to have mattered only near the mouth of the main streamBBy arguing that slower water flow after a dam was built upstream, not warmer summer water temperatures, explains the bloomsCBy endorsing it, since the water stayed clear in bays of the lake where the water stayed cool all summerDBy arguing that it is mistaken, since algae bloomed just as heavily in bays of the lake where the water stayed cool all summer · your answer Explanation. Text 2 says that in bays of the lake where the water stayed cool all summer, algae bloomed just as heavily, so warmer summer water temperatures can't be the explanation; Petrakis points to fertilizer washing in from nearby farms instead. The other choices describe a response Text 2 doesn't give; neither researcher mentions slower water flow after a dam was built upstream. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Based on the texts, how would Bram Kamau (Text 2) most likely respond to Petrakis's explanation in Text 1?Medium Your answer: By arguing that it is mistaken, since young people had dropped the old words just as much in villages where few families moved away ✓ Show detailed explanation Text 1 Linguist Anouk Petrakis has an explanation for why young people on the fictional island of Tarne use far fewer words from the island's traditional dialect than their grandparents do: families moving to the mainland for jobs. As Petrakis points out, the shift began soon after families started leaving for the mainland. Text 2 Bram Kamau is not convinced. Kamau found that in villages where few families moved away, young people had dropped the old words just as much. Kamau suspects that schooling given only in the national language is the real cause. Based on the texts, how would Bram Kamau (Text 2) most likely respond to Petrakis's explanation in Text 1? ABy arguing that it is mistaken, since young people had dropped the old words just as much in villages where few families moved away · your answerBBy accepting it only in part, since families moving to the mainland for jobs seem to have mattered only in the island's two largest villagesCBy claiming that the shift is smaller than Petrakis suggests and needs no explanationDBy endorsing it, since young people still used the old words in villages where few families moved away Explanation. Text 2 says that in villages where few families moved away, young people had dropped the old words just as much, so families moving to the mainland for jobs can't be the explanation; Kamau points to schooling given only in the national language instead. The other choices describe a response Text 2 doesn't give. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Based on the texts, how would Teodor Achterberg (Text 2) most likely respond to Marchetti's explanation in Text 1?Hard Your answer: By supporting it with evidence that the moth never became established in areas where winters stayed harsh · Correct: By agreeing that it holds along the main roads but doubting that it holds anywhere else Show detailed explanation Text 1 Why a fictional insect, the amber moth, has spread to most of the Mirren Hills in just eight years has puzzled researchers. According to entomologist Odile Marchetti, the main cause is milder winters that let more caterpillars survive, since the spread began soon after winters became milder. Text 2 Teodor Achterberg's fieldwork suggests that Marchetti is only partly right: milder winters that let more caterpillars survive explain the spread along the main roads, but elsewhere they seem to have made little difference. Based on the texts, how would Teodor Achterberg (Text 2) most likely respond to Marchetti's explanation in Text 1? ABy agreeing that it holds along the main roads but doubting that it holds anywhere else · correct answerBBy supporting it with evidence that the moth never became established in areas where winters stayed harsh · your answerCBy rejecting it, because the spread also happened in areas where winters stayed harshDBy claiming that the spread is smaller than Marchetti suggests and needs no explanation Explanation. Text 2 accepts Marchetti's explanation only along the main roads and says that milder winters that let more caterpillars survive made little difference elsewhere, so Achterberg would accept it only in part. The other choices describe a response Text 2 doesn't give. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Based on the texts, how would Arjun Mendoza (Text 2) most likely respond to Marchetti's explanation in Text 1?Hard Your answer: By agreeing that it holds in the wetlands' open meadows but doubting that it holds anywhere else ✓ Show detailed explanation Text 1 A fictional plant, the blue marsh lily, has produced fewer and fewer seeds in the Ostrow Wetlands. Botanist Matteo Marchetti attributes the drop in seed production mainly to deer eating the flower buds, noting that it began soon after deer moved into the wetlands. Text 2 Arjun Mendoza accepts that deer eating the flower buds mattered in the wetlands' open meadows. Everywhere else, however, Mendoza found little sign that it played any role in the drop in seed production. Based on the texts, how would Arjun Mendoza (Text 2) most likely respond to Marchetti's explanation in Text 1? ABy arguing that fewer bumblebees visiting the flowers, not deer eating the flower buds, explain the drop in seed productionBBy supporting it with evidence that the lilies produced as many seeds as ever in parts of the wetlands where fences kept deer outCBy rejecting it, because the drop in seed production also happened in parts of the wetlands where fences kept deer outDBy agreeing that it holds in the wetlands' open meadows but doubting that it holds anywhere else · your answer Explanation. Text 2 accepts Marchetti's explanation only in the wetlands' open meadows and says that deer eating the flower buds made little difference elsewhere, so Mendoza would accept it only in part. The other choices describe a response Text 2 doesn't give; neither researcher mentions fewer bumblebees visiting the flowers. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem According to the text, why did Takeda limit the comparison to twelve sites?Hard Your answer: Those were the only sites that volunteers had visited in every year of the count. ✓ Show detailed explanation Volunteers have counted the fictional Asker blue butterfly every summer since 1990, but the counts were long thought to be unreliable because volunteers in different years walked different routes. Ecologist Bram Takeda solved part of the problem by comparing only the twelve sites that volunteers had visited in every year of the count. At those sites, the number of butterflies fell by about half between 1990 and 2010 and has stayed roughly level since. Takeda cautions that all twelve sites are near roads, where the butterflies may fare differently than in open fields. According to the text, why did Takeda limit the comparison to twelve sites? AThose were the only sites that volunteers had visited in every year of the count. · your answerBThose were the only sites where the butterfly had been seen since 1990.CThose sites were near roads, where the butterflies are easiest to count.DThose sites were in open fields, away from the roads. Explanation. Takeda compared \"only the twelve sites that volunteers had visited in every year,\" because changing routes had made the counts unreliable. The text mentions roads only as a caution about the results, not as the reason for choosing the sites. 💡 Speed tip. 🔍 Find the exact sentence the question references. If a choice isn't directly stated in that spot, cross it out. Report a problem Which finding, if true, would most strongly support Lindqvist's hypothesis?Easy Your answer: Glaciers that were buried under a thick layer of rock and gravel thinned by an average of 2.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 4.3 meters per year. ✓ Show detailed explanation In a study of glaciers in the fictional Velden Range, glaciologist Kwame Lindqvist is testing the hypothesis that glaciers that are covered by more rock debris melt more slowly than glaciers that are covered by less debris. Which finding, if true, would most strongly support Lindqvist's hypothesis? AGlaciers that were buried under a thick layer of rock and gravel thinned by an average of 2.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 4.3 meters per year. · your answerBGlaciers that were longer thinned by an average of 3.4 meters per year, while those that were shorter thinned by an average of 4.5 meters per year.CGlaciers that faced north thinned by an average of 4.1 meters per year, while those that faced south thinned by an average of 3 meters per year.DGlaciers that were buried under a thick layer of rock and gravel thinned by an average of 4.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 2.3 meters per year. Explanation. The glaciers that were buried under a thick layer of rock and gravel are the ones that are covered by more rock debris, and those that had almost bare ice at the surface are the ones that are covered by less debris. In this finding, the first group melted more slowly — exactly the pattern the hypothesis predicts, so it supports it. The finding with the groups reversed would weaken it, and the findings that compare glaciers by other traits don't test it. 💡 Speed tip. 🧾 Restate the claim as \"more X goes with more Y\". The supporting finding links the same X and Y in that direction; a weakening one reverses it. Report a problem",
+    "review": "Agricultural scientist Liesel Van Aalst tracked the harvest at four orchards in the fictional Asker Plains in 2015 an…Hard Your answer: the harvest at Larch Orchard fell from 70 in 2015 to 50 in 2020 · Correct: Larch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020 Show detailed explanation Agricultural scientist Liesel Van Aalst tracked the harvest at four orchards in the fictional Asker Plains in 2015 and 2020 (see graph). Van Aalst argues that Ridley Orchard was catching up to Larch Orchard, which had the higher harvest: ______.Completed text. Agricultural scientist Liesel Van Aalst tracked the harvest at four orchards in the fictional Asker Plains in 2015 and 2020 (see graph). Van Aalst argues that Ridley Orchard was catching up to Larch Orchard, which had the higher harvest: Larch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020.Kilograms of apples per tree, by orchard01020304050607080Kilograms of apples per treeOrchardLarchOrchardRidleyOrchardMossOrchardThorneOrchard20152020Data shown in the bar graphOrchard20152020Larch Orchard7050Ridley Orchard3040Moss Orchard1060Thorne Orchard3070 Which choice most effectively uses data from the graph to complete the statement? Athe harvest at Moss Orchard was 10 in 2015BLarch Orchard's harvest was 50 higher than Ridley Orchard's in 2015 but only 10 higher in 2020CLarch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020 · correct answerDthe harvest at Larch Orchard fell from 70 in 2015 to 50 in 2020 · your answer Explanation. The graph shows that Larch Orchard's harvest was 40 higher than Ridley Orchard's in 2015 but only 10 higher in 2020, which is exactly what Van Aalst's claim needs. Of the other choices, two are true but don't show what the claim needs, and one doesn't match the graph. 💡 Speed tip. 📉 Check every choice against the numbers first, then keep only the true one that speaks to the exact claim in the text. Report a problem Hana's first design for the birdhouse looked simple on paper. Building it, ______ took most of the semester.Hard Your answer: nevertheless, ✓ Show detailed explanation Hana's first design for the birdhouse looked simple on paper. Building it, ______ took most of the semester.Completed text. Hana's first design for the birdhouse looked simple on paper. Building it, nevertheless, took most of the semester. Which choice completes the text with the most logical transition? Afor example,\"for example,\" introduces an example, but the sentence after the blank isn't an example of the one before it.Bthat is,\"that is,\" signals a restatement, but the sentence after the blank doesn't say the same thing in other words.Cnevertheless, · your answerDas a result,\"as a result,\" signals a result, which isn't how these sentences are related. Explanation. The second part goes against what the first part leads the reader to expect, so \"nevertheless\" is the logical transition. The other choices signal a different relationship. 💡 Speed tip. 🔀 Name the relationship between the two sentences first (contrast, cause, example, sequence), then pick the transition that signals it. Report a problem As used in the text, what does the word \"arresting\" most nearly mean?Hard Your answer: detaining · Correct: striking Show detailed explanation When the fictional Okafor family opened their bakery, they put a single loaf of black rye in the front window, though the shop sold mostly white bread. Customers rarely bought the rye. Still, Mrs. Okafor kept it there for years, and the reason became clear to anyone who watched the street: people walking past slowed, stared at the dark, oddly shaped loaf, and then, more often than not, came inside. It was an arresting sight in a row of tidy shop windows. As used in the text, what does the word \"arresting\" most nearly mean? AhaltingThis meaning is close, but it doesn't fit the logic or tone of the sentence.BalarmingThis meaning is close, but it doesn't fit the logic or tone of the sentence.Cdetaining · your answerThis meaning doesn't fit how the word is used in the passage.Dstriking · correct answer Explanation. Passers-by \"slowed, stared\" and came in: the loaf caught their attention, so it was striking. \"Detaining\" is the police sense; \"halting\" fits their slowing down but describes stopping something, not drawing the eye; and \"alarming\" adds a fear the scene doesn't show, since people were drawn in. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"grave\" most nearly mean?Hard Your answer: serious ✓ Show detailed explanation The fictional Tavistrom Company had promised to finish the bridge by spring, and for months its managers insisted they were on schedule. By January, however, engineers inspecting the site reported that the steel had not yet arrived, and the city's transportation director expressed grave doubts that the bridge would open before the end of the year. As used in the text, what does the word \"grave\" most nearly mean? Aserious · your answerBgloomyThis meaning is close, but it doesn't fit the logic or tone of the sentence.CsilentNothing in the passage says or suggests this.DburialThis meaning doesn't fit how the word is used in the passage. Explanation. With the steel not delivered, the director had serious doubts about the schedule. \"Burial\" is the noun sense; \"gloomy\" describes a mood, but the director's doubts are about likelihood, which \"serious\" captures; and the director \"expressed\" the doubts, so they weren't silent. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem Based on the texts, how would Lucia Petrakis (Text 2) most likely respond to Lindgren's explanation in Text 1?Medium Your answer: By arguing that it is mistaken, since algae bloomed just as heavily in bays of the lake where the water stayed cool all summer ✓ Show detailed explanation Text 1 Why the fictional Lake Orrin has turned green with algae nearly every summer since 2015 has puzzled researchers. According to limnologist Matteo Lindgren, the main cause is warmer summer water temperatures, since the blooms began soon after summer water temperatures rose. Text 2 Lucia Petrakis doubts this account. In bays of the lake where the water stayed cool all summer, Petrakis observes, algae bloomed just as heavily. Petrakis instead links the blooms to fertilizer washing in from nearby farms. Based on the texts, how would Lucia Petrakis (Text 2) most likely respond to Lindgren's explanation in Text 1? ABy accepting it only in part, since warmer summer water temperatures seem to have mattered only near the mouth of the main streamBBy arguing that slower water flow after a dam was built upstream, not warmer summer water temperatures, explains the bloomsCBy endorsing it, since the water stayed clear in bays of the lake where the water stayed cool all summerDBy arguing that it is mistaken, since algae bloomed just as heavily in bays of the lake where the water stayed cool all summer · your answer Explanation. Text 2 says that in bays of the lake where the water stayed cool all summer, algae bloomed just as heavily, so warmer summer water temperatures can't be the explanation; Petrakis points to fertilizer washing in from nearby farms instead. The other choices describe a response Text 2 doesn't give; neither researcher mentions slower water flow after a dam was built upstream. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Based on the texts, how would Bram Kamau (Text 2) most likely respond to Petrakis's explanation in Text 1?Medium Your answer: By arguing that it is mistaken, since young people had dropped the old words just as much in villages where few families moved away ✓ Show detailed explanation Text 1 Linguist Anouk Petrakis has an explanation for why young people on the fictional island of Tarne use far fewer words from the island's traditional dialect than their grandparents do: families moving to the mainland for jobs. As Petrakis points out, the shift began soon after families started leaving for the mainland. Text 2 Bram Kamau is not convinced. Kamau found that in villages where few families moved away, young people had dropped the old words just as much. Kamau suspects that schooling given only in the national language is the real cause. Based on the texts, how would Bram Kamau (Text 2) most likely respond to Petrakis's explanation in Text 1? ABy arguing that it is mistaken, since young people had dropped the old words just as much in villages where few families moved away · your answerBBy accepting it only in part, since families moving to the mainland for jobs seem to have mattered only in the island's two largest villagesCBy claiming that the shift is smaller than Petrakis suggests and needs no explanationDBy endorsing it, since young people still used the old words in villages where few families moved away Explanation. Text 2 says that in villages where few families moved away, young people had dropped the old words just as much, so families moving to the mainland for jobs can't be the explanation; Kamau points to schooling given only in the national language instead. The other choices describe a response Text 2 doesn't give. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Based on the texts, how would Teodor Achterberg (Text 2) most likely respond to Marchetti's explanation in Text 1?Hard Your answer: By supporting it with evidence that the moth never became established in areas where winters stayed harsh · Correct: By agreeing that it holds along the main roads but doubting that it holds anywhere else Show detailed explanation Text 1 Why a fictional insect, the amber moth, has spread to most of the Mirren Hills in just eight years has puzzled researchers. According to entomologist Odile Marchetti, the main cause is milder winters that let more caterpillars survive, since the spread began soon after winters became milder. Text 2 Teodor Achterberg's fieldwork suggests that Marchetti is only partly right: milder winters that let more caterpillars survive explain the spread along the main roads, but elsewhere they seem to have made little difference. Based on the texts, how would Teodor Achterberg (Text 2) most likely respond to Marchetti's explanation in Text 1? ABy agreeing that it holds along the main roads but doubting that it holds anywhere else · correct answerBBy supporting it with evidence that the moth never became established in areas where winters stayed harsh · your answerCBy rejecting it, because the spread also happened in areas where winters stayed harshDBy claiming that the spread is smaller than Marchetti suggests and needs no explanation Explanation. Text 2 accepts Marchetti's explanation only along the main roads and says that milder winters that let more caterpillars survive made little difference elsewhere, so Achterberg would accept it only in part. The other choices describe a response Text 2 doesn't give. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Based on the texts, how would Arjun Mendoza (Text 2) most likely respond to Marchetti's explanation in Text 1?Hard Your answer: By agreeing that it holds in the wetlands' open meadows but doubting that it holds anywhere else ✓ Show detailed explanation Text 1 A fictional plant, the blue marsh lily, has produced fewer and fewer seeds in the Ostrow Wetlands. Botanist Matteo Marchetti attributes the drop in seed production mainly to deer eating the flower buds, noting that it began soon after deer moved into the wetlands. Text 2 Arjun Mendoza accepts that deer eating the flower buds mattered in the wetlands' open meadows. Everywhere else, however, Mendoza found little sign that it played any role in the drop in seed production. Based on the texts, how would Arjun Mendoza (Text 2) most likely respond to Marchetti's explanation in Text 1? ABy arguing that fewer bumblebees visiting the flowers, not deer eating the flower buds, explain the drop in seed productionBBy supporting it with evidence that the lilies produced as many seeds as ever in parts of the wetlands where fences kept deer outCBy rejecting it, because the drop in seed production also happened in parts of the wetlands where fences kept deer outDBy agreeing that it holds in the wetlands' open meadows but doubting that it holds anywhere else · your answer Explanation. Text 2 accepts Marchetti's explanation only in the wetlands' open meadows and says that deer eating the flower buds made little difference elsewhere, so Mendoza would accept it only in part. The other choices describe a response Text 2 doesn't give; neither researcher mentions fewer bumblebees visiting the flowers. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem According to the text, why did Takeda limit the comparison to twelve sites?Hard Your answer: Those were the only sites that volunteers had visited in every year of the count. ✓ Show detailed explanation Volunteers have counted the fictional Asker blue butterfly every summer since 1990, but the counts were long thought to be unreliable because volunteers in different years walked different routes. Ecologist Bram Takeda solved part of the problem by comparing only the twelve sites that volunteers had visited in every year of the count. At those sites, the number of butterflies fell by about half between 1990 and 2010 and has stayed roughly level since. Takeda cautions that all twelve sites are near roads, where the butterflies may fare differently than in open fields. According to the text, why did Takeda limit the comparison to twelve sites? AThose were the only sites that volunteers had visited in every year of the count. · your answerBThose were the only sites where the butterfly had been seen since 1990.CThose sites were near roads, where the butterflies are easiest to count.DThose sites were in open fields, away from the roads. Explanation. Takeda compared \"only the twelve sites that volunteers had visited in every year,\" because changing routes had made the counts unreliable. The text mentions roads only as a caution about the results, not as the reason for choosing the sites. 💡 Speed tip. 🔍 Find the exact sentence the question references. If a choice isn't directly stated in that spot, cross it out. Report a problem Which finding, if true, would most strongly support Lindqvist's hypothesis?Easy Your answer: Glaciers that were buried under a thick layer of rock and gravel thinned by an average of 2.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 4.3 meters per year. ✓ Show detailed explanation In a study of glaciers in the fictional Velden Range, glaciologist Kwame Lindqvist is testing the hypothesis that glaciers that are covered by more rock debris melt more slowly than glaciers that are covered by less debris. Which finding, if true, would most strongly support Lindqvist's hypothesis? AGlaciers that were buried under a thick layer of rock and gravel thinned by an average of 2.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 4.3 meters per year. · your answerBGlaciers that were longer thinned by an average of 3.4 meters per year, while those that were shorter thinned by an average of 4.5 meters per year.CGlaciers that faced north thinned by an average of 4.1 meters per year, while those that faced south thinned by an average of 3 meters per year.DGlaciers that were buried under a thick layer of rock and gravel thinned by an average of 4.3 meters per year, while those that had almost bare ice at the surface thinned by an average of 2.3 meters per year. Explanation. The glaciers that were buried under a thick layer of rock and gravel are the ones that are covered by more rock debris, and those that had almost bare ice at the surface are the ones that are covered by less debris. In this finding, the first group melted more slowly — exactly the pattern the hypothesis predicts, so it supports it. The finding with the groups reversed would weaken it, and the findings that compare glaciers by other traits don't test it. 💡 Speed tip. 🧾 Restate the claim as \"more X goes with more Y\". The supporting finding links the same X and Y in that direction; a weakening one reverses it. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
    },
    "model": {
-    "levelEstimate": {
-     "rw": 540,
-     "math": 550,
-     "total": 1090
-    },
     "planState": {
      "today": "2026-03-03",
      "testDate": "2026-10-14",
@@ -21530,12 +21525,12 @@
        "c": 0
       }
      },
-     "gapSection": "rw",
-     "gapWhy": "Reading and Writing is furthest below your target (about 540 of 600).",
+     "gapSection": null,
+     "gapWhy": "",
      "level": {
-      "rw": 540,
+      "rw": 550,
       "math": 550,
-      "total": 1090
+      "total": 1100
      },
      "skill": {
       "rw": {
@@ -21586,15 +21581,15 @@
      "answered": 10,
      "correct": 7,
      "rw": {
-      "theta": 0.682,
-      "rawTheta": 0.682,
-      "se": 0.561,
-      "f": 0.655,
-      "lo": 0.5275,
-      "hi": 0.7825,
+      "theta": 0.701,
+      "rawTheta": 0.701,
+      "se": 0.565,
+      "f": 0.6593,
+      "lo": 0.5309,
+      "hi": 0.7877,
       "n": 10,
       "capped": null,
-      "score": 550,
+      "score": 560,
       "low": 480,
       "high": 630
      },
@@ -21605,8 +21600,8 @@
      "ids": [
       "r7953d086d6",
       "wc992cd12a0",
-      "r75e7086efe",
-      "r2f65700278",
+      "r2f2b6967c0",
+      "r10f729254e",
       "rabca76a641",
       "r2ae8f60ac6",
       "r8fa10ccb07",
@@ -21642,7 +21637,7 @@
       "secs": 740,
       "sets": 1,
       "est": {
-       "rw": 550,
+       "rw": 560,
        "math": null
       }
      },
@@ -21864,14 +21859,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
@@ -22175,7 +22170,7 @@
       "math": [],
       "irt": {
        "rw": [
-        0.655
+        0.6593
        ],
        "math": []
       }
@@ -22231,14 +22226,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
@@ -22534,7 +22529,7 @@
      "landing"
     ],
     "goal": "🗓️ 225 days to your test\n🎯 Target PSAT/NMSQT & PSAT 10 1200/1520\nEdit",
-    "today": "Today's plan\nEstimated level 1090/1520 · target 1200 · 225 days to go\nReview 10 due weak spots\nWhy: Spaced review: these questions you missed are due again today, so they stick.\nStart\n10-question Math set: Functions, medium\nWhy: Your weakest area lately: 40% right on your last 5 Functions questions.\nStart\nNext full practice test: Saturday, Mar 21.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday: study day, goal met, 0 of 2 tasks done\nM\n✓\n0/2\nTuesday (today): study day, 0 of 2 tasks done\nT\n·\n0/2\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "today": "Today's plan\nEstimated level 1100/1520 · target 1200 · 225 days to go\nReview 10 due weak spots\nWhy: Spaced review: these questions you missed are due again today, so they stick.\nStart\n10-question Math set: Functions, medium\nWhy: Your weakest area lately: 40% right on your last 5 Functions questions.\nStart\nNext full practice test: Saturday, Mar 21.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday: study day, goal met, 0 of 2 tasks done\nM\n✓\n0/2\nTuesday (today): study day, 0 of 2 tasks done\nT\n·\n0/2\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "skillLevel": "Reading and Writing level: Medium–hard · steady\nMath level: Medium–hard · starting point from your grade",
     "gradePrompt": null,
     "fullTest": "Full practice test\nPSAT/NMSQT & PSAT 10 format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test\nPAST TESTS\n2026-03-02 · PSAT/NMSQT & PSAT 10\n1080/1520\nR&W 530 · Math 550",
@@ -22543,8 +22538,8 @@
     "streak": "🔥 1-day streak",
     "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "12m 20s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 2 days with scores. Latest: Reading and Writing 553 on Mar 3; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,63.7 L488.0,67.2\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"63.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 566</title></circle><circle cx=\"488.0\" cy=\"67.2\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 553</title></circle><path class=\"chart-test chart-rw\" d=\"M42.0,67.8 L47.5,73.3 L42.0,78.8 L36.5,73.3 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 530</title></path><path class=\"chart-test chart-math\" d=\"M42.0,62.5 L47.5,68.0 L42.0,73.5 L36.5,68.0 Z\" stroke-width=\"1.5\"><title>Full test Math: 550</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
-    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 566 — Reading and Writing 530, Math 550\nMar 3 553 — —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 2 days with scores. Latest: Reading and Writing 556 on Mar 3; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,63.7 L488.0,66.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"63.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 566</title></circle><circle cx=\"488.0\" cy=\"66.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 556</title></circle><path class=\"chart-test chart-rw\" d=\"M42.0,67.8 L47.5,73.3 L42.0,78.8 L36.5,73.3 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 530</title></path><path class=\"chart-test chart-math\" d=\"M42.0,62.5 L47.5,68.0 L42.0,73.5 L36.5,68.0 Z\" stroke-width=\"1.5\"><title>Full test Math: 550</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
+    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 566 — Reading and Writing 530, Math 550\nMar 3 556 — —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -23086,12 +23081,12 @@
      "answered": 20,
      "correct": 11,
      "rw": {
-      "theta": 0.287,
-      "rawTheta": 0.287,
-      "se": 0.469,
-      "f": 0.5652,
-      "lo": 0.4586,
-      "hi": 0.6718,
+      "theta": 0.292,
+      "rawTheta": 0.292,
+      "se": 0.472,
+      "f": 0.5664,
+      "lo": 0.4591,
+      "hi": 0.6736,
       "n": 20,
       "capped": null,
       "score": 500,
@@ -23364,14 +23359,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
@@ -23675,7 +23670,7 @@
       "math": [],
       "irt": {
        "rw": [
-        0.655,
+        0.6593,
         0.4045
        ],
        "math": []
@@ -23769,14 +23764,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
@@ -24081,8 +24076,8 @@
     "streak": "🔥 2-day streak",
     "goalText": "Today across all your exams: 20 of 20 questions",
     "studyTimer": "24m 13s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 2 days with scores. Latest: Reading and Writing 553 on Mar 3; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,63.7 L488.0,67.2\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"63.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 566</title></circle><circle cx=\"488.0\" cy=\"67.2\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 553</title></circle><path class=\"chart-test chart-rw\" d=\"M42.0,67.8 L47.5,73.3 L42.0,78.8 L36.5,73.3 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 530</title></path><path class=\"chart-test chart-math\" d=\"M42.0,62.5 L47.5,68.0 L42.0,73.5 L36.5,68.0 Z\" stroke-width=\"1.5\"><title>Full test Math: 550</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
-    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 566 — Reading and Writing 530, Math 550\nMar 3 553 — —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 2 days with scores. Latest: Reading and Writing 556 on Mar 3; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,63.7 L488.0,66.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"63.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 566</title></circle><circle cx=\"488.0\" cy=\"66.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 556</title></circle><path class=\"chart-test chart-rw\" d=\"M42.0,67.8 L47.5,73.3 L42.0,78.8 L36.5,73.3 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 530</title></path><path class=\"chart-test chart-math\" d=\"M42.0,62.5 L47.5,68.0 L42.0,73.5 L36.5,68.0 Z\" stroke-width=\"1.5\"><title>Full test Math: 550</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
+    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 566 — Reading and Writing 530, Math 550\nMar 3 556 — —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -24212,7 +24207,7 @@
       "r7953d086d6",
       "r74687cc5ca",
       "redd4e7dea5",
-      "r75e7086efe",
+      "r2f2b6967c0",
       "reb2e422ffb",
       "rb4450fc30a",
       "r2ae8f60ac6",
@@ -24225,12 +24220,12 @@
       "r39f1e028d0",
       "r48e622a822",
       "rd3bdc6173c",
-      "rbe589765f2",
+      "r1d4a88bf9f",
       "r360d22c1b6",
-      "r9df748190e",
+      "r2b04ca44ff",
       "r3d0ca5349b",
       "r8fa10ccb07",
-      "r2f65700278",
+      "r10f729254e",
       "r64ea9d84b8",
       "rebcd46218a",
       "rb6cb0d668f",
@@ -24272,7 +24267,7 @@
       "w6886c4a6d0",
       "w2447c3e3f9",
       "w0f7cea42de",
-      "w069547a316",
+      "wf86ce94da9",
       "w7b9ef8b6ee"
      ],
      "math": [
@@ -24866,12 +24861,12 @@
      "answered": 30,
      "correct": 17,
      "rw": {
-      "theta": 0.287,
-      "rawTheta": 0.287,
-      "se": 0.469,
-      "f": 0.5652,
-      "lo": 0.4586,
-      "hi": 0.6718,
+      "theta": 0.292,
+      "rawTheta": 0.292,
+      "se": 0.472,
+      "f": 0.5664,
+      "lo": 0.4591,
+      "hi": 0.6736,
       "n": 20,
       "capped": null,
       "score": 500,
@@ -25189,14 +25184,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
@@ -25532,7 +25527,7 @@
       "math": [],
       "irt": {
        "rw": [
-        0.655,
+        0.6593,
         0.4045
        ],
        "math": [
@@ -25596,14 +25591,14 @@
      ],
      "vocabulary": [
       {
-       "id": "r75e7086efe",
+       "id": "r2f2b6967c0",
        "timesMissed": 2,
        "timesFixed": 0,
        "due": "2026-03-04",
        "rel": 4
       },
       {
-       "id": "r2f65700278",
+       "id": "r10f729254e",
        "timesMissed": 1,
        "timesFixed": 1,
        "due": "2026-03-06",
@@ -25940,8 +25935,8 @@
     "streak": "🔥 2-day streak",
     "goalText": "Today across all your exams: 30 of 20 questions",
     "studyTimer": "37m 22s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 2 days with scores. Latest: Reading and Writing 553 on Mar 3; Math 529 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,63.7 L488.0,67.2\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"63.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 566</title></circle><circle cx=\"488.0\" cy=\"67.2\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 553</title></circle><circle cx=\"488.0\" cy=\"73.6\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 529</title></circle><path class=\"chart-test chart-rw\" d=\"M42.0,67.8 L47.5,73.3 L42.0,78.8 L36.5,73.3 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 530</title></path><path class=\"chart-test chart-math\" d=\"M42.0,62.5 L47.5,68.0 L42.0,73.5 L36.5,68.0 Z\" stroke-width=\"1.5\"><title>Full test Math: 550</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
-    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 566 — Reading and Writing 530, Math 550\nMar 3 553 529 —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 160–760 scale, last 2 days with scores. Latest: Reading and Writing 556 on Mar 3; Math 529 on Mar 3. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">280</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">400</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">520</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">640</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">760</text><path class=\"chart-line chart-rw\" d=\"M42.0,63.7 L488.0,66.4\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><circle cx=\"42.0\" cy=\"63.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 566</title></circle><circle cx=\"488.0\" cy=\"66.4\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 3: 556</title></circle><circle cx=\"488.0\" cy=\"73.6\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 3: 529</title></circle><path class=\"chart-test chart-rw\" d=\"M42.0,67.8 L47.5,73.3 L42.0,78.8 L36.5,73.3 Z\" stroke-width=\"1.5\"><title>Full test Reading and Writing: 530</title></path><path class=\"chart-test chart-math\" d=\"M42.0,62.5 L47.5,68.0 L42.0,73.5 L36.5,68.0 Z\" stroke-width=\"1.5\"><title>Full test Math: 550</title></path><text class=\"chart-axis\" x=\"42.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text><text class=\"chart-axis\" x=\"488.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/03</text></svg>",
+    "chartTable": "Daily progress, PSAT/NMSQT & PSAT 10 score estimates\nDay Reading and Writing Math Full test\nMar 2 566 — Reading and Writing 530, Math 550\nMar 3 556 529 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -26178,11 +26173,11 @@
       "correct": 33,
       "total": 50,
       "route": "harder",
-      "theta": 0.525,
-      "se": 0.242,
-      "f": 0.6194,
-      "lo": 0.5643,
-      "hi": 0.6745
+      "theta": 0.533,
+      "se": 0.243,
+      "f": 0.6212,
+      "lo": 0.566,
+      "hi": 0.6764
      },
      "math": {
       "correct": 25,
@@ -26201,7 +26196,7 @@
       "n": 1,
       "tier": "standard",
       "ids": [
-       "r75e7086efe",
+       "r2f2b6967c0",
        "w79e04c7221",
        "reb2e422ffb",
        "rdd6eebe875",
@@ -26210,7 +26205,7 @@
        "rabca76a641",
        "r2ae8f60ac6",
        "r8166f114d5",
-       "rbe589765f2",
+       "r1d4a88bf9f",
        "r82dee5f6fc",
        "rd3bdc6173c",
        "r48e622a822",
@@ -26355,7 +26350,7 @@
       "params": [
        [
         1,
-        0.94,
+        1.04,
         0.22
        ],
        [
@@ -26400,7 +26395,7 @@
        ],
        [
         0.95,
-        0.83,
+        0.94,
         0.22
        ],
        [
@@ -26489,17 +26484,17 @@
         0.22
        ]
       ],
-      "theta": 0.608
+      "theta": 0.617
      },
      {
       "section": "rw",
       "n": 2,
       "tier": "harder",
       "ids": [
-       "r2f65700278",
+       "r10f729254e",
        "waf48e699ab",
        "wa68e285694",
-       "r9df748190e",
+       "r2b04ca44ff",
        "r3d0ca5349b",
        "r8fa10ccb07",
        "r360d22c1b6",
@@ -26519,8 +26514,8 @@
        "w6fc838790b",
        "wb19cf478c9",
        "w7b9ef8b6ee",
-       "w069547a316",
        "w6886c4a6d0",
+       "wf86ce94da9",
        "w0f7cea42de",
        "w2447c3e3f9"
       ],
@@ -26577,8 +26572,8 @@
        0,
        3,
        1,
-       1,
        3,
+       1,
        null,
        3
       ],
@@ -26650,7 +26645,7 @@
       "params": [
        [
         1,
-        0.92,
+        1.05,
         0.22
        ],
        [
@@ -26665,7 +26660,7 @@
        ],
        [
         0.85,
-        0.93,
+        0.85,
         0.22
        ],
        [
@@ -26765,12 +26760,12 @@
        ],
        [
         1,
-        0.97,
+        0.99,
         0.22
        ],
        [
         1,
-        0.99,
+        1.03,
         0.22
        ],
        [
@@ -27344,14 +27339,14 @@
    ],
    "vocabulary": [
     {
-     "id": "r75e7086efe",
+     "id": "r2f2b6967c0",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
      "rel": 4
     },
     {
-     "id": "r2f65700278",
+     "id": "r10f729254e",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",
@@ -27687,7 +27682,7 @@
     "math": [],
     "irt": {
      "rw": [
-      0.655,
+      0.6593,
       0.4045
      ],
      "math": [
@@ -27785,7 +27780,7 @@
     "r7953d086d6",
     "r74687cc5ca",
     "redd4e7dea5",
-    "r75e7086efe",
+    "r2f2b6967c0",
     "reb2e422ffb",
     "rb4450fc30a",
     "r2ae8f60ac6",
@@ -27798,12 +27793,12 @@
     "r39f1e028d0",
     "r48e622a822",
     "rd3bdc6173c",
-    "rbe589765f2",
+    "r1d4a88bf9f",
     "r360d22c1b6",
-    "r9df748190e",
+    "r2b04ca44ff",
     "r3d0ca5349b",
     "r8fa10ccb07",
-    "r2f65700278",
+    "r10f729254e",
     "r64ea9d84b8",
     "rebcd46218a",
     "rb6cb0d668f",
@@ -27845,7 +27840,7 @@
     "w6886c4a6d0",
     "w2447c3e3f9",
     "w0f7cea42de",
-    "w069547a316",
+    "wf86ce94da9",
     "w7b9ef8b6ee"
    ],
    "math": [
@@ -27927,14 +27922,14 @@
    ],
    "vocabulary": [
     {
-     "id": "r75e7086efe",
+     "id": "r2f2b6967c0",
      "timesMissed": 2,
      "timesFixed": 0,
      "due": "2026-03-04",
      "rel": 4
     },
     {
-     "id": "r2f65700278",
+     "id": "r10f729254e",
      "timesMissed": 1,
      "timesFixed": 1,
      "due": "2026-03-06",

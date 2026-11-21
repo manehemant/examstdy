@@ -248,7 +248,7 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "295793dd3258",
+    "version": "cc14cb0c05b3",
     "chunks": [
       {
         "id": "reading",
@@ -256,7 +256,7 @@
         "idPrefix": "r",
         "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
         "count": 12418,
-        "sha256": "bcda552222dd807e2a4c400f031c56cb0bedacb44c9eb109e07a2a3408b2005d"
+        "sha256": "c653b6b2d9d94d773a0477df848d3213f4a343779dca6f66d791c82a3adcba73"
       },
       {
         "id": "writing",
@@ -264,7 +264,7 @@
         "idPrefix": "w",
         "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
         "count": 10778,
-        "sha256": "f4a2a3be427d7532ebbc5e102579b2d9582c21210dbd561b92b6498b13d53ca0"
+        "sha256": "1ee20711cdd0f0c9228a4ae3ed9c90fd300737676df28f56474c8772c441506a"
       },
       {
         "id": "math",

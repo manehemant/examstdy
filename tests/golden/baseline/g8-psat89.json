@@ -3269,7 +3269,7 @@
      "r3e3ff34242",
      "r924d8ba1dd",
      "ra119f23ed1",
-     "raff2fceb92",
+     "ra7483d06ff",
      "w43e9cb7a2c"
     ],
     "section": "rw"
@@ -3306,7 +3306,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92",
+      "ra7483d06ff",
       "w43e9cb7a2c"
      ],
      "index": 0
@@ -3330,7 +3330,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92"
+      "ra7483d06ff"
      ],
      "writing": [
       "w6b0d7c7fc0",
@@ -3378,7 +3378,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested."
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places."
      ],
      "writing": [
       "t:writing:161",
@@ -3489,7 +3489,7 @@
     },
     {
      "i": 3,
-     "id": "raff2fceb92",
+     "id": "ra7483d06ff",
      "topic": "main-idea",
      "diff": "hard",
      "spr": false,
@@ -3498,7 +3498,7 @@
      "answers": null,
      "params": {
       "a": 0.95,
-      "b": 1.12,
+      "b": 0.95,
       "c": 0.22
      },
      "given": 0,
@@ -3506,7 +3506,7 @@
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nHARD",
-      "expl": "Strand \"does not dispute the number but questions what it shows,\" concluding that much of the vocabulary is \"responses tied to a particular person and setting.\" She explicitly accepts the counts; the stranger test is her evidence, not her conclusion; and no comparison with other animals is made. WHY THE OTHER CHOICES ARE WRONG B Nothing in the passage says or suggests this. C This is one detail of the text, not the point the whole text makes. D The passage says the opposite. Wrong answers to main-idea questions are usually too narrow (one detail), too broad, or say something the passage doesn't. 💡 Speed tip 🎯 The main idea is usually signaled in the first sentence or the last sentence of a passage. Skim the middle only to confirm.",
+      "expl": "Strand accepts the count, but her tests show words used only with the trainer or in one room, so the vocabulary depends on person and place. The first choice keeps the count but adds free use, which her tests contradict; she doesn't dispute the number; and parrots did worse with strangers. WHY THE OTHER CHOICES ARE WRONG B This turns around the relationship the text describes (cause and effect, more and less, before and after). C The passage says the opposite. D One part of this matches the text, but another part doesn't. Wrong answers to main-idea questions are usually too narrow (one detail), too broad, or say something the passage doesn't. 💡 Speed tip 🎯 The main idea is usually signaled in the first sentence or the last sentence of a passage. Skim the middle only to confirm.",
       "answered": true,
       "isCorrect": true
      }
@@ -3545,7 +3545,7 @@
     "estimate": "📋 PSAT™ 8/9 READING AND WRITING SCORE ESTIMATE\n350\n/720\nLikely range 300–400. 25 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official score.\nHow this estimate works",
     "session": "SESSION PROGRESS\n13 / 25 · 52%",
     "insights": "Where you stand\nStrengths\nSentence Structure\n2/2 · 100%\nWord Choice\n1/1 · 100%\nGrammar & Usage\n1/1 · 100%\nTo work on\nRhetorical Synthesis\n0/2 · 0%\nPunctuation\n0/1 · 0%\nTransitions\n0/1 · 0%\nYour weakest area is Rhetorical Synthesis (0%). Practice more Writing problems targeting this.",
-    "review": "Which choice best describes how Text 2 relates to Text 1?Hard Your answer: It presents evidence that challenges the explanation offered in Text 1. · Correct: It accepts the explanation in Text 1 but limits where it applies. Show detailed explanation Text 1 The fictional Lake Orrin has turned green with algae nearly every summer since 2015. Limnologist Kwame Quintero attributes the blooms mainly to fertilizer washing in from nearby farms, noting that they began soon after farms along the shore began using more fertilizer. Text 2 Ravi Rasmussen's fieldwork suggests that Quintero is only partly right: fertilizer washing in from nearby farms explains the blooms near the mouth of the main stream, but elsewhere it seems to have made little difference. Which choice best describes how Text 2 relates to Text 1? AIt offers evidence that supports the explanation in Text 1.BIt proposes a way to reverse the change described in Text 1.CIt accepts the explanation in Text 1 but limits where it applies. · correct answerDIt presents evidence that challenges the explanation offered in Text 1. · your answer Explanation. Text 2 accepts Quintero's explanation only near the mouth of the main stream and says that fertilizer washing in from nearby farms made little difference elsewhere, so Rasmussen would accept it only in part. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Which choice best states the main purpose of the text?Hard Your answer: To challenge the way some residents measure the value of an event ✓ Show detailed explanation Some people say that the fictional town of Brindle Cove should stop holding its summer fair because the fair loses money. Fair committee member Halima Osei disagrees with how the loss is counted. The fair costs the town about $20,000, she notes, but local shops and restaurants take in far more than that during fair week. The town, she argues, should look at what the whole community earns, not just at the fair's own ticket sales. Which choice best states the main purpose of the text? ATo challenge the way some residents measure the value of an event · your answerBTo describe the history of Brindle Cove's summer fairCTo explain how ticket prices are setDTo compare the fair with other summer events Explanation. The text as a whole is written to challenge the way some residents measure the value of an event: that is its main purpose. Each other choice names something the text doesn't do, or does only in passing. 💡 Speed tip. 🎬 Ask why the author included this part. Look at its job (introduce, contrast, conclude) — not its content. Report a problem According to the text, how did the second group compare with the first after six months?Hard Your answer: Its runners skipped more days because ten minutes felt too short to matter. · Correct: Its runners covered less distance weekly, but more of them kept running. Show detailed explanation A fictional study tracked two groups of new runners. One group was told to run three miles three times a week; the other was told to run at least ten minutes a day, any distance. After six months, the second group ran fewer total miles per week than the first group's assignment, but far more of its members were still running. Researcher Kalinda Ibsen notes that the first group's members often skipped a day when they lacked time for three miles, and once they had skipped a few, many quit altogether. According to the text, how did the second group compare with the first after six months? AIts runners covered more distance weekly, and more of them kept running.One part of this matches the text, but another part doesn't.BIts runners covered less distance weekly, but more of them kept running. · correct answerCIts runners skipped more days because ten minutes felt too short to matter. · your answerThis is a view the text gives to someone else (an expectation, an earlier belief, another group), not the one asked about.DIts runners covered less distance weekly, and fewer of them kept running.One part of this matches the text, but another part doesn't. Explanation. The second group \"ran fewer total miles per week than the first group's assignment, but far more of its members were still running.\" Each half-right choice gets one half wrong, and skipping days is described for the first group. 💡 Speed tip. 🔍 Find the exact sentence the question references. If a choice isn't directly stated in that spot, cross it out. Report a problem Which choice best states the main idea of the text?Hard Your answer: Much of the parrots' vocabulary may be responses tied to one person and setting. ✓ Show detailed explanation It is often said that the fictional Corvin parrot can learn hundreds of words. Behavioral scientist Ifeoluwa Strand does not dispute the number but questions what it shows. In her tests, parrots that could say a word correctly in their trainer's presence rarely used it when a stranger asked a question in the same words. Strand concludes that much of what has been counted as vocabulary is better described as a set of responses tied to a particular person and setting. Which choice best states the main idea of the text? AMuch of the parrots' vocabulary may be responses tied to one person and setting. · your answerBParrots understand the meanings of words better than most other animals that have been tested.Nothing in the passage says or suggests this.CCorvin parrots behave differently around strangers than around trainers.This is one detail of the text, not the point the whole text makes.DCorvin parrots cannot actually learn as many words as people have claimed.The passage says the opposite. Explanation. Strand \"does not dispute the number but questions what it shows,\" concluding that much of the vocabulary is \"responses tied to a particular person and setting.\" She explicitly accepts the counts; the stranger test is her evidence, not her conclusion; and no comparison with other animals is made. 💡 Speed tip. 🎯 The main idea is usually signaled in the first sentence or the last sentence of a passage. Skim the middle only to confirm. Report a problem The student wants to emphasize a difference between the two studies' findings and indicate when each study was done. …Hard Your answer: Marchetti's study was done in 1998, and Mbeki's was done in 2010. · Correct: In 1998, Marchetti found that the bees visited clover more than any other plant; in 2010, Mbeki found that the bees visited sunflowers more than any other plant. Show detailed explanation While researching a topic, a student has taken the following notes: • In 1998, researcher Teodor Marchetti studied where honeybees forage in the northern part of the fictional Asker Plains. • Marchetti studied the pollen the bees carried home. • Marchetti found that the bees visited clover more than any other plant. • In 2010, researcher Ines Mbeki studied the same subject in the southern part of the fictional Asker Plains. • Mbeki filmed the bees at the entrances to their hives. • Mbeki found that the bees visited sunflowers more than any other plant. The student wants to emphasize a difference between the two studies' findings and indicate when each study was done. Which choice most effectively uses relevant information from the notes to accomplish this goal? AIn 1998, Marchetti studied the pollen the bees carried home and found that the bees visited clover more than any other plant; in 2010, Mbeki filmed the bees at the entrances to their hives.This is accurate, but it does only part of what the goal asks for.BIn 1998, Marchetti found that the bees visited clover more than any other plant; in 2010, Mbeki found that the bees visited sunflowers more than any other plant. · correct answerCMarchetti's study was done in 1998, and Mbeki's was done in 2010. · your answerThis is accurate, but it does only part of what the goal asks for.DMarchetti found that the bees visited clover more than any other plant, while Mbeki found that the bees visited sunflowers more than any other plant.This is accurate, but it does only part of what the goal asks for. Explanation. The goal has two parts: contrast the findings and give the dates. Only this choice does both; the others give the findings without dates, the dates without findings, or the dates and methods with only one study's finding. 💡 Speed tip. 🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true. Report a problem",
+    "review": "Which choice best describes how Text 2 relates to Text 1?Hard Your answer: It presents evidence that challenges the explanation offered in Text 1. · Correct: It accepts the explanation in Text 1 but limits where it applies. Show detailed explanation Text 1 The fictional Lake Orrin has turned green with algae nearly every summer since 2015. Limnologist Kwame Quintero attributes the blooms mainly to fertilizer washing in from nearby farms, noting that they began soon after farms along the shore began using more fertilizer. Text 2 Ravi Rasmussen's fieldwork suggests that Quintero is only partly right: fertilizer washing in from nearby farms explains the blooms near the mouth of the main stream, but elsewhere it seems to have made little difference. Which choice best describes how Text 2 relates to Text 1? AIt offers evidence that supports the explanation in Text 1.BIt proposes a way to reverse the change described in Text 1.CIt accepts the explanation in Text 1 but limits where it applies. · correct answerDIt presents evidence that challenges the explanation offered in Text 1. · your answer Explanation. Text 2 accepts Quintero's explanation only near the mouth of the main stream and says that fertilizer washing in from nearby farms made little difference elsewhere, so Rasmussen would accept it only in part. 💡 Speed tip. 🔗 Pin down each author's position in a few words first. Then ask: does Text 2 agree, disagree, or agree only in part? Report a problem Which choice best states the main purpose of the text?Hard Your answer: To challenge the way some residents measure the value of an event ✓ Show detailed explanation Some people say that the fictional town of Brindle Cove should stop holding its summer fair because the fair loses money. Fair committee member Halima Osei disagrees with how the loss is counted. The fair costs the town about $20,000, she notes, but local shops and restaurants take in far more than that during fair week. The town, she argues, should look at what the whole community earns, not just at the fair's own ticket sales. Which choice best states the main purpose of the text? ATo challenge the way some residents measure the value of an event · your answerBTo describe the history of Brindle Cove's summer fairCTo explain how ticket prices are setDTo compare the fair with other summer events Explanation. The text as a whole is written to challenge the way some residents measure the value of an event: that is its main purpose. Each other choice names something the text doesn't do, or does only in passing. 💡 Speed tip. 🎬 Ask why the author included this part. Look at its job (introduce, contrast, conclude) — not its content. Report a problem According to the text, how did the second group compare with the first after six months?Hard Your answer: Its runners skipped more days because ten minutes felt too short to matter. · Correct: Its runners covered less distance weekly, but more of them kept running. Show detailed explanation A fictional study tracked two groups of new runners. One group was told to run three miles three times a week; the other was told to run at least ten minutes a day, any distance. After six months, the second group ran fewer total miles per week than the first group's assignment, but far more of its members were still running. Researcher Kalinda Ibsen notes that the first group's members often skipped a day when they lacked time for three miles, and once they had skipped a few, many quit altogether. According to the text, how did the second group compare with the first after six months? AIts runners covered more distance weekly, and more of them kept running.One part of this matches the text, but another part doesn't.BIts runners covered less distance weekly, but more of them kept running. · correct answerCIts runners skipped more days because ten minutes felt too short to matter. · your answerThis is a view the text gives to someone else (an expectation, an earlier belief, another group), not the one asked about.DIts runners covered less distance weekly, and fewer of them kept running.One part of this matches the text, but another part doesn't. Explanation. The second group \"ran fewer total miles per week than the first group's assignment, but far more of its members were still running.\" Each half-right choice gets one half wrong, and skipping days is described for the first group. 💡 Speed tip. 🔍 Find the exact sentence the question references. If a choice isn't directly stated in that spot, cross it out. Report a problem Which choice best states the main idea of the text?Hard Your answer: The parrots' vocabularies may depend on familiar people and places. ✓ Show detailed explanation It is often said that the fictional Corvin parrot can learn hundreds of words. Behavioral scientist Ifeoluwa Strand does not dispute the number. In her tests, though, parrots that said a word correctly when their trainer asked a question rarely produced it when a stranger asked the same question in the same words, and many parrots used a word only in the room where they had learned it. Which choice best states the main idea of the text? AThe parrots' vocabularies may depend on familiar people and places. · your answerBParrots understand words better when strangers rather than trainers ask.This turns around the relationship the text describes (cause and effect, more and less, before and after).CCorvin parrots cannot actually learn as many words as people have claimed.The passage says the opposite.DCorvin parrots learn hundreds of words, as is often said, and use them freely.One part of this matches the text, but another part doesn't. Explanation. Strand accepts the count, but her tests show words used only with the trainer or in one room, so the vocabulary depends on person and place. The first choice keeps the count but adds free use, which her tests contradict; she doesn't dispute the number; and parrots did worse with strangers. 💡 Speed tip. 🎯 The main idea is usually signaled in the first sentence or the last sentence of a passage. Skim the middle only to confirm. Report a problem The student wants to emphasize a difference between the two studies' findings and indicate when each study was done. …Hard Your answer: Marchetti's study was done in 1998, and Mbeki's was done in 2010. · Correct: In 1998, Marchetti found that the bees visited clover more than any other plant; in 2010, Mbeki found that the bees visited sunflowers more than any other plant. Show detailed explanation While researching a topic, a student has taken the following notes: • In 1998, researcher Teodor Marchetti studied where honeybees forage in the northern part of the fictional Asker Plains. • Marchetti studied the pollen the bees carried home. • Marchetti found that the bees visited clover more than any other plant. • In 2010, researcher Ines Mbeki studied the same subject in the southern part of the fictional Asker Plains. • Mbeki filmed the bees at the entrances to their hives. • Mbeki found that the bees visited sunflowers more than any other plant. The student wants to emphasize a difference between the two studies' findings and indicate when each study was done. Which choice most effectively uses relevant information from the notes to accomplish this goal? AIn 1998, Marchetti studied the pollen the bees carried home and found that the bees visited clover more than any other plant; in 2010, Mbeki filmed the bees at the entrances to their hives.This is accurate, but it does only part of what the goal asks for.BIn 1998, Marchetti found that the bees visited clover more than any other plant; in 2010, Mbeki found that the bees visited sunflowers more than any other plant. · correct answerCMarchetti's study was done in 1998, and Mbeki's was done in 2010. · your answerThis is accurate, but it does only part of what the goal asks for.DMarchetti found that the bees visited clover more than any other plant, while Mbeki found that the bees visited sunflowers more than any other plant.This is accurate, but it does only part of what the goal asks for. Explanation. The goal has two parts: contrast the findings and give the dates. Only this choice does both; the others give the findings without dates, the dates without findings, or the dates and methods with only one study's finding. 💡 Speed tip. 🗒️ Read the goal in the question before the notes. Pick the choice that does exactly that job, even if other choices are also true. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
@@ -3733,12 +3733,12 @@
      "answered": 25,
      "correct": 13,
      "rw": {
-      "theta": -0.513,
-      "rawTheta": -0.513,
+      "theta": -0.507,
+      "rawTheta": -0.507,
       "se": 0.355,
-      "f": 0.3834,
-      "lo": 0.3027,
-      "hi": 0.4641,
+      "f": 0.3848,
+      "lo": 0.3041,
+      "hi": 0.4655,
       "n": 25,
       "capped": null,
       "score": 350,
@@ -3753,7 +3753,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92",
+      "ra7483d06ff",
       "w43e9cb7a2c"
      ],
      "index": 4
@@ -4287,7 +4287,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92"
+      "ra7483d06ff"
      ],
      "writing": [
       "w6b0d7c7fc0",
@@ -4346,7 +4346,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested."
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places."
      ],
      "writing": [
       "t:writing:161",
@@ -4894,12 +4894,12 @@
      "answered": 35,
      "correct": 20,
      "rw": {
-      "theta": -0.513,
-      "rawTheta": -0.513,
+      "theta": -0.507,
+      "rawTheta": -0.507,
       "se": 0.355,
-      "f": 0.3834,
-      "lo": 0.3027,
-      "hi": 0.4641,
+      "f": 0.3848,
+      "lo": 0.3041,
+      "hi": 0.4655,
       "n": 25,
       "capped": null,
       "score": 350,
@@ -5568,7 +5568,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92"
+      "ra7483d06ff"
      ],
      "writing": [
       "w6b0d7c7fc0",
@@ -5632,7 +5632,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested."
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places."
      ],
      "writing": [
       "t:writing:161",
@@ -6063,12 +6063,12 @@
      "answered": 40,
      "correct": 22,
      "rw": {
-      "theta": -0.513,
-      "rawTheta": -0.513,
+      "theta": -0.507,
+      "rawTheta": -0.507,
       "se": 0.355,
-      "f": 0.3834,
-      "lo": 0.3027,
-      "hi": 0.4641,
+      "f": 0.3848,
+      "lo": 0.3041,
+      "hi": 0.4655,
       "n": 25,
       "capped": null,
       "score": 350,
@@ -6803,7 +6803,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92"
+      "ra7483d06ff"
      ],
      "writing": [
       "w6b0d7c7fc0",
@@ -6872,7 +6872,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested."
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places."
      ],
      "writing": [
       "t:writing:161",
@@ -7332,12 +7332,12 @@
      "answered": 45,
      "correct": 25,
      "rw": {
-      "theta": -0.513,
-      "rawTheta": -0.513,
+      "theta": -0.507,
+      "rawTheta": -0.507,
       "se": 0.355,
-      "f": 0.3834,
-      "lo": 0.3027,
-      "hi": 0.4641,
+      "f": 0.3848,
+      "lo": 0.3041,
+      "hi": 0.4655,
       "n": 25,
       "capped": null,
       "score": 350,
@@ -8140,7 +8140,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92"
+      "ra7483d06ff"
      ],
      "writing": [
       "w6b0d7c7fc0",
@@ -8214,7 +8214,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested."
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places."
      ],
      "writing": [
       "t:writing:161",
@@ -8683,12 +8683,12 @@
      "answered": 50,
      "correct": 29,
      "rw": {
-      "theta": -0.513,
-      "rawTheta": -0.513,
+      "theta": -0.507,
+      "rawTheta": -0.507,
       "se": 0.355,
-      "f": 0.3834,
-      "lo": 0.3027,
-      "hi": 0.4641,
+      "f": 0.3848,
+      "lo": 0.3041,
+      "hi": 0.4655,
       "n": 25,
       "capped": null,
       "score": 350,
@@ -9512,7 +9512,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92"
+      "ra7483d06ff"
      ],
      "writing": [
       "w6b0d7c7fc0",
@@ -9591,7 +9591,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested."
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places."
      ],
      "writing": [
       "t:writing:161",
@@ -10073,12 +10073,12 @@
      "answered": 55,
      "correct": 33,
      "rw": {
-      "theta": -0.513,
-      "rawTheta": -0.513,
+      "theta": -0.507,
+      "rawTheta": -0.507,
       "se": 0.355,
-      "f": 0.3834,
-      "lo": 0.3027,
-      "hi": 0.4641,
+      "f": 0.3848,
+      "lo": 0.3041,
+      "hi": 0.4655,
       "n": 25,
       "capped": null,
       "score": 350,
@@ -10938,7 +10938,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92",
+      "ra7483d06ff",
       "r676a0c24a0",
       "rfaedc5c501",
       "r1f9e5582d0",
@@ -11027,7 +11027,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested.",
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places.",
       "t:reading:847",
       "c:feels a gentle sense of loss for something now changed | feels embarrassed but is able to laugh at the situation | feels genuine satisfaction in what they accomplished | has accepted something they would rather not have to",
       "t:reading:4101",
@@ -11656,12 +11656,12 @@
      "answered": 65,
      "correct": 39,
      "rw": {
-      "theta": -0.523,
-      "rawTheta": -0.523,
+      "theta": -0.518,
+      "rawTheta": -0.518,
       "se": 0.314,
-      "f": 0.3811,
-      "lo": 0.3098,
-      "hi": 0.4525,
+      "f": 0.3823,
+      "lo": 0.3109,
+      "hi": 0.4536,
       "n": 31,
       "capped": null,
       "score": 350,
@@ -12588,7 +12588,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92",
+      "ra7483d06ff",
       "r676a0c24a0",
       "rfaedc5c501",
       "r1f9e5582d0",
@@ -12682,7 +12682,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested.",
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places.",
       "t:reading:847",
       "c:feels a gentle sense of loss for something now changed | feels embarrassed but is able to laugh at the situation | feels genuine satisfaction in what they accomplished | has accepted something they would rather not have to",
       "t:reading:4101",
@@ -13202,12 +13202,12 @@
      "answered": 70,
      "correct": 43,
      "rw": {
-      "theta": -0.465,
-      "rawTheta": -0.465,
+      "theta": -0.46,
+      "rawTheta": -0.46,
       "se": 0.291,
-      "f": 0.3943,
-      "lo": 0.3282,
-      "hi": 0.4605,
+      "f": 0.3955,
+      "lo": 0.3293,
+      "hi": 0.4616,
       "n": 36,
       "capped": null,
       "score": 360,
@@ -17195,7 +17195,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92",
+      "ra7483d06ff",
       "r676a0c24a0",
       "rfaedc5c501",
       "r1f9e5582d0",
@@ -17299,7 +17299,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested.",
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places.",
       "t:reading:847",
       "c:feels a gentle sense of loss for something now changed | feels embarrassed but is able to laugh at the situation | feels genuine satisfaction in what they accomplished | has accepted something they would rather not have to",
       "t:reading:4101",
@@ -19679,7 +19679,7 @@
       "t:reading:5397",
       "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
       "t:reading:5427",
-      "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested.",
+      "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places.",
       "t:reading:847",
       "c:feels a gentle sense of loss for something now changed | feels embarrassed but is able to laugh at the situation | feels genuine satisfaction in what they accomplished | has accepted something they would rather not have to",
       "t:reading:4101",
@@ -19830,7 +19830,7 @@
       "r3e3ff34242",
       "r924d8ba1dd",
       "ra119f23ed1",
-      "raff2fceb92",
+      "ra7483d06ff",
       "r676a0c24a0",
       "rfaedc5c501",
       "r1f9e5582d0",
@@ -25494,7 +25494,7 @@
     "t:reading:5397",
     "c:its runners covered less distance weekly, and fewer of them kept running. | its runners covered less distance weekly, but more of them kept running. | its runners covered more distance weekly, and more of them kept running. | its runners skipped more days because ten minutes felt too short to matter.",
     "t:reading:5427",
-    "c:corvin parrots behave differently around strangers than around trainers. | corvin parrots cannot actually learn as many words as people have claimed. | much of the parrots' vocabulary may be responses tied to one person and setting. | parrots understand the meanings of words better than most other animals that have been tested.",
+    "c:corvin parrots cannot actually learn as many words as people have claimed. | corvin parrots learn hundreds of words, as is often said, and use them freely. | parrots understand words better when strangers rather than trainers ask. | the parrots' vocabularies may depend on familiar people and places.",
     "t:reading:847",
     "c:feels a gentle sense of loss for something now changed | feels embarrassed but is able to laugh at the situation | feels genuine satisfaction in what they accomplished | has accepted something they would rather not have to",
     "t:reading:4101",
@@ -26094,7 +26094,7 @@
     "r3e3ff34242",
     "r924d8ba1dd",
     "ra119f23ed1",
-    "raff2fceb92",
+    "ra7483d06ff",
     "r676a0c24a0",
     "rfaedc5c501",
     "r1f9e5582d0",

@@ -516,7 +516,7 @@
    "set": {
     "label": "Plan · Vocabulary in Context · Hard",
     "ids": [
-     "ra385fa6770",
+     "r959dedef59",
      "r594baa6606",
      "r9fd0402dab",
      "r053f8c9cb9",
@@ -534,7 +534,7 @@
      "quiz"
     ],
     "quizHead": "Plan · Vocabulary in Context · Hard",
-    "question": "Stranded on the ridge when a storm washed out the trail, the hikers had no tent, only a tarp and a coil of rope. From these and a few fallen branches they fashioned a shelter that kept them dry for two nights, until rescuers arrived.\nAs used in the text, what does the word \"fashioned\" most nearly mean?\nA\ncopied\nB\nmade\nC\nstyled\nD\nimagined",
+    "question": "The company's report claimed that its new filter removed every contaminant from tap water. The claim did not bear close examination: independent tests found that the filter caught most large particles but let through nearly all of the dissolved metals that worried residents most.\nAs used in the text, what does the word \"bear\" most nearly mean?\nA\ninvite\nB\nwithstand\nC\ncarry\nD\ngive birth to",
     "feedback": null,
     "goal": "(gone)",
     "today": "(gone)",
@@ -556,7 +556,7 @@
     "set": {
      "section": "plan",
      "ids": [
-      "ra385fa6770",
+      "r959dedef59",
       "r594baa6606",
       "r9fd0402dab",
       "r053f8c9cb9",
@@ -582,7 +582,7 @@
     "satprep:variety": {
      "reading": [
       "t:reading:5477",
-      "c:copied | imagined | made | styled",
+      "c:carry | give birth to | invite | withstand",
       "t:reading:4435",
       "c:clear | evenhanded | just | pale",
       "t:reading:4445",
@@ -605,7 +605,7 @@
     },
     "sat-prep-seen": {
      "reading": [
-      "ra385fa6770",
+      "r959dedef59",
       "r594baa6606",
       "r9fd0402dab",
       "r053f8c9cb9",
@@ -627,7 +627,7 @@
    "answers": [
     {
      "i": 0,
-     "id": "ra385fa6770",
+     "id": "r959dedef59",
      "topic": "vocabulary",
      "diff": "hard",
      "spr": false,
@@ -636,7 +636,7 @@
      "answers": null,
      "params": {
       "a": 1,
-      "b": 1,
+      "b": 1.02,
       "c": 0.22
      },
      "given": 2,
@@ -645,7 +645,7 @@
      "feedback": {
       "cls": "feedback wrong",
       "title": "Not quite.\nHARD",
-      "expl": "From a tarp, rope and branches they made a shelter that \"kept them dry.\" \"Styled\" is the clothing sense; the shelter was real, not imagined; and nothing suggests it was a copy of anything. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) A Nothing in the passage says or suggests this. D Nothing in the passage says or suggests this. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "expl": "The tests showed the claim was false, so it could not withstand close examination. \"Carry\" and \"give birth to\" are other senses; and \"invite\" fits the idea of examination but would mean the claim encouraged scrutiny, the opposite of failing it. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning is close, but it doesn't fit the logic or tone of the sentence. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
       "answered": true,
       "isCorrect": false
      }
@@ -891,7 +891,7 @@
     "estimate": "📋 SAT® READING AND WRITING SCORE ESTIMATE\n530\n/800\nLikely range 430–620. 10 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
     "session": "SESSION PROGRESS\n5 / 10 · 50%",
     "insights": "Where you stand\nStrengths\nNot enough data yet — do another set.\nTo work on\nVocabulary in Context\n5/10 · 50%\nYour weakest area is Vocabulary in Context (50%). Practice more Reading problems targeting this.",
-    "review": "As used in the text, what does the word \"fashioned\" most nearly mean?Hard💡 Hint used Your answer: styled · Correct: made Show detailed explanation Stranded on the ridge when a storm washed out the trail, the hikers had no tent, only a tarp and a coil of rope. From these and a few fallen branches they fashioned a shelter that kept them dry for two nights, until rescuers arrived. As used in the text, what does the word \"fashioned\" most nearly mean? AcopiedNothing in the passage says or suggests this.Bmade · correct answerCstyled · your answerThis meaning doesn't fit how the word is used in the passage.DimaginedNothing in the passage says or suggests this. Explanation. From a tarp, rope and branches they made a shelter that \"kept them dry.\" \"Styled\" is the clothing sense; the shelter was real, not imagined; and nothing suggests it was a copy of anything. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"fair\" most nearly mean?Hard Your answer: clear ✓ Show detailed explanation The forecast called for fair weather all weekend, so the race organizers didn't bother setting up tents. As used in the text, what does the word \"fair\" most nearly mean? ApaleThis meaning doesn't fit how the word is used in the passage.BevenhandedThis meaning doesn't fit how the word is used in the passage.CjustThis meaning doesn't fit how the word is used in the passage.Dclear · your answer Explanation. In this sentence \"fair\" means \"clear.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"temper\" most nearly mean?HardMarked for review Your answer: moderate ✓ Show detailed explanation A cool breeze from the lake helped temper the afternoon heat at the outdoor concert. As used in the text, what does the word \"temper\" most nearly mean? Amoderate · your answerBhardenThis meaning doesn't fit how the word is used in the passage.CprovokeThis meaning doesn't fit how the word is used in the passage.DangerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"temper\" means \"moderate.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"table\" most nearly mean?Hard Your answer: postpone ✓ Show detailed explanation Because several members were absent, the committee voted to table the proposal until its next meeting. As used in the text, what does the word \"table\" most nearly mean? AdisplayThis meaning doesn't fit how the word is used in the passage.Bpostpone · your answerCfurnishThis meaning doesn't fit how the word is used in the passage.DlistThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"table\" means \"postpone.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"account\" most nearly mean?Hard💡 Hint used Your answer: reason for acting · Correct: version of events Show detailed explanation Two explorers reached the fictional Kessel Glacier in 1902, and their journals disagree. By Okeke's account, the party crossed the glacier in three days with little trouble; by his partner's, the crossing took a week and nearly ended in disaster when a sled fell into a crevasse. As used in the text, what does the word \"account\" most nearly mean? Afinancial recordThis meaning doesn't fit how the word is used in the passage.Bdegree of importanceThis meaning doesn't fit how the word is used in the passage.Creason for acting · your answerThis meaning is close, but it doesn't fit the logic or tone of the sentence.Dversion of events · correct answer Explanation. The two journals give different versions of the crossing, so \"by Okeke's account\" means by his version of events. A financial record and importance (\"of no account\") are other senses; and the journals report what happened, not why anyone acted. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"commands\" most nearly mean?Hard Your answer: leads · Correct: deserves Show detailed explanation Noah's careful research commands respect even from historians who disagree with its conclusions. As used in the text, what does the word \"commands\" most nearly mean? AordersThis meaning doesn't fit how the word is used in the passage.Bdeserves · correct answerCcontrolsThis meaning doesn't fit how the word is used in the passage.Dleads · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"commands\" means \"deserves.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the final sentence, \"persuasive\" most nearly meansHard Your answer: rhetorically compelling ✓ Show detailed explanation Dorothea Lange's 1936 photograph of a mother and her children in a California pea-pickers' camp, now known as \"Migrant Mother,\" is often treated as a plain record of the Great Depression. Yet Lange did not merely record what was in front of her. She took several exposures that day, moving closer to the family each time, and chose which of them to show. She composed, selected, and framed her subjects with the eye of a painter. In this sense, her documentary work is less a mirror held up to reality than a persuasive argument about it. As used in the final sentence, \"persuasive\" most nearly means AmisleadingBrhetorically compelling · your answerCadvertisingDmildly interesting Explanation. \"Persuasive argument\" here means one designed to convince the viewer — a rhetorically compelling case. It's not accusing Lange of manipulation. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"tempered\" most nearly mean?Hard Your answer: hardened · Correct: moderated Show detailed explanation In her review of the student exhibition, the critic praised the boldness of the paintings but tempered that praise with a warning. Boldness alone, she wrote, would not carry the young artists far; several of the canvases showed a confidence that their drawing skills had not yet earned. As used in the text, what does the word \"tempered\" most nearly mean? AintensifiedThis turns around the relationship the text describes (cause and effect, more and less, before and after).Bhardened · your answerThis meaning doesn't fit how the word is used in the passage.CwithdrewThis goes beyond the text: it may sound reasonable, but nothing in the text establishes it.Dmoderated · correct answer Explanation. She praised the paintings but added a warning, which moderated the praise without taking it back. \"Hardened\" is the metalworking sense; \"withdrew\" goes too far, since the praise stands; and \"intensified\" reverses the effect of a warning. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the phrase \"bore out\" most nearly mean?Hard Your answer: carried away · Correct: confirmed Show detailed explanation Later surveys bore out Liam's prediction: as expected, the number of nesting birds rose once the island's rats were removed. As used in the text, what does the phrase \"bore out\" most nearly mean? AtoleratedThis meaning doesn't fit how the word is used in the passage.Bconfirmed · correct answerCcarried away · your answerThis meaning doesn't fit how the word is used in the passage.Dgave birth toThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"bore out\" means \"confirmed.\" The other choices are other meanings of the phrase that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"checked\" most nearly mean?Hard Your answer: held back ✓ Show detailed explanation The fictional Tamsin pine beetle can kill a forest within a few years. Foresters in the Arlo Hills have found that cold winters once checked its spread: temperatures below minus thirty degrees killed most beetle larvae under the bark, keeping the population small enough for the trees to survive. As winters have warmed, that limit has weakened. As used in the text, what does the word \"checked\" most nearly mean? AinspectedThis meaning doesn't fit how the word is used in the passage.Bsped upThis turns around the relationship the text describes (cause and effect, more and less, before and after).CmarkedThis meaning doesn't fit how the word is used in the passage.Dheld back · your answer Explanation. Cold winters killed larvae and kept the population small, so they held back the beetle's spread; the text then calls this \"that limit.\" \"Inspected\" and \"marked\" are other senses of \"checked,\" and \"sped up\" reverses the effect. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem",
+    "review": "As used in the text, what does the word \"bear\" most nearly mean?Hard💡 Hint used Your answer: carry · Correct: withstand Show detailed explanation The company's report claimed that its new filter removed every contaminant from tap water. The claim did not bear close examination: independent tests found that the filter caught most large particles but let through nearly all of the dissolved metals that worried residents most. As used in the text, what does the word \"bear\" most nearly mean? AinviteThis meaning is close, but it doesn't fit the logic or tone of the sentence.Bwithstand · correct answerCcarry · your answerThis meaning doesn't fit how the word is used in the passage.Dgive birth toThis meaning doesn't fit how the word is used in the passage. Explanation. The tests showed the claim was false, so it could not withstand close examination. \"Carry\" and \"give birth to\" are other senses; and \"invite\" fits the idea of examination but would mean the claim encouraged scrutiny, the opposite of failing it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"fair\" most nearly mean?Hard Your answer: clear ✓ Show detailed explanation The forecast called for fair weather all weekend, so the race organizers didn't bother setting up tents. As used in the text, what does the word \"fair\" most nearly mean? ApaleThis meaning doesn't fit how the word is used in the passage.BevenhandedThis meaning doesn't fit how the word is used in the passage.CjustThis meaning doesn't fit how the word is used in the passage.Dclear · your answer Explanation. In this sentence \"fair\" means \"clear.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"temper\" most nearly mean?HardMarked for review Your answer: moderate ✓ Show detailed explanation A cool breeze from the lake helped temper the afternoon heat at the outdoor concert. As used in the text, what does the word \"temper\" most nearly mean? Amoderate · your answerBhardenThis meaning doesn't fit how the word is used in the passage.CprovokeThis meaning doesn't fit how the word is used in the passage.DangerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"temper\" means \"moderate.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"table\" most nearly mean?Hard Your answer: postpone ✓ Show detailed explanation Because several members were absent, the committee voted to table the proposal until its next meeting. As used in the text, what does the word \"table\" most nearly mean? AdisplayThis meaning doesn't fit how the word is used in the passage.Bpostpone · your answerCfurnishThis meaning doesn't fit how the word is used in the passage.DlistThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"table\" means \"postpone.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"account\" most nearly mean?Hard💡 Hint used Your answer: reason for acting · Correct: version of events Show detailed explanation Two explorers reached the fictional Kessel Glacier in 1902, and their journals disagree. By Okeke's account, the party crossed the glacier in three days with little trouble; by his partner's, the crossing took a week and nearly ended in disaster when a sled fell into a crevasse. As used in the text, what does the word \"account\" most nearly mean? Afinancial recordThis meaning doesn't fit how the word is used in the passage.Bdegree of importanceThis meaning doesn't fit how the word is used in the passage.Creason for acting · your answerThis meaning is close, but it doesn't fit the logic or tone of the sentence.Dversion of events · correct answer Explanation. The two journals give different versions of the crossing, so \"by Okeke's account\" means by his version of events. A financial record and importance (\"of no account\") are other senses; and the journals report what happened, not why anyone acted. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"commands\" most nearly mean?Hard Your answer: leads · Correct: deserves Show detailed explanation Noah's careful research commands respect even from historians who disagree with its conclusions. As used in the text, what does the word \"commands\" most nearly mean? AordersThis meaning doesn't fit how the word is used in the passage.Bdeserves · correct answerCcontrolsThis meaning doesn't fit how the word is used in the passage.Dleads · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"commands\" means \"deserves.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the final sentence, \"persuasive\" most nearly meansHard Your answer: rhetorically compelling ✓ Show detailed explanation Dorothea Lange's 1936 photograph of a mother and her children in a California pea-pickers' camp, now known as \"Migrant Mother,\" is often treated as a plain record of the Great Depression. Yet Lange did not merely record what was in front of her. She took several exposures that day, moving closer to the family each time, and chose which of them to show. She composed, selected, and framed her subjects with the eye of a painter. In this sense, her documentary work is less a mirror held up to reality than a persuasive argument about it. As used in the final sentence, \"persuasive\" most nearly means AmisleadingBrhetorically compelling · your answerCadvertisingDmildly interesting Explanation. \"Persuasive argument\" here means one designed to convince the viewer — a rhetorically compelling case. It's not accusing Lange of manipulation. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"tempered\" most nearly mean?Hard Your answer: hardened · Correct: moderated Show detailed explanation In her review of the student exhibition, the critic praised the boldness of the paintings but tempered that praise with a warning. Boldness alone, she wrote, would not carry the young artists far; several of the canvases showed a confidence that their drawing skills had not yet earned. As used in the text, what does the word \"tempered\" most nearly mean? AintensifiedThis turns around the relationship the text describes (cause and effect, more and less, before and after).Bhardened · your answerThis meaning doesn't fit how the word is used in the passage.CwithdrewThis goes beyond the text: it may sound reasonable, but nothing in the text establishes it.Dmoderated · correct answer Explanation. She praised the paintings but added a warning, which moderated the praise without taking it back. \"Hardened\" is the metalworking sense; \"withdrew\" goes too far, since the praise stands; and \"intensified\" reverses the effect of a warning. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the phrase \"bore out\" most nearly mean?Hard Your answer: carried away · Correct: confirmed Show detailed explanation Later surveys bore out Liam's prediction: as expected, the number of nesting birds rose once the island's rats were removed. As used in the text, what does the phrase \"bore out\" most nearly mean? AtoleratedThis meaning doesn't fit how the word is used in the passage.Bconfirmed · correct answerCcarried away · your answerThis meaning doesn't fit how the word is used in the passage.Dgave birth toThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"bore out\" means \"confirmed.\" The other choices are other meanings of the phrase that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"checked\" most nearly mean?Hard Your answer: held back ✓ Show detailed explanation The fictional Tamsin pine beetle can kill a forest within a few years. Foresters in the Arlo Hills have found that cold winters once checked its spread: temperatures below minus thirty degrees killed most beetle larvae under the bark, keeping the population small enough for the trees to survive. As winters have warmed, that limit has weakened. As used in the text, what does the word \"checked\" most nearly mean? AinspectedThis meaning doesn't fit how the word is used in the passage.Bsped upThis turns around the relationship the text describes (cause and effect, more and less, before and after).CmarkedThis meaning doesn't fit how the word is used in the passage.Dheld back · your answer Explanation. Cold winters killed larvae and kept the population small, so they held back the beetle's spread; the text then calls this \"that limit.\" \"Inspected\" and \"marked\" are other senses of \"checked,\" and \"sped up\" reverses the effect. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
@@ -1023,12 +1023,12 @@
      "answered": 10,
      "correct": 5,
      "rw": {
-      "theta": 0.189,
-      "rawTheta": 0.189,
+      "theta": 0.193,
+      "rawTheta": 0.193,
       "se": 0.7,
-      "f": 0.543,
-      "lo": 0.3839,
-      "hi": 0.702,
+      "f": 0.5439,
+      "lo": 0.3848,
+      "hi": 0.703,
       "n": 10,
       "capped": null,
       "score": 530,
@@ -1040,7 +1040,7 @@
     "set": {
      "section": "plan",
      "ids": [
-      "ra385fa6770",
+      "r959dedef59",
       "r594baa6606",
       "r9fd0402dab",
       "r053f8c9cb9",
@@ -1183,7 +1183,7 @@
         "d": "2026-03-02",
         "n": 10,
         "c": 5,
-        "th": 0.189
+        "th": 0.193
        }
       ],
       "moved": null,
@@ -1193,7 +1193,7 @@
     "sat-prep-mistakes-copy": {
      "vocabulary": [
       {
-       "id": "ra385fa6770",
+       "id": "r959dedef59",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1236,7 +1236,7 @@
       "math": [],
       "irt": {
        "rw": [
-        0.543
+        0.5439
        ],
        "math": []
       }
@@ -1245,7 +1245,7 @@
     "sat-prep-mistakes": {
      "vocabulary": [
       {
-       "id": "ra385fa6770",
+       "id": "r959dedef59",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1603,7 +1603,7 @@
     "satprep:variety": {
      "reading": [
       "t:reading:5477",
-      "c:copied | imagined | made | styled",
+      "c:carry | give birth to | invite | withstand",
       "t:reading:4435",
       "c:clear | evenhanded | just | pale",
       "t:reading:4445",
@@ -1663,7 +1663,7 @@
     },
     "sat-prep-seen": {
      "reading": [
-      "ra385fa6770",
+      "r959dedef59",
       "r594baa6606",
       "r9fd0402dab",
       "r053f8c9cb9",
@@ -2396,12 +2396,12 @@
      "answered": 30,
      "correct": 16,
      "rw": {
-      "theta": 0.189,
-      "rawTheta": 0.189,
+      "theta": 0.193,
+      "rawTheta": 0.193,
       "se": 0.7,
-      "f": 0.543,
-      "lo": 0.3839,
-      "hi": 0.702,
+      "f": 0.5439,
+      "lo": 0.3848,
+      "hi": 0.703,
       "n": 10,
       "capped": null,
       "score": 530,
@@ -2579,7 +2579,7 @@
         "d": "2026-03-02",
         "n": 10,
         "c": 5,
-        "th": 0.189
+        "th": 0.193
        }
       ],
       "moved": null,
@@ -2602,7 +2602,7 @@
     "sat-prep-mistakes-copy": {
      "vocabulary": [
       {
-       "id": "ra385fa6770",
+       "id": "r959dedef59",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2726,7 +2726,7 @@
       "math": [],
       "irt": {
        "rw": [
-        0.543
+        0.5439
        ],
        "math": [
         0.7234
@@ -2755,7 +2755,7 @@
     "sat-prep-mistakes": {
      "vocabulary": [
       {
-       "id": "ra385fa6770",
+       "id": "r959dedef59",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -3006,7 +3006,7 @@
       "d": "2026-03-02",
       "n": 10,
       "c": 5,
-      "th": 0.189
+      "th": 0.193
      }
     ],
     "moved": null,
@@ -3029,7 +3029,7 @@
   "satprep:variety": {
    "reading": [
     "t:reading:5477",
-    "c:copied | imagined | made | styled",
+    "c:carry | give birth to | invite | withstand",
     "t:reading:4435",
     "c:clear | evenhanded | just | pale",
     "t:reading:4445",
@@ -3090,7 +3090,7 @@
   "sat-prep-mistakes-copy": {
    "vocabulary": [
     {
-     "id": "ra385fa6770",
+     "id": "r959dedef59",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3214,7 +3214,7 @@
     "math": [],
     "irt": {
      "rw": [
-      0.543
+      0.5439
      ],
      "math": [
       0.7234
@@ -3301,7 +3301,7 @@
   },
   "sat-prep-seen": {
    "reading": [
-    "ra385fa6770",
+    "r959dedef59",
     "r594baa6606",
     "r9fd0402dab",
     "r053f8c9cb9",
@@ -3345,7 +3345,7 @@
   "sat-prep-mistakes": {
    "vocabulary": [
     {
-     "id": "ra385fa6770",
+     "id": "r959dedef59",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
