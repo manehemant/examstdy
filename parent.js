@@ -46,7 +46,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const F = () => root.FAMILY_CORE;
   const C = () => root.CONSENT;
-  const REGISTRY_SRC = "packs/registry.js?v=9";
+  const REGISTRY_SRC = "packs/registry.js?v=10";
 
   let ctx = null;            // { backend, user, brand, mockInbox }
   let kids = [];             // listChildren()

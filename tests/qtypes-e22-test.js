@@ -91,7 +91,8 @@ function platformItems(ctx) {
       store.expand = ctx.LOADER.forPack("t-" + bank + f).expand;
       for (const q of store.expand(raw.chunk, raw).questions) {
         const s = status.get(q._id);
-        if (s === "reviewed" || s === "approved") out.push(q);
+        // Past papers: the harness lists a fixed sample (every 25th question of each paper), as here.
+        if ((s === "reviewed" || s === "approved") && !(q._pyq && q._pyq.n % 25 !== 1)) out.push(q);
       }
     }
   }
