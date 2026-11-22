@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:poqzl3xmmn","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"How many numbers are there between 99 and 1000 such that the digit 8 occupies the units place?","options":["64","80","90","104"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2017,"paper":"csat","n":51}}

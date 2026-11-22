@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:cba21prytl","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"An 8-digit number 4252746B leaves remainder 0 when divided by 3. How many values of B are possible ?","options":["2","3","4","6"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2019,"paper":"csat","n":75}}

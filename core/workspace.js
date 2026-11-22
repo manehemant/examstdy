@@ -42,6 +42,7 @@
   let chartHome = null;   // where #progressChart lives on the SAT dashboard
   let chartSaved = null;  // its SAT title, note and empty text while it is moved
   let pendingMock = null; // sign-in intent: the exam whose mock start screen opens once its workspace draws
+  let pendingQuestion = null; // a question link's question (core/qlink.js): { exam, q, choice, reveal }, shown once its workspace draws
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -110,6 +111,8 @@
     syncSwitcher();
     if (after && after.kind === "request") { showPicker(); requestAfterAuth(after); return null; }
     if (after && after.kind === "exam" && after.mode === "mock") pendingMock = after.id;
+    // A question link (core/qlink.js): the question the visitor signed in to see, answered.
+    if (after && after.kind === "question") pendingQuestion = { exam: after.exam, q: after.q, choice: after.choice, reveal: true };
     // No SAT by default: an account whose SAT was only the old silent default
     // (account.js checkSatDefault) isn't an SAT user here.
     const satUser = root.SATPREP_NO_SAT_DEFAULT ? false : o.satUser;
@@ -121,6 +124,8 @@
     syncSwitcher();
     // A guest (no account) never gets SAT's own workspace: it would show this
     // device's SAT data and save nothing. openExam shows them SAT's sign-up offer.
+    // Signed in on a question link itself (/<exam>/?q=<id>): that question, to answer.
+    if (!pendingQuestion && r.exam && r.source === "path" && !gated() && root.QLINK && root.QLINK.wanted(r.exam)) pendingQuestion = { exam: r.exam, q: root.QLINK.wanted(r.exam), choice: null, reveal: false };
     if (r.exam === "sat" && gated()) { openExam("sat"); return null; }
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
     if (r.exam) { openExam(r.exam); return null; }
@@ -504,7 +509,11 @@
       $("ehPractice").hidden = false;
       // Practice is open, so the chart waits for an account, not for practice (ads gate G3).
       if (ready) $("chartEmpty").textContent = "Your progress chart starts with a free account.";
-      root.RUNNER.renderGuest(pack);
+      // A question link (/<exam>/?q=<id>, core/qlink.js): that one question and the sign-up card;
+      // an ID it can't show falls back to the usual card.
+      const q = ready && root.QLINK ? root.QLINK.wanted(pack.id) : null;
+      if (q) root.QLINK.renderGuest(pack, q);
+      else root.RUNNER.renderGuest(pack);
       return;
     }
     $("ehSoon").hidden = ready;
@@ -516,6 +525,11 @@
         pendingMock = null;
         const paper = root.MOCK.available(pack) ? root.MOCK.papers(pack)[0] : null;
         if (paper) root.MOCK.open(paper.key);
+      }
+      if (pendingQuestion && pendingQuestion.exam === pack.id && root.QLINK) {
+        const x = pendingQuestion;
+        pendingQuestion = null;
+        root.QLINK.open(pack, x);
       }
     } else $("ehPractice").innerHTML = "";
     syncShell();

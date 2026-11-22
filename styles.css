@@ -4440,6 +4440,56 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-guest-save-title { font-size: 0.95rem; }
 .pf-guest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .pf-guest-actions .link-btn { min-height: 44px; }
+
+/* Question links (core/qlink.js, /<exam>/?q=<id>, signed out): one past-paper question, large
+   (owner: body about 19px, headings 28-40px), then the sign-up card, both across the page above
+   the chart, pattern and syllabus. A tap marks an option and reveals nothing. */
+.ql-card, .eh .ql-signup { order: 3; grid-column: 1 / -1; }
+.eh .ql-signup { order: 4; }
+.ql-card { gap: 1rem; padding: 1.4rem 1.5rem 1.5rem; }
+.ql-label { font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.25rem); line-height: 1.2; font-weight: 800; letter-spacing: -0.015em; color: var(--ink); }
+.ql-label:focus { outline: none; }
+.ql-stem, .ql-parts .qt-statement, .ql-parts .qt-list li, .ql-parts .qt-ask, .ql-parts .qt-pairs { font-size: 1.1875rem; line-height: 1.6; color: var(--ink); }
+.ql-parts .qt-statements, .ql-parts .qt-lists, .ql-parts .qt-pairs { margin-bottom: 0.6rem; }
+.ql-parts .qt-ask { margin: 0; }
+.ql-fig img { max-width: min(100%, 44rem); }
+.ql-options { display: flex; flex-direction: column; gap: 0.65rem; }
+.ql-opt {
+  display: flex; align-items: flex-start; gap: 0.9rem; width: 100%; min-height: 56px; padding: 0.85rem 1rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; cursor: pointer;
+  text-align: left; font: inherit; font-size: 1.1875rem; line-height: 1.5; color: var(--ink); transition: border-color 0.12s ease, background 0.12s ease;
+}
+.ql-opt:hover { border-color: var(--ink-muted); background: var(--surface-2); }
+.ql-opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ql-opt.is-picked { border-color: var(--purple); background: var(--tint); box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12); }
+.ql-opt-letter {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 2rem; height: 2rem;
+  border-radius: 8px; background: var(--border-soft); color: var(--ink-soft); font-weight: 700; font-size: 1rem; margin-top: 0.05rem;
+}
+.ql-opt.is-picked .ql-opt-letter { background: var(--accent-solid); color: var(--on-accent-solid); }
+.ql-opt-text { min-width: 0; overflow-wrap: anywhere; }
+.ql-picked { font-size: 1.0625rem; font-weight: 600; color: var(--accent-ink); }
+.ql-picked:empty { display: none; }
+.ql-signup { padding: 1.3rem 1.5rem; gap: 0.75rem; }
+.ql-signup .eh-card-title { font-size: clamp(1.75rem, 1.4rem + 1vw, 2rem); line-height: 1.2; }
+.ql-signup-text { font-size: 1.1875rem; line-height: 1.5; color: var(--ink); }
+.ql-signup .pf-guest-text { font-size: 1.0625rem; }
+.ql-signup .btn { font-size: 1.0625rem; min-height: 48px; }
+.ql-loading { font-size: 1.0625rem; }
+/* Desktops use a 15px base (html 93.75%): the same 19px there. The chart runs across under the cards. */
+@media (min-width: 1024px) {
+  .eh:has(#qlCard) > .eh-chart { grid-column: 1 / -1; }
+  .ql-stem, .ql-parts .qt-statement, .ql-parts .qt-list li, .ql-parts .qt-ask, .ql-parts .qt-pairs, .ql-opt, .ql-signup-text { font-size: 1.2667rem; }
+  .ql-picked, .ql-signup .pf-guest-text, .ql-signup .btn { font-size: 1.1333rem; }
+}
+@media (max-width: 480px) {
+  .ql-card { padding: 1.1rem 1rem 1.2rem; }
+  .ql-signup { padding: 1.1rem 1rem; }
+  .ql-opt { padding: 0.75rem 0.8rem; gap: 0.7rem; }
+}
+/* The revealed answer of a question link signed in without a choice (core/runner.js revealLink): no verdict colours. */
+.feedback.revealed { background: var(--tint); border-color: var(--tint-border); }
+.feedback.revealed .feedback-icon { background: var(--accent-solid); color: var(--on-accent-solid); }
 .pf-guest-nocard { font-size: 0.85rem; color: var(--ink-soft); }
 
 /* Sign-up panels (account.js). */

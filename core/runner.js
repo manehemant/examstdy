@@ -54,6 +54,15 @@
  *                               tier's limits on (core/plans.js, P7) a set is
  *                               checked here as it starts: capped to what's left
  *                               today, or an upgrade card instead }
+ *                             link: a question link's question (core/qlink.js; ids: its one ID):
+ *                               { reveal, choice, more }. It may come from a year kept for
+ *                               the full papers (never an outdated or disputed one). reveal:
+ *                               shown answered at once, with choice (0-3) submitted as the
+ *                               answer, or with none just the key and explanation (recorded
+ *                               nowhere). Its button says more ("Practise more UPSC Prelims
+ *                               past papers") and goes to the exam's past-paper card; an
+ *                               answer is recorded then (or on Back) like a set's, except the
+ *                               progress chart and the level (one question isn't an estimate)
  *   RUNNER.state()            the set on show (tests)
  *   RUNNER.ctxFor(pack)       the pack's chapters, series and sections as above
  *                             (core/mock.js, the full mock tests on #ehPractice)
@@ -209,6 +218,12 @@
     // Past questions reserved for the full papers, outdated or with a disputed key never come into practice (core/pyq.js).
     return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
   }
+  // A question link's question (spec.link, core/qlink.js): a past-paper question of this pack, from any
+  // year, the full papers' reserved years included; never an outdated one or one with a disputed key.
+  function loadLinked(C, chapters) {
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] &&
+      !(root.PYQ && (root.PYQ.isOutdated(q) || root.PYQ.isDisputed(q)))));
+  }
   function seenSet(C) {
     const s = new Set();
     for (const b of C.banks) for (const id of readJson(keyOf("seen", b), [])) if (typeof id === "string") s.add(id);
@@ -323,7 +338,7 @@
           const byId = new Map();
           for (const d of list) for (const q of d.questions) byId.set(q._id, q);
           s.floored = s.ids.filter(id => { const q = byId.get(id); return !!q && !!q._levels && !!q._levels[C.id] && !servable(C, q); }).length;
-          return loadChapters(C, chunks).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
+          return (s.link ? loadLinked(C, chunks) : loadChapters(C, chunks)).then(all => s.ids.map(id => all.find(q => q._id === id)).filter(Boolean));
         });
       })
       : loadChapters(C, chapters).then(pool => {
@@ -344,6 +359,7 @@
         states: questions.map(q => newState(q)),
       };
       showQuiz();
+      if (s.link && s.link.reveal) revealLink(s.link.choice);
     }).catch(err => {
       console.warn("Practice set didn't load: " + (err && err.stack || err));
       backHome("Those questions couldn't load. Check your connection and try again.");
@@ -502,22 +518,59 @@
     t.markAnswered($("pfOptions"), q, a);
     const fb = $("pfFeedback");
     fb.hidden = false;
-    fb.classList.remove("correct", "wrong");
-    fb.classList.add(a.isCorrect ? "correct" : "wrong");
-    $("pfFeedbackIcon").textContent = a.isCorrect ? "✓" : a.kind === "partial" ? "½" : "✕";
-    const title = a.isCorrect ? "Correct!" : a.kind === "partial" ? "Partly right." : "Not quite.";
-    const marks = C.unscored ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
+    fb.classList.remove("correct", "wrong", "revealed");
+    fb.classList.add(a.revealed ? "revealed" : a.isCorrect ? "correct" : "wrong");
+    $("pfFeedbackIcon").textContent = a.revealed ? "i" : a.isCorrect ? "✓" : a.kind === "partial" ? "½" : "✕";
+    // A question link's question revealed without an answer (revealLink): the key, no verdict, no marks.
+    const title = a.revealed ? "The answer" : a.isCorrect ? "Correct!" : a.kind === "partial" ? "Partly right." : "Not quite.";
+    const marks = C.unscored || a.revealed ? "" : `<span class="pf-marks pf-marks-${a.kind}">${marksText(a.marks)} mark${Math.abs(a.marks) === 1 ? "" : "s"}</span>`;
     $("pfFeedbackTitle").innerHTML = esc(title) + marks + (a.hinted ? `<span class="pf-tag">With hint: counts as not yet mastered</span>` : "");
     const parts = t.feedback(q, a.picked !== null && a.picked !== undefined ? a.picked : a.response, chapterOf(q));
     $("pfFeedbackExpl").innerHTML = parts.lead + `<div class="feedback-explanation">${root.QTYPES.textHtml(q, q.explanation)}</div>` + parts.notes + reportHtml(q);
     $("pfSubmit").hidden = true;
     $("pfHintBtn").hidden = true;
     $("pfNext").hidden = false;
-    $("pfNext").textContent = run.index + 1 >= run.questions.length ? "See results →" : "Next →";
+    $("pfNext").textContent = run.spec.link ? run.spec.link.more + " →" : run.index + 1 >= run.questions.length ? "See results →" : "Next →";
+  }
+
+  // ── A question link's question (spec.link, core/qlink.js) ──
+  // Revealed as it opens: their choice submitted as the answer (marked as
+  // any answer is), or with no choice the key and explanation alone.
+  function revealLink(choice) {
+    if (!run || !run.spec.link) return;
+    const q = current(), st = run.states[run.index], t = root.QTYPES.of(q);
+    if (Number.isInteger(choice) && choice >= 0 && choice < t.choices(q)) { select(choice); submit(); return; }
+    const C = ctx(pack);
+    st.answer = { picked: null, response: null, isCorrect: false, partial: null, hinted: false, marks: 0, kind: "revealed", max: root.SCORING.maxMarks(schemeFor(C, q)), revealed: true };
+    showAnswered(q, st);
+    sync();
+  }
+  // Its button, and Back: the answer is recorded like a set's (the daily goal,
+  // seen and weak spots, the chapter's record; not the chart or the level),
+  // then the exam's workspace, at its past-paper card with more.
+  function endLink(more) {
+    const r = run, C = ctx(pack);
+    const answered = r.questions.map((q, i) => ({ q, st: r.states[i], ch: C.chapter[chapterOf(q)] })).filter(x => x.st.answer && !x.st.answer.revealed);
+    if (answered.length) {
+      const day = today();
+      recordDaily(answered);
+      recordBanks(answered, day);
+      recordRest(C, answered, r.spec, answered, day);
+    }
+    stopRun();
+    backHome();
+    if (more) setTimeout(() => {
+      const card = $("pyqHome");
+      if (!card) return;
+      card.scrollIntoView({ block: "start", behavior: root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const h = $("pyqTitle");
+      if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    }, 0);
   }
 
   function next() {
     if (!run) return;
+    if (run.spec.link) { endLink(true); return; }
     if (run.index + 1 >= run.questions.length) { finish(); return; }
     run.index++;
     renderQuestion();
@@ -526,6 +579,7 @@
 
   function leave() {
     if (!run) return backHome();
+    if (run.spec.link) { endLink(false); return; }
     const answered = run.states.filter(s => s.answer).length;
     if (answered && !window.confirm(answered >= run.questions.length ?"Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
     stopRun();
@@ -691,7 +745,7 @@
       c.r = (String(c.r || "") + (mastered(x.st.answer) ? "1" : "0")).slice(-20);
       pr.chapters[chapterOf(x.q)] = c;
     }
-    if (!spec.review && !spec.imported) pr.length = spec.length;
+    if (!spec.review && !spec.imported && !spec.link) pr.length = spec.length;
     writeJson(keyOf("practice", C.id), pr);
   }
   // Chart and levels, per series.

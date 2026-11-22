@@ -21,12 +21,14 @@
  *   are cached the first time a practice set needs them (CONTENT_CACHE). Their
  *   file names carry a hash of their bytes, so a cached file never goes stale:
  *   a new build has new names (old ones stay in the cache; the chunks are small).
+ *   Question links (content-dist/q/<id>.json, core/qlink.js) keep one name per
+ *   question, so they go to the network first, the cache only offline.
  * - Phase 4c: supabase-js (a pinned copy in vendor/, see backend.js) is cached
  *   the first time it loads, so a signed-in student can start the app offline.
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "100";
+const SHELL_VERSION = "101";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
@@ -49,6 +51,7 @@ const SHELL_FILES = [
   "config.js",
   "core/preview.js",
   "core/intent.js",
+  "core/qlink.js",
   "supabase/functions/_shared/brand.js",
   "consent.js",
   "core/storage-keys.js",
@@ -102,6 +105,7 @@ const dataUrl = new URL("data/", scopeUrl).href;
 const packsUrl = new URL("packs/", scopeUrl).href;
 const katexFontsUrl = new URL("vendor/katex-0.19.1/fonts/", scopeUrl).href;
 const contentUrl = new URL("content-dist/", scopeUrl).href;
+const linkUrl = new URL("content-dist/q/", scopeUrl).href;
 // The exam paths (core/exam-router.js: pack ids, their aliases, and the
 // language prefixes reserved for later). On the server each exam path is a
 // copy of index.html and each alias a meta-refresh page (render.yaml); here
@@ -168,6 +172,8 @@ self.addEventListener("fetch", (event) => {
 
   if (req.url.startsWith(dataUrl)) {
     event.respondWith(dataCacheFirst(req));
+  } else if (req.url.startsWith(linkUrl)) {
+    event.respondWith(linkNetworkFirst(req));
   } else if (req.url.startsWith(contentUrl)) {
     event.respondWith(contentCacheFirst(req));
   } else if (req.mode === "navigate") {
@@ -185,6 +191,21 @@ async function contentCacheFirst(req) {
   const res = await fetch(req);
   if (res.ok) await cache.put(req.url.split("?")[0], res.clone());
   return res;
+}
+
+// A question link's payload: always the deployed one when online (its name
+// doesn't change with its content); the copy cached last time when offline.
+async function linkNetworkFirst(req) {
+  const cache = await caches.open(CONTENT_CACHE);
+  try {
+    const res = await fetch(req, { cache: "no-cache" });
+    if (res.ok) await cache.put(req.url.split("?")[0], res.clone());
+    return res;
+  } catch (err) {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    throw err;
+  }
 }
 
 async function dataCacheFirst(req) {

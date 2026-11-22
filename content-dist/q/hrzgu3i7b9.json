@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:hrzgu3i7b9","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"What is X in the sequence\n4, 196, 16, 144, 36, 100, 64, X ?","options":["48","64","125","256"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2019,"paper":"csat","n":51}}

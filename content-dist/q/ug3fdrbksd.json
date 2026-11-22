@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:ug3fdrbksd","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"What is the number of selections of 10 consecutive things out of 12 things in a circle taken in the clockwise direction ?","options":["3","11","12","66"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2023,"paper":"csat","n":48}}
