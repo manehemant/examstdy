@@ -849,7 +849,7 @@
         "en": "Previous year papers"
       },
       "intro": {
-        "en": "The real UPSC Civil Services (Preliminary) papers, 2016 to 2026, keyed from UPSC's answer keys. Take a paper timed, as in the exam, with UPSC's marking (+2 and −0.66 in GS Paper I, +2.5 and −0.83 in CSAT), or practise past questions by topic. Each question shows its source: year, paper and question number."
+        "en": "The real UPSC Civil Services (Preliminary) papers, 2016 to 2026, keyed from UPSC's answer keys where published (2016 uses our own solutions; 2026, UPSC's provisional key). Take a paper timed, as in the exam, with UPSC's marking (+2 and −0.66 in GS Paper I, +2.5 and −0.83 in CSAT), or practise past questions by topic. Each question shows its source: year, paper and question number."
       },
       "label": "{exam} {year}, {paper}, Q{n}",
       "exams": [
@@ -2496,7 +2496,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2020,
           "paper": "gs1",
-          "n": 98
+          "n": 98,
+          "dropped": 2
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2508,19 +2509,22 @@
           "exam": "UPSC CSE Prelims",
           "year": 2021,
           "paper": "gs1",
-          "n": 99
+          "n": 99,
+          "dropped": 1
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2022,
           "paper": "csat",
-          "n": 79
+          "n": 79,
+          "dropped": 1
         },
         {
           "exam": "UPSC CSE Prelims",
           "year": 2022,
           "paper": "gs1",
-          "n": 99
+          "n": 99,
+          "dropped": 1
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2532,7 +2536,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2023,
           "paper": "gs1",
-          "n": 99
+          "n": 99,
+          "dropped": 1
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2544,7 +2549,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2024,
           "paper": "gs1",
-          "n": 97
+          "n": 97,
+          "dropped": 3
         },
         {
           "exam": "UPSC CSE Prelims",
@@ -2568,7 +2574,8 @@
           "exam": "UPSC CSE Prelims",
           "year": 2026,
           "paper": "gs1",
-          "n": 99
+          "n": 99,
+          "dropped": 1
         }
       ],
       "chapters": {

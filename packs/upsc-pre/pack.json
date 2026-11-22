@@ -6,9 +6,15 @@
     "en": "UPSC Civil Services (Preliminary) Examination",
     "hi": "सिविल सेवा (प्रारंभिक) परीक्षा"
   },
-  "description": { "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination." },
-  "tagline": { "en": "Think like an officer. Practise like a topper." },
-  "exam": { "conductingBody": "Union Public Service Commission (UPSC)" },
+  "description": {
+    "en": "General Studies and CSAT practice for the UPSC Civil Services Preliminary Examination."
+  },
+  "tagline": {
+    "en": "Think like an officer. Practise like a topper."
+  },
+  "exam": {
+    "conductingBody": "Union Public Service Commission (UPSC)"
+  },
   "trademark": {
     "mark": null,
     "notice": {
@@ -831,7 +837,7 @@
       "en": "Previous year papers"
     },
     "intro": {
-      "en": "The real UPSC Civil Services (Preliminary) papers, 2016 to 2026, keyed from UPSC's answer keys. Take a paper timed, as in the exam, with UPSC's marking (+2 and −0.66 in GS Paper I, +2.5 and −0.83 in CSAT), or practise past questions by topic. Each question shows its source: year, paper and question number."
+      "en": "The real UPSC Civil Services (Preliminary) papers, 2016 to 2026, keyed from UPSC's answer keys where published (2016 uses our own solutions; 2026, UPSC's provisional key). Take a paper timed, as in the exam, with UPSC's marking (+2 and −0.66 in GS Paper I, +2.5 and −0.83 in CSAT), or practise past questions by topic. Each question shows its source: year, paper and question number."
     },
     "label": "{exam} {year}, {paper}, Q{n}",
     "exams": [

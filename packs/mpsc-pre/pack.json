@@ -15,9 +15,15 @@
     "verifiedOn": "2026-11-13",
     "note": "Scheme §2.1-2.9: three stages (combined prelims, service-wise Main, interview). The 2026 cycle (advt 132/2025) covered State Services (79 posts) and Maharashtra Veterinary Service; prelims held Sunday 31 May 2026."
   },
-  "description": { "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)." },
-  "tagline": { "en": "Your road to Maharashtra's top services starts here." },
-  "exam": { "conductingBody": "Maharashtra Public Service Commission (MPSC)" },
+  "description": {
+    "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)."
+  },
+  "tagline": {
+    "en": "Your road to Maharashtra's top services starts here."
+  },
+  "exam": {
+    "conductingBody": "Maharashtra Public Service Commission (MPSC)"
+  },
   "trademark": {
     "mark": null,
     "notice": {
@@ -1106,7 +1112,7 @@
       "mr": "मागील वर्षांच्या प्रश्नपत्रिका"
     },
     "intro": {
-      "en": "The real MPSC State Services (Preliminary) papers, 2017 to 2026, keyed from MPSC's final answer keys. Take a paper timed, as in the exam, with that year's marking, or practise past questions by topic. Each question shows its source: year, paper and question number.",
+      "en": "The real MPSC State Services (Preliminary) papers, 2017 to 2026, keyed from MPSC's final answer keys where published (2017 and 2018 use our own solutions). Take a paper timed, as in the exam, with that year's marking, or practise past questions by topic. Each question shows its source: year, paper and question number.",
       "mr": "राज्य सेवा पूर्व परीक्षेच्या 2017 ते 2026 च्या मूळ प्रश्नपत्रिका."
     },
     "label": "{exam} {year}, {paper}, Q{n}",
@@ -1207,7 +1213,7 @@
         "en": "Each paper is marked by the rule printed in its booklet: 2017–2020 deduct one third of a question's marks for a wrong answer, 2021–2026 one quarter. Decision-making questions in Paper II carry no negative marks, and where MPSC's key grades every option, each option earns its own marks."
       },
       {
-        "en": "Questions MPSC cancelled in its final key are left out, so a paper may have fewer than its full count; the paper's time stays the same."
+        "en": "Questions MPSC cancelled in its final key are left out, and so are a few we left out ourselves because no option is correct or the question is misprinted; the card says which. A paper may therefore have fewer than its full count; its time stays the same."
       }
     ]
   },

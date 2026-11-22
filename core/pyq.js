@@ -91,7 +91,8 @@
       const name = T(s.name) || m.paper;
       out.push({ key: keyOf(m), exam: m.exam, short: examShort(cfg, m.exam), year: m.year, paper: m.paper, shift: m.shift || null, n: m.n,
         name, fullName: T(s.fullName) || name, shiftName: m.shift ? (T((s.shifts || {})[m.shift]) || m.shift) : "", minutes: Number(s.minutes) || 0,
-        count: Number(s.count) || m.n, marking: s.marking || null, subject: s.subject || null, sections: Array.isArray(s.sections) ? s.sections : null });
+        count: Number(s.count) || m.n, marking: s.marking || null, subject: s.subject || null, sections: Array.isArray(s.sections) ? s.sections : null,
+        dropped: Number(m.dropped) || 0, leftOut: Number(m.leftOut) || 0, examiner: (cfg.exams.find(e => e.exam === m.exam) || {}).examiner || String(m.exam).split(" ")[0] });
     }
     const order = cfg.papers.map(x => x.id);
     return out.sort((a, b) => b.year - a.year || order.indexOf(a.paper) - order.indexOf(b.paper) || String(a.shift || "").localeCompare(String(b.shift || "")));
@@ -165,10 +166,13 @@
         const ss = list.filter(s => s.year === y && s.paper === id);
         if (!ss.length) return `<td class="pyq-cell is-none" data-label="${esc(id)}">Not yet</td>`;
         return `<td class="pyq-cell" data-label="${esc(ss[0].name)}">` + ss.map(s => {
-          const l = lastOf(s.key), dropped = Math.max(0, s.count - s.n);
+          // Left out of the paper: dropped by the examiner in its key (provenance.pyq.dropped), or by us
+          // (no correct option, a misprint: flagged items); any other shortfall is counted as ours too.
+          const l = lastOf(s.key), missing = Math.max(0, s.count - s.n), dropped = Math.min(missing, s.dropped), ours = missing - dropped;
+          const why = [dropped ? dropped + " dropped by " + s.examiner : "", ours ? ours + " left out by us: no correct option or a misprint" : ""].filter(Boolean).join(", ");
           return `<div class="pyq-sitting">` + (s.shiftName ? `<span class="pyq-shift">${esc(s.shiftName)}</span>` : "") +
             `<button type="button" class="btn btn-secondary pyq-go" data-pyq-start="${esc(s.key)}">Take timed paper<span class="sr-only">: ${esc(titleOf(s))}</span></button>` +
-            `<span class="pyq-meta">${esc(s.n)} questions${dropped ? ` (${dropped} dropped by the examiner)` : ""}</span>` +
+            `<span class="pyq-meta">${esc(s.n)} questions${why ? ` (${esc(why)})` : ""}</span>` +
             (l ? `<span class="pyq-last">Last: ${esc(round2(l.total.marks))} / ${esc(round2(l.total.max))}</span>` : "") + `</div>`;
         }).join("") + `</td>`;
       }).join("");

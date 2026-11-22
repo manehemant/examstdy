@@ -319,6 +319,20 @@ function compile(root, opts) {
         }
       }
     }
+    // Past-paper questions that don't ship, per paper and pack: dropped by the examiner (retired,
+    // provenance.pyq.dropped) or left out by us (flagged: no correct option, a misprint...), so
+    // the paper card can say which is which.
+    for (const r of items) {
+      const it = r.item, q = it.origin === "pyq" && it.provenance && it.provenance.pyq;
+      if (!q || it.qtype === "set" || ships(it)) continue;
+      for (const p of Object.keys(it.packs || {})) {
+        const b = allowedBanks(root, p, bankCache, !opts.includeDrafts && !opts.includeReviewed);
+        if (b && !b.has(bank)) continue;
+        const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {} });
+        const k = pyqKey(q), kind = q.dropped === true ? "dropped" : "leftOut";
+        (P[kind] = P[kind] || {})[k] = (P[kind][k] || 0) + 1;
+      }
+    }
     if (!shipped) continue;
     for (const r of items) {
       for (const old of r.item.renamedFrom || []) idIndex.renames[old] = r.item.id;
@@ -358,6 +372,8 @@ function compile(root, opts) {
         papers: Object.keys(packPyq[p].papers).sort().map(k => {
           const [exam, year, paper, shift] = k.split("|");
           const o = { exam, year: Number(year), paper, n: packPyq[p].papers[k] };
+          if ((packPyq[p].dropped || {})[k]) o.dropped = packPyq[p].dropped[k];
+          if ((packPyq[p].leftOut || {})[k]) o.leftOut = packPyq[p].leftOut[k];
           if (shift) o.shift = shift;
           return o;
         }),

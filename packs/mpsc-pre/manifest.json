@@ -1965,7 +1965,8 @@
         "exam": "MPSC State Services Prelims",
         "year": 2017,
         "paper": "CSAT Paper II",
-        "n": 77
+        "n": 77,
+        "leftOut": 3
       },
       {
         "exam": "MPSC State Services Prelims",
@@ -1977,7 +1978,8 @@
         "exam": "MPSC State Services Prelims",
         "year": 2018,
         "paper": "CSAT Paper II",
-        "n": 79
+        "n": 79,
+        "leftOut": 1
       },
       {
         "exam": "MPSC State Services Prelims",
@@ -1989,61 +1991,74 @@
         "exam": "MPSC State Services Prelims",
         "year": 2019,
         "paper": "CSAT Paper II",
-        "n": 76
+        "n": 76,
+        "dropped": 3,
+        "leftOut": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2019,
         "paper": "GS Paper I",
-        "n": 96
+        "n": 96,
+        "dropped": 3,
+        "leftOut": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2020,
         "paper": "CSAT Paper II",
-        "n": 79
+        "n": 79,
+        "dropped": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2020,
         "paper": "GS Paper I",
-        "n": 97
+        "n": 97,
+        "dropped": 3
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2021,
         "paper": "CSAT Paper II",
-        "n": 78
+        "n": 78,
+        "dropped": 1,
+        "leftOut": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2021,
         "paper": "GS Paper I",
-        "n": 93
+        "n": 93,
+        "dropped": 7
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2022,
         "paper": "CSAT Paper II",
-        "n": 79
+        "n": 79,
+        "dropped": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2022,
         "paper": "GS Paper I",
-        "n": 97
+        "n": 97,
+        "dropped": 3
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2023,
         "paper": "CSAT Paper II",
-        "n": 79
+        "n": 79,
+        "dropped": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2023,
         "paper": "GS Paper I",
-        "n": 98
+        "n": 98,
+        "dropped": 2
       },
       {
         "exam": "MPSC State Services Prelims",
@@ -2061,13 +2076,15 @@
         "exam": "MPSC State Services Prelims",
         "year": 2025,
         "paper": "CSAT Paper II",
-        "n": 79
+        "n": 79,
+        "leftOut": 1
       },
       {
         "exam": "MPSC State Services Prelims",
         "year": 2025,
         "paper": "GS Paper I",
-        "n": 98
+        "n": 98,
+        "dropped": 2
       },
       {
         "exam": "MPSC State Services Prelims",
@@ -2079,7 +2096,8 @@
         "exam": "MPSC State Services Prelims",
         "year": 2026,
         "paper": "GS Paper I",
-        "n": 94
+        "n": 94,
+        "dropped": 6
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -2139,7 +2157,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2020,
         "paper": "gs1",
-        "n": 98
+        "n": 98,
+        "dropped": 2
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -2151,19 +2170,22 @@
         "exam": "UPSC CSE Prelims",
         "year": 2021,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2022,
         "paper": "csat",
-        "n": 79
+        "n": 79,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2022,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -2175,7 +2197,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2023,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -2187,7 +2210,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2024,
         "paper": "gs1",
-        "n": 97
+        "n": 97,
+        "dropped": 3
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -2211,7 +2235,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2026,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       }
     ],
     "chapters": {

@@ -1512,7 +1512,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2020,
         "paper": "gs1",
-        "n": 98
+        "n": 98,
+        "dropped": 2
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1524,19 +1525,22 @@
         "exam": "UPSC CSE Prelims",
         "year": 2021,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2022,
         "paper": "csat",
-        "n": 79
+        "n": 79,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
         "year": 2022,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1548,7 +1552,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2023,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1560,7 +1565,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2024,
         "paper": "gs1",
-        "n": 97
+        "n": 97,
+        "dropped": 3
       },
       {
         "exam": "UPSC CSE Prelims",
@@ -1584,7 +1590,8 @@
         "exam": "UPSC CSE Prelims",
         "year": 2026,
         "paper": "gs1",
-        "n": 99
+        "n": 99,
+        "dropped": 1
       }
     ],
     "chapters": {
