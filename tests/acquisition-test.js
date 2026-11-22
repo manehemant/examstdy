@@ -193,18 +193,23 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   await db.query("insert into public.staff (user_id) values ($1)", [ADMIN]);
   await db.exec("delete from public.profiles where id not in (select user_id from public.staff)");
   await db.exec("delete from auth.users where id not in (select user_id from public.staff)");
+  // The sign-up counters start empty here; the admin's email is confirmed (a team sign-up: staff).
+  // Sign-ups are finished accounts (20261206000001_real_signups.sql): these addresses aren't test ones.
+  await db.exec("delete from public.account_daily");
+  await db.query("update auth.users set email_confirmed_at = now() where id = $1", [ADMIN]);
+  const mkAt = async (email, meta, provider) => (await db.query("insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3) returning id",
+    [email, JSON.stringify(meta || {}), JSON.stringify({ provider: provider || "email" })])).rows[0].id;
+  let m = 0;
+  const mkS = (meta) => mkAt("s" + (++m) + "@learner.in", meta);
   const prog = (u, key, value) => db.query("insert into public.progress (user_id, key, value) values ($1, $2, $3) on conflict (user_id, key) do update set value = excluded.value", [u, key, JSON.stringify(value)]);
   const dayIn = async (u, plusHours) => (await one("select ((created_at + make_interval(hours => $2)) at time zone 'Asia/Kolkata')::date::text d from public.profiles where id = $1", [u, plusHours || 0])).d;
   const A = [];
-  for (let i = 0; i < 3; i++) A.push(await mk(adult({ acq_source: "fb", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" })));
-  const B1 = await mk(adult({ acq_source: "ig", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
-  const N1 = await mk(adult());
+  for (let i = 0; i < 3; i++) A.push(await mkS(adult({ acq_source: "fb", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" })));
+  const B1 = await mkS(adult({ acq_source: "ig", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
+  const N1 = await mkS(adult());
   for (const u of [...A, B1, N1, ADMIN]) await db.query("update public.profiles set timezone = 'Asia/Kolkata' where id = $1", [u]);
-  // Confirmed emails: two of the three facebook sign-ups and the instagram one; the untagged one not.
-  for (const u of [A[0], A[1], B1]) await db.query("update auth.users set email_confirmed_at = now() where id = $1", [u]);
-  // Not counted at all: a tagged adult whose consent status isn't not_required (can't happen today; the filter holds anyway).
-  const odd2 = await mk(adult({ acq_source: "fb", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
-  await db.query("update public.profiles set consent_status = 'confirmed' where id = $1", [odd2]);
+  // Confirmed emails (sign-ups): two of the three facebook ones, the instagram one and the untagged one; A[2] never confirms (not a sign-up).
+  for (const u of [A[0], A[1], B1, N1]) await db.query("update auth.users set email_confirmed_at = now() where id = $1", [u]);
   // A[0]: a set the next day (activated); A[1]: a set three days later (not); A[2]: answered but no scored set (not); B1: a set on the day (activated); N1: no tag, activated.
   await prog(A[0], "xp.upsc-pre.scores", { [await dayIn(A[0], 24)]: { irt: { gs: [0.5, 0.6] } } });
   await prog(A[1], "xp.upsc-pre.scores", { [await dayIn(A[1], 72)]: { irt: { gs: [0.5] } } });
@@ -218,27 +223,38 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
   check(/permission denied/.test(anonSt.error || "") && /not_admin/.test(stuSt.error || ""), "admin_acquisition_stats: anon has no execute; a signed-in student gets not_admin", [anonSt.error, stuSt.error]);
   const bad = await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, ($1::date - 1), false) r", [today]));
   check(/invalid range/.test(bad.error || ""), "admin_acquisition_stats: a range that ends before it starts is refused");
-  const st = (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, false) r", [today]))).rows[0].r;
-  const row = (s, c, a) => st.rows.find(r => r.source === s && r.campaign === c && r.content === a);
-  check(row("facebook", "in-launch-upsc-2612", "a-v1").signups === 3 && row("facebook", "in-launch-upsc-2612", "a-v1").activated === 1 &&
+  const acqSt = async (own) => (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, $2) r", [today, !!own]))).rows[0].r;
+  const tile = async (own) => (await as("authenticated", ADMIN, () => q("select public.admin_account_stats($1::date, $1::date, $2) r", [today, !!own]))).rows[0].r.totals.signups;
+  const st = await acqSt(false);
+  const row = (s, c, a) => st.rows.find(r => r.source === s && r.campaign === c && r.content === a && !r.unknown);
+  check(row("facebook", "in-launch-upsc-2612", "a-v1").signups === 2 && row("facebook", "in-launch-upsc-2612", "a-v1").activated === 1 &&
     row("instagram", "in-launch-upsc-2612", "a-v1").signups === 1 && row("instagram", "in-launch-upsc-2612", "a-v1").activated === 1 &&
     row(null, null, null).signups === 1 && row(null, null, null).activated === null && st.rows.length === 3,
-  "admin_acquisition_stats: sign-ups and activated per source x campaign x ad (a set by the day after counts; three days later or an empty set doesn't); the untagged row is sign-ups only (activated null: its practice isn't read); staff left out", st.rows);
-  check(st.totals.signups === 5 && st.totals.tagged_signups === 4 && st.totals.tagged_activated === 2 && !("activated" in st.totals) && st.rows[st.rows.length - 1].source === null,
-    "admin_acquisition_stats: totals (all sign-ups; tagged sign-ups and their activations only); the untagged row last", st.totals);
-  const fbR = row("facebook", "in-launch-upsc-2612", "a-v1"), igR = row("instagram", "in-launch-upsc-2612", "a-v1"), noneR = row(null, null, null);
-  check(fbR.confirmed === 2 && igR.confirmed === 1 && noneR.confirmed === 0 && st.totals.confirmed === 3 && st.totals.tagged_confirmed === 3 && fbR.signups === 3,
-    "admin_acquisition_stats: confirmed sign-ups (email confirmed) beside the total, per row and in the totals; consent status other than not_required not counted", { fbR, igR, noneR, totals: st.totals });
+  "admin_acquisition_stats: sign-ups (finished: email confirmed) and activated per source x campaign x ad (a set by the day after counts; three days later doesn't; an unconfirmed sign-up isn't one); the untagged row is sign-ups only (activated null: its practice isn't read); staff left out", st.rows);
+  check(st.totals.signups === 4 && st.totals.tagged_signups === 3 && st.totals.tagged_activated === 2 && st.totals.unknown_signups === 0 && st.totals.confirmed === 4 && st.totals.tagged_confirmed === 3 &&
+    !("activated" in st.totals) && st.rows[st.rows.length - 1].source === null && st.rows.every(r => r.confirmed === r.signups && r.unknown === false),
+    "admin_acquisition_stats: totals (all sign-ups; tagged sign-ups and their activations only; confirmed is the same as sign-ups now); the untagged row last", st.totals);
+  check(st.totals.signups === await tile(false), "admin_acquisition_stats: its sign-ups are the Sign-ups tile's (admin_account_stats) for the same dates", { acq: st.totals.signups, tile: await tile(false) });
   // The untagged account's practice isn't read: a scored set changes nothing.
   await prog(N1, "sat-prep-scores", { [await dayIn(N1)]: { irt: { rw: [0.9] } } });
-  const st2 = (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, false) r", [today]))).rows[0].r;
+  const st2 = await acqSt(false);
   check(JSON.stringify(st2) === JSON.stringify(st), "admin_acquisition_stats: untagged accounts' practice makes no difference to the numbers");
   const FX = require(path.join(__dirname, "fixtures", "admin-stats-fixture.js"))("acquisition", { from: today, to: today });
   const keys = (o) => Object.keys(o || {}).sort().join();
   check(keys(FX) === keys(st) && keys(FX.totals) === keys(st.totals) && keys(FX.range) === keys(st.range) && keys(FX.rows[0]) === keys(st.rows[0]),
     "the dashboard's test data (admin-stats-fixture.js) has admin_acquisition_stats()'s keys", { fx: keys(FX), real: keys(st) });
-  const withOwn = (await as("authenticated", ADMIN, () => q("select public.admin_acquisition_stats($1::date, $1::date, true) r", [today]))).rows[0].r;
-  check(withOwn.totals.signups === 6, "admin_acquisition_stats: include_own counts staff accounts too");
+  // Real sign-ups (20261206000001_real_signups.sql): a team sign-up and a test address only with the toggle; a sign-up deleted since in the Unknown source row.
+  const TM = await mkAt("qa@examstdy.com", adult({ acq_source: "fb", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
+  const TX = await mkAt("e2e@example.com", adult({ acq_source: "fb", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
+  const GONE = await mkS(adult({ acq_source: "ig", acq_campaign: "in-launch-upsc-2612", acq_content: "a-v1" }));
+  for (const u of [TM, TX, GONE]) await db.query("update auth.users set email_confirmed_at = now() where id = $1", [u]);
+  await db.query("delete from auth.users where id = $1", [GONE]);
+  const st3 = await acqSt(false), own3 = await acqSt(true);
+  const unk = st3.rows.find(r => r.unknown);
+  check(st3.totals.signups === 5 && st3.totals.unknown_signups === 1 && unk && unk.signups === 1 && unk.source === null && unk.activated === null && st3.rows[st3.rows.length - 1].unknown === true,
+    "admin_acquisition_stats: a sign-up deleted since (its tags gone) is in the Unknown source row (unknown: true, last); team and test addresses left out", st3);
+  check(st3.totals.signups === await tile(false) && own3.totals.signups === await tile(true) && own3.totals.signups === 8 && own3.rows.find(r => r.source === "facebook").signups === 4,
+    "admin_acquisition_stats: the same as the Sign-ups tile with and without the team (with it: the admin, the team account and the test address too)", { off: st3.totals, on: own3.totals, tileOff: await tile(false), tileOn: await tile(true) });
   check(!JSON.stringify(st).match(/[0-9a-f]{8}-[0-9a-f]{4}-/) && !/@/.test(JSON.stringify(st)), "admin_acquisition_stats: aggregates only (no account id or email)");
   // A content report (as a student), for the content-report admin gate below.
   const rep1 = await as("authenticated", N1, () => q("insert into public.content_reports (item_id, item_rev, pack, reason, app_version) values ('upsc-pre:q1', 1, 'upsc-pre', 'typo', 'test')"));
@@ -509,7 +525,7 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       "keptTags(): the utm_ parameters only (one-time parameters such as deleted, mocklink and backend dropped)");
     check(/cacheAccount\(u\); location\.replace\(location\.pathname \+ keptTags\(\) \+ location\.hash\)/.test(acc) && /location\.replace\(location\.pathname \+ keptTags\(\)\);/.test(acc),
       "account.js: both sign-in restarts (from guest mode, and another account signing in on this tab) keep the tags");
-    const dg = /async function startDeviceGuest\(\) \{[\s\S]*?\n  \}/.exec(acc)[0];
+    const dg = /async function startDeviceGuest\([^)]*\) \{[\s\S]*?\n  \}/.exec(acc)[0];
     check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
     const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
     check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, (render: renderOptOut, )?sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
