@@ -1733,14 +1733,35 @@
     if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
     const srcs = [...document.querySelectorAll("script[data-app-src]")].map(s => s.dataset.appSrc);
     if (!srcs.length) throw new Error("No app scripts listed");
-    return Promise.all(srcs.map(src => new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = false; // run in document order
-      s.onload = res;
-      s.onerror = () => rej(new Error("Couldn't load " + src));
-      document.body.appendChild(s);
-    })));
+    // A tap on a practice card or its Options while these are still loading (a
+    // slow first load shows the page before they run) is kept and replayed once
+    // they have run, instead of being lost (tester, 2026-11-21).
+    let pending = null;
+    const hold = (e) => {
+      const b = e.target && e.target.closest && e.target.closest(".section-card, [data-options-for]");
+      if (!b) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (pending) pending.removeAttribute("aria-busy");
+      pending = b;
+      b.setAttribute("aria-busy", "true");
+    };
+    document.addEventListener("click", hold, true);
+    try {
+      await Promise.all(srcs.map(src => new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = false; // run in document order
+        s.onload = res;
+        s.onerror = () => rej(new Error("Couldn't load " + src));
+        document.body.appendChild(s);
+      })));
+    } finally {
+      document.removeEventListener("click", hold, true);
+      if (pending) pending.removeAttribute("aria-busy");
+    }
+    const tap = pending;
+    if (tap) setTimeout(() => { if (tap.isConnected && !tap.closest("[hidden]")) tap.click(); }, 0);
   }
 
   function onApplied(keys) {

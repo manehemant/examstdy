@@ -55,7 +55,7 @@
   // As tools/repetition-lib.js (tests/variety-test.js checks they agree).
   const choiceKey = (q) => (q && Array.isArray(q.options) && q.options.length ? q.options.map(norm).sort().join(" | ") : null);
   const FORMAT_NATIVE = [
-    /^(?:0|1|2|infinitely many|exactly one|exactly two|zero|no solution|one|two)( \| (?:0|1|2|infinitely many|exactly one|exactly two|zero|no solution|one|two))+$/,
+    /^(?:0|1|2|3|infinitely many|exactly one|exactly two|zero|no solution|one|two|three)( \| (?:0|1|2|3|infinitely many|exactly one|exactly two|zero|no solution|one|two|three))+$/,
     /association/,
     /^(?:[1-4](?:, [1-4])* and [1-4](?: only)?|[1-4] only|all four|only one|only two|only three|neither 1 nor 2|both 1 and 2)( \| |$)/,
     /\ba\b.*\br\b.*(?:true|false)|assertion|reason/,
@@ -137,11 +137,14 @@
   }
   // k questions from pool (already in the order to prefer: shuffled, unseen
   // first), keeping the rules of ctx and relaxing them only as needed.
-  function take(pool, k, ctx) {
+  // maxLevel: relax no further than this (2: keep one per template and per
+  // choice set; the caller fills the rest elsewhere first).
+  function take(pool, k, ctx, maxLevel) {
     const out = [];
     if (k <= 0) return out;
     const used = new Set();
-    for (let level = 0; level <= 4 && out.length < k; level++) {
+    const top = Number.isInteger(maxLevel) ? maxLevel : 4;
+    for (let level = 0; level <= top && out.length < k; level++) {
       for (let i = 0; i < pool.length && out.length < k; i++) {
         if (used.has(i) || !allows(ctx, pool[i], level)) continue;
         used.add(i); out.push(pool[i]); add(ctx, pool[i]);

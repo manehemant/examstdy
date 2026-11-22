@@ -37,7 +37,7 @@
   }
   const choiceKey = o => (Array.isArray(o) && o.length ? o.map(norm).sort().join(" | ") : null);
   const FORMAT_NATIVE = [
-    /^(?:0|1|2|infinitely many|exactly one|exactly two|zero|no solution|one|two)( \| (?:0|1|2|infinitely many|exactly one|exactly two|zero|no solution|one|two))+$/,
+    /^(?:0|1|2|3|infinitely many|exactly one|exactly two|zero|no solution|one|two|three)( \| (?:0|1|2|3|infinitely many|exactly one|exactly two|zero|no solution|one|two|three))+$/,
     /association/,
     /^(?:[1-4](?:, [1-4])* and [1-4](?: only)?|[1-4] only|all four|only one|only two|only three|neither 1 nor 2|both 1 and 2)( \| |$)/,
     /\ba\b.*\br\b.*(?:true|false)|assertion|reason/,

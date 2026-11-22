@@ -196,7 +196,7 @@
      "landing"
     ],
     "goal": "🗓️ Add your test date and target score\nSet goal",
-    "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, medium\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Algebraic Expressions, medium\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, medium\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Linear Functions, medium\nWhy: You haven't practiced Linear Functions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "skillLevel": "Reading and Writing level: Medium · starting point\nMath level: Medium · starting point",
     "gradePrompt": null,
     "fullTest": "Full practice test\nPSAT 8/9 format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
@@ -243,16 +243,16 @@
        "why": "You haven't practiced Vocabulary in Context much yet."
       },
       {
-       "id": "set:math:algebra:medium:10",
+       "id": "set:math:linear-functions:medium:10",
        "kind": "set",
        "section": "math",
        "topics": [
-        "algebra"
+        "linear-functions"
        ],
        "difficulty": "medium",
        "length": 10,
-       "label": "10-question Math set: Algebraic Expressions, medium",
-       "why": "You haven't practiced Algebraic Expressions much yet."
+       "label": "10-question Math set: Linear Functions, medium",
+       "why": "You haven't practiced Linear Functions much yet."
       }
      ],
      "done": [],
@@ -272,7 +272,7 @@
   {
    "step": "grade prompt answered",
    "view": {
-    "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, hard\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "today": "Today's plan\nFinish a set or a full test and your estimated level shows here.\n10-question Reading and Writing set: Vocabulary in Context, hard\nWhy: You haven't practiced Vocabulary in Context much yet.\nStart\n10-question Math set: Linear Functions, hard\nWhy: You haven't practiced Linear Functions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 0 of 2 tasks done\nM\n·\n0/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "skillLevel": "Reading and Writing level: Hard · starting point from your grade\nMath level: Hard · starting point from your grade",
     "setup": [
      "Reading and Writing Short passages, one question each 10 questions · All topics · Auto · Hard",
@@ -410,16 +410,16 @@
        "why": "You haven't practiced Vocabulary in Context much yet."
       },
       {
-       "id": "set:math:algebra:hard:10",
+       "id": "set:math:linear-functions:hard:10",
        "kind": "set",
        "section": "math",
        "topics": [
-        "algebra"
+        "linear-functions"
        ],
        "difficulty": "hard",
        "length": 10,
-       "label": "10-question Math set: Algebraic Expressions, hard",
-       "why": "You haven't practiced Algebraic Expressions much yet."
+       "label": "10-question Math set: Linear Functions, hard",
+       "why": "You haven't practiced Linear Functions much yet."
       }
      ],
      "done": [],
@@ -477,16 +477,16 @@
        "why": "You haven't practiced Vocabulary in Context much yet."
       },
       {
-       "id": "set:math:algebra:hard:10",
+       "id": "set:math:linear-functions:hard:10",
        "kind": "set",
        "section": "math",
        "topics": [
-        "algebra"
+        "linear-functions"
        ],
        "difficulty": "hard",
        "length": 10,
-       "label": "10-question Math set: Algebraic Expressions, hard",
-       "why": "You haven't practiced Algebraic Expressions much yet."
+       "label": "10-question Math set: Linear Functions, hard",
+       "why": "You haven't practiced Linear Functions much yet."
       }
      ],
      "done": [],
@@ -508,16 +508,16 @@
    "set": {
     "label": "Plan · Vocabulary in Context · Hard (few new hard questions left)",
     "ids": [
-     "rcc914a0e88",
-     "r2d91de90f3",
-     "rd7cfa75cb0",
-     "r8e0f3815ee",
-     "radb4b4e28e",
-     "ra5148575f9",
-     "r3e9b749632",
-     "rf00bd74c30",
-     "rd001478404",
-     "r1dfe2cfa44"
+     "r1dfe2cfa44",
+     "rf2eb0fc1d9",
+     "r4800e8cb81",
+     "rf31d2d5791",
+     "rf7254088ba",
+     "r4dd4ea8b8f",
+     "r2f1c52e43a",
+     "r7f1f2b59b6",
+     "rc5cf6e5cd0",
+     "re9a9bccf7b"
     ],
     "section": "plan"
    },
@@ -526,7 +526,7 @@
      "quiz"
     ],
     "quizHead": "Plan · Vocabulary in Context · Hard (few new hard questions left)",
-    "question": "The bakery faced a steep rise in the price of flour, which nearly doubled in a single year.\nAs used in the text, what does the word \"steep\" most nearly mean?\nA\nslanted\nB\nmountainous\nC\nsoaked\nD\nsharp",
+    "question": "A plaque in the fictional town of Halvern credits a clockmaker named Bram Ilves with building the clock in the town hall's tower in 1874. Historian Selin Haddad began to doubt the plaque after finding that Ilves had moved away from Halvern in 1869. Repair records kept inside the clock's case name a different maker, Ines Brandt, and a ledger shows that the town paid her for the work in 1874. Haddad argues that Brandt built the clock and that Ilves was credited later because he was the town's best-known clockmaker.\nAs used in the text, what does the word \"credits\" most nearly mean?\nA\nbelieves\nB\nadds to an account\nC\nnames as responsible\nD\nlends money",
     "feedback": null,
     "goal": "(gone)",
     "today": "(gone)",
@@ -548,16 +548,16 @@
     "set": {
      "section": "plan",
      "ids": [
-      "rcc914a0e88",
-      "r2d91de90f3",
-      "rd7cfa75cb0",
-      "r8e0f3815ee",
-      "radb4b4e28e",
-      "ra5148575f9",
-      "r3e9b749632",
-      "rf00bd74c30",
-      "rd001478404",
-      "r1dfe2cfa44"
+      "r1dfe2cfa44",
+      "rf2eb0fc1d9",
+      "r4800e8cb81",
+      "rf31d2d5791",
+      "rf7254088ba",
+      "r4dd4ea8b8f",
+      "r2f1c52e43a",
+      "r7f1f2b59b6",
+      "rc5cf6e5cd0",
+      "re9a9bccf7b"
      ],
      "index": 0
     }
@@ -573,40 +573,40 @@
    "lsChanged": {
     "satprep:variety": {
      "reading": [
-      "t:reading:4432",
-      "c:mountainous | sharp | slanted | soaked",
-      "t:reading:5162",
-      "c:low in fat | thin and muscular | tilting | unproductive",
-      "t:reading:4438",
-      "c:charm | period | trance | word",
-      "t:reading:4454",
-      "c:fixate | live | reside | stay",
-      "t:reading:4446",
-      "c:lent | saved | shared | skipped",
-      "t:reading:5185",
-      "c:ability | branch of a university | department | teaching staff",
-      "t:reading:5007",
-      "c:hide | pay for | report on | spread over",
-      "t:reading:4317",
-      "c:be uncertain | hang down | rely | trust",
-      "t:reading:5173",
-      "c:present persuasively | set up, as a tent | throw | tilt",
       "t:reading:4304",
-      "c:adds to an account | believes | lends money | names as responsible"
+      "c:adds to an account | believes | lends money | names as responsible",
+      "t:reading:5171",
+      "c:assemble | collect | conclude | pick",
+      "t:reading:4462",
+      "c:competed against | defeated | supported | won",
+      "t:reading:5175",
+      "c:attack | control | electric energy | fee",
+      "t:reading:4452",
+      "c:buried | carved | dark-colored | serious",
+      "t:reading:5480",
+      "c:degree of importance | financial record | reason for acting | version of events",
+      "t:reading:4427",
+      "c:amount | rhythm | ruler | step",
+      "t:reading:5055",
+      "c:absorb | drench | enjoy | learn eagerly",
+      "t:reading:5189",
+      "c:shares in a company | soup broth | supplies | trust",
+      "t:reading:5469",
+      "c:hardened | intensified | moderated | withdrew"
      ]
     },
     "sat-prep-seen": {
      "reading": [
-      "rcc914a0e88",
-      "r2d91de90f3",
-      "rd7cfa75cb0",
-      "r8e0f3815ee",
-      "radb4b4e28e",
-      "ra5148575f9",
-      "r3e9b749632",
-      "rf00bd74c30",
-      "rd001478404",
-      "r1dfe2cfa44"
+      "r1dfe2cfa44",
+      "rf2eb0fc1d9",
+      "r4800e8cb81",
+      "rf31d2d5791",
+      "rf7254088ba",
+      "r4dd4ea8b8f",
+      "r2f1c52e43a",
+      "r7f1f2b59b6",
+      "rc5cf6e5cd0",
+      "re9a9bccf7b"
      ],
      "writing": [],
      "math": []
@@ -619,238 +619,6 @@
    "answers": [
     {
      "i": 0,
-     "id": "rcc914a0e88",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": -0.23,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": true,
-     "hint": "💡 Hint Cover the choices and put your own word in place of the one asked about, then find the closest match.",
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nMEDIUM",
-      "expl": "In this sentence \"steep\" means \"sharp.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 1,
-     "id": "r2d91de90f3",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": 0.02,
-      "c": 0.22
-     },
-     "given": 2,
-     "intendedRight": false,
-     "struck": [
-      true,
-      true,
-      false,
-      false
-     ],
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nMEDIUM",
-      "expl": "In this sentence \"lean\" means \"unproductive.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 2,
-     "id": "rd7cfa75cb0",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 0,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": -0.22,
-      "c": 0.22
-     },
-     "given": 0,
-     "intendedRight": true,
-     "flag": true,
-     "navigator": "1 2 3 4 5 6 7 8 9 10",
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nMEDIUM",
-      "expl": "In this sentence \"spell\" means \"period.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 3,
-     "id": "r8e0f3815ee",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 0,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": -0.04,
-      "c": 0.22
-     },
-     "given": 0,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nMEDIUM",
-      "expl": "In this sentence \"dwell\" means \"fixate.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 4,
-     "id": "radb4b4e28e",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 1,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": -0.1,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": false,
-     "hint": "💡 Hint Cover the choices and put your own word in place of the one asked about, then find the closest match.",
-     "struck": [
-      true,
-      false,
-      true,
-      false
-     ],
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nMEDIUM",
-      "expl": "In this sentence \"spared\" means \"saved.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 5,
-     "id": "ra5148575f9",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 0,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": -0.01,
-      "c": 0.22
-     },
-     "given": 2,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nMEDIUM",
-      "expl": "In this sentence \"faculty\" means \"ability.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG C This meaning doesn't fit how the word is used in the passage. (your answer) B This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 6,
-     "id": "r3e9b749632",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": 0.11,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nMEDIUM",
-      "expl": "In the sentence \"Delacroix concludes that free weekend buses brought more shoppers downtown, though it is not yet clear whether the extra sales cover what the city spends on the program.\", \"cover\" means \"pay for.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 7,
-     "id": "rf00bd74c30",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 1,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": 0.09,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nMEDIUM",
-      "expl": "In the sentence \"Halvorsen suggests that the story about lost boats was added decades later, after the village came to depend more on fishing than on farming.\", \"depend\" means \"rely.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 8,
-     "id": "rd001478404",
-     "topic": "vocabulary",
-     "diff": "medium",
-     "spr": false,
-     "n": 4,
-     "correct": 2,
-     "answers": null,
-     "params": {
-      "a": 1,
-      "b": -0.15,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nMEDIUM",
-      "expl": "In this sentence \"pitch\" means \"present persuasively.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 9,
      "id": "r1dfe2cfa44",
      "topic": "vocabulary",
      "diff": "medium",
@@ -865,10 +633,242 @@
      },
      "given": 2,
      "intendedRight": true,
+     "hint": "💡 Hint Cover the choices and put your own word in place of the one asked about, then find the closest match.",
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nMEDIUM",
       "expl": "In the sentence \"A plaque in the fictional town of Halvern credits a clockmaker named Bram Ilves with building the clock in the town hall's tower in 1874.\", \"credits\" means \"names as responsible.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 1,
+     "id": "rf2eb0fc1d9",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": -0.18,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "struck": [
+      true,
+      false,
+      true,
+      false
+     ],
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nMEDIUM",
+      "expl": "In this sentence \"gather\" means \"conclude.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 2,
+     "id": "r4800e8cb81",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": -0.17,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "flag": true,
+     "navigator": "1 2 3 4 5 6 7 8 9 10",
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nMEDIUM",
+      "expl": "In this sentence \"championed\" means \"supported.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 3,
+     "id": "rf31d2d5791",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.02,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nMEDIUM",
+      "expl": "In this sentence \"charge\" means \"control.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. B This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 4,
+     "id": "rf7254088ba",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.02,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "hint": "💡 Hint Cover the choices and put your own word in place of the one asked about, then find the closest match.",
+     "struck": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nMEDIUM",
+      "expl": "In this sentence \"grave\" means \"serious.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) B This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 5,
+     "id": "r4dd4ea8b8f",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 3,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": -0.19,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nMEDIUM",
+      "expl": "The two journals give different versions of the crossing, so \"by Okeke's account\" means by his version of events. A financial record and importance (\"of no account\") are other senses; and the journals report what happened, not why anyone acted. WHY THE OTHER CHOICES ARE WRONG B This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. C This meaning is close, but it doesn't fit the logic or tone of the sentence. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 6,
+     "id": "r2f1c52e43a",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": -0.04,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nMEDIUM",
+      "expl": "In this sentence \"measure\" means \"step.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 7,
+     "id": "r7f1f2b59b6",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": -0.02,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nMEDIUM",
+      "expl": "In the sentence \"Building manager Talia Varga had a shallow ditch dug around the building and planted it with grasses that soak up water.\", \"soak up\" means \"absorb.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. WHY THE OTHER CHOICES ARE WRONG D This meaning doesn't fit how the word is used in the passage. (your answer) A This meaning doesn't fit how the word is used in the passage. C This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 8,
+     "id": "rc5cf6e5cd0",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": -0.11,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nMEDIUM",
+      "expl": "In this sentence \"stock\" means \"trust.\" The other choices are other meanings of the word that don't fit how it is used here. WHY THE OTHER CHOICES ARE WRONG B This meaning doesn't fit how the word is used in the passage. (your answer) C This meaning doesn't fit how the word is used in the passage. D This meaning doesn't fit how the word is used in the passage. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 9,
+     "id": "re9a9bccf7b",
+     "topic": "vocabulary",
+     "diff": "medium",
+     "spr": false,
+     "n": 4,
+     "correct": 3,
+     "answers": null,
+     "params": {
+      "a": 1,
+      "b": 0.02,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nMEDIUM",
+      "expl": "She praised the paintings but added a warning, which moderated the praise without taking it back. \"Hardened\" is the metalworking sense; \"withdrew\" goes too far, since the praise stands; and \"intensified\" reverses the effect of a warning. WHY THE OTHER CHOICES ARE WRONG A This turns around the relationship the text describes (cause and effect, more and less, before and after). B This meaning doesn't fit how the word is used in the passage. C This goes beyond the text: it may sound reasonable, but nothing in the text establishes it. Wrong answers are often other real meanings of the word that don't fit this sentence. Reread the sentence with your choice in place. 💡 Speed tip 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction.",
       "answered": true,
       "isCorrect": true
      }
@@ -880,10 +880,10 @@
     ],
     "result": "💪\nNice effort!\n5 / 10\n50%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
     "score": "5/10 50%",
-    "estimate": "📋 SAT® READING AND WRITING SCORE ESTIMATE\n440\n/800\nLikely range 370–510. 10 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
+    "estimate": "📋 SAT® READING AND WRITING SCORE ESTIMATE\n430\n/800\nLikely range 360–510. 10 answers can only narrow it down so far; more practice, or a full test, gives a tighter range.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
     "session": "SESSION PROGRESS\n5 / 10 · 50%",
     "insights": "Where you stand\nStrengths\nNot enough data yet — do another set.\nTo work on\nVocabulary in Context\n5/10 · 50%\nYour weakest area is Vocabulary in Context (50%). Practice more Reading problems targeting this.",
-    "review": "As used in the text, what does the word \"steep\" most nearly mean?Medium💡 Hint used Your answer: sharp ✓ Show detailed explanation The bakery faced a steep rise in the price of flour, which nearly doubled in a single year. As used in the text, what does the word \"steep\" most nearly mean? AslantedThis meaning doesn't fit how the word is used in the passage.BmountainousThis meaning doesn't fit how the word is used in the passage.CsoakedThis meaning doesn't fit how the word is used in the passage.Dsharp · your answer Explanation. In this sentence \"steep\" means \"sharp.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"lean\" most nearly mean?Medium Your answer: low in fat · Correct: unproductive Show detailed explanation After a lean year in which the orchard produced little fruit, the farmers were relieved to see the trees heavy with apples. As used in the text, what does the word \"lean\" most nearly mean? Athin and muscularThis meaning doesn't fit how the word is used in the passage.BtiltingThis meaning doesn't fit how the word is used in the passage.Clow in fat · your answerThis meaning doesn't fit how the word is used in the passage.Dunproductive · correct answer Explanation. In this sentence \"lean\" means \"unproductive.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"spell\" most nearly mean?MediumMarked for review Your answer: period ✓ Show detailed explanation After a long dry spell, the first heavy rain sent water rushing down the hillside streams. As used in the text, what does the word \"spell\" most nearly mean? Aperiod · your answerBwordThis meaning doesn't fit how the word is used in the passage.CtranceThis meaning doesn't fit how the word is used in the passage.DcharmThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"spell\" means \"period.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"dwell\" most nearly mean?Medium Your answer: fixate ✓ Show detailed explanation Rather than dwell on the team's loss, the coach spent the next practice working on new plays. As used in the text, what does the word \"dwell\" most nearly mean? Afixate · your answerBstayThis meaning doesn't fit how the word is used in the passage.CliveThis meaning doesn't fit how the word is used in the passage.DresideThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"dwell\" means \"fixate.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"spared\" most nearly mean?Medium💡 Hint used Your answer: shared · Correct: saved Show detailed explanation The new floodgates spared the village from the worst of the storm surge. As used in the text, what does the word \"spared\" most nearly mean? AlentThis meaning doesn't fit how the word is used in the passage.Bsaved · correct answerCskippedThis meaning doesn't fit how the word is used in the passage.Dshared · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"spared\" means \"saved.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"faculty\" most nearly mean?Medium Your answer: department · Correct: ability Show detailed explanation Farah has a remarkable faculty for remembering names, even the names of people met only once. As used in the text, what does the word \"faculty\" most nearly mean? Aability · correct answerBteaching staffThis meaning doesn't fit how the word is used in the passage.Cdepartment · your answerThis meaning doesn't fit how the word is used in the passage.Dbranch of a universityThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"faculty\" means \"ability.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"cover\" most nearly mean?Medium Your answer: pay for ✓ Show detailed explanation Economist Mara Delacroix wanted to know whether making buses free on weekends would bring more shoppers to the small stores in downtown Port Elsby, a fictional city. For six months, Delacroix compared weekend sales at forty downtown stores with their sales during the same months of the year before, when riders still paid a fare. Weekend sales rose by an average of 12 percent, while sales at similar stores in a nearby town without free buses barely changed. Delacroix concludes that free weekend buses brought more shoppers downtown, though it is not yet clear whether the extra sales cover what the city spends on the program. As used in the text, what does the word \"cover\" most nearly mean? Areport onThis meaning doesn't fit how the word is used in the passage.BhideThis meaning doesn't fit how the word is used in the passage.Cspread overThis meaning doesn't fit how the word is used in the passage.Dpay for · your answer Explanation. In the sentence \"Delacroix concludes that free weekend buses brought more shoppers downtown, though it is not yet clear whether the extra sales cover what the city spends on the program.\", \"cover\" means \"pay for.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"depend\" most nearly mean?Medium Your answer: trust · Correct: rely Show detailed explanation People in the fictional fishing village of Merrow say that their Lantern Night festival began as a way to guide lost boats home. Folklorist Ines Halvorsen looked for records of the festival's beginnings in the village's church and harbor archives. The earliest mention of Lantern Night, from 1846, describes it as a celebration of the year's last harvest and says nothing about boats. Halvorsen suggests that the story about lost boats was added decades later, after the village came to depend more on fishing than on farming. As used in the text, what does the word \"depend\" most nearly mean? Ahang downThis meaning doesn't fit how the word is used in the passage.Brely · correct answerCbe uncertainThis meaning doesn't fit how the word is used in the passage.Dtrust · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In the sentence \"Halvorsen suggests that the story about lost boats was added decades later, after the village came to depend more on fishing than on farming.\", \"depend\" means \"rely.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"pitch\" most nearly mean?Medium Your answer: set up, as a tent · Correct: present persuasively Show detailed explanation The students had five minutes to pitch their idea for a school garden to the principal. As used in the text, what does the word \"pitch\" most nearly mean? AtiltThis meaning doesn't fit how the word is used in the passage.BthrowThis meaning doesn't fit how the word is used in the passage.Cpresent persuasively · correct answerDset up, as a tent · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"pitch\" means \"present persuasively.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"credits\" most nearly mean?Medium Your answer: names as responsible ✓ Show detailed explanation A plaque in the fictional town of Halvern credits a clockmaker named Bram Ilves with building the clock in the town hall's tower in 1874. Historian Selin Haddad began to doubt the plaque after finding that Ilves had moved away from Halvern in 1869. Repair records kept inside the clock's case name a different maker, Ines Brandt, and a ledger shows that the town paid her for the work in 1874. Haddad argues that Brandt built the clock and that Ilves was credited later because he was the town's best-known clockmaker. As used in the text, what does the word \"credits\" most nearly mean? AbelievesThis meaning doesn't fit how the word is used in the passage.Badds to an accountThis meaning doesn't fit how the word is used in the passage.Cnames as responsible · your answerDlends moneyThis meaning doesn't fit how the word is used in the passage. Explanation. In the sentence \"A plaque in the fictional town of Halvern credits a clockmaker named Bram Ilves with building the clock in the town hall's tower in 1874.\", \"credits\" means \"names as responsible.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem",
+    "review": "As used in the text, what does the word \"credits\" most nearly mean?Medium💡 Hint used Your answer: names as responsible ✓ Show detailed explanation A plaque in the fictional town of Halvern credits a clockmaker named Bram Ilves with building the clock in the town hall's tower in 1874. Historian Selin Haddad began to doubt the plaque after finding that Ilves had moved away from Halvern in 1869. Repair records kept inside the clock's case name a different maker, Ines Brandt, and a ledger shows that the town paid her for the work in 1874. Haddad argues that Brandt built the clock and that Ilves was credited later because he was the town's best-known clockmaker. As used in the text, what does the word \"credits\" most nearly mean? AbelievesThis meaning doesn't fit how the word is used in the passage.Badds to an accountThis meaning doesn't fit how the word is used in the passage.Cnames as responsible · your answerDlends moneyThis meaning doesn't fit how the word is used in the passage. Explanation. In the sentence \"A plaque in the fictional town of Halvern credits a clockmaker named Bram Ilves with building the clock in the town hall's tower in 1874.\", \"credits\" means \"names as responsible.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"gather\" most nearly mean?Medium Your answer: collect · Correct: conclude Show detailed explanation From the worried looks on the coaches' faces, the players could gather that the news was not good. As used in the text, what does the word \"gather\" most nearly mean? ApickThis meaning doesn't fit how the word is used in the passage.Bconclude · correct answerCassembleThis meaning doesn't fit how the word is used in the passage.Dcollect · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"gather\" means \"conclude.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"championed\" most nearly mean?MediumMarked for review Your answer: supported ✓ Show detailed explanation Hiro has long championed the idea of a free summer program for local students. As used in the text, what does the word \"championed\" most nearly mean? AwonThis meaning doesn't fit how the word is used in the passage.Bsupported · your answerCcompeted againstThis meaning doesn't fit how the word is used in the passage.DdefeatedThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"championed\" means \"supported.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"charge\" most nearly mean?Medium Your answer: control ✓ Show detailed explanation The new park ranger was put in charge of the visitor center and its staff. As used in the text, what does the word \"charge\" most nearly mean? Aelectric energyThis meaning doesn't fit how the word is used in the passage.BattackThis meaning doesn't fit how the word is used in the passage.Ccontrol · your answerDfeeThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"charge\" means \"control.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"grave\" most nearly mean?Medium💡 Hint used Your answer: dark-colored · Correct: serious Show detailed explanation The engineers warned that the cracks in the dam were a grave concern that needed attention right away. As used in the text, what does the word \"grave\" most nearly mean? Aserious · correct answerBburiedThis meaning doesn't fit how the word is used in the passage.CcarvedThis meaning doesn't fit how the word is used in the passage.Ddark-colored · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"grave\" means \"serious.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"account\" most nearly mean?Medium Your answer: degree of importance · Correct: version of events Show detailed explanation Two explorers reached the fictional Kessel Glacier in 1902, and their journals disagree. By Okeke's account, the party crossed the glacier in three days with little trouble; by his partner's, the crossing took a week and nearly ended in disaster when a sled fell into a crevasse. As used in the text, what does the word \"account\" most nearly mean? Afinancial recordThis meaning doesn't fit how the word is used in the passage.Bdegree of importance · your answerThis meaning doesn't fit how the word is used in the passage.Creason for actingThis meaning is close, but it doesn't fit the logic or tone of the sentence.Dversion of events · correct answer Explanation. The two journals give different versions of the crossing, so \"by Okeke's account\" means by his version of events. A financial record and importance (\"of no account\") are other senses; and the journals report what happened, not why anyone acted. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"measure\" most nearly mean?Medium Your answer: step ✓ Show detailed explanation As a safety measure, the park closes the canyon trail whenever heavy rain is forecast. As used in the text, what does the word \"measure\" most nearly mean? ArulerThis meaning doesn't fit how the word is used in the passage.Bstep · your answerCrhythmThis meaning doesn't fit how the word is used in the passage.DamountThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"measure\" means \"step.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the phrase \"soak up\" most nearly mean?Medium Your answer: drench · Correct: absorb Show detailed explanation Every spring, melting snow flooded the basement of the old public library in the fictional town of Fennick, damaging hundreds of books. Building manager Talia Varga had a shallow ditch dug around the building and planted it with grasses that soak up water. In the two springs since, the basement has stayed dry, even during the heaviest thaw in a decade. Varga still does not know whether the ditch will keep working as the grasses' roots fill it in over time. As used in the text, what does the phrase \"soak up\" most nearly mean? AenjoyThis meaning doesn't fit how the word is used in the passage.Babsorb · correct answerClearn eagerlyThis meaning doesn't fit how the word is used in the passage.Ddrench · your answerThis meaning doesn't fit how the word is used in the passage. Explanation. In the sentence \"Building manager Talia Varga had a shallow ditch dug around the building and planted it with grasses that soak up water.\", \"soak up\" means \"absorb.\" The other choices are meanings of the word that don't fit this sentence, or don't make sense in it. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"stock\" most nearly mean?Medium Your answer: shares in a company · Correct: trust Show detailed explanation The professor put little stock in the rumor, since it came from a source that had been wrong before. As used in the text, what does the word \"stock\" most nearly mean? Atrust · correct answerBshares in a company · your answerThis meaning doesn't fit how the word is used in the passage.Csoup brothThis meaning doesn't fit how the word is used in the passage.DsuppliesThis meaning doesn't fit how the word is used in the passage. Explanation. In this sentence \"stock\" means \"trust.\" The other choices are other meanings of the word that don't fit how it is used here. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem As used in the text, what does the word \"tempered\" most nearly mean?Medium Your answer: moderated ✓ Show detailed explanation In her review of the student exhibition, the critic praised the boldness of the paintings but tempered that praise with a warning. Boldness alone, she wrote, would not carry the young artists far; several of the canvases showed a confidence that their drawing skills had not yet earned. As used in the text, what does the word \"tempered\" most nearly mean? AintensifiedThis turns around the relationship the text describes (cause and effect, more and less, before and after).BhardenedThis meaning doesn't fit how the word is used in the passage.CwithdrewThis goes beyond the text: it may sound reasonable, but nothing in the text establishes it.Dmoderated · your answer Explanation. She praised the paintings but added a warning, which moderated the praise without taking it back. \"Hardened\" is the metalworking sense; \"withdrew\" goes too far, since the praise stands; and \"intensified\" reverses the effect of a warning. 💡 Speed tip. 📖 Cover the answer choices first. Predict a word that fits the blank yourself, then pick the option closest to your prediction. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
@@ -1011,16 +1011,16 @@
      "answered": 10,
      "correct": 5,
      "rw": {
-      "theta": -0.431,
-      "rawTheta": -0.431,
-      "se": 0.528,
-      "f": 0.402,
-      "lo": 0.282,
-      "hi": 0.522,
+      "theta": -0.48,
+      "rawTheta": -0.48,
+      "se": 0.543,
+      "f": 0.3909,
+      "lo": 0.2675,
+      "hi": 0.5143,
       "n": 10,
       "capped": null,
-      "score": 440,
-      "low": 370,
+      "score": 430,
+      "low": 360,
       "high": 510
      },
      "math": null
@@ -1028,16 +1028,16 @@
     "set": {
      "section": "plan",
      "ids": [
-      "rcc914a0e88",
-      "r2d91de90f3",
-      "rd7cfa75cb0",
-      "r8e0f3815ee",
-      "radb4b4e28e",
-      "ra5148575f9",
-      "r3e9b749632",
-      "rf00bd74c30",
-      "rd001478404",
-      "r1dfe2cfa44"
+      "r1dfe2cfa44",
+      "rf2eb0fc1d9",
+      "r4800e8cb81",
+      "rf31d2d5791",
+      "rf7254088ba",
+      "r4dd4ea8b8f",
+      "r2f1c52e43a",
+      "r7f1f2b59b6",
+      "rc5cf6e5cd0",
+      "re9a9bccf7b"
      ],
      "index": 9
     }
@@ -1067,7 +1067,7 @@
       "secs": 728,
       "sets": 1,
       "est": {
-       "rw": 440,
+       "rw": 430,
        "math": null
       }
      }
@@ -1118,16 +1118,16 @@
        "why": "You haven't practiced Vocabulary in Context much yet."
       },
       {
-       "id": "set:math:algebra:hard:10",
+       "id": "set:math:linear-functions:hard:10",
        "kind": "set",
        "section": "math",
        "topics": [
-        "algebra"
+        "linear-functions"
        ],
        "difficulty": "hard",
        "length": 10,
-       "label": "10-question Math set: Algebraic Expressions, hard",
-       "why": "You haven't practiced Algebraic Expressions much yet."
+       "label": "10-question Math set: Linear Functions, hard",
+       "why": "You haven't practiced Linear Functions much yet."
       }
      ],
      "done": [
@@ -1163,6 +1163,14 @@
      },
      "since": "2026-03-02"
     },
+    "satprep:weak-levels": {
+     "rf2eb0fc1d9": "medium",
+     "_v": "fb6a01019947",
+     "rf7254088ba": "medium",
+     "r4dd4ea8b8f": "medium",
+     "r7f1f2b59b6": "medium",
+     "rc5cf6e5cd0": "medium"
+    },
     "sat-prep-level": {
      "rw": {
       "tier": null,
@@ -1171,7 +1179,7 @@
         "d": "2026-03-02",
         "n": 10,
         "c": 5,
-        "th": -0.431
+        "th": -0.48
        }
       ],
       "moved": null,
@@ -1181,7 +1189,7 @@
     "sat-prep-mistakes-copy": {
      "vocabulary": [
       {
-       "id": "r2d91de90f3",
+       "id": "rf2eb0fc1d9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1189,7 +1197,7 @@
        "lv": "medium"
       },
       {
-       "id": "radb4b4e28e",
+       "id": "rf7254088ba",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1197,7 +1205,7 @@
        "lv": "medium"
       },
       {
-       "id": "ra5148575f9",
+       "id": "r4dd4ea8b8f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1205,7 +1213,7 @@
        "lv": "medium"
       },
       {
-       "id": "rf00bd74c30",
+       "id": "r7f1f2b59b6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1213,7 +1221,7 @@
        "lv": "medium"
       },
       {
-       "id": "rd001478404",
+       "id": "rc5cf6e5cd0",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1229,7 +1237,7 @@
       "math": [],
       "irt": {
        "rw": [
-        0.402
+        0.3909
        ],
        "math": []
       }
@@ -1238,7 +1246,7 @@
     "sat-prep-mistakes": {
      "vocabulary": [
       {
-       "id": "r2d91de90f3",
+       "id": "rf2eb0fc1d9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1246,7 +1254,7 @@
        "lv": "medium"
       },
       {
-       "id": "radb4b4e28e",
+       "id": "rf7254088ba",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1254,7 +1262,7 @@
        "lv": "medium"
       },
       {
-       "id": "ra5148575f9",
+       "id": "r4dd4ea8b8f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1262,7 +1270,7 @@
        "lv": "medium"
       },
       {
-       "id": "rf00bd74c30",
+       "id": "r7f1f2b59b6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1270,7 +1278,7 @@
        "lv": "medium"
       },
       {
-       "id": "rd001478404",
+       "id": "rc5cf6e5cd0",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -1292,7 +1300,7 @@
      "landing"
     ],
     "goal": "🗓️ Add your test date and target score\nSet goal",
-    "today": "Today's plan\nEstimated Reading and Writing 440/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 2 tasks done\nM\n·\n1/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "today": "Today's plan\nEstimated Reading and Writing 440/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n10-question Math set: Linear Functions, hard\nWhy: You haven't practiced Linear Functions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 2 tasks done\nM\n·\n1/2\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "skillLevel": "Reading and Writing level: Hard ↘ easing\nMath level: Hard · starting point from your grade",
     "gradePrompt": null,
     "fullTest": "Full practice test\nSAT format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
@@ -1301,8 +1309,8 @@
     "streak": "🔥 No streak yet",
     "goalText": "Today across all your exams: 10 of 20 questions",
     "studyTimer": "12m 08s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 441 on Mar 2; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 441</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 441 — —",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 435 on Mar 2; no Math scores yet. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"109.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 435</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 435 — —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -1337,7 +1345,7 @@
    "step": "goal: dashboard after goal",
    "view": {
     "dialogs": [],
-    "today": "Today's plan\nEstimated Reading and Writing 440/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "today": "Today's plan\nEstimated Reading and Writing 440/800\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Linear Functions, hard\nWhy: You haven't practiced Linear Functions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "goalText": "Today across all your exams: 10 of 40 questions",
     "dialog:goalDialog": "(gone)"
    },
@@ -1461,16 +1469,16 @@
        "why": "Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions."
       },
       {
-       "id": "set:math:algebra:hard:10",
+       "id": "set:math:linear-functions:hard:10",
        "kind": "set",
        "section": "math",
        "topics": [
-        "algebra"
+        "linear-functions"
        ],
        "difficulty": "hard",
        "length": 10,
-       "label": "10-question Math set: Algebraic Expressions, hard",
-       "why": "You haven't practiced Algebraic Expressions much yet."
+       "label": "10-question Math set: Linear Functions, hard",
+       "why": "You haven't practiced Linear Functions much yet."
       }
      ],
      "done": [
@@ -1492,7 +1500,7 @@
     "dialogs": [
      "practiceDialog"
     ],
-    "dialog:practiceDialog": "Math practice\n✕\nTOPICS\nAll topics\nLinear Equations\nGeometry\nPercentages & Rates\nFunctions\nRatios & Rates\nAlgebraic Expressions\nData & Statistics\nExponents & Powers\nArithmetic\nNumber Sense\nSystems of Equations\nQuadratics\nProbability\nGeometry Figures\nGraphs of Lines\nGraphs of Parabolas\nScatterplots & Best Fit\nBar Graphs & Histograms\nTwo-Way Tables\nDIFFICULTY\nAuto\nMixed\nMedium\nHard\nThis difficulty stays as you set it. Choose Auto to follow your level (Math: Hard).\nQUESTIONS PER SET\n5\n10\n20\n4,072 questions match.\nCancel\nStart 20 questions"
+    "dialog:practiceDialog": "Math practice\n✕\nTOPICS\nAll topics\nLinear Equations\nGeometry\nPercentages & Rates\nFunctions\nRatios & Rates\nAlgebraic Expressions\nData & Statistics\nExponents & Powers\nSystems of Equations\nQuadratics\nProbability\nGeometry Figures\nGraphs of Lines\nGraphs of Parabolas\nScatterplots & Best Fit\nBar Graphs & Histograms\nTwo-Way Tables\nLinear Functions\nDIFFICULTY\nAuto\nMixed\nMedium\nHard\nThis difficulty stays as you set it. Choose Auto to follow your level (Math: Hard).\nQUESTIONS PER SET\n5\n10\n20\n1,803 questions match.\nCancel\nStart 20 questions"
    },
    "model": {},
    "lsChanged": {},
@@ -1503,26 +1511,26 @@
    "set": {
     "label": "Math · Hard",
     "ids": [
-     "mf39461a3c0",
-     "m1ff9cd2ea5",
-     "mc9867d9c3a",
-     "m9323876593",
-     "m9136af0fb1",
-     "maf75f15472",
-     "mcd401a16d9",
-     "m1e7237cd39",
-     "m14d56f6ea4",
-     "m603454c4a5",
-     "mbf76262924",
-     "mb9e54785a7",
-     "m469ee6dcb8",
-     "mfeed8d6f8e",
-     "maa9f1e9950",
-     "mfb79a3d89e",
-     "m908003ffe5",
-     "mbcea8f5a08",
-     "m05f8c9c76c",
-     "m7ad2bf82aa"
+     "m69d466e110",
+     "mef76afb998",
+     "me3f736c1b2",
+     "mf87dc93b22",
+     "m82dc4ef11d",
+     "m20c51049eb",
+     "m4e6683c9f1",
+     "m9355c8d078",
+     "m626653d915",
+     "ma25b1fc7f0",
+     "m40078a8eaa",
+     "m68d025d753",
+     "m9e42bf302a",
+     "m4f765ea973",
+     "m5da63d5ebd",
+     "mdcbc9ab0a5",
+     "m114f0258fb",
+     "m656712e524",
+     "m4b8f534de8",
+     "md6cd5715cb"
     ],
     "section": "math"
    },
@@ -1532,7 +1540,7 @@
     ],
     "dialogs": [],
     "quizHead": "Math · Hard",
-    "question": "Solve the system: 2x + 2y = 6 and 3x − 3y = 21\nA\nx = -2, y = 5\nB\nx = 6, y = -2\nC\nx = 5, y = -2\nD\nx = -5, y = 2",
+    "question": "A\nB\nC\nD\nE\n8\n12\nNote: Figure not drawn to scale.\nIn the figure, D lies on AB, E lies on AC, and DE is parallel to BC. The area of triangle ADE is 64 square units. What is the area of the region DECB, the part of triangle ABC outside triangle ADE, in square units?\nA\n400\nB\n336\nC\n96\nD\n144",
     "feedback": null,
     "goal": "(gone)",
     "today": "(gone)",
@@ -1555,26 +1563,26 @@
     "set": {
      "section": "math",
      "ids": [
-      "mf39461a3c0",
-      "m1ff9cd2ea5",
-      "mc9867d9c3a",
-      "m9323876593",
-      "m9136af0fb1",
-      "maf75f15472",
-      "mcd401a16d9",
-      "m1e7237cd39",
-      "m14d56f6ea4",
-      "m603454c4a5",
-      "mbf76262924",
-      "mb9e54785a7",
-      "m469ee6dcb8",
-      "mfeed8d6f8e",
-      "maa9f1e9950",
-      "mfb79a3d89e",
-      "m908003ffe5",
-      "mbcea8f5a08",
-      "m05f8c9c76c",
-      "m7ad2bf82aa"
+      "m69d466e110",
+      "mef76afb998",
+      "me3f736c1b2",
+      "mf87dc93b22",
+      "m82dc4ef11d",
+      "m20c51049eb",
+      "m4e6683c9f1",
+      "m9355c8d078",
+      "m626653d915",
+      "ma25b1fc7f0",
+      "m40078a8eaa",
+      "m68d025d753",
+      "m9e42bf302a",
+      "m4f765ea973",
+      "m5da63d5ebd",
+      "mdcbc9ab0a5",
+      "m114f0258fb",
+      "m656712e524",
+      "m4b8f534de8",
+      "md6cd5715cb"
      ],
      "index": 0
     }
@@ -1598,100 +1606,100 @@
    "lsChanged": {
     "satprep:variety": {
      "reading": [
-      "t:reading:4432",
-      "c:mountainous | sharp | slanted | soaked",
-      "t:reading:5162",
-      "c:low in fat | thin and muscular | tilting | unproductive",
-      "t:reading:4438",
-      "c:charm | period | trance | word",
-      "t:reading:4454",
-      "c:fixate | live | reside | stay",
-      "t:reading:4446",
-      "c:lent | saved | shared | skipped",
-      "t:reading:5185",
-      "c:ability | branch of a university | department | teaching staff",
-      "t:reading:5007",
-      "c:hide | pay for | report on | spread over",
-      "t:reading:4317",
-      "c:be uncertain | hang down | rely | trust",
-      "t:reading:5173",
-      "c:present persuasively | set up, as a tent | throw | tilt",
       "t:reading:4304",
-      "c:adds to an account | believes | lends money | names as responsible"
+      "c:adds to an account | believes | lends money | names as responsible",
+      "t:reading:5171",
+      "c:assemble | collect | conclude | pick",
+      "t:reading:4462",
+      "c:competed against | defeated | supported | won",
+      "t:reading:5175",
+      "c:attack | control | electric energy | fee",
+      "t:reading:4452",
+      "c:buried | carved | dark-colored | serious",
+      "t:reading:5480",
+      "c:degree of importance | financial record | reason for acting | version of events",
+      "t:reading:4427",
+      "c:amount | rhythm | ruler | step",
+      "t:reading:5055",
+      "c:absorb | drench | enjoy | learn eagerly",
+      "t:reading:5189",
+      "c:shares in a company | soup broth | supplies | trust",
+      "t:reading:5469",
+      "c:hardened | intensified | moderated | withdrew"
      ],
      "math": [
-      "t:math:66",
-      "c:x = -2, y = 5 | x = -5, y = 2 | x = 5, y = -2 | x = 6, y = -2",
-      "t:math:412",
-      "c:g(x) = (1/3)x + 3 | g(x) = (14/3)x - 2 | g(x) = -(1/3)x + 3 | g(x) = -(1/3)x - 7",
-      "t:math:379",
-      "c:1/7 | 16/21 | 3/7 | 9/49",
-      "t:math:366",
-      "c:16 | 20 | 31 | 48",
-      "t:math:175",
-      "c:x = -1, y = -6 | x = -5, y = -1 | x = -6, y = -1 | x = 6, y = 1",
-      "t:math:407",
-      "c:g(x) = -3x - 1 | g(x) = -x - 5 | g(x) = x + 3 | g(x) = x - 5",
-      "t:math:364",
-      "c:-16 | -40 | 10 | 60",
-      "t:math:453",
-      "c:10-19 | 20-29 | 30-39 | 40-49",
-      "t:math:539",
-      "c:11/23 | 11/51 | 11/72 | 40/51",
-      "t:math:154",
-      "c:(-1, -4) | (1, -4) | (1, 4) | (2, -4)",
-      "t:math:408",
-      "t:math:374",
-      "c:1.4 × 10^10 | 1.4 × 10^6 | 1.4 × 10^7 | 9 × 10^6",
-      "t:math:419",
-      "c:0 | 1 | 2 | infinitely many",
-      "t:math:378",
-      "c:2/3 | 4/5 | 5/6 | 9/11",
-      "t:math:295",
-      "t:math:404",
-      "t:math:162",
-      "c:(-3, -1) | (3, -1) | (3, 1) | (4, -1)",
-      "t:math:386",
-      "c:14 | 264 | 84 | 96",
-      "t:math:411",
-      "t:math:312"
+      "t:math:1322",
+      "c:144 | 336 | 400 | 96",
+      "t:math:1062",
+      "t:math:1172",
+      "c:growing under led lights is only associated with higher yields here. | growing under led lights likely caused higher yields for growers like those in the study. | growing under led lights likely causes higher yields for all of the lettuce growers in the cooperative. | no cause can be shown, because the study used volunteers.",
+      "t:math:1199",
+      "t:math:872",
+      "c:n(m) = (6,600/12)(0.95)^m | n(m) = 6,600(0.95)^(12m) | n(m) = 6,600(0.95)^(m/12) | n(m) = 6,600(1 - 0.05/12)^m",
+      "t:math:1254",
+      "c:(x + 14)² + (y + 8)² = 100 | (x - 14)² + (y - 8)² = 100 | (x - 14)² + (y - 8)² = 400 | (x - 6)² + (y - 2)² = 400",
+      "t:math:905",
+      "c:2.5 | 3.5 | 4 | 6",
+      "t:math:879",
+      "c:v(m) = (15,000/12)(0.82)^m | v(m) = 15,000(0.82)^(m - 12) | v(m) = 15,000(0.82)^(m/12) | v(m) = 15,000(1 - 0.18/12)^m",
+      "t:math:991",
+      "t:math:1147",
+      "t:math:822",
+      "c:y = (1/2)x + 13/2 | y = -(1/2)x + 7/2 | y = -2x - 1 | y = 2x + 11",
+      "t:math:681",
+      "c:16 | 17 | 34 | 37",
+      "t:math:814",
+      "c:-2 | 13/2 | 15/2 | 5",
+      "t:math:1149",
+      "c:exactly 4 percentage points more of all card holders 30 or older than card holders under 30 borrowed an e-book in the past month. | the data don't give convincing evidence that the percents differ for all card holders under 30 and all card holders 30 or older. | the percent is likely higher for all card holders 30 or older than for all card holders under 30. | the percent is likely higher for all card holders under 30 than for all card holders 30 or older.",
+      "t:math:881",
+      "c:v(h) = 4,000(2)^(24h/2) | v(h) = 4,000(2)^(h/2) | v(h) = 4,000(2)^(h/24) | v(h) = 4,000(2)^(h/48)",
+      "t:math:1213",
+      "c:40 | 5 | 52 | 8",
+      "t:math:391",
+      "t:math:1288",
+      "c:1,440 | 1,536 | 384 | 768",
+      "t:math:1316",
+      "c:14 + 14√3 | 28 + 14√3 | 42 + 14√2 | 42 + 14√3",
+      "t:math:1156",
+      "c:exactly 14 percentage points more of all returning visitors than first-time visitors plan to visit again. | the data don't give convincing evidence that the percents differ for all first-time visitors and all returning visitors. | the percent is likely higher for all first-time visitors than for all returning visitors. | the percent is likely higher for all returning visitors than for all first-time visitors."
      ]
     },
     "sat-prep-seen": {
      "reading": [
-      "rcc914a0e88",
-      "r2d91de90f3",
-      "rd7cfa75cb0",
-      "r8e0f3815ee",
-      "radb4b4e28e",
-      "ra5148575f9",
-      "r3e9b749632",
-      "rf00bd74c30",
-      "rd001478404",
-      "r1dfe2cfa44"
+      "r1dfe2cfa44",
+      "rf2eb0fc1d9",
+      "r4800e8cb81",
+      "rf31d2d5791",
+      "rf7254088ba",
+      "r4dd4ea8b8f",
+      "r2f1c52e43a",
+      "r7f1f2b59b6",
+      "rc5cf6e5cd0",
+      "re9a9bccf7b"
      ],
      "writing": [],
      "math": [
-      "mcd401a16d9",
-      "m908003ffe5",
-      "maf75f15472",
-      "m9323876593",
-      "m603454c4a5",
-      "m1e7237cd39",
-      "mfeed8d6f8e",
-      "mf39461a3c0",
-      "m469ee6dcb8",
-      "mc9867d9c3a",
-      "mb9e54785a7",
-      "m14d56f6ea4",
-      "m1ff9cd2ea5",
-      "mbcea8f5a08",
-      "m9136af0fb1",
-      "mfb79a3d89e",
-      "m05f8c9c76c",
-      "maa9f1e9950",
-      "m7ad2bf82aa",
-      "mbf76262924"
+      "m69d466e110",
+      "md6cd5715cb",
+      "m20c51049eb",
+      "m9355c8d078",
+      "m40078a8eaa",
+      "m4f765ea973",
+      "m9e42bf302a",
+      "m4b8f534de8",
+      "m656712e524",
+      "m68d025d753",
+      "m5da63d5ebd",
+      "m82dc4ef11d",
+      "me3f736c1b2",
+      "m4e6683c9f1",
+      "mdcbc9ab0a5",
+      "mef76afb998",
+      "m626653d915",
+      "m114f0258fb",
+      "mf87dc93b22",
+      "ma25b1fc7f0"
      ]
     },
     "sat-prep-practice": {
@@ -1710,8 +1718,58 @@
    "answers": [
     {
      "i": 0,
-     "id": "mf39461a3c0",
-     "topic": "systems",
+     "id": "m69d466e110",
+     "topic": "geo-figures",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.13,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Similar figures with scale factor k have areas in the ratio k². The scale factor from ADE to ABC is AB/AD = 20/8, so the area of ABC is 64 × (20/8)² = 400, and the region DECB is 400 − 64 = 336. Check: (20/8)² = 25/4, and 64 × 25/4 = 400. Scaling the area by 5/2 (the length ratio) instead of its square is the classic trap; so is comparing with DB instead of the whole side AB. WHY THE OTHER CHOICES ARE WRONG A This is the area of the whole triangle, not the region outside the small one. C This scales the area by the length ratio instead of its square. D This matches part of a side with a whole side; the ratio must compare matching sides of the two triangles. 💡 Speed tip 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 1,
+     "id": "mef76afb998",
+     "topic": "functions",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "-16"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.43,
+      "c": 0
+     },
+     "given": "-16",
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Correct answer: −16 By the factor theorem, x + 1 is a factor exactly when f(−1) = 0. Substitute and solve for k. f(−1) = (−1)³ − 5(−1)² + k(−1) − 10 = −16 − k = 0, so k = −16. Check: with k = −16, f(−1) = 0. x + 1 = 0 at x = −1, not at x = 1; substituting 1 is the usual sign slip. 💡 Speed tip 🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 2,
+     "id": "me3f736c1b2",
+     "topic": "statistics",
      "diff": "hard",
      "spr": false,
      "n": 4,
@@ -1719,7 +1777,7 @@
      "answers": null,
      "params": {
       "a": 1.1,
-      "b": 0.91,
+      "b": 1,
       "c": 0.22
      },
      "given": 2,
@@ -1727,15 +1785,113 @@
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nHARD",
-      "expl": "Solving the system by elimination or substitution gives x = 5 and y = -2. WHY THE OTHER CHOICES ARE WRONG A The values of x and y are swapped. 💡 Speed tip 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
+      "expl": "Random assignment supports a cause-and-effect conclusion; random selection is what allows generalizing to a population. The treatment was randomly assigned, so a causal conclusion is reasonable; but the volunteers weren't a random sample of the lettuce growers in the cooperative, so it applies to growers like them. Check: random assignment: yes (cause). Random sample of the population: no (scope limited to the volunteers). Using volunteers limits whom the result applies to; it doesn't stop a randomized experiment from showing cause. WHY THE OTHER CHOICES ARE WRONG A Random assignment is what allows a cause-and-effect conclusion, not what rules one out. B The people studied came from one population (or were volunteers), so the result can't be extended that far. D Random assignment supports a cause-and-effect conclusion even with volunteers; using volunteers only limits whom it applies to. 💡 Speed tip 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
       "answered": true,
       "isCorrect": true
      }
     },
     {
-     "i": 1,
-     "id": "m1ff9cd2ea5",
-     "topic": "line-graphs",
+     "i": 3,
+     "id": "mf87dc93b22",
+     "topic": "percentages",
+     "diff": "hard",
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "16"
+     ],
+     "params": {
+      "a": 1.3,
+      "b": 1.35,
+      "c": 0
+     },
+     "given": "16",
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Correct answer: 16 Each change multiplies by a factor; undo both by dividing by the product of the factors. The factors are 1.5 and 0.85, with product 1.275. 20.4 ÷ 1.275 = 16. Check: 16 × 1.5 = 24, and × 0.85 = 20.4. A 50% increase followed by a 15% decrease is not a 35% increase, because the 15% is taken of the larger, new amount. 💡 Speed tip 💯 Convert percent → decimal (÷100). \"Of\" means multiply. Chained percent changes MULTIPLY, they don't add — 40% up then 20% down ≠ 20% up.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 4,
+     "id": "m82dc4ef11d",
+     "topic": "exponents",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 3,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.94,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Write the number of years in terms of months: t = m/12, and substitute. N = 6,600(0.95)t with t = m/12 gives N(m) = 6,600(0.95)m/12. Check: m = 12 gives 6,600(0.95)1, the value after one year, as it should. An exponent of 12m would apply a full year's change every month; dividing the yearly rate by 12 and compounding monthly gives a slightly different model, not the same one. WHY THE OTHER CHOICES ARE WRONG C This divides the starting amount by 12; changing the unit of time doesn't change the starting amount. (your answer) A This divides the yearly rate by 12 and compounds monthly, which gives a different model from the one stated. B This multiplies the time by the period length instead of dividing by it, so the change happens far too often. 💡 Speed tip 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 5,
+     "id": "m20c51049eb",
+     "topic": "geometry",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.92,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "The center is the midpoint of the diameter, and the radius is half the diameter's length. Midpoint: (14, 8). Half the diameter: √(8² + 6²) = 10, so r² = 100 and the circle is (x − 14)² + (y − 8)² = 100. Check: both endpoints satisfy the equation: for (6, 2), 64 + 36 = 100. Using the whole diameter as the radius makes r² four times too big. WHY THE OTHER CHOICES ARE WRONG A This uses an endpoint of the diameter as the center. (your answer) B This uses the diameter where the radius is needed, which makes r² four times too big. D This has the signs of the center's coordinates reversed. 💡 Speed tip 📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 6,
+     "id": "m4e6683c9f1",
+     "topic": "quadratics",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.02,
+      "c": 0.22
+     },
+     "given": 2,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "A parabola is symmetric about its vertex, so the two times at one height are equally far from t = −b/(2a). The vertex is at t = 25/10 = 2.5. 1 is 1.5 before it, so the other time is 2.5 + 1.5 = 4. Check: h(4) = 50. Doubling the given time, or adding it to the vertex time, ignores the symmetry about the vertex. WHY THE OTHER CHOICES ARE WRONG A This is a value of the input where the quadratic equals 0, not the one asked for. B This adds the given time to the vertex time instead of reflecting it across the vertex. D This is the time of the greatest height, not the other time at the given height. 💡 Speed tip 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 7,
+     "id": "m9355c8d078",
+     "topic": "exponents",
      "diff": "hard",
      "spr": false,
      "n": 4,
@@ -1746,286 +1902,72 @@
       "b": 0.96,
       "c": 0.22
      },
-     "given": 3,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "The graph shows f(x) = −(1/3)x − 2. Adding 5 to every output moves the graph 5 units up but keeps its slope: g(x) = −(1/3)x + 3. WHY THE OTHER CHOICES ARE WRONG A This changes the slope; adding a number to f(x) only moves the graph up or down. B This moves the graph in the wrong direction. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 2,
-     "id": "mc9867d9c3a",
-     "topic": "probability",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 1,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "First draw: 3/7. After one red marble is gone, the second draw is 2/6. Multiply: 3/7 × 2/6 = 6/42 = 1/7. WHY THE OTHER CHOICES ARE WRONG A This is the probability of only the first event. B This adds the probabilities; for both events to happen, multiply them. C This treats the draws as if the first item were put back. 💡 Speed tip 🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 3,
-     "id": "m9323876593",
-     "topic": "arithmetic",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 0,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 1.06,
-      "c": 0.22
-     },
-     "given": 0,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "Division and multiplication come before subtraction, and they are done left to right: 12 ÷ 3 = 4, then 4 × 4 = 16. Finally 32 − 16 = 16. WHY THE OTHER CHOICES ARE WRONG D This multiplies before dividing; division and multiplication are done left to right. 💡 Speed tip 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 4,
-     "id": "m9136af0fb1",
-     "topic": "systems",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 1.01,
-      "c": 0.22
-     },
-     "given": 2,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nHARD",
-      "expl": "Solving the system by elimination or substitution gives x = -6 and y = -1. WHY THE OTHER CHOICES ARE WRONG A The values of x and y are swapped. 💡 Speed tip 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 5,
-     "id": "maf75f15472",
-     "topic": "line-graphs",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 0.92,
-      "c": 0.22
-     },
      "given": 1,
      "intendedRight": false,
      "feedback": {
       "cls": "feedback wrong",
       "title": "Not quite.\nHARD",
-      "expl": "The graph shows f(x) = x − 1. Subtracting 4 from every output moves the graph 4 units down but keeps its slope: g(x) = x − 5. WHY THE OTHER CHOICES ARE WRONG B This moves the graph in the wrong direction. (your answer) C This changes the slope; adding a number to f(x) only moves the graph up or down. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 6,
-     "id": "mcd401a16d9",
-     "topic": "arithmetic",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 0.88,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "The exponent applies only to 5: −5² = −25. Inside the parentheses, 3 − 6 = -3, and 5 × (-3) = -15. So −25 − 15 = -40. WHY THE OTHER CHOICES ARE WRONG A This adds before multiplying; multiplication comes first. B This ignores the parentheses: work inside them first. C This squares the negative sign too: −a² means −(a²). 💡 Speed tip 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 7,
-     "id": "m1e7237cd39",
-     "topic": "data-displays",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 2,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 0.95,
-      "c": 0.22
-     },
-     "given": 0,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nHARD",
-      "expl": "There are 53 runners, so the median is the middle value (position 27). Running totals from the left: 8, 18, 28, 33, 43, 53. That position falls in the interval 30–39. WHY THE OTHER CHOICES ARE WRONG D This is the interval with the tallest bar, not the one that holds the middle value. 💡 Speed tip 📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.",
+      "expl": "Write the number of years in terms of months: t = m/12, and substitute. V = 15,000(0.82)t with t = m/12 gives V(m) = 15,000(0.82)m/12. Check: m = 12 gives 15,000(0.82)1, the value after one year, as it should. An exponent of 12m would apply a full year's change every month; dividing the yearly rate by 12 and compounding monthly gives a slightly different model, not the same one. WHY THE OTHER CHOICES ARE WRONG B This divides the yearly rate by 12 and compounds monthly, which gives a different model from the one stated. (your answer) A This divides the starting amount by 12; changing the unit of time doesn't change the starting amount. C This shifts the time by 12 instead of converting months to years by dividing by 12. 💡 Speed tip 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
       "answered": true,
       "isCorrect": false
      }
     },
     {
      "i": 8,
-     "id": "m14d56f6ea4",
-     "topic": "two-way-tables",
+     "id": "m626653d915",
+     "topic": "quadratics",
      "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 0,
-     "answers": null,
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "12"
+     ],
      "params": {
-      "a": 1.1,
-      "b": 1.18,
-      "c": 0.22
+      "a": 1.3,
+      "b": 1.44,
+      "c": 0
      },
-     "given": 0,
+     "given": "12",
      "intendedRight": true,
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nHARD",
-      "expl": "First find the missing entry from its row total: 51 − 40 = 11. Then, of the 51 test takers who did not use the practice app, 11 did not pass: probability = 11/51. WHY THE OTHER CHOICES ARE WRONG B This divides by the total of the wrong group. D This divides by everyone surveyed; only the group the person is chosen from counts. 💡 Speed tip 🔲 Find the group the person is chosen from first. Its total is the denominator.",
+      "expl": "Correct answer: 12 Exactly one solution means the discriminant is 0: k² − 4(6)(6) = 0. k² = 144, and k is positive, so k = 12. Check: 6x² + 12x + 6 = 6(x + 1)², a perfect square with the single solution x = −1. k² = 144 has two roots, ±12; the question asks for the positive one. Leaving out a in 4ac gives √24. 💡 Speed tip 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
       "answered": true,
       "isCorrect": true
      }
     },
     {
      "i": 9,
-     "id": "m603454c4a5",
-     "topic": "quadratics",
+     "id": "ma25b1fc7f0",
+     "topic": "statistics",
      "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 0,
-     "answers": null,
+     "spr": true,
+     "n": 0,
+     "correct": null,
+     "answers": [
+      "4000"
+     ],
      "params": {
-      "a": 1.1,
-      "b": 1,
-      "c": 0.22
+      "a": 1.3,
+      "b": 1.28,
+      "c": 0
      },
-     "given": 0,
+     "given": "4000",
      "intendedRight": true,
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nHARD",
-      "expl": "Vertex x = −b/(2a) = 2/2 = 1. Then y = (1)² − 2(1) − 3 = -4. WHY THE OTHER CHOICES ARE WRONG C The x-coordinate has the wrong sign: the vertex is at x = −b/(2a). 💡 Speed tip 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
+      "expl": "Correct answer: 4000 For a random sample, the margin of error is roughly proportional to 1/√n: dividing the margin by k takes about k² times as many people. 4 ÷ 2 = 2, so the sample must be about 2² = 4 times as large: 4 × 1,000 = 4,000. Check: √(4,000/1,000) = 2, so the margin shrinks by a factor of 2. Multiplying the sample size by 2 cuts the margin only by a factor of √2; the margin depends on the square root of the sample size. 💡 Speed tip 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
       "answered": true,
       "isCorrect": true
      }
     },
     {
      "i": 10,
-     "id": "mbf76262924",
-     "topic": "line-graphs",
-     "diff": "hard",
-     "spr": true,
-     "n": 0,
-     "correct": null,
-     "answers": [
-      "18"
-     ],
-     "params": {
-      "a": 1.3,
-      "b": 1.39,
-      "c": 0
-     },
-     "given": "0",
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nHARD",
-      "expl": "Correct answer: 18 From the graph, the slope is −3/2 and the y-intercept is −3, so f(x) = −(3/2)x − 3. Then f(−14) = −3/2 × (−14) − 3 = 18. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 11,
-     "id": "mb9e54785a7",
-     "topic": "exponents",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 2,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 0.99,
-      "c": 0.22
-     },
-     "given": 3,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nHARD",
-      "expl": "Multiply the decimal parts and add the exponents: 2 × 7 = 14 and 103 × 103 = 106. So the product is 14 × 106 = 1.4 × 107. WHY THE OTHER CHOICES ARE WRONG D This multiplies the powers of 10; when multiplying, add the exponents. (your answer) A This is off by a factor of 10: after multiplying, the decimal part was not adjusted correctly. B This adds the decimal parts; when multiplying, multiply them. 💡 Speed tip 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 12,
-     "id": "m469ee6dcb8",
-     "topic": "parabola-graphs",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 2,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 1.11,
-      "c": 0.22
-     },
-     "given": 1,
-     "intendedRight": false,
-     "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nHARD",
-      "expl": "The solutions of f(x) = 0 are where the graph meets the horizontal line y = 0. The vertex is at y = 1 and the parabola opens down, so the line crosses it twice: 2 solutions. 💡 Speed tip 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.",
-      "answered": true,
-      "isCorrect": false
-     }
-    },
-    {
-     "i": 13,
-     "id": "mfeed8d6f8e",
-     "topic": "probability",
+     "id": "m40078a8eaa",
+     "topic": "linear-equations",
      "diff": "hard",
      "spr": false,
      "n": 4,
@@ -2033,99 +1975,71 @@
      "answers": null,
      "params": {
       "a": 1.1,
-      "b": 1.19,
-      "c": 0.22
-     },
-     "given": 0,
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "The spinner and the die don't affect each other, so multiply: P(red) = 4/5 and P(less than 6) = 5/6, so the probability is 4/5 × 5/6 = 20/30 = 2/3. WHY THE OTHER CHOICES ARE WRONG B This is the probability of only the first event. 💡 Speed tip 🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 14,
-     "id": "maa9f1e9950",
-     "topic": "systems",
-     "diff": "hard",
-     "spr": true,
-     "n": 0,
-     "correct": null,
-     "answers": [
-      "8"
-     ],
-     "params": {
-      "a": 1.3,
-      "b": 1.21,
-      "c": 0
-     },
-     "given": "8",
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "Correct answer: 8 Let a be adult tickets: 10a + 6(15 − a) = 122, so 4a = 32 and a = 8. 💡 Speed tip 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 15,
-     "id": "mfb79a3d89e",
-     "topic": "line-graphs",
-     "diff": "hard",
-     "spr": true,
-     "n": 0,
-     "correct": null,
-     "answers": [
-      "3/2"
-     ],
-     "params": {
-      "a": 1.3,
-      "b": 1.32,
-      "c": 0
-     },
-     "given": "3/2",
-     "intendedRight": true,
-     "feedback": {
-      "cls": "feedback correct",
-      "title": "Correct!\nHARD",
-      "expl": "Correct answer: 3/2 (or 1.5) The line shown has slope −2, so a perpendicular line has slope 1/2 (the negative reciprocal). Through P(−3, 0): 0 = 1/2 × (−3) + c, so c = 3/2. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
-      "answered": true,
-      "isCorrect": true
-     }
-    },
-    {
-     "i": 16,
-     "id": "m908003ffe5",
-     "topic": "quadratics",
-     "diff": "hard",
-     "spr": false,
-     "n": 4,
-     "correct": 3,
-     "answers": null,
-     "params": {
-      "a": 1.1,
-      "b": 0.93,
+      "b": 0.98,
       "c": 0.22
      },
      "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Perpendicular lines have slopes that are negative reciprocals; then use the point to find the y-intercept. The given line has slope −1/2 (solve for y), so line k has slope 2. Then 5 = 2(−3) + b gives b = 11, so y = 2x + 11. Check: substituting x = −3 in y = 2x + 11 gives y = 5. Changing only the sign, or only flipping the fraction, gives a line that is not perpendicular. WHY THE OTHER CHOICES ARE WRONG D This only changes the sign; a perpendicular slope is also the reciprocal. (your answer) B This takes the reciprocal but keeps the sign; perpendicular slopes have opposite signs. C This line has the same slope, so it is parallel, not perpendicular. 💡 Speed tip ⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 11,
+     "id": "m68d025d753",
+     "topic": "systems",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.17,
+      "c": 0.22
+     },
+     "given": 2,
      "intendedRight": true,
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nHARD",
-      "expl": "Vertex x = −b/(2a) = 6/2 = 3. Then y = (3)² − 6(3) + 8 = -1. WHY THE OTHER CHOICES ARE WRONG C The x-coordinate has the wrong sign: the vertex is at x = −b/(2a). 💡 Speed tip 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.",
+      "expl": "Use up the item limit with the lower-priced item, then see how many of the other item the second condition forces. With f = 50 − v: 2.5(50 − v) + 4v ≤ 150, so 1.5v ≤ 25 and v ≤ 16.666667; the greatest whole number is 16. Check: 34 flower packets and 16 vegetable packets come to $149. Dividing $150 by $4 ignores the limit on the number of items; it is the price difference, $1.50, that matters. WHY THE OTHER CHOICES ARE WRONG A This rounds the boundary up, which goes past the limit. B This is the value of the other unknown, not the one asked for. D This ignores the limit on the number of items. 💡 Speed tip 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.",
       "answered": true,
       "isCorrect": true
      }
     },
     {
-     "i": 17,
-     "id": "mbcea8f5a08",
-     "topic": "geo-figures",
+     "i": 12,
+     "id": "m9e42bf302a",
+     "topic": "line-graphs",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.14,
+      "c": 0.22
+     },
+     "given": 3,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Read the slope from the graph, take the negative reciprocal, and use the point to find k's y-intercept. The line shown has slope −2, so k has slope 1/2. Then 7 = (1/2)(−1) + b, so b = 15/2. Check: from (0, 15/2) to (−1, 7), the slope is 1/2. The y-intercept of the line shown (−2) belongs to a different line. WHY THE OTHER CHOICES ARE WRONG D This comes from taking the reciprocal of the slope but keeping its sign. (your answer) B This comes from a line with the same slope as the given line, which is parallel, not perpendicular. C This belongs to the line shown, not to line k. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 13,
+     "id": "m4f765ea973",
+     "topic": "statistics",
      "diff": "hard",
      "spr": false,
      "n": 4,
@@ -2133,67 +2047,161 @@
      "answers": null,
      "params": {
       "a": 1.1,
-      "b": 0.91,
+      "b": 1.02,
       "c": 0.22
      },
-     "given": 3,
-     "intendedRight": false,
+     "given": 1,
+     "intendedRight": true,
      "feedback": {
-      "cls": "feedback wrong",
-      "title": "Not quite.\nHARD",
-      "expl": "Draw a line through P parallel to ℓ and m. It splits the angle at P into two parts, each an alternate interior angle with one of the marked angles: 41° and 55°. So x = 41 + 55 = 96. 💡 Speed tip 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Compare the two ranges of plausible values: if they overlap, the difference might be due to sampling alone. The ranges are 47%–53% and 51%–57%. They overlap, so a real difference isn't established. Check: the gap of 4 points is smaller than the combined 6 points of the two margins. A difference between two sample percents is not automatically a difference between the populations. WHY THE OTHER CHOICES ARE WRONG A The two ranges of plausible values overlap, so a difference isn't certain. C This reverses which group's percent is higher. D The sample percent is only an estimate; the population percent isn't known exactly. 💡 Speed tip 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
       "answered": true,
-      "isCorrect": false
+      "isCorrect": true
      }
     },
     {
-     "i": 18,
-     "id": "m05f8c9c76c",
+     "i": 14,
+     "id": "m5da63d5ebd",
+     "topic": "exponents",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.19,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Count periods in the new unit: one doubling takes 2 days, which is 2 × 24 = 48 hours, so the exponent is h/48. 4,000 is the starting amount and the factor is 2 per 48 hours: V(h) = 4,000(2)h/48. Check: at h = 48 (that is, 2 days) the exponent is 1 and the amount is 8,000. Using h/2 keeps the period in days while h counts hours, so the amount would double 24 times too often. WHY THE OTHER CHOICES ARE WRONG A This keeps the period in the old unit of time while the variable counts a different unit. C This converts the unit of time but forgets that one doubling or halving takes several of the old units. D This converts the units the wrong way, multiplying the variable by the conversion factor instead of dividing. 💡 Speed tip 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 15,
+     "id": "mdcbc9ab0a5",
+     "topic": "ratios",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 1,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.95,
+      "c": 0.22
+     },
+     "given": 1,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "Write the amounts as 5k and 7k, add 12 to the right one, and set the new ratio equal to 13 : 14. (5k + 12)/7k = 13/14 gives k = 8, so there were 5 × 8 = 40 kilometers of uphill trail before. Check: 52 : 56 simplifies to 13 : 14. Adding to one part changes the ratio, so the old and new ratios can't share the same multiplier; using one ratio for both is the trap. WHY THE OTHER CHOICES ARE WRONG A This is the amount after the addition, not before it. C This splits the added amount by the ratio, as if it were added to both parts. D This is the multiplier for one part of the ratio, not the amount asked for. 💡 Speed tip ⚖️ Turn a ratio into \"parts.\" 3:5 = 3 parts + 5 parts = 8 total. Each part = total ÷ 8. Then multiply out.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 16,
+     "id": "m114f0258fb",
      "topic": "line-graphs",
      "diff": "hard",
      "spr": true,
      "n": 0,
      "correct": null,
      "answers": [
-      "-12"
+      "-3"
      ],
      "params": {
       "a": 1.3,
-      "b": 1.37,
+      "b": 1.42,
       "c": 0
      },
-     "given": "-12",
+     "given": "-3",
      "intendedRight": true,
      "feedback": {
       "cls": "feedback correct",
       "title": "Correct!\nHARD",
-      "expl": "Correct answer: −12 From the graph, the slope is −1/3 and the y-intercept is −3, so f(x) = −(1/3)x − 3. Then f(27) = −1/3 × 27 − 3 = −12. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+      "expl": "Correct answer: −3 Method: Use slope = rise ÷ run, and y = mx + b, where b is the value of y when x = 0. Work: The line shown has slope 3/4, so a perpendicular line has slope −4/3 (the negative reciprocal). Through P(−3, 1): 1 = −4/3 × (−3) + c, so c = −3. Check: Put a point from the problem into your equation; it must make it true. 💡 Speed tip 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.",
+      "answered": true,
+      "isCorrect": true
+     }
+    },
+    {
+     "i": 17,
+     "id": "m656712e524",
+     "topic": "geometry",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 2,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 1.08,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": false,
+     "feedback": {
+      "cls": "feedback wrong",
+      "title": "Not quite.\nHARD",
+      "expl": "Scale the triangle that the ratio describes to the given hypotenuse, find both legs, then take half their product. cos P = 4/5 with hypotenuse 80 means the scale factor is 4: the legs are 12 × 4 = 48 and 16 × 4 = 64. Area = (1/2)(48)(64) = 1,536. Check: 48² + 64² = 6400 = 80². The hypotenuse is not a leg, so it is not a base-height pair with either leg; and both legs must be scaled by 4, not just one. WHY THE OTHER CHOICES ARE WRONG A This divides by 4 instead of 2, as if the triangle were half of a half. (your answer) B This subtracts the unscaled area from the scaled one. D This scales only one of the two legs. 💡 Speed tip 📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.",
+      "answered": true,
+      "isCorrect": false
+     }
+    },
+    {
+     "i": 18,
+     "id": "m4b8f534de8",
+     "topic": "geo-figures",
+     "diff": "hard",
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
+     "params": {
+      "a": 1.1,
+      "b": 0.99,
+      "c": 0.22
+     },
+     "given": 0,
+     "intendedRight": true,
+     "feedback": {
+      "cls": "feedback correct",
+      "title": "Correct!\nHARD",
+      "expl": "A 30°-60°-90° triangle has sides in the ratio 1 : √3 : 2 (short leg, long leg, hypotenuse); find all three sides from the labelled one, then add. Side BC = 14, so BC = 14, AC = 14√3 and AB = 28. Perimeter = 14 + 14√3 + 28 = 42 + 14√3. Check: 14² + (14√3)² = 784 = (28)². The side opposite the 30° angle is the shortest; swapping the two legs puts √3 on the wrong side. WHY THE OTHER CHOICES ARE WRONG B This adds only the two legs and leaves out the hypotenuse. C This uses the side ratios of the other special right triangle. D This leaves one of the three sides out of the sum. 💡 Speed tip 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.",
       "answered": true,
       "isCorrect": true
      }
     },
     {
      "i": 19,
-     "id": "m7ad2bf82aa",
+     "id": "md6cd5715cb",
      "topic": "statistics",
      "diff": "hard",
-     "spr": true,
-     "n": 0,
-     "correct": null,
-     "answers": [
-      "27"
-     ],
+     "spr": false,
+     "n": 4,
+     "correct": 0,
+     "answers": null,
      "params": {
-      "a": 1.3,
-      "b": 1.41,
-      "c": 0
+      "a": 1.1,
+      "b": 1.07,
+      "c": 0.22
      },
-     "given": "0",
+     "given": 2,
      "intendedRight": false,
      "feedback": {
       "cls": "feedback wrong",
       "title": "Not quite.\nHARD",
-      "expl": "Correct answer: 27 The five numbers add up to 5 × 19 = 95. The four known numbers add up to 68, so the fifth is 27. 💡 Speed tip 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
+      "expl": "Compare the two ranges of plausible values: if they overlap, the difference might be due to sampling alone. The ranges are 40%–48% and 54%–62%. They don't overlap, so the second group's percent is likely higher. Check: the gap of 14 points is larger than the combined 8 points of the two margins. A difference between two sample percents is not automatically a difference between the populations. WHY THE OTHER CHOICES ARE WRONG C The two ranges of plausible values don't overlap, so the data do suggest a difference. (your answer) B This reverses which group's percent is higher. D The sample percent is only an estimate; the population percent isn't known exactly. 💡 Speed tip 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.",
       "answered": true,
       "isCorrect": false
      }
@@ -2203,12 +2211,12 @@
     "screens": [
      "results"
     ],
-    "result": "💪\nNice effort!\n12 / 20\n60%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
-    "score": "12/20 60%",
-    "estimate": "📋 SAT® SCORE ESTIMATE\n1090\n/1600\nREADING AND WRITING\n440\n/800\n370–510\nMATH\n650\n/800\n610–690\nLikely range 980–1200.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
-    "session": "SESSION PROGRESS\n17 / 30 · 57%\nReading and Writing\n5/10\nMath\n12/20",
-    "insights": "Where you stand\nStrengths\nProbability\n2/2 · 100%\nArithmetic\n2/2 · 100%\nQuadratics\n2/2 · 100%\nTo work on\nBar Graphs & Histograms\n0/1 · 0%\nExponents & Powers\n0/1 · 0%\nGraphs of Parabolas\n0/1 · 0%\nYour weakest area is Bar Graphs & Histograms (0%). Practice more Math problems targeting this.",
-    "review": "Solve the system: 2x + 2y = 6 and 3x − 3y = 21Hard Your answer: x = 5, y = -2 ✓ Show detailed explanation Solve the system: 2x + 2y = 6 and 3x − 3y = 21 Ax = -2, y = 5The values of x and y are swapped.Bx = 6, y = -2Cx = 5, y = -2 · your answerDx = -5, y = 2 Explanation. Solving the system by elimination or substitution gives x = 5 and y = -2. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem The graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) + 5. Which equation defines g?Hard Your answer: g(x) = −(1/3)x + 3 ✓ Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyy = f(x)−60y = f(x)−3−1y = f(x)0−2y = f(x)3−3y = f(x)6−4 The graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) + 5. Which equation defines g? Ag(x) = (14/3)x − 2This changes the slope; adding a number to f(x) only moves the graph up or down.Bg(x) = −(1/3)x − 7This moves the graph in the wrong direction.Cg(x) = (1/3)x + 3Dg(x) = −(1/3)x + 3 · your answer Explanation. The graph shows f(x) = −(1/3)x − 2. Adding 5 to every output moves the graph 5 units up but keeps its slope: g(x) = −(1/3)x + 3. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem A bag contains 3 red marbles and 4 blue marbles. Two marbles are drawn at random, one after the other, without replac…Hard Your answer: 1/7 ✓ Show detailed explanation A bag contains 3 red marbles and 4 blue marbles. Two marbles are drawn at random, one after the other, without replacement. What is the probability that both marbles are red? A3/7This is the probability of only the first event.B16/21This adds the probabilities; for both events to happen, multiply them.C9/49This treats the draws as if the first item were put back.D1/7 · your answer Explanation. First draw: 3/7. After one red marble is gone, the second draw is 2/6. Multiply: 3/7 × 2/6 = 6/42 = 1/7. 💡 Speed tip. 🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely. Report a problem What is the value of 32 − 12 ÷ 3 × 4?Hard Your answer: 16 ✓ Show detailed explanation What is the value of 32 − 12 ÷ 3 × 4? A16 · your answerB48C20D31This multiplies before dividing; division and multiplication are done left to right. Explanation. Division and multiplication come before subtraction, and they are done left to right: 12 ÷ 3 = 4, then 4 × 4 = 16. Finally 32 − 16 = 16. 💡 Speed tip. 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right). Report a problem Solve the system: 2x + 3y = -15 and 4x − y = -23Hard Your answer: x = -5, y = -1 · Correct: x = -6, y = -1 Show detailed explanation Solve the system: 2x + 3y = -15 and 4x − y = -23 Ax = -1, y = -6The values of x and y are swapped.Bx = 6, y = 1Cx = -5, y = -1 · your answerDx = -6, y = -1 · correct answer Explanation. Solving the system by elimination or substitution gives x = -6 and y = -1. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem The graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) − 4. Which equation defines g?Hard Your answer: g(x) = x + 3 · Correct: g(x) = x − 5 Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyy = f(x)−5−6y = f(x)−4−5y = f(x)−3−4y = f(x)−2−3y = f(x)−1−2y = f(x)0−1y = f(x)10y = f(x)21y = f(x)32y = f(x)43y = f(x)54y = f(x)65 The graph of y = f(x) is shown in the xy-plane. The function g is defined by g(x) = f(x) − 4. Which equation defines g? Ag(x) = −x − 5Bg(x) = x + 3 · your answerThis moves the graph in the wrong direction.Cg(x) = −3x − 1This changes the slope; adding a number to f(x) only moves the graph up or down.Dg(x) = x − 5 · correct answer Explanation. The graph shows f(x) = x − 1. Subtracting 4 from every output moves the graph 4 units down but keeps its slope: g(x) = x − 5. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem What is the value of −5² + 5 × (3 − 6)?Hard Your answer: -40 ✓ Show detailed explanation What is the value of −5² + 5 × (3 − 6)? A60This adds before multiplying; multiplication comes first.B-16This ignores the parentheses: work inside them first.C10This squares the negative sign too: −a² means −(a²).D-40 · your answer Explanation. The exponent applies only to 5: −5² = −25. Inside the parentheses, 3 − 6 = -3, and 5 × (-3) = -15. So −25 − 15 = -40. 💡 Speed tip. 🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right). Report a problem The histogram shows the ages of 53 runners. Which interval contains the median of the ages?Hard Your answer: 10–19 · Correct: 30–39 Show detailed explanation Ages of runners in a fictional race024681012Number of runnersAge (years)10–1920–2930–3940–4950–5960–69Data shown in the histogramAge (years)Number of runners10–19820–291030–391040–49550–591060–6910 The histogram shows the ages of 53 runners. Which interval contains the median of the ages? A10–19 · your answerB40–49C30–39 · correct answerD20–29This is the interval with the tallest bar, not the one that holds the middle value. Explanation. There are 53 runners, so the median is the middle value (position 27). Running totals from the left: 8, 18, 28, 33, 43, 53. That position falls in the interval 30–39. 💡 Speed tip. 📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total. Report a problem The table shows the results of a survey of 72 test takers in a fictional driving school; one entry is missing. If one…Hard Your answer: 11/51 ✓ Show detailed explanation Test takers in a fictional driving schoolPractice / ResultPassedDid not passTotalUsed the app91221Did not use the app40?51Total492372 The table shows the results of a survey of 72 test takers in a fictional driving school; one entry is missing. If one of the test takers who did not use the practice app is selected at random, what is the probability that the test taker did not pass? A11/51 · your answerB11/23This divides by the total of the wrong group.C40/51D11/72This divides by everyone surveyed; only the group the person is chosen from counts. Explanation. First find the missing entry from its row total: 51 − 40 = 11. Then, of the 51 test takers who did not use the practice app, 11 did not pass: probability = 11/51. 💡 Speed tip. 🔲 Find the group the person is chosen from first. Its total is the denominator. Report a problem What is the vertex of the parabola y = x² − 2x − 3?Hard Your answer: (1, -4) ✓ Show detailed explanation What is the vertex of the parabola y = x² − 2x − 3? A(1, -4) · your answerB(2, -4)C(-1, -4)The x-coordinate has the wrong sign: the vertex is at x = −b/(2a).D(1, 4) Explanation. Vertex x = −b/(2a) = 2/2 = 1. Then y = (1)² − 2(1) − 3 = -4. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. Report a problem The graph of the linear function f is shown in the xy-plane. What is the value of f(−14)?Hard Your answer: 0 · Correct: 18 Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyGraph−66Graph−43Graph−20Graph0−3Graph2−6 The graph of the linear function f is shown in the xy-plane. What is the value of f(−14)? ✓18 · correct answer✎0 · your answer Explanation. From the graph, the slope is −3/2 and the y-intercept is −3, so f(x) = −(3/2)x − 3. Then f(−14) = −3/2 × (−14) − 3 = 18. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem What is the product (2 × 103)(7 × 103) written in scientific notation?Hard Your answer: 1.4 × 1010 · Correct: 1.4 × 107 Show detailed explanation What is the product (2 × 103)(7 × 103) written in scientific notation? A1.4 × 106This is off by a factor of 10: after multiplying, the decimal part was not adjusted correctly.B9 × 106This adds the decimal parts; when multiplying, multiply them.C1.4 × 107 · correct answerD1.4 × 1010 · your answerThis multiplies the powers of 10; when multiplying, add the exponents. Explanation. Multiply the decimal parts and add the exponents: 2 × 7 = 14 and 103 × 103 = 106. So the product is 14 × 106 = 1.4 × 107. 💡 Speed tip. 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts. Report a problem The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 0 have?Hard Your answer: Infinitely many · Correct: 2 Show detailed explanation xy−55−55OData shown in the graphGraphxyy = f(x)−3−7y = f(x)−2−1y = f(x)−11y = f(x)0−1y = f(x)1−7 The graph of y = f(x) is shown in the xy-plane. How many solutions does the equation f(x) = 0 have? A1BInfinitely many · your answerC2 · correct answerD0 Explanation. The solutions of f(x) = 0 are where the graph meets the horizontal line y = 0. The vertex is at y = 1 and the parabola opens down, so the line crosses it twice: 2 solutions. 💡 Speed tip. 🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0. Report a problem A spinner has 5 equal sections, 4 of which are red. The spinner is spun once and a fair six-sided die is rolled once.…Hard Your answer: 2/3 ✓ Show detailed explanation A spinner has 5 equal sections, 4 of which are red. The spinner is spun once and a fair six-sided die is rolled once. What is the probability that the spinner lands on red and the die shows a number less than 6? A2/3 · your answerB4/5This is the probability of only the first event.C9/11D5/6 Explanation. The spinner and the die don't affect each other, so multiply: P(red) = 4/5 and P(less than 6) = 5/6, so the probability is 4/5 × 5/6 = 20/30 = 2/3. 💡 Speed tip. 🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely. Report a problem A theater sold 15 tickets for a total of $122. Adult tickets cost $10 and child tickets cost $6. How many adult ticke…Hard Your answer: 8 ✓ Show detailed explanation A theater sold 15 tickets for a total of $122. Adult tickets cost $10 and child tickets cost $6. How many adult tickets were sold? ✓8 · correct answer✎8 · your answer Explanation. Let a be adult tickets: 10a + 6(15 − a) = 122, so 4a = 32 and a = 8. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem In the xy-plane, line k (not shown) is perpendicular to the line shown and passes through point P. What is the y-coor…Hard Your answer: 3/2 ✓ Show detailed explanation xy−4−224−4−224OPData shown in the graphGraphxyGraph−36Graph−24Graph−12Graph00Graph1−2Graph2−4Graph3−6 In the xy-plane, line k (not shown) is perpendicular to the line shown and passes through point P. What is the y-coordinate of the y-intercept of line k? ✓3/2 (or 1.5) · correct answer✎3/2 · your answer Explanation. The line shown has slope −2, so a perpendicular line has slope 1/2 (the negative reciprocal). Through P(−3, 0): 0 = 1/2 × (−3) + c, so c = 3/2. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem What is the vertex of the parabola y = x² − 6x + 8?Hard Your answer: (3, -1) ✓ Show detailed explanation What is the vertex of the parabola y = x² − 6x + 8? A(3, 1)B(4, -1)C(-3, -1)The x-coordinate has the wrong sign: the vertex is at x = −b/(2a).D(3, -1) · your answer Explanation. Vertex x = −b/(2a) = 6/2 = 3. Then y = (3)² − 6(3) + 8 = -1. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. Report a problem In the figure, line ℓ is parallel to line m. What is the value of x?Hard Your answer: 84 · Correct: 96 Show detailed explanation ℓm41°55°x°Note: Figure not drawn to scale. In the figure, line ℓ is parallel to line m. What is the value of x? A264B96 · correct answerC14D84 · your answer Explanation. Draw a line through P parallel to ℓ and m. It splits the angle at P into two parts, each an alternate interior angle with one of the marked angles: 41° and 55°. So x = 41 + 55 = 96. 💡 Speed tip. 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°. Report a problem The graph of the linear function f is shown in the xy-plane. What is the value of f(27)?Hard Your answer: −12 ✓ Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyGraph−6−1Graph−3−2Graph0−3Graph3−4Graph6−5 The graph of the linear function f is shown in the xy-plane. What is the value of f(27)? ✓−12 · correct answer✎−12 · your answer Explanation. From the graph, the slope is −1/3 and the y-intercept is −3, so f(x) = −(1/3)x − 3. Then f(27) = −1/3 × 27 − 3 = −12. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem The mean of five numbers is 19. Four of the numbers are 30, 5, 11, 22. What is the fifth number?Hard Your answer: 0 · Correct: 27 Show detailed explanation The mean of five numbers is 19. Four of the numbers are 30, 5, 11, 22. What is the fifth number? ✓27 · correct answer✎0 · your answer Explanation. The five numbers add up to 5 × 19 = 95. The four known numbers add up to 68, so the fifth is 27. 💡 Speed tip. 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up. Report a problem",
+    "result": "💪\nNice effort!\n13 / 20\n65%\nYou're getting there. Review missed ones below.\nNew random set\nBack to menu",
+    "score": "13/20 65%",
+    "estimate": "📋 SAT® SCORE ESTIMATE\n1110\n/1600\nREADING AND WRITING\n430\n/800\n360–510\nMATH\n680\n/800\n650–720\nLikely range 1010–1230.\nAn estimate from this session's answers, weighted by question difficulty. Not an official SAT score.\nHow this estimate works",
+    "session": "SESSION PROGRESS\n18 / 30 · 60%\nReading and Writing\n5/10\nMath\n13/20",
+    "insights": "Where you stand\nStrengths\nGeometry Figures\n2/2 · 100%\nQuadratics\n2/2 · 100%\nFunctions\n1/1 · 100%\nTo work on\nGeometry\n0/2 · 0%\nLinear Equations\n0/1 · 0%\nExponents & Powers\n1/3 · 33%\nYour weakest area is Geometry (0%). Practice more Math problems targeting this.",
+    "review": "In the figure, D lies on AB, E lies on AC, and DE is parallel to BC. The area of triangle ADE is 64 square units. Wha…Hard Your answer: 336 ✓ Show detailed explanation ABCDE812Note: Figure not drawn to scale. In the figure, D lies on AB, E lies on AC, and DE is parallel to BC. The area of triangle ADE is 64 square units. What is the area of the region DECB, the part of triangle ABC outside triangle ADE, in square units? A400This is the area of the whole triangle, not the region outside the small one.B336 · your answerC96This scales the area by the length ratio instead of its square.D144This matches part of a side with a whole side; the ratio must compare matching sides of the two triangles. Explanation. Similar figures with scale factor k have areas in the ratio k². The scale factor from ADE to ABC is AB/AD = 20/8, so the area of ABC is 64 × (20/8)² = 400, and the region DECB is 400 − 64 = 336. Check: (20/8)² = 25/4, and 64 × 25/4 = 400. Scaling the area by 5/2 (the length ratio) instead of its square is the classic trap; so is comparing with DB instead of the whole side AB. 💡 Speed tip. 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°. Report a problem In the polynomial f(x) = x³ − 5x² + kx − 10, k is a constant. If x + 1 is a factor of f(x), what is the value of k?Hard Your answer: −16 ✓ Show detailed explanation In the polynomial f(x) = x³ − 5x² + kx − 10, k is a constant. If x + 1 is a factor of f(x), what is the value of k? ✓−16 · correct answer✎−16 · your answer Explanation. By the factor theorem, x + 1 is a factor exactly when f(−1) = 0. Substitute and solve for k. f(−1) = (−1)³ − 5(−1)² + k(−1) − 10 = −16 − k = 0, so k = −16. Check: with k = −16, f(−1) = 0. x + 1 = 0 at x = −1, not at x = 1; substituting 1 is the usual sign slip. 💡 Speed tip. 🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first. Report a problem 100 volunteers from the lettuce growers in a cooperative took part in a study. Half of them were randomly assigned to…Hard Your answer: Growing under LED lights likely caused higher yields for growers like those in the study. ✓ Show detailed explanation 100 volunteers from the lettuce growers in a cooperative took part in a study. Half of them were randomly assigned to grow under LED lights, and the other half were assigned not to. Those assigned to grow under LED lights had higher yields. Which conclusion is best supported? AGrowing under LED lights is only associated with higher yields here.Random assignment is what allows a cause-and-effect conclusion, not what rules one out.BGrowing under LED lights likely causes higher yields for all of the lettuce growers in the cooperative.The people studied came from one population (or were volunteers), so the result can't be extended that far.CGrowing under LED lights likely caused higher yields for growers like those in the study. · your answerDNo cause can be shown, because the study used volunteers.Random assignment supports a cause-and-effect conclusion even with volunteers; using volunteers only limits whom it applies to. Explanation. Random assignment supports a cause-and-effect conclusion; random selection is what allows generalizing to a population. The treatment was randomly assigned, so a causal conclusion is reasonable; but the volunteers weren't a random sample of the lettuce growers in the cooperative, so it applies to growers like them. Check: random assignment: yes (cause). Random sample of the population: no (scope limited to the volunteers). Using volunteers limits whom the result applies to; it doesn't stop a randomized experiment from showing cause. 💡 Speed tip. 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up. Report a problem A streaming service raised its monthly price by 50% one year and then lowered the new price by 15% the next year. The…Hard Your answer: 16 ✓ Show detailed explanation A streaming service raised its monthly price by 50% one year and then lowered the new price by 15% the next year. The price is now $20.40. What was the price, in dollars, before both changes? ✓16 · correct answer✎16 · your answer Explanation. Each change multiplies by a factor; undo both by dividing by the product of the factors. The factors are 1.5 and 0.85, with product 1.275. 20.4 ÷ 1.275 = 16. Check: 16 × 1.5 = 24, and × 0.85 = 20.4. A 50% increase followed by a 15% decrease is not a 35% increase, because the 15% is taken of the larger, new amount. 💡 Speed tip. 💯 Convert percent → decimal (÷100). \"Of\" means multiply. Chained percent changes MULTIPLY, they don't add — 40% up then 20% down ≠ 20% up. Report a problem The function N(t) = 6,600(0.95)t models the expected number of ash trees in a forest t years after a survey. Which f…Hard Your answer: N(m) = (6,600/12)(0.95)m · Correct: N(m) = 6,600(0.95)m/12 Show detailed explanation The function N(t) = 6,600(0.95)t models the expected number of ash trees in a forest t years after a survey. Which function models the same quantity m months after the survey? AN(m) = 6,600(1 − 0.05/12)mThis divides the yearly rate by 12 and compounds monthly, which gives a different model from the one stated.BN(m) = 6,600(0.95)12mThis multiplies the time by the period length instead of dividing by it, so the change happens far too often.CN(m) = (6,600/12)(0.95)m · your answerThis divides the starting amount by 12; changing the unit of time doesn't change the starting amount.DN(m) = 6,600(0.95)m/12 · correct answer Explanation. Write the number of years in terms of months: t = m/12, and substitute. N = 6,600(0.95)t with t = m/12 gives N(m) = 6,600(0.95)m/12. Check: m = 12 gives 6,600(0.95)1, the value after one year, as it should. An exponent of 12m would apply a full year's change every month; dividing the yearly rate by 12 and compounding monthly gives a slightly different model, not the same one. 💡 Speed tip. 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts. Report a problem In the xy-plane, the points (6, 2) and (22, 14) are the endpoints of a diameter of a circle. Which equation represent…Hard Your answer: (x − 6)² + (y − 2)² = 400 · Correct: (x − 14)² + (y − 8)² = 100 Show detailed explanation In the xy-plane, the points (6, 2) and (22, 14) are the endpoints of a diameter of a circle. Which equation represents the circle? A(x − 6)² + (y − 2)² = 400 · your answerThis uses an endpoint of the diameter as the center.B(x − 14)² + (y − 8)² = 400This uses the diameter where the radius is needed, which makes r² four times too big.C(x − 14)² + (y − 8)² = 100 · correct answerD(x + 14)² + (y + 8)² = 100This has the signs of the center's coordinates reversed. Explanation. The center is the midpoint of the diameter, and the radius is half the diameter's length. Midpoint: (14, 8). Half the diameter: √(8² + 6²) = 10, so r² = 100 and the circle is (x − 14)² + (y − 8)² = 100. Check: both endpoints satisfy the equation: for (6, 2), 64 + 36 = 100. Using the whole diameter as the radius makes r² four times too big. 💡 Speed tip. 📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles. Report a problem The height h, in meters, of an arrow above the ground t seconds after it is shot upward from a tower is modeled by h(…Hard Your answer: 4 ✓ Show detailed explanation The height h, in meters, of an arrow above the ground t seconds after it is shot upward from a tower is modeled by h(t) = −5t² + 25t + 30. The arrow is 50 meters above the ground 1 second after it leaves the tower. At what other time t, in seconds, is it at that height? A6This is a value of the input where the quadratic equals 0, not the one asked for.B3.5This adds the given time to the vertex time instead of reflecting it across the vertex.C4 · your answerD2.5This is the time of the greatest height, not the other time at the given height. Explanation. A parabola is symmetric about its vertex, so the two times at one height are equally far from t = −b/(2a). The vertex is at t = 25/10 = 2.5. 1 is 1.5 before it, so the other time is 2.5 + 1.5 = 4. Check: h(4) = 50. Doubling the given time, or adding it to the vertex time, ignores the symmetry about the vertex. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. Report a problem The function V(t) = 15,000(0.82)t models the value, in dollars, of a car t years after it is bought. Which function …Hard Your answer: V(m) = 15,000(1 − 0.18/12)m · Correct: V(m) = 15,000(0.82)m/12 Show detailed explanation The function V(t) = 15,000(0.82)t models the value, in dollars, of a car t years after it is bought. Which function models the same quantity m months after it is bought? AV(m) = (15,000/12)(0.82)mThis divides the starting amount by 12; changing the unit of time doesn't change the starting amount.BV(m) = 15,000(1 − 0.18/12)m · your answerThis divides the yearly rate by 12 and compounds monthly, which gives a different model from the one stated.CV(m) = 15,000(0.82)m − 12This shifts the time by 12 instead of converting months to years by dividing by 12.DV(m) = 15,000(0.82)m/12 · correct answer Explanation. Write the number of years in terms of months: t = m/12, and substitute. V = 15,000(0.82)t with t = m/12 gives V(m) = 15,000(0.82)m/12. Check: m = 12 gives 15,000(0.82)1, the value after one year, as it should. An exponent of 12m would apply a full year's change every month; dividing the yearly rate by 12 and compounding monthly gives a slightly different model, not the same one. 💡 Speed tip. 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts. Report a problem The equation 6x² + kx + 6 = 0 has exactly one real solution, where k is a positive constant. What is the value of k?Hard Your answer: 12 ✓ Show detailed explanation The equation 6x² + kx + 6 = 0 has exactly one real solution, where k is a positive constant. What is the value of k? ✓12 · correct answer✎12 · your answer Explanation. Exactly one solution means the discriminant is 0: k² − 4(6)(6) = 0. k² = 144, and k is positive, so k = 12. Check: 6x² + 12x + 6 = 6(x + 1)², a perfect square with the single solution x = −1. k² = 144 has two roots, ±12; the question asks for the positive one. Leaving out a in 4ac gives √24. 💡 Speed tip. 📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely. Report a problem A random sample of 1,000 of the 25,000 teenagers in a city was surveyed. Of those surveyed, 44% said they read the ne…Hard Your answer: 4000 ✓ Show detailed explanation A random sample of 1,000 of the 25,000 teenagers in a city was surveyed. Of those surveyed, 44% said they read the news every day, and the margin of error for this estimate is 4 percentage points. The researchers plan a new random sample from the same population and want a margin of error of about 2 percentage points, with the same level of confidence. About how many teenagers should they survey? ✓4000 · correct answer✎4000 · your answer Explanation. For a random sample, the margin of error is roughly proportional to 1/√n: dividing the margin by k takes about k² times as many people. 4 ÷ 2 = 2, so the sample must be about 2² = 4 times as large: 4 × 1,000 = 4,000. Check: √(4,000/1,000) = 2, so the margin shrinks by a factor of 2. Multiplying the sample size by 2 cuts the margin only by a factor of √2; the margin depends on the square root of the sample size. 💡 Speed tip. 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up. Report a problem Line k is perpendicular to the line x + 2y = −3 and passes through the point (−3, 5). Which equation defines line k?Hard Your answer: y = (1/2)x + 13/2 · Correct: y = 2x + 11 Show detailed explanation Line k is perpendicular to the line x + 2y = −3 and passes through the point (−3, 5). Which equation defines line k? Ay = 2x + 11 · correct answerBy = −2x − 1This takes the reciprocal but keeps the sign; perpendicular slopes have opposite signs.Cy = −(1/2)x + 7/2This line has the same slope, so it is parallel, not perpendicular.Dy = (1/2)x + 13/2 · your answerThis only changes the sign; a perpendicular slope is also the reciprocal. Explanation. Perpendicular lines have slopes that are negative reciprocals; then use the point to find the y-intercept. The given line has slope −1/2 (solve for y), so line k has slope 2. Then 5 = 2(−3) + b gives b = 11, so y = 2x + 11. Check: substituting x = −3 in y = 2x + 11 gives y = 5. Changing only the sign, or only flipping the fraction, gives a line that is not perpendicular. 💡 Speed tip. ⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check. Report a problem A garden club is ordering flower seed packets at $2.50 each and vegetable seed packets at $4 each. It needs at least …Hard Your answer: 16 ✓ Show detailed explanation A garden club is ordering flower seed packets at $2.50 each and vegetable seed packets at $4 each. It needs at least 50 packets and can spend at most $150. What is the greatest number of vegetable packets that can be ordered while meeting both conditions? A17This rounds the boundary up, which goes past the limit.B34This is the value of the other unknown, not the one asked for.C16 · your answerD37This ignores the limit on the number of items. Explanation. Use up the item limit with the lower-priced item, then see how many of the other item the second condition forces. With f = 50 − v: 2.5(50 − v) + 4v ≤ 150, so 1.5v ≤ 25 and v ≤ 16.666667; the greatest whole number is 16. Check: 34 flower packets and 16 vegetable packets come to $149. Dividing $150 by $4 ignores the limit on the number of items; it is the price difference, $1.50, that matters. 💡 Speed tip. 🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable. Report a problem Line k (not shown) passes through the point (−1, 7) and is perpendicular to the line shown. What is the y-coordinate …Hard Your answer: 13/2 · Correct: 15/2 Show detailed explanation xy−4−224−4−224OData shown in the graphGraphxyGraph−46Graph−34Graph−22Graph−10Graph0−2Graph1−4Graph2−6 Line k (not shown) passes through the point (−1, 7) and is perpendicular to the line shown. What is the y-coordinate of the point where line k crosses the y-axis? A15/2 · correct answerB5This comes from a line with the same slope as the given line, which is parallel, not perpendicular.C−2This belongs to the line shown, not to line k.D13/2 · your answerThis comes from taking the reciprocal of the slope but keeping its sign. Explanation. Read the slope from the graph, take the negative reciprocal, and use the point to find k's y-intercept. The line shown has slope −2, so k has slope 1/2. Then 7 = (1/2)(−1) + b, so b = 15/2. Check: from (0, 15/2) to (−1, 7), the slope is 1/2. The y-intercept of the line shown (−2) belongs to a different line. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem Two random samples were taken from the library card holders in a town: one of card holders under 30 and one of card h…Hard Your answer: The data don't give convincing evidence that the percents differ for all card holders under 30 and all card holders 30 or older. ✓ Show detailed explanation Two random samples were taken from the library card holders in a town: one of card holders under 30 and one of card holders 30 or older. 50% of the card holders under 30 and 54% of the card holders 30 or older said they borrowed an e-book in the past month. Each estimate has a margin of error of 3 percentage points. Which conclusion is best supported? AThe percent is likely higher for all card holders 30 or older than for all card holders under 30.The two ranges of plausible values overlap, so a difference isn't certain.BThe data don't give convincing evidence that the percents differ for all card holders under 30 and all card holders 30 or older. · your answerCThe percent is likely higher for all card holders under 30 than for all card holders 30 or older.This reverses which group's percent is higher.DExactly 4 percentage points more of all card holders 30 or older than card holders under 30 borrowed an e-book in the past month.The sample percent is only an estimate; the population percent isn't known exactly. Explanation. Compare the two ranges of plausible values: if they overlap, the difference might be due to sampling alone. The ranges are 47%–53% and 51%–57%. They overlap, so a real difference isn't established. Check: the gap of 4 points is smaller than the combined 6 points of the two margins. A difference between two sample percents is not automatically a difference between the populations. 💡 Speed tip. 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up. Report a problem A video had 4,000 views at noon on Monday. For the next few weeks, its number of views doubled every 2 days. Which fu…Hard Your answer: V(h) = 4,000(2)h/48 ✓ Show detailed explanation A video had 4,000 views at noon on Monday. For the next few weeks, its number of views doubled every 2 days. Which function gives the number of views h hours after noon on Monday? AV(h) = 4,000(2)h/2This keeps the period in the old unit of time while the variable counts a different unit.BV(h) = 4,000(2)h/48 · your answerCV(h) = 4,000(2)h/24This converts the unit of time but forgets that one doubling or halving takes several of the old units.DV(h) = 4,000(2)24h/2This converts the units the wrong way, multiplying the variable by the conversion factor instead of dividing. Explanation. Count periods in the new unit: one doubling takes 2 days, which is 2 × 24 = 48 hours, so the exponent is h/48. 4,000 is the starting amount and the factor is 2 per 48 hours: V(h) = 4,000(2)h/48. Check: at h = 48 (that is, 2 days) the exponent is 1 and the amount is 8,000. Using h/2 keeps the period in days while h counts hours, so the amount would double 24 times too often. 💡 Speed tip. 🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts. Report a problem On a hiking route, the ratio of uphill trail to flat trail is 5 to 7. After 12 more kilometers of uphill trail are ad…Hard Your answer: 40 ✓ Show detailed explanation On a hiking route, the ratio of uphill trail to flat trail is 5 to 7. After 12 more kilometers of uphill trail are added, the ratio becomes 13 to 14. How many kilometers of uphill trail were there before the addition? A52This is the amount after the addition, not before it.B40 · your answerC5This splits the added amount by the ratio, as if it were added to both parts.D8This is the multiplier for one part of the ratio, not the amount asked for. Explanation. Write the amounts as 5k and 7k, add 12 to the right one, and set the new ratio equal to 13 : 14. (5k + 12)/7k = 13/14 gives k = 8, so there were 5 × 8 = 40 kilometers of uphill trail before. Check: 52 : 56 simplifies to 13 : 14. Adding to one part changes the ratio, so the old and new ratios can't share the same multiplier; using one ratio for both is the trap. 💡 Speed tip. ⚖️ Turn a ratio into \"parts.\" 3:5 = 3 parts + 5 parts = 8 total. Each part = total ÷ 8. Then multiply out. Report a problem In the xy-plane, line k (not shown) is perpendicular to the line shown and passes through point P. What is the y-coor…Hard Your answer: −3 ✓ Show detailed explanation xy−4−224−4−224OPData shown in the graphGraphxyGraph−4−5Graph0−2Graph41 In the xy-plane, line k (not shown) is perpendicular to the line shown and passes through point P. What is the y-coordinate of the y-intercept of line k? ✓−3 · correct answer✎−3 · your answer Explanation. Method: Use slope = rise ÷ run, and y = mx + b, where b is the value of y when x = 0. Work: The line shown has slope 3/4, so a perpendicular line has slope −4/3 (the negative reciprocal). Through P(−3, 1): 1 = −4/3 × (−3) + c, so c = −3. Check: Put a point from the problem into your equation; it must make it true. 💡 Speed tip. 📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0. Report a problem In right triangle PQR, angle R is a right angle, cos P = 4/5, and the hypotenuse PQ has length 80. What is the area o…Hard Your answer: 768 · Correct: 1,536 Show detailed explanation In right triangle PQR, angle R is a right angle, cos P = 4/5, and the hypotenuse PQ has length 80. What is the area of triangle PQR? A768 · your answerThis divides by 4 instead of 2, as if the triangle were half of a half.B1,440This subtracts the unscaled area from the scaled one.C1,536 · correct answerD384This scales only one of the two legs. Explanation. Scale the triangle that the ratio describes to the given hypotenuse, find both legs, then take half their product. cos P = 4/5 with hypotenuse 80 means the scale factor is 4: the legs are 12 × 4 = 48 and 16 × 4 = 64. Area = (1/2)(48)(64) = 1,536. Check: 48² + 64² = 6400 = 80². The hypotenuse is not a leg, so it is not a base-height pair with either leg; and both legs must be scaled by 4, not just one. 💡 Speed tip. 📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles. Report a problem In the triangle shown, what is the perimeter of triangle ABC?Hard Your answer: 42 + 14√3 ✓ Show detailed explanation ABC30°14Note: Figure not drawn to scale. In the triangle shown, what is the perimeter of triangle ABC? A42 + 14√3 · your answerB14 + 14√3This adds only the two legs and leaves out the hypotenuse.C42 + 14√2This uses the side ratios of the other special right triangle.D28 + 14√3This leaves one of the three sides out of the sum. Explanation. A 30°-60°-90° triangle has sides in the ratio 1 : √3 : 2 (short leg, long leg, hypotenuse); find all three sides from the labelled one, then add. Side BC = 14, so BC = 14, AC = 14√3 and AB = 28. Perimeter = 14 + 14√3 + 28 = 42 + 14√3. Check: 14² + (14√3)² = 784 = (28)². The side opposite the 30° angle is the shortest; swapping the two legs puts √3 on the wrong side. 💡 Speed tip. 🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°. Report a problem Two random samples were taken from the visitors to a science museum this year: one of first-time visitors and one of …Hard Your answer: The data don't give convincing evidence that the percents differ for all first-time visitors and all returning visitors. · Correct: The percent is likely higher for all returning visitors than for all first-time visitors. Show detailed explanation Two random samples were taken from the visitors to a science museum this year: one of first-time visitors and one of returning visitors. 44% of the first-time visitors and 58% of the returning visitors said they plan to visit again. Each estimate has a margin of error of 4 percentage points. Which conclusion is best supported? AThe percent is likely higher for all returning visitors than for all first-time visitors. · correct answerBThe percent is likely higher for all first-time visitors than for all returning visitors.This reverses which group's percent is higher.CThe data don't give convincing evidence that the percents differ for all first-time visitors and all returning visitors. · your answerThe two ranges of plausible values don't overlap, so the data do suggest a difference.DExactly 14 percentage points more of all returning visitors than first-time visitors plan to visit again.The sample percent is only an estimate; the population percent isn't known exactly. Explanation. Compare the two ranges of plausible values: if they overlap, the difference might be due to sampling alone. The ranges are 40%–48% and 54%–62%. They don't overlap, so the second group's percent is likely higher. Check: the gap of 14 points is larger than the combined 8 points of the two margins. A difference between two sample percents is not automatically a difference between the populations. 💡 Speed tip. 📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up. Report a problem",
     "quizHead": "(gone)",
     "question": "(gone)",
     "feedback": "(gone)"
@@ -2258,8 +2266,8 @@
     },
     "levelEstimate": {
      "rw": 440,
-     "math": 650,
-     "total": 1090
+     "math": 680,
+     "total": 1120
     },
     "planState": {
      "today": "2026-03-02",
@@ -2281,57 +2289,57 @@
        "n": 10,
        "c": 5
       },
-      "systems": {
-       "n": 3,
-       "c": 2
-      },
-      "line-graphs": {
-       "n": 5,
-       "c": 3
-      },
-      "probability": {
+      "geo-figures": {
        "n": 2,
        "c": 2
       },
-      "arithmetic": {
-       "n": 2,
-       "c": 2
-      },
-      "data-displays": {
-       "n": 1,
-       "c": 0
-      },
-      "two-way-tables": {
+      "functions": {
        "n": 1,
        "c": 1
+      },
+      "statistics": {
+       "n": 4,
+       "c": 3
+      },
+      "percentages": {
+       "n": 1,
+       "c": 1
+      },
+      "exponents": {
+       "n": 3,
+       "c": 1
+      },
+      "geometry": {
+       "n": 2,
+       "c": 0
       },
       "quadratics": {
        "n": 2,
        "c": 2
       },
-      "exponents": {
+      "linear-equations": {
        "n": 1,
        "c": 0
       },
-      "parabola-graphs": {
+      "systems": {
        "n": 1,
-       "c": 0
+       "c": 1
       },
-      "geo-figures": {
-       "n": 1,
-       "c": 0
+      "line-graphs": {
+       "n": 2,
+       "c": 1
       },
-      "statistics": {
+      "ratios": {
        "n": 1,
-       "c": 0
+       "c": 1
       }
      },
      "gapSection": "rw",
      "gapWhy": "Reading and Writing is your lower section right now (about 440).",
      "level": {
       "rw": 440,
-      "math": 650,
-      "total": 1090
+      "math": 680,
+      "total": 1120
      },
      "skill": {
       "rw": {
@@ -2378,57 +2386,57 @@
     },
     "session": {
      "answered": 30,
-     "correct": 17,
+     "correct": 18,
      "rw": {
-      "theta": -0.431,
-      "rawTheta": -0.431,
-      "se": 0.528,
-      "f": 0.402,
-      "lo": 0.282,
-      "hi": 0.522,
+      "theta": -0.48,
+      "rawTheta": -0.48,
+      "se": 0.543,
+      "f": 0.3909,
+      "lo": 0.2675,
+      "hi": 0.5143,
       "n": 10,
       "capped": null,
-      "score": 440,
-      "low": 370,
+      "score": 430,
+      "low": 360,
       "high": 510
      },
      "math": {
-      "theta": 1.103,
-      "rawTheta": 1.103,
-      "se": 0.266,
-      "f": 0.7507,
-      "lo": 0.6902,
-      "hi": 0.8111,
+      "theta": 1.329,
+      "rawTheta": 1.329,
+      "se": 0.256,
+      "f": 0.802,
+      "lo": 0.7439,
+      "hi": 0.8602,
       "n": 20,
       "capped": null,
-      "score": 650,
-      "low": 610,
-      "high": 690
+      "score": 680,
+      "low": 650,
+      "high": 720
      }
     },
     "set": {
      "section": "math",
      "ids": [
-      "mf39461a3c0",
-      "m1ff9cd2ea5",
-      "mc9867d9c3a",
-      "m9323876593",
-      "m9136af0fb1",
-      "maf75f15472",
-      "mcd401a16d9",
-      "m1e7237cd39",
-      "m14d56f6ea4",
-      "m603454c4a5",
-      "mbf76262924",
-      "mb9e54785a7",
-      "m469ee6dcb8",
-      "mfeed8d6f8e",
-      "maa9f1e9950",
-      "mfb79a3d89e",
-      "m908003ffe5",
-      "mbcea8f5a08",
-      "m05f8c9c76c",
-      "m7ad2bf82aa"
+      "m69d466e110",
+      "mef76afb998",
+      "me3f736c1b2",
+      "mf87dc93b22",
+      "m82dc4ef11d",
+      "m20c51049eb",
+      "m4e6683c9f1",
+      "m9355c8d078",
+      "m626653d915",
+      "ma25b1fc7f0",
+      "m40078a8eaa",
+      "m68d025d753",
+      "m9e42bf302a",
+      "m4f765ea973",
+      "m5da63d5ebd",
+      "mdcbc9ab0a5",
+      "m114f0258fb",
+      "m656712e524",
+      "m4b8f534de8",
+      "md6cd5715cb"
      ],
      "index": 19
     }
@@ -2446,20 +2454,20 @@
     "days": {
      "2026-03-02": {
       "q": 30,
-      "c": 17,
+      "c": 18,
       "rw": [
        10,
        5
       ],
       "math": [
        20,
-       12
+       13
       ],
-      "secs": 2156,
+      "secs": 2147,
       "sets": 2,
       "est": {
-       "rw": 440,
-       "math": 650
+       "rw": 430,
+       "math": 680
       }
      }
     },
@@ -2471,12 +2479,12 @@
    },
    "lsChanged": {
     "sat-prep-study-time": {
-     "2026-03-02": 2156
+     "2026-03-02": 2147
     },
     "sat-prep-stats": {
      "v": 1,
      "total": 30,
-     "correct": 17,
+     "correct": 18,
      "sets": 2,
      "tests": 0,
      "hints": 2,
@@ -2487,60 +2495,60 @@
        "c": 5,
        "r": "1011001001"
       },
-      "systems": {
-       "n": 3,
-       "c": 2,
-       "r": "101"
-      },
-      "line-graphs": {
-       "n": 5,
-       "c": 3,
-       "r": "10011"
-      },
-      "probability": {
+      "geo-figures": {
        "n": 2,
        "c": 2,
        "r": "11"
       },
-      "arithmetic": {
-       "n": 2,
-       "c": 2,
-       "r": "11"
-      },
-      "data-displays": {
-       "n": 1,
-       "c": 0,
-       "r": "0"
-      },
-      "two-way-tables": {
+      "functions": {
        "n": 1,
        "c": 1,
        "r": "1"
+      },
+      "statistics": {
+       "n": 4,
+       "c": 3,
+       "r": "1110"
+      },
+      "percentages": {
+       "n": 1,
+       "c": 1,
+       "r": "1"
+      },
+      "exponents": {
+       "n": 3,
+       "c": 1,
+       "r": "001"
+      },
+      "geometry": {
+       "n": 2,
+       "c": 0,
+       "r": "00"
       },
       "quadratics": {
        "n": 2,
        "c": 2,
        "r": "11"
       },
-      "exponents": {
+      "linear-equations": {
        "n": 1,
        "c": 0,
        "r": "0"
       },
-      "parabola-graphs": {
+      "systems": {
        "n": 1,
-       "c": 0,
-       "r": "0"
+       "c": 1,
+       "r": "1"
       },
-      "geo-figures": {
-       "n": 1,
-       "c": 0,
-       "r": "0"
+      "line-graphs": {
+       "n": 2,
+       "c": 1,
+       "r": "01"
       },
-      "statistics": {
+      "ratios": {
        "n": 1,
-       "c": 0,
-       "r": "0"
+       "c": 1,
+       "r": "1"
       }
      },
      "since": "2026-03-02"
@@ -2553,7 +2561,7 @@
         "d": "2026-03-02",
         "n": 10,
         "c": 5,
-        "th": -0.431
+        "th": -0.48
        }
       ],
       "moved": null,
@@ -2565,8 +2573,8 @@
        {
         "d": "2026-03-02",
         "n": 20,
-        "c": 12,
-        "th": 1.103
+        "c": 13,
+        "th": 1.329
        }
       ],
       "moved": null,
@@ -2576,7 +2584,7 @@
     "sat-prep-mistakes-copy": {
      "vocabulary": [
       {
-       "id": "r2d91de90f3",
+       "id": "rf2eb0fc1d9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2584,7 +2592,7 @@
        "lv": "medium"
       },
       {
-       "id": "radb4b4e28e",
+       "id": "rf7254088ba",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2592,7 +2600,7 @@
        "lv": "medium"
       },
       {
-       "id": "ra5148575f9",
+       "id": "r4dd4ea8b8f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2600,7 +2608,7 @@
        "lv": "medium"
       },
       {
-       "id": "rf00bd74c30",
+       "id": "r7f1f2b59b6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2608,7 +2616,7 @@
        "lv": "medium"
       },
       {
-       "id": "rd001478404",
+       "id": "rc5cf6e5cd0",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2616,9 +2624,45 @@
        "lv": "medium"
       }
      ],
-     "systems": [
+     "exponents": [
       {
-       "id": "m9136af0fb1",
+       "id": "m82dc4ef11d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      },
+      {
+       "id": "m9355c8d078",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      }
+     ],
+     "geometry": [
+      {
+       "id": "m20c51049eb",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      },
+      {
+       "id": "m656712e524",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      }
+     ],
+     "linear-equations": [
+      {
+       "id": "m40078a8eaa",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2628,55 +2672,7 @@
      ],
      "line-graphs": [
       {
-       "id": "maf75f15472",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      },
-      {
-       "id": "mbf76262924",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "data-displays": [
-      {
-       "id": "m1e7237cd39",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "exponents": [
-      {
-       "id": "mb9e54785a7",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "parabola-graphs": [
-      {
-       "id": "m469ee6dcb8",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "geo-figures": [
-      {
-       "id": "mbcea8f5a08",
+       "id": "m9e42bf302a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2686,7 +2682,7 @@
      ],
      "statistics": [
       {
-       "id": "m7ad2bf82aa",
+       "id": "md6cd5715cb",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2702,10 +2698,10 @@
       "math": [],
       "irt": {
        "rw": [
-        0.402
+        0.3909
        ],
        "math": [
-        0.7507
+        0.802
        ]
       }
      }
@@ -2713,7 +2709,7 @@
     "sat-prep-daily": {
      "2026-03-02": {
       "q": 30,
-      "c": 17
+      "c": 18
      }
     },
     "sat-prep-activity": {
@@ -2724,14 +2720,29 @@
       ],
       "math": [
        20,
-       12
+       13
       ]
      }
+    },
+    "satprep:weak-levels": {
+     "rf2eb0fc1d9": "medium",
+     "_v": "fb6a01019947",
+     "rf7254088ba": "medium",
+     "r4dd4ea8b8f": "medium",
+     "r7f1f2b59b6": "medium",
+     "rc5cf6e5cd0": "medium",
+     "m82dc4ef11d": "hard",
+     "m20c51049eb": "hard",
+     "m9355c8d078": "hard",
+     "m40078a8eaa": "hard",
+     "m9e42bf302a": "hard",
+     "m656712e524": "hard",
+     "md6cd5715cb": "hard"
     },
     "sat-prep-mistakes": {
      "vocabulary": [
       {
-       "id": "r2d91de90f3",
+       "id": "rf2eb0fc1d9",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2739,7 +2750,7 @@
        "lv": "medium"
       },
       {
-       "id": "radb4b4e28e",
+       "id": "rf7254088ba",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2747,7 +2758,7 @@
        "lv": "medium"
       },
       {
-       "id": "ra5148575f9",
+       "id": "r4dd4ea8b8f",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2755,7 +2766,7 @@
        "lv": "medium"
       },
       {
-       "id": "rf00bd74c30",
+       "id": "r7f1f2b59b6",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2763,7 +2774,7 @@
        "lv": "medium"
       },
       {
-       "id": "rd001478404",
+       "id": "rc5cf6e5cd0",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2771,9 +2782,45 @@
        "lv": "medium"
       }
      ],
-     "systems": [
+     "exponents": [
       {
-       "id": "m9136af0fb1",
+       "id": "m82dc4ef11d",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      },
+      {
+       "id": "m9355c8d078",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      }
+     ],
+     "geometry": [
+      {
+       "id": "m20c51049eb",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      },
+      {
+       "id": "m656712e524",
+       "timesMissed": 1,
+       "timesFixed": 0,
+       "due": "2026-03-03",
+       "rel": 4,
+       "lv": "hard"
+      }
+     ],
+     "linear-equations": [
+      {
+       "id": "m40078a8eaa",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2783,55 +2830,7 @@
      ],
      "line-graphs": [
       {
-       "id": "maf75f15472",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      },
-      {
-       "id": "mbf76262924",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "data-displays": [
-      {
-       "id": "m1e7237cd39",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "exponents": [
-      {
-       "id": "mb9e54785a7",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "parabola-graphs": [
-      {
-       "id": "m469ee6dcb8",
-       "timesMissed": 1,
-       "timesFixed": 0,
-       "due": "2026-03-03",
-       "rel": 4,
-       "lv": "hard"
-      }
-     ],
-     "geo-figures": [
-      {
-       "id": "mbcea8f5a08",
+       "id": "m9e42bf302a",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2841,7 +2840,7 @@
      ],
      "statistics": [
       {
-       "id": "m7ad2bf82aa",
+       "id": "md6cd5715cb",
        "timesMissed": 1,
        "timesFixed": 0,
        "due": "2026-03-03",
@@ -2860,17 +2859,17 @@
      "landing"
     ],
     "goal": "🗓️ Add your test date and target score\nSet goal",
-    "today": "Today's plan\nEstimated level 1090/1600\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Algebraic Expressions, hard\nWhy: You haven't practiced Algebraic Expressions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
+    "today": "Today's plan\nEstimated level 1120/1600\n✓\n10-question Reading and Writing set: Vocabulary in Context, hard\n(done)\nWhy: You haven't practiced Vocabulary in Context much yet.\nAgain\n20-question Reading and Writing set: Vocabulary in Context, hard\nWhy: Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions.\nStart\n10-question Math set: Linear Functions, hard\nWhy: You haven't practiced Linear Functions much yet.\nStart\nNext full practice test: Saturday, Mar 14.\nTHIS WEEK\n✓ goal met · 📝 full test · ☾ rest\nMonday (today): study day, 1 of 3 tasks done\nM\n·\n1/3\nTuesday: study day\nT\n·\nWednesday: study day\nW\n·\nThursday: study day\nT\n·\nFriday: study day\nF\n·\nSaturday: study day\nS\n·\nSunday: study day\nS\n·",
     "skillLevel": "Reading and Writing level: Hard ↘ easing\nMath level: Hard · steady",
     "gradePrompt": null,
     "fullTest": "Full practice test\nSAT format: Reading and Writing (2 × 27 questions, 32 min each), a 10-minute break, then Math (2 × 22 questions, 35 min each). Module 2 adapts to how you did on Module 1, and each module has 2 unscored questions, as on the real test.\nStart full test",
-    "mistakeBank": "Your weak spots\nSpaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.\n📖\nVocabulary in Context\n5 questions to review\nNext: tomorrow\n→\n📏\nGraphs of Lines\n2 questions to review\nNext: tomorrow\n→\n🤝\nSystems of Equations\n1 question to review\nNext: tomorrow\n→\n📶\nBar Graphs & Histograms\n1 question to review\nNext: tomorrow\n→\n🔢\nExponents & Powers\n1 question to review\nNext: tomorrow\n→\n🌙\nGraphs of Parabolas\n1 question to review\nNext: tomorrow\n→\n🔺\nGeometry Figures\n1 question to review\nNext: tomorrow\n→\n📊\nData & Statistics\n1 question to review\nNext: tomorrow\n→\n1 more topic below · scroll the list",
+    "mistakeBank": "Your weak spots\nSpaced review: a missed question comes back after 1 day, then 3, 7, 14 and 30 days each time you get it right.\n📖\nVocabulary in Context\n5 questions to review\nNext: tomorrow\n→\n🔢\nExponents & Powers\n2 questions to review\nNext: tomorrow\n→\n📐\nGeometry\n2 questions to review\nNext: tomorrow\n→\n⚡\nLinear Equations\n1 question to review\nNext: tomorrow\n→\n📏\nGraphs of Lines\n1 question to review\nNext: tomorrow\n→\n📊\nData & Statistics\n1 question to review\nNext: tomorrow\n→",
     "status": "TODAY",
     "streak": "🔥 No streak yet",
     "goalText": "Today across all your exams: 30 of 40 questions",
-    "studyTimer": "35m 56s",
-    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 441 on Mar 2; Math 650 on Mar 2. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"107.7\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 441</title></circle><circle cx=\"265.0\" cy=\"52.0\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 650</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
-    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 441 650 —",
+    "studyTimer": "35m 47s",
+    "chartSvg": "<svg id=\"progressSvg\" viewBox=\"0 0 500 200\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-labelledby=\"chartTitle chartDesc\"><desc id=\"chartDesc\">Best score estimate per day on the 200–800 scale, last 1 day with scores. Latest: Reading and Writing 435 on Mar 2; Math 681 on Mar 2. The table that follows lists every day.</desc><line class=\"chart-grid\" x1=\"42\" y1=\"140\" x2=\"488\" y2=\"140\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"143\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">320</text><line class=\"chart-grid\" x1=\"42\" y1=\"108\" x2=\"488\" y2=\"108\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"111\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">440</text><line class=\"chart-grid\" x1=\"42\" y1=\"76\" x2=\"488\" y2=\"76\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"79\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">560</text><line class=\"chart-grid\" x1=\"42\" y1=\"43.99999999999999\" x2=\"488\" y2=\"43.99999999999999\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"46.99999999999999\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">680</text><line class=\"chart-grid\" x1=\"42\" y1=\"12\" x2=\"488\" y2=\"12\" stroke-width=\"1\"></line><text class=\"chart-axis\" x=\"36\" y=\"15\" text-anchor=\"end\" font-size=\"9\" font-family=\"system-ui, sans-serif\">800</text><circle cx=\"265.0\" cy=\"109.3\" r=\"3.5\" class=\"chart-dot chart-rw\" stroke-width=\"1.5\"><title>Reading and Writing, Mar 2: 435</title></circle><circle cx=\"265.0\" cy=\"43.7\" r=\"3.5\" class=\"chart-dot chart-math\" stroke-width=\"1.5\"><title>Math, Mar 2: 681</title></circle><text class=\"chart-axis\" x=\"265.0\" y=\"191\" text-anchor=\"middle\" font-size=\"9\" font-family=\"system-ui, sans-serif\">03/02</text></svg>",
+    "chartTable": "Daily progress, SAT score estimates\nDay Reading and Writing Math Full test\nMar 2 435 681 —",
     "chartDesc": "",
     "chartEmpty": null,
     "setup": [
@@ -2892,12 +2891,12 @@
  ],
  "lsFinal": {
   "sat-prep-study-time": {
-   "2026-03-02": 2156
+   "2026-03-02": 2147
   },
   "sat-prep-stats": {
    "v": 1,
    "total": 30,
-   "correct": 17,
+   "correct": 18,
    "sets": 2,
    "tests": 0,
    "hints": 2,
@@ -2908,60 +2907,60 @@
      "c": 5,
      "r": "1011001001"
     },
-    "systems": {
-     "n": 3,
-     "c": 2,
-     "r": "101"
-    },
-    "line-graphs": {
-     "n": 5,
-     "c": 3,
-     "r": "10011"
-    },
-    "probability": {
+    "geo-figures": {
      "n": 2,
      "c": 2,
      "r": "11"
     },
-    "arithmetic": {
-     "n": 2,
-     "c": 2,
-     "r": "11"
-    },
-    "data-displays": {
-     "n": 1,
-     "c": 0,
-     "r": "0"
-    },
-    "two-way-tables": {
+    "functions": {
      "n": 1,
      "c": 1,
      "r": "1"
+    },
+    "statistics": {
+     "n": 4,
+     "c": 3,
+     "r": "1110"
+    },
+    "percentages": {
+     "n": 1,
+     "c": 1,
+     "r": "1"
+    },
+    "exponents": {
+     "n": 3,
+     "c": 1,
+     "r": "001"
+    },
+    "geometry": {
+     "n": 2,
+     "c": 0,
+     "r": "00"
     },
     "quadratics": {
      "n": 2,
      "c": 2,
      "r": "11"
     },
-    "exponents": {
+    "linear-equations": {
      "n": 1,
      "c": 0,
      "r": "0"
     },
-    "parabola-graphs": {
+    "systems": {
      "n": 1,
-     "c": 0,
-     "r": "0"
+     "c": 1,
+     "r": "1"
     },
-    "geo-figures": {
-     "n": 1,
-     "c": 0,
-     "r": "0"
+    "line-graphs": {
+     "n": 2,
+     "c": 1,
+     "r": "01"
     },
-    "statistics": {
+    "ratios": {
      "n": 1,
-     "c": 0,
-     "r": "0"
+     "c": 1,
+     "r": "1"
     }
    },
    "since": "2026-03-02"
@@ -2974,7 +2973,7 @@
       "d": "2026-03-02",
       "n": 10,
       "c": 5,
-      "th": -0.431
+      "th": -0.48
      }
     ],
     "moved": null,
@@ -2986,8 +2985,8 @@
      {
       "d": "2026-03-02",
       "n": 20,
-      "c": 12,
-      "th": 1.103
+      "c": 13,
+      "th": 1.329
      }
     ],
     "moved": null,
@@ -2996,69 +2995,69 @@
   },
   "satprep:variety": {
    "reading": [
-    "t:reading:4432",
-    "c:mountainous | sharp | slanted | soaked",
-    "t:reading:5162",
-    "c:low in fat | thin and muscular | tilting | unproductive",
-    "t:reading:4438",
-    "c:charm | period | trance | word",
-    "t:reading:4454",
-    "c:fixate | live | reside | stay",
-    "t:reading:4446",
-    "c:lent | saved | shared | skipped",
-    "t:reading:5185",
-    "c:ability | branch of a university | department | teaching staff",
-    "t:reading:5007",
-    "c:hide | pay for | report on | spread over",
-    "t:reading:4317",
-    "c:be uncertain | hang down | rely | trust",
-    "t:reading:5173",
-    "c:present persuasively | set up, as a tent | throw | tilt",
     "t:reading:4304",
-    "c:adds to an account | believes | lends money | names as responsible"
+    "c:adds to an account | believes | lends money | names as responsible",
+    "t:reading:5171",
+    "c:assemble | collect | conclude | pick",
+    "t:reading:4462",
+    "c:competed against | defeated | supported | won",
+    "t:reading:5175",
+    "c:attack | control | electric energy | fee",
+    "t:reading:4452",
+    "c:buried | carved | dark-colored | serious",
+    "t:reading:5480",
+    "c:degree of importance | financial record | reason for acting | version of events",
+    "t:reading:4427",
+    "c:amount | rhythm | ruler | step",
+    "t:reading:5055",
+    "c:absorb | drench | enjoy | learn eagerly",
+    "t:reading:5189",
+    "c:shares in a company | soup broth | supplies | trust",
+    "t:reading:5469",
+    "c:hardened | intensified | moderated | withdrew"
    ],
    "math": [
-    "t:math:66",
-    "c:x = -2, y = 5 | x = -5, y = 2 | x = 5, y = -2 | x = 6, y = -2",
-    "t:math:412",
-    "c:g(x) = (1/3)x + 3 | g(x) = (14/3)x - 2 | g(x) = -(1/3)x + 3 | g(x) = -(1/3)x - 7",
-    "t:math:379",
-    "c:1/7 | 16/21 | 3/7 | 9/49",
-    "t:math:366",
-    "c:16 | 20 | 31 | 48",
-    "t:math:175",
-    "c:x = -1, y = -6 | x = -5, y = -1 | x = -6, y = -1 | x = 6, y = 1",
-    "t:math:407",
-    "c:g(x) = -3x - 1 | g(x) = -x - 5 | g(x) = x + 3 | g(x) = x - 5",
-    "t:math:364",
-    "c:-16 | -40 | 10 | 60",
-    "t:math:453",
-    "c:10-19 | 20-29 | 30-39 | 40-49",
-    "t:math:539",
-    "c:11/23 | 11/51 | 11/72 | 40/51",
-    "t:math:154",
-    "c:(-1, -4) | (1, -4) | (1, 4) | (2, -4)",
-    "t:math:408",
-    "t:math:374",
-    "c:1.4 × 10^10 | 1.4 × 10^6 | 1.4 × 10^7 | 9 × 10^6",
-    "t:math:419",
-    "c:0 | 1 | 2 | infinitely many",
-    "t:math:378",
-    "c:2/3 | 4/5 | 5/6 | 9/11",
-    "t:math:295",
-    "t:math:404",
-    "t:math:162",
-    "c:(-3, -1) | (3, -1) | (3, 1) | (4, -1)",
-    "t:math:386",
-    "c:14 | 264 | 84 | 96",
-    "t:math:411",
-    "t:math:312"
+    "t:math:1322",
+    "c:144 | 336 | 400 | 96",
+    "t:math:1062",
+    "t:math:1172",
+    "c:growing under led lights is only associated with higher yields here. | growing under led lights likely caused higher yields for growers like those in the study. | growing under led lights likely causes higher yields for all of the lettuce growers in the cooperative. | no cause can be shown, because the study used volunteers.",
+    "t:math:1199",
+    "t:math:872",
+    "c:n(m) = (6,600/12)(0.95)^m | n(m) = 6,600(0.95)^(12m) | n(m) = 6,600(0.95)^(m/12) | n(m) = 6,600(1 - 0.05/12)^m",
+    "t:math:1254",
+    "c:(x + 14)² + (y + 8)² = 100 | (x - 14)² + (y - 8)² = 100 | (x - 14)² + (y - 8)² = 400 | (x - 6)² + (y - 2)² = 400",
+    "t:math:905",
+    "c:2.5 | 3.5 | 4 | 6",
+    "t:math:879",
+    "c:v(m) = (15,000/12)(0.82)^m | v(m) = 15,000(0.82)^(m - 12) | v(m) = 15,000(0.82)^(m/12) | v(m) = 15,000(1 - 0.18/12)^m",
+    "t:math:991",
+    "t:math:1147",
+    "t:math:822",
+    "c:y = (1/2)x + 13/2 | y = -(1/2)x + 7/2 | y = -2x - 1 | y = 2x + 11",
+    "t:math:681",
+    "c:16 | 17 | 34 | 37",
+    "t:math:814",
+    "c:-2 | 13/2 | 15/2 | 5",
+    "t:math:1149",
+    "c:exactly 4 percentage points more of all card holders 30 or older than card holders under 30 borrowed an e-book in the past month. | the data don't give convincing evidence that the percents differ for all card holders under 30 and all card holders 30 or older. | the percent is likely higher for all card holders 30 or older than for all card holders under 30. | the percent is likely higher for all card holders under 30 than for all card holders 30 or older.",
+    "t:math:881",
+    "c:v(h) = 4,000(2)^(24h/2) | v(h) = 4,000(2)^(h/2) | v(h) = 4,000(2)^(h/24) | v(h) = 4,000(2)^(h/48)",
+    "t:math:1213",
+    "c:40 | 5 | 52 | 8",
+    "t:math:391",
+    "t:math:1288",
+    "c:1,440 | 1,536 | 384 | 768",
+    "t:math:1316",
+    "c:14 + 14√3 | 28 + 14√3 | 42 + 14√2 | 42 + 14√3",
+    "t:math:1156",
+    "c:exactly 14 percentage points more of all returning visitors than first-time visitors plan to visit again. | the data don't give convincing evidence that the percents differ for all first-time visitors and all returning visitors. | the percent is likely higher for all first-time visitors than for all returning visitors. | the percent is likely higher for all returning visitors than for all first-time visitors."
    ]
   },
   "sat-prep-mistakes-copy": {
    "vocabulary": [
     {
-     "id": "r2d91de90f3",
+     "id": "rf2eb0fc1d9",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3066,7 +3065,7 @@
      "lv": "medium"
     },
     {
-     "id": "radb4b4e28e",
+     "id": "rf7254088ba",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3074,7 +3073,7 @@
      "lv": "medium"
     },
     {
-     "id": "ra5148575f9",
+     "id": "r4dd4ea8b8f",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3082,7 +3081,7 @@
      "lv": "medium"
     },
     {
-     "id": "rf00bd74c30",
+     "id": "r7f1f2b59b6",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3090,7 +3089,7 @@
      "lv": "medium"
     },
     {
-     "id": "rd001478404",
+     "id": "rc5cf6e5cd0",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3098,9 +3097,45 @@
      "lv": "medium"
     }
    ],
-   "systems": [
+   "exponents": [
     {
-     "id": "m9136af0fb1",
+     "id": "m82dc4ef11d",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    },
+    {
+     "id": "m9355c8d078",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    }
+   ],
+   "geometry": [
+    {
+     "id": "m20c51049eb",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    },
+    {
+     "id": "m656712e524",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    }
+   ],
+   "linear-equations": [
+    {
+     "id": "m40078a8eaa",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3110,55 +3145,7 @@
    ],
    "line-graphs": [
     {
-     "id": "maf75f15472",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    },
-    {
-     "id": "mbf76262924",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "data-displays": [
-    {
-     "id": "m1e7237cd39",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "exponents": [
-    {
-     "id": "mb9e54785a7",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "parabola-graphs": [
-    {
-     "id": "m469ee6dcb8",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "geo-figures": [
-    {
-     "id": "mbcea8f5a08",
+     "id": "m9e42bf302a",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3168,7 +3155,7 @@
    ],
    "statistics": [
     {
-     "id": "m7ad2bf82aa",
+     "id": "md6cd5715cb",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3184,10 +3171,10 @@
     "math": [],
     "irt": {
      "rw": [
-      0.402
+      0.3909
      ],
      "math": [
-      0.7507
+      0.802
      ]
     }
    }
@@ -3206,7 +3193,7 @@
   "sat-prep-daily": {
    "2026-03-02": {
     "q": 30,
-    "c": 17
+    "c": 18
    }
   },
   "sat-prep-plan": {
@@ -3240,16 +3227,16 @@
      "why": "Your weakest area lately: 50% right on your last 10 Vocabulary in Context questions."
     },
     {
-     "id": "set:math:algebra:hard:10",
+     "id": "set:math:linear-functions:hard:10",
      "kind": "set",
      "section": "math",
      "topics": [
-      "algebra"
+      "linear-functions"
      ],
      "difficulty": "hard",
      "length": 10,
-     "label": "10-question Math set: Algebraic Expressions, hard",
-     "why": "You haven't practiced Algebraic Expressions much yet."
+     "label": "10-question Math set: Linear Functions, hard",
+     "why": "You haven't practiced Linear Functions much yet."
     }
    ],
    "done": [
@@ -3265,45 +3252,60 @@
     ],
     "math": [
      20,
-     12
+     13
     ]
    }
   },
+  "satprep:weak-levels": {
+   "rf2eb0fc1d9": "medium",
+   "_v": "fb6a01019947",
+   "rf7254088ba": "medium",
+   "r4dd4ea8b8f": "medium",
+   "r7f1f2b59b6": "medium",
+   "rc5cf6e5cd0": "medium",
+   "m82dc4ef11d": "hard",
+   "m20c51049eb": "hard",
+   "m9355c8d078": "hard",
+   "m40078a8eaa": "hard",
+   "m9e42bf302a": "hard",
+   "m656712e524": "hard",
+   "md6cd5715cb": "hard"
+  },
   "sat-prep-seen": {
    "reading": [
-    "rcc914a0e88",
-    "r2d91de90f3",
-    "rd7cfa75cb0",
-    "r8e0f3815ee",
-    "radb4b4e28e",
-    "ra5148575f9",
-    "r3e9b749632",
-    "rf00bd74c30",
-    "rd001478404",
-    "r1dfe2cfa44"
+    "r1dfe2cfa44",
+    "rf2eb0fc1d9",
+    "r4800e8cb81",
+    "rf31d2d5791",
+    "rf7254088ba",
+    "r4dd4ea8b8f",
+    "r2f1c52e43a",
+    "r7f1f2b59b6",
+    "rc5cf6e5cd0",
+    "re9a9bccf7b"
    ],
    "writing": [],
    "math": [
-    "mcd401a16d9",
-    "m908003ffe5",
-    "maf75f15472",
-    "m9323876593",
-    "m603454c4a5",
-    "m1e7237cd39",
-    "mfeed8d6f8e",
-    "mf39461a3c0",
-    "m469ee6dcb8",
-    "mc9867d9c3a",
-    "mb9e54785a7",
-    "m14d56f6ea4",
-    "m1ff9cd2ea5",
-    "mbcea8f5a08",
-    "m9136af0fb1",
-    "mfb79a3d89e",
-    "m05f8c9c76c",
-    "maa9f1e9950",
-    "m7ad2bf82aa",
-    "mbf76262924"
+    "m69d466e110",
+    "md6cd5715cb",
+    "m20c51049eb",
+    "m9355c8d078",
+    "m40078a8eaa",
+    "m4f765ea973",
+    "m9e42bf302a",
+    "m4b8f534de8",
+    "m656712e524",
+    "m68d025d753",
+    "m5da63d5ebd",
+    "m82dc4ef11d",
+    "me3f736c1b2",
+    "m4e6683c9f1",
+    "mdcbc9ab0a5",
+    "mef76afb998",
+    "m626653d915",
+    "m114f0258fb",
+    "mf87dc93b22",
+    "ma25b1fc7f0"
    ]
   },
   "sat-prep-goal": {
@@ -3315,7 +3317,7 @@
   "sat-prep-mistakes": {
    "vocabulary": [
     {
-     "id": "r2d91de90f3",
+     "id": "rf2eb0fc1d9",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3323,7 +3325,7 @@
      "lv": "medium"
     },
     {
-     "id": "radb4b4e28e",
+     "id": "rf7254088ba",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3331,7 +3333,7 @@
      "lv": "medium"
     },
     {
-     "id": "ra5148575f9",
+     "id": "r4dd4ea8b8f",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3339,7 +3341,7 @@
      "lv": "medium"
     },
     {
-     "id": "rf00bd74c30",
+     "id": "r7f1f2b59b6",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3347,7 +3349,7 @@
      "lv": "medium"
     },
     {
-     "id": "rd001478404",
+     "id": "rc5cf6e5cd0",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3355,9 +3357,45 @@
      "lv": "medium"
     }
    ],
-   "systems": [
+   "exponents": [
     {
-     "id": "m9136af0fb1",
+     "id": "m82dc4ef11d",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    },
+    {
+     "id": "m9355c8d078",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    }
+   ],
+   "geometry": [
+    {
+     "id": "m20c51049eb",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    },
+    {
+     "id": "m656712e524",
+     "timesMissed": 1,
+     "timesFixed": 0,
+     "due": "2026-03-03",
+     "rel": 4,
+     "lv": "hard"
+    }
+   ],
+   "linear-equations": [
+    {
+     "id": "m40078a8eaa",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3367,55 +3405,7 @@
    ],
    "line-graphs": [
     {
-     "id": "maf75f15472",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    },
-    {
-     "id": "mbf76262924",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "data-displays": [
-    {
-     "id": "m1e7237cd39",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "exponents": [
-    {
-     "id": "mb9e54785a7",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "parabola-graphs": [
-    {
-     "id": "m469ee6dcb8",
-     "timesMissed": 1,
-     "timesFixed": 0,
-     "due": "2026-03-03",
-     "rel": 4,
-     "lv": "hard"
-    }
-   ],
-   "geo-figures": [
-    {
-     "id": "mbcea8f5a08",
+     "id": "m9e42bf302a",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",
@@ -3425,7 +3415,7 @@
    ],
    "statistics": [
     {
-     "id": "m7ad2bf82aa",
+     "id": "md6cd5715cb",
      "timesMissed": 1,
      "timesFixed": 0,
      "due": "2026-03-03",

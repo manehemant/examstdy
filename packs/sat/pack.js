@@ -89,7 +89,7 @@
         {
           "id": "math",
           "name": "Math",
-          "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"]
+          "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"]
         }
       ],
       "sections": [
@@ -151,8 +151,8 @@
               "topics": [
                 { "id": "linear-equations", "subject": "math", "name": "Linear Equations", "icon": "⚡", "tip": "⚡ Work backwards through the order of operations. Move constants first (+/−), then coefficients (×/÷). Plug the answer back in to check.", "difficulty": "medium" },
                 { "id": "systems", "subject": "math", "name": "Systems of Equations", "icon": "🤝", "tip": "🤝 If one variable has coefficient 1, use substitution. Otherwise, elimination: add or subtract equations to cancel a variable.", "difficulty": "hard" },
-                { "id": "algebra", "subject": "math", "name": "Algebraic Expressions", "icon": "➕", "tip": "➕ Combine like terms only when both the variable and exponent match. When multiplying powers of the same base, ADD exponents.", "difficulty": "medium" },
-                { "id": "line-graphs", "subject": "math", "name": "Graphs of Lines", "icon": "📏", "tip": "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.", "difficulty": "medium" }
+                { "id": "line-graphs", "subject": "math", "name": "Graphs of Lines", "icon": "📏", "tip": "📏 Read two points where the line crosses grid corners exactly. Slope = rise ÷ run; the y-intercept is where x = 0.", "difficulty": "medium" },
+                { "id": "linear-functions", "subject": "math", "name": "Linear Functions", "icon": "📈", "tip": "📈 A linear function changes by the same amount for every step in x: f(x) = mx + b, where m is the rate and b is the value at x = 0.", "difficulty": "medium" }
               ]
             },
             {
@@ -160,6 +160,7 @@
               "name": "Advanced Math",
               "topics": [
                 { "id": "functions", "subject": "math", "name": "Functions", "icon": "🔁", "tip": "🔁 f(g(x)) means: apply g first, then apply f to the result. Always evaluate the innermost function first.", "difficulty": "medium" },
+                { "id": "algebra", "subject": "math", "name": "Algebraic Expressions", "icon": "➕", "tip": "➕ Combine like terms only when both the variable and exponent match. When multiplying powers of the same base, ADD exponents.", "difficulty": "medium" },
                 { "id": "quadratics", "subject": "math", "name": "Quadratics", "icon": "📈", "tip": "📈 Vertex of ax² + bx + c is at x = −b/(2a). For integer answers, factor first — test questions are usually written to factor nicely.", "difficulty": "hard" },
                 { "id": "exponents", "subject": "math", "name": "Exponents & Powers", "icon": "🔢", "tip": "🔢 Memorize small powers: 2⁵=32, 2¹⁰=1024, 3⁴=81, 5³=125. Same base? Multiplying adds exponents, dividing subtracts.", "difficulty": "easy" },
                 { "id": "parabola-graphs", "subject": "math", "name": "Graphs of Parabolas", "icon": "🌙", "tip": "🌙 Find the vertex and which way the parabola opens first: y = a(x − h)² + k has its vertex at (h, k) and opens up when a > 0.", "difficulty": "hard" }
@@ -173,8 +174,6 @@
                 { "id": "ratios", "subject": "math", "name": "Ratios & Rates", "icon": "⚖️", "tip": "⚖️ Turn a ratio into \"parts.\" 3:5 = 3 parts + 5 parts = 8 total. Each part = total ÷ 8. Then multiply out.", "difficulty": "medium" },
                 { "id": "statistics", "subject": "math", "name": "Data & Statistics", "icon": "📊", "tip": "📊 Mean = sum ÷ count. Median = middle value once sorted. Mode = most frequent. Don't mix them up.", "difficulty": "easy" },
                 { "id": "probability", "subject": "math", "name": "Probability", "icon": "🎲", "tip": "🎲 Probability = favorable outcomes ÷ total outcomes, when every outcome is equally likely.", "difficulty": "medium" },
-                { "id": "arithmetic", "subject": "math", "name": "Arithmetic", "icon": "🧮", "tip": "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).", "difficulty": "easy" },
-                { "id": "numbers", "subject": "math", "name": "Number Sense", "icon": "🔑", "tip": "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.", "difficulty": "easy" },
                 { "id": "scatterplots", "subject": "math", "name": "Scatterplots & Best Fit", "icon": "📍", "tip": "⚬ Predictions come from the line of best fit, not from the nearest dot.", "difficulty": "medium" },
                 { "id": "data-displays", "subject": "math", "name": "Bar Graphs & Histograms", "icon": "📶", "tip": "📶 Read each bar's height from the gridlines. For a histogram, the bar heights are counts: add them to get the total.", "difficulty": "easy" },
                 { "id": "two-way-tables", "subject": "math", "name": "Two-Way Tables", "icon": "🔲", "tip": "🔲 Find the group the person is chosen from first. Its total is the denominator.", "difficulty": "medium" }
@@ -186,6 +185,15 @@
               "topics": [
                 { "id": "geometry", "subject": "math", "name": "Geometry", "icon": "📐", "tip": "📐 Draw a sketch even if one isn't shown. Label everything you know. Watch for Pythagorean triples (3-4-5, 5-12-13) and special triangles.", "difficulty": "medium" },
                 { "id": "geo-figures", "subject": "math", "name": "Geometry Figures", "icon": "🔺", "tip": "🔺 Mark every given value on the figure. Angles on a straight line add to 180°, angles in a triangle add to 180°.", "difficulty": "medium" }
+              ]
+            },
+            {
+              "id": "foundations",
+              "name": "Foundations (warm-up, not scored)",
+              "unscored": true,
+              "topics": [
+                { "id": "arithmetic", "subject": "math", "name": "Arithmetic", "icon": "🧮", "tip": "🧮 PEMDAS: Parentheses, Exponents, × ÷ (left→right), + − (left→right).", "difficulty": "easy" },
+                { "id": "numbers", "subject": "math", "name": "Number Sense", "icon": "🔑", "tip": "🔑 For GCF, prime-factorize both numbers and take the common factors. For LCM, take every prime at its highest power.", "difficulty": "easy" }
               ]
             }
           ]
@@ -229,7 +237,7 @@
       const r2 = ["cross-text", "evidence-text", "evidence-data"];
       const m1 = ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra",
         "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability"];
-      const m2 = ["geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"];
+      const m2 = ["geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"];
       const names = [...r1, ...w, ...r2, ...m1, ...m2];
       const tips = [...r1, ...w, ...m1, ...r2, ...m2];
       return { name: names, icon: names, tip: tips, difficulty: tips };
@@ -249,31 +257,217 @@
     "dataFormat": 3,
     "release": 4,
     "dir": "data/v4/",
-    "version": "4d88329321a2",
+    "version": "fb6a01019947",
     "chunks": [
       {
         "id": "reading",
         "file": "reading.json",
         "idPrefix": "r",
         "topics": ["main-idea", "vocabulary", "detail", "inference", "purpose", "tone", "cross-text", "evidence-text", "evidence-data"],
-        "count": 12071,
-        "sha256": "c565dd2387f773cf07172a19bdc18837ba5a8365e9353c07fde9fde8c0d895a0"
+        "count": 12416,
+        "sha256": "8932abce26b9d0fdc9559ec0f22d9af25916c6ff549a31234f50c7007c379bf9",
+        "levels": {
+          "main-idea": {
+            "easy": 79,
+            "medium": 114,
+            "hard": 42
+          },
+          "vocabulary": {
+            "easy": 50,
+            "medium": 80,
+            "hard": 54
+          },
+          "detail": {
+            "easy": 2563,
+            "medium": 80,
+            "hard": 38
+          },
+          "inference": {
+            "easy": 1270,
+            "medium": 1175,
+            "hard": 56
+          },
+          "purpose": {
+            "easy": 43,
+            "medium": 211,
+            "hard": 44
+          },
+          "tone": {
+            "easy": 1349,
+            "medium": 1353,
+            "hard": 54
+          },
+          "cross-text": {
+            "easy": 393,
+            "medium": 369,
+            "hard": 438
+          },
+          "evidence-text": {
+            "easy": 297,
+            "medium": 1003,
+            "hard": 61
+          },
+          "evidence-data": {
+            "easy": 487,
+            "medium": 526,
+            "hard": 187
+          }
+        }
       },
       {
         "id": "writing",
         "file": "writing.json",
         "idPrefix": "w",
         "topics": ["grammar", "punctuation", "word-choice", "structure", "style", "transitions", "synthesis"],
-        "count": 10756,
-        "sha256": "8d3fa043f963c074cd4f081a4348f73d0f51e88907290e55a472f64f91ba7af6"
+        "count": 11065,
+        "sha256": "4107f64ab7976785ea5cb49f2ac93497df0ab63975c7f3a71d3be980ef3d99a6",
+        "levels": {
+          "grammar": {
+            "easy": 300,
+            "medium": 222,
+            "hard": 80
+          },
+          "punctuation": {
+            "easy": 300,
+            "medium": 584,
+            "hard": 32
+          },
+          "word-choice": {
+            "easy": 14,
+            "medium": 2960,
+            "hard": 40
+          },
+          "structure": {
+            "easy": 300,
+            "medium": 289,
+            "hard": 83
+          },
+          "style": {
+            "easy": 2312,
+            "medium": 41,
+            "hard": 22
+          },
+          "transitions": {
+            "easy": 578,
+            "medium": 1137,
+            "hard": 209
+          },
+          "synthesis": {
+            "easy": 385,
+            "medium": 1117,
+            "hard": 60
+          }
+        }
       },
       {
         "id": "math",
         "file": "math.json",
         "idPrefix": "m",
-        "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables"],
-        "count": 15306,
-        "sha256": "ae9592c2305de9ffd3a8cf43486b7cb8b5219cba0a39f8eeccaee480ec677a4c"
+        "topics": ["linear-equations", "geometry", "percentages", "functions", "ratios", "algebra", "statistics", "exponents", "arithmetic", "numbers", "systems", "quadratics", "probability", "geo-figures", "line-graphs", "parabola-graphs", "scatterplots", "data-displays", "two-way-tables", "linear-functions"],
+        "count": 18629,
+        "sha256": "02b0dfa42e59fe79fd0f06f6713a9ab66040371619cd91c3d9d5c3b26553561c",
+        "levels": {
+          "linear-equations": {
+            "easy": 1159,
+            "medium": 435,
+            "hard": 149
+          },
+          "geometry": {
+            "easy": 815,
+            "medium": 279,
+            "hard": 296
+          },
+          "percentages": {
+            "easy": 547,
+            "medium": 132,
+            "hard": 44
+          },
+          "functions": {
+            "easy": 650,
+            "medium": 91,
+            "hard": 148
+          },
+          "ratios": {
+            "easy": 446,
+            "medium": 77,
+            "hard": 94
+          },
+          "algebra": {
+            "easy": 526,
+            "medium": 62,
+            "hard": 55
+          },
+          "statistics": {
+            "easy": 649,
+            "medium": 100,
+            "hard": 130
+          },
+          "exponents": {
+            "easy": 665,
+            "medium": 120,
+            "hard": 97
+          },
+          "arithmetic": {
+            "easy": 881,
+            "medium": 0,
+            "hard": 0
+          },
+          "numbers": {
+            "easy": 578,
+            "medium": 0,
+            "hard": 0
+          },
+          "systems": {
+            "easy": 588,
+            "medium": 365,
+            "hard": 59
+          },
+          "quadratics": {
+            "easy": 198,
+            "medium": 507,
+            "hard": 271
+          },
+          "probability": {
+            "easy": 235,
+            "medium": 294,
+            "hard": 94
+          },
+          "geo-figures": {
+            "easy": 712,
+            "medium": 562,
+            "hard": 86
+          },
+          "line-graphs": {
+            "easy": 650,
+            "medium": 288,
+            "hard": 240
+          },
+          "parabola-graphs": {
+            "easy": 469,
+            "medium": 561,
+            "hard": 0
+          },
+          "scatterplots": {
+            "easy": 780,
+            "medium": 220,
+            "hard": 0
+          },
+          "data-displays": {
+            "easy": 742,
+            "medium": 258,
+            "hard": 40
+          },
+          "two-way-tables": {
+            "easy": 396,
+            "medium": 604,
+            "hard": 0
+          },
+          "linear-functions": {
+            "easy": 110,
+            "medium": 75,
+            "hard": 0
+          }
+        }
       }
     ]
   };
