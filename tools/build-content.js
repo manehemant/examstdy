@@ -69,6 +69,16 @@ const TEST_STATUSES = ["reviewed", "approved"];
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const sortKeys = (o) => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
 const posix = (p) => p.split(path.sep).join("/");
+// An image figure ({ kind: "img", src: "img/x.png", alt }, the file in content/<bank>/):
+// copied to content-dist/<bank>/img/x.<hash>.png, its src then relative to the
+// content dir (core/loader.js adds the dir).
+function imgFig(root, bank, fig, files, distRel) {
+  const buf = fs.readFileSync(path.join(root, "content", bank, fig.src));
+  const ext = path.extname(fig.src), base = path.basename(fig.src, ext);
+  const rel = `${bank}/img/${base}.${sha256(buf).slice(0, 12)}${ext}`;
+  files.set(distRel + "/" + rel, buf);
+  return Object.assign({}, fig, { src: rel });
+}
 
 function banksOf(root) {
   const dir = path.join(root, "content");
@@ -141,8 +151,28 @@ function questionRow(it, intern, setIndex) {
   if (it.fig) row.fig = it.fig;
   if (it.syllabus.alsoIn && it.syllabus.alsoIn.length) row.al = it.syllabus.alsoIn.slice();
   if (it.math === "none") row.m = 0;
+  // A previous-year question (origin "pyq", content/PYQ.md): where it sits in the real paper.
+  const pyq = it.origin === "pyq" && it.provenance && it.provenance.pyq;
+  if (pyq) {
+    row.py = { e: pyq.exam, y: pyq.year, p: pyq.paper, n: pyq.question_number };
+    if (pyq.shift) row.py.s = pyq.shift;
+    if (pyq.section) row.py.x = pyq.section;
+    if (pyq.key_source && pyq.key_source !== "official") row.py.k = pyq.key_source;
+    // The answer may have changed since the exam (provenance.validUntil set): shown "As of <year>", kept out of practice.
+    if (it.provenance.validUntil) row.py.a = 1;
+    // Graded option marks (in shipped order: pyq items keep the printed order) and no negative marking.
+    if (Array.isArray(pyq.optionMarks)) row.py.om = pyq.optionMarks.slice();
+    if (pyq.noNegative) row.py.nn = 1;
+    // The official key looks wrong (or no option is correct): kept in full papers, out of practice; the note is shown in the review.
+    if (pyq.key_disputed) { row.py.kd = 1; if (pyq.key_dispute) row.py.dn = pyq.key_dispute; }
+  }
   return row;
 }
+
+// The manifest's previous-year index for a pack: every paper sitting
+// (exam, year, paper, shift) with its question count, and the count per
+// chapter, so the workspace can list the papers without downloading them.
+function pyqKey(q) { return [q.exam, q.year, q.paper, q.shift || ""].join("|"); }
 
 // Everything the build would write: { files: Map relPath -> Buffer, manifests: Map pack -> object }.
 // The banks a pack may draw on: the ones its pack.json syllabus names (the
@@ -183,6 +213,7 @@ function compile(root, opts) {
   const packCounts = {};   // pack -> topic -> level -> qtype -> n
   const packBanks = {};    // pack -> Set(bank)
   const packAsOf = {};     // pack -> the latest review date of its items (YYYY-MM-DD)
+  const packPyq = {};      // pack -> { papers: { key -> n }, chapters: { chapter -> n } }
   const bankMeta = {};     // bank -> { idPrefix, ids }
   const reports = [];
 
@@ -210,7 +241,7 @@ function compile(root, opts) {
     for (const chapter of chapters) {
       // Items in shipped order: options (every language), why, blank choices
       // and keys permuted per item (content-schema.js shuffleItem).
-      const list = shipping.filter(r => r.chapter === chapter).map(r => S.shuffleItem(r.item));
+      const list = shipping.filter(r => r.chapter === chapter).map(r => S.shuffleItem(r.item)).map(it => it.fig && it.fig.kind === "img" ? Object.assign({}, it, { fig: imgFig(root, bank, it.fig, files, distRel) }) : it);
       // The packs this chapter's chunk goes to; a chapter no pack takes (its
       // packs are held back, contentHold) isn't written at all.
       const packsHere = [...new Set(list.flatMap(it => Object.keys(it.packs)))].sort().filter(p => { const b = allowedBanks(root, p, bankCache, !opts.includeDrafts && !opts.includeReviewed); return !b || b.has(bank); });
@@ -224,7 +255,7 @@ function compile(root, opts) {
         if (!setAt.has(sid)) {
           const s = byId.get(sid);
           const entry = { id: sid, s: intern(s.content.en.stimulus) };
-          if (s.fig) entry.fig = s.fig;
+          if (s.fig) entry.fig = s.fig.kind === "img" ? imgFig(root, bank, s.fig, files, distRel) : s.fig;
           setAt.set(sid, sets.length);
           sets.push(entry);
         }
@@ -279,7 +310,27 @@ function compile(root, opts) {
           counts[t] = counts[t] || {};
           counts[t][lv] = counts[t][lv] || {};
           counts[t][lv][it.qtype] = (counts[t][lv][it.qtype] || 0) + 1;
+          if (it.origin === "pyq" && it.provenance && it.provenance.pyq) {
+            const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {} });
+            const k = pyqKey(it.provenance.pyq);
+            P.papers[k] = (P.papers[k] || 0) + 1;
+            P.chapters[chapter] = (P.chapters[chapter] || 0) + 1;
+          }
         }
+      }
+    }
+    // Past-paper questions that don't ship, per paper and pack: dropped by the examiner (retired,
+    // provenance.pyq.dropped) or left out by us (flagged: no correct option, a misprint...), so
+    // the paper card can say which is which.
+    for (const r of items) {
+      const it = r.item, q = it.origin === "pyq" && it.provenance && it.provenance.pyq;
+      if (!q || it.qtype === "set" || ships(it)) continue;
+      for (const p of Object.keys(it.packs || {})) {
+        const b = allowedBanks(root, p, bankCache, !opts.includeDrafts && !opts.includeReviewed);
+        if (b && !b.has(bank)) continue;
+        const P = (packPyq[p] = packPyq[p] || { papers: {}, chapters: {} });
+        const k = pyqKey(q), kind = q.dropped === true ? "dropped" : "leftOut";
+        (P[kind] = P[kind] || {})[k] = (P[kind][k] || 0) + 1;
       }
     }
     if (!shipped) continue;
@@ -294,6 +345,9 @@ function compile(root, opts) {
     const idFile = `${bank}/ids.${ih.slice(0, 12)}.json`;
     files.set(distRel + "/" + idFile, ib);
     bankMeta[bank] = { idPrefix, ids: { file: idFile, bytes: ib.length, sha256: ih } };
+    // The local preview also lists every item's review status (tests/qtype-harness.html reads it: past-paper
+    // items live in pyq-*.jsonl files, not in their chapter's file).
+    if (opts.includeDrafts) files.set(posix(path.join(outRoot, "status", bank + ".json")), Buffer.from(JSON.stringify(Object.fromEntries(items.map(r => [r.item.id, r.item.review.status])))));
   }
 
   const manifests = new Map();
@@ -313,6 +367,19 @@ function compile(root, opts) {
     if (opts.includeDrafts) { m.preview = true; m.statuses = statuses.slice(); }
     if (opts.includeReviewed) { m.test = true; m.statuses = statuses.slice(); }
     Object.assign(m, { banks, chunks, counts, total });
+    if (packPyq[p]) {
+      m.pyq = {
+        papers: Object.keys(packPyq[p].papers).sort().map(k => {
+          const [exam, year, paper, shift] = k.split("|");
+          const o = { exam, year: Number(year), paper, n: packPyq[p].papers[k] };
+          if ((packPyq[p].dropped || {})[k]) o.dropped = packPyq[p].dropped[k];
+          if ((packPyq[p].leftOut || {})[k]) o.leftOut = packPyq[p].leftOut[k];
+          if (shift) o.shift = shift;
+          return o;
+        }),
+        chapters: sortKeys(packPyq[p].chapters),
+      };
+    }
     manifests.set(p, m);
   }
   for (const [p, m] of manifests) files.set(posix(path.join(outRoot, "packs", p, "manifest.json")), Buffer.from(JSON.stringify(m, null, 2) + "\n"));

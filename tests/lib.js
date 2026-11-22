@@ -362,6 +362,14 @@ async function answer(page, right, how = "click") {
   if (spr) {
     const v = spr.answers[0];
     let text = v;
+    // A fraction too long for the answer box (5 characters, 6 with a minus sign; e.g. 128/49) is
+    // typed as the box allows it: its decimal, cut to the box (2.612), as the College Board rules accept.
+    const fits = (t) => t.length <= (t.startsWith("-") ? 6 : 5);
+    if (right && !fits(text) && text.includes("/")) {
+      const [n, d] = text.split("/").map(Number);
+      const x = n / d;
+      text = String(x).replace(/^(-?)0\./, "$1.").slice(0, x < 0 ? 6 : 5);
+    }
     if (!right) {
       const [n, d] = v.split("/").map(Number);
       text = d ? String(n + d) + "/" + d : String(Math.round((Number(v) + 1) * 1000) / 1000);

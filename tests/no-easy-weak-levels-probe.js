@@ -37,7 +37,10 @@ const landing = (page) => L.waitScreen(page, "landing");
       rows: document.querySelectorAll("#mbTopicList .mb-topic").length }), KEY);
     info("after open: " + JSON.stringify({ lvCount: a.lv && Object.keys(a.lv).length, values: a.lv && [...new Set(Object.values(a.lv))], due: a.due, rows: a.rows, plan: a.plan.slice(0, 160) }));
     check(a.lv && ids.every(id => typeof a.lv[id] === "string"), `opening SAT notes the level of all ${ids.length} old weak spots in ${KEY}`, a.lv);
-    check(a.lv && Object.values(a.lv).every(v => v === "easy"), "the noted levels are the raw levels (all easy in the fixture)", a.lv);
+    // (Content release 1 renamed two of the fixture's questions, noted with their new question's level,
+    // and retired two, noted "retired": never due, dropped by the next review.)
+    check(a.lv && Object.entries(a.lv).filter(([k]) => k !== "_v").every(([, v]) => v === "easy" || v === "retired") && Object.values(a.lv).includes("easy") && typeof a.lv._v === "string",
+      "the noted levels are the raw levels (all easy in the fixture; \"retired\" for a question that left the bank)", a.lv);
     check(a.m === s0, "sat-prep-mistakes is unchanged byte for byte by opening the app");
     check(!/due/.test(a.due) && !/review/i.test(a.plan), "only easy weak spots: no 'N due today' and no review task in today's plan", { due: a.due, plan: a.plan });
     await L.shot(page, "no-easy/sat-1280-weak-levels-after-open", false);

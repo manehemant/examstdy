@@ -17,9 +17,10 @@
  *   - An ad visitor on /upsc-pre/?utm_... who signs up by email lands, after
  *     the confirmation link, in UPSC practice on /upsc-pre/ with the campaign
  *     saved to the account (acquisition), and nothing about the tags in storage.
- *   - The owner's preview link: a stubbed window.EXAMSTDY_PREVIEW() that says
- *     true lets practice through signed out (NEET's practice home and a set,
- *     SAT's dashboard and a set); one that says false or throws keeps the gate.
+ *   - The owner's preview mode (core/preview.js, examstdy.preview = "1"): signed
+ *     out, practice opens (NEET's practice home and a set, a UPSC past paper's
+ *     "Take timed paper", SAT's dashboard and a set); off, or an
+ *     EXAMSTDY_PREVIEW() that throws, keeps the gate (past papers included).
  *   - Under 18: India 13-17 is sent to a parent; under 13 in India gets the
  *     kind adult-only message; another country gets the "region" panel
  *     (sign-ups in India only), each with nothing to start and no field to fill.
@@ -189,21 +190,32 @@ async function pokeEverything(page, exam) {
       await ctx.close();
     }
 
-    // ── The owner's preview link (core/preview.js on its own branch): a stubbed
-    // window.EXAMSTDY_PREVIEW() that says true lets practice through, signed out;
-    // one that says false (or throws) keeps the gate. ──
-    for (const mode of ["true", "false", "throws"]) {
+    // ── The owner's preview mode (core/preview.js): on (examstdy.preview = "1",
+    // as a checked ?preview= token leaves it), signed out, practice, mocks and
+    // past papers open; off, or an EXAMSTDY_PREVIEW() that throws, keeps the gate. ──
+    for (const mode of ["on", "off", "throws"]) {
       const ctx = await browser.createBrowserContext();
       const { page, log } = await open(ctx);
       await page.evaluateOnNewDocument((m) => {
-        window.EXAMSTDY_PREVIEW = m === "true" ? () => true : m === "false" ? () => false : () => { throw new Error("no token"); };
+        if (m === "on") { try { localStorage.setItem("examstdy.preview", "1"); } catch (_) {} }
+        // preview.js's own assignment is ignored: every caller gets a function that throws.
+        if (m === "throws") Object.defineProperty(window, "EXAMSTDY_PREVIEW", { configurable: false, get: () => Object.assign(() => { throw new Error("no token"); }, { ready: Promise.resolve(), exit() {} }), set() {} });
       }, mode);
       await page.goto(BASE + "neet/", { waitUntil: "networkidle0" });
       await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && (document.getElementById("pfGuest") || document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]")), { timeout: 30000 });
-      const home = await page.evaluate(() => ({ guest: document.body.dataset.guest || null, card: !!document.getElementById("pfGuest"), auto: !!document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]") }));
+      const home = await page.evaluate(() => ({ guest: document.body.dataset.guest || null, deviceGuest: document.body.dataset.deviceGuest || null, card: !!document.getElementById("pfGuest"), auto: !!document.querySelector("#ehPractice:not([hidden]) [data-pf-auto]") }));
       await page.evaluate(() => RUNNER.start({ pack: "neet", difficulty: "auto", length: 5 }));
       await sleep(1500);
       const pack = await questionsOnScreen(page);
+      // Past papers (core/pyq.js): UPSC Prelims' "Take timed paper" (signed out: called directly).
+      await page.goto(BASE + "upsc-pre/", { waitUntil: "networkidle0" });
+      await page.waitForFunction(() => window.RUNNER && RUNNER.pack() && RUNNER.pack().id === "upsc-pre" && (document.getElementById("pfGuest") || document.querySelector("[data-pyq-start]")), { timeout: 30000 });
+      const pyqBtn = await page.$("[data-pyq-start]");
+      if (pyqBtn) await pyqBtn.click();
+      else await page.evaluate(() => { const keys = [...(window.PYQ ? PYQ.homeHtml(RUNNER.pack()) : "").matchAll(/data-pyq-start="([^"]+)"/g)].map(m => m[1]); if (keys[0]) PYQ.startPaper(keys[0]); });
+      await sleep(4000);
+      const pyq = await questionsOnScreen(page);
+      const pyqKeys = await page.evaluate(() => [...(window.PYQ ? PYQ.homeHtml(RUNNER.pack()) : "").matchAll(/data-pyq-start="([^"]+)"/g)].length);
       // SAT through the home page's card.
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await page.waitForSelector('.exam-option[data-exam="sat"]', { timeout: 30000 });
@@ -213,15 +225,16 @@ async function pokeEverything(page, exam) {
       await page.evaluate(() => { try { startSection("math", { allowShort: true }); } catch (_) {} });
       await sleep(2500);
       const sat = await questionsOnScreen(page);
-      if (mode === "true") {
-        check(home.guest === "1" && !home.card && home.auto, "preview (stub says true), signed out: NEET shows its practice home (Auto set), not the sign-up card", home);
+      if (mode === "on") {
+        check(home.guest !== "1" && home.deviceGuest === "1" && !home.card && home.auto, "preview on, signed out: NEET shows its practice home (Auto set), not the sign-up card", home);
         check(pack.screens.includes("pfQuiz") && pack.choices > 0, "preview: a NEET set starts and shows questions", pack);
+        check(pyqKeys > 0 && !!pyqBtn && (pyq.screens.includes("mkIntro") || pyq.screens.includes("mkTest") || pyq.mock), "preview: UPSC Prelims' 'Take timed paper' opens the past paper", { pyqKeys, button: !!pyqBtn, pyq });
         check(satHome.landing && !satHome.card, "preview: SAT opens its own workspace (first-run screen or dashboard), not the sign-up offer", satHome);
         check(sat.screens.includes("quiz") && sat.choices > 0, "preview: a SAT set starts and shows questions", sat);
       } else {
-        check(home.card && !home.auto && none(pack) && satHome.card && none(sat), `preview stub ${mode === "false" ? "says false" : "throws"}: the sign-up gate holds (cards, no question) for NEET and SAT`, { home, pack, satHome, sat });
+        check(home.card && !home.auto && none(pack) && !pyqBtn && none(pyq) && satHome.card && none(sat), `preview ${mode === "off" ? "off" : "helper throws"}: the sign-up gate holds (cards, no question) for NEET, a UPSC past paper and SAT`, { home, pack, pyqKeys, pyq, satHome, sat });
       }
-      check(errorsOf(log).length === 0, `preview stub (${mode}): no page errors`, errorsOf(log).slice(0, 3));
+      check(errorsOf(log).length === 0, `preview (${mode}): no page errors`, errorsOf(log).slice(0, 3));
       await ctx.close();
     }
 

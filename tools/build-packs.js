@@ -246,12 +246,14 @@ function catalog(opts) {
       id,
       name: enText(p.names) || id,
       description: enText(p.description),
+      // The card's one-line tagline (pack.json tagline), when the pack has one.
+      ...(enText(p.tagline) ? { tagline: enText(p.tagline) } : {}),
       status: p.status || "hidden",
       // Practice runs only from built, reviewed content that the page loads:
       // a content manifest embedded in pack.js (its manifest block).
       practice: hasRunnableContent(id, opts) ? "ready" : "soon",
       // Chapters with questions for this pack / chapters in its syllabus (the
-      // picker's "Practice so far covers n of K chapters", compliance F4).
+      // admin Content tab; plans and the picker no longer show it).
       ...(hasRunnableContent(id, opts) && id !== "sat" ? { coverage: coverageOf(id, p, opts) } : {}),
       // Whether under-18s are expected (pack.json audience.minorsExpected), and
       // whether its content is held back (contentHold; only that it is, never

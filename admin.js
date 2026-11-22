@@ -8,7 +8,12 @@
  *              payments exist), landing → practice; visits and practice
  *              starts per day (admin_traffic_days, 20261203000001_dashboard_days.sql;
  *              without it, visits and sign-ups), "Show as a table"; from visit
- *              to sign-up; where visits come from. With a filter, only what
+ *              to sign-up; where visits come from (its sign-ups add up to the
+ *              Sign-ups tile: an "Unknown source" row for the untracked ones).
+ *              Sign-ups are real accounts (admin_account_stats: email confirmed
+ *              or Google, birth year given, not team or a test address unless
+ *              test traffic is shown; 20261206000001_real_signups.sql), the
+ *              same in the tile, the funnel, this table and More reports. With a filter, only what
  *              can be split that way (visits, sign-ups during those visits)
  *   Money      profit today, operating profit this month, this month at this
  *              pace, revenue this month; the profit and loss statement (last
@@ -16,8 +21,9 @@
  *              Razorpay fees (est.), AI, Meta ads and their 18% GST (on costs
  *              marked "before GST"), the bills); the cost ledger (add and remove
  *              costs), costs per month, per sign-up and per student
- *   Campaigns  per utm_campaign: visits, adult sign-ups through its link,
- *              confirmed, practised in the first day, "Best"; sign-ups by
+ *   Campaigns  per utm_campaign: visits, sign-ups through its link (the
+ *              same sign-ups as the Traffic tile; deleted since: Unknown
+ *              source), practised in the first day, "Best"; sign-ups by
  *              source, campaign and ad (admin_acquisition_stats)
  *   Practice   students who practised, questions, sets, minutes, practice
  *              starts, the free limit; per day; which exams
@@ -586,8 +592,9 @@
     }
   }
 
-  // A sortable table. cols: [{ key, label, num, fmt(v, row) }]; rows: objects.
-  // The sort of each table (by id) stays while the page is open.
+  // A sortable table. cols: [{ key, label, num, fmt(v, row) }]; rows: objects;
+  // opts.last(row): rows kept at the bottom whatever the sort (a total's
+  // balancing row). The sort of each table (by id) stays while the page is open.
   const tables = {};
   function table(box, id, cols, rows, opts) {
     const o = opts || {};
@@ -609,6 +616,7 @@
         return r * sort.dir;
       });
     }
+    if (opts.last) list = list.filter(r => !opts.last(r)).concat(list.filter(r => opts.last(r)));
     if (opts.limit) list = list.slice(0, opts.limit);
     const head = el("tr", {}, cols.map(c => {
       const th = el("th", { scope: "col", class: c.num ? "num" : null, "aria-sort": sort && sort.key === c.key ? (sort.dir > 0 ? "ascending" : "descending") : null });
@@ -645,8 +653,11 @@
   const T = (d) => (d && d.totals) || {};
   // Sources in plain words (Meta's {{site_source_name}} sends fb, ig, an, msg).
   const SOURCE_NAMES = { fb: "Facebook", facebook: "Facebook", ig: "Instagram", instagram: "Instagram", an: "Meta Audience Network", msg: "Messenger",
-    "(direct)": "Direct", "(continued)": "Continued visit", "google.com": "Google", "www.google.com": "Google", "bing.com": "Bing", "t.co": "X (Twitter)" };
+    "(direct)": "Direct", "(continued)": "Continued visit", "(unknown source)": "Unknown source", "(not finished)": "Not finished or a test", "google.com": "Google", "www.google.com": "Google", "bing.com": "Bing", "t.co": "X (Twitter)" };
   const SOURCE_CODES = ["fb", "ig", "an", "msg"];  // Meta's short names: shown too, to tell them from a typed "facebook"
+  // The rows "Where visits come from" adds to match the Sign-ups tile (sourceRows()).
+  const UNKNOWN_SOURCE = "(unknown source)", NOT_SIGNUPS = "(not finished)";
+  const ADDED_ROW = (r) => r.key === UNKNOWN_SOURCE || r.key === NOT_SIGNUPS;
   function dimName(dim, k) {
     if (dim === "source") return SOURCE_NAMES[k] ? SOURCE_NAMES[k] + (SOURCE_CODES.includes(k) ? " (" + k + ")" : "") : label(k);
     if (dim === "device") return DEVICE_NAMES[k] || label(k);
@@ -704,7 +715,7 @@
         { id: "visits", label: "Visits", value: int(t.page_loads), cur: num(t.page_loads), prev: tp ? num(tp.page_loads) : null, note: "Times someone opened the site" },
         { id: "pageviews", label: "Page views", value: int(t.page_views), cur: num(t.page_views), prev: tp ? num(tp.page_views) : null, note: "Pages looked at, all visits together" },
         { id: "practice", label: "Practice started", value: int(practice), cur: practice, prev: pPractice, note: "Visits that answered a first question" },
-        { id: "signups", label: "Sign-ups", value: int(a.signups), cur: num(a.signups), prev: ap ? num(ap.signups) : null, note: "New accounts" },
+        { id: "signups", label: "Sign-ups", value: int(a.signups), cur: num(a.signups), prev: ap ? num(ap.signups) : null, note: startedNote(a) },
         showPaid(m) ? { id: "paid", label: "Paid", value: int(m.revenue && m.revenue.payments), cur: num(m.revenue && m.revenue.payments), prev: mp ? num(mp.revenue && mp.revenue.payments) : null, note: inr(m.revenue && m.revenue.verified_inr) + " revenue" } : null,
         { id: "rate", label: "Landing → practice", value: pct(ratio(practice, t.page_loads)), cur: ratio(practice, t.page_loads), prev: tp ? ratio(pPractice, tp.page_loads) : null, rate: true, note: "Share of visits that started practising" },
       ]);
@@ -749,13 +760,40 @@
       { key: "signups", label: "Made an account", n: num(a.signups), text: int(a.signups) + " · " + pct(ratio(a.signups, visits)) },
       { key: "first_question", label: "Started practice", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
     ] : [], visits, "No visits in these dates yet.");
-    // Where visits come from (all sources, whatever the filter).
+    // Where visits come from (all sources, whatever the filter). Its sign-ups add up
+    // to the Sign-ups tile: those with no tracked source in "Unknown source".
+    const src = sourceRows(top(tr, "source"), a);
     table($("trSources"), "trSourcesTable", [
       { key: "key", label: "Source", fmt: v => dimName("source", v), sortValue: r => dimName("source", r.key) },
-      { key: "events", label: "Visits", num: true, fmt: v => int(v) },
-      { key: "share", label: "Share", num: true, fmt: (v, r) => pct(ratio(r.events, visits)), sortValue: r => num(r.events) },
+      { key: "events", label: "Visits", num: true, fmt: (v, r) => (ADDED_ROW(r) ? "–" : int(v)) },
+      { key: "share", label: "Share", num: true, fmt: (v, r) => (ADDED_ROW(r) ? "–" : pct(ratio(r.events, visits))), sortValue: r => num(r.events) },
       { key: "value", label: "Sign-ups", num: true, fmt: v => int(v) }],
-      top(tr, "source").filter(x => num(x.events) > 0 || num(x.value) > 0), { sort: { key: "events", dir: -1 }, empty: "No visits in these dates yet." });
+      src.rows, { sort: { key: "events", dir: -1 }, last: ADDED_ROW, empty: "No visits in these dates yet." });
+    $("trSourcesNote").textContent = src.note;
+  }
+
+  // The Sign-ups tile's note: the sign-ups started and not finished, once the
+  // server counts them (20261206000001_real_signups.sql).
+  function startedNote(a) {
+    return a && a.started_not_finished != null ? "Started, not finished: " + int(a.started_not_finished) : "New accounts";
+  }
+
+  // The sources' rows: the tracked sign-ups per source (signup_completed in a
+  // tab that arrived that way), plus a row for the difference from the real
+  // sign-ups (admin_account_stats): "Unknown source" for sign-ups with no
+  // tracked source (counting declined, a closed tab, before tracking), or the
+  // tracked ones that aren't real sign-ups (email never confirmed, a test).
+  // So the column adds up to the Sign-ups tile.
+  function sourceRows(list, a) {
+    const rows = list.filter(x => num(x.events) > 0 || num(x.value) > 0);
+    if (!a || a.signups == null) return { rows, note: "" };  // no account numbers: the tracked sign-ups only
+    const signups = num(a && a.signups), tracked = rows.reduce((s, x) => s + num(x.value), 0), diff = signups - tracked;
+    if (diff > 0) rows.push({ key: UNKNOWN_SOURCE, events: 0, sessions: 0, value: diff });
+    if (diff < 0) rows.push({ key: NOT_SIGNUPS, events: 0, sessions: 0, value: diff });
+    const note = !rows.length ? "" : "Sign-ups add up to " + int(signups) + ", the Sign-ups tile." +
+      (diff > 0 ? " " + int(diff) + " had no tracked source (visit counting declined, or the visit wasn't counted)." : "") +
+      (diff < 0 ? " " + int(-diff) + " tracked sign-up" + (diff === -1 ? " wasn't" : "s weren't") + " finished (email not confirmed) or came from a test address." : "");
+    return { rows, note };
   }
 
   function byDay(rows) { const m = {}; for (const r of rows || []) m[r.day] = r; return m; }
@@ -928,7 +966,9 @@
   });
 
   // ── Campaigns: visits (the campaign tag on the visit's first page) and the
-  // adult accounts made through the campaign's link (admin_acquisition_stats) ──
+  // sign-ups through the campaign's link (admin_acquisition_stats: the same
+  // sign-ups as the Traffic tile; those deleted since, tags gone, in an
+  // "Unknown source" row) ──
   function renderCampaigns(d) {
     const tr = d.traffic || {}, q = d.acquisition;
     const by = {};
@@ -936,25 +976,25 @@
     let tagged = 0;
     for (const x of top(tr, "campaign")) { row(x.key).visits += num(x.events); tagged += num(x.events); }
     for (const x of (q && Array.isArray(q.rows) ? q.rows : [])) {
-      const r = row(x.campaign);
+      const r = row(x.unknown ? UNKNOWN_SOURCE : x.campaign);
       r.signups += num(x.signups); r.confirmed += num(x.confirmed);
       if (x.activated != null) r.activated = num(r.activated) + num(x.activated);
     }
     const untagged = Math.max(0, num(T(tr).page_loads) - tagged);
     if (untagged || by[""]) row(null).visits = untagged;
     const rows = Object.values(by);
-    const named = rows.filter(r => r.campaign != null && r.visits >= 30 && r.signups > 0);
+    const named = rows.filter(r => r.campaign != null && r.campaign !== UNKNOWN_SOURCE && r.visits >= 30 && r.signups > 0);
     const best = named.sort((a, b) => b.signups / b.visits - a.signups / a.visits || b.signups - a.signups)[0];
     table($("cpTable"), "cpTableT", [
-      { key: "campaign", label: "Campaign", sortValue: r => (r.campaign == null ? "~" : r.campaign),
-        fmt: (v, r) => el("span", {}, [v == null ? "No campaign (direct, search, other sites)" : String(v), best && r === best ? el("span", { class: "adm-badge best", text: "Best" }) : null]) },
-      { key: "visits", label: "Visits", num: true, fmt: v => int(v) },
+      { key: "campaign", label: "Campaign", sortValue: r => (r.campaign == null ? "~" : r.campaign === UNKNOWN_SOURCE ? "~~" : r.campaign),
+        fmt: (v, r) => el("span", {}, [v == null ? "No campaign (direct, search, other sites)" : v === UNKNOWN_SOURCE ? "Unknown source (account deleted since)" : String(v),
+          best && r === best ? el("span", { class: "adm-badge best", text: "Best" }) : null]) },
+      { key: "visits", label: "Visits", num: true, fmt: (v, r) => (r.campaign === UNKNOWN_SOURCE ? "–" : int(v)) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => (q ? int(v) : "–") },
-      { key: "rate", label: "Visit → sign-up", num: true, sortValue: r => ratio(r.signups, r.visits) || 0, fmt: (v, r) => (q ? pct(ratio(r.signups, r.visits)) : "–") },
-      { key: "confirmed", label: "Email confirmed", num: true, fmt: v => (q ? int(v) : "–") },
+      { key: "rate", label: "Visit → sign-up", num: true, sortValue: r => ratio(r.signups, r.visits) || 0, fmt: (v, r) => (q && r.campaign !== UNKNOWN_SOURCE ? pct(ratio(r.signups, r.visits)) : "–") },
       { key: "activated", label: "Practised in the first day", num: true, sortValue: r => (r.activated == null ? -1 : r.activated), fmt: v => (v == null ? "–" : int(v)) }],
-      rows.filter(r => r.visits || r.signups), { sort: { key: "visits", dir: -1 }, empty: "No visits in these dates yet.", rowAttrs: r => ({ "data-campaign": r.campaign == null ? "" : r.campaign }) });
-    $("cpNote").textContent = (q ? "Sign-ups: adult accounts made after arriving through the campaign's link (counted on the day the account was made). Email confirmed: bots and mistyped addresses don't confirm, so judge an ad on this. Practised in the first day: finished a practice set by the end of the next day (tagged sign-ups only). "
+      rows.filter(r => r.visits || r.signups), { sort: { key: "visits", dir: -1 }, last: r => r.campaign === UNKNOWN_SOURCE, empty: "No visits in these dates yet.", rowAttrs: r => ({ "data-campaign": r.campaign == null ? "" : r.campaign }) });
+    $("cpNote").textContent = (q ? "Sign-ups: the same as the Sign-ups tile (email confirmed or Google, birth year given), by the campaign of the link they arrived through, on the day the sign-up was finished. Practised in the first day: finished a practice set by the end of the next day (tagged sign-ups only). "
       : "Sign-ups by campaign aren't available from the server yet. ") + "Payments aren't linked to campaigns, so there is no paid or revenue column; ad spend per campaign is in Meta Ads Manager.";
     renderAcquisition(q);
   }
@@ -968,17 +1008,17 @@
     if (!box) return;
     if (!q) { clear(box); $("acAcqNote").textContent = ""; box.appendChild(el("p", { class: "adm-empty", text: "Not available yet (the server doesn't have it)." })); return; }
     const t = T(q);
-    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " adult sign-ups came through one of our tagged links (" + int(t.tagged_confirmed) + " of them confirmed their email); " + int(t.tagged_activated) + " practised in the first day. " +
+    $("acAcqNote").textContent = int(t.tagged_signups) + " of " + int(t.signups) + " sign-ups came through one of our tagged links; " + int(t.tagged_activated) + " practised in the first day. " +
+      (num(t.unknown_signups) ? int(t.unknown_signups) + " were deleted since, so their tags are gone (Unknown source). " : "") +
       "Tags are cleared 90 days after sign-up, so older sign-ups show as (none).";
     table(box, "acAcqTable", [
-      { key: "source", label: "Source", fmt: v => label(v) },
-      { key: "campaign", label: "Campaign", fmt: v => label(v) },
-      { key: "content", label: "Ad", fmt: v => label(v) },
+      { key: "source", label: "Source", fmt: (v, r) => (r.unknown ? "Unknown source" : label(v)) },
+      { key: "campaign", label: "Campaign", fmt: (v, r) => (r.unknown ? "–" : label(v)) },
+      { key: "content", label: "Ad", fmt: (v, r) => (r.unknown ? "–" : label(v)) },
       { key: "signups", label: "Sign-ups", num: true, fmt: v => int(v) },
-      { key: "confirmed", label: "Confirmed", num: true, fmt: v => int(v) },
       { key: "activated", label: "Practised", num: true, fmt: v => (v == null ? "–" : int(v)) },
       { key: "rate", label: "Rate", num: true, sortValue: r => (r.activated == null ? -1 : ratio(r.activated, r.signups)), fmt: (v, r) => (r.activated == null ? "–" : pct(ratio(r.activated, r.signups))) }],
-      Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, empty: "No adult sign-ups in these dates." });
+      Array.isArray(q.rows) ? q.rows : [], { sort: { key: "signups", dir: -1 }, last: r => !!r.unknown, empty: "No sign-ups in these dates." });
   }
 
   // ── Practice: synced progress (signed-in students) and the visit counts ──
@@ -1059,11 +1099,13 @@
   function renderAccounts(d) {
     const a = d.accounts || {}, t = T(a), ap = d.prev.accounts && T(d.prev.accounts), now = a.now || {};
     kpis($("acKpis"), [
-      { id: "signups", label: "Sign-ups", value: int(t.signups), cur: num(t.signups), prev: ap ? num(ap.signups) : null, note: "New accounts in these dates" },
+      { id: "signups", label: "Sign-ups", value: int(t.signups), cur: num(t.signups), prev: ap ? num(ap.signups) : null, note: "New accounts finished in these dates" },
       { id: "email", label: "With email", value: int(t.email), note: pct(ratio(t.email, t.signups)) + " of sign-ups" },
       { id: "google", label: "With Google", value: int(t.google), note: pct(ratio(t.google, t.signups)) + " of sign-ups" },
       { id: "deleted", label: "Accounts deleted", value: int(t.deleted), cur: num(t.deleted), prev: ap ? num(ap.deleted) : null, goodDown: true, note: "Closed by their owners" },
-      { id: "unfinished", label: "Unfinished sign-ups removed", value: int(t.unfinished_signups_deleted), note: "Started with Google or an email link, no birth year given" },
+      t.started_not_finished != null
+        ? { id: "unfinished", label: "Started, not finished", value: int(t.started_not_finished), note: int(t.unfinished_signups_deleted) + " removed, " + int(t.still_unfinished) + " still open: no confirmed email or no birth year" }
+        : { id: "unfinished", label: "Unfinished sign-ups removed", value: int(t.unfinished_signups_deleted), note: "Started with Google or an email link, no birth year given" },
       { id: "accounts", label: "Accounts now", value: int(now.accounts), note: int(now.active_30d) + " active in the last 30 days" },
       { id: "held", label: "Held (under-18 or family)", value: int(now.held), note: int(now.parents) + " parent and " + int(now.children) + " child accounts" },
       { id: "pending", label: "Sign-ups not finished", value: int(now.unfinished), note: "No birth year yet; removed after a day" },
@@ -1071,7 +1113,7 @@
     lineChart($("acTrend"), a.days, [
       { cls: "s1", label: "email sign-ups", get: r => r.email }, { cls: "s2", label: "Google sign-ups", get: r => r.google }, { cls: "s3", label: "deleted", get: r => r.deleted }],
       "Sign-ups and deletions per day");
-    $("acNote").textContent = "New accounts each day by how they signed up, and accounts deleted. Staff and team accounts are left out unless test traffic is shown.";
+    $("acNote").textContent = "New accounts each day by how they signed up (counted on the day the email was confirmed and the birth year given), and accounts deleted. Staff, team accounts and test addresses are left out unless test traffic is shown.";
     table($("acDays"), "acDaysTable", [
       { key: "day", label: "Day", fmt: v => nice(v) },
       { key: "email", label: "Email", num: true, fmt: v => int(v) },
@@ -1252,7 +1294,7 @@
           (p.manifest.counts ? LEVELS.map(lv => `<td class="num">${ch.levels[lv] || ""}</td>`).join("") : "") + `</tr>`).join("");
         return `<section class="adm-pack" data-pack="${esc(p.id)}"><h3>${esc(p.name)} <span class="adm-tag">${esc(p.status)}</span></h3>` +
           `<div class="adm-meta"><span>Approved items: <b class="adm-items">${p.items}</b></span><span>Coverage: <b class="adm-coverage">${esc(cov)}</b></span>` +
-          (p.coverage ? `<span>Picker says: ${p.coverage.chapters} of ${p.coverage.of}</span>` : "") +
+          (p.coverage ? `<span>Registry: ${p.coverage.chapters} of ${p.coverage.of}</span>` : "") +
           `<span>Content as of ${esc(p.manifest.asOf || "not recorded")}</span><span>Manifest ${esc(p.manifest.version || "")}</span></div>` +
           `<div class="eh-table-wrap"><table class="eh-table"><thead><tr><th scope="col">Chapter</th><th scope="col">Bank</th><th scope="col" class="num">Items</th>` +
           (p.manifest.counts ? LEVELS.map(lv => `<th scope="col" class="num">${esc(lv)}</th>`).join("") : "") + `</tr></thead><tbody>${rows}</tbody></table></div></section>`;

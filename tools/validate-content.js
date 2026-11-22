@@ -81,22 +81,40 @@ function lockText(ids) {
     [...new Set(ids)].sort().join("\n") + "\n";
 }
 
+// A previous-year paper file: pyq-*.jsonl (content/PYQ.md).
+function isPyqFile(f) { return /^pyq-[a-z0-9-]+\.jsonl$/.test(f) || /^[a-z0-9]+-pyq-[a-z0-9-]+\.jsonl$/.test(f); }   // pyq-upsc-2023.jsonl, mpsc-pyq-2022.jsonl
+
 // Items of a bank: [{ file, chapter, line, item | parseError }] in file then line order.
 function readBank(bankDir, bank) {
   const files = fs.existsSync(bankDir) ? fs.readdirSync(bankDir).filter(f => f.endsWith(".jsonl")).sort() : [];
   const rows = [];
   for (const f of files) {
     const short = f.slice(0, -".jsonl".length);
-    const chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
+    const fileChapter = short.startsWith(bank + ".") ? short : bank + "." + short;
     const lines = fs.readFileSync(path.join(bankDir, f), "utf8").split("\n");
     lines.forEach((text, i) => {
       if (!text.trim()) return;
-      const row = { file: f, chapter, line: i + 1 };
+      const row = { file: f, chapter: fileChapter, line: i + 1 };
       try { row.item = JSON.parse(text); } catch (e) { row.parseError = e.message; }
+      // Previous-year papers (content/<bank>/pyq-<exam>-<year>.jsonl, content/PYQ.md): one file per
+      // paper, each item in the chapter of its topic (<bank>.<chapter>.<topic>), so it ships in that chapter's chunk.
+      if (isPyqFile(f) && row.item && row.item.syllabus && typeof row.item.syllabus.topic === "string") row.chapter = row.item.syllabus.topic.split(".").slice(0, 2).join(".");
       rows.push(row);
     });
   }
   return { files, rows };
+}
+
+// Official past-paper key rows (content/_pyq-keys/*.json): Map "exam|year|paper" -> { file, rows }.
+function pyqKeyRows(root) {
+  const out = new Map();
+  const dir = path.join(root, "content", "_pyq-keys");
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort()) {
+    const j = readJson(path.join(dir, f));
+    if (j && typeof j.exam === "string" && Number.isInteger(j.year) && typeof j.paper === "string" && j.rows && typeof j.rows === "object") out.set(j.exam + "|" + j.year + "|" + j.paper, { file: "_pyq-keys/" + f, rows: j.rows });
+  }
+  return out;
 }
 
 function readJson(file) {
@@ -175,7 +193,7 @@ function validateBank(bank, opts = {}) {
   const chapterIds = new Set(syl.chapters.map(c => c.id));
   for (const f of files) {
     const short = f.slice(0, -6), chapter = short.startsWith(bank + ".") ? short : bank + "." + short;
-    if (sylJson && !chapterIds.has(chapter)) add({ file: f }, { level: "error", code: "topic", path: "", msg: `no chapter ${chapter} in syllabus.json for this file` });
+    if (sylJson && !isPyqFile(f) && !chapterIds.has(chapter)) add({ file: f }, { level: "error", code: "topic", path: "", msg: `no chapter ${chapter} in syllabus.json for this file` });
   }
 
   const byId = new Map();
@@ -195,7 +213,10 @@ function validateBank(bank, opts = {}) {
     if (it && it.review && typeof it.review.status === "string") report.byStatus[it.review.status] = (report.byStatus[it.review.status] || 0) + 1;
     if (it && it.content && it.content.en && it.qtype !== "set" && !(it.review && it.review.status === "retired")) {
       const fp = S.fingerprint(it);
-      if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
+      // Past-paper figure questions with the same words but different figures are not duplicates.
+      const figKey = (x) => x && x.fig && x.fig.src ? x.fig.src : null;
+      if (prints.has(fp) && figKey(it) && figKey(prints.get(fp).item) && figKey(it) !== figKey(prints.get(fp).item)) { /* different figure */ }
+      else if (prints.has(fp)) { const o = prints.get(fp); add(where, { level: "error", code: "duplicate-stem", path: "content.en", msg: `same question as ${o.item.id} (${o.file}:${o.line})` }); }
       else prints.set(fp, r);
     }
   }
@@ -217,6 +238,25 @@ function validateBank(bank, opts = {}) {
     const it = r.item;
     if (it && it.qtype === "set" && !rows.some(x => x.item && x.item.set === it.id)) add({ file: r.file, line: r.line, id: it.id }, { level: "warning", code: "set", path: "", msg: "a set with no questions" });
     if (it && it.retired && it.retired.replacedBy && !byId.has(it.retired.replacedBy)) add({ file: r.file, line: r.line, id: it.id }, { level: "error", code: "retired", path: "retired.replacedBy", msg: `${it.retired.replacedBy} is not an item in this bank` });
+  }
+
+  // Past-paper keys: each origin "pyq" item keyed from an official key must match the key row recorded as data
+  // in content/_pyq-keys/*.json ({ exam, year, paper, rows: { "<question_number>": "1".."4" | "#" } }); a "#"
+  // (cancelled) row needs the item flagged. Items keyed "solved, not official" are not checked.
+  const keyRows = pyqKeyRows(root);
+  for (const r of rows) {
+    const it = r.item, q = it && it.origin === "pyq" && it.provenance && it.provenance.pyq;
+    if (!q || it.qtype === "set" || !Number.isInteger(q.question_number)) continue;
+    const where = { file: r.file, line: r.line, id: it.id };
+    const official = typeof q.key_source === "string" && !/^solved/i.test(q.key_source);
+    const kr = keyRows.get(q.exam + "|" + q.year + "|" + q.paper);
+    if (!kr) { if (official) add(where, { level: "warning", code: "pyq-key", path: "provenance.pyq", msg: `no key rows for ${q.exam} ${q.year} ${q.paper} in content/_pyq-keys/` }); continue; }
+    if (!official) continue;
+    const row = kr.rows[String(q.question_number)];
+    const flagged = it.review && ["flagged", "retired", "rejected"].includes(it.review.status);
+    if (row === undefined) add(where, { level: "error", code: "pyq-key", path: "key", msg: `no key row for question ${q.question_number} in ${kr.file}` });
+    else if (row === "#") { if (!flagged) add(where, { level: "error", code: "pyq-key", path: "review.status", msg: `${kr.file} marks question ${q.question_number} cancelled ("#"), so the item must be flagged (not served)` }); }
+    else if (!(it.key && Array.isArray(it.key.correct) && it.key.correct.length === 1 && String(it.key.correct[0] + 1) === row)) add(where, { level: "error", code: "pyq-key", path: "key.correct", msg: `key.correct ${JSON.stringify(it.key && it.key.correct)} (option ${it.key && it.key.correct ? it.key.correct.map(c => c + 1).join(",") : "?"}) does not match the official key row ${row} for question ${q.question_number} (${kr.file})` });
   }
 
   // IDs: the lock, renames, never reused
@@ -372,6 +412,7 @@ function cueStats(rows) {
     const it = r.item;
     if (!it || !it.content || !it.content.en || !it.key || !Array.isArray(it.key.correct)) continue;
     if (it.review && (it.review.status === "retired" || it.review.status === "rejected")) continue;
+    if (it.origin === "pyq") continue;   // previous-year questions keep the exam's order (content/PYQ.md)
     const en = it.content.en;
     let shipped, ord;
     try { shipped = S.shuffleItem(it); ord = S.optionOrder(it); } catch (_) { continue; }
@@ -516,7 +557,7 @@ function format(report, quiet) {
   return out.join("\n");
 }
 
-module.exports = { validateBank, format, readBank, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH, CUE_CODES };
+module.exports = { validateBank, format, readBank, isPyqFile, readLock, lockText, packInfo, readJson, cueStats, uniformity, balance, sweepFaults, BALANCE, KEY_COUNT, RANK, SWEEP, MATCH, CUE_CODES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

@@ -31,6 +31,9 @@
     "description": {
       "en": "General Studies and CSAT practice for the MPSC Gazetted Civil Services Combined Preliminary Examination (the common prelims before the State Services Main and the other Mains)."
     },
+    "tagline": {
+      "en": "Your road to Maharashtra's top services starts here."
+    },
     "exam": {
       "conductingBody": "Maharashtra Public Service Commission (MPSC)"
     },
@@ -245,9 +248,9 @@
         "chapters": [
           {
             "id": "gs.history",
-            "weight": 0.1071,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.113,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.history.prehistory-harappan"
@@ -303,13 +306,14 @@
               {
                 "id": "gs.history.independence-partition"
               }
-            ]
+            ],
+            "pyqCount": 113
           },
           {
             "id": "gs.geography",
-            "weight": 0.0952,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.131,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.geography.earth-geomorphology"
@@ -347,13 +351,14 @@
               {
                 "id": "gs.geography.world-economic"
               }
-            ]
+            ],
+            "pyqCount": 131
           },
           {
             "id": "gs.polity",
-            "weight": 0.0857,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.147,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.polity.constitution-making"
@@ -403,13 +408,14 @@
               {
                 "id": "gs.polity.rights-issues"
               }
-            ]
+            ],
+            "pyqCount": 147
           },
           {
             "id": "gs.economy",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.138,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.economy.growth-development"
@@ -444,13 +450,14 @@
               {
                 "id": "gs.economy.social-sector"
               }
-            ]
+            ],
+            "pyqCount": 138
           },
           {
             "id": "gs.environment",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.064,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.environment.ecology-ecosystems"
@@ -470,13 +477,14 @@
               {
                 "id": "gs.environment.pollution-waste"
               }
-            ]
+            ],
+            "pyqCount": 64
           },
           {
             "id": "gs.science",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.197,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "gs.science.physics"
@@ -496,7 +504,8 @@
               {
                 "id": "gs.science.biotech"
               }
-            ]
+            ],
+            "pyqCount": 197
           }
         ]
       },
@@ -510,9 +519,9 @@
         "chapters": [
           {
             "id": "mh-gs.history",
-            "weight": 0.0357,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.041,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.history.ancient-medieval"
@@ -535,13 +544,14 @@
               {
                 "id": "mh-gs.history.samyukta-maharashtra"
               }
-            ]
+            ],
+            "pyqCount": 41
           },
           {
             "id": "mh-gs.geography",
-            "weight": 0.0476,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.028,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.geography.physiography"
@@ -564,13 +574,14 @@
               {
                 "id": "mh-gs.geography.population-divisions"
               }
-            ]
+            ],
+            "pyqCount": 28
           },
           {
             "id": "mh-gs.polity",
-            "weight": 0.0571,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.006,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "mh-gs.polity.state-executive-legislature"
@@ -587,7 +598,8 @@
               {
                 "id": "mh-gs.polity.state-bodies"
               }
-            ]
+            ],
+            "pyqCount": 6
           }
         ]
       },
@@ -601,9 +613,9 @@
         "chapters": [
           {
             "id": "ca.national",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.064,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.national.polity-governance"
@@ -614,13 +626,14 @@
               {
                 "id": "ca.national.persons-places-events"
               }
-            ]
+            ],
+            "pyqCount": 64
           },
           {
             "id": "ca.international",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.042,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.international.bilateral"
@@ -631,13 +644,14 @@
               {
                 "id": "ca.international.world-events"
               }
-            ]
+            ],
+            "pyqCount": 42
           },
           {
             "id": "ca.economy",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.008,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.economy.budget-survey"
@@ -648,13 +662,14 @@
               {
                 "id": "ca.economy.trade-indicators"
               }
-            ]
+            ],
+            "pyqCount": 8
           },
           {
             "id": "ca.science-environment",
-            "weight": 0.0238,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.01,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.science-environment.space-tech"
@@ -665,13 +680,14 @@
               {
                 "id": "ca.science-environment.environment-climate"
               }
-            ]
+            ],
+            "pyqCount": 10
           },
           {
             "id": "ca.maharashtra",
-            "weight": 0.0476,
-            "estimated": true,
-            "method": "mpsc-gs1-syllabus-share",
+            "weight": 0.011,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "ca.maharashtra.state-government"
@@ -679,7 +695,8 @@
               {
                 "id": "ca.maharashtra.state-events"
               }
-            ]
+            ],
+            "pyqCount": 11
           }
         ]
       },
@@ -693,9 +710,9 @@
         "chapters": [
           {
             "id": "csat.comprehension",
-            "weight": 0.2486,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.5536,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.comprehension.main-idea"
@@ -712,13 +729,14 @@
               {
                 "id": "csat.comprehension.word-meaning"
               }
-            ]
+            ],
+            "pyqCount": 443
           },
           {
             "id": "csat.interpersonal",
-            "weight": 0.06,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.0063,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.interpersonal.communication"
@@ -726,13 +744,14 @@
               {
                 "id": "csat.interpersonal.workplace"
               }
-            ]
+            ],
+            "pyqCount": 5
           },
           {
             "id": "csat.reasoning",
-            "weight": 0.1286,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.1,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.reasoning.statements-conclusions"
@@ -752,13 +771,14 @@
               {
                 "id": "csat.reasoning.truth-statements"
               }
-            ]
+            ],
+            "pyqCount": 80
           },
           {
             "id": "csat.decision-making",
-            "weight": 0.0171,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.0588,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.decision-making.administrative-situations"
@@ -766,13 +786,14 @@
               {
                 "id": "csat.decision-making.problem-solving"
               }
-            ]
+            ],
+            "pyqCount": 47
           },
           {
             "id": "csat.mental-ability",
-            "weight": 0.0857,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.065,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.mental-ability.series-patterns"
@@ -789,13 +810,14 @@
               {
                 "id": "csat.mental-ability.puzzles"
               }
-            ]
+            ],
+            "pyqCount": 52
           },
           {
             "id": "csat.numeracy",
-            "weight": 0.2657,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.1013,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.numeracy.number-system"
@@ -821,13 +843,14 @@
               {
                 "id": "csat.numeracy.mensuration"
               }
-            ]
+            ],
+            "pyqCount": 81
           },
           {
             "id": "csat.data-interpretation",
-            "weight": 0.0514,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.01,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.data-interpretation.tables-charts"
@@ -835,13 +858,14 @@
               {
                 "id": "csat.data-interpretation.data-sufficiency"
               }
-            ]
+            ],
+            "pyqCount": 8
           },
           {
             "id": "csat.language",
-            "weight": 0.1429,
-            "estimated": true,
-            "method": "mpsc-csat-upsc2026-scaled",
+            "weight": 0.105,
+            "estimated": false,
+            "method": "mpsc-pyq-count-2017-2026",
             "topics": [
               {
                 "id": "csat.language.marathi-comprehension"
@@ -849,7 +873,8 @@
               {
                 "id": "csat.language.english-comprehension"
               }
-            ]
+            ],
+            "pyqCount": 84
           }
         ]
       }
@@ -1005,6 +1030,35 @@
         "verifiedOn": "2026-11-13",
         "exceptions": "No negative marking for questions on 'Decision Making & Problem Solving' (wrong = 0); the 25% deduction applies to every other question in Paper I and Paper II (scheme §6.2.2; Paper II booklet instruction 7(ब)). Free text: scoring code must not read this until schema proposal 2 in facts.md is adopted.",
         "note": "+2.5 = 200 marks / 80 equal-mark questions (mpsc-qp-2026-p2). Wrong -0.625 = 25% of 2.5 (§6.2.1); multiple answers = wrong (§6.2.3); blank 0 (§6.2.4)."
+      },
+      "mpsc-gs1-third": {
+        "correct": 2,
+        "wrong": -0.6667,
+        "wrongFraction": "1/3",
+        "blank": 0,
+        "source": "question booklets 2017-2020, Paper 1, instruction 7 (एक तृतीयांश गुण वजा)",
+        "verifiedOn": "2026-11-21"
+      },
+      "mpsc-csat-third": {
+        "correct": 2.5,
+        "wrong": -0.8333,
+        "wrongFraction": "1/3",
+        "blank": 0,
+        "exceptions": "decision-making questions: no deduction",
+        "source": "question booklets 2017-2020, Paper 2, instruction 7(अ)/(ब)",
+        "verifiedOn": "2026-11-21"
+      },
+      "upsc-gs1-ref": {
+        "correct": 2,
+        "wrong": -0.6667,
+        "blank": 0,
+        "note": "UPSC GS Paper I marking, only for the source line of UPSC questions shared with this pack (they are scored by MPSC's sections in practice)."
+      },
+      "upsc-csat-ref": {
+        "correct": 2.5,
+        "wrong": -0.8333,
+        "blank": 0,
+        "note": "UPSC CSAT marking, only for the source line of UPSC questions shared with this pack."
       }
     },
     "scoring": {
@@ -1045,9 +1099,6 @@
       }
     },
     "practice": {
-      "coverageNote": {
-        "en": "Practice so far uses questions shared with UPSC Prelims: modern Indian history and polity for Paper I, and CSAT for Paper II. Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet."
-      },
       "setLengths": [
         5,
         10,
@@ -1061,7 +1112,122 @@
         "medium",
         "hard"
       ],
-      "qtypeShare": {}
+      "qtypeShare": {},
+      "pyq": {
+        "reserveRecentYears": 3,
+        "reserveNote": "Owner 2026-11-21: the newest 3 years of MPSC's own papers (counted from MPSC's newest year, here 2024-2026) are served only as full timed papers, never in daily practice."
+      }
+    },
+    "pyq": {
+      "title": {
+        "en": "Previous year papers",
+        "mr": "मागील वर्षांच्या प्रश्नपत्रिका"
+      },
+      "intro": {
+        "en": "The real MPSC State Services (Preliminary) papers, 2017 to 2026, keyed from MPSC's final answer keys where published (2017 and 2018 use our own solutions). Take a paper timed, as in the exam, with that year's marking, or practise past questions by topic. Each question shows its source: year, paper and question number.",
+        "mr": "राज्य सेवा पूर्व परीक्षेच्या 2017 ते 2026 च्या मूळ प्रश्नपत्रिका."
+      },
+      "label": "{exam} {year}, {paper}, Q{n}",
+      "exams": [
+        {
+          "exam": "MPSC State Services Prelims",
+          "short": "MPSC Prelims",
+          "optionLabels": "numeric"
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "short": "UPSC Prelims",
+          "listPapers": false
+        }
+      ],
+      "papers": [
+        {
+          "id": "GS Paper I",
+          "name": {
+            "en": "GS Paper I",
+            "mr": "पेपर 1 (सामान्य अध्ययन)"
+          },
+          "fullName": {
+            "en": "Paper I (General Studies)"
+          },
+          "subject": "gs1",
+          "count": 100,
+          "minutes": 120,
+          "marking": "mpsc-gs1"
+        },
+        {
+          "id": "CSAT Paper II",
+          "name": {
+            "en": "CSAT Paper II",
+            "mr": "पेपर 2 (CSAT)"
+          },
+          "fullName": {
+            "en": "Paper II (CSAT)"
+          },
+          "subject": "csat",
+          "count": 80,
+          "minutes": 120,
+          "marking": "mpsc-csat"
+        },
+        {
+          "id": "gs1",
+          "exam": "UPSC CSE Prelims",
+          "name": {
+            "en": "GS Paper I"
+          },
+          "subject": "gs1",
+          "count": 100,
+          "minutes": 120,
+          "marking": "upsc-gs1-ref"
+        },
+        {
+          "id": "csat",
+          "exam": "UPSC CSE Prelims",
+          "name": {
+            "en": "CSAT Paper II"
+          },
+          "subject": "csat",
+          "count": 80,
+          "minutes": 120,
+          "marking": "upsc-csat-ref"
+        }
+      ],
+      "overrides": [
+        {
+          "exam": "MPSC State Services Prelims",
+          "paper": "GS Paper I",
+          "years": [
+            2017,
+            2020
+          ],
+          "marking": "mpsc-gs1-third"
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "paper": "CSAT Paper II",
+          "years": [
+            2017,
+            2020
+          ],
+          "marking": "mpsc-csat-third"
+        }
+      ],
+      "yearNotes": {
+        "2017": {
+          "en": "Keys are our own solutions: MPSC's final key for 2017 isn't online."
+        },
+        "2018": {
+          "en": "Keys are our own solutions: MPSC's final key for 2018 isn't online."
+        }
+      },
+      "notes": [
+        {
+          "en": "Each paper is marked by the rule printed in its booklet: 2017–2020 deduct one third of a question's marks for a wrong answer, 2021–2026 one quarter. Decision-making questions in Paper II carry no negative marks, and where MPSC's key grades every option, each option earns its own marks."
+        },
+        {
+          "en": "Questions MPSC cancelled in its final key are left out, and so are a few we left out ourselves because no option is correct or the question is misprinted; the card says which. A paper may therefore have fewer than its full count; its time stays the same."
+        }
+      ]
     },
     "levels": {
       "ladder": [
@@ -1148,33 +1314,118 @@
     "dataFormat": 4,
     "release": 1,
     "dir": "content-dist/",
-    "version": "b8d758a3e3a0",
+    "version": "5c95de45b6cf",
     "generator": "tools/build-content.js",
-    "asOf": "2026-11-16",
+    "asOf": "2026-11-22",
     "banks": {
+      "ca": {
+        "idPrefix": "ca:",
+        "ids": {
+          "file": "ca/ids.7460b636cf05.json",
+          "bytes": 1929,
+          "sha256": "7460b636cf05f88526c2bc4b96e58a15423661c569a291461bd142ef0db26661"
+        }
+      },
       "csat": {
         "idPrefix": "csat:",
         "ids": {
-          "file": "csat/ids.fe394364dc35.json",
-          "bytes": 774,
-          "sha256": "fe394364dc356f9d098fe1e3ed0ea17b8b8677b3f0e89620a7a435b09d6e84db"
+          "file": "csat/ids.7a97e7046851.json",
+          "bytes": 22628,
+          "sha256": "7a97e704685172a60fb71f733631ad344924f05fd6295bf9bd5f192cd20c0385"
         }
       },
       "gs": {
         "idPrefix": "gs:",
         "ids": {
-          "file": "gs/ids.75179e41a716.json",
-          "bytes": 805,
-          "sha256": "75179e41a716849f489e8abc086727dd33c67db99a811e6e5561731fd8a80115"
+          "file": "gs/ids.f8d71116ae4a.json",
+          "bytes": 25505,
+          "sha256": "f8d71116ae4a6420bef1a0c8ffe16b182630ca4d9be76b272c18250a32999be9"
+        }
+      },
+      "mh-gs": {
+        "idPrefix": "mh-gs:",
+        "ids": {
+          "file": "mh-gs/ids.8a9e9b50fbfd.json",
+          "bytes": 1154,
+          "sha256": "8a9e9b50fbfd0d86a403bf215c41493406345ef2911763153fe8823a6d461698"
         }
       }
     },
     "chunks": [
       {
+        "id": "ca.national",
+        "bank": "ca",
+        "idPrefix": "ca:",
+        "file": "ca/national.512b6815192a.en.json",
+        "topics": [
+          "ca.national.polity-governance",
+          "ca.national.schemes-reports",
+          "ca.national.persons-places-events"
+        ],
+        "count": 64,
+        "bytes": 68262,
+        "sha256": "512b6815192a2890a9c6052438b6d9ae46c93b1e6501ca71a68ab8a0d3c7ae83"
+      },
+      {
+        "id": "ca.international",
+        "bank": "ca",
+        "idPrefix": "ca:",
+        "file": "ca/international.226477feaca0.en.json",
+        "topics": [
+          "ca.international.bilateral",
+          "ca.international.organisations-summits",
+          "ca.international.world-events"
+        ],
+        "count": 41,
+        "bytes": 40453,
+        "sha256": "226477feaca070826e7a556d4f76047e855fb63f239e9116a7e23d1fd458648e"
+      },
+      {
+        "id": "ca.economy",
+        "bank": "ca",
+        "idPrefix": "ca:",
+        "file": "ca/economy.a1dc0cd854c7.en.json",
+        "topics": [
+          "ca.economy.budget-survey",
+          "ca.economy.banking-markets",
+          "ca.economy.trade-indicators"
+        ],
+        "count": 8,
+        "bytes": 7991,
+        "sha256": "a1dc0cd854c70f4dd10fb7c3a46326bd2257ff20c4da8d977c03e62fae6c4336"
+      },
+      {
+        "id": "ca.science-environment",
+        "bank": "ca",
+        "idPrefix": "ca:",
+        "file": "ca/science-environment.ae88bf158a95.en.json",
+        "topics": [
+          "ca.science-environment.space-tech",
+          "ca.science-environment.health-biotech",
+          "ca.science-environment.environment-climate"
+        ],
+        "count": 10,
+        "bytes": 10050,
+        "sha256": "ae88bf158a95efaf1c1a7ccae417b6713cd36b6cab2c849412fc845c4e7c1916"
+      },
+      {
+        "id": "ca.maharashtra",
+        "bank": "ca",
+        "idPrefix": "ca:",
+        "file": "ca/maharashtra.90d83cc9726a.en.json",
+        "topics": [
+          "ca.maharashtra.state-government",
+          "ca.maharashtra.state-events"
+        ],
+        "count": 11,
+        "bytes": 13510,
+        "sha256": "90d83cc9726add0ca2b6db4881e5236a8808d30aa72ab90269a005c40869fc80"
+      },
+      {
         "id": "csat.comprehension",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/comprehension.97f87360b4d2.en.json",
+        "file": "csat/comprehension.516131ad0710.en.json",
         "topics": [
           "csat.comprehension.main-idea",
           "csat.comprehension.inference",
@@ -1182,15 +1433,28 @@
           "csat.comprehension.author-view",
           "csat.comprehension.word-meaning"
         ],
-        "count": 7,
-        "bytes": 11603,
-        "sha256": "97f87360b4d26c8c94f8f65e32d6c259bbc1059879fd15d8243c3ba9d4bf209d"
+        "count": 747,
+        "bytes": 1241526,
+        "sha256": "516131ad071062bd02430879f59dbd9718f81c2e7f8db53083a939d42e37aaaa"
+      },
+      {
+        "id": "csat.interpersonal",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/interpersonal.ae4e3e70adf5.en.json",
+        "topics": [
+          "csat.interpersonal.communication",
+          "csat.interpersonal.workplace"
+        ],
+        "count": 11,
+        "bytes": 15502,
+        "sha256": "ae4e3e70adf580e71c8a852558766ffb29e729681b1e63fb8e20a88bf3f5cff3"
       },
       {
         "id": "csat.reasoning",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/reasoning.961dacd113b8.en.json",
+        "file": "csat/reasoning.a97b4520452a.en.json",
         "topics": [
           "csat.reasoning.statements-conclusions",
           "csat.reasoning.syllogism",
@@ -1199,15 +1463,28 @@
           "csat.reasoning.directions",
           "csat.reasoning.truth-statements"
         ],
-        "count": 13,
-        "bytes": 13394,
-        "sha256": "961dacd113b8460d74b648850131ed8fa8d86ffddf212bd22ba45adea91b6cab"
+        "count": 181,
+        "bytes": 230551,
+        "sha256": "a97b4520452a8f5cfc920f26e3baffe0f1570627ccfd43f56b4cc0e6947bc0db"
+      },
+      {
+        "id": "csat.decision-making",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/decision-making.d56293ad9239.en.json",
+        "topics": [
+          "csat.decision-making.administrative-situations",
+          "csat.decision-making.problem-solving"
+        ],
+        "count": 47,
+        "bytes": 98546,
+        "sha256": "d56293ad9239904f8c9c110600fb070c2b00a2dd82c91ae05b93fc4e9e7910ee"
       },
       {
         "id": "csat.mental-ability",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/mental-ability.c33e3deacd32.en.json",
+        "file": "csat/mental-ability.438834f8e121.en.json",
         "topics": [
           "csat.mental-ability.series-patterns",
           "csat.mental-ability.coding-decoding",
@@ -1215,15 +1492,15 @@
           "csat.mental-ability.clocks-calendars",
           "csat.mental-ability.puzzles"
         ],
-        "count": 6,
-        "bytes": 4587,
-        "sha256": "c33e3deacd32f26bbe365747c7ea9285651249bbc0cc8a7ec64994eaeb9e5bb2"
+        "count": 163,
+        "bytes": 177294,
+        "sha256": "438834f8e121dfee9553aff7de6835502ee10e8d0fd609be748a0cd543fbcb95"
       },
       {
         "id": "csat.numeracy",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/numeracy.3bc1150fd874.en.json",
+        "file": "csat/numeracy.f90d2d90c0f8.en.json",
         "topics": [
           "csat.numeracy.number-system",
           "csat.numeracy.percent-ratio",
@@ -1234,28 +1511,41 @@
           "csat.numeracy.algebra-basics",
           "csat.numeracy.mensuration"
         ],
-        "count": 6,
-        "bytes": 5352,
-        "sha256": "3bc1150fd874f5a823fc20bc2aa18f7e6a1ac47fa8a5aeb16744c883b6a362df"
+        "count": 400,
+        "bytes": 390948,
+        "sha256": "f90d2d90c0f820cc00a7205f5f64c007f1515589c226882bd39403a28f7dcae5"
       },
       {
         "id": "csat.data-interpretation",
         "bank": "csat",
         "idPrefix": "csat:",
-        "file": "csat/data-interpretation.58bc672cc34d.en.json",
+        "file": "csat/data-interpretation.bb21a672b657.en.json",
         "topics": [
           "csat.data-interpretation.tables-charts",
           "csat.data-interpretation.data-sufficiency"
         ],
-        "count": 13,
-        "bytes": 12117,
-        "sha256": "58bc672cc34daec823530e7c437730acc9f0075eec297dee84ce387aef8870b2"
+        "count": 77,
+        "bytes": 105057,
+        "sha256": "bb21a672b6579b988404b2f8d70e9cf78aeadf3f7963b0c7a6e3ddb834ea1ac1"
+      },
+      {
+        "id": "csat.language",
+        "bank": "csat",
+        "idPrefix": "csat:",
+        "file": "csat/language.a42a40209603.en.json",
+        "topics": [
+          "csat.language.marathi-comprehension",
+          "csat.language.english-comprehension"
+        ],
+        "count": 84,
+        "bytes": 215731,
+        "sha256": "a42a40209603481575f4036fad8afb4769a3efb0a291bfc37fc23fa4ceb967b9"
       },
       {
         "id": "gs.history",
         "bank": "gs",
         "idPrefix": "gs:",
-        "file": "gs/history.aeb318ee1061.en.json",
+        "file": "gs/history.7afcd4833756.en.json",
         "topics": [
           "gs.history.prehistory-harappan",
           "gs.history.vedic",
@@ -1276,15 +1566,38 @@
           "gs.history.constitutional-developments",
           "gs.history.independence-partition"
         ],
-        "count": 23,
-        "bytes": 36013,
-        "sha256": "aeb318ee106118f63adaab9ff94776f05ec5bd48f41fd5db8a1e4a48e51b6b27"
+        "count": 318,
+        "bytes": 369936,
+        "sha256": "7afcd4833756f0ba52f62dfaed2c789161421cca19177f6d2e2ccb64c2ace966"
+      },
+      {
+        "id": "gs.geography",
+        "bank": "gs",
+        "idPrefix": "gs:",
+        "file": "gs/geography.09168ad2d153.en.json",
+        "topics": [
+          "gs.geography.earth-geomorphology",
+          "gs.geography.climatology",
+          "gs.geography.oceanography",
+          "gs.geography.world-physical",
+          "gs.geography.india-physiography",
+          "gs.geography.india-climate",
+          "gs.geography.india-soils-vegetation",
+          "gs.geography.agriculture",
+          "gs.geography.resources-energy",
+          "gs.geography.industries-transport",
+          "gs.geography.population-settlement",
+          "gs.geography.world-economic"
+        ],
+        "count": 290,
+        "bytes": 329216,
+        "sha256": "09168ad2d15390a18b8c19508c3fa574324f5582e6f27f16855754d43b07df97"
       },
       {
         "id": "gs.polity",
         "bank": "gs",
         "idPrefix": "gs:",
-        "file": "gs/polity.238b1be4f9c1.en.json",
+        "file": "gs/polity.c2bb6f8b83d2.en.json",
         "topics": [
           "gs.polity.constitution-making",
           "gs.polity.fundamental-rights",
@@ -1303,121 +1616,552 @@
           "gs.polity.public-policy",
           "gs.polity.rights-issues"
         ],
-        "count": 31,
-        "bytes": 50245,
-        "sha256": "238b1be4f9c1d0178d70eb78bf842849f5de76c9f2b2c10f37121dd6bb024660"
+        "count": 346,
+        "bytes": 456625,
+        "sha256": "c2bb6f8b83d273f80071fd35a3d7914feb6457ab2dda6273923f372d71cd9212"
+      },
+      {
+        "id": "gs.economy",
+        "bank": "gs",
+        "idPrefix": "gs:",
+        "file": "gs/economy.707ddeea48de.en.json",
+        "topics": [
+          "gs.economy.growth-development",
+          "gs.economy.money-banking",
+          "gs.economy.inflation",
+          "gs.economy.fiscal-budget",
+          "gs.economy.external-sector",
+          "gs.economy.agriculture-economy",
+          "gs.economy.industry-infrastructure",
+          "gs.economy.sustainable-development",
+          "gs.economy.poverty-inclusion",
+          "gs.economy.demographics",
+          "gs.economy.social-sector"
+        ],
+        "count": 407,
+        "bytes": 499668,
+        "sha256": "707ddeea48def55e6cc9afda03a918ac3b16ea8d9c56213d2d65694d2bef909e"
+      },
+      {
+        "id": "gs.environment",
+        "bank": "gs",
+        "idPrefix": "gs:",
+        "file": "gs/environment.aa67a1bc2417.en.json",
+        "topics": [
+          "gs.environment.ecology-ecosystems",
+          "gs.environment.biodiversity",
+          "gs.environment.protected-areas",
+          "gs.environment.climate-change",
+          "gs.environment.conventions-institutions",
+          "gs.environment.pollution-waste"
+        ],
+        "count": 218,
+        "bytes": 264281,
+        "sha256": "aa67a1bc2417d5756c209b34d2db035ef4e9c4393903d6f0ed5f0ca0d204c3bc"
+      },
+      {
+        "id": "gs.science",
+        "bank": "gs",
+        "idPrefix": "gs:",
+        "file": "gs/science.2a2f7b8f858d.en.json",
+        "topics": [
+          "gs.science.physics",
+          "gs.science.chemistry",
+          "gs.science.biology-health",
+          "gs.science.space-defence",
+          "gs.science.it-electronics",
+          "gs.science.biotech"
+        ],
+        "count": 338,
+        "bytes": 357003,
+        "sha256": "2a2f7b8f858d38c43905a9d5999479916df747a83277692431466036a6ee283a"
+      },
+      {
+        "id": "mh-gs.history",
+        "bank": "mh-gs",
+        "idPrefix": "mh-gs:",
+        "file": "mh-gs/history.31f25392638e.en.json",
+        "topics": [
+          "mh-gs.history.ancient-medieval",
+          "mh-gs.history.saints-bhakti",
+          "mh-gs.history.maratha-state",
+          "mh-gs.history.peshwas-british",
+          "mh-gs.history.social-reformers",
+          "mh-gs.history.freedom-struggle",
+          "mh-gs.history.samyukta-maharashtra"
+        ],
+        "count": 37,
+        "bytes": 38334,
+        "sha256": "31f25392638ee90a6ed51bcc67772151a90837e453d5508e9e975b144dde6d40"
+      },
+      {
+        "id": "mh-gs.geography",
+        "bank": "mh-gs",
+        "idPrefix": "mh-gs:",
+        "file": "mh-gs/geography.798fb53b6356.en.json",
+        "topics": [
+          "mh-gs.geography.physiography",
+          "mh-gs.geography.rivers",
+          "mh-gs.geography.climate-soils",
+          "mh-gs.geography.forests-wildlife",
+          "mh-gs.geography.agriculture-irrigation",
+          "mh-gs.geography.resources-industry",
+          "mh-gs.geography.population-divisions"
+        ],
+        "count": 25,
+        "bytes": 25632,
+        "sha256": "798fb53b6356934809e0bbf8adbe7b500c3117e2aa0a9130e8762a81e41c5c66"
+      },
+      {
+        "id": "mh-gs.polity",
+        "bank": "mh-gs",
+        "idPrefix": "mh-gs:",
+        "file": "mh-gs/polity.069caafc7a7e.en.json",
+        "topics": [
+          "mh-gs.polity.state-executive-legislature",
+          "mh-gs.polity.state-administration",
+          "mh-gs.polity.panchayati-raj-mh",
+          "mh-gs.polity.urban-governance",
+          "mh-gs.polity.state-bodies"
+        ],
+        "count": 5,
+        "bytes": 5297,
+        "sha256": "069caafc7a7e10a6d75762b216a1f617d2982efc22a0d3b9650c4c601a0e735b"
       }
     ],
     "counts": {
-      "csat.comprehension.assumption": {
-        "medium-hard": {
+      "ca.economy.banking-markets": {
+        "medium": {
+          "mcq-single": 3
+        }
+      },
+      "ca.economy.budget-survey": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "ca.economy.trade-indicators": {
+        "hard": {
           "mcq-single": 1
+        }
+      },
+      "ca.international.bilateral": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 3
+        }
+      },
+      "ca.international.organisations-summits": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 10
+        }
+      },
+      "ca.international.world-events": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 17
+        }
+      },
+      "ca.maharashtra.state-events": {
+        "hard": {
+          "mcq-single": 2
+        }
+      },
+      "ca.maharashtra.state-government": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 5
+        },
+        "medium": {
+          "mcq-single": 3
+        }
+      },
+      "ca.national.persons-places-events": {
+        "hard": {
+          "match-list": 2,
+          "mcq-single": 9
+        },
+        "medium": {
+          "match-list": 3,
+          "mcq-single": 26
+        }
+      },
+      "ca.national.polity-governance": {
+        "hard": {
+          "mcq-single": 4
+        },
+        "medium": {
+          "mcq-single": 8
+        }
+      },
+      "ca.national.schemes-reports": {
+        "hard": {
+          "mcq-single": 4
+        },
+        "medium": {
+          "mcq-single": 8
+        }
+      },
+      "ca.science-environment.environment-climate": {
+        "medium": {
+          "mcq-single": 4
+        }
+      },
+      "ca.science-environment.health-biotech": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "ca.science-environment.space-tech": {
+        "medium": {
+          "mcq-single": 5
+        }
+      },
+      "csat.comprehension.assumption": {
+        "hard": {
+          "mcq-single": 3,
+          "statement-count": 6
+        },
+        "medium": {
+          "mcq-single": 11,
+          "statement-count": 34
+        },
+        "medium-hard": {
+          "mcq-single": 8,
+          "statement-count": 27
         }
       },
       "csat.comprehension.author-view": {
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 15
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 2
         }
       },
       "csat.comprehension.inference": {
+        "hard": {
+          "mcq-single": 50,
+          "statement-count": 4
+        },
         "medium": {
-          "mcq-single": 2
+          "match-list": 4,
+          "mcq-single": 382,
+          "statement-count": 23
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 19,
+          "statement-count": 22
         }
       },
       "csat.comprehension.main-idea": {
         "easy": {
           "mcq-single": 1
+        },
+        "hard": {
+          "mcq-single": 5
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 102,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 12
         }
       },
       "csat.comprehension.word-meaning": {
         "easy": {
           "mcq-single": 1
+        },
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 10
         }
       },
       "csat.data-interpretation.data-sufficiency": {
         "easy": {
           "mcq-single": 1
         },
+        "hard": {
+          "mcq-single": 8
+        },
         "medium": {
-          "mcq-single": 3
+          "mcq-single": 23
+        },
+        "medium-hard": {
+          "mcq-single": 15
         }
       },
       "csat.data-interpretation.tables-charts": {
         "easy": {
           "mcq-single": 3
         },
+        "hard": {
+          "mcq-single": 2,
+          "statement-count": 1
+        },
         "medium": {
-          "mcq-single": 4
+          "mcq-single": 16,
+          "statement-count": 2
         },
         "medium-hard": {
-          "mcq-single": 2
+          "mcq-single": 4,
+          "statement-count": 2
+        }
+      },
+      "csat.decision-making.administrative-situations": {
+        "hard": {
+          "mcq-single": 10
+        },
+        "medium": {
+          "mcq-single": 21
+        }
+      },
+      "csat.decision-making.problem-solving": {
+        "hard": {
+          "mcq-single": 5
+        },
+        "medium": {
+          "mcq-single": 11
+        }
+      },
+      "csat.interpersonal.communication": {
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 3,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "match-list": 1
+        }
+      },
+      "csat.interpersonal.workplace": {
+        "medium": {
+          "mcq-single": 2,
+          "statement-count": 1
+        }
+      },
+      "csat.language.english-comprehension": {
+        "hard": {
+          "mcq-single": 5
+        },
+        "medium": {
+          "match-list": 4,
+          "mcq-single": 25
+        }
+      },
+      "csat.language.marathi-comprehension": {
+        "hard": {
+          "mcq-single": 10
+        },
+        "medium": {
+          "match-list": 5,
+          "mcq-single": 35
         }
       },
       "csat.mental-ability.clocks-calendars": {
         "easy": {
           "mcq-single": 1
         },
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 12
+        },
+        "medium-hard": {
+          "mcq-single": 5,
+          "statement-count": 1
         }
       },
       "csat.mental-ability.coding-decoding": {
         "easy": {
           "mcq-single": 1
-        }
-      },
-      "csat.mental-ability.puzzles": {
+        },
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
+          "mcq-single": 24
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
-      "csat.mental-ability.series-patterns": {
+      "csat.mental-ability.cubes-dice-figures": {
+        "hard": {
+          "mcq-single": 11
+        },
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 8
+        },
+        "medium-hard": {
+          "mcq-single": 5,
+          "statement-count": 1
+        }
+      },
+      "csat.mental-ability.puzzles": {
+        "hard": {
+          "mcq-single": 9
+        },
+        "medium": {
+          "mcq-single": 22
+        },
+        "medium-hard": {
+          "mcq-single": 4
+        }
+      },
+      "csat.mental-ability.series-patterns": {
+        "hard": {
+          "mcq-single": 8
+        },
+        "medium": {
+          "mcq-single": 41
+        },
+        "medium-hard": {
+          "mcq-single": 3
         }
       },
       "csat.numeracy.algebra-basics": {
         "easy": {
           "mcq-single": 1
         },
-        "medium": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 46,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "mcq-single": 7,
+          "statement-count": 2
+        }
+      },
+      "csat.numeracy.averages-mixtures": {
+        "medium": {
+          "mcq-single": 25
+        },
+        "medium-hard": {
+          "mcq-single": 3,
+          "statement-count": 1
         }
       },
       "csat.numeracy.counting-probability": {
         "easy": {
           "mcq-single": 1
+        },
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 50,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 9,
+          "statement-count": 1
         }
       },
       "csat.numeracy.mensuration": {
+        "hard": {
+          "mcq-single": 3
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 16,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 2
         }
       },
       "csat.numeracy.number-system": {
+        "hard": {
+          "mcq-single": 5,
+          "statement-count": 2
+        },
         "medium": {
+          "mcq-single": 76,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "mcq-single": 19,
+          "statement-count": 3
+        }
+      },
+      "csat.numeracy.percent-ratio": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 46,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "mcq-single": 4
+        }
+      },
+      "csat.numeracy.profit-interest": {
+        "medium": {
+          "mcq-single": 14
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "csat.numeracy.time-work-speed": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 4
+        },
+        "medium": {
+          "mcq-single": 29
+        },
+        "medium-hard": {
+          "mcq-single": 9,
+          "statement-count": 2
         }
       },
       "csat.reasoning.arrangements": {
         "hard": {
-          "mcq-single": 1
+          "mcq-single": 12
+        },
+        "medium": {
+          "mcq-single": 28
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 13,
+          "statement-count": 1
         }
       },
       "csat.reasoning.blood-relations": {
         "easy": {
           "mcq-single": 2
+        },
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 17,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 1
         }
       },
       "csat.reasoning.directions": {
@@ -1425,57 +2169,642 @@
           "mcq-single": 1
         },
         "medium": {
+          "mcq-single": 18
+        },
+        "medium-hard": {
           "mcq-single": 1
         }
       },
       "csat.reasoning.statements-conclusions": {
+        "hard": {
+          "mcq-single": 8,
+          "statement-count": 1
+        },
         "medium": {
-          "mcq-single": 2
+          "mcq-single": 24,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 2
         }
       },
       "csat.reasoning.syllogism": {
         "easy": {
           "mcq-single": 1
         },
+        "hard": {
+          "mcq-single": 2
+        },
         "medium": {
-          "mcq-single": 1
+          "mcq-single": 24
         },
         "medium-hard": {
-          "mcq-single": 1
+          "mcq-single": 2,
+          "statement-count": 1
         }
       },
       "csat.reasoning.truth-statements": {
         "easy": {
           "mcq-single": 1
         },
+        "hard": {
+          "mcq-single": 4,
+          "statement-count": 1
+        },
         "medium": {
+          "mcq-single": 6,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2
+        }
+      },
+      "gs.economy.agriculture-economy": {
+        "hard": {
+          "statement-count": 1
+        },
+        "medium": {
+          "mcq-single": 9,
+          "statement-count": 9
+        },
+        "medium-hard": {
+          "mcq-single": 3,
+          "statement-count": 7
+        }
+      },
+      "gs.economy.demographics": {
+        "hard": {
+          "mcq-single": 5
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 7,
+          "statement-count": 1
+        }
+      },
+      "gs.economy.external-sector": {
+        "hard": {
+          "match-list": 2,
+          "mcq-single": 2,
+          "statement-count": 7
+        },
+        "medium": {
+          "mcq-single": 26,
+          "statement-count": 19
+        },
+        "medium-hard": {
+          "match-list": 3,
+          "mcq-single": 5,
+          "statement-count": 7
+        }
+      },
+      "gs.economy.fiscal-budget": {
+        "hard": {
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 11,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "mcq-single": 3,
+          "statement-count": 4
+        }
+      },
+      "gs.economy.growth-development": {
+        "hard": {
+          "mcq-single": 6,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 3,
+          "mcq-single": 31,
+          "statement-count": 6
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.economy.industry-infrastructure": {
+        "hard": {
+          "mcq-single": 2,
+          "statement-count": 1
+        },
+        "medium": {
+          "mcq-single": 16,
+          "statement-count": 6
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 8
+        }
+      },
+      "gs.economy.inflation": {
+        "medium": {
+          "mcq-single": 7,
+          "statement-count": 2
+        }
+      },
+      "gs.economy.money-banking": {
+        "hard": {
+          "mcq-single": 2,
+          "statement-count": 4
+        },
+        "medium": {
+          "mcq-single": 26,
+          "statement-count": 31
+        },
+        "medium-hard": {
+          "mcq-single": 3,
+          "statement-count": 7
+        }
+      },
+      "gs.economy.poverty-inclusion": {
+        "hard": {
+          "mcq-single": 8,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 24,
+          "statement-count": 4
+        },
+        "medium-hard": {
+          "statement-count": 3
+        }
+      },
+      "gs.economy.social-sector": {
+        "hard": {
+          "mcq-single": 3,
+          "statement-count": 5
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 22,
+          "statement-count": 4
+        },
+        "medium-hard": {
+          "mcq-single": 3,
+          "statement-count": 8
+        }
+      },
+      "gs.economy.sustainable-development": {
+        "hard": {
           "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 10,
+          "statement-count": 2
+        }
+      },
+      "gs.environment.biodiversity": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 1,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 20,
+          "statement-count": 13
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 4,
+          "statement-count": 5
+        }
+      },
+      "gs.environment.climate-change": {
+        "hard": {
+          "mcq-single": 3,
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 18,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "mcq-single": 5,
+          "statement-count": 2
+        }
+      },
+      "gs.environment.conventions-institutions": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 3,
+          "statement-count": 5
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 15,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 3,
+          "statement-count": 7
+        }
+      },
+      "gs.environment.ecology-ecosystems": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "match-list": 3,
+          "mcq-single": 14,
+          "statement-count": 7
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 2
+        }
+      },
+      "gs.environment.pollution-waste": {
+        "hard": {
+          "mcq-single": 3,
+          "statement-count": 3
+        },
+        "medium": {
+          "match-list": 4,
+          "mcq-single": 16,
+          "statement-count": 12
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 3
+        }
+      },
+      "gs.environment.protected-areas": {
+        "hard": {
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 4,
+          "mcq-single": 9,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 1
+        }
+      },
+      "gs.geography.agriculture": {
+        "hard": {
+          "statement-count": 4
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 9,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "statement-count": 10
+        }
+      },
+      "gs.geography.climatology": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "match-list": 3,
+          "mcq-single": 23,
+          "statement-count": 4
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 1
+        }
+      },
+      "gs.geography.earth-geomorphology": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 2
+        },
+        "medium": {
+          "match-list": 7,
+          "mcq-single": 22,
+          "statement-count": 4
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gs.geography.india-climate": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 3
+        }
+      },
+      "gs.geography.india-physiography": {
+        "hard": {
+          "match-list": 2,
+          "mcq-single": 1
+        },
+        "medium": {
+          "match-list": 9,
+          "mcq-single": 19,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "match-list": 2,
+          "mcq-single": 6,
+          "statement-count": 7
+        }
+      },
+      "gs.geography.india-soils-vegetation": {
+        "hard": {
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 3,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1
+        }
+      },
+      "gs.geography.industries-transport": {
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 5,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 1,
+          "statement-count": 2
+        }
+      },
+      "gs.geography.oceanography": {
+        "hard": {
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 5,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "statement-count": 2
+        }
+      },
+      "gs.geography.population-settlement": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 3,
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 3,
+          "mcq-single": 12
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.geography.resources-energy": {
+        "hard": {
+          "mcq-single": 1,
+          "statement-count": 3
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 16,
+          "statement-count": 6
+        },
+        "medium-hard": {
+          "mcq-single": 4,
+          "statement-count": 8
+        }
+      },
+      "gs.geography.world-economic": {
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 7,
+          "statement-count": 1
+        }
+      },
+      "gs.geography.world-physical": {
+        "hard": {
+          "mcq-single": 1,
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 10,
+          "mcq-single": 10,
+          "statement-count": 7
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 1
+        }
+      },
+      "gs.history.art-culture": {
+        "hard": {
+          "match-list": 2,
+          "mcq-single": 5,
+          "statement-count": 6
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 17,
+          "statement-count": 7
+        },
+        "medium-hard": {
+          "match-list": 3,
+          "mcq-single": 6,
+          "statement-count": 3
+        }
+      },
+      "gs.history.bhakti-sufi": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.history.british-administration-economy": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 7,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 1
         }
       },
       "gs.history.constitutional-developments": {
         "medium": {
-          "mcq-single": 1
+          "match-list": 1,
+          "mcq-single": 10,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 3
+        }
+      },
+      "gs.history.delhi-sultanate": {
+        "hard": {
+          "mcq-single": 3,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 7,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "statement-count": 2
+        }
+      },
+      "gs.history.early-medieval": {
+        "hard": {
+          "match-list": 2,
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 4,
+          "mcq-single": 7,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4
         }
       },
       "gs.history.early-nationalism": {
         "easy": {
           "mcq-single": 1
         },
-        "medium": {
-          "mcq-single": 2,
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 5,
           "statement-count": 1
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 11,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "match-list": 1
+        }
+      },
+      "gs.history.european-advent": {
+        "hard": {
+          "match-list": 1,
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 3,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2
         }
       },
       "gs.history.gandhian-era": {
+        "hard": {
+          "mcq-single": 7,
+          "statement-count": 1
+        },
         "medium": {
-          "match-list": 2,
+          "match-list": 4,
+          "mcq-single": 15,
+          "statement-count": 3
+        },
+        "medium-hard": {
           "mcq-single": 3,
-          "statement-count": 2
+          "statement-count": 1
         }
       },
       "gs.history.independence-partition": {
-        "medium": {
+        "hard": {
           "mcq-single": 2
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 7
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 1
+        }
+      },
+      "gs.history.mahajanapadas-mauryas": {
+        "hard": {
+          "mcq-single": 4,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 5,
+          "mcq-single": 4,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "match-list": 2,
+          "mcq-single": 2
+        }
+      },
+      "gs.history.mughals": {
+        "hard": {
+          "match-list": 2,
+          "mcq-single": 1,
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 8
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 1
+        }
+      },
+      "gs.history.post-maurya-gupta": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 3,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 10,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4,
+          "statement-count": 2
+        }
+      },
+      "gs.history.prehistory-harappan": {
+        "hard": {
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 7
+        },
+        "medium-hard": {
+          "statement-count": 1
         }
       },
       "gs.history.revolt-1857": {
@@ -1484,11 +2813,22 @@
         },
         "medium": {
           "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 2
+        },
+        "medium-hard": {
           "statement-count": 1
         }
       },
       "gs.history.revolutionary-left": {
+        "hard": {
+          "match-list": 1
+        },
         "medium": {
+          "mcq-single": 5,
+          "statement-count": 1
+        },
+        "medium-hard": {
           "statement-count": 1
         }
       },
@@ -1496,36 +2836,13 @@
         "easy": {
           "match-list": 1
         },
-        "medium": {
-          "match-list": 1,
-          "mcq-single": 2,
+        "hard": {
+          "mcq-single": 1,
           "statement-count": 1
-        }
-      },
-      "gs.polity.amendment-basic-structure": {
-        "medium": {
-          "mcq-single": 1
-        },
-        "medium-hard": {
-          "statement-count": 1
-        }
-      },
-      "gs.polity.constitution-making": {
-        "easy": {
-          "match-list": 1,
-          "mcq-single": 1
-        },
-        "medium": {
-          "statement-count": 1
-        }
-      },
-      "gs.polity.dpsp-duties": {
-        "easy": {
-          "mcq-single": 3
         },
         "medium": {
           "match-list": 1,
-          "mcq-single": 2,
+          "mcq-single": 8,
           "statement-count": 1
         },
         "medium-hard": {
@@ -1533,22 +2850,730 @@
           "statement-count": 1
         }
       },
-      "gs.polity.fundamental-rights": {
+      "gs.history.vedic": {
+        "hard": {
+          "mcq-single": 2,
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 2,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.polity.amendment-basic-structure": {
+        "hard": {
+          "mcq-single": 5,
+          "statement-count": 1
+        },
+        "medium": {
+          "mcq-single": 9,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "statement-count": 2
+        }
+      },
+      "gs.polity.constitution-making": {
         "easy": {
+          "match-list": 1,
+          "mcq-single": 1
+        },
+        "hard": {
+          "mcq-single": 4
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 24,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 2
+        }
+      },
+      "gs.polity.constitutional-bodies": {
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 7,
+          "statement-count": 2
+        }
+      },
+      "gs.polity.dpsp-duties": {
+        "easy": {
+          "mcq-single": 3
+        },
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 10,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "mcq-single": 1,
+          "statement-count": 4
+        }
+      },
+      "gs.polity.elections": {
+        "hard": {
           "mcq-single": 1
         },
         "medium": {
           "match-list": 1,
           "mcq-single": 4,
-          "statement-count": 4
+          "statement-count": 1
         },
         "medium-hard": {
-          "mcq-single": 6,
+          "mcq-single": 1,
           "statement-count": 1
+        }
+      },
+      "gs.polity.federalism": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 2,
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 21,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 4,
+          "statement-count": 1
+        }
+      },
+      "gs.polity.fundamental-rights": {
+        "easy": {
+          "mcq-single": 1
+        },
+        "hard": {
+          "mcq-single": 1,
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 18,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "mcq-single": 7,
+          "statement-count": 2
+        }
+      },
+      "gs.polity.judiciary": {
+        "hard": {
+          "mcq-single": 1,
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 12,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "statement-count": 3
+        }
+      },
+      "gs.polity.panchayati-raj": {
+        "medium": {
+          "mcq-single": 4,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.polity.parliament": {
+        "hard": {
+          "mcq-single": 9,
+          "statement-count": 4
+        },
+        "medium": {
+          "mcq-single": 17,
+          "statement-count": 9
+        },
+        "medium-hard": {
+          "statement-count": 6
+        }
+      },
+      "gs.polity.public-policy": {
+        "hard": {
+          "match-list": 1,
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 9,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "match-list": 1,
+          "mcq-single": 1,
+          "statement-count": 4
+        }
+      },
+      "gs.polity.rights-issues": {
+        "hard": {
+          "mcq-single": 1,
+          "statement-count": 4
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 11,
+          "statement-count": 5
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 4
+        }
+      },
+      "gs.polity.state-government": {
+        "medium": {
+          "mcq-single": 9,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "statement-count": 1
+        }
+      },
+      "gs.polity.statutory-bodies": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 9,
+          "statement-count": 1
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 3
+        }
+      },
+      "gs.polity.union-executive": {
+        "hard": {
+          "mcq-single": 1,
+          "statement-count": 2
+        },
+        "medium": {
+          "mcq-single": 14,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "statement-count": 2
+        }
+      },
+      "gs.polity.urban-local-bodies": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 3
+        }
+      },
+      "gs.science.biology-health": {
+        "hard": {
+          "match-list": 2,
+          "mcq-single": 15
+        },
+        "medium": {
+          "match-list": 3,
+          "mcq-single": 61,
+          "statement-count": 13
+        },
+        "medium-hard": {
+          "statement-count": 2
+        }
+      },
+      "gs.science.biotech": {
+        "hard": {
+          "mcq-single": 3
+        },
+        "medium": {
+          "mcq-single": 7,
+          "statement-count": 7
+        },
+        "medium-hard": {
+          "mcq-single": 2,
+          "statement-count": 5
+        }
+      },
+      "gs.science.chemistry": {
+        "hard": {
+          "mcq-single": 4,
+          "statement-count": 2
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 60,
+          "statement-count": 3
+        },
+        "medium-hard": {
+          "statement-count": 3
+        }
+      },
+      "gs.science.it-electronics": {
+        "hard": {
+          "statement-count": 4
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 10,
+          "statement-count": 16
+        },
+        "medium-hard": {
+          "statement-count": 6
+        }
+      },
+      "gs.science.physics": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 9
+        },
+        "medium": {
+          "mcq-single": 48,
+          "statement-count": 2
+        },
+        "medium-hard": {
+          "statement-count": 4
+        }
+      },
+      "gs.science.space-defence": {
+        "hard": {
+          "statement-count": 1
+        },
+        "medium": {
+          "match-list": 2,
+          "mcq-single": 14,
+          "statement-count": 16
+        },
+        "medium-hard": {
+          "mcq-single": 4,
+          "statement-count": 6
+        }
+      },
+      "mh-gs.geography.agriculture-irrigation": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 2
+        }
+      },
+      "mh-gs.geography.climate-soils": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.geography.forests-wildlife": {
+        "hard": {
+          "match-list": 1
+        }
+      },
+      "mh-gs.geography.physiography": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 5
+        }
+      },
+      "mh-gs.geography.population-divisions": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 6
+        }
+      },
+      "mh-gs.geography.resources-industry": {
+        "hard": {
+          "mcq-single": 2
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.geography.rivers": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "match-list": 2
+        }
+      },
+      "mh-gs.history.ancient-medieval": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.history.freedom-struggle": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 7
+        }
+      },
+      "mh-gs.history.peshwas-british": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.history.saints-bhakti": {
+        "hard": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.history.samyukta-maharashtra": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.history.social-reformers": {
+        "hard": {
+          "match-list": 1,
+          "mcq-single": 12
+        },
+        "medium": {
+          "match-list": 1,
+          "mcq-single": 9
+        }
+      },
+      "mh-gs.polity.state-administration": {
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.polity.state-executive-legislature": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
+        }
+      },
+      "mh-gs.polity.urban-governance": {
+        "hard": {
+          "mcq-single": 1
+        },
+        "medium": {
+          "mcq-single": 1
         }
       }
     },
-    "total": 99
+    "total": 3828,
+    "pyq": {
+      "papers": [
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2017,
+          "paper": "CSAT Paper II",
+          "n": 77,
+          "leftOut": 3
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2017,
+          "paper": "GS Paper I",
+          "n": 100
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2018,
+          "paper": "CSAT Paper II",
+          "n": 79,
+          "leftOut": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2018,
+          "paper": "GS Paper I",
+          "n": 100
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2019,
+          "paper": "CSAT Paper II",
+          "n": 76,
+          "dropped": 3,
+          "leftOut": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2019,
+          "paper": "GS Paper I",
+          "n": 96,
+          "dropped": 3,
+          "leftOut": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2020,
+          "paper": "CSAT Paper II",
+          "n": 79,
+          "dropped": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2020,
+          "paper": "GS Paper I",
+          "n": 97,
+          "dropped": 3
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2021,
+          "paper": "CSAT Paper II",
+          "n": 78,
+          "dropped": 1,
+          "leftOut": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2021,
+          "paper": "GS Paper I",
+          "n": 93,
+          "dropped": 7
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2022,
+          "paper": "CSAT Paper II",
+          "n": 79,
+          "dropped": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2022,
+          "paper": "GS Paper I",
+          "n": 97,
+          "dropped": 3
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2023,
+          "paper": "CSAT Paper II",
+          "n": 79,
+          "dropped": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2023,
+          "paper": "GS Paper I",
+          "n": 98,
+          "dropped": 2
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2024,
+          "paper": "CSAT Paper II",
+          "n": 80
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2024,
+          "paper": "GS Paper I",
+          "n": 100
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2025,
+          "paper": "CSAT Paper II",
+          "n": 79,
+          "leftOut": 1
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2025,
+          "paper": "GS Paper I",
+          "n": 98,
+          "dropped": 2
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2026,
+          "paper": "CSAT Paper II",
+          "n": 80
+        },
+        {
+          "exam": "MPSC State Services Prelims",
+          "year": 2026,
+          "paper": "GS Paper I",
+          "n": 94,
+          "dropped": 6
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2016,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2016,
+          "paper": "gs1",
+          "n": 100
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2017,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2017,
+          "paper": "gs1",
+          "n": 100
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2018,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2018,
+          "paper": "gs1",
+          "n": 100
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2019,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2019,
+          "paper": "gs1",
+          "n": 100
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2020,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2020,
+          "paper": "gs1",
+          "n": 98,
+          "dropped": 2
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2021,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2021,
+          "paper": "gs1",
+          "n": 99,
+          "dropped": 1
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2022,
+          "paper": "csat",
+          "n": 79,
+          "dropped": 1
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2022,
+          "paper": "gs1",
+          "n": 99,
+          "dropped": 1
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2023,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2023,
+          "paper": "gs1",
+          "n": 99,
+          "dropped": 1
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2024,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2024,
+          "paper": "gs1",
+          "n": 97,
+          "dropped": 3
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2025,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2025,
+          "paper": "gs1",
+          "n": 100
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2026,
+          "paper": "csat",
+          "n": 80
+        },
+        {
+          "exam": "UPSC CSE Prelims",
+          "year": 2026,
+          "paper": "gs1",
+          "n": 99,
+          "dropped": 1
+        }
+      ],
+      "chapters": {
+        "ca.economy": 8,
+        "ca.international": 41,
+        "ca.maharashtra": 11,
+        "ca.national": 64,
+        "ca.science-environment": 10,
+        "csat.comprehension": 740,
+        "csat.data-interpretation": 64,
+        "csat.decision-making": 47,
+        "csat.interpersonal": 11,
+        "csat.language": 84,
+        "csat.mental-ability": 157,
+        "csat.numeracy": 394,
+        "csat.reasoning": 168,
+        "gs.economy": 407,
+        "gs.environment": 218,
+        "gs.geography": 290,
+        "gs.history": 295,
+        "gs.polity": 315,
+        "gs.science": 338,
+        "mh-gs.geography": 25,
+        "mh-gs.history": 37,
+        "mh-gs.polity": 5
+      }
+    }
   };
   // END manifest.json
 

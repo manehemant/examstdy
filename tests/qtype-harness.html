@@ -318,9 +318,20 @@
         }
       }
       const questions = new Map(), status = new Map();
+      // Review status: the preview's per-bank list (content-preview/status/<bank>.json, every
+      // item wherever its file is) when there is one, else the chapter's authoring file.
+      const statusBanks = new Set();
+      for (const { chunk } of chunks.values()) {
+        if (statusBanks.has(chunk.bank)) continue;
+        try {
+          const res = await fetch("../content-preview/status/" + chunk.bank + ".json");
+          if (res.ok) { for (const [id, s] of Object.entries(await res.json())) status.set(id, s); statusBanks.add(chunk.bank); }
+        } catch (_) { /* fall back to the chapter files */ }
+      }
       for (const [cid, { store, chunk }] of chunks) {
         const d = await store.loadChunk(cid);
         for (const x of d.questions) if (!questions.has(x._id)) questions.set(x._id, x);
+        if (statusBanks.has(chunk.bank)) continue;
         // Review status from the authoring file (content/<bank>/<chapter>.jsonl).
         const short = cid.startsWith(chunk.bank + ".") ? cid.slice(chunk.bank.length + 1) : cid;
         try {
@@ -338,6 +349,8 @@
         const s = status.get(x._id);
         x._status = s || "unknown";
         if (!withDrafts && s !== "reviewed" && s !== "approved") continue;
+        // Past papers (thousands of real exam questions): a fixed sample, every 25th question of each paper.
+        if (x._pyq && x._pyq.n % 25 !== 1) continue;
         (items[x.qtype] = items[x.qtype] || []).push(x);
         if (x._set) (sets.get(x._set) || sets.set(x._set, []).get(x._set)).push(x);
       }

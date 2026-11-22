@@ -26,11 +26,11 @@
  *   Cross-origin requests (the Supabase API, Desmos) always go to the network.
  */
 
-const SHELL_VERSION = "95";
+const SHELL_VERSION = "99";
 // Where the current question files live and their version: the content
 // manifest's dir and version, stamped by build-bank.js (platform E1.3).
 const DATA_DIR = "data/v4/";
-const DATA_VERSION = "4d88329321a2";
+const DATA_VERSION = "fb6a01019947";
 
 // Must match SUPABASE_JS.url in backend.js. Versioned and immutable, so its cache
 // outlives shell updates and is only replaced when the version changes.
@@ -47,6 +47,8 @@ const SHELL_FILES = [
   "index.html",
   "styles.css",
   "config.js",
+  "core/preview.js",
+  "core/intent.js",
   "supabase/functions/_shared/brand.js",
   "consent.js",
   "core/storage-keys.js",
@@ -82,6 +84,7 @@ const SHELL_FILES = [
   "core/variety.js",
   "core/runner.js",
   "core/mock.js",
+  "core/pyq.js",
   "core/exam-packs.js",
   "core/loader.js",
   "core/report.js",

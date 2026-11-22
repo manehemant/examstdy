@@ -92,7 +92,7 @@ function nodeChecks() {
   // (tools/build-content.js); all six have approved banks since 2026-11-15.
   check(cat.find(c => c.id === "sat").practice === "ready" && NEW_PACKS.every(id => cat.find(c => c.id === id).practice === (hasManifest(id) ? "ready" : "soon")),
     "registry: SAT practice is ready; a new pack is ready exactly when it has an approved content manifest, else coming soon", cat.map(c => c.id + ":" + c.practice));
-  // E2.5 compliance F4: a pack with practice is "beta" (early practice); "soon" means no practice at all.
+  // E2.5 compliance F4: a pack with practice is "beta"; "soon" means no practice at all.
   check(cat.find(c => c.id === "sat").status === "live" && NEW_PACKS.every(id => cat.find(c => c.id === id).status === (hasManifest(id) ? "beta" : "soon")),
     "F9/F4: SAT is live; a new pack with practice is beta, one without is soon", cat.map(c => c.id + ":" + c.status));
   // F12: no internal notes in the published pack.js.
@@ -314,7 +314,7 @@ async function browserChecks() {
     await page.goto(BASE + "/", { waitUntil: "networkidle0" });
     await waitScreen(page, "examPicker");
     const pk = await page.evaluate(() => ({
-      items: [...document.querySelectorAll(".exam-option")].map(b => ({ id: b.dataset.exam, name: b.querySelector(".exam-option-name").textContent, badge: b.querySelector(".exam-badge").textContent, desc: b.querySelector(".exam-option-desc").textContent })),
+      items: [...document.querySelectorAll(".exam-option")].map(b => ({ id: b.dataset.exam, name: b.querySelector(".exam-option-name").textContent, badge: (b.querySelector(".exam-badge") || {}).textContent || "", tagline: (b.querySelector(".exam-option-tagline") || {}).textContent || "", note: (b.querySelector(".exam-option-note") || {}).textContent || "", text: b.textContent, desc: b.querySelector(".exam-option-desc").textContent })),
       focus: document.activeElement && document.activeElement.id,
       title: document.title,
       metas: [...document.querySelectorAll("meta")].map(m => m.getAttribute("content") || "").filter(c => /\b(SAT|PSAT|NMSQT|GRE|JEE|NEET|UPSC|MPSC)\b|®|™/.test(c)),
@@ -322,8 +322,14 @@ async function browserChecks() {
       switcherHint: document.getElementById("pickerSub").textContent,
     }));
     check(pk.items.length === 7 && JSON.stringify(pk.items.map(i => i.id)) === JSON.stringify(ALL), "picker: all 7 exams, in order", pk.items.map(i => i.id));
-    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items[0].badge === "Practice ready" && pk.items.slice(1).every(i => i.badge === (fs.existsSync(path.join(ROOT, "packs", i.id, "manifest.json")) ? "Early practice" : "Coming soon")) && pk.items.every(i => i.desc.length > 20),
-      "picker: PSAT™ and SAT® practice is ready (F10 heading); each new exam says Early practice once it has approved content (E2.5 F4; else Coming soon); each has its one-line description", pk.items.map(i => i.name + " | " + i.badge));
+    // Owner 2026-11-21: no "Practice ready" / "Early practice" badge and no coverage line; an exam
+    // with practice shows its tagline (pack.json tagline); only one with none says Coming soon.
+    const hasPractice = (id) => id === "sat" || fs.existsSync(path.join(ROOT, "packs", id, "manifest.json"));
+    const tagOf = (id) => (JSON.parse(fs.readFileSync(path.join(ROOT, "packs", id, "pack.json"), "utf8")).tagline || {}).en || "";
+    check(pk.items[0].name === "PSAT™ and SAT® practice" && pk.items.every(i => hasPractice(i.id) ? i.badge === "" && i.note === "" && !!i.tagline && i.tagline === tagOf(i.id) : i.badge === "Coming soon" && i.tagline === "") && pk.items.every(i => i.desc.length > 20),
+      "picker: PSAT™ and SAT® practice (F10 heading); an exam with practice has no badge or coverage note, only its pack.json tagline; one without says Coming soon, no tagline; each has its one-line description", pk.items.map(i => i.name + " | " + i.badge + " | " + i.tagline));
+    check(pk.items.find(i => i.id === "gre").badge === "Coming soon" && pk.items.every(i => !/early practice|practice ready|so far|being added|covered yet|limited coverage/i.test(i.text)),
+      "picker: GRE says Coming soon; no card says Early practice, Practice ready, so far, being added or covered yet", pk.items.map(i => i.id + ": " + i.text.slice(0, 80)));
     check(pk.items.find(i => i.id === "gre").name === "GRE® General Test", "picker: the GRE name carries its mark");
     check(pk.metas.length === 0 && pk.title === "ExamStdy", "picker: no exam name in the title or any meta tag", pk);
     check(/not affiliated with any exam body/.test(pk.notice) && pk.tmHref === "/trademarks/", "picker: the trademark line and its link to the full notice (/trademarks/) are on the page", pk);
@@ -503,16 +509,17 @@ async function browserChecks() {
       `${id}: F5: the pattern cites an official source (https, noopener noreferrer), its conducting body and the date checked`, c.source);
     // F2: no "Most weight"; shares say what they count.
     check(!/Most weight/.test(c.all) && c.tops.length > 0 && c.sylNote.length > 0, `${id}: F2: no "Most weight"; the syllabus says what its shares count`, { tops: c.tops, note: c.sylNote });
-    if (id !== "gre") check(c.tops.some(t => /^Largest share of the syllabus: /.test(t)) && /% = the chapter's share of the official syllabus topics \(our count\), not how many questions it gets in the paper/.test(c.sylNote),
+    if (id !== "gre" && id !== "upsc-pre" && id !== "mpsc-pre") check(c.tops.some(t => /^Largest share of the syllabus: /.test(t)) && /% = the chapter's share of the official syllabus topics \(our count\), not how many questions it gets in the paper/.test(c.sylNote),
       `${id}: F2: "Largest share of the syllabus" with the note on what % means`, { tops: c.tops, note: c.sylNote });
     if (id === "gre") check(c.weights.includes("even split") && c.weights.some(x => /official/.test(x)) && !c.weights.some(x => /^\d+%$/.test(x)) && /Even split/.test(c.sylNote),
       "gre: F2: GRE's even splits are labelled \"even split\" (our assumption); Reading Comprehension's half is marked official", { weights: c.weights, note: c.sylNote });
-    if (id === "upsc-pre") check(c.tops.some(t => /^Most questions in the 2026 paper: /.test(t)) && /CSAT % = the chapter's share of the questions in the 2026 paper/.test(c.sylNote),
-      "upsc-pre: F2: CSAT's shares are labelled as question counts from the 2026 paper", c.tops);
+    // UPSC (owner decision 2026-11-21): both papers' shares are counted from the 2016-2025 past papers (method ...-pyq-count-2016-2025), never "official".
+    if (id === "upsc-pre") check(c.tops.length === 2 && c.tops.every(t => /^Most questions in the 2016 to 2025 papers: /.test(t)) && /% = the chapter's share of the questions in the 2016 to 2025 papers \(our count of the past papers on this site/.test(c.sylNote) && !/official/i.test(c.weights.join(" ")),
+      "upsc-pre: F2: shares are labelled as question counts from the 2016 to 2025 papers (our count, not official)", { tops: c.tops, note: c.sylNote });
     // Re-check R1: MPSC Paper II's shares are UPSC's 2026 CSAT counts, scaled, not syllabus shares.
-    if (id === "mpsc-pre") check(c.tops.length === 2 && /^Largest share of the syllabus: /.test(c.tops[0]) && /^Largest shares \(UPSC 2026, scaled\): /.test(c.tops[1]) &&
-      c.sylNote.includes("Paper II % = UPSC's 2026 CSAT question shares (our count), scaled to MPSC's syllabus, plus one-seventh for Marathi and English comprehension; MPSC's own papers aren't counted yet."),
-      "mpsc-pre: R1: Paper II's shares are labelled as UPSC's 2026 CSAT counts, scaled (not a syllabus share), with their note", { tops: c.tops, note: c.sylNote });
+    // MPSC (pyq-release): shares counted from MPSC's own 2017-2026 papers (method mpsc-pyq-count-2017-2026), never "official".
+    if (id === "mpsc-pre") check(c.tops.length >= 2 && c.tops.every(t => /^Most questions in the 2017 to 2026 papers: /.test(t)) && /% = the chapter's share of the questions in the 2017 to 2026 papers \(our count of the past papers on this site\)/.test(c.sylNote) && !/official/i.test(c.weights.join(" ")),
+      "mpsc-pre: F2: shares are labelled as question counts from MPSC's 2017 to 2026 papers (our count, not official)", { tops: c.tops, note: c.sylNote });
     // F3: the pattern's year.
     if (id === "jee-adv") check(/^JEE Advanced 2026 pattern · /.test(c.source) && /Paper 1/.test(c.links[0].text) && /changes every year/.test(c.note),
       "jee-adv: F3: the 2026 pattern is named, cited to the 2026 Paper 1 instructions first, and noted to change every year", { source: c.source, link: c.links[0], note: c.note });

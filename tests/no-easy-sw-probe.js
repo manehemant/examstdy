@@ -39,10 +39,15 @@ const L = require("./lib"); const RS = require("./route-server"); const { check,
   await page.waitForFunction(() => ["onboarding", "landing"].some(id => { const e = document.getElementById(id); return e && !e.hidden; }), { timeout: 30000 }).catch(() => {});
   const radios = await page.evaluate(() => [...document.querySelectorAll('#practiceForm input[name="difficulty"]')].map(i => i.value));
   console.log(JSON.stringify({ before, appBase, midApp, banner, mid, after, appAfter, radios }, null, 1));
-  check(before.ctl && before.caches.length === 1 && /v=35/.test(appBase.script) && /v=1$/.test(appBase.variety) && appBase.varietyFloor === false, "base 9b31e0e: worker in control, script.js?v=35, variety.js?v=1 (no floor)", appBase);
-  check(mid.waiting || mid.caches.length === 2, "25bbcb7 deployed: new worker installs and waits", mid);
-  check(after.ctl && after.shell.length === 1 && after.shell[0] !== before.caches[0] && after.sw && "satprep-shell-" + after.sw === after.shell[0], "after skipWaiting: one new shell cache (the build stamps SHELL_VERSION as a hash; source 88)", after);
-  check(/v=37/.test(appAfter.script) && /v=2$/.test(appAfter.variety) && /v=19/.test(appAfter.runner) && appAfter.varietyFloor === true && /v=53/.test(appAfter.css), "after the update: script.js?v=36, variety.js?v=2 with MIN_DIFFICULTY, runner v18, styles v53", appAfter);
+  // Versions are compared as "went up" (base -> head), not as fixed numbers, so the probe still holds for any
+  // later release built on the floor (content-release-1: script.js 35 -> 39, variety.js 1 -> 4, runner 17 -> 19).
+  const ver = (s) => { const m = /v=(\d+)/.exec(s || ""); return m ? +m[1] : null; };
+  const up = (k) => ver(appBase[k]) !== null && ver(appAfter[k]) !== null && ver(appAfter[k]) > ver(appBase[k]);
+  check(before.ctl && before.caches.length === 1 && ver(appBase.script) !== null && ver(appBase.variety) !== null && appBase.varietyFloor === false, "base: worker in control, script.js and variety.js versioned, no floor yet", appBase);
+  check(mid.waiting || mid.caches.length === 2, "head deployed: new worker installs and waits", mid);
+  check(after.ctl && after.shell.length === 1 && after.shell[0] !== before.caches[0] && after.sw && "satprep-shell-" + after.sw === after.shell[0], "after skipWaiting: one new shell cache (the build stamps SHELL_VERSION as a hash)", after);
+  check(up("script") && up("variety") && up("runner") && ver(appAfter.css) >= ver(appBase.css) && appAfter.varietyFloor === true,
+    "after the update: script.js, variety.js (with MIN_DIFFICULTY) and runner versions went up; styles not lower", { base: appBase, after: appAfter });
   check(radios.length === 4 && !radios.includes("easy"), "after the update: SAT practice dialog has no Easy (" + radios.join(",") + ")", radios);
   const errs = log.errors.concat(log.console.filter(m => /^error/.test(m)));
   check(errs.length === 0, "no page errors during the update", errs.slice(0, 5));

@@ -184,6 +184,8 @@
         if (r.fig && typeof r.fig === "object") q.fig = r.fig;
         if (Array.isArray(r.al)) q._alsoIn = r.al;
         if (r.m === 0) q._math = "none";
+        // A previous-year question (content/PYQ.md): exam, year, paper, number, shift, section, key source.
+        if (r.py && typeof r.py === "object") q._pyq = { exam: r.py.e, year: r.py.y, paper: r.py.p, n: r.py.n, shift: r.py.s || null, section: r.py.x || null, keySource: r.py.k || "official", asOf: r.py.a ? r.py.y : null, optionMarks: Array.isArray(r.py.om) ? r.py.om : null, noNegative: !!r.py.nn, keyDisputed: !!r.py.kd, disputeNote: typeof r.py.dn === "string" ? r.py.dn : null };
         return q;
       });
       const byId = new Map();
@@ -282,6 +284,17 @@
 
   function makeStore(m) {
     const decode = DECODERS[m.dataFormat];
+    // Image figures (format 4, kind "img"): src is relative to the content dir.
+    function expandWithFigs(id, raw) {
+      const d = decode(id, raw);
+      for (const q of d.questions || []) {
+        for (const k of ["fig", "passageFig"]) {
+          const f = q[k];
+          if (f && f.kind === "img" && typeof f.src === "string" && !/^[a-z]+:|^\//i.test(f.src)) q[k] = Object.assign({}, f, { url: m.dir + f.src });
+        }
+      }
+      return d;
+    }
     const byId = {}, byPrefix = new Map(), byTopic = new Map(), bankOf = new Map();
     for (const c of m.chunks) {
       byId[c.id] = c;
@@ -336,7 +349,7 @@
             if (!raw || typeof raw !== "object" || raw.format !== m.dataFormat || !Array.isArray(raw.questions) || !Array.isArray(raw.strings)) {
               throw new DataVersionError(url + " has format " + (raw && raw.format) + "; this page reads format " + m.dataFormat);
             }
-            data[id] = decode(id, raw);
+            data[id] = expandWithFigs(id, raw);
             noteIds(id, data[id]);
             return data[id];
           })
@@ -457,7 +470,7 @@
       loadChunks,
       missing,
       ensureChunks,
-      expand: decode,
+      expand: expandWithFigs,
       bankOfId,
       loadIds,
       locate,

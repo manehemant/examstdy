@@ -92,6 +92,25 @@
  *   - Signing in to an under-18 account, a child profile or a parent account
  *     made before shows the "hold" panel: read only, with the data export,
  *     deletion and (not for a parent) practising without an account.
+ *
+ * Preview mode (core/preview.js, owner 2026-11-21): with EXAMSTDY_PREVIEW()
+ * on, boot() never calls the backend: the app starts as for practising
+ * without an account (startDeviceGuest(true)), under the owner tag
+ * PREVIEW_OWNER instead of DEVICE_OWNER, with no "device-guest" flag and the
+ * guest's free answers and exam left alone. Opening the sign-in, sign-up or
+ * age panel ends preview and reloads to that panel (leavePreview); a page
+ * that starts with preview off puts preview's progress aside
+ * ("satprep:stash:~preview") so it never reaches an account.
+ *
+ * Sign-in intent (core/intent.js, owner-approved 2026-11-21): every sign-in
+ * or sign-up button ([data-guest-act]) saves what the visitor was doing (the
+ * button's data-intent, else the exam on show, else nothing), as does
+ * leavePreview; the "check your email" panel ties a copy to that address;
+ * enterApp takes it once and applies it (applyIntent): an exam opens and
+ * becomes the active exam, a request goes to core/workspace.js
+ * (SATPREP_AFTER_AUTH). With no intent, an account whose only SAT "choice"
+ * is the old silent default (no SAT answers or tests) gets the picker, once
+ * per account on this device (checkSatDefault).
  */
 (function () {
   "use strict";
@@ -116,7 +135,9 @@
     ready.then(() => googleUi());
     const c = self.SATPREP_CONFIG || {};
     if (backend.kind !== "supabase" || !c.SUPABASE_URL) return;
-    fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })
+    // Preview mode (core/preview.js) asks nothing of Supabase.
+    const PV = self.EXAMSTDY_PREVIEW;
+    Promise.resolve(PV && PV.ready).then(() => ((() => { try { return !!(PV && PV()); } catch (_) { return false; } })() ? { ok: false } : fetch(String(c.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: c.SUPABASE_ANON_KEY } })))
       .then((r) => (r.ok ? r.json() : null))
       .then((st) => ready.then(() => {
         googleOn = !!(st && st.external && st.external.google);
@@ -154,6 +175,12 @@
   const MINOR_PANELS = new Set(["parent-needed", "parent-signup", "picker", "pin-reset", "pin-reset-link", "consent", "consent-sent"]);
   // The owner tag of a device-only guest's progress (see the top).
   const DEVICE_OWNER = "~device";
+  // Preview mode's (core/preview.js; see the top): the one place account.js asks it.
+  const PREVIEW_OWNER = "~preview";
+  const previewOn = () => { try { return !!(self.EXAMSTDY_PREVIEW && self.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
+  // The panels that lead to an account: opened in preview, they end it first.
+  const PREVIEW_EXIT_PANELS = new Set(["signin", "signup", "age"]);
+  const PREVIEW_PANEL_KEY = "examstdy.preview-panel"; // sessionStorage: the panel to show after leaving
   const panels = [...authScreen.querySelectorAll("[data-panel]")];
   const panel = (name) => authScreen.querySelector(`[data-panel="${name}"]`);
 
@@ -181,6 +208,8 @@
   let parentBooted = false; // the parent dashboard is on show (P4)
   let ageStep = null;       // { birthYear, country } from the "age" panel (P2)
   let deviceGuest = false;  // the app runs for an under-18 without an account, on this device only (adults first)
+  let localOwner = DEVICE_OWNER; // that progress's owner tag: PREVIEW_OWNER in preview mode
+  let afterPreview = null;  // the panel asked for when preview ended (leavePreview), shown once
 
   // Held read-only with minor accounts off (see the top): a parent account, a
   // child profile, or an account whose birth year may be under 18.
@@ -217,6 +246,7 @@
 
   let loadingTimer = null;
   function showPanel(name, { focus = true } = {}) {
+    if (previewOn() && PREVIEW_EXIT_PANELS.has(name)) return leavePreview(name);
     clearTimeout(loadingTimer);
     for (const p of panels) p.hidden = p.dataset.panel !== name;
     authScreen.hidden = false;
@@ -571,7 +601,7 @@
   // progress stays on this device.
   // Sign-ups are in India only (owner, 2026-11-21), so this panel is for
   // India: an under-13 (young), or 13 to 17 while family accounts are off.
-  // No "adults only" wording anywhere (owner).
+  // No adults-only framing anywhere (owner).
   const ADULT_ONLY_SUB = () => `We can't open an account of their own for students under 18 yet. We haven't kept your birth year.`;
   const YOUNG_SUB = () => `Students under 13 can't practise on ${BRAND.name} yet. From 13, a parent or guardian in India can add you to their own account. We haven't kept your birth year.`;
   const KEPT_SUB = () => `Practice on ${BRAND.name} now needs an account.`;
@@ -632,6 +662,13 @@
     const go = e.target.closest("[data-go]");
     if (go) {
       let to = go.dataset.go;
+      // Sign-in intent (core/intent.js): the former device guest's panel shows
+      // before the app (no exam on show), so its "Create an account" and
+      // "Sign in" save the exam in the address, unless this tab saved one.
+      if ((to === "signup" || to === "signin") && go.closest('[data-panel="adult-only"]') && INTENT && !INTENT.peek()) {
+        const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+        if (seg && seg !== "index.html") INTENT.save({ kind: "exam", id: seg });
+      }
       // First-visit flow (P2): "Create an account" starts with the birth year.
       // An under-18 entry earlier in this tab doesn't stick: the age step again (owner, 2026-11-19).
       if (to === "signup" && firstVisitOn() && (!ageStep || C.isUnder18(ageStep.birthYear))) to = "age";
@@ -740,6 +777,7 @@
 
   function checkEmail(email, text, canResend) {
     checkEmailFor = email;
+    if (self.EXAMSTDY_INTENT) self.EXAMSTDY_INTENT.forEmail(email);
     const p = panel("check-email");
     p.querySelector("[data-check-text]").textContent = text;
     p.querySelector("[data-act=resend-verify]").hidden = !canResend;
@@ -1110,6 +1148,8 @@
     // First-visit flow (P2): a new visitor on a device with nobody's progress
     // gets the exam search and free questions first.
     if (guestBooted || deviceGuest) return showPanel("signin");
+    // Left preview mode from a sign-in or sign-up button (leavePreview): that panel.
+    if (!appBooted && !parentBooted && PREVIEW_EXIT_PANELS.has(afterPreview)) { const name = afterPreview; afterPreview = null; return showPanel(name); }
     // An under-18 who practised here without an account (before sign up first):
     // the same kind message; their progress stays on this device, untouched.
     if (!appBooted && !parentBooted && device.get("device-guest") === "1" && !readJson("account")) return showAdultOnly({ kept: true });
@@ -1160,7 +1200,7 @@
     const g = e.target.closest && e.target.closest("[data-guest-act]");
     if (!g || !self.SATPREP_GUEST) return;
     const act = { signup: "signUp", signin: "signIn" }[g.dataset.guestAct];
-    if (act) self.SATPREP_GUEST[act]();
+    if (act) { saveIntent(g); self.SATPREP_GUEST[act](); }
   });
 
   // ── Practising without an account (adults first; removed by sign up first) ──
@@ -1169,8 +1209,111 @@
   // synced). Sign up first ends that: nobody practises without an account, so
   // this only shows the adult-only message. Progress such a guest left on this
   // device stays as it is (an account signing in here sets it aside, as before).
-  function startDeviceGuest() {
-    return showAdultOnly({ kept: device.get("device-guest") === "1" });
+  // Preview mode (core/preview.js; see the top) still runs the app on this
+  // device without an account, under PREVIEW_OWNER: nothing of it is synced,
+  // the write guard keeps its progress keys only while the owner tag is
+  // PREVIEW_OWNER.
+  async function startDeviceGuest(preview) {
+    if (!preview) return showAdultOnly({ kept: device.get("device-guest") === "1" });
+    // From the visitor mode (its write guard drops progress) or another screen
+    // with the app's scripts loaded: start again, in preview.
+    if (guestBooted || appBooted || parentBooted || deviceGuest) { location.replace(location.pathname + location.hash); return; }
+    deviceGuest = true;
+    localOwner = PREVIEW_OWNER;
+    user = null;
+    const owner = ownerTag();
+    if (owner === SIGNED_OUT) clearProgress();                    // left by a stale tab: no one's
+    else if (owner && owner !== localOwner) putAside(owner);      // an account's (or a former device guest's): kept for it
+    restoreStash(localOwner);
+    device.set("owner", localOwner);
+    S.setWriteGuard(() => {
+      if (!locked && ownerTag() === localOwner) return true;
+      deviceGuestLost();
+      return false;
+    });
+    self.SATPREP_DEVICE_GUEST = { signIn: () => showPanel("signin"), preview: true };
+    document.body.dataset.deviceGuest = "1";
+    hideAuth();
+    try {
+      await loadAppScripts();
+    } catch (e) {
+      notice({ icon: "📡", title: `Couldn't load ${BRAND.name}`, text: "Check your connection and try again.", primary: "Reload", onPrimary: () => location.reload() });
+    }
+  }
+  // Preview mode (see the top): a panel that leads to an account ends preview
+  // first; the page reloads without it and opens that panel (resolve).
+  function leavePreview(name) {
+    try { self.EXAMSTDY_PREVIEW.exit(); } catch (_) {}
+    try { sessionStorage.setItem(PREVIEW_PANEL_KEY, name); } catch (_) {}
+    for (const d of document.querySelectorAll("dialog[open]")) { try { d.close(); } catch (_) {} }
+    saveIntent(null);
+    locked = true; // the page's last writes before it reloads are dropped
+    location.replace(location.pathname);
+  }
+  // ── Sign-in intent (core/intent.js; see the top) ──
+  const INTENT = self.EXAMSTDY_INTENT || null;
+  // What a sign-in or sign-up button (or leaving preview) was for: the
+  // button's data-intent, else the exam on show, else none (the home page).
+  function saveIntent(btn) {
+    if (!INTENT) return;
+    let x = null;
+    try { x = btn && btn.dataset.intent ? JSON.parse(btn.dataset.intent) : null; } catch (_) { x = null; }
+    if (!x) {
+      let id = null;
+      try { id = self.WORKSPACE && self.WORKSPACE.current(); } catch (_) {}
+      if (id) x = { kind: "exam", id };
+    }
+    if (x) INTENT.save(x); else INTENT.clear();
+  }
+  // The exam's own address: SAT and GRE live at the root (core/exam-router.js NO_PATH).
+  const examPath = (id) => (id === "sat" || id === "gre" ? "/" : "/" + id + "/");
+  // Applies the intent taken at sign-in, before the app's scripts load.
+  function applyIntent(intent) {
+    self.SATPREP_AFTER_AUTH = null;
+    if (!intent || !self.STORAGE_KEYS) return;
+    const K = self.STORAGE_KEYS;
+    if (intent.kind === "exam") {
+      try { K.writeActiveExam(localStorage, intent.id); K.addMyExam(localStorage, intent.id); } catch (_) { return; }
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+      const want = examPath(intent.id);
+      const seg = location.pathname.split("/").filter(Boolean)[0] || "";
+      if ((want === "/" && seg && seg !== "index.html") || (want !== "/" && seg !== intent.id)) {
+        try { history.replaceState(history.state, "", want + location.search + location.hash); } catch (_) {}
+      }
+      if (intent.mode === "mock") self.SATPREP_AFTER_AUTH = intent;
+      return;
+    }
+    if (intent.kind === "request") {
+      // No enrolment: the exam a guest may have opened before isn't taken either.
+      try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
+      if (location.pathname !== "/") { try { history.replaceState(history.state, "", "/" + location.search + location.hash); } catch (_) {} }
+      self.SATPREP_AFTER_AUTH = intent;
+    }
+  }
+  // An account whose active exam is SAT only from the old silent default (no
+  // SAT answers, tests or mocks) gets the picker, once per account on this
+  // device; one with SAT activity keeps SAT. Not for the test autologin.
+  const SAT_ACTIVITY = ["sat-prep-history", "sat-prep-scores", "sat-prep-mistakes", "sat-prep-seen", "sat-prep-tests", "sat-prep-fulltest"];
+  function checkSatDefault(u) {
+    self.SATPREP_NO_SAT_DEFAULT = false;
+    if (backend.autologin || !self.STORAGE_KEYS || device.get("sat-default-checked:" + u.id) === "1") return;
+    device.set("sat-default-checked:" + u.id, "1");
+    const K = self.STORAGE_KEYS;
+    const active = K.readActiveExam(localStorage);
+    if (active && active !== "sat") return;
+    const used = SAT_ACTIVITY.some((k) => {
+      const v = readLocal(k);
+      return v != null && (Array.isArray(v) ? v.length > 0 : typeof v === "object" ? Object.keys(v).length > 0 : true);
+    });
+    if (used) return;
+    if (active === "sat") {
+      try {
+        const enrol = readLocal(K.ACTIVE_EXAM ? K.ACTIVE_EXAM.key : "xp.pf.enrol") || {};
+        delete enrol.activeExam;
+        localStorage.setItem(K.ACTIVE_EXAM ? K.ACTIVE_EXAM.key : "xp.pf.enrol", JSON.stringify(enrol));
+      } catch (_) {}
+    }
+    self.SATPREP_NO_SAT_DEFAULT = true;
   }
   // Someone signed in to an account in another tab (the owner tag changed):
   // this tab stops writing at once and asks for a reload.
@@ -1297,6 +1440,7 @@
   let pickerOf = null; // { u, kids, pick } while the picker shows
 
   async function enterFamily(u) {
+    if (self.EXAMSTDY_INTENT) self.EXAMSTDY_INTENT.clear();
     user = u;
     cacheAccount(u);
     const active = readJson(ACTIVE_KEY);
@@ -1598,7 +1742,13 @@
       if (first || restored) showPanel("loading", { focus: false });
       await withTimeout(engine.syncNow(), first ? 10000 : 4000);
     }
-    applyGuestExam();
+    // Sign-in intent (see the top): what they were doing before signing in wins;
+    // without one, the old silent SAT default gives way to the picker.
+    const intent = INTENT && !u.childMode && u.role !== "child" ? INTENT.take(u.email) : null;
+    if (INTENT && !intent) INTENT.clear();
+    applyIntent(intent);
+    if (!intent || intent.kind !== "exam") applyGuestExam();
+    if (!intent && !offline) checkSatDefault(u); else self.SATPREP_NO_SAT_DEFAULT = false;
     // An account opens the app here: practising without an account (adults
     // first) doesn't come back by itself; its progress stays set aside.
     device.remove("device-guest");
@@ -1678,14 +1828,35 @@
     if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
     const srcs = [...document.querySelectorAll("script[data-app-src]")].map(s => s.dataset.appSrc);
     if (!srcs.length) throw new Error("No app scripts listed");
-    return Promise.all(srcs.map(src => new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = false; // run in document order
-      s.onload = res;
-      s.onerror = () => rej(new Error("Couldn't load " + src));
-      document.body.appendChild(s);
-    })));
+    // A tap on a practice card or its Options while these are still loading (a
+    // slow first load shows the page before they run) is kept and replayed once
+    // they have run, instead of being lost (tester, 2026-11-21).
+    let pending = null;
+    const hold = (e) => {
+      const b = e.target && e.target.closest && e.target.closest(".section-card, [data-options-for]");
+      if (!b) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (pending) pending.removeAttribute("aria-busy");
+      pending = b;
+      b.setAttribute("aria-busy", "true");
+    };
+    document.addEventListener("click", hold, true);
+    try {
+      await Promise.all(srcs.map(src => new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = false; // run in document order
+        s.onload = res;
+        s.onerror = () => rej(new Error("Couldn't load " + src));
+        document.body.appendChild(s);
+      })));
+    } finally {
+      document.removeEventListener("click", hold, true);
+      if (pending) pending.removeAttribute("aria-busy");
+    }
+    const tap = pending;
+    if (tap) setTimeout(() => { if (tap.isConnected && !tap.closest("[hidden]")) tap.click(); }, 0);
   }
 
   function onApplied(keys) {
@@ -1772,7 +1943,7 @@
   }
   function checkTabOwner() {
     // Practising without an account: another tab signed an account in here.
-    if (deviceGuest) { if (!locked && !signingOut && ownerTag() !== DEVICE_OWNER) deviceGuestLost(); return; }
+    if (deviceGuest) { if (!locked && !signingOut && ownerTag() !== localOwner) deviceGuestLost(); return; }
     if (!entered || locked || signingOut || backend.ephemeral) return;
     const sid = backend.storedUserId ? backend.storedUserId() : user.id;
     if (ownerTag() !== user.id || sid !== user.id) lockTab();
@@ -2179,6 +2350,11 @@
   function renderDeviceGuest() {
     for (const el of document.querySelectorAll("#accountSettings [data-account-only]")) el.hidden = true;
     $("acctDeviceGuest").hidden = false;
+    if (localOwner === PREVIEW_OWNER) {
+      const box = $("acctDeviceGuest");
+      box.querySelector(".acct-email").textContent = "Preview mode";
+      box.querySelector(".field-note").textContent = "Not signed in, not counted. Progress made in preview is saved in this browser only. Signing in ends preview first.";
+    }
     $("dgError").hidden = true;
   }
   $("dgExport").addEventListener("click", () => exportData($("dgError")));
@@ -2191,7 +2367,7 @@
     if (!deviceGuest || locked) return;
     if (!window.confirm("Remove all your progress from this browser? This can't be undone.")) return;
     clearProgress();
-    device.remove("stash:" + DEVICE_OWNER);
+    device.remove("stash:" + localOwner);
     locked = true; // the page's last writes before it reloads are dropped
     location.replace(location.pathname);
   });
@@ -2370,6 +2546,15 @@
         primary: "Reload", onPrimary: () => location.reload(),
       });
     }
+    // Preview mode (see the top): no backend at all. Once it has ended, the
+    // progress made in it is set aside before anyone's account opens.
+    if (self.EXAMSTDY_PREVIEW) await self.EXAMSTDY_PREVIEW.ready;
+    if (previewOn()) {
+      if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+      return startDeviceGuest(true);
+    }
+    if (ownerTag() === PREVIEW_OWNER) putAside(PREVIEW_OWNER);
+    try { afterPreview = sessionStorage.getItem(PREVIEW_PANEL_KEY); sessionStorage.removeItem(PREVIEW_PANEL_KEY); } catch (_) {}
     // A slow start shows a spinner; a quick one shows nothing before the app.
     loadingTimer = setTimeout(() => showPanel("loading", { focus: false }), 400);
     // The service worker (sw.js) also serves the sign-in screen and supabase-js

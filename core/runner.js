@@ -95,6 +95,8 @@
   const FLOOR = () => root.VARIETY || { servable: d => d !== "easy", floor: d => (d === "easy" ? "medium" : d), choices: l => l.filter(d => d !== "easy"),
     floorMix: m => { const o = Object.assign({}, m); o.medium = (o.medium || 0) + (o.easy || 0); delete o.easy; return o; } };
   const GUEST_KEY = "satprep:guest";
+  // Preview mode (core/preview.js): no question cap, whatever the spec says.
+  const preview = () => { try { return !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
 
   let pack = null;      // the pack on show
   let run = null;       // the set in progress: { spec, questions, states, index, started, ... }
@@ -176,7 +178,8 @@
   // ── Questions ──
   const levelOf = (C, q) => (q._levels && q._levels[C.id]) || q._difficulty || "medium";
   // Whether q may be served in this pack (its level here at or above the floor).
-  const servable = (C, q) => FLOOR().servable(levelOf(C, q));
+  // Past-paper questions (core/pyq.js) are served as the exam set them: exempt from the floor (owner decision 2026-11-21).
+  const servable = (C, q) => !!q._pyq || FLOOR().servable(levelOf(C, q));
   const chapterOf = (q) => q._section;   // format 4: the chunk id is the chapter
   function itemParams(C, q) { return root.SCORING.itemParams(Object.assign({}, q, { _difficulty: levelOf(C, q) }), C.priors); }
 
@@ -195,13 +198,16 @@
   }
   function schemeFor(C, q) {
     const s = sectionFor(C, q);
-    return (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+    const base = (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+    // A past question marked on its own terms (graded options, no negative marks): core/pyq.js.
+    return root.PYQ ? root.PYQ.schemeFor(q, base) : base;
   }
 
   // ── Picking a set ──
   // Every pool of this runner (sets, plan tasks, reviews by id, guest sets) comes from here: only servable questions.
   function loadChapters(C, chapters) {
-    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q)));
+    // Past questions reserved for the full papers, outdated or with a disputed key never come into practice (core/pyq.js).
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
   }
   function seenSet(C) {
     const s = new Set();
@@ -305,8 +311,8 @@
     }
     const C = ctx(pack);
     const s = Object.assign({ series: null, chapters: [], difficulty: "auto", length: practiceStore().length || 10 }, spec);
-    // spec.cap: the most questions this session may show (the free tier's limit).
-    if (Number.isInteger(s.cap) && s.cap > 0) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
+    // spec.cap: the most questions this session may show (the free tier's limit); none in preview mode.
+    if (Number.isInteger(s.cap) && s.cap > 0 && !preview()) { s.length = Math.min(s.length, s.cap); if (s.ids) s.ids = s.ids.slice(0, s.cap); }
     const chapters = s.ids ? null : (s.chapters && s.chapters.length ? s.chapters : C.order.filter(c => !s.series || C.chapter[c].series === s.series));
     const note = $("pfHomeNote"); if (note) { note.textContent = "Loading questions…"; note.hidden = false; }
     const load = s.ids
@@ -822,15 +828,15 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + reportHtml(q) + `</div></details></li>`;
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") + reportHtml(q) + `</div></details></li>`;
   }
   // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
 
   // What every estimate this runner shows must say (compliance F5, E2.5): the
-  // figure comes from a few chapters and uncalibrated question settings, so it
+  // figure comes from uncalibrated question settings, so it
   // is a trend, not a predicted score; for GRE also that it isn't ETS's.
-  const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
+  const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
   function estimateCaveat(C) { return ROUGH + (C && C.unscored ? " This isn't an ETS score." : ""); }
 
   // ── Plan, levels and the practice tiles (#ehPractice) ──
@@ -1006,7 +1012,7 @@
       const l = lv[s.key];
       const level = l ? `<span class="pf-level">${esc(l.label)}</span>` : `<span class="pf-level is-none">Not yet<span class="sr-only"> (after your first set)</span></span>`;
       const head = `<th scope="row" class="pf-series-name">${esc(s.label)}</th><td class="pf-series-level"><span class="pf-cell-label">Your level: </span>${level}</td>`;
-      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters so far</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
+      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
       const id = "pf-" + s.key;
       return `<tr class="pf-series" data-series="${esc(s.key)}">${head}` +
         `<td class="pf-series-q">${n} question${n === 1 ? "" : "s"}</td><td class="pf-series-count">${s.chapters.length} of ${s.total} chapters</td>` +
@@ -1036,13 +1042,13 @@
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
       `<section class="eh-card pf-practice" id="pfPracticeCard" aria-labelledby="pfPracticeTitle"><div class="pf-practice-head"><h2 id="pfPracticeTitle" class="eh-card-title" tabindex="-1">Practice by subject</h2>` +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
-      // What practice covers so far, when the pack says (compliance F6: UPSC, MPSC).
-      (T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col">Chapters ready</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
       `<tbody>${rows}</tbody></table>` +
       `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
       // Full mock tests per paper (core/mock.js, P5).
-      (root.MOCK ? root.MOCK.homeHtml(p) : "");
+      (root.MOCK ? root.MOCK.homeHtml(p) : "") +
+      // Previous year papers (core/pyq.js), when the pack has them.
+      (root.PYQ ? root.PYQ.homeHtml(p) : "");
     box.hidden = false;
     if (root.MOCK) root.MOCK.afterHome(p);
   }
@@ -1176,10 +1182,13 @@
     box.innerHTML =
       `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p><p id="pfHomeNote" class="pf-home-note" role="status" hidden></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start ${name} practice</h2>${offer}` +
-      // What practice covers so far, as on the signed-in home (compliance F6; ads gate G3).
-      (ready && T((p.json.practice || {}).coverageNote) ? `<p class="pf-coverage" id="pfCoverage">${esc(T(p.json.practice.coverageNote))}</p>` : "") +
       `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
-      `<p class="pf-guest-text">${under18Line()}</p>${signUpButtons()}</div></section>`;
+      `<p class="pf-guest-text">${under18Line()}</p>${signUpButtons()}` +
+      // A mock needs an account: signing up from here opens this exam's mock
+      // start screen afterwards (sign-in intent, core/intent.js).
+      (ready && root.MOCK && root.MOCK.available(p) && root.MOCK.papers(p).length
+        ? `<p class="pf-guest-mock"><button type="button" class="link-btn" id="pfGuestMock" data-guest-act="signup" data-intent="${esc(JSON.stringify({ kind: "exam", id: p.id, mode: "mock" }))}">Start a mock test</button></p>` : "") +
+      `</div></section>`;
     box.hidden = false;
   }
   // The results screen: every set is a signed-in one now (sign up first), so the old guest prompt stays hidden.

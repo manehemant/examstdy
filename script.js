@@ -53,6 +53,27 @@ const testTimerWrap = document.getElementById("testTimerWrap");
 // keeps the name, shape and key order script.js has always used.
 const PACK_VIEWS = EXAM_PACKS.views(EXAM_PACKS.active().id);
 
+// Topics with no question at or above the difficulty floor in this data
+// release (SAT 2026-11-21: Foundations, arithmetic and numbers, all easy since
+// the Math quality retag) are hidden: not in topic lists, the practice dialog,
+// test domains or the study plan; a saved choice or planned set naming one
+// drops it. The counts are the content manifest's (build-bank.js, levels per
+// chunk), so nothing is fetched to know; a topic it gives no counts for shows.
+// Lookups (names, sections, domains of a topic) keep every topic.
+const HIDDEN_TOPICS = (() => {
+  const out = new Set();
+  try {
+    const ok = (window.VARIETY && window.VARIETY.servable) || (d => d !== "easy");
+    for (const c of LOADER.forPack(EXAM_PACKS.active().id).manifest.chunks) {
+      for (const [t, lv] of Object.entries(c.levels || {})) if (!Object.entries(lv || {}).some(([d, n]) => n > 0 && ok(d))) out.add(t);
+    }
+  } catch (_) {}
+  return out;
+})();
+const shownTopic = (t) => !HIDDEN_TOPICS.has(t);
+// A domain list without hidden topics; a domain left with none goes.
+const shownDomains = (list) => list.map(d => ({ ...d, topics: d.topics.filter(shownTopic) })).filter(d => d.topics.length);
+
 const SECTION_LABELS = PACK_VIEWS.sectionLabels; // rw, reading, writing, math, mixed
 // Layout breakpoints (match styles.css): phones scroll one column with the
 // floating Submit bar; from 768px the quiz has fixed top and bottom bars;
@@ -91,16 +112,18 @@ const TOPIC_DIFFICULTY = PACK_VIEWS.topicDifficulty;
 // reading and writing data files, under the same topic keys as before. So
 // SECTION_TOPICS also has rw (reading then writing), and TOPIC_SECTION maps a
 // topic to reading, writing or math, never rw.
-const SECTION_TOPICS = PACK_VIEWS.sectionTopics;
+const SECTION_TOPICS = Object.fromEntries(Object.entries(PACK_VIEWS.sectionTopics).map(([k, v]) => [k, v.filter(shownTopic)]));
 const TOPIC_SECTION = PACK_VIEWS.topicSection;
 
 // Content domains of the digital test. Reading and Writing sets and test
 // modules are ordered by domain in this order, as on the real test; in a test
 // module, questions of one type (topic) are grouped in the order listed here.
 // Each is { key, name, topics }; TOPIC_DOMAIN maps a topic to its domain object.
-const RW_DOMAINS = PACK_VIEWS.domains.rw;     // craft, info, conventions, expression
-const MATH_DOMAINS = PACK_VIEWS.domains.math; // algebra, advanced, psda, geometry
-const TOPIC_DOMAIN = PACK_VIEWS.topicDomain;
+const RW_DOMAINS = shownDomains(PACK_VIEWS.domains.rw);     // craft, info, conventions, expression
+const MATH_DOMAINS = shownDomains(PACK_VIEWS.domains.math); // algebra, advanced, psda, geometry
+// (A hidden topic still maps to its pack domain.)
+const TOPIC_DOMAIN = { ...PACK_VIEWS.topicDomain };
+for (const d of RW_DOMAINS.concat(MATH_DOMAINS)) for (const t of d.topics) TOPIC_DOMAIN[t] = d;
 const RW_DOMAIN_ORDER = Object.fromEntries(RW_DOMAINS.map((d, i) => [d.key, i]));
 
 // Reading and Writing questions in domain order (stable within a domain).
@@ -151,21 +174,49 @@ function servableOf(list) {
 // from the weak spots themselves so that opening the app rewrites no saved
 // progress (tests/exam-routing-test.js "byte for byte").
 const WEAK_LEVELS_KEY = "satprep:weak-levels";
+// Noted for a weak spot whose question left the bank in a content release
+// (not in the loaded data, not renamed): never due; the next review drops it.
+const RETIRED_LEVEL = "retired";
+// The SAT levels are noted against one data release: WEAK_LEVELS_VERSION_KEY
+// holds the data version (sw.js DATA_VERSION) they were read from. A content
+// release can change a question's level (the 2026-11-21 Math retag made 6,814
+// medium or hard questions easy) or rename or retire it, so levels noted
+// against another version are not used, and are noted again once the
+// questions load (checkWeakSpotLevels). Pack entries ({ pack: level },
+// core/runner.js) are kept as they are.
+const WEAK_LEVELS_VERSION_KEY = "_v";
 let weakLevelsCache = null;
+function weakLevelsRaw() {
+  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { return {}; }
+}
+// SAT levels noted against the data now loaded ({} when noted against another).
 function weakLevels() {
   if (weakLevelsCache) return weakLevelsCache;
-  try { const v = JSON.parse(localStorage.getItem(WEAK_LEVELS_KEY) || "{}"); weakLevelsCache = v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { weakLevelsCache = {}; }
+  const raw = weakLevelsRaw();
+  weakLevelsCache = raw[WEAK_LEVELS_VERSION_KEY] === CONTENT.version ? raw : {};
   return weakLevelsCache;
 }
-// A weak spot below the floor: by its level (lv on a miss saved since the
-// floor, or noted on this device), else by its question if that is loaded
-// now (an unknown one isn't counted as below). x: the saved entry or an ID.
+// The level of a weak spot's question in the loaded data: the question itself,
+// or the question it was renamed to (renames.json, once fetched); null when
+// neither is loaded.
+function loadedLevel(id) {
+  let q = questionById(id);
+  if (!q && renameMapNow && Object.prototype.hasOwnProperty.call(renameMapNow, id)) q = questionById(renameMapNow[id]);
+  return q ? difficultyFor(q) : null;
+}
+// A weak spot below the floor. The loaded question (or its rename target)
+// decides when there is one; else the level noted on this device against this
+// data version; else lv saved with the miss (it may be from older data); an
+// unknown one isn't counted as below. x: the saved entry or an ID.
 function knownBelowFloor(x) {
   const id = typeof x === "string" ? x : x && x.id;
-  const lv = (x && typeof x === "object" && typeof x.lv === "string") ? x.lv : weakLevels()[id];
-  if (typeof lv === "string") return !DIFF_FLOOR.servable(lv);
-  const q = questionById(id);
-  return !!q && !servable(q);
+  const now = loadedLevel(id);
+  if (now) return !DIFF_FLOOR.servable(now);
+  const noted = weakLevels()[id];
+  if (noted === RETIRED_LEVEL) return true;   // its question left the bank: nothing to review
+  if (typeof noted === "string") return !DIFF_FLOOR.servable(noted);
+  if (x && typeof x === "object" && typeof x.lv === "string") return !DIFF_FLOOR.servable(x.lv);
+  return false;
 }
 
 function topicFor(q) {
@@ -750,8 +801,10 @@ function practicePool(section, opts) {
   const pool = [];
   for (const s of sectionsFor(section, opts)) {
     const data = sectionData[s];
-    // Only questions at or above the difficulty floor.
-    const source = opts.topics.length ? opts.topics.flatMap(t => (data.byTopic[t] ? servableOf(data.byTopic[t]) : [])) : servableOf(data.questions);
+    // Only questions at or above the difficulty floor; no topic chosen: every
+    // scored topic (the unscored Foundations topics only when chosen).
+    const unscored = unscoredTopics(activePack());
+    const source = opts.topics.length ? opts.topics.flatMap(t => (data.byTopic[t] ? servableOf(data.byTopic[t]) : [])) : servableOf(unscored.size ? data.questions.filter(q => !unscored.has(q._topic)) : data.questions);
     for (const q of source) {
       if (opts.difficulty === "mixed" || opts.difficulty === "auto" || difficultyFor(q) === opts.difficulty) pool.push(q);
     }
@@ -1043,12 +1096,14 @@ const FINE_POINTER = !!(window.matchMedia && window.matchMedia("(pointer: fine)"
 // ctx: the set's variety rules (core/variety.js: one per template and per
 // choice set, skills spread, nothing from the last sets' templates), shared
 // by the parts of one set; a new one when not given.
-function pickRandomQuestions(pool, n, ctx) {
+// strict: keep one per template and per choice set even if that leaves the
+// set short (pickByLevel then fills the rest from the other difficulties).
+function pickRandomQuestions(pool, n, ctx, strict) {
   const V = window.VARIETY;
   const set = ctx || (V ? V.newSet(n, pool) : null);
   const isSeen = q => seenIds[q._section].has(q._id);
   const unseen = pool.filter(q => !isSeen(q));
-  const draw = (list, k) => (V ? V.take(shuffle(list), k, set) : sampleN(list, k));
+  const draw = (list, k) => (V ? V.take(shuffle(list), k, set, strict ? 2 : 4) : sampleN(list, k));
   let picked;
   if (unseen.length >= n) {
     picked = draw(unseen, n);
@@ -1126,7 +1181,20 @@ function pickByLevel(pool, n, ctx) {
     short--;
   }
   const set = ctx || (window.VARIETY ? window.VARIETY.newSet(n, pool) : null);
-  return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key], set) : [])));
+  if (!set) return shuffle(Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key]) : [])));
+  // Variety first (Math quality audit 2026-11-20: a small hard pool from one
+  // template must not fill a quarter of every set with copies): each part keeps
+  // one per template and choice set; what a part can't fill comes from the
+  // other difficulties the same way, and only then are the rules relaxed.
+  const got = Object.keys(counts).flatMap(key => (counts[key] ? pickRandomQuestions(parts[key], counts[key], set, true) : []));
+  const total = Math.min(n, pool.length);
+  if (got.length < total) {
+    const have = new Set(got.map(q => q._id));
+    const rest = pool.filter(q => !have.has(q._id));
+    got.push(...pickRandomQuestions(rest, total - got.length, set, true));
+    if (got.length < total) { const have2 = new Set(got.map(q => q._id)); got.push(...pickRandomQuestions(pool.filter(q => !have2.has(q._id)), total - got.length, set)); }
+  }
+  return shuffle(got);
 }
 
 // n random items without replacement, without shuffling the whole (large) pool.
@@ -1960,6 +2028,14 @@ function seriesNames(pack) {
   return out;
 }
 // Topics of each series (its syllabus section's subjects' topics, in subject order).
+// Topics in an unscored domain (SAT: "Foundations", arithmetic and numbers;
+// Math quality audit 2026-11-20): practice only when chosen, never in Auto or
+// Mixed sets, full tests, score estimates or the study plan.
+function unscoredTopics(pack) {
+  const out = new Set();
+  try { for (const sec of packSyllabus(pack).sections) for (const d of sec.domains || []) if (d.unscored) for (const t of d.topics) out.add(t.id || t); } catch (_) {}
+  return out;
+}
 function seriesTopics(pack) {
   const syl = packSyllabus(pack);
   const bySubject = Object.fromEntries(syl.subjects.map(x => [x.id, x.topics]));
@@ -1967,6 +2043,7 @@ function seriesTopics(pack) {
   for (const key of seriesKeys(pack)) {
     const sec = syl.sections.find(x => x.id === key);
     out[key] = sec ? [].concat(...sec.subjects.map(x => bySubject[x] || [])) : [];
+    if (pack === activePack()) out[key] = out[key].filter(shownTopic);
   }
   return out;
 }
@@ -1981,6 +2058,7 @@ function packTopicNames(pack) {
 // (SAT: math, everything else rw), else the syllabus section holding its
 // subject or topic.
 function scoreGroupOf(pack, topic, subject) {
+  if (unscoredTopics(pack).has(topic)) return null;
   if (pack.hooks.scoreGroupOf) return pack.hooks.scoreGroupOf(topic, subject);
   const keys = seriesKeys(pack);
   for (const sec of packSyllabus(pack).sections) {
@@ -2277,10 +2355,11 @@ function restoreMistakesFromCopy() {
 // one (rel). An entry saved by a newer release (this tab has older data) or met
 // while the rename map can't be loaded is kept for later.
 let renamesLoad = null;
+let renameMapNow = null;   // the map once fetched (loadedLevel reads it synchronously)
 function loadRenameMap() {
   if (!renamesLoad) {
     renamesLoad = fetchJson("data/legacy/renames.json")
-      .then(r => (r && r.ids && typeof r.ids === "object" ? r.ids : {}))
+      .then(r => (renameMapNow = (r && r.ids && typeof r.ids === "object" ? r.ids : {})))
       .catch(err => { renamesLoad = null; throw err; });
   }
   return renamesLoad;
@@ -2349,6 +2428,8 @@ function updateReview(id, topic, isCorrect) {
   }
   if (list.length) m[topic] = list; else delete m[topic];
   saveMistakes(m);
+  // Its level is noted against this data now, so the next page load needn't fetch its section to know it.
+  if (!isCorrect && questionById(id)) noteWeakSpotLevels();
 }
 
 // Weak spots due today (or overdue), oldest due date first. Not those whose
@@ -2358,6 +2439,7 @@ function dueItems(m, all) {
   const today = localDateString();
   const out = [];
   for (const [topic, arr] of Object.entries(m || loadMistakes())) {
+    if (!all && !shownTopic(topic)) continue;   // a hidden topic (nothing servable): not offered
     for (const item of arr) if (COACH.isDue(item, today) && (all || !knownBelowFloor(item))) out.push({ ...item, topic });
   }
   const dueKey = (x) => (COACH.isDay(x.due) ? x.due : "0000-00-00");
@@ -2372,18 +2454,44 @@ function liveItems(arr) { return arr.filter(x => !knownBelowFloor(x)); }
 // from then on, before any section loads (tester, 2026-11-21: old easy weak
 // spots kept showing as "N due today" and a plan review after every reload).
 // Returns whether anything was noted.
-const levelKnown = (x) => typeof x.lv === "string" || typeof weakLevels()[x.id] === "string";
-function noteWeakSpotLevels() {
-  const lv = { ...weakLevels() };
-  let changed = false;
+// ren (renames.json's map, when loaded): a weak spot saved under an ID that a
+// content release renamed gets its new question's level, and one whose
+// question is confirmed gone (as reconcileMissing would drop it) RETIRED_LEVEL;
+// the saved weak spots themselves are only rewritten by a review.
+// A level noted against this data version, or a loaded question, counts as
+// known (lv saved with a miss doesn't: it may be from older data).
+const levelKnown = (x) => typeof weakLevels()[x.id] === "string";
+// Notes (or, for a stale record, notes again) every weak spot whose question
+// or rename target is loaded, and marks RETIRED_LEVEL those confirmed gone.
+function noteWeakSpotLevels(ren) {
+  ren = ren || renameMapNow;
+  const raw = weakLevelsRaw();
+  const fresh = raw[WEAK_LEVELS_VERSION_KEY] === CONTENT.version;
+  // A record from other data: its SAT levels go (pack entries stay).
+  const lv = {};
+  for (const [k, v] of Object.entries(raw)) if (fresh || (v && typeof v === "object")) lv[k] = v;
+  // (Nothing is written for a student with no SAT levels to note or drop.)
+  let changed = !fresh && Object.entries(raw).some(([k, v]) => k !== WEAK_LEVELS_VERSION_KEY && typeof v === "string");
   for (const arr of Object.values(loadMistakes())) for (const x of arr) {
-    if (levelKnown(x)) continue;
-    const q = questionById(x.id);
+    if (!x || typeof x.id !== "string") continue;
+    let q = questionById(x.id);
+    if (!q && ren) {
+      const to = Object.prototype.hasOwnProperty.call(ren, x.id) ? ren[x.id] : null;
+      q = to ? questionById(to) : null;
+      if (!q && sectionData[sectionOfId(x.id)] && (Number.isInteger(x.rel) ? x.rel : 0) <= DATA_RELEASE) {
+        if (lv[x.id] !== RETIRED_LEVEL) { lv[x.id] = RETIRED_LEVEL; changed = true; }
+        continue;
+      }
+    }
     if (!q) continue;
-    lv[x.id] = difficultyFor(q);
-    changed = true;
+    const d = difficultyFor(q);
+    if (lv[x.id] !== d) { lv[x.id] = d; changed = true; }
   }
-  if (changed) { weakLevelsCache = lv; try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {} }
+  if (changed) {
+    lv[WEAK_LEVELS_VERSION_KEY] = CONTENT.version;
+    weakLevelsCache = lv;
+    try { localStorage.setItem(WEAK_LEVELS_KEY, JSON.stringify(lv)); } catch (_) {}
+  }
   return changed;
 }
 // On the dashboard: weak spots whose level isn't known yet (saved before the
@@ -2399,7 +2507,13 @@ function checkWeakSpotLevels() {
     const s = sectionOfId(x.id);
     if (s && !sectionData[s]) need.add(s);
   }
-  const redraw = () => { if (noteWeakSpotLevels() && !landing.hidden) renderLanding(); };
+  const redraw = () => {
+    const done = (ren) => { if (noteWeakSpotLevels(ren) && !landing.hidden) renderLanding(); };
+    // Weak spots still not in the data after loading: follow renames.json (fetched only then).
+    const missing = Object.values(loadMistakes()).some(arr => arr.some(x => !levelKnown(x) && sectionData[sectionOfId(x.id)] && !questionById(x.id)));
+    if (!missing) { done(null); return; }
+    loadRenameMap().then(done, () => done(null));
+  };
   if (!need.size) { redraw(); return; }
   loadSections([...need]).then(redraw).catch(() => { weakSpotLevelsAsked = false; });
 }
@@ -2414,7 +2528,8 @@ function renderMistakeBank() {
   restoreMistakesFromCopy(); // undo anything an older tab removed meanwhile
   checkWeakSpotLevels();
   const m = loadMistakes();
-  const entries = Object.entries(m).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
+  // (Not hidden topics: nothing in them can be served.)
+  const entries = Object.entries(m).filter(([topic]) => shownTopic(topic)).map(([topic, arr]) => [topic, Array.isArray(arr) ? liveItems(arr) : []]).filter(([, arr]) => arr.length > 0);
   const today = localDateString();
   const dueTotal = dueItems(m).length;
 
@@ -2571,8 +2686,15 @@ function runBankReview(topic, items) {
 // they were removed from the bank (and so from the weak spots), or they belong
 // to a newer version of the app than this page. Back to the menu, saying which.
 function nothingToReview(topic) {
-  const left = topic === null ? dueItems().length > 0 : liveItems(loadMistakes()[topic] || []).length > 0;
-  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x)) : (loadMistakes()[topic] || []).some(x => knownBelowFloor(x));
+  const pool = topic === null ? dueItems(null, true) : (loadMistakes()[topic] || []);
+  // Not in this page's data and not renamed to a loaded question: kept for a
+  // newer version (saved by a newer release than this page's data), or not
+  // checked (the rename map couldn't be fetched). Only these get a "kept" message;
+  // one below the floor or in a hidden topic is set aside.
+  const missing = (x) => !loadedLevel(x.id) && weakLevels()[x.id] !== RETIRED_LEVEL;
+  const left = pool.some(x => missing(x) && (Number.isInteger(x.rel) ? x.rel : 0) > DATA_RELEASE);
+  const unchecked = !left && renameMapNow === null && pool.some(missing);
+  const floored = topic === null ? dueItems(null, true).some(x => knownBelowFloor(x) || !shownTopic(x.topic)) : (!shownTopic(topic) || pool.some(x => knownBelowFloor(x)));
   const topicName = topic === null ? null : TOPIC_NAMES[topic] || topic;
   showScreen("landing");
   if (floored && !left) {
@@ -2581,6 +2703,8 @@ function nothingToReview(topic) {
     renderMistakeBank();
   } else if (left) {
     celebrate("🔄", "Reload to review these", "These weak spots are from a newer version of " + APP_NAME + ". Reload the app to review them; they're kept until then.");
+  } else if (unchecked) {
+    celebrate("📶", "Couldn't open these weak spots", "Check your connection and try again; they're kept until then.");
   } else {
     celebrate("🗂️", topicName ? "Nothing left to review in " + topicName : "Nothing due to review",
       "The questions you missed " + (topicName ? "here " : "") + "were retired in a question-bank update, so they were taken off your weak spots. New misses will show up here again.");
@@ -3301,7 +3425,7 @@ const DIFF_RANK = { easy: 0, medium: 1, hard: 2 };
 
 function buildModule(mod, testKey, usedIds, usedPassages) {
   const isMath = mod.section === "math";
-  const domains = isMath ? MATH_DOMAINS : RW_DOMAINS;
+  const domains = (isMath ? MATH_DOMAINS : RW_DOMAINS).filter(d => !d.unscored);   // Foundations: never in a test
   const counts = IRT.domainCounts(mod.section, testKey, mod.n);
   // Pretest questions go to domains at random, weighted by the operational counts.
   const pretestPer = {};
@@ -3322,6 +3446,8 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   const diffs = shuffle(Object.entries(apportion(mix, total)).flatMap(([diff, k]) => Array(k).fill(diff)));
   let dealt = 0;
   const picked = [];
+  // Slots the bank couldn't fill at the planned difficulty (filled at the nearest one instead).
+  const asked = {}, short = {};
   for (const d of domains) {
     const n = slots[d.key];
     const domainDiffs = diffs.slice(dealt, dealt + n);
@@ -3331,6 +3457,8 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
       const wantSpr = isMath ? k < (sprPlan[d.key] || 0) : null;
       const q = drawQuestion(d.topics, diff, wantSpr, usedIds, usedPassages, variety);
       if (!q) return;
+      asked[diff] = (asked[diff] || 0) + 1;
+      if (difficultyFor(q) !== diff) short[diff] = (short[diff] || 0) + 1;
       usedIds.add(q._id);
       if (q.passage) usedPassages.add(q.passage);
       got.push(q);
@@ -3347,6 +3475,9 @@ function buildModule(mod, testKey, usedIds, usedPassages) {
   }
   const out = ranked.map(x => x.q);
   out.pretest = ranked.map((x, i) => (x.pretest ? i : -1)).filter(i => i >= 0);
+  // The module's difficulty plan as met: { hard: [asked, short] } where some slots had to move (shown in the report).
+  const miss = Object.keys(short).filter(d => short[d] > 0);
+  if (miss.length) out.mixShort = Object.fromEntries(miss.map(d => [d, [asked[d], short[d]]]));
   return out;
 }
 
@@ -3366,15 +3497,22 @@ function drawQuestion(topics, diff, wantSpr, usedIds, usedPassages, variety) {
     const data = sectionData[TOPIC_SECTION[t]];
     return data && data.byTopic[t] ? servableOf(data.byTopic[t]) : [];
   };
+  // Short of the asked difficulty (Math hard is thin since the 2026-11-20 retag):
+  // the nearest difficulty first (hard -> medium, easy -> medium, medium -> hard,
+  // then easy), before any difficulty at all.
+  const near = { hard: ["medium", "easy"], easy: ["medium", "hard"], medium: ["hard", "easy"] }[diff] || [];
   const tiers = [
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr) && !seenIds[q._section].has(q._id),
     (q) => difficultyFor(q) === diff && (wantSpr === null || isSpr(q) === wantSpr),
+    ...near.map(d => (q) => difficultyFor(q) === d && (wantSpr === null || isSpr(q) === wantSpr)),
     (q) => wantSpr === null || isSpr(q) === wantSpr,
     () => true,
   ];
   const V = window.VARIETY;
-  const levels = V && variety ? [1, 2, 3, 4] : [4];
-  for (const ok of tiers) {
+  // Variety before difficulty: a question at the nearest difficulty from a new
+  // template beats another copy of a template already in the module.
+  const passes = V && variety ? [[1, 2], [3, 4]] : [[4]];
+  for (const levels of passes) for (const ok of tiers) {
     for (const level of levels) {
       const options = shuffle(topics).map(t => all(t).filter(q => !usedIds.has(q._id) && !(q.passage && usedPassages.has(q.passage)) && ok(q) && (level >= 4 || V.allows(variety, q, level))))
         .filter(list => list.length > 0);
@@ -3543,6 +3681,7 @@ function beginModule() {
       mod.ids = qs.map(q => q._id);
       mod.topics = qs.map(q => q._topic);
       mod.pretest = qs.pretest || [];
+      if (qs.mixShort) mod.mixShort = qs.mixShort;
       mod.params = qs.map(compactParams);
       mod.answers = qs.map(() => null);
       mod.flagged = qs.map(() => false);
@@ -3942,7 +4081,7 @@ function finishFullTest() {
     modules: t.modules.map(m => ({
       section: m.section, n: m.n, tier: m.tier, ids: m.ids, topics: m.topics, answers: m.answers,
       flagged: m.flagged, results: m.results, usedMs: Math.round(m.usedMs), limitMs: m.limitMs, timeUp: m.timeUp,
-      pretest: m.pretest || [], params: m.params || [], theta: m.theta,
+      pretest: m.pretest || [], params: m.params || [], theta: m.theta, ...(m.mixShort ? { mixShort: m.mixShort } : {}),
     })),
   };
   // Every missed or unanswered question goes to spaced review; a right answer
@@ -3990,10 +4129,14 @@ function showTestReport(entry) {
   const trRange = document.getElementById("trRange");
   trRange.textContent = rr && mr ? "Likely range " + (rr[0] + mr[0]) + "–" + (rr[1] + mr[1]) + " (about ±1 standard error of each section estimate)" : "";
   trRange.hidden = !(rr && mr);
-  document.getElementById("trNote").textContent = irt
+  // A module the bank couldn't build at its planned difficulty (buildModule mixShort): said plainly.
+  const shortMods = (entry.modules || []).filter(m => m.mixShort && m.mixShort.hard && m.mixShort.hard[1] > 0);
+  const shortNote = shortMods.length ? " " + shortMods.map(m => SECTION_LABELS[m.section] + " Module " + m.n + (m.tier === "harder" ? " (Harder)" : "") + " had " + m.mixShort.hard[1] + " of its " + m.mixShort.hard[0] + " hard questions replaced by easier ones").join("; ") +
+    ": our bank has few hard questions there for now, so that part was easier than the real test and the estimate is less precise." : "";
+  document.getElementById("trNote").textContent = (irt
     ? "This is an estimate: the scoring imitates the digital test's (harder questions count more, and Module 2's route matters); it is not an official " + t.name + " score."
     : "Scored with the old method: this test was taken before scoring by question difficulty, so it keeps the score it was given then " +
-      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.";
+      "(a simple formula from the number right, with the harder Module 2 opening the top of the scale). It's an estimate, not an official " + t.name + " score.") + shortNote;
   document.getElementById("trHow").hidden = !irt;
   const sectionHtml = (key, score) => {
     const s = entry.sections[key];
@@ -4009,7 +4152,7 @@ function showTestReport(entry) {
   document.getElementById("trSections").innerHTML = sectionHtml("rw", rw) + sectionHtml("math", math);
 
   // Per-domain performance across both modules of each section (scored questions only).
-  const domainRows = (domains, key) => domains.map(d => {
+  const domainRows = (domains, key) => domains.filter(d => !d.unscored).map(d => {
     let right = 0, total = 0;
     entry.modules.filter(m => m.section === key).forEach(m => m.topics.forEach((topic, i) => {
       if (!d.topics.includes(topic) || (m.pretest || []).includes(i)) return;
@@ -5302,7 +5445,7 @@ function planState(pack) {
     today, testDate: daysLeft === null ? null : p.testDate, daysLeft, targetScore: p.targetScore,
     schedule: goal.schedule, goal, due: dueItems().length, lastTestDate: dates.length ? dates[dates.length - 1] : null,
     testInProgress: !!(pack.hooks.legacyFullTests && fullTest), setsTotal: stats.sets, topics,
-    sectionTopics: seriesTopics(pack), sectionNames: names, topicNames: packTopicNames(pack),
+    sectionTopics: ((st, un) => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, v.filter(t => !un.has(t))])))(seriesTopics(pack), unscoredTopics(pack)), sectionNames: names, topicNames: packTopicNames(pack),
     gapSection, gapWhy, level, skill: skillLevels(pack),
   };
 }
@@ -5342,6 +5485,13 @@ function currentPlan() {
   // Weak spots are due but all below the difficulty floor (saved before it):
   // a review task not started yet goes (it could never be done), rather than reading "done".
   if (st.due === 0 && dueItems(null, true).length > 0) store.tasks = store.tasks.filter(t => t.kind !== "review" || store.done.includes(t.id));
+  // A set planned on topics that are now hidden (nothing servable): the hidden
+  // topics leave it, and a set left with none goes (it could never be done).
+  store.tasks = store.tasks.filter(t => {
+    if (t.kind !== "set" || store.done.includes(t.id) || !Array.isArray(t.topics) || !t.topics.some(x => !shownTopic(x))) return true;
+    t.topics = t.topics.filter(shownTopic);
+    return t.topics.length > 0;
+  });
   for (const t of store.tasks) {
     if (store.done.includes(t.id)) continue;
     // A set planned before the difficulty floor: medium now (its id stays, so it still checks off).

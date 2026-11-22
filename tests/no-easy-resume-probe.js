@@ -31,7 +31,9 @@ for (const f of ["reading", "writing", "math"]) for (const r of JSON.parse(fs.re
   check(st.ids.every(id => satD[id] && satD[id] !== "easy"), "no easy question in the resumed Module 1", st.ids.filter(id => satD[id] === "easy"));
   check(new Set(st.ids).size === st.ids.length, "no duplicate question in the resumed Module 1");
   check(easyIdx.every(i => st.answers[i] === null) && m0.answers.every((a, i) => easyIdx.includes(i) || JSON.stringify(st.answers[i]) === JSON.stringify(a)), "swapped slots start unanswered; other answers kept as they were");
-  const sw = st.toasts.filter(t => /updated/i.test(t));
+  // (A question of the fixture's module that a content release retired gets its own "retired from the
+  // question bank" toast; only the easy swap is counted here.)
+  const sw = st.toasts.filter(t => /updated/i.test(t) && !/retired from the question bank/.test(t));
   check(sw.length === 1 && new RegExp(easyIdx.length + " easy questions").test(sw[0]) && /medium or hard/.test(sw[0]), `one toast saying ${easyIdx.length} easy questions were replaced with medium or hard ones`, st.toasts);
   check(JSON.stringify(st.saved) === JSON.stringify(st.ids), "the swap is saved");
   await L.shot(page, "no-easy/sat-1280-resumed-test-r2", false);

@@ -60,6 +60,10 @@
     // showing the app only; never with real students. Set false when the
     // production project is filled in above.
     DEMO_MODE: false,
+    // Preview mode (core/preview.js): the SHA-256, in hex, of the secret token
+    // that ?preview=<token> turns preview on with (every exam without signing
+    // in, never counted). Only the hash is here; the token is the owner's.
+    PREVIEW_HASH: "31f1eb169c1238854e4a361e6c236503981aa1e7f2736dfea242801930a8837e",
     // Features still behind a flag (core/exam-router.js features()). Each is
     // true or false, or null for its default.
     //   examSwitcher  the Exam section in Settings that changes the exam
@@ -118,6 +122,8 @@
     // Razorpay test key id for the development project (empty: no payments).
     RAZORPAY_KEY_ID: "",
     DEMO_MODE: false,
+    // The same preview token as production (core/preview.js).
+    PREVIEW_HASH: "31f1eb169c1238854e4a361e6c236503981aa1e7f2736dfea242801930a8837e",
     // Development: the new account flows are on, so they can be tried
     // against the development project.
     FEATURES: {

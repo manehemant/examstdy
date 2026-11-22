@@ -54,7 +54,7 @@ const ROOT = L.ROOT;
 const PORT = Number(process.env.MOCK_PORT || 5586);
 const NODE_ONLY = process.argv[2] === "node";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
-const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"] };
+const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["ca", "csat", "gs", "mh-gs"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
@@ -139,7 +139,7 @@ function nodeChecks() {
       const setsWhole = [...sets.entries()].every(([sid, at]) => at.every((x, k) => k === 0 || x === at[k - 1] + 1) && at.length === pool.filter(q => q._set === sid).length);
       const label = `${id} ${paper.key}: real bank`;
       check(new Set(ids).size === ids.length && ids.length === pl.n && within && fits && setsWhole, `${label}: ${pl.n} questions, none twice, each of its section's subject and type, within the pattern's counts, sets whole and together`, { n: pl.n, within, fits, setsWhole });
-      check(pl.questions.every(q => global.VARIETY.servable(q._levels[id])), `${label}: no question below the difficulty floor (easy)`);
+      check(pl.questions.every(q => q._pyq || global.VARIETY.servable(q._levels[id])), `${label}: no question below the difficulty floor (easy), past-paper questions exempt`);
       if (id === "jee-main" && !pl.mini) {
         check(!pl.mini && pl.n === 75 && pl.sections.every(s => s.qs.length === s.count) && pl.minutes === 180, `${label}: a FULL mock (75 of 75, every section at its count, 180 minutes)`, pl.sections.map(s => s.id + ":" + s.qs.length));
         // Chapter spread by weight: in each section, no chapter is more than one question under its weighted share unless it ran out.
@@ -152,6 +152,9 @@ function nodeChecks() {
           return chs.every(c => { const got = s.qs.filter(q => q._section === c).length; return got >= Math.min(avail[c], Math.floor(s.count * (wt[c] || 0) / tot) - 1); });
         });
         check(spread, `${label}: chapters spread by their syllabus weight in every section`);
+      } else if (id === "upsc-pre" || id === "mpsc-pre") {
+        // With the approved previous year papers (pyq-release) both papers fill.
+        check(!pl.mini && pl.n === pl.want && pl.minutes === paper.minutes, `${label}: a FULL mock (${pl.n} of ${pl.want}, ${pl.minutes} minutes)`, pl.n);
       } else {
         check(pl.mini && pl.n < pl.want && pl.minutes === Math.max(1, Math.ceil(paper.minutes * pl.n / pl.want)), `${label}: a MINI mock of ${pl.n} of ${pl.want} questions, time scaled to ${pl.minutes} of ${paper.minutes} minutes`);
         // Every section takes all that fits (nothing fitting left over while it's short).
@@ -280,8 +283,8 @@ function nodeChecks() {
   check(/const HISTORY_CAP = 20;/.test(mockSrc), "retention: the device keeps the last 20 finished mocks per pack (HISTORY_CAP), as the privacy notice says");
   // Compliance F1: "full-length", never "full mock", in anything the mock code or its screens say.
   const fullMock = (mockSrc + fs.readFileSync(path.join(ROOT, "index.html"), "utf8")).match(/full mock/gi) || [];
-  check(fullMock.length === 0 && /"Start full-length mock"/.test(mockSrc) && />Mock tests<\/h2>/.test(mockSrc) && /with questions from the chapters our bank covers so far\./.test(mockSrc),
-    "F1: the card is \"Mock tests\", the button \"Start full-length mock\", the intro says the questions come from the chapters our bank covers so far; no \"full mock\" anywhere", fullMock);
+  check(fullMock.length === 0 && /"Start full-length mock"/.test(mockSrc) && />Mock tests<\/h2>/.test(mockSrc) && /with questions from our question bank\./.test(mockSrc) && !/bank so far|covers so far|needs so far|only some chapters|Coverage " \+|coverage \$\{/.test(mockSrc),
+    "F1: the card is \"Mock tests\", the button \"Start full-length mock\", the intro says the questions come from our question bank; no \"so far\" or coverage line (owner, 2026-11-21); no \"full mock\" anywhere", fullMock);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8"), html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   check(/"core\/mock\.js"/.test(sw) && /core\/runner\.js core\/mock\.js/.test(ry) && /public\/core\/mock\.js/.test(ry) && /data-app-src="core\/mock\.js\?v=\d+"/.test(html), "shell: core/mock.js is published (render.yaml), precached (sw.js) and loaded after core/runner.js (index.html)");
 }
@@ -396,14 +399,16 @@ async function browserChecks() {
 
     for (const id of PACKS) {
       await openPack(page, id);
-      // The mock card: a tile per paper, honesty line, mini label.
-      const tiles = await page.$$eval(".mk-paper", els => els.map(e => ({ key: e.dataset.mkPaper, cover: (e.querySelector(".mk-paper-cover") || {}).textContent || "", mini: (e.querySelector(".mk-paper-mini") || {}).textContent || "", btn: (e.querySelector("[data-mk-open]") || {}).textContent || "", facts: e.querySelector(".mk-paper-facts").textContent })));
+      // The mock card: a tile per paper, mini label; no coverage line (owner, 2026-11-21).
+      const tiles = await page.$$eval(".mk-paper", els => els.map(e => ({ key: e.dataset.mkPaper, cover: e.querySelector(".mk-paper-cover") ? "shown" : "", text: e.textContent, mini: (e.querySelector(".mk-paper-mini") || {}).textContent || "", btn: (e.querySelector("[data-mk-open]") || {}).textContent || "", facts: e.querySelector(".mk-paper-facts").textContent })));
       const paperKeys = await page.evaluate((x) => MOCK.papers(EXAM_PACKS.get(x)).map(p => p.key), id);
-      check(JSON.stringify(tiles.map(t => t.key)) === JSON.stringify(paperKeys) && tiles.every(t => /^Based on our question bank so far; coverage \d+ of \d+ chapters\.$/.test(t.cover)),
-        `${id}: the workspace offers a mock per paper (${paperKeys.join(", ")}), each with "based on our question bank so far; coverage n of K chapters"`, tiles);
-      // Since the difficulty floor no pack's real bank fills a paper (JEE Main: 56 of 75), so every tile is a mini mock.
-      check(tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
-        `${id}: mini mocks labelled with the actual count: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
+      check(JSON.stringify(tiles.map(t => t.key)) === JSON.stringify(paperKeys) && tiles.every(t => t.cover === "" && !/so far|coverage/i.test(t.text)),
+        `${id}: the workspace offers a mock per paper (${paperKeys.join(", ")}), none with a "so far" or coverage line`, tiles);
+      // Since the difficulty floor JEE, NEET and GRE banks don't fill a paper (JEE Main: 56 of 75), so their tiles are mini mocks;
+      // UPSC and MPSC fill both papers with the approved previous year papers (exempt from the floor).
+      const fullPack = id === "upsc-pre" || id === "mpsc-pre";
+      check(fullPack ? tiles.every(t => t.btn === "Start full-length mock" && !t.mini) : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
+        `${id}: ${fullPack ? "full mocks (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
       if (id === "jee-main" || id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-home-1280")));
 
       const key = paperKeys[id === "upsc-pre" || id === "mpsc-pre" ? 1 : 0];   // CSAT for UPSC/MPSC (qualifying)
@@ -483,7 +488,7 @@ async function browserChecks() {
       const marksOk = Object.entries(exp).every(([i, w]) => near(items[i][3], w)) && items.filter((it, i) => !(i in exp)).every(it => it[3] === 0 && it[4] === "b");
       check(marksOk && near(res.e.total.marks, Math.round(Object.values(exp).reduce((x, y) => x + y, 0) * 100) / 100) && res.e.total.att === Object.keys(exp).length,
         `${id}: marks per the scheme: only the saved answers count (${Object.values(exp).map(v => (v > 0 ? "+" : "") + v).join(", ")}); the unsaved and cleared ones are unattempted; total ${res.marks}`, { exp, items: items.slice(0, 7) });
-      check(res.focus === "mkResTitle" && /^\d+ of \d+$/.test(res.att) && /%$/.test(res.acc) && / of /.test(res.time) && res.secRows >= 1 && res.review === items.length && /Coverage \d+ of \d+ chapters/.test(res.meta) && res.e.cov && res.meta.includes("Coverage " + res.e.cov.n + " of " + res.e.cov.K + " chapters") &&
+      check(res.focus === "mkResTitle" && /^\d+ of \d+$/.test(res.att) && /%$/.test(res.acc) && / of /.test(res.time) && res.secRows >= 1 && res.review === items.length && !/Coverage/.test(res.meta) && res.e.cov && Number.isFinite(res.e.cov.n) && Number.isFinite(res.e.cov.K) &&
         (intro.mini ? res.meta.includes("Mini mock: " + intro.n + " of " + intro.want) && res.est === "" && res.e.est === null : res.est.includes(MOCK_ROUGH)),
         `${id}: results: marks ${res.marks}, attempted ${res.att}, accuracy ${res.acc}, time ${res.time}, ${res.secRows} section row(s), a review of all ${res.review}, "${res.meta}"${intro.mini ? ": a mini mock, so only its own marks (no full-paper figure)" : " with the rough estimate"}; focus on the heading`, { meta: res.meta, est: res.est });
       if (key === "csat") check(!!res.qual && /This paper is qualifying/.test(res.qual) && /33%/.test(res.qual) && /66 of 200/.test(res.qual) && /don't count toward the merit list/.test(res.qual) && /Below the qualifying mark|Qualifying mark reached/.test(res.qual),
@@ -518,7 +523,7 @@ async function browserChecks() {
       await page.click("#mkResHome");
       await home(page, id);
       const hc = await page.evaluate(() => ({ hist: document.querySelectorAll("#mkHistory .mk-hist-item").length, cov: [...document.querySelectorAll("#mkHistory .mk-hist-cov")].map(e => e.textContent), diamonds: document.querySelectorAll("#progressSvg path.chart-mock").length, legend: [...document.querySelectorAll("#progressChart .legend-item")].map(e => e.textContent.trim()), head: [...document.querySelectorAll("#chartTable thead th")].map(e => e.textContent) }));
-      check(hc.hist >= 1 && hc.cov.length === hc.hist && hc.cov.every(t => /^Coverage \d+ of \d+ chapters$/.test(t)) && (intro.mini ? hc.diamonds === 0 && (hc.head.length === 0 || hc.head.includes("Mock test")) : hc.diamonds >= 1 && hc.head.includes("Mock test")) && hc.legend.includes("Mock test"),
+      check(hc.hist >= 1 && hc.cov.length === 0 && (intro.mini ? hc.diamonds === 0 && (hc.head.length === 0 || hc.head.includes("Mock test")) : hc.diamonds >= 1 && hc.head.includes("Mock test")) && hc.legend.includes("Mock test"),
         `${id}: the workspace lists the mock in its history${intro.mini ? "; a mini mock stays off the chart (no diamond)" : ", and the chart draws it as a diamond (" + hc.diamonds + ")"}; the chart legend has "Mock test" (and its table a Mock test column once the chart has data)`, hc);
       if (id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-upsc-pre-home-history-1280")));
       // Review from history.
@@ -686,7 +691,7 @@ async function browserChecks() {
         await page.keyboard.press("Enter");
         await submitViaDialog(page);
         const r = await page.evaluate(() => ({ e: MOCK.last().entry, meta: document.getElementById("mkResMeta").textContent, est: document.getElementById("mkResEstimate").textContent }));
-        check(!r.e.mini && !/Mini mock/.test(r.meta) && /Coverage \d+ of \d+ chapters/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Rough practice estimate/.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
+        check(!r.e.mini && !/Mini mock/.test(r.meta) && !/Coverage/.test(r.meta) && near(r.e.total.marks, a.want) && (r.e.qual ? /^Rough practice estimate/.test(r.est) : r.est.startsWith("For the full paper: about " + Math.round(Math.max(0, r.e.total.marks)) + " of " + r.e.total.max + " marks.")),
           `${id} ${key}: full-mock results: marks ${r.e.total.marks} of ${r.e.total.max}, ${r.e.qual ? "qualifying shown" : "the estimate is the paper's own marks"}`, { meta: r.meta, est: r.est.slice(0, 60) });
         await page.click("#mkResHome");
         await home(page, id);
