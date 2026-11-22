@@ -38,6 +38,12 @@
  *   content-dist/<bank>/<chapter>.<hash>.<lang>.json  translation: localised strings only, keyed by
  *                                                  ID (tr.status reviewed/approved and tr.rev = rev)
  *   content-dist/<bank>/ids.<hash>.json            which chunk holds which ID, renames, retired IDs
+ *   content-dist/q/<id>.json                       question links (core/qlink.js): one past-paper
+ *                                                  question's stem, options and source, NO key,
+ *                                                  explanation, hint or why, for the signed-out
+ *                                                  page of /<exam>/?q=<id> (<id> without the bank
+ *                                                  prefix). Only the allow-listed items: see
+ *                                                  linkPayload below
  *
  * (<chapter> without the "<bank>." prefix, <hash> the first 12 hex digits of
  * the file's sha256), and for every pack that items name in `packs`:
@@ -169,6 +175,36 @@ function questionRow(it, intern, setIndex) {
   return row;
 }
 
+// A question link's payload (core/qlink.js): what a signed-out visitor of
+// /<exam>/?q=<id> may see of one past-paper question, and nothing that gives
+// the answer away. Allow-list: a shipping item of origin "pyq" with its
+// provenance.pyq, not dropped, not key_disputed, no validUntil (its answer may
+// have changed: "As of"), no graded option marks (they name the best option),
+// not in a set (no passage), four options, a type whose stem is text, a list
+// or statements (mcq-single, statement-count, match-list), and no figure other
+// than an image. packs: the packs of this build that take it. Fields are
+// copied one by one (never the item): key, explanation, hint and why, and
+// key.statementsTrue / key.match, never reach this file.
+const LINK_QTYPES = ["mcq-single", "statement-count", "match-list"];
+const LINK_PARTS = ["statements", "listI", "listII"];
+function linkPayload(it, packs) {
+  const pyq = it.origin === "pyq" && it.provenance && it.provenance.pyq;
+  if (!pyq || pyq.dropped === true || pyq.key_disputed || it.provenance.validUntil || Array.isArray(pyq.optionMarks)) return null;
+  if (!LINK_QTYPES.includes(it.qtype) || it.set || !packs.length) return null;
+  if (it.fig && it.fig.kind !== "img") return null;
+  const c = it.content && it.content.en;
+  if (!c || typeof c.stem !== "string" || !c.stem || !Array.isArray(c.options) || c.options.length !== 4) return null;
+  const out = { format: 1, kind: "question-link", id: it.id, bank: it.id.slice(0, it.id.indexOf(":")), rev: it.rev, packs: packs.slice(), qtype: it.qtype,
+    stem: c.stem, options: c.options.slice() };
+  for (const f of LINK_PARTS) if (Array.isArray(c[f])) out[f] = c[f].slice();
+  if (it.math === "none") out.math = "none";
+  if (it.fig) out.fig = { kind: "img", src: it.fig.src, alt: typeof it.fig.alt === "string" ? it.fig.alt : "" };
+  out.pyq = { exam: pyq.exam, year: pyq.year, paper: pyq.paper, n: pyq.question_number };
+  if (pyq.shift) out.pyq.shift = pyq.shift;
+  if (pyq.section) out.pyq.section = pyq.section;
+  return out;
+}
+
 // The manifest's previous-year index for a pack: every paper sitting
 // (exam, year, paper, shift) with its question count, and the count per
 // chapter, so the workspace can list the papers without downloading them.
@@ -215,6 +251,7 @@ function compile(root, opts) {
   const packAsOf = {};     // pack -> the latest review date of its items (YYYY-MM-DD)
   const packPyq = {};      // pack -> { papers: { key -> n }, chapters: { chapter -> n } }
   const bankMeta = {};     // bank -> { idPrefix, ids }
+  const links = new Map(); // id without its bank prefix -> { payload, clash } (question links)
   const reports = [];
 
   for (const bank of banksOf(root)) {
@@ -298,6 +335,14 @@ function compile(root, opts) {
       }
       if (Object.keys(langMeta).length) meta.langs = langMeta;
       idIndex.chunks[chapter] = list.map(it => it.id.slice(idPrefix.length));
+      // Question links (linkPayload): the shipped order of the options, as the chunk has them.
+      for (const it of list) {
+        const lp = linkPayload(it, packsHere.filter(p => it.packs[p]));
+        if (!lp) continue;
+        const sid = it.id.slice(idPrefix.length);
+        if (links.has(sid)) { links.get(sid).clash = true; continue; }
+        links.set(sid, { payload: lp });
+      }
       // Packs
       for (const p of packsHere) {
         (packChunks[p] = packChunks[p] || []).push(meta);
@@ -348,6 +393,13 @@ function compile(root, opts) {
     // The local preview also lists every item's review status (tests/qtype-harness.html reads it: past-paper
     // items live in pyq-*.jsonl files, not in their chapter's file).
     if (opts.includeDrafts) files.set(posix(path.join(outRoot, "status", bank + ".json")), Buffer.from(JSON.stringify(Object.fromEntries(items.map(r => [r.item.id, r.item.review.status])))));
+  }
+
+  // Question links: one file per allow-listed item, named by its ID without
+  // the bank prefix; an ID two banks share gets no link (neither file).
+  for (const short of [...links.keys()].sort()) {
+    const l = links.get(short);
+    if (!l.clash) files.set(distRel + "/q/" + short + ".json", Buffer.from(JSON.stringify(l.payload)));
   }
 
   const manifests = new Map();
@@ -466,7 +518,7 @@ function build(opts = {}) {
   return result;
 }
 
-module.exports = { build, compile, questionRow, textRow, GENERATOR, TEST_ROOT, TEST_STATUSES };
+module.exports = { build, compile, questionRow, textRow, linkPayload, LINK_QTYPES, GENERATOR, TEST_ROOT, TEST_STATUSES };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

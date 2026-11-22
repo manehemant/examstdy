@@ -1,0 +1,1 @@
+{"format":1,"kind":"question-link","id":"csat:ea1g2ajyqj","bank":"csat","rev":1,"packs":["mpsc-pre","upsc-pre"],"qtype":"mcq-single","stem":"How many integers are there between 1 and 100 which have 4 as a digit but are not divisible by 4?","options":["5","11","12","13"],"math":"none","pyq":{"exam":"UPSC CSE Prelims","year":2020,"paper":"csat","n":37}}
