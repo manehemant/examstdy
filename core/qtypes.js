@@ -558,6 +558,8 @@
       guessFloor(q, rule, adjust) { return floor(name, opts(q).length, rule, adjust); },
     });
     if (spec.stemHtml) impl.stemHtml = spec.stemHtml;
+    // The parts on their own (core/qlink.js lays out a question link's card with its own choice buttons).
+    impl.partsHtml = spec.partsHtml;
     return impl;
   }
 

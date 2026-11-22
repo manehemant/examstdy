@@ -14,6 +14,12 @@
  *                                       mock: after auth that exam opens and
  *                                       becomes the active exam; mode "mock"
  *                                       opens its mock start screen
+ *   { kind: "question", exam, q,        a question link's card (/<exam>/?q=<id>,
+ *     choice }                          core/qlink.js): after auth that exam
+ *                                       opens and becomes the active exam, and
+ *                                       the question shows answered (choice,
+ *                                       0-3, the option they tapped, or null)
+ *                                       with its key and explanation
  * No intent (the home page): the picker, never SAT by default.
  *
  * ONE SAVE, ONE TAKE.
@@ -37,6 +43,7 @@
   const KEY = "examstdy.intent";
   const TTL_MS = 2 * 3600 * 1000;
   const ID_RE = /^[a-z0-9][a-z0-9-]{1,19}$/;
+  const Q_RE = /^[a-z0-9]{4,24}$/;   // an item ID without its bank prefix (core/qlink.js)
   const store = (kind) => { try { return root[kind]; } catch (_) { return null; } };
   const read = (s) => { try { return JSON.parse((s && s.getItem(KEY)) || "null"); } catch (_) { return null; } };
   const drop = (s) => { try { if (s) s.removeItem(KEY); } catch (_) {} };
@@ -50,6 +57,11 @@
       return name ? { kind: "request", name, query, notify: x.notify === true } : null;
     }
     if (x.kind === "exam" && ID_RE.test(String(x.id || ""))) return { kind: "exam", id: x.id, mode: x.mode === "mock" ? "mock" : "practice" };
+    if (x.kind === "question" && ID_RE.test(String(x.exam || "")) && Q_RE.test(String(x.q || ""))) {
+      const none = x.choice === null || x.choice === undefined;
+      if (!none && !(Number.isInteger(x.choice) && x.choice >= 0 && x.choice <= 3)) return null;
+      return { kind: "question", exam: x.exam, q: x.q, choice: none ? null : x.choice };
+    }
     return null;
   }
   const fresh = (x) => !!x && Number.isFinite(x.at) && Date.now() - x.at >= 0 && Date.now() - x.at < TTL_MS;
@@ -83,5 +95,5 @@
     return null;
   }
 
-  root.EXAMSTDY_INTENT = { save, clear, peek, forEmail, take, clean, KEY, TTL_MS };
+  root.EXAMSTDY_INTENT = { save, clear, peek, forEmail, take, clean, KEY, TTL_MS, Q_RE };
 })(self);

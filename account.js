@@ -108,7 +108,8 @@
  * leavePreview; the "check your email" panel ties a copy to that address;
  * enterApp takes it once and applies it (applyIntent): an exam opens and
  * becomes the active exam, a request goes to core/workspace.js
- * (SATPREP_AFTER_AUTH). With no intent, an account whose only SAT "choice"
+ * (SATPREP_AFTER_AUTH), and so does a question link's question (its exam
+ * opens and becomes active, core/qlink.js shows the question answered). With no intent, an account whose only SAT "choice"
  * is the old silent default (no SAT answers or tests) gets the picker, once
  * per account on this device (checkSatDefault).
  */
@@ -1253,11 +1254,13 @@
   // ── Sign-in intent (core/intent.js; see the top) ──
   const INTENT = self.EXAMSTDY_INTENT || null;
   // What a sign-in or sign-up button (or leaving preview) was for: the
-  // button's data-intent, else the exam on show, else none (the home page).
+  // button's data-intent, else a question link's question on show (core/qlink.js:
+  // the header's buttons too), else the exam on show, else none (the home page).
   function saveIntent(btn) {
     if (!INTENT) return;
     let x = null;
     try { x = btn && btn.dataset.intent ? JSON.parse(btn.dataset.intent) : null; } catch (_) { x = null; }
+    if (!x && btn) { try { x = self.QLINK ? self.QLINK.intent() : null; } catch (_) { x = null; } }
     if (!x) {
       let id = null;
       try { id = self.WORKSPACE && self.WORKSPACE.current(); } catch (_) {}
@@ -1272,15 +1275,17 @@
     self.SATPREP_AFTER_AUTH = null;
     if (!intent || !self.STORAGE_KEYS) return;
     const K = self.STORAGE_KEYS;
-    if (intent.kind === "exam") {
-      try { K.writeActiveExam(localStorage, intent.id); K.addMyExam(localStorage, intent.id); } catch (_) { return; }
+    if (intent.kind === "exam" || intent.kind === "question") {
+      // A question link's question (core/qlink.js): its exam, as an exam intent, then the question.
+      const id = intent.kind === "question" ? intent.exam : intent.id;
+      try { K.writeActiveExam(localStorage, id); K.addMyExam(localStorage, id); } catch (_) { return; }
       try { localStorage.removeItem("satprep:guest-exam"); } catch (_) {}
-      const want = examPath(intent.id);
+      const want = examPath(id);
       const seg = location.pathname.split("/").filter(Boolean)[0] || "";
-      if ((want === "/" && seg && seg !== "index.html") || (want !== "/" && seg !== intent.id)) {
+      if ((want === "/" && seg && seg !== "index.html") || (want !== "/" && seg !== id)) {
         try { history.replaceState(history.state, "", want + location.search + location.hash); } catch (_) {}
       }
-      if (intent.mode === "mock") self.SATPREP_AFTER_AUTH = intent;
+      if (intent.mode === "mock" || intent.kind === "question") self.SATPREP_AFTER_AUTH = intent;
       return;
     }
     if (intent.kind === "request") {
@@ -1747,7 +1752,7 @@
     const intent = INTENT && !u.childMode && u.role !== "child" ? INTENT.take(u.email) : null;
     if (INTENT && !intent) INTENT.clear();
     applyIntent(intent);
-    if (!intent || intent.kind !== "exam") applyGuestExam();
+    if (!intent || (intent.kind !== "exam" && intent.kind !== "question")) applyGuestExam();
     if (!intent && !offline) checkSatDefault(u); else self.SATPREP_NO_SAT_DEFAULT = false;
     // An account opens the app here: practising without an account (adults
     // first) doesn't come back by itself; its progress stays set aside.
