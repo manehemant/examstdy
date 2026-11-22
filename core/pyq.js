@@ -321,12 +321,20 @@
       note("Those questions couldn't load. Check your connection and try again.");
     });
   }
-  // "As of 2019": a past question whose answer may have changed since.
-  // In the review of a disputed question: provenance.pyq.key_dispute ("UPSC's key: option (c). Many solvers argue ...").
+  // In the review of a disputed question: provenance.pyq.key_dispute ("UPSC's key: option (c). Many solvers argue ..."),
+  // then which key the paper was marked by, from q._pyq.keySource: our solved key (no official key found),
+  // the examiner's provisional key, or the official key.
+  function markedBy(q) {
+    const ks = q._pyq.keySource;
+    if (ks === "solved") return "Marked here by our solved key.";
+    if (ks === "official-provisional") { const e = examConfig(q); return "Marked here by " + (e ? e.examiner : String(q._pyq.exam).split(" ")[0]) + "'s provisional key."; }
+    return "Marked here by the official key.";
+  }
   function disputeHtml(q) {
     if (!isDisputed(q)) return "";
-    return '<div class="pyq-dispute"><b>Disputed key.</b> ' + esc(q._pyq.disputeNote || "") + " Marked here by the official key.</div>";
+    return '<div class="pyq-dispute"><b>Disputed key.</b> ' + esc(q._pyq.disputeNote || "") + " " + esc(markedBy(q)) + "</div>";
   }
+  // "As of 2019": a past question whose answer may have changed since.
   function asOfText(q) { return isOutdated(q) ? "As of " + q._pyq.asOf + ": the answer may have changed since" : ""; }
 
   if (typeof document !== "undefined") document.addEventListener("click", (e) => {

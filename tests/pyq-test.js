@@ -113,6 +113,12 @@ function nodeChecks(dir) {
   const m39 = [0, 1, 2, 3].map(i => global.SCORING.marks({ chosen: i, correct: i === q39.correct }, s39));
   check(m39[2].marks === 2.5 && m39[3].marks === 2.5 && m39[3].kind === "correct" && m39[0].marks < 0 && m39[1].marks < 0,
     "2021 CSAT Q39: UPSC's 'C or D' scores both C and D +2.5; A and B −0.83", m39);
+  // The review says which key marked the paper: official, provisional (UPSC 2026) or our solved key (UPSC 2016, MPSC 2017-2018).
+  const fake = (keySource, exam) => ({ _pyq: { exam: exam || "UPSC CSE Prelims", keySource, keyDisputed: true, disputeNote: "Note." } });
+  const mb = [PY.disputeHtml(fake("official")), PY.disputeHtml(fake("official-provisional")), PY.disputeHtml(fake("solved")), PY.disputeHtml(fake("solved", "MPSC State Services Prelims"))];
+  check(/Marked here by the official key\.<\/div>$/.test(mb[0]) && /Marked here by UPSC(&#39;|')s provisional key\.<\/div>$/.test(mb[1]) && /Marked here by our solved key\.<\/div>$/.test(mb[2]) && /our solved key/.test(mb[3]) &&
+    disputed.filter(q => q._pyq.year === 2026).every(q => /provisional key\.<\/div>$/.test(PY.disputeHtml(q))) && disputed.filter(q => q._pyq.year !== 2026).every(q => /the official key\.<\/div>$/.test(PY.disputeHtml(q))),
+    "disputed-key review: 'Marked here by the official key', 'by UPSC's provisional key' (2026) or 'by our solved key' (no official key), from the item's key source", mb);
   // Topic sets: every chapter, mixed and past-only, every year range, many seeds.
   const C = global.RUNNER.ctxFor(p);
   let bad = 0, drawn = 0, pastOnlyMix = 0;
