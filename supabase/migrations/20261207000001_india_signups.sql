@@ -1,5 +1,6 @@
 -- Sign-ups in India only (owner, 2026-11-21: "Whole site: India only" for
--- now). Runs after 20261204000001_cost_gst_base.sql.
+-- now). Runs after 20261206000001_real_signups.sql (which counts finished
+-- sign-ups; nothing here touches it: a refused profile is never made, so never counted).
 --
 -- Visitors anywhere can browse every exam; a NEW account (a student's own, a
 -- parent's) can be made only for a country in signup_countries(), the twin of

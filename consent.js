@@ -42,7 +42,7 @@
   // country listed here can sign up, finish a Google or email-link sign-up,
   // or make a parent account. Opening another country is this one change
   // plus the same list in the database (public.signup_countries(),
-  // supabase/migrations/20261205000001_india_signups.sql; tests/india-signup-test.js
+  // supabase/migrations/20261207000001_india_signups.sql; tests/india-signup-test.js
   // checks the two agree). Accounts made before keep working wherever they are.
   const SIGNUP_COUNTRIES = Object.freeze(["IN"]);
 

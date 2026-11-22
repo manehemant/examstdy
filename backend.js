@@ -185,7 +185,7 @@
     if (/consent_required/i.test(msg)) return new BackendError("consent-required", msg);
     // The adults-first switch (20261118000001_adults_first.sql).
     if (/adults[_-]only/i.test(msg)) return new BackendError("adults-only", ADULTS_ONLY_TEXT);
-    // Sign-ups in India only (20261205000001_india_signups.sql).
+    // Sign-ups in India only (20261207000001_india_signups.sql).
     if (/region[_-]closed/i.test(msg)) return new BackendError("region-closed", REGION_CLOSED_TEXT);
     // The admin dashboard: two-step sign-in is set up but this session hasn't used it.
     if (/aal2_required/i.test(msg)) return new BackendError("aal2-required", msg);
@@ -1676,7 +1676,7 @@
       if (p.birthYear) throw new BackendError("invalid", "Birth year and country are locked once set");
       if (!root.CONSENT.isBirthYear(birthYear)) throw new BackendError("invalid", "Invalid birth year");
       if (!root.CONSENT.isCountry(country)) throw new BackendError("invalid", "Invalid country");
-      // profiles_signup_country (20261205000001): a new profile only where sign-up is open.
+      // profiles_signup_country (20261207000001): a new profile only where sign-up is open.
       if (closedCountry(country)) throw regionClosed();
       // profiles_adults_only (20261118000001): no under-18 birth year while minor accounts are off.
       if (refusedYear(birthYear)) throw adultsOnly();

@@ -178,7 +178,7 @@ function migrationFunction(file, name) {
   const end = text.indexOf("$$;", text.indexOf(" as $$", start) + 6);
   return text.slice(start, end + 3);
 }
-// Sign-ups in India only (20261205000001_india_signups.sql): suites written
+// Sign-ups in India only (20261207000001_india_signups.sql): suites written
 // before it make accounts in other countries to test other rules; this lifts
 // the country check for them (tests/india-signup-test.js tests the rule).
 async function anySignupCountry(db) {

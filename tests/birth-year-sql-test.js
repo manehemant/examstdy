@@ -36,7 +36,7 @@ const LINE = "If your birth year is wrong and you're under 18, email privacy@exa
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
-  // Written before sign-ups were limited to India (20261205000001): other countries allowed here (tests/lib.js anySignupCountry).
+  // Written before sign-ups were limited to India (20261207000001): other countries allowed here (tests/lib.js anySignupCountry).
   await require("./lib").anySignupCountry(db);
   check(files.includes("20261202000001_birth_year_edit.sql"), "every migration runs, the birth-year edit among them (the switch-on included)", files.slice(-2));
   const Y = new Date().getFullYear();

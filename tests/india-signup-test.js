@@ -34,7 +34,7 @@ const L = require("./lib");
 const { check, info, summary, sleep, pgliteDir, BASE } = L;
 const ROOT = path.resolve(__dirname, "..");
 const MIG = path.join(ROOT, "supabase", "migrations");
-const NEW_MIG = "20261205000001_india_signups.sql";
+const NEW_MIG = "20261207000001_india_signups.sql";
 const Y = new Date().getFullYear();
 const parts = process.argv.slice(2);
 const want = (p) => parts.length === 0 || parts.includes(p);
@@ -77,6 +77,13 @@ async function pg({ upTo } = {}) {
 async function sql() {
   const { db, apply, rest } = await pg({ upTo: NEW_MIG });
   const q = async (s, p) => { try { return { rows: (await db.query(s, p)).rows }; } catch (e) { return { error: e.message }; } };
+  // Dashboard sign-up counting (20261206000001_real_signups.sql, production): a finished sign-up in
+  // India is still counted once with this migration on top; a refused one never is. Checked once
+  // that migration is in this branch (it comes with the merge of production).
+  const counting = !(await q("select 1 from public.signup_counted limit 0")).error;
+  if (counting) await db.exec("alter table auth.users add column if not exists email_confirmed_at timestamptz");
+  const confirm = (uid) => q("update auth.users set email_confirmed_at = now() where id = $1", [uid]);
+  const counted = async (uid) => (await q("select count(*)::int n from public.signup_counted where user_id = $1", [uid])).rows[0].n;
   const mk = (email, meta) => q("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, JSON.stringify(meta || {})]);
   const as = async (uid, fn) => {
     await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false);`);
@@ -98,12 +105,22 @@ async function sql() {
   check(!!minorUS.error, "sql: a 15-year-old in the US gets no account either");
   const parent = await mk("parent-in@example.com", { birth_year: Y - 40, country: "IN", account_role: "parent" });
   check(!parent.error && (await q("select role from public.profiles where id = $1", [parent.rows[0].id])).rows[0].role === "parent", "sql: a parent in India signs up (parent account)", parent.error);
+  if (counting) {
+    const before = (await q("select count(*)::int n from public.signup_counted")).rows[0].n;
+    await confirm(inAdult.rows[0].id); await confirm(parent.rows[0].id);
+    const after = (await q("select count(*)::int n from public.signup_counted")).rows[0].n;
+    check(before === 0 && (await counted(inAdult.rows[0].id)) === 1 && (await counted(parent.rows[0].id)) === 1 && after === 2,
+      "sql (with 20261206 real sign-ups): the Indian adult and parent are counted once each when their email is confirmed; the refused US, GB, DE and US-15 sign-ups never are", { before, after });
+  } else info("sql: 20261206000001_real_signups.sql isn't in this branch yet: sign-up counting not checked");
   // Google / email link: the profile is finished later.
   const g = (await mk("g@example.com", {})).rows[0].id;
+  if (counting) await confirm(g);
   const cpUS = await as(g, () => q("select public.complete_profile($1, 'US', null, null, null) s", [Y - 30]));
   check(!!cpUS.error && /region_closed/.test(cpUS.error) && (await q("select birth_year from public.profiles where id = $1", [g])).rows[0].birth_year === null, "sql: complete_profile() refuses another country (nothing saved)", cpUS.error);
+  if (counting) check((await counted(g)) === 0, "sql (with 20261206 real sign-ups): an email-link sign-up refused for another country isn't counted");
   const cpIN = await as(g, () => q("select public.complete_profile($1, 'IN', 12, null, null) s", [Y - 30]));
   check(!cpIN.error && cpIN.rows[0].s === "not_required", "sql: complete_profile() accepts India", cpIN.error);
+  if (counting) check((await counted(g)) === 1, "sql (with 20261206 real sign-ups): the email-link sign-up is counted once complete_profile() gives it an Indian birth year");
   // The account made outside India before keeps working.
   check((await q("select public.can_sync($1) v", [usOld])).rows[0].v === true && (await q("select public.account_held($1) v", [usOld])).rows[0].v === false, "sql: the US account made before still syncs and isn't held");
   const by = await as(usOld, () => q("select public.update_my_birth_year($1) r", [Y - 31]));
