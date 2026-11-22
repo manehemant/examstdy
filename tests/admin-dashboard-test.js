@@ -69,7 +69,7 @@ async function mcqIds(page, pack, n) {
   return page.evaluate((p, k) => {
     const st = LOADER.forPack(p);
     return Promise.all(st.chunkIds().map(c => st.loadChunk(c))).then(ds => [].concat(...ds.map(d => d.questions))
-      .filter(q => q._levels && q._levels[p] && q.qtype === "mcq-single" && !q._set).slice(0, k).map(q => q._id));
+      .filter(q => q._levels && q._levels[p] && VARIETY.servable(q._levels[p]) && q.qtype === "mcq-single" && !q._set).slice(0, k).map(q => q._id));
   }, pack, n);
 }
 const shown = (page, id) => page.waitForFunction((x) => { const e = document.getElementById(x); return !!e && !e.hidden; }, { timeout: 30000 }, id);
@@ -299,6 +299,17 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const o2 = await order();
     const sortAttr = await adm.$eval('#trSourcesTable th[aria-sort]', t => t.getAttribute("aria-sort"));
     check(o1[0] === "Facebook" && o2[0] === "<b>bold</b>" && sortAttr === "ascending", "Traffic: the tables sort (visits: most first, then fewest first)", { o1, o2, sortAttr });
+    // Real sign-ups (20261206000001_real_signups.sql): the table's sign-ups add up to the tile, the untracked ones in "Unknown source".
+    const sumUp = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#trSourcesTable tbody tr")].map(r => [...r.children].map(c => c.textContent)),
+      tile: document.querySelector('#view-traffic [data-kpi="signups"] .adm-kpi-value').textContent, tileNote: document.querySelector('#view-traffic [data-kpi="signups"] .adm-kpi-note').textContent,
+      made: (document.querySelector('#trFunnel .adm-bar[data-key="signups"]') || {}).textContent || "", note: document.getElementById("trSourcesNote").textContent }));
+    const nOf = (t) => Number(String(t).replace(/,/g, ""));
+    const unknownRow = sumUp.rows.find(r => r[0] === "Unknown source");
+    const tracked = F.traffic.top.source.reduce((s0, x) => s0 + x.value, 0), wantUnknown = F.accounts.totals.signups - tracked;
+    check(wantUnknown > 0 && sumUp.rows.reduce((s0, r) => s0 + nOf(r[3]), 0) === F.accounts.totals.signups && sumUp.tile === nf.format(F.accounts.totals.signups) &&
+      unknownRow && nOf(unknownRow[3]) === wantUnknown && unknownRow[1] === "–" && unknownRow[2] === "–" && sumUp.made.includes(nf.format(F.accounts.totals.signups)) &&
+      sumUp.note.startsWith("Sign-ups add up to " + nf.format(F.accounts.totals.signups) + ", the Sign-ups tile.") && sumUp.tileNote === "Started, not finished: " + F.accounts.totals.started_not_finished,
+      "Traffic: \"Where visits come from\" adds up to the Sign-ups tile and the funnel's \"Made an account\" (the untracked ones in an \"Unknown source\" row); the tile notes the sign-ups started, not finished", { sumUp, tracked, wantUnknown });
 
     // More reports: the visit details (pages with markup as text, devices, countries, time on site, tags).
     await adm.click("#tab-accounts");
@@ -320,9 +331,12 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const starter = cp.rows.find(r => r.c === CAMP), none = cp.rows.find(r => r.c === "");
     const starterSignups = FA0.rows.filter(r => r.campaign === CAMP).reduce((s, r) => s + r.signups, 0);
     const tagged = F.traffic.top.campaign.reduce((s, x) => s + x.events, 0);
-    check(cp.rows.length === 4 && starter && starter.cells[1] === nf.format(crow.events) && starter.cells[2] === nf.format(starterSignups) && none && none.cells[1] === nf.format(F.traffic.totals.page_loads - tagged) &&
-      none.cells[5] === "–" && cp.best.join() === CAMP && /aren't linked to campaigns/.test(cp.note),
-      "Campaigns: each campaign's visits and sign-ups through its link, visits without a campaign, Best on the one with the most sign-ups per visit (30+ visits)", cp);
+    const gone = cp.rows.find(r => r.c === "(unknown source)");
+    const cpSum = cp.rows.reduce((s0, r) => s0 + Number(r.cells[2].replace(/,/g, "")), 0);
+    check(cp.rows.length === 5 && starter && starter.cells[1] === nf.format(crow.events) && starter.cells[2] === nf.format(starterSignups) && none && none.cells[1] === nf.format(F.traffic.totals.page_loads - tagged) &&
+      none.cells[4] === "–" && cp.best.join() === CAMP && /aren't linked to campaigns/.test(cp.note) && /same as the Sign-ups tile/.test(cp.note) &&
+      gone && gone.cells[0] === "Unknown source (account deleted since)" && gone.cells[1] === "–" && cp.rows[cp.rows.length - 1] === gone && cpSum === F.accounts.totals.signups && !cp.rows[0].cells.some(c => /confirmed/i.test(c)),
+      "Campaigns: each campaign's visits and sign-ups through its link, visits without a campaign, sign-ups deleted since as Unknown source (last); the sign-ups add up to the Traffic tile; Best on the one with the most sign-ups per visit (30+ visits)", { cp, cpSum });
 
     await adm.click("#tab-practice");
     const ln = await adm.evaluate(() => ({ exams: [...document.querySelectorAll("#lnExamsTable tbody tr")].map(r => r.dataset.exam), mau: (document.querySelector('#lnKpis [data-kpi="mau"] .adm-kpi-value') || {}).textContent,
@@ -342,7 +356,10 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
 
     await adm.click("#tab-accounts");
     const ac = { signups: await kpi(adm, "accounts", "signups"), held: await kpi(adm, "accounts", "held"), unfinished: await kpi(adm, "accounts", "unfinished"), rows: await adm.$$eval("#acDaysTable tbody tr", x => x.length) };
-    check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.unfinished_signups_deleted) && ac.rows === 30, "Accounts: sign-ups, held, unfinished sign-ups deleted and the days", ac);
+    const acUnf = await adm.evaluate(() => ({ label: document.querySelector('#view-accounts [data-kpi="unfinished"] .adm-kpi-label').textContent, note: document.querySelector('#view-accounts [data-kpi="unfinished"] .adm-kpi-note').textContent }));
+    check(ac.signups === nf.format(F.accounts.totals.signups) && ac.held === "3" && ac.unfinished === String(F.accounts.totals.started_not_finished) && ac.rows === 30 &&
+      acUnf.label === "Started, not finished" && acUnf.note === F.accounts.totals.unfinished_signups_deleted + " removed, 2 still open: no confirmed email or no birth year",
+      "Accounts: sign-ups (the same as the Traffic tile), held, started and not finished (removed and still open) and the days", { ac, acUnf });
     // Parent accounts phase 0: admin_account_stats' now.parents and now.children, counts only, under the held tile.
     const heldNote = await adm.$eval('#view-accounts [data-kpi="held"] .adm-kpi-note', e => e.textContent).catch(() => null);
     check(heldNote === "0 parent and 0 child accounts", "Accounts (phase 0): the held tile notes the parent and child account counts", heldNote);
@@ -352,10 +369,13 @@ const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.s
     const aq = await adm.evaluate(() => ({ rows: [...document.querySelectorAll("#acAcqTable tbody tr")].map(tr => [...tr.children].map(c => c.textContent)),
       note: document.getElementById("acAcqNote").textContent, imgs: document.querySelectorAll("#acAcq img").length }));
     const fbRow = aq.rows.find(r => r[0] === "facebook" && r[2] === "a-v1");
-    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].confirmed) && fbRow[5] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[6]) &&
-      aq.rows.some(r => r[0] === "(none)" && r[5] === "–" && r[6] === "–") &&
-      aq.rows.some(r => r[0] === "(none)" && r[1] === "(none)") && aq.rows.some(r => r[2] === "/<img src=x onerror=alert(1)>") && aq.imgs === 0 && new RegExp("^" + FA.totals.tagged_signups + " of " + FA.totals.signups + " adult sign-ups").test(aq.note),
-    "Accounts: where adult sign-ups came from: source, campaign, ad, sign-ups, confirmed, activated and rate per row; untagged as (none) with sign-ups only; markup in an ad name shown as text", aq);
+    const unk = aq.rows[aq.rows.length - 1];
+    check(aq.rows.length === FA.rows.length && fbRow && fbRow[3] === nf.format(FA.rows[0].signups) && fbRow[4] === nf.format(FA.rows[0].activated) && /%$/.test(fbRow[5]) &&
+      aq.rows.some(r => r[0] === "(none)" && r[4] === "–" && r[5] === "–") && unk[0] === "Unknown source" && unk[3] === nf.format(FA.totals.unknown_signups) &&
+      aq.rows.reduce((s0, r) => s0 + Number(r[3].replace(/,/g, "")), 0) === F.accounts.totals.signups &&
+      aq.rows.some(r => r[0] === "(none)" && r[1] === "(none)") && aq.rows.some(r => r[2] === "/<img src=x onerror=alert(1)>") && aq.imgs === 0 &&
+      new RegExp("^" + FA.totals.tagged_signups + " of " + nf.format(FA.totals.signups) + " sign-ups came").test(aq.note) && /deleted since/.test(aq.note),
+    "Campaigns: where sign-ups came from: source, campaign, ad, sign-ups, activated and rate per row; untagged as (none) with sign-ups only; deleted since as Unknown source (last); adds up to the Traffic tile; markup in an ad name shown as text", { aq, unk });
 
     // Team accounts (left out of the numbers): the panel, add by email, remove; text only.
     await adm.click("#tab-accounts");

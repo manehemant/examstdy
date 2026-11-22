@@ -158,7 +158,7 @@ function simulate(start, days, opts) {
   // weakest topic chosen with a matching reason
   const p = C.buildPlan(state(add(D0, 1), { testDate: add(D0, 90), lastTestDate: D0, gap: "math" }));
   const set = p.tasks.find(t => t.kind === "set");
-  check(set.section === "math" && set.topics[0] === "geometry" && set.difficulty === "easy" && /40%/.test(set.why), "weakest topic (geometry 8/20) first, at easy difficulty, with its accuracy in the reason", set);
+  check(set.section === "math" && set.topics[0] === "geometry" && set.difficulty === "medium" && /40%/.test(set.why), "weakest topic (geometry 8/20) first, at medium difficulty (the floor: never easy), with its accuracy in the reason", set);
 }
 
 process.exit(summary() ? 1 : 0);

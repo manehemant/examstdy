@@ -3431,7 +3431,8 @@ body.has-update-banner .float-dock { display: none !important; }
 .skill-rising .skill-trend, .skill-top .skill-trend { color: var(--ok-ink); font-weight: 600; }
 
 /* Difficulty choices: five, so they wrap to two rows when narrow. */
-.segmented.seg-wrap { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+/* Difficulty: Auto, Mixed, Medium, Hard (no Easy since the difficulty floor) fit one row from 360px; wraps only with larger text. */
+.segmented.seg-wrap { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr)); }
 #practiceLevelNote { margin-top: 0.25rem; }
 
 /* Daily progress before any score: one line, no empty chart. */
@@ -3837,7 +3838,7 @@ body.has-update-banner .float-dock { display: none !important; }
   min-height: 44px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "name badge" "desc desc" "note note";
+  grid-template-areas: "name badge" "tagline tagline" "desc desc" "note note";
   align-content: start;
   align-items: start;
   gap: 0.35rem 0.6rem;
@@ -3855,6 +3856,7 @@ body.has-update-banner .float-dock { display: none !important; }
 .exam-option:hover { border-color: var(--accent-ink); box-shadow: var(--shadow-md); }
 .exam-option:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .exam-option-name { grid-area: name; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; }
+.exam-option-tagline { grid-area: tagline; font-weight: 600; font-size: 0.9rem; color: var(--accent-ink); line-height: 1.4; }
 .exam-option-desc { grid-area: desc; font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; }
 .exam-option-note { grid-area: note; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.4; }
 .exam-badge {
@@ -3869,8 +3871,6 @@ body.has-update-banner .float-dock { display: none !important; }
   background: var(--tint);
   color: var(--ink-soft);
 }
-.exam-badge-ready { color: var(--accent-ink); }
-.exam-badge-beta { color: var(--ink); }
 
 /* ── The visitor home page (#examPicker, web layout 2026-11-17) ──
    Full width: the top bar, hero, footer and dark band run edge to edge, their
@@ -3901,7 +3901,9 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .home-hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2rem 3rem; padding-top: 2.5rem; padding-bottom: 2.5rem; }
 .home-hero-main { flex: 999 1 32rem; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
 .home-eyebrow { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--accent-ink); letter-spacing: 0.02em; }
-.home .picker-title { font-size: 1.75rem; line-height: 1.12; max-width: 45rem; margin: 0; }
+.home-headline { font-size: 2.1rem; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; max-width: 45rem; margin: 0; }
+.home-headline-sub { margin: 0; font-size: 1.1rem; line-height: 1.5; color: var(--ink-soft); max-width: 40rem; }
+.home .picker-title { font-size: 1.3rem; font-weight: 700; line-height: 1.25; max-width: 45rem; margin: 0.5rem 0 0; }
 .home .picker-sub { margin: 0; font-size: 1.05rem; line-height: 1.55; color: var(--ink-soft); max-width: 40rem; }
 .home .exam-search { max-width: 40rem; display: flex; flex-direction: column; gap: 0.6rem; margin: 0.5rem 0 0; }
 .exam-search-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
@@ -3914,7 +3916,7 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .home-quick-title { font-size: 0.85rem; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
 .home-quick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .home-quick-btn {
-  width: 100%; min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name arrow" "meta arrow";
+  width: 100%; min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name arrow";
   align-items: center; gap: 0 0.75rem; text-align: left; font: inherit; color: var(--ink); background: var(--card);
   border: 1.5px solid var(--border); border-radius: 10px; padding: 0.55rem 0.9rem; cursor: pointer;
   transition: border-color 0.15s ease;
@@ -3922,7 +3924,6 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 .home-quick-btn:hover { border-color: var(--accent-ink); }
 .home-quick-btn:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
 .home-quick-name { grid-area: name; font-weight: 700; font-size: 0.98rem; overflow-wrap: anywhere; }
-.home-quick-meta { grid-area: meta; font-size: 0.8rem; color: var(--ink-muted); }
 .home-quick-arrow { grid-area: arrow; color: var(--accent-ink); font-weight: 700; }
 .home-quick-all { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; font-size: 0.92rem; font-weight: 600; color: var(--accent-ink); border-radius: 6px; }
 
@@ -3932,7 +3933,7 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 #examListTitle[hidden] + .home-lead { display: none; }
 .exam-request-open { min-height: 44px; font-size: 0.95rem; font-weight: 600; padding: 0 0.2rem; }
 .home .exam-list { gap: 1rem; }
-.home .exam-option { grid-template-rows: auto auto 1fr auto; grid-template-areas: "name badge" "desc desc" "note note" "go go"; gap: 0.55rem 0.6rem; padding: 1.25rem; min-height: 11rem; }
+.home .exam-option { grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "name badge" "tagline tagline" "desc desc" "note note" "go go"; gap: 0.55rem 0.6rem; padding: 1.25rem; min-height: 11rem; }
 .home .exam-option-name { font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
 .home .exam-option-desc { font-size: 0.9rem; line-height: 1.5; }
 .home .exam-option-note { align-self: end; font-size: 0.82rem; }
@@ -4021,7 +4022,8 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
   .home-nav { order: 0; flex: 1 1 auto; }
   .home-top [data-open-settings], .home-top .guest-head { margin-left: 0; }
   body:not([data-guest]) .home-top [data-open-settings] { margin-left: auto; }
-  .home .picker-title { font-size: 2.6rem; }
+  .home-headline { font-size: 3rem; }
+  .home .picker-title { font-size: 1.5rem; }
   .home-hero-row { padding-top: 3.5rem; padding-bottom: 3.25rem; }
   .home .exam-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-h2 { font-size: 2rem; }
@@ -4034,10 +4036,12 @@ body[data-guest] .home-top [data-open-settings] { display: none; }
 }
 @media (min-width: 1024px) {
   .home-hero-row { padding-top: 4.5rem; padding-bottom: 4rem; }
-  .home .picker-title { font-size: 3.4rem; line-height: 1.08; letter-spacing: -0.02em; }
-  body:not([data-guest]) .home .picker-title { font-size: 2.4rem; }
   body:not([data-guest]) .home-hero-row { padding-top: 3rem; padding-bottom: 2.5rem; }
-  .home .picker-sub { font-size: 1.25rem; }
+  .home-headline { font-size: 4rem; line-height: 1.04; }
+  body:not([data-guest]) .home-headline { font-size: 3rem; }
+  .home-headline-sub { font-size: 1.3rem; }
+  .home .picker-title { font-size: 1.6rem; }
+  .home .picker-sub { font-size: 1.1rem; }
   .home .exam-list { grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 1.25rem; }
   .home .exam-option { min-height: 12.5rem; padding: 1.4rem; }
 }
@@ -4402,9 +4406,8 @@ body[data-workspace] #settingsHelp { display: none; }
    in its own box on a narrow screen, never the page. */
 .qt-math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 0; }
 .option-text:has(.qt-math-wide), .qt-item-text:has(.qt-math-wide) { min-width: 0; max-width: 100%; }
-/* Platform practice: the estimate caveat (F5) and what practice covers so far (F6). */
-.pf-caveat, .pf-coverage { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
-.pf-coverage { margin: 0; }
+/* Platform practice: the estimate caveat (F5). */
+.pf-caveat { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
 /* The one daily goal and streak across all exams, on a platform workspace. */
 .pf-today-goal { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
 
@@ -4521,7 +4524,7 @@ body[data-workspace] #settingsHelp { display: none; }
 .mk-paper-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
 .mk-paper-name { font-size: 1rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .mk-paper-facts { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.mk-paper-marking, .mk-paper-cover, .mk-paper-mini, .mk-live { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+.mk-paper-marking, .mk-paper-mini, .mk-live { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
 .mk-live { color: var(--ink); font-weight: 700; }
 .mk-go { min-height: 44px; align-self: flex-start; margin-top: 0.15rem; }
 .mk-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--tint); color: var(--ink-soft); white-space: nowrap; }
@@ -4532,7 +4535,6 @@ body[data-workspace] #settingsHelp { display: none; }
 .mk-hist-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border-soft); font-size: 0.85rem; min-width: 0; }
 .mk-hist-text { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .mk-hist-date { font-weight: 700; color: var(--ink-muted); }
-.mk-hist-cov { font-size: 0.78rem; color: var(--ink-muted); }
 .mk-hist-marks { font-weight: 800; font-variant-numeric: tabular-nums; }
 .mk-hist-review { min-height: 44px; }
 
@@ -4639,7 +4641,6 @@ body[data-workspace] #settingsHelp { display: none; }
 .pl-price { font-size: 1rem; white-space: nowrap; }
 .pl-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--border); background: var(--tint); color: var(--ink-soft); white-space: nowrap; }
 .pl-note { background: var(--tint); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem; font-weight: 600; }
-.pl-honest { color: var(--ink-soft); }
 .pl-free { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.9rem; }
 .pl-buy { display: flex; flex-direction: column; gap: 0.6rem; border-top: 1px solid var(--border); padding-top: 0.9rem; }
 .pl-choices { border: none; display: flex; flex-direction: column; gap: 0.35rem; }
@@ -4743,6 +4744,34 @@ body[data-shell="picker"] .home-top [data-open-settings] { display: none; }
   body[data-shell="picker"] .app { margin-left: var(--nav-w); max-width: none; padding: 0; }
   body[data-shell="picker"] .home-top { display: none; }
   body[data-shell="picker"] .home .exam-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ── PREVIEW BANNER (core/preview.js): a strip across the top while preview mode
+   is on. --preview-h is its measured height (0 otherwise); the page and the
+   top-anchored bars move down by it, so it covers no content at any width. ── */
+:root { --preview-h: 0px; }
+.preview-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 35;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 0.5rem;
+  padding: max(0.15rem, env(safe-area-inset-top)) 0.75rem 0.15rem;
+  background: #fff3cd; color: #5c4400; border-bottom: 1px solid #e0c36c;
+  font-size: 0.8rem; font-weight: 600; line-height: 1.3; text-align: center;
+}
+.preview-banner a { color: inherit; text-decoration: underline; display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.25rem; }
+body[data-preview] { padding-top: var(--preview-h); }
+body[data-preview] .toast { top: calc(max(0.75rem, env(safe-area-inset-top)) + var(--preview-h)); }
+body[data-preview] .mk-bar { top: var(--preview-h); }
+@media (min-width: 768px) {
+  body[data-preview] #quiz { top: var(--preview-h); }
+}
+@media (min-width: 1024px) {
+  body[data-preview]:is([data-shell="exam"], [data-shell="picker"]) .app-nav { top: var(--preview-h); }
+  body[data-preview] .auth-brand { top: var(--preview-h); }
+  body[data-preview] .pf-quiz-body.has-stimulus .pf-passage { top: calc(1rem + var(--preview-h)); }
+  body[data-preview] .mk-side { top: calc(4.5rem + var(--preview-h)); }
+  body[data-preview] .mk-qarea.has-stimulus .pf-passage { top: calc(5rem + var(--preview-h)); }
+  body[data-preview] .result-summary { top: calc(1.5rem + var(--preview-h)); }
+  body[data-preview] .detail-body.has-stim .detail-stim { top: calc(var(--sp-4) + var(--preview-h)); }
 }
 
 /* ── Previous year papers (core/pyq.js) and image figures (core/qtypes.js) ── */

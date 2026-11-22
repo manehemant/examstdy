@@ -30,7 +30,11 @@ function check(cond, name, detail) {
   return cond;
 }
 
-const OLD_SRC = execFileSync("git", ["show", OLD_REF + ":irt.js"], { cwd: ROOT, encoding: "utf8" });
+// The route cuts were re-simulated on purpose for the difficulty floor (owner,
+// 2026-11-20; packs/sat/scoring.js routeCut): the old file gets the same cuts,
+// so everything else is still compared with it exactly.
+const OLD_SRC = execFileSync("git", ["show", OLD_REF + ":irt.js"], { cwd: ROOT, encoding: "utf8" })
+  .replace("routeCut: { rw: -0.1, math: 0.15 },", "routeCut: { rw: -0.13, math: 0.13 },");
 // The old file's IIFE binds its root to `self`: hand it a private object.
 function loadOld() { const r = {}; new Function("self", "module", OLD_SRC)(r, undefined); return r.IRT; }
 const OLD = loadOld();
@@ -123,7 +127,7 @@ sweep("prob", Array.from({ length: 2000 }, () => [(rnd() - 0.5) * 10, randItem()
 
 // ── Routing, scale, counts, hash ──
 console.log("Routing, scale, domain counts, hash");
-const thetas = [-Infinity, -5, -0.1000001, -0.1, -0.0999999, 0, 0.1499999, 0.15, 0.1500001, 5, Infinity, NaN, undefined, null, "0.2"];
+const thetas = [-Infinity, -5, -0.1300001, -0.13, -0.1299999, -0.1, 0, 0.1299999, 0.13, 0.1300001, 0.15, 5, Infinity, NaN, undefined, null, "0.2"];
 for (let i = 0; i < 400; i++) thetas.push(Math.round((-4 + rnd() * 8) * 1000) / 1000);
 const sections = ["rw", "math", "reading", "writing", undefined, null, "", "MATH", "toString", "__proto__", "hasOwnProperty"];
 const routeCases = [];

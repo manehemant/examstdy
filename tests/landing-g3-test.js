@@ -4,9 +4,9 @@
  * reports/testing/2026-11-18-live-g1-g3.md): what a cold visitor to an ad
  * landing page (/upsc-pre/, /mpsc-pre/) sees without signing in or opening
  * anything:
- *   - "Early practice" with the chapter count (#ehMeta, as the picker says it);
- *   - the named-topics coverage note (pack.json practice.coverageNote, "modern
- *     Indian history") in the guest card;
+ *   - no "Early practice" or chapter count under the title (#ehMeta) and no
+ *     coverage note in the guest card (#pfCoverage; pack.json has no
+ *     practice.coverageNote): the owner removed them on 2026-11-21;
  *   - "No card needed" beside Sign up free, only while FEATURES.plans and
  *     paywall are off;
  *   - the empty chart says the chart starts with a free account (practice is open);
@@ -29,7 +29,8 @@ const PORT = Number(process.env.G3_PORT || 5651);
 let BASE = process.env.BASE_URL || `http://127.0.0.1:${PORT}/`;
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const CB = /College Board/;
-const COUNTS = { "upsc-pre": "12 of 17 chapters", "mpsc-pre": "22 of 22 chapters" };   // with the approved previous year papers (pyq-release)
+// Coverage wording the student mustn't see (owner, 2026-11-21).
+const PLAYED_DOWN = /early practice|practice ready|chapters|so far|being added|covered yet|limited coverage/i;
 
 // The landing page as it stands once the guest card has rendered.
 async function landing(page) {
@@ -44,6 +45,7 @@ async function landing(page) {
       cov: cov ? cov.textContent : null, covShown: vis(cov), nocard: nc ? nc.textContent : null, nocardShown: vis(nc),
       nocardBesideSignup: !!nc && nc.parentElement === (document.querySelector('#pfGuest [data-guest-act="signup"]') || {}).parentElement,
       empty: empty.textContent, emptyShown: vis(empty), foot: foot ? foot.textContent : "", footShown: vis(foot),
+      guestText: (document.getElementById("pfGuest") || {}).textContent || "",
       pfFeet: [...document.querySelectorAll("[data-pf-screen] [data-tm-line]")].map(e => e.textContent),
       overflow: document.documentElement.scrollWidth - innerWidth,
     };
@@ -53,7 +55,8 @@ async function landing(page) {
 async function guestChecks(browser) {
   for (const id of ["upsc-pre", "mpsc-pre"]) {
     const J = readJson(path.join(ROOT, "packs", id, "pack.json"));
-    const note = J.practice.coverageNote.en, notice = J.trademark.notice.en;
+    const notice = J.trademark.notice.en;
+    check(!(J.practice || {}).coverageNote, `${id}: pack.json has no practice.coverageNote`);
     for (const [w, h] of [[1440, 900], [390, 844], [360, 740]]) {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
@@ -64,8 +67,8 @@ async function guestChecks(browser) {
       await page.goto(BASE + id + "/", { waitUntil: "load" });
       const g = await landing(page);
       const tag = `${id} ${w}px cold visit`;
-      check(g.path === "/" + id + "/" && g.metaShown && g.meta.includes("Early practice · " + COUNTS[id]), `${tag}: "Early practice · ${COUNTS[id]}" under the title`, g.meta);
-      check(g.covShown && g.cov === note && /previous year papers/.test(g.cov) && !/so far|aren't covered/.test(g.cov), `${tag}: the practice note (subjects and previous year papers, no 'so far' caveat) is on show`, g.cov);
+      check(g.path === "/" + id + "/" && !PLAYED_DOWN.test(g.meta), `${tag}: no "Early practice" or chapter count under the title`, g.meta);
+      check(g.cov === null && !PLAYED_DOWN.test(g.guestText), `${tag}: no coverage note in the guest card`, { cov: g.cov, guest: g.guestText.slice(0, 200) });
       check(g.nocardShown && g.nocard === "No card needed" && g.nocardBesideSignup, `${tag}: "No card needed" on show beside Sign up free (plans and paywall off)`, g);
       check(g.emptyShown && g.empty === "Your progress chart starts with a free account.", `${tag}: the empty chart says it starts with a free account`, g.empty);
       check(g.footShown && !CB.test(g.foot) && g.foot.includes("not affiliated with any exam body") && g.foot.includes(notice), `${tag}: the footer has the short line and the exam's own notice, no College Board notice`, g.foot);
@@ -114,8 +117,8 @@ async function accountChecks() {
     await page.goto(BASE + "upsc-pre/", { waitUntil: "load" });
     await page.waitForSelector("#pfPracticeCard", { visible: true, timeout: 30000 });
     const u = await page.evaluate(() => ({ meta: document.getElementById("ehMeta").textContent, foot: document.querySelector("#examHome [data-tm-line]").textContent, cov: (document.getElementById("pfCoverage") || {}).textContent }));
-    check(u.meta.includes("Early practice · " + COUNTS["upsc-pre"]) && !CB.test(u.foot) && /Union Public Service Commission/.test(u.foot) && /previous year papers 2016–2026/.test(u.cov || ""),
-      "signed in, /upsc-pre/: the chapter count, the coverage note and the exam's own footer line", u);
+    check(!PLAYED_DOWN.test(u.meta) && u.cov === undefined && !CB.test(u.foot) && /Union Public Service Commission/.test(u.foot),
+      "signed in, /upsc-pre/: no chapter count or coverage note; the exam's own footer line", u);
     await page.close();
     const sp = await browser.newPage();
     await sp.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = Object.assign(window.SATPREP_TEST_HOOK || {}, { exam: "sat" }); });
