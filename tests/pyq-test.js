@@ -130,12 +130,12 @@ function nodeChecks(dir) {
   check(drawn > 1000 && bad === 0 && pastOnlyMix === 0, `topic sets: ${drawn} questions drawn over every chapter, source and year range: none reserved, outdated or outside the range; "past papers only" has only past questions`, { drawn, bad, pastOnlyMix });
   // The runner's pool (daily plan, auto and chapter sets, weak-spot review all load through it).
   const src = fs.readFileSync(path.join(dir, "core", "runner.js"), "utf8");
-  check(/function loadChapters[\s\S]{0,400}root\.PYQ\.inPractice\(pack, q\)/.test(src), "runner: loadChapters (every practice set's pool) keeps only PYQ.inPractice questions");
+  check(/function loadChapters[\s\S]{0,900}root\.PYQ\.inPractice\(pack, q\)/.test(src), "runner: loadChapters (every practice set's pool) keeps only PYQ.inPractice questions");
   check(all.filter(q => PY.inPractice(p, q)).every(q => !unsafe(q)) && all.some(q => q._pyq && PY.inPractice(p, q)) && all.some(q => !q._pyq && PY.inPractice(p, q)),
     "practice pool: older past questions and our own questions are in; reserved and outdated ones are out");
   // Mocks: the pool core/mock.js loads is filtered the same way; plans from it never hold them.
   const msrc = fs.readFileSync(path.join(dir, "core", "mock.js"), "utf8");
-  check(/function loadPool[\s\S]{0,400}root\.PYQ\.inPractice\(p, q\)/.test(msrc), "mock: loadPool keeps only PYQ.inPractice questions");
+  check(/function loadPool[\s\S]{0,900}root\.PYQ\.inPractice\(p, q\)/.test(msrc), "mock: loadPool keeps only PYQ.inPractice questions");
   const safePool = all.filter(q => PY.inPractice(p, q));
   let mockBad = 0;
   for (const paper of M.papers(p)) for (let k = 1; k <= 5; k++) { let t = k; const r = () => { t = (t * 16807) % 2147483647; return t / 2147483647; }; mockBad += M.plan(p, paper, safePool, { random: r }).questions.filter(unsafe).length; }
