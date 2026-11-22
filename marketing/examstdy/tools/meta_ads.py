@@ -3,7 +3,8 @@
 Safety model:
   - `draft` creates campaign + ad set + ad, always PAUSED. Nothing spends. The
     ad copy must pass the content guard (meta.content_problems: no exam
-    trademarks, no "boost") and carry the age line ("18 and over").
+    trademarks, no "boost"). No age line or non-affiliation line is required
+    (owner, 2026-11-21: no disclaimers); an "18+" or "adults only" line is refused.
   - `add-ad` adds one more ad (a new creative) to an existing ad set, always
     PAUSED, with the same checks. It changes no budget.
   - `activate` and `set-budget` change spending; Claude Code asks the owner
@@ -54,7 +55,9 @@ EVENTS = {"lead": "LEAD", "signup": "COMPLETE_REGISTRATION"}  # only with a Pixe
 CTAS = {"LEARN_MORE", "SIGN_UP", "SUBSCRIBE"}
 AD_LIMITS = {"headline": 60, "primary_text": 500, "description": 60}
 MIN_AGE = 19  # launch plan G11: 18 not approved for ads
-AGE_LINE = re.compile(r"18 and over|18\+", re.I)  # launch plan: the age line in every ad's text
+# Owner 2026-11-21: no disclaimers in ads (no age line, no non-affiliation line) and
+# never "18+" / "adults only" wording: ExamStdy is not adult-only. Refused, not required.
+AGE_LINE = re.compile(r"18 and over|18\+|adults? only", re.I)
 # Optional manual placements in a spec ("placements"); without it Meta picks
 PLACEMENT_KEYS = {
     "publisher_platforms": {"facebook", "instagram"},
@@ -223,7 +226,7 @@ def placements_problem(pl) -> str | None:
 
 
 def ad_copy_problems(spec: dict) -> list:
-    """Length limits, the content guard (trademarks, boost) and the age line."""
+    """Length limits, the content guard (trademarks, boost) and no adult-only wording."""
     out = []
     for key, limit in AD_LIMITS.items():
         val = spec.get(key) or ""
@@ -232,8 +235,10 @@ def ad_copy_problems(spec: dict) -> list:
         out += meta.content_problems(val, key)
     for key in ("name", "ad_name", "link"):
         out += meta.content_problems(str(spec.get(key) or ""), key)
-    if not AGE_LINE.search(spec.get("primary_text") or ""):
-        out.append("primary_text needs the age line ('For students 18 and over')")
+    for key in ("headline", "primary_text", "description"):
+        hits = sorted({m.group(0) for m in AGE_LINE.finditer(spec.get(key) or "")})
+        if hits:
+            out.append(f"{key} has adult-only wording ({', '.join(map(repr, hits))}): ExamStdy is not adult-only")
     return out
 
 
