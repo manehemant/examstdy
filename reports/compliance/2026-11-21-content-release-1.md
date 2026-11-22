@@ -13,3 +13,24 @@
 **External requests found (new):** none.
 
 **Open questions:** none.
+
+---
+
+# Delta review: 9350b10 to 939138c (2026-11-22)
+
+**Verdict: GO (CLEAR)** for exact commit 939138c.
+
+**Scope:** `git diff 9350b10 939138c`, excluding tests. Release-only commits ce91e54, faf1981 and 939138c (script.js weak-spot levels, account.js early-tap replay, version bumps in index.html, admin.html, checkout.html, parent.js and core/plans.js). The merges of production e0a8c4c and 4b2634d are already live; after them, the only non-content files that differ from origin/production are index.html, script.js, sw.js, parent.js, packs/registry.js and packs/sat/*, all covered above or in the 9350b10 review.
+
+**Findings:** no real legal problems.
+- Privacy (privacy.html:68, unchanged): satprep:weak-levels is still written only to localStorage and never sent (no new fetch, beacon or upload touches it), and it is still cleared on sign-out and deletion. The new `_v` field is the content data hash (sw.js DATA_VERSION, for example "fb6a01019947"), the same for every user, so it says nothing about the student. The notice's phrase "holding only those questions' IDs and their level" leaves out this hash and the "retired" status, but neither is personal data, so the notice stays materially accurate. Optional wording if wanted: "...their level (or that the question was retired) and the content version". Not required.
+- account.js early-tap replay: it holds a click on a practice card while scripts load and replays it. Nothing is stored or sent.
+- Trademarks and claims: one new user-facing string ("Couldn't open these weak spots / Check your connection and try again; they're kept until then."). It contains no marks and no claims.
+
+**External requests found (new):** none.
+
+**Open questions:** none.
+
+# Delta review: 939138c to 39e19c9 (2026-11-22)
+
+**Verdict: GO (CLEAR)** for exact commit 39e19c9. Checked with `git diff 939138c..39e19c9` and `git show --remerge-diff 39e19c9`. It is a merge of 939138c and origin/production c020d16 (the past papers, already approved and live). The conflict resolution touches only cache-buster numbers (index.html, admin.html, checkout.html, parent.js, core/plans.js, sw.js SHELL_VERSION 98). The only lines that differ from both parents are the generated pack hashes in packs/registry.js and this branch's already-reviewed `unscored` line in core/exam-packs.js. There are no new external requests, no new user-facing copy and no new marks or claims.
