@@ -88,8 +88,9 @@ async function toAge(page, route) {
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await page.waitForSelector("#homeQuick", { timeout: 30000 }).catch(() => {});
       await layout(page, `${tag}-home`);
-      const cta = await page.evaluate(() => { const b = document.querySelector(".home-cta-btn"); return b ? { text: b.textContent.trim(), act: b.dataset.guestAct, vis: b.getClientRects().length > 0 } : null; });
-      check(cta && cta.act === "signup" && cta.vis, `${tag} home: the CTA is "Sign up free"`, cta);
+      const cta = await page.evaluate(() => { const b = document.querySelector(".home-cta-btn"); return b ? { text: b.textContent.trim(), jump: b.dataset.homeJump, vis: b.getClientRects().length > 0 } : null; });
+      // r2 (93ff197): production's "Start your climb" CTA (jumps to the exam list) was taken in the merge.
+      check(cta && cta.text === "Start your climb" && cta.jump === "exams" && cta.vis, `${tag} home: the CTA is "Start your climb" (jumps to the exams)`, cta);
       for (const r of ["neet/", "upsc-pre/", "jee-adv/"]) {
         await page.goto(BASE + r, { waitUntil: "networkidle0" });
         await page.waitForSelector("#pfGuest", { timeout: 30000 });

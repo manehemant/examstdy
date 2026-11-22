@@ -28,3 +28,8 @@ This is not legal advice, and nothing here says the release is legally safe. Fol
 ## Open questions
 
 None new.
+
+## Re-check at b3bc2a3 (one commit on 93ff197)
+
+**GO for exact commit b3bc2a3:** conditions 2 and 3 are met. PRIVACY_UPDATED is 2026-11-22. All six "21 November" in privacy.html now read 22 November, none are left. brand.js is ?v=17 on six pages (auth/confirm moved from 17 to 18). Row 79 has my sentence word for word. SHELL_VERSION is 100. The privacy pin test passes, and the diff changes nothing else.
+Conditions 1 (the migration ships in the same deploy, after 20261206000001) and 4 (the pinned post and FB cover are swapped) still apply at deploy. This is not legal advice.
