@@ -69,6 +69,8 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await db.exec(STUBS);
   // Auth fills raw_app_meta_data (its provider); the shared stand-in has no such column.
   await db.exec("alter table auth.users add column raw_app_meta_data jsonb default '{}'::jsonb");
+  // And email_confirmed_at (a sign-up counts once its email is confirmed: 20261206000001_real_signups.sql).
+  await db.exec("alter table auth.users add column email_confirmed_at timestamptz");
   const files = fs.readdirSync(MIG).filter(f => f.endsWith(".sql") && !/_switch_on_/.test(f)).sort();
   for (const f of files) {
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
@@ -83,17 +85,18 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     try { return await fn(); } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
   };
   const Y = new Date().getFullYear();
-  const mk = async (email, meta, provider) => (await db.query("insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3) returning id",
-    [email, JSON.stringify(meta || {}), JSON.stringify(provider ? { provider } : {})])).rows[0].id;
+  // A new auth user; its email confirmed unless unconfirmed (Auth confirms a Google sign-up at once).
+  const mk = async (email, meta, provider, unconfirmed) => (await db.query("insert into auth.users (email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at) values ($1, $2, $3, $4) returning id",
+    [email, JSON.stringify(meta || {}), JSON.stringify(provider ? { provider } : {}), unconfirmed ? null : new Date().toISOString()])).rows[0].id;
   const today = (await one("select public.ist_today()::text d")).d;
   // A parent's PIN (family picker): set before the first child, as the parent page does (set_parent_pin()).
   const pinFor = async (parent) => { await db.query("insert into public.family_pins (parent_id, pin_hash) values ($1, extensions.crypt('2580', extensions.gen_salt('bf', 4))) on conflict do nothing", [parent]); await require("./lib").unlockParent(db, parent); };
   const day = (n) => (await_day(n));
   function await_day(n) { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
-  const ADMIN = await mk("owner@example.com", { birth_year: Y - 40, country: "IN" }, "email");
-  const S1 = await mk("s1@example.com", { birth_year: Y - 25, country: "IN" }, "email");
-  const S2 = await mk("s2@example.com", { birth_year: Y - 30, country: "IN" }, "google");
+  const ADMIN = await mk("owner@school.test", { birth_year: Y - 40, country: "IN" }, "email");
+  const S1 = await mk("s1@school.test", { birth_year: Y - 25, country: "IN" }, "email");
+  const S2 = await mk("s2@school.test", { birth_year: Y - 30, country: "IN" }, "google");
   await db.query("insert into public.staff (user_id) values ($1)", [ADMIN]);
 
   // ── Access ──
@@ -283,16 +286,17 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   // ── Accounts: sign-ups by method, deletions, held ──
   let ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
   check(ac.totals.email === 1 && ac.totals.google === 1 && ac.totals.signups === 2, "accounts: sign-ups today by method (Auth's provider; the admin's own sign-up left out: 1 email, 1 Google)", ac.totals);
-  const kid = await mk("kid-google@example.com", {}, "google");   // a Google sign-up, no birth year yet
+  const kid = await mk("kid-google@school.test", {}, "google");   // a Google sign-up, no birth year yet
   await db.query("delete from auth.users where id = $1", [kid]);
-  const gone = await mk("gone@example.com", { birth_year: Y - 33, country: "IN" }, "email");
+  const gone = await mk("gone@school.test", { birth_year: Y - 33, country: "IN" }, "email");
   await db.query("delete from auth.users where id = $1", [gone]);
-  const oldUnfinished = await mk("old@example.com", {}, "email");
+  const oldUnfinished = await mk("old@school.test", {}, "email");
   await db.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [oldUnfinished]);
   await db.query("select public.purge_unfinished_signups()");
   ac = (await adm("select public.admin_account_stats($1::date, $1::date, false) r", [today])).rows[0].r;
-  check(ac.totals.unfinished_signups_deleted === 1 && ac.totals.deleted === 2 && ac.totals.signups === 5 && !("under18_stopped" in ac.totals), "accounts: a Google sign-up deleted the same day with no birth year counts as an unfinished sign-up deleted; other deletions (and the day-old purge) as deleted", ac.totals);
-  const fail = await q("insert into auth.users (email, raw_user_meta_data) values ('teen@example.com', $1) returning id", [JSON.stringify({ birth_year: Y - 15, country: "IN" })]);
+  check(ac.totals.unfinished_signups_deleted === 2 && ac.totals.deleted === 1 && ac.totals.signups === 3 && ac.totals.started_not_finished === 2 && ac.totals.still_unfinished === 0 && !("under18_stopped" in ac.totals),
+    "accounts (20261206000001_real_signups.sql): sign-ups are finished accounts only (3); a Google sign-up deleted with no birth year and the day-old purge are unfinished sign-ups deleted (started, not finished: 2), never sign-ups; a finished account deleted is a deletion", ac.totals);
+  const fail = await q("insert into auth.users (email, raw_user_meta_data) values ('teen@school.test', $1) returning id", [JSON.stringify({ birth_year: Y - 15, country: "IN" })]);
   check(!!fail.error && ac.now.staff === 1 && ac.now.accounts === 2, "accounts: an under-18 birth year makes no account (adults first) and no count; accounts now leave staff out", { err: fail.error, now: ac.now });
   await db.query("update public.profiles set birth_year = $2 where id = $1", [S2, Y - 30]);
   await db.exec("alter table public.profiles disable trigger profiles_adults_only");
@@ -316,7 +320,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     const stats = async (own) => (await adm("select public.admin_account_stats($1::date, $1::date, $2) r", [today, !!own])).rows[0].r;
     const st0 = await stats(false);
     await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
-    const PAR = await mk(`parent-${on}@example.com`, { birth_year: Y - 41, country: "IN", account_role: "parent" }, "email");
+    const PAR = await mk(`parent-${on}@school.test`, { birth_year: Y - 41, country: "IN", account_role: "parent" }, "email");
     const kidUser = await mk(`child-${on ? "a" : "b"}0000000-0000-4000-8000-000000000000@children.invalid`, { timezone: "Asia/Kolkata" }, "email");
     await pinFor(PAR);
     const added = (await one("select public.add_family_child($1::uuid, $2, 'Kid', '4826', array['sat'], '2026-11-e', 'weekly', 'uid:' || $1::uuid::text, '13-17') r", [PAR, kidUser])).r;
@@ -339,7 +343,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     const st2 = await stats(false);
     check(st2.totals.deleted === st1.totals.deleted && st2.now.children === st0.now.children, tag + "removing a child isn't counted as a deleted account", { before: st1.totals.deleted, after: st2.totals.deleted });
     // A child profile made some other way (not @children.invalid) but marked 'child': not a deletion either.
-    const odd = await mk(`odd-child-${on}@example.com`, { birth_year: Y - 40, country: "IN" }, "email");
+    const odd = await mk(`odd-child-${on}@school.test`, { birth_year: Y - 40, country: "IN" }, "email");
     await db.query("update public.profiles set role = 'child' where id = $1", [odd]);
     await db.query("delete from auth.users where id = $1", [odd]);
     check((await stats(false)).totals.deleted === st1.totals.deleted, tag + "a profile with role child isn't counted as deleted");
@@ -380,7 +384,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   let mn = await money(day(-6), today);
   check(Number(mn.costs.total) === 1800.5 && Number(mn.costs.by_category.ads) === 1500.5 && mn.costs.entries.length === 2 && mn.costs.by_month.length >= 1 && mn.costs.entries_all_time === 3,
     "money: costs in the dates, by category and month, and the entries", mn.costs);
-  check(mn.signups === 5 && Number(mn.cost_per_signup) === Number((1800.5 / 5).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
+  check(mn.signups === 3 && Number(mn.cost_per_signup) === Number((1800.5 / 3).toFixed(2)) && mn.learners === 2 && Number(mn.cost_per_learner) === 900.25, "money: cost per sign-up and per active learner", { s: mn.signups, cps: mn.cost_per_signup, l: mn.learners, cpl: mn.cost_per_learner });
   check(Number(mn.revenue.verified_inr) === 0 && mn.revenue.payments === 0 && mn.revenue.recorded_all_time === 0, "money: no payments, no revenue");
   await db.query(`insert into public.payments (payer_id, beneficiary_id, plan, pack_id, billing, period, rzp_order_id, amount_paise, currency, status, paid_at) values
     ($1, $1, 'exam-yearly', 'neet', 'order', 'year', 'order_A1', 99900, 'INR', 'paid', now()),
@@ -457,7 +461,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
 
   // ── Team accounts (20261122000001_team_accounts.sql) ──
   const T1 = await mk("tester@ExamStdy.com", { birth_year: Y - 28, country: "IN" }, "email");          // team by its address
-  const T2 = await mk("friend@example.org", { birth_year: Y - 27, country: "IN" }, "google");           // team once the admin adds it
+  const T2 = await mk("friend@mail.test", { birth_year: Y - 27, country: "IN" }, "google");           // team once the admin adds it
   const NOT = await mk("someone@examstdy.com.evil.example", { birth_year: Y - 30, country: "IN" }, "email");
   const isTeam = async (u) => (await one("select public.is_team_account($1) r", [u])).r;
   check(await isTeam(ADMIN) && await isTeam(T1) && !(await isTeam(T2)) && !(await isTeam(NOT)) && !(await isTeam(S1)),
@@ -472,7 +476,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     const d0 = await signupsDiff();
     await db.exec("update public.app_settings set minor_accounts = true, updated_at = now();");
     const TP = await mk("parent@examstdy.com", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
-    const OP = await mk("parent-other@example.com", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
+    const OP = await mk("parent-other@school.test", { birth_year: Y - 39, country: "IN", account_role: "parent" }, "email");
     const TK = await mk("child-c0000000-0000-4000-8000-000000000000@children.invalid", {}, "email");
     const OK = await mk("child-d0000000-0000-4000-8000-000000000000@children.invalid", {}, "email");
     await pinFor(TP); await pinFor(OP);
@@ -494,16 +498,16 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await prog(T2, "sat-prep-daily", { [today]: { q: 70 } });
   const lnBefore = await learn(false);
   check(lnBefore.totals.questions === 35 + 70 && lnBefore.totals.learners === 3, "team: an @examstdy.com account's practice is left out like staff (T2 isn't team yet)", lnBefore.totals);
-  const stuAdd = await as("authenticated", S1, () => q("select public.admin_add_team_account('friend@example.org', '') r"));
-  const anonAdd = await as("anon", null, () => q("select public.admin_add_team_account('friend@example.org', '') r"));
+  const stuAdd = await as("authenticated", S1, () => q("select public.admin_add_team_account('friend@mail.test', '') r"));
+  const anonAdd = await as("anon", null, () => q("select public.admin_add_team_account('friend@mail.test', '') r"));
   const stuList = await as("authenticated", T1, () => q("select public.admin_list_team_accounts() r"));
   const stuRm = await as("authenticated", T1, () => q("select public.admin_remove_team_account($1) r", [T2]));
   check(/not_admin/.test(stuAdd.error || "") && /permission denied/.test(anonAdd.error || "") && /not_admin/.test(stuList.error || "") && /not_admin/.test(stuRm.error || ""),
     "team: listing, adding and removing team accounts are admin-only (a team account can't either)", [stuAdd.error, anonAdd.error, stuList.error, stuRm.error]);
-  const addR = (await adm("select public.admin_add_team_account($1, $2) r", ["  Friend@Example.org ", "Asha's test account"])).rows[0].r;
-  const again = (await adm("select public.admin_add_team_account($1, '') r", ["friend@example.org"])).rows[0].r;
-  const none = (await adm("select public.admin_add_team_account($1, '') r", ["nobody@example.org"])).rows[0].r;
-  const staffR = (await adm("select public.admin_add_team_account($1, '') r", ["owner@example.com"])).rows[0].r;
+  const addR = (await adm("select public.admin_add_team_account($1, $2) r", ["  Friend@Mail.test ", "Asha's test account"])).rows[0].r;
+  const again = (await adm("select public.admin_add_team_account($1, '') r", ["friend@mail.test"])).rows[0].r;
+  const none = (await adm("select public.admin_add_team_account($1, '') r", ["nobody@mail.test"])).rows[0].r;
+  const staffR = (await adm("select public.admin_add_team_account($1, '') r", ["owner@school.test"])).rows[0].r;
   const badR = await adm("select public.admin_add_team_account($1, '') r", ["not an email"]);
   check(addR.ok && addR.user_id === T2 && again.reason === "already" && none.reason === "no-account" && staffR.reason === "staff" && /invalid/.test(badR.error || ""),
     "team: the admin adds an account by email (any case, spaces trimmed); already, no account, an admin and a bad email are answered", { addR, again, none, staffR, err: badR.error });
@@ -511,7 +515,7 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   check(row.added_by === ADMIN && row.note === "Asha's test account", "team: who added it and the note are kept");
   const list = (await adm("select public.admin_list_team_accounts() r")).rows[0].r;
   const byId = Object.fromEntries(list.map(x => [x.user_id, x]));
-  check(byId[T2] && byId[T2].email === "fr•••@example.org" && !byId[T2].by_domain && byId[T1] && byId[T1].by_domain && byId[T1].email === "te•••@ExamStdy.com" && !byId[ADMIN] && !JSON.stringify(list).includes("friend@"),
+  check(byId[T2] && byId[T2].email === "fr•••@mail.test" && !byId[T2].by_domain && byId[T1] && byId[T1].by_domain && byId[T1].email === "te•••@ExamStdy.com" && !byId[ADMIN] && !JSON.stringify(list).includes("friend@"),
     "team: the list shows masked emails, notes and the @examstdy.com accounts (always team); not the admins", list);
   const lnAfter = await learn(false), lnOwn = await learn(true);
   check(lnAfter.totals.questions === 35 && lnAfter.totals.learners === 2 && lnOwn.totals.questions === 35 + 70 + 500 + 1000, "team: added team accounts are left out of the learning numbers, and come back with include_own", { after: lnAfter.totals, own: lnOwn.totals });
@@ -699,5 +703,112 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
     sinkMinor.sunk.length + sinkKid.sunk.length + sinkOpt.sunk.length === 0, "track.js: even with the test sink, the opt-out, Do Not Track and a known minor send nothing");
 
   info("events kept in this run: " + (await one("select count(*)::int n from public.site_events")).n);
+
+  // ── Real sign-ups (20261206000001_real_signups.sql), on a fresh database ──
+  // A copy of production's counters is migrated (before and after), then a team
+  // sign-up, an unfinished one and a real one: the tile, the per-source table's
+  // total and the Accounts tab agree, with and without the team.
+  {
+    const REAL = "20261206000001_real_signups.sql";
+    const db2 = new PGlite({ extensions: { pgcrypto } });
+    await db2.exec(STUBS);
+    await db2.exec("alter table auth.users add column raw_app_meta_data jsonb default '{}'::jsonb; alter table auth.users add column email_confirmed_at timestamptz;");
+    const run = async (f) => db2.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, ""));
+    for (const f of files.filter(f => f < REAL)) await run(f);
+    const one2 = async (sql, params) => (await db2.query(sql, params)).rows[0];
+    const as2 = async (uid, fn) => {
+      await db2.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false);`);
+      try { return await fn(); } finally { await db2.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
+    };
+    const mk2 = async (email, meta, provider, at, unconfirmed) => (await db2.query(
+      "insert into auth.users (email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at, created_at) values ($1, $2, $3, $4, coalesce($5::timestamptz, now())) returning id",
+      [email, JSON.stringify(meta || {}), JSON.stringify({ provider }), unconfirmed ? null : new Date().toISOString(), at || null])).rows[0].id;
+    // Production on 21 Nov: two @examstdy.com accounts made before the counters (one the admin), the owner's own Google account of 19 Nov.
+    const OWNER = await mk2("admin@examstdy.com", { birth_year: Y - 40, country: "IN" }, "email", "2026-11-12T10:00:00+05:30");
+    const TEAM2 = await mk2("tester@examstdy.com", { birth_year: Y - 30, country: "IN" }, "email", "2026-11-12T11:00:00+05:30");
+    const GMAIL = await mk2("owner.personal@gmail.com", { birth_year: Y - 40, country: "IN" }, "google", "2026-11-19T12:00:00+05:30");
+    await db2.query("insert into public.staff (user_id) values ($1)", [OWNER]);
+    await db2.exec(`delete from public.account_daily;
+      insert into public.account_daily (day, metric, n) values ('2026-11-17', 'signup_email', 1), ('2026-11-18', 'signup_email', -1), ('2026-11-19', 'signup_email', 3),
+        ('2026-11-19', 'signup_google', 6), ('2026-11-19', 'dropped_unfinished', 7), ('2026-11-20', 'deleted', 1);`);
+    const acc = async (from, to, own) => (await as2(OWNER, () => db2.query("select public.admin_account_stats($1::date, $2::date, $3) r", [from, to, !!own]))).rows[0].r;
+    const money2 = async (from, to, own) => (await as2(OWNER, () => db2.query("select public.admin_money_stats($1::date, $2::date, $3) r", [from, to, !!own]))).rows[0].r;
+    const W = ["2026-11-15", "2026-11-21"];
+    const before = { off: (await acc(...W, false)).totals, on: (await acc(...W, true)).totals, from18: (await acc("2026-11-18", "2026-11-21", false)).totals.signups };
+    info("real sign-ups, before: " + JSON.stringify(before));
+    check(before.off.signups === 10 && before.on.signups === 10 && before.from18 === 9 && before.off.unfinished_signups_deleted === 7,
+      "real sign-ups, before (a copy of production): the old counters say 10 sign-ups for 15-21 Nov (the -1 of 18 Nov is floored to 0 per day) and 9 from 18 Nov, team left out or not; 7 unfinished removed", before);
+    await run(REAL);
+    const after = { off: (await acc(...W, false)).totals, on: (await acc(...W, true)).totals, m: (await money2(...W, false)).signups };
+    info("real sign-ups, after: " + JSON.stringify(after));
+    check(after.off.signups === 0 && after.off.started_not_finished === 0 && after.off.deleted === 0 && after.m === 0,
+      "real sign-ups, after the backfill: 0 sign-ups for 15-21 Nov without the team (the pre-launch rows are team/testing), 0 started, 0 deleted; the Money tab's per sign-up the same", after);
+    check(after.on.signups === 2 && after.on.google === 1 && after.on.email === 1 && after.on.started_not_finished === 7 && after.on.unfinished_signups_deleted === 7 && after.on.deleted === 1,
+      "real sign-ups, after the backfill with the team: 2 (the owner's Google account; one email sign-up, deleted on 20 Nov), 7 started, not finished, 1 deleted; the hand correction (-1 on 18 Nov) cancels 17 Nov", after.on);
+    const counted = (await db2.query("select user_id, day::text, metric, team from public.signup_counted order by day, metric")).rows;
+    const twelve = (await acc("2026-11-12", "2026-11-12", true)).totals;
+    check(counted.length === 3 && counted.every(c => c.team) && twelve.signups === 2 && (await acc("2026-11-12", "2026-11-12", false)).totals.signups === 0,
+      "real sign-ups, backfill: the three accounts there are counted once, each on its day and labelled team (the two @examstdy.com ones made before the counters, now on 12 Nov)", { counted, twelve });
+    // The owner puts the Gmail account on the team list (data): nothing moves, it is team already.
+    await db2.query("insert into public.team_accounts (user_id, note) values ($1, 'owner')", [GMAIL]);
+    check((await acc(...W, false)).totals.signups === 0 && (await acc(...W, true)).totals.signups === 2, "real sign-ups: the owner's Gmail on the team list changes nothing (already team)");
+
+    // Today: a team sign-up, an unfinished one, a real one.
+    const D2 = (await one2("select public.ist_today()::text d")).d;
+    const T = await mk2("new-tester@examstdy.com", { birth_year: Y - 29, country: "IN" }, "email");
+    const U = await mk2("started@mail.in", {}, "google");                                   // Google, no birth year given
+    const P = await mk2("pending@mail.in", { birth_year: Y - 22, country: "IN" }, "email", null, true);   // email not confirmed
+    const R = await mk2("student@mail.in", { birth_year: Y - 19, country: "IN" }, "email", null, true);
+    let t0 = await acc(D2, D2, false);
+    check(t0.totals.signups === 0 && t0.totals.still_unfinished === 3, "real sign-ups: an unconfirmed email sign-up isn't one yet (nor a Google one with no birth year)", t0.totals);
+    await db2.query("update auth.users set email_confirmed_at = now() where id = $1", [R]);     // Auth confirms the student's email
+    await db2.query("update auth.users set last_sign_in_at = now() where id = $1", [R]);        // later writes don't count it again
+    const PURGE = await mk2("gone@mail.in", {}, "email");                                   // an email link, never finished
+    await db2.query("update public.profiles set created_at = now() - interval '2 days' where id = $1", [PURGE]);
+    await db2.query("select public.purge_unfinished_signups()");
+    // Tracked visits: the student came from Facebook and finished in that tab; the team's own tab is ours.
+    const tr2 = async (ev) => (await one2("select public.track_event($1::jsonb) r", [JSON.stringify(Object.assign({ path: "/", device: "mobile", country: "IN", returning: false }, ev))])).r;
+    await tr2({ type: "page_view", session: SESSION(7001), landing: true, utm_source: "fb", own: false });
+    await tr2({ type: "signup_completed", session: SESSION(7001), own: false });
+    await tr2({ type: "page_view", session: SESSION(7002), landing: true, own: true });
+    await tr2({ type: "signup_completed", session: SESSION(7002), own: true });
+    const view = async (own) => {
+      const a = await acc(D2, D2, own);
+      const tr = (await as2(OWNER, () => db2.query("select public.admin_traffic_stats($1::date, $1::date, $2) r", [D2, !!own]))).rows[0].r;
+      // admin.js's table: the tracked sign-ups per source, plus "Unknown source" for the rest (or minus the tracked ones that aren't sign-ups).
+      const tracked = (tr.top.source || []).reduce((s, x) => s + Number(x.value), 0);
+      const extra = a.totals.signups - tracked;
+      return { tile: a.totals.signups, funnel: a.totals.signups, tracked, unknown: extra, table: tracked + extra, started: a.totals.started_not_finished, money: (await money2(D2, D2, own)).signups };
+    };
+    const off = await view(false), on = await view(true);
+    check(off.tile === 1 && off.table === 1 && off.tracked === 1 && off.unknown === 0 && off.money === 1 && off.started === 3,
+      "real sign-ups (team, unfinished, real): tile 1, the per-source table's total 1 (Facebook 1), Money's sign-ups 1; started, not finished 3 (a Google one with no birth year, an unconfirmed email, one purged)", off);
+    check(on.tile === 2 && on.table === 2 && on.tracked === 2 && on.unknown === 0 && on.money === 2,
+      "real sign-ups with the team: tile 2, table total 2", on);
+    await db2.query("update auth.users set email_confirmed_at = now() where id = $1", [P]);
+    const p1 = await view(false);
+    check(p1.tile === 2 && p1.tracked === 1 && p1.unknown === 1 && p1.table === 2 && p1.started === 2,
+      "real sign-ups: a sign-up with no tracked source (tracking declined) goes in an \"Unknown source\" row, so the table's total is the tile", p1);
+    // A student marked as the team's afterwards: the count moves to the team, and back when unmarked.
+    await as2(OWNER, () => db2.query("select public.admin_add_team_account('pending@mail.in', 'a tester') r"));
+    const m1 = { off: (await acc(D2, D2, false)).totals.signups, on: (await acc(D2, D2, true)).totals.signups };
+    await as2(OWNER, () => db2.query("select public.admin_remove_team_account($1) r", [P]));
+    const m2 = { off: (await acc(D2, D2, false)).totals.signups, on: (await acc(D2, D2, true)).totals.signups };
+    check(m1.off === 1 && m1.on === 3 && m2.off === 2 && m2.on === 3, "real sign-ups: marking an account as the team's in the Team panel moves its sign-up to the team, unmarking moves it back", { m1, m2 });
+    // A test address isn't a real sign-up; deleting a counted account is a deletion, and its sign-up stays.
+    await mk2("e2e@example.com", { birth_year: Y - 30, country: "IN" }, "email");
+    await mk2("live@sub.resend.dev", { birth_year: Y - 30, country: "IN" }, "google");
+    const x1 = { off: (await acc(D2, D2, false)).totals, on: (await acc(D2, D2, true)).totals };
+    await db2.query("delete from auth.users where id = $1", [R]);
+    const x2 = (await acc(D2, D2, false)).totals;
+    check(x1.off.signups === 2 && x1.on.signups === 5 && x2.signups === 2 && x2.deleted === 1 && x2.unfinished_signups_deleted === 1,
+      "real sign-ups: example.com and resend.dev addresses count with the team only; a counted account deleted is a deletion (its sign-up stays on its day)", { x1, x2 });
+    const isT = async (e) => (await one2("select public.is_test_email($1) r", [e])).r;
+    check(await isT("a@Example.COM") && await isT("b@x.example.org") && await isT("c@mail.tm") && await isT("d@resend.dev") && !(await isT("e@example.com.in")) && !(await isT("f@gmail.com")) && !(await isT(null)),
+      "is_test_email(): the example domains, resend.dev and mail.tm (and subdomains); not look-alikes, real domains or nothing");
+    const a2 = await as2(U, () => db2.query("select * from public.signup_counted").then(() => "read", e => e.message));
+    check(/permission denied/.test(a2), "signup_counted: closed to signed-in users", a2);
+    await db2.close();
+  }
   process.exit(summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
