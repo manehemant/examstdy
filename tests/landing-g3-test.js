@@ -29,7 +29,7 @@ const PORT = Number(process.env.G3_PORT || 5651);
 let BASE = process.env.BASE_URL || `http://127.0.0.1:${PORT}/`;
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const CB = /College Board/;
-const COUNTS = { "upsc-pre": "7 of 17 chapters", "mpsc-pre": "7 of 22 chapters" };
+const COUNTS = { "upsc-pre": "12 of 17 chapters", "mpsc-pre": "22 of 22 chapters" };   // with the approved previous year papers (pyq-release)
 
 // The landing page as it stands once the guest card has rendered.
 async function landing(page) {
@@ -65,7 +65,7 @@ async function guestChecks(browser) {
       const g = await landing(page);
       const tag = `${id} ${w}px cold visit`;
       check(g.path === "/" + id + "/" && g.metaShown && g.meta.includes("Early practice · " + COUNTS[id]), `${tag}: "Early practice · ${COUNTS[id]}" under the title`, g.meta);
-      check(g.covShown && g.cov === note && /modern Indian history/.test(g.cov) && /aren't covered yet\./.test(g.cov), `${tag}: the coverage note (modern Indian history, polity, CSAT; what isn't covered) is on show`, g.cov);
+      check(g.covShown && g.cov === note && /previous year papers/.test(g.cov) && !/so far|aren't covered/.test(g.cov), `${tag}: the practice note (subjects and previous year papers, no 'so far' caveat) is on show`, g.cov);
       check(g.nocardShown && g.nocard === "No card needed" && g.nocardBesideSignup, `${tag}: "No card needed" on show beside Sign up free (plans and paywall off)`, g);
       check(g.emptyShown && g.empty === "Your progress chart starts with a free account.", `${tag}: the empty chart says it starts with a free account`, g.empty);
       check(g.footShown && !CB.test(g.foot) && g.foot.includes("not affiliated with any exam body") && g.foot.includes(notice), `${tag}: the footer has the short line and the exam's own notice, no College Board notice`, g.foot);
@@ -114,7 +114,7 @@ async function accountChecks() {
     await page.goto(BASE + "upsc-pre/", { waitUntil: "load" });
     await page.waitForSelector("#pfPracticeCard", { visible: true, timeout: 30000 });
     const u = await page.evaluate(() => ({ meta: document.getElementById("ehMeta").textContent, foot: document.querySelector("#examHome [data-tm-line]").textContent, cov: (document.getElementById("pfCoverage") || {}).textContent }));
-    check(u.meta.includes("Early practice · 7 of 17 chapters") && !CB.test(u.foot) && /Union Public Service Commission/.test(u.foot) && /modern Indian history/.test(u.cov || ""),
+    check(u.meta.includes("Early practice · " + COUNTS["upsc-pre"]) && !CB.test(u.foot) && /Union Public Service Commission/.test(u.foot) && /previous year papers 2016–2026/.test(u.cov || ""),
       "signed in, /upsc-pre/: the chapter count, the coverage note and the exam's own footer line", u);
     await page.close();
     const sp = await browser.newPage();

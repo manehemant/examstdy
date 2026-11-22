@@ -52,7 +52,7 @@ const ROOT = L.ROOT;
 const PORT = Number(process.env.MOCK_PORT || 5586);
 const NODE_ONLY = process.argv[2] === "node";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
-const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"] };
+const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["ca", "csat", "gs", "mh-gs"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
@@ -147,6 +147,9 @@ function nodeChecks() {
           return chs.every(c => { const got = s.qs.filter(q => q._section === c).length; return got >= Math.min(avail[c], Math.floor(s.count * (wt[c] || 0) / tot) - 1); });
         });
         check(spread, `${label}: chapters spread by their syllabus weight in every section`);
+      } else if (id === "upsc-pre" || id === "mpsc-pre") {
+        // With the approved previous year papers (pyq-release) both papers fill.
+        check(!pl.mini && pl.n === pl.want && pl.minutes === paper.minutes, `${label}: a FULL mock (${pl.n} of ${pl.want}, ${pl.minutes} minutes)`, pl.n);
       } else {
         check(pl.mini && pl.n < pl.want && pl.minutes === Math.max(1, Math.ceil(paper.minutes * pl.n / pl.want)), `${label}: a MINI mock of ${pl.n} of ${pl.want} questions, time scaled to ${pl.minutes} of ${paper.minutes} minutes`);
         // Every section takes all that fits (nothing fitting left over while it's short).
@@ -396,8 +399,9 @@ async function browserChecks() {
       const paperKeys = await page.evaluate((x) => MOCK.papers(EXAM_PACKS.get(x)).map(p => p.key), id);
       check(JSON.stringify(tiles.map(t => t.key)) === JSON.stringify(paperKeys) && tiles.every(t => /^Based on our question bank so far; coverage \d+ of \d+ chapters\.$/.test(t.cover)),
         `${id}: the workspace offers a mock per paper (${paperKeys.join(", ")}), each with "based on our question bank so far; coverage n of K chapters"`, tiles);
-      check(id === "jee-main" ? tiles[0].btn === "Start full-length mock" && !tiles[0].mini : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
-        `${id}: ${id === "jee-main" ? "a full mock (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
+      const fullPack = id === "jee-main" || id === "upsc-pre" || id === "mpsc-pre";   // UPSC and MPSC: full with the approved previous year papers
+      check(fullPack ? tiles.every(t => t.btn === "Start full-length mock" && !t.mini) : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
+        `${id}: ${fullPack ? "full mocks (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
       if (id === "jee-main" || id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-home-1280")));
 
       const key = paperKeys[id === "upsc-pre" || id === "mpsc-pre" ? 1 : 0];   // CSAT for UPSC/MPSC (qualifying)

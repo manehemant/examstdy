@@ -46,7 +46,7 @@ const HELD = ["gre"];
 // What every estimate must say (compliance F5).
 const ROUGH = "Rough practice estimate: based on only some chapters and on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
 const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"],
-  "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"], gre: ["gre-q", "gre-v"] };
+  "upsc-pre": ["csat", "gs"], "mpsc-pre": ["ca", "csat", "gs", "mh-gs"], gre: ["gre-q", "gre-v"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 
 // Marks, computed here independently of core/scoring.js.
@@ -123,7 +123,7 @@ function nodeChecks() {
     "F1: all 18 Sentence Equivalence items use our own directions (rev bumped, F1 revision note, no reset, still approved)");
   check(cat.filter(c => c.practice === "ready").every(c => (c.status === "live") === (c.id === "sat")) && PACKS.every(id => (cat.find(c => c.id === id) || {}).status === "beta"),
     "F4: the five practice packs have status beta; only SAT is live");
-  const wantCoverage = { "jee-main": [7, 65], "jee-adv": [6, 74], neet: [7, 75], "upsc-pre": [7, 17], "mpsc-pre": [7, 22] };
+  const wantCoverage = { "jee-main": [7, 65], "jee-adv": [6, 74], neet: [7, 75], "upsc-pre": [12, 17], "mpsc-pre": [22, 22] };   // UPSC, MPSC: with the approved previous year papers
   check(PACKS.every(id => { const c = (cat.find(x => x.id === id) || {}).coverage; return c && c.chapters === wantCoverage[id][0] && c.of === wantCoverage[id][1]; }),
     "F4: the registry gives each pack's coverage (chapters with questions of chapters in the syllabus)", PACKS.map(id => id + ":" + JSON.stringify((cat.find(x => x.id === id) || {}).coverage)));
   const ws = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rn = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
@@ -132,10 +132,10 @@ function nodeChecks() {
   check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /Practice estimate \(rough\)/.test(rn) && /practice estimate \(rough\)/.test(ws) &&
     !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn),
     "F5: the results, home estimate and chart title all carry the rough-estimate wording (GRE adds that it isn't an ETS score)");
-  // G3 (ads launch): history is "modern Indian history", as in the ad copy; only modern-India topics have items.
-  const notes = { "upsc-pre": /covers modern Indian history and polity.*CSAT.*Geography, economy, environment, science and current affairs aren't covered yet\./, "mpsc-pre": /shared with UPSC Prelims: modern Indian history and polity.*CSAT.*Maharashtra-specific topics, current affairs and Marathi and English comprehension aren't covered yet\./ };
-  check(Object.entries(notes).every(([id, re]) => re.test(((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote || {}).en || "")) && /pfCoverage/.test(rn),
-    "F6: the UPSC and MPSC workspaces state what practice covers so far (modern Indian history, polity, CSAT) and what it doesn't");
+  // Past papers approved (owner 2026-11-22; no-downplaying rule): the notes say what practice has, with no "so far" or "not covered" caveats.
+  const notes = { "upsc-pre": /General Studies Paper I \(history, geography, polity, economy, environment and science\) and CSAT, with UPSC Prelims previous year papers 2016–2026/, "mpsc-pre": /Paper I \(history, geography, polity, economy, environment, science, Maharashtra and current affairs\) and Paper II \(CSAT.*MPSC Prelims previous year papers 2017–2026/ };
+  check(Object.entries(notes).every(([id, re]) => { const t = ((readJson(path.join(ROOT, "packs", id, "pack.json")).practice || {}).coverageNote || {}).en || ""; return re.test(t) && !/so far|aren't covered|not covered|early practice/i.test(t); }) && /pfCoverage/.test(rn),
+    "F6: the UPSC and MPSC workspaces say what practice has (the GS and CSAT subjects, previous year papers), with no 'so far' or 'not covered' caveat");
   check(rn.includes("Practice for the GRE® General Test is unscored here") && !/GRE practice is unscored/.test(rn), "F7: GRE's unscored note names the GRE® General Test with its mark");
   // brand.js sets globalThis.SATPREP_BRAND (no exports), as on the page.
   const brandCtx = {};

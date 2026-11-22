@@ -349,6 +349,8 @@
         const s = status.get(x._id);
         x._status = s || "unknown";
         if (!withDrafts && s !== "reviewed" && s !== "approved") continue;
+        // Past papers (thousands of real exam questions): a fixed sample, every 25th question of each paper.
+        if (x._pyq && x._pyq.n % 25 !== 1) continue;
         (items[x.qtype] = items[x.qtype] || []).push(x);
         if (x._set) (sets.get(x._set) || sets.set(x._set, []).get(x._set)).push(x);
       }
