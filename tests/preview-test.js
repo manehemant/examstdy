@@ -29,8 +29,9 @@
  *     workspace heading, the question card); screenshots at 1440 and 390;
  *   - opening the sign-in panel ends preview first (and puts preview's
  *     progress aside);
- *   - ?preview=off: the normal guest again (the 10 free questions, untouched
- *     by preview), counting back on (the sink gets the page view).
+ *   - ?preview=off: the normal visitor again (sign up first: the sign-up
+ *     card, no question; satprep:guest untouched by preview), counting back
+ *     on (the sink gets the page view).
  * Strict network: a second browser whose config.js gives 127.0.0.1 a (fake)
  * Supabase project: in preview nothing is asked of it; without preview the
  * page does contact it (so the check can fail).
@@ -276,7 +277,8 @@ async function browserChecks() {
     const offer = await page.$eval("#pfGuest", el => el.textContent);
     const guestAfter = await page.evaluate(() => localStorage.getItem("satprep:guest"));
     check(!s.flag && !s.banner && s.search === "" && s.guest && !s.deviceGuest && s.previewHelper === false, "?preview=off: preview ends, the parameter is stripped, the normal guest is back", s);
-    check(/Answer up to 10 questions without an account/.test(offer) && guestAfter === guestBefore, "?preview=off: the guest's 10 free questions, untouched by preview", { offer: offer.slice(0, 120), guestBefore, guestAfter });
+    const qs = await page.evaluate(() => document.querySelectorAll("#pfQuiz:not([hidden]) .choice, #pfQuiz:not([hidden]) .pf-choice").length);
+    check(/Sign up or sign in to practise/.test(offer) && !/without an account/.test(offer) && qs === 0 && guestAfter === guestBefore, "?preview=off: the sign-up card again (sign up first, no question); satprep:guest untouched by preview", { offer: offer.slice(0, 120), qs, guestBefore, guestAfter });
     check(s.nocount === null && s.blocked === null && sunk.some(e => e.type === "page_view"), "?preview=off: counting is back on (preview had turned it on, so it turns it off again)", { nocount: s.nocount, blocked: s.blocked, sunk: sunk.map(e => e.type) });
     const ov2 = await L.overflowReport(page);
     check(ov2.scrollWidth <= ov2.vw, "after preview: no horizontal overflow", ov2.scrollWidth);

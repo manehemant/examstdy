@@ -30,12 +30,21 @@
   // templates.js familyConsentNotice(); privacy.html published with it).
   const CONSENT_NOTICE_VERSION = "2026-12-a";
 
-  // Adults first (ops/launch-adults-first.md): with FEATURES.minorAccounts off
-  // (config.js), accounts are for students aged 18 and over, in every country.
-  // The same birth-year rule as needsConsent(): someone born in the year that
-  // makes them 18 may not have had their birthday yet, so counts as under 18.
-  // The database's is_minor_year() is the same rule.
+  // Students under 18 have no account of their own (in India, from 13, a
+  // parent or guardian adds them to the parent's account). The same
+  // birth-year rule as needsConsent(): someone born in the year that makes
+  // them 18 may not have had their birthday yet, so counts as under 18. The
+  // database's is_minor_year() is the same rule.
   const ADULT_AGE = 18;
+
+  // Where new accounts can be made (owner, 2026-11-21: "Whole site: India
+  // only" for now). Visitors from anywhere can browse every exam; only a
+  // country listed here can sign up, finish a Google or email-link sign-up,
+  // or make a parent account. Opening another country is this one change
+  // plus the same list in the database (public.signup_countries(),
+  // supabase/migrations/20261207000001_india_signups.sql; tests/india-signup-test.js
+  // checks the two agree). Accounts made before keep working wherever they are.
+  const SIGNUP_COUNTRIES = Object.freeze(["IN"]);
 
   // COPPA covers the United States and its territories (16 CFR 312.2,
   // "operator"), so these count as the US everywhere: the consent age, the
@@ -148,6 +157,9 @@
     return now - birthYear <= consentAge(country);
   }
 
+  // True when new accounts can be made for someone in this country (SIGNUP_COUNTRIES).
+  function signupOpen(country) { return SIGNUP_COUNTRIES.includes(country); }
+
   // True when someone born in birthYear may be under 18 (see ADULT_AGE).
   function isUnder18(birthYear, year) {
     const now = year || new Date().getFullYear();
@@ -200,7 +212,7 @@
   }
 
   const CONSENT = {
-    DEFAULT_AGE, CONSENT_AGES, COUNTRY_CODES, MIN_AGE, MAX_AGE, ADULT_AGE,
+    DEFAULT_AGE, CONSENT_AGES, COUNTRY_CODES, MIN_AGE, MAX_AGE, ADULT_AGE, SIGNUP_COUNTRIES, signupOpen,
     CONSENT_NOTICE_VERSION, CONSENT_METHODS, EMAIL_PLUS_DELAY_HOURS, US_TERRITORIES,
     isCountry, consentAge, consentMethod, sharingAllowedFor, isBirthYear, needsConsent, isUnder18, maskEmail, isEmail, countryOptions, guessCountry,
   };

@@ -121,7 +121,7 @@
     syncSwitcher();
     // A guest (no account) never gets SAT's own workspace: it would show this
     // device's SAT data and save nothing. openExam shows them SAT's sign-up offer.
-    if (r.exam === "sat" && guest()) { openExam("sat"); return null; }
+    if (r.exam === "sat" && gated()) { openExam("sat"); return null; }
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
     if (r.exam) { openExam(r.exam); return null; }
     showPicker();
@@ -141,8 +141,14 @@
   // as the site's first page.
 
   // Preview mode (core/preview.js) is never a guest: no sign-up offers, no free-question cap.
-  const preview = () => !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW());
+  const preview = () => { try { return !!(root.EXAMSTDY_PREVIEW && root.EXAMSTDY_PREVIEW()); } catch (_) { return false; } };
   const guest = () => !!root.SATPREP_GUEST && !preview();
+  // Practice decisions for a visitor: the sign-up card, except in the owner's
+  // preview (core/preview.js, window.EXAMSTDY_PREVIEW()), where practice shows as for an account.
+  const inPreview = () => { try { return typeof root.EXAMSTDY_PREVIEW === "function" && root.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
+  const gated = () => guest() && !inPreview();
+  // Who can practise (sign up first): the same line as core/runner.js's sign-up card.
+  const under18 = () => (root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "Accounts are open to students in India for now.");
 
   function showPicker() {
     current = null;
@@ -162,9 +168,8 @@
     const list = $("examList");
     if (!list) return;
     $("pickerTitle").textContent = PICK_TITLE;
-    // Only the five Indian exams have free questions without an account: SAT's
-    // practice saves as it goes, so it starts with an account (openGuestSat),
-    // and GRE's practice isn't open yet.
+    // Sign up first (owner, 2026-11-21): a visitor sees each exam's overview,
+    // pattern and syllabus; practice starts with a free account.
     $("pickerSub").textContent = guest()
       ? "Pick your exam and sign up free. Every set adjusts to how you're doing, and your progress follows you to every device."
       : R().features().examSwitcher
@@ -374,8 +379,8 @@
   }
 
   // "Popular exams" (the hero's card, visitors only): every exam whose practice
-  // is open, in the registry's order. One tap opens it as a card does
-  // (choose): the free questions, or SAT's sign-up offer.
+  // is open, in the registry's order, with its stage. One tap opens it as a
+  // card does (choose): the exam's overview with its sign-up card.
   const SHORT = { sat: "PSAT™ and SAT®", "jee-main": "JEE Main", "jee-adv": "JEE Advanced", neet: "NEET-UG", "upsc-pre": "UPSC Prelims", "mpsc-pre": "MPSC Prelims" };
   function renderQuick() {
     const ul = $("homeQuick");
@@ -386,9 +391,7 @@
         `<span class="home-quick-arrow" aria-hidden="true">→</span></button></li>`;
     }).join("");
     const note = $("homeCtaNote");
-    if (note) note.textContent = R().features().minorAccounts
-      ? "Sign up when you're ready to save your progress. Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account."
-      : "Sign up when you're ready to save your progress. Accounts are for students aged 18 and over.";
+    if (note) note.textContent = "Practice starts with a free account, so your progress is saved from the first question. " + under18();
   }
 
   // In-page links on the home page ([data-home-jump]): scroll to the section
@@ -428,7 +431,7 @@
     if (!p.root) {
       try { history.pushState({ exam: id }, "", R().pathFor(id, p.lang) + location.search); } catch (_) {}
     }
-    if (id === "sat" && !guest()) openSat();
+    if (id === "sat" && !gated()) openSat();
     else openExam(id);
   }
 
@@ -443,7 +446,7 @@
   // ── A workspace without runnable practice ──
 
   function openExam(id) {
-    if (id === "sat" && guest()) return openGuestSat();
+    if (id === "sat" && gated()) return openGuestSat();
     current = id;
     setWorkspaceAttr(id);
     syncSwitcher();
@@ -495,8 +498,8 @@
     // content manifest is in pack.js (tools/build-packs.js). Otherwise the
     // coming-soon note stays.
     const ready = !!(root.RUNNER && root.RUNNER.hasContent(pack.id));
-    if (guest() && root.RUNNER) {
-      // No account yet: the free questions and the sign-up prompt (P2).
+    if (gated() && root.RUNNER) {
+      // No account yet: the overview above and the sign-up card; no questions (sign up first).
       $("ehSoon").hidden = true;
       $("ehPractice").hidden = false;
       // Practice is open, so the chart waits for an account, not for practice (ads gate G3).
@@ -536,12 +539,9 @@
     box.innerHTML = `<p class="pf-switch"><button type="button" class="link-btn" data-eh-pick>Choose another exam</button></p>` +
       `<section class="eh-card pf-guest" id="pfGuest" aria-labelledby="pfGuestTitle"><h2 id="pfGuestTitle" class="eh-card-title">Start PSAT and SAT practice</h2>` +
       `<p class="pf-guest-text">Adaptive Reading and Writing and Math sets, full timed practice tests and a score estimate. They save as you go, so they start once you have a free account.</p>` +
-      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up to save your progress.</b></p>` +
-      // Accounts for under-18s (FEATURES.minorAccounts): off (adults first),
-      // an under-18 keeps practising here without an account (account.js); on:
-      // in India a parent adds them (the family picker), elsewhere the same.
-      (R().features().minorAccounts ? `<p class="pf-guest-text">Under 18? In India, students aged 13 to 17 can be added by a parent or guardian; elsewhere, keep practising on this device without an account.</p>`
-        : `<p class="pf-guest-text">Accounts are for students aged 18 and over. Under 18? You can keep practising on this device without an account.</p>`) +
+      `<div class="pf-guest-save"><p class="pf-guest-save-title"><b>Sign up or sign in to practise.</b></p>` +
+      // Who can sign up (core/runner.js under18Line): students in India; under 18 through a parent.
+      `<p class="pf-guest-text">${esc(under18())}</p>` +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin">Sign in</button></div></div></section>`;
     root.showScreen("examHome");
@@ -1032,7 +1032,7 @@
     let id = p.exam || (e.state && typeof e.state.exam === "string" && R().entry(e.state.exam) ? e.state.exam : null);
     if (!id && p.root) id = R().activeExam(localStorage);
     if (!id || id === current) return;
-    if (id === "sat" && !guest()) openSat(); else openExam(id);
+    if (id === "sat" && !gated()) openSat(); else openExam(id);
   });
 
   // Progress from another device while the picker shows: an active exam

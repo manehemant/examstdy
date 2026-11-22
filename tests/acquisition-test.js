@@ -62,6 +62,8 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
     try { await db.exec(fs.readFileSync(path.join(MIG, f), "utf8").replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/g, "")); }
     catch (e) { check(false, "migration runs: " + f, e.message); process.exit(summary() ? 1 : 0); }
   }
+  // Written before sign-ups were limited to India (20261207000001): other countries allowed here (tests/lib.js anySignupCountry).
+  await require("./lib").anySignupCountry(db);
   check(files.includes("20261123000001_acquisition.sql"), "every migration runs, 20261123000001_acquisition.sql among them", files.slice(-2));
 
   const q = async (sql, params) => { try { return { rows: (await db.query(sql, params)).rows }; } catch (e) { return { error: e.message }; } };
@@ -434,12 +436,12 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       const { be, calls } = supaPage(T, undefined, { router: true, pathname: "/upsc-pre/", minors: on });
       await be.init();
       let refused = null;
-      try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "US" }); } catch (e) { refused = e.code; }
+      try { await be.signUp({ email: "Kid@b.c", password: "longenough", birthYear: Y - 15, country: "IN" }); } catch (e) { refused = e.code; }
       await be.resendVerification("kid@b.c");
       // Family picker: an under-18 never signs up themselves, switch on or off.
       check(refused === "adults-only" && calls.signUp.length === 0, tag + "an under-18's sign-up never reaches Auth (nor the tags)", refused);
       // An adult signing up afterwards in the same page still carries the tags, and so does their resend.
-      await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "US" });
+      await be.signUp({ email: "adult@b.c", password: "longenough", birthYear: Y - 25, country: "IN" });
       await be.resendVerification("adult@b.c");
       const a = calls.signUp[calls.signUp.length - 1];
       check(a.options.data.acq_source === "ig" && a.options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T && calls.resend[calls.resend.length - 1].options.emailRedirectTo === "https://examstdy.com/upsc-pre/" + T,
@@ -525,8 +527,10 @@ globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handlers.curren
       "keptTags(): the utm_ parameters only (one-time parameters such as deleted, mocklink and backend dropped)");
     check(/cacheAccount\(u\); location\.replace\(location\.pathname \+ keptTags\(\) \+ location\.hash\)/.test(acc) && /location\.replace\(location\.pathname \+ keptTags\(\)\);/.test(acc),
       "account.js: both sign-in restarts (from guest mode, and another account signing in on this tab) keep the tags");
+    // Sign up first (2026-11-21): practising without an account no longer starts; startDeviceGuest only shows the
+    // adult-only message, except in preview mode (core/preview.js), which runs the app on this device.
     const dg = /async function startDeviceGuest\([^)]*\) \{[\s\S]*?\n  \}/.exec(acc)[0];
-    check(!/keptTags/.test(dg), "account.js: starting to practise without an account (the under-18 path) doesn't carry the tags");
+    check(!/keptTags/.test(dg) && /if \(!preview\) return showAdultOnly/.test(dg), "account.js: the under-18 path (startDeviceGuest) carries no tags and, outside preview, starts nothing: it shows the adult-only message");
     const tr = fs.readFileSync(path.join(ROOT, "track.js"), "utf8");
     check(/const declined = \(\) => optedOut\(\) \|\| dnt\(\);/.test(tr) && /declined, (render: renderOptOut, )?sent:/.test(tr), "track.js: TRACK.declined() is the visit counts' own opt-out rule (Don't count my visits, DNT, GPC)");
   }

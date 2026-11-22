@@ -215,8 +215,12 @@
     const C = root.RUNNER.ctxFor(p);
     return C.store.ensureChunks(C.order.slice()).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._pyq && q._levels && q._levels[C.id] && C.chapter[q._section]));
   }
+  // Sign up first: no past paper or topic set without an account (as core/runner.js
+  // and core/mock.js), except in the owner's preview (core/preview.js).
+  const inPreview = () => { try { return typeof root.EXAMSTDY_PREVIEW === "function" && root.EXAMSTDY_PREVIEW() === true; } catch (_) { return false; } };
+  const signedOut = () => !!(root.SATPREP_GUEST || root.SATPREP_DEVICE_GUEST) && !inPreview();
   function startPaper(key, checked) {
-    if (!pack || root.SATPREP_GUEST || !root.MOCK) return;
+    if (!pack || signedOut() || !root.MOCK) return;
     // Plans (core/plans.js): a full paper counts as a mock for the free tier.
     if (!checked && root.PLANS && root.PLANS.active()) {
       root.PLANS.gateMock(pack.id).then(g => { if (g.ok) { if (g.count) root.PLANS.noteMock(pack.id); startPaper(key, true); } });
@@ -307,7 +311,7 @@
     return ids;
   }
   function startTopic(chapter, source, from, to) {
-    if (!pack || !chapter) return;
+    if (!pack || !chapter || signedOut()) return;
     const C = root.RUNNER.ctxFor(pack), cfg = config(pack);
     note("Loading questions…");
     C.store.ensureChunks([chapter]).then(list => {

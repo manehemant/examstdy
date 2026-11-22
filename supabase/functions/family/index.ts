@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
       await letGo();
       const why: Record<string, string> = {
         "too-many": `You can add up to ${F.MAX_CHILDREN} children`, "parent-pin": "Set your parent PIN first",
-        "not-a-parent": "Parent accounts are for adults in India", name: "Use a name or nickname", pin: "Use a PIN of 4 digits, not 1111 or 1234",
+        "not-a-parent": "Parent accounts are for parents and guardians in India", name: "Use a name or nickname", pin: "Use a PIN of 4 digits, not 1111 or 1234",
         "pin-parent": "Use a child's PIN that isn't your parent PIN", "parent-locked": "Enter your parent PIN first",
         age: "Confirm your child is between 13 and 17",
       };
