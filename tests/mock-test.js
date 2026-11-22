@@ -54,7 +54,7 @@ const ROOT = L.ROOT;
 const PORT = Number(process.env.MOCK_PORT || 5586);
 const NODE_ONLY = process.argv[2] === "node";
 const PACKS = ["jee-main", "jee-adv", "neet", "upsc-pre", "mpsc-pre"];
-const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"] };
+const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"], "upsc-pre": ["csat", "gs"], "mpsc-pre": ["ca", "csat", "gs", "mh-gs"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
@@ -139,7 +139,7 @@ function nodeChecks() {
       const setsWhole = [...sets.entries()].every(([sid, at]) => at.every((x, k) => k === 0 || x === at[k - 1] + 1) && at.length === pool.filter(q => q._set === sid).length);
       const label = `${id} ${paper.key}: real bank`;
       check(new Set(ids).size === ids.length && ids.length === pl.n && within && fits && setsWhole, `${label}: ${pl.n} questions, none twice, each of its section's subject and type, within the pattern's counts, sets whole and together`, { n: pl.n, within, fits, setsWhole });
-      check(pl.questions.every(q => global.VARIETY.servable(q._levels[id])), `${label}: no question below the difficulty floor (easy)`);
+      check(pl.questions.every(q => q._pyq || global.VARIETY.servable(q._levels[id])), `${label}: no question below the difficulty floor (easy), past-paper questions exempt`);
       if (id === "jee-main" && !pl.mini) {
         check(!pl.mini && pl.n === 75 && pl.sections.every(s => s.qs.length === s.count) && pl.minutes === 180, `${label}: a FULL mock (75 of 75, every section at its count, 180 minutes)`, pl.sections.map(s => s.id + ":" + s.qs.length));
         // Chapter spread by weight: in each section, no chapter is more than one question under its weighted share unless it ran out.
@@ -152,6 +152,9 @@ function nodeChecks() {
           return chs.every(c => { const got = s.qs.filter(q => q._section === c).length; return got >= Math.min(avail[c], Math.floor(s.count * (wt[c] || 0) / tot) - 1); });
         });
         check(spread, `${label}: chapters spread by their syllabus weight in every section`);
+      } else if (id === "upsc-pre" || id === "mpsc-pre") {
+        // With the approved previous year papers (pyq-release) both papers fill.
+        check(!pl.mini && pl.n === pl.want && pl.minutes === paper.minutes, `${label}: a FULL mock (${pl.n} of ${pl.want}, ${pl.minutes} minutes)`, pl.n);
       } else {
         check(pl.mini && pl.n < pl.want && pl.minutes === Math.max(1, Math.ceil(paper.minutes * pl.n / pl.want)), `${label}: a MINI mock of ${pl.n} of ${pl.want} questions, time scaled to ${pl.minutes} of ${paper.minutes} minutes`);
         // Every section takes all that fits (nothing fitting left over while it's short).
@@ -401,9 +404,11 @@ async function browserChecks() {
       const paperKeys = await page.evaluate((x) => MOCK.papers(EXAM_PACKS.get(x)).map(p => p.key), id);
       check(JSON.stringify(tiles.map(t => t.key)) === JSON.stringify(paperKeys) && tiles.every(t => t.cover === "" && !/so far|coverage/i.test(t.text)),
         `${id}: the workspace offers a mock per paper (${paperKeys.join(", ")}), none with a "so far" or coverage line`, tiles);
-      // Since the difficulty floor no pack's real bank fills a paper (JEE Main: 56 of 75), so every tile is a mini mock.
-      check(tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
-        `${id}: mini mocks labelled with the actual count: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
+      // Since the difficulty floor JEE, NEET and GRE banks don't fill a paper (JEE Main: 56 of 75), so their tiles are mini mocks;
+      // UPSC and MPSC fill both papers with the approved previous year papers (exempt from the floor).
+      const fullPack = id === "upsc-pre" || id === "mpsc-pre";
+      check(fullPack ? tiles.every(t => t.btn === "Start full-length mock" && !t.mini) : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
+        `${id}: ${fullPack ? "full mocks (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
       if (id === "jee-main" || id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-home-1280")));
 
       const key = paperKeys[id === "upsc-pre" || id === "mpsc-pre" ? 1 : 0];   // CSAT for UPSC/MPSC (qualifying)

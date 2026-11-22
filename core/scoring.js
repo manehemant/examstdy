@@ -277,6 +277,12 @@
     const chosen = result && result.chosen;
     const blank = !result || chosen === null || chosen === undefined || chosen === "" || (Array.isArray(chosen) && chosen.length === 0);
     if (blank) return { marks: num(s.blank, 0), kind: "blank" };
+    // Graded options (a past paper's decision-making question, core/pyq.js schemeFor): each option its own marks.
+    if (Array.isArray(s.optionMarks) && Number.isInteger(chosen) && chosen >= 0 && chosen < s.optionMarks.length) {
+      const m = num(s.optionMarks[chosen], 0);
+      // Every top-marks option counts as right (a key that accepts two options, e.g. UPSC's "C or D").
+      return { marks: m, kind: result.correct || m >= Math.max(...s.optionMarks) ? "correct" : m > 0 ? "partial" : "wrong" };
+    }
     const wrongMarks = num(s.wrong, num(s.otherwise, num(s.anyWrong, 0)));
     if (typeof s.full === "number") {
       if (result.correct) return { marks: s.full, kind: "correct" };

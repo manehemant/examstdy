@@ -44,7 +44,7 @@ const ID_RE = (bank) => new RegExp("^" + bank.replace(/[-]/g, "\\-") + ":[0-9a-z
 const LANG_RE = /^[a-z]{2,3}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
-const ORIGINS = ["generated", "authored", "ai-drafted"];
+const ORIGINS = ["generated", "authored", "ai-drafted", "pyq"];   // pyq: a real previous-year exam question (provenance.pyq)
 const LEVELS = ["easy", "medium", "medium-hard", "hard"];
 const STATUSES = ["draft", "auto-checked", "solved-agree", "reviewed", "approved", "flagged", "rejected", "retired"];
 // Review pipeline (content/_templates/REVIEW.md): author -> validator -> blind
@@ -67,7 +67,11 @@ const SHIP_STATUSES = ["approved"];
 const PREVIEW_STATUSES = ["draft", "auto-checked", "solved-agree", "reviewed", "approved", "flagged"];
 const TR_STATUSES = ["machine", "draft", "reviewed", "approved"];
 const TR_SHIP = ["reviewed", "approved"];
-const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web", "original", "pyq-inspired"];
+const SOURCE_KINDS = ["ncert", "textbook", "govt", "primary", "standard", "web", "original", "pyq-inspired", "pyq"];
+// provenance.pyq fields (content/PYQ.md). exam and year always; a pyq-origin item also needs paper and
+// question_number (its place in the real paper), source_url and key_source.
+const PYQ_KEYS = ["exam", "year", "paper", "shift", "section", "question_number", "series", "source_url", "key_url", "key_source", "key_note", "dropped", "factCheck", "dispute", "optionMarks", "noNegative", "key_disputed", "key_dispute"];
+const PYQ_KEY_SOURCES = ["official", "official-copy", "official-provisional", "solved"];   // official-copy: the examiner's own key PDF from a mirror (the examiner no longer hosts it)
 const FIG_KINDS = ["img", "svg", "chem", "circuit", "sat"];
 // Quant comparison: the four fixed answers (the page shows them in the UI language).
 const QC_OPTIONS = ["Quantity A is greater", "Quantity B is greater", "The two quantities are equal", "The relationship cannot be determined from the information given"];
@@ -524,6 +528,16 @@ function matchConsensus(maps, k) {
 }
 
 // ── One item ──
+// A previous-year question's options that differ only in letter case (a
+// spelling item: "jULy", "jUly") are distinct as printed.
+function pyqDistinct(item, p) {
+  const m = /^content\.(\w+)\.options\[(\d+)\]$/.exec(p);
+  const c = m && item.content && item.content[m[1]];
+  if (!c || !Array.isArray(c.options)) return false;
+  const o = c.options[Number(m[2])];
+  return c.options.filter(x => x === o).length === 1;
+}
+
 function validateItem(item, ctx) {
   const issues = [];
   const err = (code, p, msg) => issues.push({ level: "error", code, path: p, msg });
@@ -698,6 +712,8 @@ function validateItem(item, ctx) {
   };
   if (spec.key === null) {
     if (key !== undefined && key !== null) err("key", "key", `${item.qtype} has no key`);
+  } else if ((key === null || key === undefined) && item.origin === "pyq" && isObj(item.provenance) && isObj(item.provenance.pyq) && item.provenance.pyq.dropped === true) {
+    // a previous-year question the exam dropped has no official key (it is retired, never served)
   } else if (!isObj(key)) err("key", "key", "key is required");
   else {
     const allowed = { single: ["correct", "statementsTrue", "match"], multi: ["correct"], two: ["correct"], blanks: ["correct"],
@@ -885,7 +901,30 @@ function validateItem(item, ctx) {
           else if (s.url !== undefined && !/^https:\/\//.test(s.url)) err("provenance", "provenance.sources[" + i + "].url", "source urls are https");
         });
       }
-      if (prov.pyq !== undefined && prov.pyq !== null && (!isObj(prov.pyq) || !isStr(prov.pyq.exam) || !isInt(prov.pyq.year, 1950, 2100))) err("provenance", "provenance.pyq", "pyq is null or { exam, year } (metadata only: never the paper's wording)");
+      if (prov.pyq !== undefined && prov.pyq !== null) {
+        const q = prov.pyq;
+        if (!isObj(q) || !isStr(q.exam) || !isInt(q.year, 1950, 2100)) err("provenance", "provenance.pyq", "pyq is null or { exam, year, ... } (content/PYQ.md)");
+        else {
+          for (const k of Object.keys(q)) if (!PYQ_KEYS.includes(k)) err("provenance", "provenance.pyq." + k, "unknown pyq field (allowed: " + PYQ_KEYS.join(", ") + ")");
+          if (item.origin === "pyq") {
+            if (!isStr(q.paper)) err("provenance", "provenance.pyq.paper", "a previous-year question names its paper (the pack's pyq.papers id)");
+            if (item.qtype !== "set" && !isInt(q.question_number, 1, 1000)) err("provenance", "provenance.pyq.question_number", "a previous-year question gives its number in the paper");
+            if (!isStr(q.source_url) || !/^https:\/\//.test(q.source_url)) err("provenance", "provenance.pyq.source_url", "the paper's https url");
+            if (!(item.qtype === "set" && q.key_source === undefined) && !PYQ_KEY_SOURCES.includes(q.key_source)) err("provenance", "provenance.pyq.key_source", "key_source is one of " + PYQ_KEY_SOURCES.join(", "));
+          }
+          for (const k of ["shift", "section", "series", "key_note", "factCheck", "dispute"]) if (q[k] !== undefined && typeof q[k] !== "string") err("provenance", "provenance.pyq." + k, k + " is text");
+          if (q.key_url !== undefined && (typeof q.key_url !== "string" || !/^https:\/\//.test(q.key_url))) err("provenance", "provenance.pyq.key_url", "an https url");
+          if (q.dropped !== undefined && typeof q.dropped !== "boolean") err("provenance", "provenance.pyq.dropped", "dropped is true or false");
+          if (q.dropped === true && !(isObj(item.review) && item.review.status === "retired")) err("provenance", "provenance.pyq.dropped", "a question the exam dropped is retired (never served)");
+          // Graded option marks (MPSC decision-making: e.g. [1.5, 1, 2.5, 0], no negative marking) and no-negative questions.
+          if (q.optionMarks !== undefined && !(Array.isArray(q.optionMarks) && Array.isArray(content && content.en && content.en.options) && q.optionMarks.length === content.en.options.length && q.optionMarks.every(x => typeof x === "number" && isFinite(x)))) err("provenance", "provenance.pyq.optionMarks", "optionMarks is one number per option, in the printed order");
+          if (q.noNegative !== undefined && typeof q.noNegative !== "boolean") err("provenance", "provenance.pyq.noNegative", "noNegative is true or false");
+          // The official key looks wrong, or no option is correct: scored by the official key in full papers, left out of practice; disputeNote is shown to students in the review.
+          if (q.key_disputed !== undefined && typeof q.key_disputed !== "boolean") err("provenance", "provenance.pyq.key_disputed", "key_disputed is true or false");
+          if (q.key_dispute !== undefined && !isStr(q.key_dispute)) err("provenance", "provenance.pyq.key_dispute", "key_dispute is text (shown to students in the review)");
+          if (q.key_disputed === true && !isStr(q.key_dispute)) err("provenance", "provenance.pyq.key_dispute", "a disputed key needs key_dispute (the official key and what solvers argue), shown in the review");
+        }
+      } else if (item.origin === "pyq") err("provenance", "provenance.pyq", "a pyq-origin item needs provenance.pyq");
       for (const k of ["asOf", "validUntil"]) if (prov[k] !== undefined && prov[k] !== null && (typeof prov[k] !== "string" || !DATE_RE.test(prov[k]))) err("provenance", "provenance." + k, "a date, YYYY-MM-DD");
       if (prov.asOf && prov.validUntil && prov.validUntil < prov.asOf) err("provenance", "provenance.validUntil", "validUntil is before asOf");
     }
@@ -937,6 +976,12 @@ function validateItem(item, ctx) {
     else if (item.renamedFrom.includes(item.id)) err("rename", "renamedFrom", "an item can't be renamed from itself");
   }
   if (item.notes !== undefined && typeof item.notes !== "string") err("schema", "notes", "notes is text (never shipped)");
+  // A previous-year question is shown as the exam printed it (fixed order,
+  // its own wording): the answer-cue rules are for authored items, so they
+  // don't apply (content/PYQ.md).
+  // Nor do the authoring conventions the exam itself doesn't follow: its own
+  // statement labels (I, II, III) and a pairs table that repeats a List II entry.
+  if (item.origin === "pyq") return issues.filter(x => !CUE_CODES.includes(x.code) && x.code !== "statement-label" && !(x.code === "duplicate-option" && (/\.list(I|II)$/.test(x.path) || pyqDistinct(item, x.path))));
   return issues;
 }
 
@@ -958,7 +1003,7 @@ function parseMatchOption(text, n) {
 
 module.exports = {
   ROOT, BANK_RE, PACK_RE, ID_RE, LANG_RE, DATE_RE, ORIGINS, LEVELS, STATUSES, TRANSITIONS, NO_SOLVER, SHIP_STATUSES, PREVIEW_STATUSES,
-  TR_STATUSES, TR_SHIP, SOURCE_KINDS, FIG_KINDS, QC_OPTIONS, BANK_RULES, QTYPES, ITEM_KEYS, CONTENT_KEYS,
+  TR_STATUSES, TR_SHIP, SOURCE_KINDS, PYQ_KEYS, PYQ_KEY_SOURCES, FIG_KINDS, QC_OPTIONS, BANK_RULES, QTYPES, ITEM_KEYS, CONTENT_KEYS,
   choiceKind, katex, checkTex, parseNumber, fingerprint, readSyllabus, mintId, validateItem, parseMatchOption,
   SHUFFLE_SALT, DEFAULT_FIXED, ORDER_QTYPES, NUMERIC_ENTRY, LONG_KEY, CUE_CODES,
   permutation, choiceValue, numericChoices, optionOrder, shuffleItem, letterRefs, orderDependent, visibleLength,

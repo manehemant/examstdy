@@ -181,7 +181,8 @@
   // ── Questions ──
   const levelOf = (C, q) => (q._levels && q._levels[C.id]) || q._difficulty || "medium";
   // Whether q may be served in this pack (its level here at or above the floor).
-  const servable = (C, q) => FLOOR().servable(levelOf(C, q));
+  // Past-paper questions (core/pyq.js) are served as the exam set them: exempt from the floor (owner decision 2026-11-21).
+  const servable = (C, q) => !!q._pyq || FLOOR().servable(levelOf(C, q));
   const chapterOf = (q) => q._section;   // format 4: the chunk id is the chapter
   function itemParams(C, q) { return root.SCORING.itemParams(Object.assign({}, q, { _difficulty: levelOf(C, q) }), C.priors); }
 
@@ -200,13 +201,16 @@
   }
   function schemeFor(C, q) {
     const s = sectionFor(C, q);
-    return (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+    const base = (s && (C.json.marking || {})[s.marking]) || { correct: 1, wrong: 0, blank: 0 };
+    // A past question marked on its own terms (graded options, no negative marks): core/pyq.js.
+    return root.PYQ ? root.PYQ.schemeFor(q, base) : base;
   }
 
   // ── Picking a set ──
   // Every pool of this runner (sets, plan tasks, reviews by id, guest sets) comes from here: only servable questions.
   function loadChapters(C, chapters) {
-    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q)));
+    // Past questions reserved for the full papers, outdated or with a disputed key never come into practice (core/pyq.js).
+    return C.store.ensureChunks(chapters).then(list => [].concat(...list.map(d => d.questions)).filter(q => q._levels && q._levels[C.id] && C.chapter[chapterOf(q)] && servable(C, q) && (!root.PYQ || root.PYQ.inPractice(pack, q))));
   }
   function seenSet(C) {
     const s = new Set();
@@ -831,7 +835,7 @@
       `<div class="detail-body">` + (q.passage ? `<div class="passage pf-passage">${root.QTYPES.get("set").stimulusHtml(q)}</div>` : "") +
       `<p class="question-text">${root.QTYPES.stemHtml(q)}</p>` +
       `<div class="detail-options">${t.reviewOptionsHtml(rec, !a, yours == null ? "" : String(yours), rightAns == null ? "" : String(rightAns))}</div>` +
-      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + reportHtml(q) + `</div></details></li>`;
+      `<div class="feedback-explanation"><b>Explanation.</b> ${root.QTYPES.textHtml(q, q.explanation)}</div>` + (root.PYQ ? root.PYQ.disputeHtml(q) : "") + reportHtml(q) + `</div></details></li>`;
   }
   // "Report a problem" (core/report.js, P8): the question's ID and revision, and this pack.
   function reportHtml(q) { return root.REPORT && pack ? root.REPORT.linkHtml({ id: q._id, rev: q._rev, pack: pack.id }) : ""; }
@@ -1049,7 +1053,9 @@
       `<tbody>${rows}</tbody></table>` +
       `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
       // Full mock tests per paper (core/mock.js, P5).
-      (root.MOCK ? root.MOCK.homeHtml(p) : "");
+      (root.MOCK ? root.MOCK.homeHtml(p) : "") +
+      // Previous year papers (core/pyq.js), when the pack has them.
+      (root.PYQ ? root.PYQ.homeHtml(p) : "");
     box.hidden = false;
     if (root.MOCK) root.MOCK.afterHome(p);
   }

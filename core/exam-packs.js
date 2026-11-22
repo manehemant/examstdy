@@ -276,6 +276,19 @@
   function checkPractice(json, fail) {
     const L = json.levels;
     if (L !== undefined && !(isObj(L) && Array.isArray(L.ladder) && L.ladder.includes(L.default))) fail("levels needs a ladder including its default");
+    // Previous year papers (core/pyq.js, content/PYQ.md).
+    const Y = json.pyq;
+    if (Y !== undefined) {
+      if (!isObj(Y) || !Array.isArray(Y.exams) || !Y.exams.length || !Y.exams.every(e => isObj(e) && typeof e.exam === "string" && e.exam)) fail("pyq needs exams: [{ exam, short }]");
+      if (!Array.isArray(Y.papers) || !Y.papers.length) fail("pyq needs papers");
+      const marks = isObj(json.marking) ? json.marking : {};
+      const paperOk = (x) => (x.minutes === undefined || isPosInt(x.minutes)) && (x.count === undefined || isPosInt(x.count)) && (x.marking === undefined || !!marks[x.marking]) &&
+        (x.sections === undefined || (Array.isArray(x.sections) && x.sections.every(s => isObj(s) && typeof s.id === "string" && (s.marking === undefined || !!marks[s.marking]))));
+      for (const x of Y.papers) if (!isObj(x) || typeof x.id !== "string" || !isPosInt(x.minutes) || !isPosInt(x.count) || !marks[x.marking] || !paperOk(x)) fail("pyq paper " + (x && x.id) + " needs id, minutes, count and a marking scheme in marking");
+      if (Y.overrides !== undefined && !(Array.isArray(Y.overrides) && Y.overrides.every(o => isObj(o) && paperOk(o) && (o.years === undefined || (Array.isArray(o.years) && o.years.every(isPosInt)))))) fail("pyq overrides: { exam?, paper?, shift?, year? | years: [from, to], minutes?, count?, marking?, sections? }");
+    }
+    const R = json.practice && json.practice.pyq;
+    if (R !== undefined && !(isObj(R) && (R.reserveRecentYears === undefined || (Number.isInteger(R.reserveRecentYears) && R.reserveRecentYears >= 0)))) fail("practice.pyq.reserveRecentYears is a whole number");
     const P = json.practice;
     if (P === undefined) return; // views() then uses DEFAULT_PRACTICE
     if (!isObj(P)) fail("practice must be an object");

@@ -11,7 +11,7 @@ Copy to `content/<bank>/STYLE.md` and fill in the bracketed parts. Authors (xp-c
 ## Originality
 
 - Original wording and numbers only. Never reproduce or lightly reword past papers (NTA, IITs, UPSC, MPSC), coaching material, textbook exercises or any ETS material. Covering the same concept is fine.
-- Past-paper influence goes in `provenance.pyq` as metadata only.
+- Past-paper influence goes in `provenance.pyq` as metadata only. (Real past-paper questions are imported as items of origin `pyq`, never authored: see `content/PYQ.md`.)
 
 ## Language
 

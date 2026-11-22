@@ -46,7 +46,7 @@ const HELD = ["gre"];
 // What every estimate must say (compliance F5).
 const ROUGH = "Rough practice estimate: based on question settings that aren't calibrated yet. Read it as a trend, not a predicted score.";
 const BANKS = { "jee-main": ["chem", "math-in", "phy"], "jee-adv": ["chem", "math-in", "phy"], neet: ["bio", "chem", "phy"],
-  "upsc-pre": ["csat", "gs"], "mpsc-pre": ["csat", "gs"], gre: ["gre-q", "gre-v"] };
+  "upsc-pre": ["csat", "gs"], "mpsc-pre": ["ca", "csat", "gs", "mh-gs"], gre: ["gre-q", "gre-v"] };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 
 // Marks, computed here independently of core/scoring.js.
@@ -123,7 +123,7 @@ function nodeChecks() {
     "F1: all 18 Sentence Equivalence items use our own directions (rev bumped, F1 revision note, no reset, still approved)");
   check(cat.filter(c => c.practice === "ready").every(c => (c.status === "live") === (c.id === "sat")) && PACKS.every(id => (cat.find(c => c.id === id) || {}).status === "beta"),
     "F4: the five practice packs have status beta; only SAT is live");
-  const wantCoverage = { "jee-main": [7, 65], "jee-adv": [6, 74], neet: [7, 75], "upsc-pre": [7, 17], "mpsc-pre": [7, 22] };
+  const wantCoverage = { "jee-main": [7, 65], "jee-adv": [6, 74], neet: [7, 75], "upsc-pre": [12, 17], "mpsc-pre": [22, 22] };   // UPSC, MPSC: with the approved previous year papers
   check(PACKS.every(id => { const c = (cat.find(x => x.id === id) || {}).coverage; return c && c.chapters === wantCoverage[id][0] && c.of === wantCoverage[id][1]; }),
     "F4: the registry gives each pack's coverage (chapters with questions of chapters in the syllabus)", PACKS.map(id => id + ":" + JSON.stringify((cat.find(x => x.id === id) || {}).coverage)));
   const ws = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rn = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
