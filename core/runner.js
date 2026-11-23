@@ -160,7 +160,7 @@
     for (const s of p.model.subjects) for (const t of s.topics) if (chapter[t] && chapter[t].count) order.push(t);
     const out = {
       id: p.id, json: J, store, chapter, order, subjectName,
-      // total: the series' chapters in the syllabus (with questions or not), for "k of K chapters".
+      // total: the series' chapters in the syllabus (with questions or not; tests, never shown).
       series: series.map(x => {
         const subs = (p.model.sections.find(sec => sec.id === x.key) || { subjects: [x.key] }).subjects;
         const total = p.model.subjects.filter(s => subs.includes(s.id)).reduce((a, s) => a + s.topics.length, 0);
@@ -548,7 +548,7 @@
   // Its button, and Back: the answer is recorded like a set's (the daily goal,
   // seen and weak spots, the chapter's record; not the chart or the level),
   // then the exam's workspace, at its past-paper card with more.
-  function endLink(more) {
+  function endLink(more, to) {
     const r = run, C = ctx(pack);
     const answered = r.questions.map((q, i) => ({ q, st: r.states[i], ch: C.chapter[chapterOf(q)] })).filter(x => x.st.answer && !x.st.answer.revealed);
     if (answered.length) {
@@ -558,6 +558,7 @@
       recordRest(C, answered, r.spec, answered, day);
     }
     stopRun();
+    if (to === "home") { toHome(); return; }
     backHome();
     if (more) setTimeout(() => {
       const card = $("pyqHome");
@@ -577,13 +578,16 @@
     $("pfSubmit").focus({ preventScroll: true });
   }
 
-  function leave() {
-    if (!run) return backHome();
-    if (run.spec.link) { endLink(false); return; }
+  // Back, Esc and the practice bar's Dashboard go to the exam's workspace; the
+  // bar's logo (to "home") to the home page, the exam picker. Either way a set
+  // with answers asks first, and a question link records its answer (endLink).
+  function leave(to) {
+    if (!run) return to === "home" ? toHome() : backHome();
+    if (run.spec.link) { endLink(false, to); return; }
     const answered = run.states.filter(s => s.answer).length;
     if (answered && !window.confirm(answered >= run.questions.length ?"Leave without seeing your results? This set won't be recorded." : "Leave this set and go back? It won't be recorded.")) return;
     stopRun();
-    backHome();
+    if (to === "home") toHome(); else backHome();
   }
   function stopRun() {
     if (run && run.timer) clearInterval(run.timer);
@@ -671,6 +675,8 @@
     return `Today across all your exams: <b>${prog.done}</b> of ${prog.target} ${unit}${prog.met ? " ✓" : ""} · 🔥 ` +
       (info.current > 0 ? info.current + "-day streak" : "No streak yet");
   }
+  // The home page (the exam picker) in place: a visit of / would reopen the active exam.
+  function toHome() { root.WORKSPACE.showPicker(); }
   function backHome(note) {
     root.WORKSPACE.openExam(pack.id);
     if (note) setTimeout(() => { const n = $("pfHomeNote"); if (n) { n.textContent = note; n.hidden = false; } }, 0);
@@ -1059,20 +1065,22 @@
         (done ? `<span class="pf-task-done">Done</span>` : `<button type="button" class="btn btn-primary pf-task-go" data-pf-task="${esc(t.id)}">Start</button>`) + `</li>`;
     }).join("");
     // Practice by subject: one row per score series (subject or paper) with
-    // its level, questions and "k of K chapters" (compliance F4), and Choose
-    // chapter (opens the chapter and difficulty row under it) / Auto set.
+    // its level and questions, and Choose chapter (opens the chapter and
+    // difficulty row under it, listing only chapters with servable questions)
+    // / Auto set. No chapter count and no row for a series with no questions
+    // (owner, 2026-11-21: no "k of K chapters" or "Coming soon" copy).
     const rows = C.series.map(s => {
       const n = s.chapters.reduce((a, c) => a + C.chapter[c].count, 0);
       const l = lv[s.key];
       const level = l ? `<span class="pf-level">${esc(l.label)}</span>` : `<span class="pf-level is-none">Not yet<span class="sr-only"> (after your first set)</span></span>`;
       const head = `<th scope="row" class="pf-series-name">${esc(s.label)}</th><td class="pf-series-level"><span class="pf-cell-label">Your level: </span>${level}</td>`;
-      if (!n) return `<tr class="pf-series" data-series="${esc(s.key)}">${head}<td class="pf-series-q">0 questions</td><td class="pf-series-count">0 of ${s.total} chapters</td><td class="pf-series-act"><span class="pf-series-soon">Coming soon</span></td></tr>`;
+      if (!n) return "";
       const id = "pf-" + s.key;
       return `<tr class="pf-series" data-series="${esc(s.key)}">${head}` +
-        `<td class="pf-series-q">${n} question${n === 1 ? "" : "s"}</td><td class="pf-series-count">${s.chapters.length} of ${s.total} chapters</td>` +
+        `<td class="pf-series-q">${n} question${n === 1 ? "" : "s"}</td>` +
         `<td class="pf-series-act"><button type="button" class="btn btn-secondary pf-choose-btn" data-pf-choose="${esc(s.key)}" aria-expanded="false" aria-controls="${id}-row">Choose chapter<span class="sr-only"> in ${esc(s.label)}</span></button>` +
         `<button type="button" class="btn btn-primary pf-auto" data-pf-auto="${esc(s.key)}">Auto set<span class="sr-only"> in ${esc(s.label)} at your level</span></button></td></tr>` +
-        `<tr class="pf-choose-row" id="${id}-row" hidden><td colspan="5"><div class="pf-choose">` +
+        `<tr class="pf-choose-row" id="${id}-row" hidden><td colspan="4"><div class="pf-choose">` +
         `<label class="pf-field" for="${id}-ch"><span>Chapter</span><select id="${id}-ch" data-pf-chapter="${esc(s.key)}"><option value="">All chapters</option>` +
         s.chapters.map(c => `<option value="${esc(c)}">${esc(C.chapter[c].name)} (${C.chapter[c].count})</option>`).join("") + `</select></label>` +
         `<label class="pf-field" for="${id}-df"><span>Difficulty</span><select id="${id}-df" data-pf-diff="${esc(s.key)}">` +
@@ -1096,7 +1104,7 @@
       (tasks ? `<ol class="pf-tasks" id="pfTasks">${tasks}</ol>` : "") + (store.note ? `<p class="plan-note">${esc(store.note)}</p>` : "") + `</section>` +
       `<section class="eh-card pf-practice" id="pfPracticeCard" aria-labelledby="pfPracticeTitle"><div class="pf-practice-head"><h2 id="pfPracticeTitle" class="eh-card-title" tabindex="-1">Practice by subject</h2>` +
       `<label class="pf-field pf-length" for="pfLength"><span>Questions per set</span><select id="pfLength">${lens.map(n => `<option value="${n}"${n === length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
-      `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col">Chapters ready</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
+      `<table class="pf-subjects"><caption class="sr-only">Practice by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Your level</th><th scope="col">Questions</th><th scope="col"><span class="sr-only">Start a set</span></th></tr></thead>` +
       `<tbody>${rows}</tbody></table>` +
       `<p class="hint">Auto sets start at medium and move up to hard as you get questions right in that subject. Sets skip questions you've seen recently. Answers count by the exam's marking scheme.</p></section>` +
       // Full mock tests per paper (core/mock.js, P5).
@@ -1110,6 +1118,19 @@
   function lengthChoice() { const s = $("pfLength"); return s ? Number(s.value) || 10 : 10; }
 
   // ── Wiring ──
+  // The practice bar on #pfQuiz and #pfResults (index.html .pbar): during a set
+  // through leave() (its confirm), after it straight there. A modified click on
+  // the logo (a new tab or window) is the browser's.
+  document.addEventListener("click", (e) => {
+    const bar = e.target.closest && e.target.closest("#pfQuiz [data-pbar], #pfResults [data-pbar]");
+    if (!bar) return;
+    if (bar.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+    e.preventDefault();
+    const to = bar.dataset.pbar === "home" ? "home" : "dash";
+    if (!$("pfQuiz").hidden) leave(to);
+    else if (to === "home") toHome();
+    else if (pack) backHome();
+  });
   document.addEventListener("click", (e) => {
     const el = e.target.closest && e.target.closest("[data-pf-auto],[data-pf-start],[data-pf-task],[data-pf-choose],[data-pf-jump],#pfBack,#pfSubmit,#pfNext,#pfHintBtn,#pfStrike,#pfAgain,#pfHome");
     if (!el || !pack) return;

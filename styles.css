@@ -4306,10 +4306,9 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-subjects thead th { text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--ink-muted); padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .pf-subjects td, .pf-subjects tbody th { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
 .pf-series-name { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
-.pf-series-q, .pf-series-count { color: var(--ink-soft); font-size: 0.9rem; }
+.pf-series-q { color: var(--ink-soft); font-size: 0.9rem; }
 .pf-series-act { text-align: right; white-space: nowrap; }
 .pf-series-act .btn { min-height: 44px; padding: 0 1rem; margin-left: 0.5rem; }
-.pf-series-soon { font-size: 0.85rem; color: var(--ink-muted); }
 .pf-level { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--tint); color: var(--ink-soft); white-space: nowrap; }
 .pf-level.is-none { background: transparent; color: var(--ink-muted); padding-left: 0; }
 .pf-cell-label { display: none; }
@@ -4319,12 +4318,11 @@ body[data-workspace] #settingsHelp { display: none; }
   .pf-subjects thead { display: none; }
   .pf-subjects .pf-cell-label { display: inline; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pf-subjects, .pf-subjects tbody { display: block; }
-  .pf-subjects tr.pf-series { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name level" "q count" "act act"; gap: 0.35rem 0.75rem; padding: 0.85rem 0; border-bottom: 1px solid var(--border-soft); }
+  .pf-subjects tr.pf-series { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name level" "q q" "act act"; gap: 0.35rem 0.75rem; padding: 0.85rem 0; border-bottom: 1px solid var(--border-soft); }
   .pf-subjects tr.pf-series > * { display: block; padding: 0; border: 0; }
   .pf-subjects .pf-series-name { grid-area: name; }
   .pf-subjects .pf-series-level { grid-area: level; text-align: right; }
   .pf-subjects .pf-series-q { grid-area: q; }
-  .pf-subjects .pf-series-count { grid-area: count; text-align: right; }
   .pf-subjects .pf-series-act { grid-area: act; display: flex; flex-wrap: wrap; gap: 0.5rem; text-align: left; white-space: normal; margin-top: 0.35rem; }
   .pf-subjects .pf-series-act .btn { margin: 0; flex: 1 1 9rem; }
   .pf-subjects tr.pf-choose-row:not([hidden]) { display: block; }
@@ -4490,6 +4488,58 @@ body[data-workspace] #settingsHelp { display: none; }
 /* The revealed answer of a question link signed in without a choice (core/runner.js revealLink): no verdict colours. */
 .feedback.revealed { background: var(--tint); border-color: var(--tint-border); }
 .feedback.revealed .feedback-icon { background: var(--accent-solid); color: var(--on-accent-solid); }
+
+/* The practice bar (index.html .pbar; core/runner.js, core/mock.js): on the practice set (and a
+   question link's question), its results and the mock's screens. Quiet, desktop first: the logo
+   (home page), Dashboard (the exam's workspace) and Settings (account, Sign out) on the right. */
+.pbar { display: flex; align-items: center; gap: 0.5rem 1rem; width: 100%; min-width: 0; margin: -1.75rem 0 0.75rem; padding: 0 0 0.6rem; border-bottom: 1px solid var(--border); }
+.pf-results > .pbar, .mk-intro > .pbar, .mk-results > .pbar { max-width: 60rem; margin-left: auto; margin-right: auto; }
+.mk-test > .pbar { margin-bottom: 0; }
+.pbar-brand { flex: 0 0 auto; min-height: 44px; font-size: 1.0625rem; text-decoration: none; border-radius: 8px; }
+.pbar-brand:hover .brand-name { text-decoration: underline; text-underline-offset: 3px; }
+.pbar-brand:focus-visible, .pbar-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pbar-link {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.4rem 0.7rem; border: 0; border-radius: 10px;
+  background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.pbar-link:hover { background: var(--surface-2); color: var(--ink); }
+.pbar-settings { margin-left: auto; font-size: 1rem; flex: 0 0 auto; }
+body[data-guest] .pbar [data-open-settings] { display: none; }
+@media (min-width: 1024px) {
+  .pbar { margin-top: -1.25rem; }
+  .pbar-brand { font-size: 1.1333rem; }
+  .pbar-link, .pbar-settings { font-size: 1.0667rem; }
+}
+/* Phones: Settings is its icon (the name stays for screen readers); nothing scrolls sideways at 360px. */
+@media (max-width: 480px) {
+  .pbar { gap: 0.25rem 0.5rem; margin-top: -2.25rem; }
+  .pbar-link { padding: 0.4rem 0.5rem; }
+  .pbar-settings .pbar-settings-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Large text at 360px: tighter gaps, and the brand may give way before Settings is clipped. */
+  :root[data-font-size="l"] .pbar { gap: 0.25rem; }
+  :root[data-font-size="l"] .pbar-link { padding: 0.4rem 0.35rem; }
+  .pbar-brand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+}
+
+/* The practice set's question card, large (owner, 2026-11-22: body about 19px, headings 28-40px):
+   the stem, the options, statements and lists, the passage, the hint, the explanation and the
+   notes on each choice; the source chip, title, Back, progress and timer 16-17px. Desktops use a
+   15px base (html 93.75%), so the same pixel sizes there are larger rems. Settings › Text size
+   still scales all of it. */
+#pfQuiz { --pf-body: 1.1875rem; --pf-small: 1.0625rem; --pf-chip: 1rem; }
+@media (min-width: 1024px) { #pfQuiz { --pf-body: 1.2667rem; --pf-small: 1.1333rem; --pf-chip: 1.0667rem; } }
+#pfQuiz .question-text, #pfQuiz .option, #pfQuiz .qt-statement, #pfQuiz .qt-list li, #pfQuiz .qt-ask, #pfQuiz .qt-pairs,
+#pfQuiz .pf-passage, #pfQuiz .hint-box, #pfQuiz .feedback-expl, #pfQuiz .why-list li, #pfQuiz .spr input { font-size: var(--pf-body); line-height: 1.55; }
+#pfQuiz .question-text { line-height: 1.6; }
+#pfQuiz .feedback-title { font-size: 1.375rem; }
+#pfQuiz .option-letter { width: 1.75rem; height: 1.75rem; min-width: 1.75rem; font-size: 1rem; margin-top: 0.05rem; }
+#pfQuiz .qt-pairs thead th, #pfQuiz .qt-list-title, #pfQuiz .why-title, #pfQuiz .filled-label { font-size: var(--pf-chip); }
+#pfQuiz .qt-pyq, #pfQuiz .qt-asof { font-size: var(--pf-chip); padding-top: 0.2rem; padding-bottom: 0.2rem; }
+#pfQuiz .pf-quiz-title, #pfQuiz .pf-progress-text, #pfQuiz .pf-qmeta, #pfQuiz .set-timer, #pfQuiz .back-btn, #pfQuiz .tool-btn, #pfQuiz .pf-quiz-note { font-size: var(--pf-small); }
+#pfQuiz .pf-actions .btn { font-size: var(--pf-small); min-height: 48px; }
+#pfQuiz .pf-kbd { font-size: 0.9375rem; line-height: 1.9; text-align: left; margin: 0.25rem 0 0; }
+#pfQuiz .pf-kbd kbd { font-size: 0.875rem; }
+#pfQuiz .qt-fig img, #pfQuiz .pf-qcard img { max-width: 100%; height: auto; }
 .pf-guest-nocard { font-size: 0.85rem; color: var(--ink-soft); }
 
 /* Sign-up panels (account.js). */

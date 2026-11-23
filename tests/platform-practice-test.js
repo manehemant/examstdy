@@ -127,9 +127,10 @@ function nodeChecks() {
   check(PACKS.every(id => { const c = (cat.find(x => x.id === id) || {}).coverage; return c && c.chapters === wantCoverage[id][0] && c.of === wantCoverage[id][1]; }),
     "F4: the registry gives each pack's coverage (chapters with questions of chapters in the syllabus)", PACKS.map(id => id + ":" + JSON.stringify((cat.find(x => x.id === id) || {}).coverage)));
   const ws = fs.readFileSync(path.join(ROOT, "core", "workspace.js"), "utf8"), rn = fs.readFileSync(path.join(ROOT, "core", "runner.js"), "utf8");
-  // Owner 2026-11-21: no "Practice ready" / "Early practice" badge or coverage line anywhere; the home tiles keep "k of K chapters".
-  check(!/Early practice|early practice|Practice ready|Practice so far covers|more are being added/.test(ws) && /of \$\{s\.total\} chapters/.test(rn),
-    "F4: the picker and home tiles have no Practice ready / Early practice badge or coverage line; the practice tiles say k of K chapters");
+  // Owner 2026-11-21: no "Practice ready" / "Early practice" badge or coverage line anywhere; since 2026-11-23
+  // the home tiles have no "k of K chapters" either (no Chapters ready column, no Coming soon row).
+  check(!/Early practice|early practice|Practice ready|Practice so far covers|more are being added/.test(ws) && !/chapters<\/td>|Chapters ready|pf-series-count|Coming soon<\/span><\/td>/.test(rn),
+    "F4: the picker and home tiles have no Practice ready / Early practice badge, coverage line or k of K chapters");
   check(rn.includes(ROUGH) && /This isn't an ETS score\./.test(rn) && /Practice estimate \(rough\)/.test(rn) && /practice estimate \(rough\)/.test(ws) &&
     !/an estimate for the whole paper section/.test(rn) && !/"Estimated "/.test(rn),
     "F5: the results, home estimate and chart title all carry the rough-estimate wording (GRE adds that it isn't an ETS score)");
@@ -333,11 +334,12 @@ async function browserChecks() {
       const lsAfter = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k !== "xp.pf.enrol").map(k => [k, localStorage.getItem(k)])));
       check(lsBefore === lsAfter, `${id}: opening the workspace (plan, levels, tiles) writes nothing but the chosen exam`);
       const tiles = await page.$$eval(".pf-series", els => els.map(e => e.dataset.series));
-      const series = await page.evaluate(() => dashSeries(RUNNER.pack()).map(x => x.key));
+      const series = await page.evaluate(() => RUNNER.ctxFor(RUNNER.pack()).series.filter(s => s.chapters.length).map(x => x.key));
       check(tiles.length === series.length && (await page.$$("[data-pf-auto]")).length >= 2, `${id}: home shows a practice tile per series with an Auto set (${tiles.join(", ")}), today's plan and levels`,
         { tiles, series, plan: await page.$eval("#pfTodayTitle", e => e.textContent).catch(() => null) });
-      const tileCounts = await page.$$eval(".pf-series-count", els => els.map(e => e.textContent));
-      check(tileCounts.length >= 2 && tileCounts.every(t => / of \d+ chapters/.test(t)), `${id}: F4: home tiles say "k of K chapters"`, tileCounts);
+      // Owner 2026-11-21 (no downplaying): no "Chapters ready" column, no "k of K chapters", no "Coming soon" row.
+      const table = await page.$eval("#pfPracticeCard .pf-subjects", e => e.textContent);
+      check(!/chapters ready|of \d+ chapters|coming soon/i.test(table) && (await page.$$(".pf-series-count")).length === 0, `${id}: the subject table has no chapter count or Coming soon`, table.slice(0, 300));
       const cov = await page.$eval("#pfCoverage", e => e.textContent).catch(() => null);
       check(cov === null, `${id}: no coverage note in the workspace (owner, 2026-11-21)`, cov);
       const planTasks = await page.$$eval("#pfTasks .pf-task", els => els.length).catch(() => 0);
