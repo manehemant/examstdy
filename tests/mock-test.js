@@ -407,15 +407,15 @@ async function browserChecks() {
       // Since the difficulty floor JEE, NEET and GRE banks don't fill a paper (JEE Main: 56 of 75), so their tiles are mini mocks;
       // UPSC and MPSC fill both papers with the approved previous year papers (exempt from the floor).
       const fullPack = id === "upsc-pre" || id === "mpsc-pre";
-      check(fullPack ? tiles.every(t => t.btn === "Start full-length mock" && !t.mini) : tiles.every(t => /runs as a mini mock: \d+ questions in/.test(t.mini) && t.btn === "Start mini mock"),
+      check(fullPack ? tiles.every(t => t.btn === "Start full-length mock" && !t.mini) : tiles.every(t => /A mini mock in this paper's pattern: \d+ questions in/.test(t.mini) && !/ of \d+|enough|yet/.test(t.mini) && t.btn === "Start mini mock"),
         `${id}: ${fullPack ? "full mocks (enough questions)" : "mini mocks labelled with the actual count"}: ${tiles.map(t => t.btn + " · " + t.facts).join(" | ")}`, tiles.map(t => t.mini));
       if (id === "jee-main" || id === "upsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-home-1280")));
 
       const key = paperKeys[id === "upsc-pre" || id === "mpsc-pre" ? 1 : 0];   // CSAT for UPSC/MPSC (qualifying)
       await startFromTile(page, key);
       const intro = await page.evaluate(() => ({ n: MOCK.intro().plan.n, want: MOCK.intro().plan.want, mini: MOCK.intro().plan.mini, minutes: MOCK.intro().plan.minutes, note: (document.getElementById("mkMiniNote") || {}).textContent || "", rules: document.querySelectorAll(".mk-rules li").length, focus: document.activeElement && document.activeElement.id, title: document.getElementById("mkIntroTitle").textContent }));
-      check(intro.focus === "mkIntroTitle" && intro.rules >= 5 && (intro.mini ? intro.note.startsWith("Mini mock: " + intro.n + " of " + intro.want + " questions.") : !intro.note && intro.n === intro.want),
-        `${id} ${key}: the start screen shows the pattern, the rules and ${intro.mini ? "\"Mini mock: " + intro.n + " of " + intro.want + " questions\" (" + intro.minutes + " min)" : "the full " + intro.n + " questions"}; focus on its heading`, intro);
+      check(intro.focus === "mkIntroTitle" && intro.rules >= 5 && (intro.mini ? intro.note.startsWith("Mini mock: " + intro.n + " questions.") && !/ of \d+ questions|enough|yet/.test(intro.note) : !intro.note && intro.n === intro.want),
+        `${id} ${key}: the start screen shows the pattern, the rules and ${intro.mini ? "\"Mini mock: " + intro.n + " questions\" (" + intro.minutes + " min)" : "the full " + intro.n + " questions"}; focus on its heading`, intro);
       if (id === "jee-adv" || id === "mpsc-pre") shots.push(await L.sleep(500).then(() => L.shot(page, "p5-" + id + "-intro-1280")));
       const before = await lsSnap(page);
       await startIntro(page);
@@ -489,7 +489,7 @@ async function browserChecks() {
       check(marksOk && near(res.e.total.marks, Math.round(Object.values(exp).reduce((x, y) => x + y, 0) * 100) / 100) && res.e.total.att === Object.keys(exp).length,
         `${id}: marks per the scheme: only the saved answers count (${Object.values(exp).map(v => (v > 0 ? "+" : "") + v).join(", ")}); the unsaved and cleared ones are unattempted; total ${res.marks}`, { exp, items: items.slice(0, 7) });
       check(res.focus === "mkResTitle" && /^\d+ of \d+$/.test(res.att) && /%$/.test(res.acc) && / of /.test(res.time) && res.secRows >= 1 && res.review === items.length && !/Coverage/.test(res.meta) && res.e.cov && Number.isFinite(res.e.cov.n) && Number.isFinite(res.e.cov.K) &&
-        (intro.mini ? res.meta.includes("Mini mock: " + intro.n + " of " + intro.want) && res.est === "" && res.e.est === null : res.est.includes(MOCK_ROUGH)),
+        (intro.mini ? res.meta.includes("Mini mock: " + intro.n + " questions") && res.est === "" && res.e.est === null : res.est.includes(MOCK_ROUGH)),
         `${id}: results: marks ${res.marks}, attempted ${res.att}, accuracy ${res.acc}, time ${res.time}, ${res.secRows} section row(s), a review of all ${res.review}, "${res.meta}"${intro.mini ? ": a mini mock, so only its own marks (no full-paper figure)" : " with the rough estimate"}; focus on the heading`, { meta: res.meta, est: res.est });
       if (key === "csat") check(!!res.qual && /This paper is qualifying/.test(res.qual) && /33%/.test(res.qual) && /66 of 200/.test(res.qual) && /don't count toward the merit list/.test(res.qual) && /Below the qualifying mark|Qualifying mark reached/.test(res.qual),
         `${id}: CSAT shows whether it reached the qualifying mark, as qualifying: "${(res.qual || "").slice(0, 60)}…"`, res.qual);
@@ -585,7 +585,7 @@ async function browserChecks() {
       });
       await visibleScreen(page, "mkTest");
       const m = await page.evaluate(() => ({ n: MOCK.state().questions.length, want: MOCK.state().live.want, mini: MOCK.state().live.mini, tag: document.getElementById("mkMiniTag").textContent, title: document.getElementById("mkTitle").textContent, mins: MOCK.state().live.minutes }));
-      check(m.mini && m.n < 75 && m.tag === "Mini mock: " + m.n + " of 75 questions" && /mini mock$/.test(m.title) && m.mins === Math.ceil(180 * m.n / 75), `jee-main: a MINI mock from a smaller bank is labelled "${m.tag}" with ${m.mins} minutes`, m);
+      check(m.mini && m.n < 75 && m.tag === "Mini mock: " + m.n + " questions" && /mini mock$/.test(m.title) && m.mins === Math.ceil(180 * m.n / 75), `jee-main: a MINI mock from a smaller bank is labelled "${m.tag}" with ${m.mins} minutes`, m);
       // A typed (numerical) answer saved with Enter in its box (release test bug 1).
       await page.focus('[data-mk-sec="1"]');
       await page.keyboard.press("Enter");
