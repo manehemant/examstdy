@@ -13,7 +13,10 @@ const ws = (page) => page.waitForFunction(() => { const p = document.getElementB
 const measure = (page, sid) => page.evaluate((s) => {
   const b = document.querySelector("#" + s + " > .pbar"); const r = (e) => e.getBoundingClientRect();
   const set = b.querySelector("[data-open-settings]");
-  return { vw: innerWidth, scrollW: document.documentElement.scrollWidth, barRight: Math.round(r(b).right), settingsRight: Math.round(r(set).right), font: getComputedStyle(document.documentElement).fontSize };
+  const brand = b.querySelector(".pbar-brand"), name = brand.querySelector(".brand-name");
+  const brandClip = brand.scrollWidth > brand.clientWidth + 1 || name.getBoundingClientRect().right > r(brand).right + 0.5;
+  // Focus ring: the brand's own box-shadow is outside its box, so overflow:hidden doesn't cut it; check it's not under a neighbour.
+  return { brandClip, brandW: Math.round(r(brand).width), nameW: Math.round(name.scrollWidth), vw: innerWidth, scrollW: document.documentElement.scrollWidth, barRight: Math.round(r(b).right), settingsRight: Math.round(r(set).right), font: getComputedStyle(document.documentElement).fontSize };
 }, sid);
 
 (async () => {
@@ -34,7 +37,7 @@ const measure = (page, sid) => page.evaluate((s) => {
       await waitScreen(page, "pfQuiz");
       await sleep(500);
       const m = await measure(page, "pfQuiz");
-      check(m.scrollW <= m.vw && m.settingsRight <= m.vw, `${w}: Text size Large (set in Settings: ${set}): practice set bar fits, no sideways scroll`, m);
+      check(m.scrollW <= m.vw && m.settingsRight <= m.vw && !m.brandClip, `${w}: Text size Large (set in Settings: ${set}): practice set bar fits, no sideways scroll`, m);
       if (w === 360) { await page.screenshot({ path: path.join(SHOTS, "pnav-tester-fontL-pfQuiz-360.png") }); info("screenshot " + path.join(SHOTS, "pnav-tester-fontL-pfQuiz-360.png")); }
       await page.evaluate(() => document.getElementById("pfBack").click());
       await ws(page);
@@ -43,13 +46,13 @@ const measure = (page, sid) => page.evaluate((s) => {
       await page.waitForFunction(() => !document.getElementById("mkIntroStart").disabled, { timeout: 30000 }).catch(() => {});
       await sleep(300);
       const mi = await measure(page, "mkIntro");
-      check(mi.scrollW <= mi.vw && mi.settingsRight <= mi.vw, `${w}: Text size Large: mock start screen bar fits`, mi);
+      check(mi.scrollW <= mi.vw && mi.settingsRight <= mi.vw && !mi.brandClip, `${w}: Text size Large: mock start screen bar fits`, mi);
       await page.click("#mkIntroStart");
       await waitScreen(page, "mkTest");
       await sleep(400);
       const mt = await measure(page, "mkTest");
-      check(mt.scrollW <= mt.vw && mt.settingsRight <= mt.vw, `${w}: Text size Large: mock paper bar fits`, mt);
-      if (w === 360) { await page.screenshot({ path: path.join(SHOTS, "pnav-tester-fontL-mkTest-360.png") }); info("screenshot " + path.join(SHOTS, "pnav-tester-fontL-mkTest-360.png")); }
+      check(mt.scrollW <= mt.vw && mt.settingsRight <= mt.vw && !mt.brandClip, `${w}: Text size Large: mock paper bar fits`, mt);
+      if (w === 360) { await page.screenshot({ path: path.join(SHOTS, "pnav-tester-fontL-mkIntro-360.png") }).catch(() => {}); await page.screenshot({ path: path.join(SHOTS, "pnav-tester-fontL-mkTest-360.png") }); info("screenshot " + path.join(SHOTS, "pnav-tester-fontL-mkTest-360.png")); }
     } finally { await browser.close(); }
   }
   server.close();

@@ -7,3 +7,5 @@
 - Bug: at 360px with Text size Large the bar's Settings button overflowed by about 7px (practice set, mock start, mock paper).
 
 **Fix (coordinator, styles.css phone rules):** tighter gap and Dashboard padding at Large; brand may shrink. Rerun: tests/pnav-tester-fontl.js 15/0, probe layout 27/0, practice-nav 63/0. The only change after 453d780 is these three CSS lines plus the reports and tester probes.
+
+**541f405: PASS** (satprep-tester retest): Large/360 fits on all three screens, brand not clipped (new check), layout 27/0 at small, medium and large; csp 49/0, mock-test 255/0.

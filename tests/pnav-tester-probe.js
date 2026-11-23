@@ -37,6 +37,8 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
 async function open(opts = {}) {
   const { browser, userDataDir } = await L.launch({ exam: null, viewport: opts.viewport || { width: 1280, height: 800 }, userDataDir: opts.userDataDir, autologin: opts.autologin });
   const page = await browser.newPage();
+  // PROBE_FONT=s|m|l: Settings > Text size, saved before the page's first paint.
+  if (process.env.PROBE_FONT) await page.evaluateOnNewDocument((f) => { try { const s = JSON.parse(localStorage.getItem("sat-prep-settings") || "{}") || {}; s.fontSize = f; localStorage.setItem("sat-prep-settings", JSON.stringify(s)); } catch (e) {} }, process.env.PROBE_FONT);
   const log = L.instrument(page);
   page._dialogAction = "accept";
   return { browser, page, log, userDataDir };
@@ -328,7 +330,10 @@ async function barReport(page, sid) {
     let overlap = false;
     for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) if (kids[i].r > kids[j].l && kids[j].r > kids[i].l && kids[i].b > kids[j].t && kids[j].b > kids[i].t) overlap = true;
     const br = b.getBoundingClientRect();
-    return { kids, overlap, oneRow: new Set(kids.map(k => k.t)).size <= 2 && br.height < 70, height: Math.round(br.height), top: Math.round(br.top + scrollY), clipped: br.left < 0 || br.right > innerWidth + 0.5 };
+    const brand = b.querySelector(".pbar-brand"), name = brand.querySelector(".brand-name"), mark = brand.querySelector(".brand-mark");
+    const brandClip = brand.scrollWidth > brand.clientWidth + 1 || name.getBoundingClientRect().right > brand.getBoundingClientRect().right + 0.5 || name.scrollWidth > name.clientWidth + 1;
+    const markW = Math.round(mark.getBoundingClientRect().width);
+    return { font: document.documentElement.getAttribute("data-font-size"), brandClip, brandText: name.textContent, markW, kids, overlap, oneRow: new Set(kids.map(k => k.t)).size <= 2 && br.height < 70, height: Math.round(br.height), top: Math.round(br.top + scrollY), clipped: br.left < 0 || br.right > innerWidth + 0.5 };
   }, sid);
 }
 
@@ -341,9 +346,9 @@ scenarios.layout = async () => {
         await sleep(400);
         const b = await barReport(page, sid);
         const ov = await L.overflowReport(page);
-        check(!!b && !b.overlap && b.oneRow && !b.clipped && await noScroll(page) && ov.offenders.length === 0, `layout ${W}: ${sid}: bar on one row, no overlap, no sideways scroll`, { b, off: ov.offenders.slice(0, 3) });
+        check(!!b && !b.overlap && b.oneRow && !b.clipped && !b.brandClip && b.markW > 0 && await noScroll(page) && ov.offenders.length === 0, `layout ${W} text ${process.env.PROBE_FONT || "m"}: ${sid}: bar on one row, no overlap, brand not clipped, no sideways scroll`, { b, off: ov.offenders.slice(0, 3) });
         await page.evaluate(() => scrollTo(0, 0));
-        await shot(page, sid + "-" + W);
+        await shot(page, sid + "-" + W + (process.env.PROBE_FONT ? "-" + process.env.PROBE_FONT : ""));
       };
       await page.goto(BASE + LINK, { waitUntil: "load" });
       await page.waitForFunction(() => window.RUNNER && RUNNER.state() && !document.getElementById("pfQuiz").hidden, { timeout: 30000 }).catch(() => {});
