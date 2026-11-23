@@ -352,7 +352,9 @@
   function homeHtml(p) {
     pack = p;
     const store = readStore(p.id);
-    const list = papers(p).map(paper => {
+    // A paper with no questions to serve isn't listed (owner, 2026-11-21: no "not enough
+    // questions yet" or "k of K" coverage copy); one with a mock in progress always is.
+    const list = papers(p).filter(paper => planFromCounts(p, paper).n || (store.live && store.live.paper === paper.key)).map(paper => {
       const counted = paper.sections.filter(s => !s.written);
       const pl = planFromCounts(p, paper);
       const live = store.live && store.live.paper === paper.key ? store.live : null;
@@ -367,20 +369,19 @@
         const left = Math.max(0, Math.round((live.endsAt - now()) / 1000));
         action = `<p class="mk-live" id="mkLive-${esc(paper.key)}">Mock in progress: ${esc(clock(left))} left. The timer keeps running.</p>` +
           `<button type="button" class="btn btn-primary mk-go" data-mk-resume="${esc(paper.key)}">Resume mock</button>`;
-      } else if (!pl.n) {
-        action = `<p class="mk-paper-mini">Not enough questions in our bank for this paper yet.</p>`;
       } else {
-        action = (pl.mini ? `<p class="mk-paper-mini">Our bank has ${pl.n} of the ${pl.want} questions this pattern needs, so this runs as a <b>mini mock</b>: ${pl.n} questions in ${esc(minutesText(pl.minutes))}.</p>` : "") +
+        action = (pl.mini ? `<p class="mk-paper-mini">A <b>mini mock</b> in this paper's pattern: ${pl.n} questions in ${esc(minutesText(pl.minutes))}.</p>` : "") +
           `<button type="button" class="btn btn-primary mk-go" data-mk-open="${esc(paper.key)}">${pl.mini ? "Start mini mock" : "Start full-length mock"}</button>`;
       }
       return `<li class="mk-paper" data-mk-paper="${esc(paper.key)}">${head}${facts}${action}</li>`;
     }).join("");
     const done = store.done.slice(-5).reverse();
     const hist = done.length
-      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} of ${e.want}</span>` : ""}</span>` +
+      ? `<h3 class="mk-sub">Your mocks</h3><ul class="mk-history" id="mkHistory">${done.map(e => `<li class="mk-hist-item"><span class="mk-hist-text"><span class="mk-hist-date">${esc(dayText(e.date))}</span> ${esc(e.label)}${e.mini ? ` <span class="mk-tag">Mini · ${e.n} questions</span>` : ""}</span>` +
         `<span class="mk-hist-marks">${esc(marksText(e.total.marks))} / ${esc(round2(e.total.max))}${e.qual ? (e.qual.ok ? " · qualified" : " · below qualifying") : ""}</span>` +
         `<button type="button" class="btn btn-secondary mk-hist-review" data-mk-review="${esc(e.id)}">Review</button></li>`).join("")}</ul>`
       : "";
+    if (!list && !hist) return "";
     return `<section class="eh-card mk-card" id="mkHome" aria-labelledby="mkHomeTitle"><h2 id="mkHomeTitle" class="eh-card-title">Mock tests</h2>` +
       `<p class="mk-intro-text">The exam's pattern, timing and marking, with questions from our question bank. Answers count only when saved; the timer doesn't pause.</p>` +
       `<ul class="mk-papers">${list}</ul>${hist}</section>`;
@@ -433,16 +434,16 @@
   function introHtml(p, paper, pl) {
     const J = p.json, v = defaultVariant(J), q = qualifyingOf(p, paper);
     const rows = pl.sections.filter(s => !s.written).map((s, i) => `<tr><th scope="row">${esc(s.name)}</th>` +
-      `<td data-label="Questions">${s.qs.length === s.want ? s.want : s.qs.length + " of " + s.want}</td>` +
+      `<td data-label="Questions">${s.qs.length}</td>` +
       `<td data-label="Types">${esc(s.qtype.map(t => QTYPE_TEXT[t] || t).join("; "))}</td>` +
       `<td data-label="Marking">${esc(markingText(schemeOf(p, s)))}</td>` +
       (paper.sectionTimed ? `<td data-label="Time">${esc(minutesText(pl.sectionMinutes[i]))}</td>` : "") + `</tr>`).join("");
     const left = paper.sections.filter(s => s.written);
-    const tiles = [["Questions", pl.mini ? pl.n + " of " + pl.want : pl.want], ["Time", minutesText(pl.minutes)], ["Marks", round2(pl.questions.reduce((a, x) => a + maxOf(p, pl.sections.find(s => s.qs.includes(x))), 0))]];
-    return (pl.mini ? `<p class="mk-mini-note" id="mkMiniNote"><b>Mini mock: ${pl.n} of ${pl.want} questions.</b> Our bank doesn't have enough approved questions for the full pattern yet, so you get every question that fits, nothing repeated, with the time scaled to match (${esc(minutesText(pl.minutes))} instead of ${esc(minutesText(paper.minutes))}).</p>` : "") +
+    const tiles = [["Questions", pl.mini ? pl.n : pl.want], ["Time", minutesText(pl.minutes)], ["Marks", round2(pl.questions.reduce((a, x) => a + maxOf(p, pl.sections.find(s => s.qs.includes(x))), 0))]];
+    return (pl.mini ? `<p class="mk-mini-note" id="mkMiniNote"><b>Mini mock: ${pl.n} questions.</b> The paper's sections, question types and marking, nothing repeated, with the time scaled to match (${esc(minutesText(pl.minutes))} instead of ${esc(minutesText(paper.minutes))}).</p>` : "") +
       `<dl class="eh-tiles mk-tiles">${tiles.map(([a, b]) => `<div class="eh-tile"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` +
       `<div class="eh-table-wrap"><table class="eh-table mk-table"><caption>${esc(T(v.name) || "Pattern")}</caption><thead><tr><th scope="col">Section</th><th scope="col">Questions</th><th scope="col">Question types</th><th scope="col">Marking</th>${paper.sectionTimed ? '<th scope="col">Time</th>' : ""}</tr></thead><tbody>${rows}</tbody></table></div>` +
-      (left.length ? `<p class="mk-note">Not in this mock: ${esc(left.map(s => s.name).join(", "))} (written answers aren't marked here yet).</p>` : "") +
+      (left.length ? `<p class="mk-note">Not in this mock: ${esc(left.map(s => s.name).join(", "))}, ${left.length > 1 ? "which are" : "which is"} answered in writing.</p>` : "") +
       (q ? `<p class="mk-note mk-qual-note">This paper is qualifying: in the exam you need at least ${q.minPercent}% of its marks${q.minMarks ? " (" + q.minMarks + " of " + fullMax(p, paper) + ")" : ""}; its marks don't count toward the merit list.</p>` : "") +
       (meritNote(p, paper) ? `<p class="mk-note">${esc(meritNote(p, paper))}</p>` : "") +
       `<p class="mk-note">The paper follows the exam's sections and question types, with questions spread across the chapters in our question bank by their share of the syllabus.</p>` +
@@ -517,7 +518,7 @@
     run.studyAt = document.hidden ? 0 : now();
     $("mkTitle").textContent = live.label + (live.mini ? " · mini mock" : "");
     $("mkMiniTag").hidden = !live.mini;
-    $("mkMiniTag").textContent = "Mini mock: " + questions.length + " of " + live.want + " questions";
+    $("mkMiniTag").textContent = "Mini mock: " + questions.length + " questions";
     renderTabs();
     renderQuestion();
     tick();
@@ -774,7 +775,10 @@
       `<p class="mk-note">Answered questions marked for review are marked as answers. After you submit, you can't change anything.</p>`,
       [{ id: "mkDlgBack", text: "Back to the test", cls: "btn-secondary" }, { id: "mkDlgSubmit", text: "Yes, submit", cls: "btn-primary" }], "mkDlgBack");
   }
-  function askLeave() {
+  // to: where Leave goes (the practice bar: "home" for the exam picker); the exam's workspace by default.
+  let leaveTo = null;
+  function askLeave(to) {
+    leaveTo = to || null;
     showDialog("Leave the mock?",
       `<p>The timer keeps running while you're away, as in the exam. Your saved answers stay on this device; resume from the exam's page. When the time is up, the paper is submitted with your saved answers.</p>`,
       [{ id: "mkDlgBack", text: "Stay", cls: "btn-secondary" }, { id: "mkDlgLeave", text: "Leave", cls: "btn-primary" }], "mkDlgBack");
@@ -798,11 +802,13 @@
   }
   function leave() {
     if (!run) return;
+    const to = leaveTo;
+    leaveTo = null;
     account();
     run.live.left = true;
     persist();
     stop();
-    root.WORKSPACE.openExam(pack.id);
+    if (to === "home") root.WORKSPACE.showPicker(); else root.WORKSPACE.openExam(pack.id);
   }
   function stop() {
     commitStudy();
@@ -918,7 +924,7 @@
     const paper = paperOf(p, e.paper) || { name: e.label, sections: [] };
     $("mkResTitle").textContent = e.label + (e.pyq ? " · results" : " · mock results");
     const bits = [dayText(e.date)];
-    if (e.mini) bits.push("Mini mock: " + e.n + " of " + e.want + " questions");
+    if (e.mini) bits.push("Mini mock: " + e.n + " questions");
     if (e.auto) bits.push("Submitted automatically when time ran out");
     $("mkResMeta").textContent = bits.join(" · ");
     const t = e.total;
@@ -1030,6 +1036,19 @@
   function available(p) { return !!(p && p.id !== "sat" && root.RUNNER && root.RUNNER.hasContent(p.id)); }
 
   // ── Wiring ──
+  // The practice bar on the mock's screens (index.html .pbar): during the paper
+  // the logo and Dashboard ask as Leave does (the same dialog; the timer keeps
+  // running); on the start and results screens they go straight there.
+  document.addEventListener("click", (e) => {
+    const bar = e.target.closest && e.target.closest("#mkIntro [data-pbar], #mkTest [data-pbar], #mkResults [data-pbar]");
+    if (!bar) return;
+    if (bar.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+    e.preventDefault();
+    const to = bar.dataset.pbar === "home" ? "home" : "dash";
+    if (run && !$("mkTest").hidden) askLeave(to);
+    else if (to === "home") root.WORKSPACE.showPicker();
+    else if (pack) root.WORKSPACE.openExam(pack.id);
+  });
   document.addEventListener("click", (e) => {
     const el = e.target.closest && e.target.closest("[data-mk-open],[data-mk-resume],[data-mk-review],[data-mk-q],[data-mk-sec],#mkIntroStart,#mkIntroBack,#mkSaveNext,#mkMarkNext,#mkClear,#mkPrev,#mkNext,#mkSubmitBtn,#mkLeave,#mkDlgBack,#mkDlgSubmit,#mkDlgLeave,#mkResHome,#mkResReview");
     if (!el) return;

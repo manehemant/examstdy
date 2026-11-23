@@ -164,7 +164,7 @@
     const rows = years.map(y => {
       const cells = paperIds.map(id => {
         const ss = list.filter(s => s.year === y && s.paper === id);
-        if (!ss.length) return `<td class="pyq-cell is-none" data-label="${esc(id)}">Not yet</td>`;
+        if (!ss.length) return `<td class="pyq-cell is-none" data-label="${esc(id)}"><span aria-hidden="true">–</span><span class="sr-only">No paper</span></td>`;
         return `<td class="pyq-cell" data-label="${esc(ss[0].name)}">` + ss.map(s => {
           // Left out of the paper: dropped by the examiner in its key (provenance.pyq.dropped), or by us
           // (no correct option, a misprint: flagged items); any other shortfall is counted as ours too.

@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=57" />
+  <link rel="stylesheet" href="styles.css?v=58" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -542,8 +542,17 @@
       <footer class="app-foot"><p class="tm-notice" data-tm-short><span data-tm-line></span> <a class="tm-link" href="/trademarks/" target="_blank" rel="noopener">Trademarks and disclaimers →</a></p></footer>
     </section>
 
+    <!-- The practice bar (core/runner.js and core/mock.js, on every practice and mock screen):
+         the logo goes to the home page (the exam picker), Dashboard to the exam's workspace
+         (both through Back's confirm, or the mock's Leave dialog), Settings opens Settings
+         (account, Sign out). The screens' own Back, title, progress and timer stay under it. -->
     <!-- PLATFORM PRACTICE SET (core/runner.js): a question at a time, any question type -->
     <section id="pfQuiz" class="screen pf-quiz" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
       <div class="pf-quiz-head">
         <button id="pfBack" class="back-btn" type="button" title="Back (Esc)">← <span id="pfQuizExam"></span></button>
         <h1 id="pfQuizTitle" class="pf-quiz-title"></h1>
@@ -580,6 +589,11 @@
 
     <!-- PLATFORM SET RESULTS (core/runner.js): marks, accuracy by subject and chapter, time, review -->
     <section id="pfResults" class="screen pf-results" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
       <div class="pf-results-card">
         <h1 id="pfResultsTitle" class="eh-title" tabindex="-1"></h1>
         <dl id="pfResTiles" class="eh-tiles"></dl>
@@ -602,6 +616,11 @@
 
     <!-- PLATFORM MOCK TEST (core/mock.js, P5): the start screen of a paper -->
     <section id="mkIntro" class="screen mk-intro" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
       <div class="pf-results-card">
         <h1 id="mkIntroTitle" class="eh-title" tabindex="-1"></h1>
         <div id="mkIntroBody" class="mk-intro-body"></div>
@@ -616,6 +635,11 @@
     <!-- PLATFORM MOCK TEST (core/mock.js): the paper, computer-based-test style: timer, section
          tabs, question palette, Save & next / Mark for review & next / Clear response, Submit -->
     <section id="mkTest" class="screen mk-test" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
       <header class="mk-bar">
         <div class="mk-bar-title">
           <h1 id="mkTitle" class="mk-title"></h1>
@@ -656,6 +680,11 @@
 
     <!-- PLATFORM MOCK RESULTS (core/mock.js): marks, sections, subjects, qualifying, estimate, review -->
     <section id="mkResults" class="screen mk-results" data-pf-screen hidden>
+      <header class="pbar">
+        <a href="/" class="brand pbar-brand" data-pbar="home"><span class="brand-mark" aria-hidden="true" data-brand-mark></span><span class="brand-name" data-brand></span><span class="sr-only"> home</span></a>
+        <button type="button" class="pbar-link" data-pbar="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Dashboard</span></button>
+        <button type="button" class="icon-btn pbar-settings" data-open-settings aria-haspopup="dialog" title="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> <span class="pbar-settings-text">Settings</span></button>
+      </header>
       <div class="pf-results-card">
         <h1 id="mkResTitle" class="eh-title" tabindex="-1"></h1>
         <p id="mkResMeta" class="pf-res-note"></p>
@@ -1627,9 +1656,9 @@
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
   <script type="text/plain" data-app-src="core/workspace.js?v=28"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
-  <script type="text/plain" data-app-src="core/runner.js?v=25"></script>
-  <script type="text/plain" data-app-src="core/mock.js?v=15"></script>
-  <script type="text/plain" data-app-src="core/pyq.js?v=6"></script>
+  <script type="text/plain" data-app-src="core/runner.js?v=26"></script>
+  <script type="text/plain" data-app-src="core/mock.js?v=16"></script>
+  <script type="text/plain" data-app-src="core/pyq.js?v=7"></script>
   <script type="text/plain" data-app-src="core/qlink.js?v=1"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=6"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
