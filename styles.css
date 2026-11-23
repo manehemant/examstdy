@@ -4515,6 +4515,10 @@ body[data-guest] .pbar [data-open-settings] { display: none; }
   .pbar { gap: 0.25rem 0.5rem; margin-top: -2.25rem; }
   .pbar-link { padding: 0.4rem 0.5rem; }
   .pbar-settings .pbar-settings-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Large text at 360px: tighter gaps, and the brand may give way before Settings is clipped. */
+  :root[data-font-size="l"] .pbar { gap: 0.25rem; }
+  :root[data-font-size="l"] .pbar-link { padding: 0.4rem 0.35rem; }
+  .pbar-brand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 }
 
 /* The practice set's question card, large (owner, 2026-11-22: body about 19px, headings 28-40px):
