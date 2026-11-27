@@ -39,8 +39,9 @@
  *                                                  ID (tr.status reviewed/approved and tr.rev = rev)
  *   content-dist/<bank>/ids.<hash>.json            which chunk holds which ID, renames, retired IDs
  *   content-dist/q/<id>.json                       question links (core/qlink.js): one past-paper
- *                                                  question's stem, options and source, NO key,
- *                                                  explanation, hint or why, for the signed-out
+ *                                                  question's stem, options, source and answer (the
+ *                                                  correct option's index), NO explanation, hint,
+ *                                                  why or other key field, for the signed-out
  *                                                  page of /<exam>/?q=<id> (<id> without the bank
  *                                                  prefix). Only the allow-listed items: see
  *                                                  linkPayload below
@@ -176,15 +177,20 @@ function questionRow(it, intern, setIndex) {
 }
 
 // A question link's payload (core/qlink.js): what a signed-out visitor of
-// /<exam>/?q=<id> may see of one past-paper question, and nothing that gives
-// the answer away. Allow-list: a shipping item of origin "pyq" with its
+// /<exam>/?q=<id> may see of one past-paper question. Since the release of
+// 2026-11-27 (owner: "Yes go ahead") they answer it there, so the payload
+// carries its answer: the index (0-3, in the shipped order of the options)
+// of the one correct option, the paper's public key (key.correct, a single
+// option; an item with any other key gets no payload). Still nothing that
+// explains it. Allow-list: a shipping item of origin "pyq" with its
 // provenance.pyq, not dropped, not key_disputed, no validUntil (its answer may
 // have changed: "As of"), no graded option marks (they name the best option),
 // not in a set (no passage), four options, a type whose stem is text, a list
 // or statements (mcq-single, statement-count, match-list), and no figure other
 // than an image. packs: the packs of this build that take it. Fields are
-// copied one by one (never the item): key, explanation, hint and why, and
-// key.statementsTrue / key.match, never reach this file.
+// copied one by one (never the item): the explanation, hint and why, and
+// key.statementsTrue / key.match, never reach this file; of the key, only
+// "answer".
 const LINK_QTYPES = ["mcq-single", "statement-count", "match-list"];
 const LINK_PARTS = ["statements", "listI", "listII"];
 function linkPayload(it, packs) {
@@ -194,8 +200,10 @@ function linkPayload(it, packs) {
   if (it.fig && it.fig.kind !== "img") return null;
   const c = it.content && it.content.en;
   if (!c || typeof c.stem !== "string" || !c.stem || !Array.isArray(c.options) || c.options.length !== 4) return null;
+  const k = it.key && Array.isArray(it.key.correct) ? it.key.correct : null;
+  if (!k || k.length !== 1 || !Number.isInteger(k[0]) || k[0] < 0 || k[0] > 3) return null;
   const out = { format: 1, kind: "question-link", id: it.id, bank: it.id.slice(0, it.id.indexOf(":")), rev: it.rev, packs: packs.slice(), qtype: it.qtype,
-    stem: c.stem, options: c.options.slice() };
+    stem: c.stem, options: c.options.slice(), answer: k[0] };
   for (const f of LINK_PARTS) if (Array.isArray(c[f])) out[f] = c[f].slice();
   if (it.math === "none") out.math = "none";
   if (it.fig) out.fig = { kind: "img", src: it.fig.src, alt: typeof it.fig.alt === "string" ? it.fig.alt : "" };
