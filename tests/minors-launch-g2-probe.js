@@ -44,9 +44,9 @@ const shownPanel = (page) => page.evaluate(() => { const p = [...document.queryS
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await L.waitScreen(page, "examPicker");
       await page.click('#examPicker [data-guest-act="signup"]');
-      await page.waitForSelector('[data-panel="age"]:not([hidden])');
-      await page.evaluate((y, c) => { const f = document.querySelector('[data-panel="age"]'); f.elements.birthYear.value = y; f.elements.country.value = c; }, String(year - age - 1), c);
-      await page.click('[data-panel="age"] button[type=submit]');
+      await page.waitForSelector('[data-panel="signup"]:not([hidden])');
+      await page.evaluate((y, c) => { const f = document.querySelector('[data-panel="signup"]'); f.elements.birthYear.value = y; f.elements.country.value = c; }, String(year - age - 1), c);
+      await page.click('[data-panel="signup"] button[type=submit]');
       await sleep(700);
       const p = await shownPanel(page);
       info(`born ${year - age - 1} (${age} or ${age + 1} this year), ${c}: ${p && p.panel} :: ${p && p.text.slice(0, 220)}`);

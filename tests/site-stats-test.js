@@ -153,7 +153,19 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   "track_event: a bare count keeps only the day, type, path, exam, referrer, tags, device and country (language, returning, own and values dropped; a landing page view marked)", bareRows[0]);
   const forced = await q("insert into public.site_events (type, session, lang) values ('heartbeat', null, 'en')");
   check(!!forced.error, "site_events: the table itself refuses a bare row with a session-only type or detail", forced.error);
+  // The sign-up funnel's steps (20261208000001_funnel_steps.sql): bare counts, the same shape as the others.
+  const newBare = [];
+  for (const type of ["qlink_answered", "signup_opened", "signup_submitted"]) newBare.push(await track({ type, path: "/upsc-pre/", exam: "upsc-pre", device: "mobile", country: "IN", lang: "en", returning: true, own: true, value: 3 }));
+  const nb = (await db.query("select * from public.site_events where type in ('qlink_answered', 'signup_opened', 'signup_submitted') order by id")).rows;
+  check(newBare.every(x => x === "ok") && nb.length === 3 && nb.every(r => r.session === null && r.lang === null && r.is_returning === null && r.own === false && r.value === 0 && r.exam === "upsc-pre" && r.device === "mobile" &&
+    new Date(r.ts).getTime() === new Date(bareRows[0].ts).getTime()),
+  "track_event: qlink_answered, signup_opened and signup_submitted are taken as bare counts (no session, language, returning, own or value; the day only)", nb);
+  check(await track({ type: "signup_started", path: "/" }) === "invalid" && await track({ type: "signup_completed", path: "/" }) === "invalid", "track_event: signup_started and signup_completed still need a session (full events only)");
+  const forced2 = await q("insert into public.site_events (type, session, lang) values ('signup_opened', null, 'en')");
+  check(!!forced2.error && !(await q("insert into public.site_events (type) values ('signup_submitted')")).error, "site_events: a bare signup_submitted row is allowed, with no session-only detail", forced2.error);
   check((await db.query("select count(*)::int n from public.site_event_limits")).rows[0].n === 0, "track_event: bare counts write nothing to the per-tab limits list");
+  check(await track(base(903, { type: "qlink_answered", exam: "upsc-pre" })) === "ok" && (await one("select count(*)::int n from public.site_events where session = $1 and type = 'qlink_answered'", [SESSION(903)])).n === 1,
+    "track_event: the new steps as full events once an adult is known (with a session)");
   await track(base(900, { path: "/NEET/<script>", exam: "NEET", ref: "WWW.Google.com", utm_source: "me@mail.com", utm_medium: "9876543210", utm_campaign: "in-launch-upsc-2612", utm_content: "a-v1",
     device: "phablet", lang: "EN", country: "in", own: "yes", returning: true, type: "set_completed", value: 99999, extra: "x" }));
   const r900 = await one("select * from public.site_events where session = $1", [SESSION(900)]);
@@ -212,6 +224,11 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   await ins(null, "exam_picked", D, { exam: "jee-main" });
   await ins(null, "first_question", D, { exam: "jee-main" });
   await ins(null, "free_limit_reached", D, { exam: "jee-main" });
+  // The sign-up steps (bare counts): a question link answered, the sign-up screen opened twice, its button pressed once.
+  await ins(null, "qlink_answered", D, { path: "/upsc-pre/", exam: "upsc-pre", device: "mobile" });
+  await ins(null, "signup_opened", D, { path: "/upsc-pre/", exam: "upsc-pre", device: "mobile" });
+  await ins(null, "signup_opened", D, { path: "/neet/", exam: "neet" });
+  await ins(null, "signup_submitted", D, { path: "/upsc-pre/", exam: "upsc-pre", device: "mobile" });
 
   let t = await traffic(D, D);
   const tot = t.totals;
@@ -232,9 +249,9 @@ const SESSION = (n) => n.toString(16).padStart(32, "0");
   check(dev.mobile.events === 2 && dev.desktop.events === 3 && dev.tablet.events === 1 && ctry.IN.events === 4 && ctry.US.events === 1 && ctry.AE.events === 1 && lng.hi.sessions === 1 && lng.en.sessions === 3 && lng.en.events === 0,
     "traffic: device and country per page load (all visitors); language per adult tab only", { dev, ctry, lng });
   const f = Object.fromEntries(t.funnel.map(x => [x.step, x]));
-  check(t.funnel.map(x => x.step + ":" + x.basis + ":" + x.n).join() === "landing:count:6,exam_picked:count:2,first_question:count:2,free_limit_reached:count:2,signup_started:adults:1,signup_completed:adults:1,set_completed:adults:1" &&
+  check(t.funnel.map(x => x.step + ":" + x.basis + ":" + x.n).join() === "landing:count:6,exam_picked:count:2,qlink_answered:count:1,first_question:count:2,free_limit_reached:count:2,signup_opened:count:2,signup_submitted:count:1,signup_started:adults:1,signup_completed:adults:1,set_completed:adults:1" &&
     f.landing.sessions === 3 && f.exam_picked.sessions === 1,
-  "funnel: the first four steps as counts from all visitors (bare counts too), the last three as adult tabs", t.funnel);
+  "funnel: landing, exam picked, question-link answer, first question, free limit, sign-up opened and submitted as counts from all visitors (bare counts too); started, completed and set as adult tabs", t.funnel);
   check(t.events.signup_completed.events === 1 && t.days.length === 1 && t.days[0].sessions === 4 && t.days[0].page_loads === 6 && t.days[0].page_views === 8 && t.days[0].signups === 1, "traffic: events by type and the daily trend");
   const own = await traffic(D, D, true);
   check(own.totals.sessions === 5 && own.totals.page_views === 9 && own.hidden_own === 0 && own.include_own === true && (own.top.page || []).some(x => x.key === "/admin-test/"), "traffic: include_own counts our own browser's tabs too");

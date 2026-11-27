@@ -36,9 +36,9 @@ const shown = (page, n, t = 15000) => page.waitForFunction((n) => { const p = do
     await page.goto(BASE + AD, { waitUntil: "networkidle0" });
     await page.waitForSelector('[data-guest-act="signup"]', { timeout: 30000 });
     await L.clickVisible(page, '#examPicker [data-guest-act="signup"], #examHome:not([hidden]) [data-guest-act="signup"], #pfGuest [data-guest-act="signup"]');
-    await shown(page, "age");
-    await fill(page, "age", { birthYear: year - 15, country: "IN" });
-    await page.click('[data-panel="age"] button[type=submit]');
+    await shown(page, "signup");
+    await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+    await page.click('[data-panel="signup"] button[type=submit]');
     check(await shown(page, "parent-needed"), "under 18 in India from an ad: \"ask a parent\" panel");
     info("address on the panel: " + await page.evaluate(() => location.href));
     check(!TAG_RE.test(await storage(page)), "no tags in localStorage or sessionStorage", await storage(page));

@@ -253,6 +253,31 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 // SATPREP_AUTOLOGIN=off, or launch({ autologin: false }), shows the real sign-in.
 const AUTOLOGIN = process.env.SATPREP_AUTOLOGIN === undefined ? "9" : process.env.SATPREP_AUTOLOGIN;
 
+// Downloads (owner, 2026-11-27: tester runs left "examstdy-my-data*.json"
+// exports in ~/Downloads): every browser a suite opens saves its downloads in
+// a temp folder of its own (examstdy-dl-*), the default context and every
+// context made later alike, and the folder is removed when the browser
+// closes. browser.downloadDir names it. Suites that launch Chrome themselves
+// call guardDownloads(browser) right after launching. (Playwright keeps its
+// downloads in its own temp folder and deletes them at close.)
+async function guardDownloads(browser) {
+  if (browser.downloadDir) return browser.downloadDir;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "examstdy-dl-"));
+  browser.downloadDir = dir;
+  const cdp = await browser.target().createCDPSession();
+  const apply = (browserContextId) => cdp.send("Browser.setDownloadBehavior",
+    Object.assign({ behavior: "allow", downloadPath: dir }, browserContextId ? { browserContextId } : {}));
+  await apply();
+  for (const m of ["createBrowserContext", "createIncognitoBrowserContext"]) {
+    if (typeof browser[m] !== "function") continue;
+    const make = browser[m].bind(browser);
+    browser[m] = async (...a) => { const ctx = await make(...a); if (ctx.id) await apply(ctx.id).catch(() => {}); return ctx; };
+  }
+  const close = browser.close.bind(browser);
+  browser.close = async (...a) => { try { return await close(...a); } finally { fs.rmSync(dir, { recursive: true, force: true }); } };
+  return dir;
+}
+
 async function launch(opts = {}) {
   const userDataDir = opts.userDataDir || fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-"));
   const browser = await pptr().launch({
@@ -268,6 +293,7 @@ async function launch(opts = {}) {
       ...(opts.args || [])],
     defaultViewport: opts.viewport || { width: 1280, height: 800 },
   });
+  await guardDownloads(browser);
   const hook = opts.autologin === false || AUTOLOGIN === "off" ? null
     : { backend: "mock", autologin: String(opts.autologin === undefined || opts.autologin === true ? AUTOLOGIN : opts.autologin),
         // SATPREP_PERSIST=1: the test account lives in localStorage/IndexedDB like a
@@ -463,6 +489,6 @@ async function clickVisible(page, sel) {
 }
 
 module.exports = { anySignupCountry, clickVisible, launch, instrument, visible, screen, waitScreen, shot, answer, next, choiceFirst, noTyped, overflowReport, check, info, summary, sleep, skipOnboarding, satHook, BASE, SITE, SHOTS,
-  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
+  IS_WIN, ROOT, TOOLS, CHROME, PYTHON, requireTool, guardDownloads, playwright, pgliteDir, fileUrl, serveStatic, waitServer, stopServer,
   gitRef, gitShow, gitArchive, copyTree, mirror, touchTree, listFiles, bash, renderBuild, noWebLocks,
   minorAccountsMode, minorAccountsOn, legacyMinorRules, unlockParent, configWithMinorAccounts, configAsDemo };

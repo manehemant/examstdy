@@ -148,9 +148,9 @@ async function seedGuest(page, pack, n) {
 }
 async function startSignUp(page, birthYear, country) {
   await page.click('#examPicker [data-guest-act="signup"], #examHome:not([hidden]) [data-guest-act="signup"]');
-  await waitPanel(page, "age");
-  await fill(page, "age", { birthYear, country });
-  await submit(page, "age");
+  await waitPanel(page, "signup");
+  await fill(page, "signup", { birthYear, country });
+  await submit(page, "signup");
 }
 async function confirmEmail(page, email) {
   const m = await mailLink(page, email, "Confirm your ExamStdy email");
@@ -445,16 +445,15 @@ scenarios.adult = async () => {
   const guestIds = seeded.map(x => x[0]), guestBanks = seeded.map(x => x[1]);
   await page.waitForSelector('#pfGuest [data-guest-act="signup"]');
   await page.click('#pfGuest [data-guest-act="signup"]');
-  await waitPanel(page, "age");
-  await fill(page, "age", { birthYear: year - 30, country: "IN" });
-  await submit(page, "age");
-  check(await waitPanel(page, "signup"), "adult: 30 in India goes to their own sign-up");
+  // One screen (release 2026-11-27): the email, password, birth year and country together.
+  check(await waitPanel(page, "signup"), "adult: Sign up opens the one sign-up screen");
   const sf = await page.evaluate(() => {
     const f = document.querySelector('[data-panel="signup"]');
-    return { line: f.querySelector("[data-age-line]").textContent, byHidden: f.elements.birthYear.closest(".field").hidden, coHidden: f.elements.country.closest(".field").hidden, by: f.elements.birthYear.value, co: f.elements.country.value };
+    const vis = (el) => !el.closest("[hidden]") && el.getClientRects().length > 0;
+    return { by: vis(f.elements.birthYear) && f.elements.birthYear.value === "", co: vis(f.elements.country) && f.elements.country.value, grade: vis(f.elements.grade), age: !!document.querySelector('[data-panel="age"]') };
   });
-  check(sf.byHidden && sf.coHidden && sf.by === String(year - 30) && sf.co === "IN" && /Born \d{4} · India/.test(sf.line), "adult: the birth year and country from the age step are locked on the sign-up form", sf);
-  await fill(page, "signup", { email: "adult@example.com", password: "adult-pass-1" });
+  check(sf.by && sf.co === "IN" && !sf.grade && !sf.age, "adult: the birth year (empty) and country (India) are on the sign-up screen itself; no grade for NEET, no separate age step", sf);
+  await fill(page, "signup", { email: "adult@example.com", password: "adult-pass-1", birthYear: year - 30, country: "IN" });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), "adult: confirm your email");
   check(await confirmEmail(page, "adult@example.com"), "adult: the confirmation email arrives (mock inbox)");
@@ -521,14 +520,16 @@ scenarios.parent = async () => {
   await startSignUp(page, year - 15, "IN");
   check(await waitPanel(page, "parent-needed"), "under 18: a 15-year-old in India is sent to a parent (13 to 17; under-13s get the adult-only message, B2 and sign up first)");
   const why = await page.$eval('[data-panel="parent-needed"]', el => el.textContent);
-  check(/hand them the device/.test(why) && /their own phone or computer/.test(why), "under 18 (P2 F8): the panel says to hand the device to a parent who is there");
-  check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /Who's practising/.test(why) && !/child code/.test(why), "under 18 (family picker): the panel explains, says no email or phone is asked and how the child practises (no child code)", why.slice(0, 300));
+  // Release 2026-11-27: the panel is one line, a button and the privacy link (the "hand them the
+  // device" note of P2 F8 went with the trim; the parent's own sign-up still says how it works).
+  check(!/hand them the device/.test(why) && why.trim().split(/\n/).filter(x => x.trim()).length <= 6, "under 18: the parent panel is short (one line, the button, the privacy link)", why);
+  check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /add you with a PIN/.test(why) && !/child code/.test(why), "under 18 (family picker): one line: a parent's account, they add you with a PIN, no email or phone asked (no child code)", why.slice(0, 300));
   // Nothing sticks (owner, 2026-11-19): Sign up again asks for the birth year again, and nothing is kept on the device.
   await page.click("[data-act=guest-back]");
   await page.click('#examPicker [data-guest-act="signup"]');
-  check(await waitPanel(page, "age") && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "under 18: Sign up again shows the age step again; no age entry is kept on the device");
-  await fill(page, "age", { birthYear: year - 15, country: "IN" });
-  await submit(page, "age");
+  check(await waitPanel(page, "signup") && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "under 18: Sign up again shows the age step again; no age entry is kept on the device");
+  await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+  await submit(page, "signup");
   await waitPanel(page, "parent-needed");
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
@@ -874,6 +875,7 @@ scenarios.demo = async () => {
   const pptr = L.requireTool("puppeteer-core");
   const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-")),
     args: ["--no-first-run", `--host-resolver-rules=MAP demo.examstdy.test 127.0.0.1`], defaultViewport: { width: 1280, height: 800 } });
+  await L.guardDownloads(browser); // downloads into a temp folder, never ~/Downloads
   const URL0 = `http://demo.examstdy.test:${DEMO_PORT}/`;
   const page = await browser.newPage();
   const log = L.instrument(page);
@@ -888,9 +890,9 @@ scenarios.demo = async () => {
   // Answers left on this device by the old trial still move into the child who practises here.
   await seedGuest(page, "upsc-pre", 3);
   await page.click('#pfGuest [data-guest-act="signup"]');
-  await waitPanel(page, "age");
-  await fill(page, "age", { birthYear: year - 15, country: "IN" });
-  await submit(page, "age");
+  await waitPanel(page, "signup");
+  await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+  await submit(page, "signup");
   await waitPanel(page, "parent-needed");
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");
@@ -935,9 +937,9 @@ scenarios.layout = async () => {
     check(r1.smallTargets.length === 0, `${w}px: search page tap targets at least 44px`, r1.smallTargets.slice(0, 6));
     await L.shot(page, `onboarding-search-${w}`);
     await page.click('#examPicker [data-guest-act="signup"]');
-    await waitPanel(page, "age");
-    await fill(page, "age", { birthYear: year - 13, country: "IN" });
-    await submit(page, "age");
+    await waitPanel(page, "signup");
+    await fill(page, "signup", { birthYear: year - 13, country: "IN" });
+    await submit(page, "signup");
     await waitPanel(page, "parent-needed");
     await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
     await waitPanel(page, "parent-signup");

@@ -590,6 +590,7 @@ async function flags() {
   await browser.close();
   const pptr = require(require("path").join(process.env.SATPREP_TOOLS, "node_modules", "puppeteer-core"));
   const b = await pptr.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--host-resolver-rules=MAP demo.examstdy.test 127.0.0.1", "--no-first-run"] });
+  await L.guardDownloads(b); // downloads into a temp folder, never ~/Downloads
   try {
     const page = await b.newPage(); const log = watch(page);
     page.on("dialog", d => d.accept());

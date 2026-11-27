@@ -173,11 +173,8 @@ const fill = async (page, panel, values) => {
       await page.evaluate(() => document.querySelector('[data-panel="adult-only"] [data-go="signup"]:not([hidden])').click());
       const intent = await page.evaluate(() => self.EXAMSTDY_INTENT && EXAMSTDY_INTENT.peek());
       check(intent && intent.kind === "exam" && intent.id === "neet", "former guest: Create an account saves the NEET intent", intent);
-      check(await waitPanel(page, "age"), "former guest: the age step");
-      await fill(page, "age", { birthYear: Y - 30, country: "IN" });
-      await page.click('[data-panel="age"] button[type=submit]');
       check(await waitPanel(page, "signup"), "former guest: the sign-up form");
-      await fill(page, "signup", { email: "r2-kept@example.com", password: "r2-pass-1234" });
+      await fill(page, "signup", { email: "r2-kept@example.com", password: "r2-pass-1234", birthYear: Y - 30, country: "IN" });
       await page.click('[data-panel="signup"] button[type=submit]');
       check(await waitPanel(page, "check-email"), "former guest: check your email");
       let url = null;

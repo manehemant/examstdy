@@ -81,9 +81,9 @@ async function signUpParent(page, email) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   await L.waitScreen(page, "examPicker");
   await page.click('#examPicker [data-guest-act="signup"]');
-  await waitPanel(page, "age");
-  await fill(page, "age", { birthYear: year - 14, country: "IN" });
-  await page.click('[data-panel="age"] button[type=submit]');
+  await waitPanel(page, "signup");
+  await fill(page, "signup", { birthYear: year - 14, country: "IN" });
+  await page.click('[data-panel="signup"] button[type=submit]');
   await waitPanel(page, "parent-needed");
   await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
   await waitPanel(page, "parent-signup");

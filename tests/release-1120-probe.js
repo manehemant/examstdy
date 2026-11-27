@@ -33,9 +33,9 @@ async function adultSignUp(page, email) {
   await page.goto(BASE, { waitUntil: "networkidle0" });
   await L.waitScreen(page, "examPicker");
   await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-  await shown(page, "age");
-  await fill(page, "age", { birthYear: year - 30, country: "IN" });
-  await page.click('[data-panel="age"] button[type=submit]');
+  await shown(page, "signup");
+  await fill(page, "signup", { birthYear: year - 30, country: "IN" });
+  await page.click('[data-panel="signup"] button[type=submit]');
   await shown(page, "signup");
   await fill(page, "signup", { email, password: "adult-pass-1", birthYear: year - 30, country: "IN" });
   await page.click('[data-panel="signup"] button[type=submit]');
@@ -134,9 +134,9 @@ async function adultSignUp(page, email) {
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await L.waitScreen(page, "examPicker");
       await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-      await shown(page, "age");
-      await fill(page, "age", { birthYear: year - 15, country: "IN" });
-      await page.click('[data-panel="age"] button[type=submit]');
+      await shown(page, "signup");
+      await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+      await page.click('[data-panel="signup"] button[type=submit]');
       await shown(page, "parent-needed");
       await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
       await shown(page, "parent-signup");
@@ -163,9 +163,9 @@ async function adultSignUp(page, email) {
       check((await page.evaluate(() => localStorage.getItem("satprep:age-entry"))) === null, "the old device lock key (satprep:age-entry) is deleted on load");
       await L.waitScreen(page, "examPicker");
       await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-      await shown(page, "age");
-      await fill(page, "age", { birthYear: year - 15, country: "IN" });
-      await page.click('[data-panel="age"] button[type=submit]');
+      await shown(page, "signup");
+      await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+      await page.click('[data-panel="signup"] button[type=submit]');
       await shown(page, "parent-needed");
       const inTab = await page.evaluate(() => ({ minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null, keys: Object.keys(localStorage).filter(k => /age|minor|guest/.test(k)) }));
       await page.click("[data-act=guest-back]").catch(() => {});
@@ -175,12 +175,12 @@ async function adultSignUp(page, email) {
       const afterReload = await page.evaluate(() => ({ minor: SATPREP_ACCOUNT.minorHere(), blocked: window.TRACK ? TRACK.blocked() : null }));
       info("under-18 (15, IN) in this tab: " + JSON.stringify(inTab) + "; Sign up again in the tab -> " + again + "; after a reload: " + JSON.stringify(afterReload) + "; google/track requests: " + g.length);
       check(inTab.minor === true && inTab.blocked === "minor", "in the tab: a known minor (no visit counts)", inTab);
-      check(again === "age", "Sign up again in the same tab asks the age again (nothing sticks)", again);
+      check(again === "signup", "Sign up again in the same tab asks the age again (nothing sticks)", again);
       info("after a reload the device no longer knows: minorHere=" + afterReload.minor + " (owner decision; the Google script and visit counts follow)");
       await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-      await shown(page, "age");
-      await fill(page, "age", { birthYear: year - 30, country: "IN" });
-      await page.click('[data-panel="age"] button[type=submit]');
+      await shown(page, "signup");
+      await fill(page, "signup", { birthYear: year - 30, country: "IN" });
+      await page.click('[data-panel="signup"] button[type=submit]');
       check(await shown(page, "signup"), "after a reload, the same visitor can enter an adult year and reach the sign-up form (owner decision: no device lock)");
       await ctx.close();
     }

@@ -61,11 +61,8 @@ async function mailLink(page, to) {
 // From the age panel: an adult in India, their own sign-up, the confirmation
 // link (in this tab, or in a new one). Resolves to the page the app opened in.
 async function signUp(browser, page, email, { newTab = false } = {}) {
-  check(await waitPanel(page, "age"), `${email}: the age step`);
-  await fill(page, "age", { birthYear: year - 30, country: "IN" });
-  await submit(page, "age");
   check(await waitPanel(page, "signup"), `${email}: the sign-up form`);
-  await fill(page, "signup", { email, password: PASS });
+  await fill(page, "signup", { email, password: PASS, birthYear: year - 30, country: "IN" });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), `${email}: "check your email"`);
   const url = await mailLink(page, email);

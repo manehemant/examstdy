@@ -298,6 +298,7 @@ async function demoScenario() {
   const url = `http://${host}:${DEMO_PORT}/`;
   const browser = await L.requireTool("puppeteer-core").launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(SCRATCH, "prof-")),
     args: ["--no-first-run", `--host-resolver-rules=MAP ${host} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=http://${host}:${DEMO_PORT}`], defaultViewport: { width: 1280, height: 900 } });
+  await L.guardDownloads(browser); // downloads into a temp folder, never ~/Downloads
   const page = await browser.newPage();
   const log = L.instrument(page);
   page._dialogAction = "accept";

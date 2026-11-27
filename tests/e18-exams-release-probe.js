@@ -505,6 +505,7 @@ scen.demo = async () => {
     const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "e18x-demo-")),
       args: ["--no-first-run", `--host-resolver-rules=MAP ${host} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${url}`],
       defaultViewport: { width: w, height: h } });
+    await L.guardDownloads(browser); // downloads into a temp folder, never ~/Downloads
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => { window.SATPREP_TEST_HOOK = { tour: true }; });
     const log = L.instrument(page);

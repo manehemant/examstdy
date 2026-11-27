@@ -679,9 +679,9 @@ scenarios.corrupt = async () => {
   await p.waitForFunction(() => window.SATPREP_GUEST || (!document.getElementById("authScreen").hidden && !document.querySelector('#authScreen [data-panel="signin"]').hidden), { timeout: 20000 });
   if (await p.evaluate(() => !!window.SATPREP_GUEST)) {
     await p.evaluate(() => SATPREP_GUEST.signUp());
-    await waitPanel(p, "age");
-    await fill(p, "age", { birthYear: YEAR - 30, country: "IN" });
-    await p.click('[data-panel="age"] button[type=submit]');
+    await waitPanel(p, "signup");
+    await fill(p, "signup", { birthYear: YEAR - 30, country: "IN" });
+    await p.click('[data-panel="signup"] button[type=submit]');
   } else {
     await p.click('[data-panel="signin"] [data-go="signup"]');
   }

@@ -63,9 +63,9 @@ async function run(w, h) {
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(page, "examPicker");
     await page.click('#examPicker [data-guest-act="signup"]');
-    await waitPanel(page, "age");
-    await fill(page, "age", { birthYear: String(year - 14), country: "IN" });
-    await submit(page, "age");
+    await waitPanel(page, "signup");
+    await fill(page, "signup", { birthYear: String(year - 14), country: "IN" });
+    await submit(page, "signup");
     await waitPanel(page, "parent-needed");
     await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
     await waitPanel(page, "parent-signup");

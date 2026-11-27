@@ -171,7 +171,7 @@ async function browser() {
     await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
     const card = await page.$eval("#pfGuest", e => e.innerText);
     await page.click('#pfGuest [data-guest-act="signup"]');
-    await waitPanel(page, "age");
+    await waitPanel(page, "signup");
     return card;
   };
   try {
@@ -180,10 +180,10 @@ async function browser() {
       const { page, log } = await open({ tz: "America/New_York" });
       const card = await toAge(page);
       check(/open to students in India/.test(card) && !FRAMING_RE.test(card), "visitor: the exam's sign-up card says accounts are open to students in India (no 18-and-over line)", card);
-      const age = await page.$eval('[data-panel="age"]', e => e.innerText);
+      const age = await page.$eval('[data-panel="signup"]', e => e.innerText);
       check(!FRAMING_RE.test(age), "the age step: no 18-and-over wording", age);
-      await fill(page, "age", { birthYear: Y - 15, country: "US" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 15, country: "US" });
+      await submit(page, "signup");
       check(await waitPanel(page, "region"), "US (time zone agrees): the region panel at once");
       const reg = await page.evaluate(() => ({ text: document.querySelector('[data-panel="region"]').innerText, seen: localStorage.getItem("satprep:minor-seen"), inputs: document.querySelectorAll('[data-panel="region"] input, [data-panel="region"] select').length }));
       check(/open to students in India for now/.test(reg.text) && /open other countries soon/.test(reg.text) && /keep browsing/i.test(reg.text) && !FRAMING_RE.test(reg.text) && !/under 18|years old|age/i.test(reg.text.replace(/pages?/gi, "")) && reg.inputs === 0,
@@ -195,19 +195,19 @@ async function browser() {
       check(await waitPanel(page, "app") && await page.evaluate(() => !document.getElementById("examHome").hidden), "Keep browsing: back to the exam page");
       // Change the country: India, an adult: sign-up.
       await page.click('#pfGuest [data-guest-act="signup"]');
-      await waitPanel(page, "age");
-      await fill(page, "age", { birthYear: Y - 30, country: "US" });
-      await submit(page, "age");
+      await waitPanel(page, "signup");
+      await fill(page, "signup", { birthYear: Y - 30, country: "US" });
+      await submit(page, "signup");
       await waitPanel(page, "region");
       await page.click('[data-panel="region"] [data-act="age-change"]');
-      check(await waitPanel(page, "age"), "Change it: back to the age step");
-      await fill(page, "age", { birthYear: Y - 30, country: "IN" });
-      await submit(page, "age");
+      check(await waitPanel(page, "signup"), "Change it: back to the age step");
+      await fill(page, "signup", { birthYear: Y - 30, country: "IN" });
+      await submit(page, "signup");
       // Time zone (New York) vs India: asked once, then on.
       await sleep(300);
-      const ask = await page.evaluate(() => { const e = document.querySelector('[data-panel="age"] [data-error]'); return e && !e.hidden ? e.textContent : ""; });
-      check(/Is your country right\?/.test(ask) && /outside India/.test(ask) && (await panelOf(page)) === "age", "India chosen with a time zone outside India: asked once 'Is your country right?'", ask);
-      await submit(page, "age");
+      const ask = await page.evaluate(() => { const e = document.querySelector('[data-panel="signup"] [data-error]'); return e && !e.hidden ? e.textContent : ""; });
+      check(/Is your country right\?/.test(ask) && /outside India/.test(ask) && (await panelOf(page)) === "signup", "India chosen with a time zone outside India: asked once 'Is your country right?'", ask);
+      await submit(page, "signup");
       check(await waitPanel(page, "signup"), "pressed again: on to the sign-up form");
       await fill(page, "signup", { email: "in-adult@example.com", password: "adult-pass-1" });
       await submit(page, "signup");
@@ -219,12 +219,12 @@ async function browser() {
     {
       const { page } = await open({ tz: "Asia/Kolkata" });
       await toAge(page);
-      await fill(page, "age", { birthYear: Y - 30, country: "AE" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 30, country: "AE" });
+      await submit(page, "signup");
       await sleep(300);
-      const ask = await page.evaluate(() => { const e = document.querySelector('[data-panel="age"] [data-error]'); return e && !e.hidden ? e.textContent : ""; });
+      const ask = await page.evaluate(() => { const e = document.querySelector('[data-panel="signup"] [data-error]'); return e && !e.hidden ? e.textContent : ""; });
       check(/Is your country right\?/.test(ask) && /in India/.test(ask), "another country with a time zone in India: asked once 'Is your country right?'", ask);
-      await submit(page, "age");
+      await submit(page, "signup");
       check(await waitPanel(page, "region"), "pressed again with the same country: the region panel");
     }
     // 3. Google (mock), finished with another country: that sign-in is deleted.
