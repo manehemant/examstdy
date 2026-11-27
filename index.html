@@ -8,7 +8,7 @@
   <base href="/" />
   <title></title>
   <!-- The product name, the College Board notice and the operator's details: supabase/functions/_shared/brand.js -->
-  <script src="supabase/functions/_shared/brand.js?v=17"></script>
+  <script src="supabase/functions/_shared/brand.js?v=19"></script>
   <meta name="description" content="Adaptive exam practice with instant feedback and timed practice tests." />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#fafafd" />
@@ -28,7 +28,7 @@
       document.documentElement.setAttribute("data-font-size", s.fontSize === "s" || s.fontSize === "l" ? s.fontSize : "m");
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=58" />
+  <link rel="stylesheet" href="styles.css?v=59" />
 </head>
 <body>
   <!-- ACCOUNT: sign-in, sign-up and parental-consent screens (account.js). The app
@@ -62,6 +62,9 @@
             <h1 class="auth-title" tabindex="-1">Sign in</h1>
             <p class="auth-sub" data-note>Sign in to pick up where you left off.</p>
             <button type="button" class="btn btn-secondary btn-google" data-act="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>
+            <!-- In-app browsers (core/inapp.js; account.js inAppUi): no Google button there (Google refuses
+                 its sign-in in them), this instead. Email stays the way in. -->
+            <p class="auth-inapp" data-inapp-help hidden><span class="auth-inapp-q">Use Google?</span> <a class="link-btn auth-inapp-link" data-inapp-android hidden href="#">Open in Chrome</a><span data-inapp-ios hidden>Tap <b aria-label="the three dots">•••</b> at the top, then <b>Open in external browser</b>.</span><span data-inapp-other hidden>Open this page in your phone's browser.</span></p>
             <div class="auth-or"><span>or</span></div>
             <label class="field"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
             <label class="field"><span class="field-sub">Password</span><input type="password" name="password" class="field-input" autocomplete="current-password" /></label>
@@ -74,39 +77,31 @@
             <p class="auth-switch">New to <span data-brand></span>? <button type="button" class="link-btn" data-go="signup">Create an account</button></p>
           </form>
 
-          <!-- Sign up -->
+          <!-- Sign up: ONE screen (release 2026-11-27, owner: "Yes go ahead"): email, password,
+               birth year (typed: a neutral age screen, no list to scroll and no default) and
+               country (India first: sign-ups are in India only), one button; Google above it
+               where Google allows it (not in an in-app browser). The grade only for the SAT
+               and PSAT (account.js syncGrade). The birth year decides the path after the
+               button (account.js): 18 or over, this account; India 13 to 17, a parent or
+               guardian signs up ("parent-needed"); under 13, or under 18 elsewhere, no account
+               ("adult-only"); outside India, "region" (before the age is looked at). An
+               under-18 birth year never reaches the server. -->
           <form class="auth-panel" data-panel="signup" novalidate hidden>
-            <h1 class="auth-title" tabindex="-1">Create your account</h1>
-            <p class="auth-sub">Save your practice and progress on every device.</p>
+            <h1 class="auth-title" tabindex="-1">Create your free account</h1>
+            <p class="auth-sub">Every answer explained, and your progress saved on every device.</p>
             <button type="button" class="btn btn-secondary btn-google" data-act="google"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Sign up with Google</span></button>
+            <!-- In-app browsers (core/inapp.js; account.js inAppUi): no Google button there (Google refuses
+                 its sign-in in them), this instead. Email stays the way in. -->
+            <p class="auth-inapp" data-inapp-help hidden><span class="auth-inapp-q">Use Google?</span> <a class="link-btn auth-inapp-link" data-inapp-android hidden href="#">Open in Chrome</a><span data-inapp-ios hidden>Tap <b aria-label="the three dots">•••</b> at the top, then <b>Open in external browser</b>.</span><span data-inapp-other hidden>Open this page in your phone's browser.</span></p>
             <div class="auth-or"><span>or with email</span></div>
-            <!-- First-visit flow (P2): the birth year and country from the "age" panel, locked -->
-            <p class="auth-age-line" data-age-line hidden></p>
             <div class="auth-grid">
               <label class="field auth-wide"><span class="field-sub">Email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
               <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
               <div class="auth-wide" data-profile-fields></div>
             </div>
             <p class="field-error" data-error role="alert" hidden></p>
-            <p class="auth-fine">We ask for your birth year and country to set up your account the way the law where you live requires. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
-            <button type="submit" class="btn btn-primary auth-submit">Create account</button>
-            <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
-          </form>
-
-          <!-- FIRST-VISIT FLOW (platform P2, FEATURES.firstVisit; account.js): the birth
-               year decides the path. 18 or over: the student's own sign-up. Under 18:
-               in India (FEATURES.minorAccounts) a parent or guardian signs up and adds
-               the child, who practises on the parent's device ("Who's practising?");
-               anyone else under 18 can't practise yet (sign up first, 2026-11-21). -->
-          <form class="auth-panel" data-panel="age" novalidate hidden>
-            <h1 class="auth-title" tabindex="-1">Create your account</h1>
-            <p class="auth-sub">First, the year you were born and your country. They decide how we set up your account, as the law where you live requires.</p>
-            <div class="auth-grid">
-              <label class="field"><span class="field-sub">Birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
-              <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
-            </div>
-            <p class="field-error" data-error role="alert" hidden></p>
-            <button type="submit" class="btn btn-primary auth-submit">Continue</button>
+            <button type="submit" class="btn btn-primary auth-submit">Create free account</button>
+            <p class="auth-fine">Your birth year and country set up your account as the law requires. <a class="auth-fine-link" href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
             <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-go="signin">Sign in</button></p>
           </form>
 
@@ -115,9 +110,8 @@
             <div class="auth-icon" aria-hidden="true">👪</div>
             <h1 class="auth-title" tabindex="-1">Ask a parent or guardian</h1>
             <p class="auth-sub" data-parent-why></p>
-            <p class="auth-note">Your parent signs up with their own email and adds you with your name and a 4-digit PIN. You practise on a device where they're signed in: choose your name under "Who's practising?" and enter your PIN. We never ask for your email or phone number.</p>
-            <p class="auth-note" data-handover>If your parent or guardian is with you, hand them the device. If not, they can sign up on their own phone or computer.</p>
             <button type="button" class="btn btn-primary auth-submit" data-go="parent-signup">I'm the parent or guardian: continue</button>
+            <p class="auth-fine"><a class="auth-fine-link" href="privacy.html#parents" target="_blank" rel="noopener">How a parent adds you (privacy notice)</a></p>
           </div>
 
           <!-- ADULTS FIRST (account.js showAdultOnly): an under-18 birth year that can't
@@ -176,7 +170,7 @@
             <div class="auth-grid">
               <label class="field auth-wide"><span class="field-sub">Your email</span><input type="email" name="email" class="field-input" autocomplete="email" inputmode="email" required /></label>
               <label class="field auth-wide"><span class="field-sub">Password <span class="field-hint">(at least 8 characters)</span></span><input type="password" name="password" class="field-input" autocomplete="new-password" minlength="8" /></label>
-              <label class="field"><span class="field-sub">Your birth year</span><select name="birthYear" class="field-input" data-year-select></select></label>
+              <label class="field"><span class="field-sub">Your birth year</span><input type="text" name="birthYear" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="YYYY" /></label>
               <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input" data-country-select></select></label>
             </div>
             <p class="field-note">Parent accounts are for parents and guardians in India for now.</p>
@@ -281,6 +275,8 @@
             <p class="auth-sub" data-check-text></p>
             <p class="field-error" data-error role="alert" hidden></p>
             <p class="field-saved" data-saved role="status" hidden></p>
+            <!-- account.js confirmedElsewhere: the link opened in another browser (a phone's default one) -->
+            <button type="button" class="btn btn-secondary auth-submit" data-act="confirmed-elsewhere">Confirmed in another browser? Tap here to continue</button>
             <div class="auth-links">
               <button type="button" class="link-btn" data-act="resend-verify" hidden>Send it again</button>
               <button type="button" class="link-btn" data-go="signin">Back to sign in</button>
@@ -336,7 +332,10 @@
   <!-- Shared by the sign-up and finish-setting-up forms (account.js copies it in). -->
   <template id="profileFieldsTpl">
     <div class="auth-grid">
-      <label class="field"><span class="field-sub">Grade</span>
+      <label class="field"><span class="field-sub">Birth year</span><input type="text" name="birthYear" class="field-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="YYYY" /></label>
+      <label class="field"><span class="field-sub">Country</span><select name="country" class="field-input"></select></label>
+      <!-- The SAT and PSAT only (account.js syncGrade): their levels start from the grade -->
+      <label class="field auth-wide" data-grade-field hidden><span class="field-sub">Grade</span>
         <select name="grade" class="field-input">
           <option value="">Choose…</option>
           <option value="8">Grade 8</option>
@@ -347,8 +346,6 @@
           <option value="0">Not in school</option>
         </select>
       </label>
-      <label class="field"><span class="field-sub">Birth year</span><select name="birthYear" class="field-input"></select></label>
-      <label class="field auth-wide"><span class="field-sub">Country</span><select name="country" class="field-input"></select></label>
       <!-- No parent field here: whether a parent must agree, and from what age,
            is only said after the birth year is submitted (and locked), so the
            form can't be used to find the age (account.js, "consent" panel). -->
@@ -1654,12 +1651,12 @@
   <script type="text/plain" data-app-src="packs/registry.js?v=10"></script>
   <script type="text/plain" data-app-src="core/exam-router.js?v=7"></script>
   <script type="text/plain" data-app-src="core/exam-search.js?v=5"></script>
-  <script type="text/plain" data-app-src="core/workspace.js?v=28"></script>
+  <script type="text/plain" data-app-src="core/workspace.js?v=29"></script>
   <script type="text/plain" data-app-src="core/variety.js?v=4"></script>
   <script type="text/plain" data-app-src="core/runner.js?v=26"></script>
   <script type="text/plain" data-app-src="core/mock.js?v=16"></script>
   <script type="text/plain" data-app-src="core/pyq.js?v=7"></script>
-  <script type="text/plain" data-app-src="core/qlink.js?v=1"></script>
+  <script type="text/plain" data-app-src="core/qlink.js?v=2"></script>
   <script type="text/plain" data-app-src="core/exam-packs.js?v=6"></script>
   <script type="text/plain" data-app-src="core/loader.js?v=5"></script>
   <script type="text/plain" data-app-src="core/report.js?v=4"></script>
@@ -1671,14 +1668,16 @@
   <script src="core/preview.js?v=1"></script>
   <!-- Sign-in intent: what a visitor was doing when sent to sign in (account.js, core/workspace.js) -->
   <script src="core/intent.js?v=2"></script>
+  <!-- In-app browsers (Facebook, Instagram, ...): no Google sign-in there (account.js) -->
+  <script src="core/inapp.js?v=1"></script>
   <script src="consent.js?v=13"></script>
   <script src="supabase/functions/_shared/family-core.js?v=2"></script>
   <script src="supabase/functions/_shared/plans-core.js?v=2"></script>
   <script src="core/storage-keys.js?v=8"></script>
-  <script src="backend.js?v=47"></script>
+  <script src="backend.js?v=48"></script>
   <script src="core/plans.js?v=10"></script>
   <script src="sync.js?v=6"></script>
-  <script src="account.js?v=42"></script>
-  <script src="track.js?v=9"></script>
+  <script src="account.js?v=43"></script>
+  <script src="track.js?v=10"></script>
 </body>
 </html>

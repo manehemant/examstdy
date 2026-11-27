@@ -8,23 +8,30 @@
  * the exam's own path (core/exam-router.js) and the item's ID without its bank
  * prefix (gs:goi6eh9d47 -> goi6eh9d47).
  *
- * Signed out (core/workspace.js renderExam, sign up first): #ehPractice shows
- * the question's source line ("UPSC Prelims 2024, GS Paper I, Q6", core/pyq.js
- * labelFor), its stem and four options, large; tapping an option marks it and
- * reveals nothing (no right or wrong, no key, explanation or hint); then a
- * card: create a free account to see the answer and the explanation, with the
- * usual Sign up / Sign in buttons ([data-guest-act], account.js) carrying the
- * sign-in intent { kind: "question", exam, q, choice } (core/intent.js). The
- * pattern and syllabus follow as on every exam page. No other question, no
- * "next", no timer.
+ * Signed out (core/workspace.js renderExam, sign up first): the question is
+ * the first thing on the page (above the exam's heading, chart, pattern and
+ * syllabus: #examHome .eh gets "is-qlink"). #ehPractice shows the question's
+ * source line ("UPSC Prelims 2024, GS Paper I, Q6", core/pyq.js labelFor), its
+ * stem and four options, large. Tapping an option ANSWERS it (release
+ * 2026-11-27, owner: "Yes go ahead"): one try; their option is marked right or
+ * wrong and the correct one is marked (the paper's public key, the payload's
+ * "answer"), with a one-line result; no explanation, hint or per-option notes.
+ * Under it, the sign-up card ("Sign up free to see why"), with the usual Sign
+ * up / Sign in buttons ([data-guest-act], account.js) carrying the sign-in
+ * intent { kind: "question", exam, q, choice } (core/intent.js), so after
+ * signing up they land on this question with its explanation (open, reveal).
+ * The exam's heading, pattern and syllabus follow. No other question, no
+ * "next", no timer. An answer is counted once per page load as the bare
+ * count "qlink_answered" (track.js).
  *
  * What a signed-out browser fetches for it: content-dist/q/<id>.json only, a
  * stripped payload tools/build-content.js writes for the allow-listed past
  * papers (linkPayload: origin "pyq", not dropped, not key_disputed, no
- * validUntil, no graded marks, not in a set; mcq-single, statement-count or
- * match-list): stem, options, statements or lists, image, source. No chunk of
- * the bank, so no key or explanation. An unknown, retired, disputed or
- * otherwise unlisted ID has no file: the exam page shows as usual.
+ * validUntil, no graded marks, not in a set, a single-option key; mcq-single,
+ * statement-count or match-list): stem, options, statements or lists, image,
+ * source, and answer (the correct option's index). No chunk of the bank, so
+ * no explanation, hint or notes. An unknown, retired, disputed or otherwise
+ * unlisted ID has no file: the exam page shows as usual.
  *
  * Signed in: the intent (or a signed-in visit of the link itself) opens the
  * exam's practice, then a one-question set (core/runner.js start({ link })):
@@ -32,8 +39,14 @@
  * with the key, explanation and per-option notes exactly as practice shows
  * them, and "Practise more <exam> past papers" back to the exam's past-paper
  * card; from a plain visit, the question to answer. ?q= leaves the address.
+ * The confirmation email's link comes back to /<exam>/?q=<id>&qa=<choice>
+ * (backend.js returnUrl, from the intent; qa "n": no choice), so a phone that
+ * opens it in another browser (the in-app browser's storage isn't there)
+ * still opens the question answered (account.js returnIntent). ?qa= leaves
+ * the address with ?q=.
  *
  *   QLINK.param(search)            the ?q= ID when well formed, else null
+ *   QLINK.answerParam(search)      the ?qa= choice: 0-3, null ("n"), or undefined (absent or malformed)
  *   QLINK.wanted(examId)           that ID when the page is on that exam's path
  *   QLINK.fetchItem(q)             Promise of the payload (or null)
  *   QLINK.accept(pack, payload, q) the payload when it may show in this pack, else null
@@ -57,6 +70,14 @@
       return v && Q_RE.test(v) ? v : null;
     } catch (_) { return null; }
   }
+  // The choice the confirmation link carries back (see the top).
+  function answerParam(search) {
+    try {
+      const v = new URLSearchParams(search !== undefined ? search : root.location.search).get("qa");
+      if (v === "n") return null;
+      return v !== null && /^[0-3]$/.test(v) ? Number(v) : undefined;
+    } catch (_) { return undefined; }
+  }
   function wanted(examId) {
     try {
       const p = root.EXAM_ROUTER.parse(root.location.pathname);
@@ -67,8 +88,9 @@
   function dropParam() {
     try {
       const u = new URL(root.location.href);
-      if (!u.searchParams.has("q")) return;
+      if (!u.searchParams.has("q") && !u.searchParams.has("qa")) return;
       u.searchParams.delete("q");
+      u.searchParams.delete("qa");
       root.history.replaceState(root.history.state, "", u.pathname + u.search + u.hash);
     } catch (_) {}
   }
@@ -89,6 +111,7 @@
     if (!pack || !j || j.format !== 1 || j.kind !== "question-link" || typeof j.id !== "string" || j.id.slice(j.id.indexOf(":") + 1) !== q) return null;
     if (!Array.isArray(j.packs) || !j.packs.includes(pack.id)) return null;
     if (typeof j.stem !== "string" || !j.stem || !Array.isArray(j.options) || j.options.length !== 4) return null;
+    if (!Number.isInteger(j.answer) || j.answer < 0 || j.answer > 3) return null;
     if (!root.RUNNER || !root.RUNNER.hasContent(pack.id)) return null;
     const cfg = root.PYQ && root.PYQ.config(pack);
     if (!cfg || !j.pyq || !cfg.exams.some(e => e.exam === j.pyq.exam)) return null;
@@ -114,7 +137,7 @@
   }
 
   // ── Signed out: the card ──
-  let shown = null;   // { exam, q, choice } while the card is on show
+  let shown = null;   // { exam, q, choice, answer, letters, more } while the card is on show
   const intentOf = (s) => ({ kind: "question", exam: s.exam, q: s.q, choice: s.choice });
   function intent() {
     if (!shown || !$("qlCard")) return null;
@@ -131,23 +154,29 @@
       `<span class="ql-opt-letter" aria-hidden="true">${esc(optLabel(pack, j, i))}</span><span class="sr-only">Option ${esc(optLabel(pack, j, i))}: </span>` +
       `<span class="ql-opt-text">${Q.textHtml(q, o)}</span></button>`).join("");
     const data = esc(JSON.stringify(intentOf(shown)));
-    const who = root.RUNNER && root.RUNNER.under18Line ? root.RUNNER.under18Line() : "Accounts are open to students in India for now.";
+    // Who can sign up, without an age before the birth year is asked (a neutral age screen).
     return `<section class="eh-card ql-card" id="qlCard" aria-labelledby="qlLabel">` +
       `<h2 id="qlLabel" class="ql-label" tabindex="-1">${esc(label)}</h2>` +
       `<div class="ql-stem">${stem}${fig}</div>` + (parts ? `<div class="ql-parts">${parts}</div>` : "") +
       `<div class="ql-options" role="group" aria-label="Answer choices">${opts}</div>` +
       `<p class="ql-picked" id="qlPicked" role="status" aria-live="polite"></p></section>` +
       `<section class="eh-card pf-guest ql-signup" id="qlSignup" aria-labelledby="qlSignupTitle">` +
-      `<h2 id="qlSignupTitle" class="eh-card-title">See the answer</h2>` +
-      `<p class="ql-signup-text">Create a free account to see the answer and the explanation.</p>` +
-      `<p class="pf-guest-text">${esc(who)}</p>` +
+      `<h2 id="qlSignupTitle" class="eh-card-title">Sign up free to see why</h2>` +
+      `<p class="ql-signup-text">${esc(shown.more)}</p>` +
+      `<p class="pf-guest-text">Open to students in India.</p>` +
       `<div class="pf-guest-actions"><button type="button" class="btn btn-primary" data-guest-act="signup" data-intent="${data}">Sign up free</button>` +
       `<button type="button" class="btn btn-secondary" data-guest-act="signin" data-intent="${data}">Sign in</button></div></section>`;
+  }
+  // The exam page puts the question first while it shows (styles.css .eh.is-qlink).
+  function firstOnPage(on) {
+    const eh = document.querySelector("#examHome .eh");
+    if (eh) eh.classList.toggle("is-qlink", !!on);
   }
   const signedOut = () => !!(root.RUNNER && root.RUNNER.signedOut && root.RUNNER.signedOut());
   function renderGuest(pack, q) {
     const box = $("ehPractice");
     shown = null;
+    firstOnPage(false);
     if (!box) return Promise.resolve(false);
     box.innerHTML = `<p class="pf-home-note ql-loading" role="status">Loading the question…</p>`;
     box.hidden = false;
@@ -156,8 +185,14 @@
       if (!still()) return false;
       const ok = accept(pack, j, q);
       if (!ok) { root.RUNNER.renderGuest(pack); return false; }
-      shown = { exam: pack.id, q, choice: null };
+      const e = examOf(pack, ok);
+      shown = { exam: pack.id, q, choice: null, answer: ok.answer, letters: [0, 1, 2, 3].map(i => optLabel(pack, ok, i)),
+        more: "And practise more " + (e ? e.short : "") + " past papers like this, every answer explained." };
       box.innerHTML = cardHtml(pack, ok);
+      firstOnPage(true);
+      // Keyboard and screen-reader users start at the question, as it now comes first.
+      const t = document.activeElement;
+      if (!t || t === document.body || t.id === "ehTitle") $("qlLabel").focus({ preventScroll: true });
       return true;
     }).catch(err => {
       console.warn("Question link didn't load: " + (err && err.stack || err));
@@ -165,22 +200,35 @@
       return false;
     });
   }
-  // A tap marks the option and nothing else; the buttons' intent carries it.
+  // A tap answers it, once: their option right or wrong, the correct one
+  // marked, a one-line result; the buttons' intent carries the choice.
   function choose(i) {
-    if (!shown || !(i >= 0 && i <= 3)) return;
-    shown.choice = i;
+    if (!shown || shown.choice !== null || !Number.isInteger(i) || i < 0 || i > 3) return;
     const card = $("qlCard");
     if (!card) return;
-    let L = "";
+    shown.choice = i;
+    const right = i === shown.answer;
     for (const b of card.querySelectorAll("[data-ql-opt]")) {
-      const on = Number(b.dataset.qlOpt) === i;
-      b.classList.toggle("is-picked", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-      if (on) L = b.querySelector(".ql-opt-letter").textContent;
+      const n = Number(b.dataset.qlOpt);
+      b.classList.toggle("is-picked", n === i);
+      b.classList.toggle("is-right", n === shown.answer);
+      b.classList.toggle("is-wrong", n === i && !right);
+      b.setAttribute("aria-pressed", n === i ? "true" : "false");
+      b.setAttribute("aria-disabled", "true");
+      const mark = n === shown.answer ? (n === i ? "your answer, correct" : "the correct answer") : n === i ? "your answer, not correct" : "";
+      if (mark) b.insertAdjacentHTML("beforeend", `<span class="ql-opt-mark">${esc(mark)}</span>`);
     }
-    $("qlPicked").textContent = "Your answer: " + L + ". Sign up to check it.";
+    card.classList.add("is-answered");
+    const L = shown.letters;
+    const res = $("qlPicked");
+    res.className = "ql-picked " + (right ? "is-right" : "is-wrong");
+    res.textContent = right ? "Correct: " + L[i] + " is the answer." : "Not quite. You chose " + L[i] + "; the answer is " + L[shown.answer] + ".";
     const data = JSON.stringify(intentOf(shown));
     for (const b of document.querySelectorAll("#qlSignup [data-guest-act]")) b.dataset.intent = data;
+    try { if (root.TRACK) root.TRACK.once("qlink_answered", { exam: shown.exam }); } catch (_) {}
+    // The sign-up card comes into view under the result (a phone's screen ends about there).
+    const su = $("qlSignup");
+    if (su && su.scrollIntoView) { try { su.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) { su.scrollIntoView(false); } }
   }
   if (typeof document !== "undefined") document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("#qlCard [data-ql-opt]");
@@ -200,6 +248,6 @@
     });
   }
 
-  root.QLINK = { param, wanted, fetchItem, accept, asQuestion, renderGuest, open, intent, choose, dropParam, Q_RE, DIR };
+  root.QLINK = { param, answerParam, wanted, fetchItem, accept, asQuestion, renderGuest, open, intent, choose, dropParam, firstOnPage, Q_RE, DIR };
   if (typeof module !== "undefined" && module.exports) module.exports = root.QLINK;
 })(typeof self !== "undefined" ? self : globalThis);

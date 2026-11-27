@@ -754,9 +754,14 @@
     // limit" step is gone; the free tier's daily limit (core/plans.js, off
     // until the paywall is on) shows in Practice instead.
     const visits = num(t.page_loads);
+    // The sign-up steps (20261208000001_funnel_steps.sql; counts, once per page load): shown
+    // once the server lists them, so a server without that migration keeps the bars of before.
+    const signupSteps = !!(tr && Array.isArray(tr.funnel) && tr.funnel.some(s => s.step === "signup_opened"));
+    const stepBar = (key, label) => ({ key, label, n: stepCount(tr, key), text: int(stepCount(tr, key)) + " · " + pct(ratio(stepCount(tr, key), visits)) });
     bars($("trFunnel"), visits ? [
       { key: "landing", label: "Visited the site", n: visits, text: int(visits) },
       { key: "exam_picked", label: "Picked an exam", n: stepCount(tr, "exam_picked"), text: int(stepCount(tr, "exam_picked")) + " · " + pct(ratio(stepCount(tr, "exam_picked"), visits)) },
+      ...(signupSteps ? [stepBar("qlink_answered", "Answered a linked question"), stepBar("signup_opened", "Opened sign-up"), stepBar("signup_submitted", "Pressed Create free account")] : []),
       { key: "signups", label: "Made an account", n: num(a.signups), text: int(a.signups) + " · " + pct(ratio(a.signups, visits)) },
       { key: "first_question", label: "Started practice", n: stepCount(tr, "first_question"), text: int(stepCount(tr, "first_question")) + " · " + pct(ratio(stepCount(tr, "first_question"), visits)) },
     ] : [], visits, "No visits in these dates yet.");

@@ -124,8 +124,12 @@
     syncSwitcher();
     // A guest (no account) never gets SAT's own workspace: it would show this
     // device's SAT data and save nothing. openExam shows them SAT's sign-up offer.
-    // Signed in on a question link itself (/<exam>/?q=<id>): that question, to answer.
-    if (!pendingQuestion && r.exam && r.source === "path" && !gated() && root.QLINK && root.QLINK.wanted(r.exam)) pendingQuestion = { exam: r.exam, q: root.QLINK.wanted(r.exam), choice: null, reveal: false };
+    // Signed in on a question link itself (/<exam>/?q=<id>): that question, to answer;
+    // with ?qa= (a confirmation link brought it back, backend.js questionParams) answered with it.
+    if (!pendingQuestion && r.exam && r.source === "path" && !gated() && root.QLINK && root.QLINK.wanted(r.exam)) {
+      const qa = root.QLINK.answerParam ? root.QLINK.answerParam() : undefined;
+      pendingQuestion = { exam: r.exam, q: root.QLINK.wanted(r.exam), choice: qa === undefined ? null : qa, reveal: qa !== undefined };
+    }
     if (r.exam === "sat" && gated()) { openExam("sat"); return null; }
     if (r.exam === "sat") { current = "sat"; setWorkspaceAttr("sat"); return "sat"; }
     if (r.exam) { openExam(r.exam); return null; }
@@ -457,6 +461,8 @@
     syncSwitcher();
     $("ehPattern").hidden = false;
     $("ehSyllabus").hidden = false;
+    // A question link's layout (core/qlink.js firstOnPage) only while its card shows.
+    if (root.QLINK) root.QLINK.firstOnPage(false);
     // The previous exam's practice (or guest offer) doesn't linger while this pack loads.
     if (root.RUNNER && root.RUNNER.pack && root.RUNNER.pack() && root.RUNNER.pack().id !== id) { $("ehPractice").innerHTML = ""; $("ehPractice").hidden = true; }
     $("ehTitle").textContent = markedName(examName(id));
