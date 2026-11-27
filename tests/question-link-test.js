@@ -48,7 +48,8 @@ const ID = "goi6eh9d47", FULL = "gs:" + ID, LINK = "upsc-pre/?q=" + ID;
 const LABEL = "UPSC Prelims 2024, GS Paper I, Q6";
 // From the item's explanation, hint and why (content/gs/pyq-upsc-2024.jsonl): none may reach a signed-out page.
 const SECRETS = ["Kaithi", "Kursela", "Locate each confluence town", "plains-fed", "Hajipur"];
-const KEY_FIELDS = /"(correct|key|explanation|hint|why|statementsTrue|match|answers|keySource|key_source|key_disputed)"\s*:/;
+// keySource (official, provisional or solved: whose key, compliance F3) is allowed since 2026-11-27; the raw key_source is not.
+const KEY_FIELDS = /"(correct|key|explanation|hint|why|statementsTrue|match|answers|key_source|key_disputed)"\s*:/;
 
 const waitPanel = (page, name, timeout = 20000) => page.waitForFunction((n) => {
   const auth = document.getElementById("authScreen");
@@ -138,6 +139,10 @@ scenarios.unit = async () => {
     "unit: a past-paper item gets a payload (stem, options, source, packs)", ok);
   check(!!ok && !KEY_FIELDS.test(JSON.stringify(ok)) && !/SECRET/.test(JSON.stringify(ok)), "unit: the payload has no explanation, hint, why or key field other than answer", ok);
   check(!!ok && ok.answer === 1, "unit: the payload carries the answer (key.correct[0], shipped order)", ok && ok.answer);
+  // Whose key (compliance F3): official and official-copy -> official, official-provisional -> provisional, solved -> solved.
+  const ksOf = (k) => { const b = base(); b.provenance.pyq.key_source = k; return (BC.linkPayload(b, ["upsc-pre"]) || {}).keySource; };
+  check(ok.keySource === "official" && ksOf("official-copy") === "official" && ksOf("official-provisional") === "provisional" && ksOf("solved") === "solved",
+    "unit: the payload says whose key it is (official, provisional or solved)", [ok.keySource, ksOf("official-copy"), ksOf("official-provisional"), ksOf("solved")]);
   for (const [why, key] of [["a two-option key", { correct: [0, 2] }], ["no key", null], ["a key out of range", { correct: [4] }], ["a non-integer key", { correct: ["1"] }]]) {
     const b = base(); b.key = key;
     check(BC.linkPayload(b, ["upsc-pre"]) === null, `unit: no payload with ${why}`);

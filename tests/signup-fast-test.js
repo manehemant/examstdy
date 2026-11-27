@@ -35,6 +35,16 @@
  *              sign-in made in another tab and opens the question answered;
  *              "Confirmed in another browser? Tap here to continue" with no
  *              session here shows sign-in with the email filled in
+ *   google     (compliance F1) on the one screen, Google (our button, and
+ *              Google's own through its callback) runs the same birth-year and
+ *              country checks first: no year, the field error; under 18 the
+ *              parent route or no account, outside India the region panel,
+ *              and Google's credential never goes on (no Google step, no
+ *              signInWithIdToken, no account, no email); an adult in India
+ *              goes on to Google
+ *   keysource  (compliance F3) the payload says whose key it is; a solved or
+ *              provisional key's question says so under the result, as
+ *              practice does; an official key's says nothing more
  *   downloads  "Download my data" lands in the browser's temp download
  *              folder (tests/lib.js guardDownloads), never in ~/Downloads,
  *              in a second browser context too; the folder goes at close
@@ -275,7 +285,7 @@ scenarios.minors = async (browser) => {
     check(box.length === 0 && users === 0 && typed.every(v => v === ""), `minors (${why}): nothing reached the server (no account, no email) and the typed email, password and year are cleared`, { mails: box.length, users, typed });
     if (want === "parent-needed") {
       const t = await page.evaluate(() => document.querySelector('[data-panel="parent-needed"]').innerText);
-      check(/aged 13 to 17/.test(t) && /never ask for your email or phone/.test(t) && t.split("\n").filter(x => x.trim()).length <= 5 && !BAD.test(t), `minors (${why}): one short line, the parent button and the privacy link`, t);
+      check(/aged 13 to 17/.test(t) && /cleared the email you typed and never keep a student's email or phone/.test(t) && !/never ask/.test(t) && t.split("\n").filter(x => x.trim()).length <= 5 && !BAD.test(t), `minors (${why}): one short line, the parent button and the privacy link`, t);
       await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
       check(await waitPanel(page, "parent-signup"), `minors (${why}): "I'm the parent or guardian" leads to the parent's sign-up`);
     }
@@ -406,6 +416,73 @@ scenarios.waiting = async (browser) => {
     const q = await quiz(page);
     check(q.opts[1] === "wrong" && q.opts[3] === "right", "waiting (button): their choice B wrong, D right", q.opts);
     check(errs(log).filter(e => !/invalid|expired/i.test(e)).length === 0, "waiting (button): no page errors", errs(log).slice(0, 3));
+    await ctx.close();
+  }
+};
+
+const mockUsers = (page) => page.evaluate(() => new Promise((res) => {
+  const r = indexedDB.open("satprep-mock", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv");
+  r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("db"); t.onsuccess = () => res(Object.keys((t.result || {}).users || {}).length); t.onerror = () => res(-1); };
+  r.onerror = () => res(-1);
+}));
+const activePanel = (page) => page.evaluate(() => ([...document.querySelectorAll("#authScreen [data-panel]")].find(p => !p.hidden) || {}).dataset.panel || null);
+
+scenarios.google = async (browser) => {
+  const cases = [
+    ["no birth year", "", "IN", "signup"],
+    ["India, 15", Y - 15, "IN", "parent-needed"],
+    ["India, 11", Y - 11, "IN", "adult-only"],
+    ["United States, 30", Y - 30, "US", "region"],
+    ["India, 30", Y - 30, "IN", "google-mock"],
+  ];
+  for (const via of ["our button", "Google's callback"]) {
+    for (const [why, year, country, want] of cases) {
+      const ctx = await browser.createBrowserContext();
+      const { page, log } = await newPage(ctx);
+      await landed(page);
+      await page.click('#qlSignup [data-guest-act="signup"]');
+      await waitPanel(page, "signup");
+      await fill(page, "signup", { email: "g-" + String(year || "none") + "@example.com", birthYear: year, country });
+      // A spy for Supabase's signInWithIdToken (the mock has none): counts the calls, fails like the network.
+      await page.evaluate(() => { window.__idt = 0; SATPREP_ACCOUNT.backend.signInWithIdToken = async () => { window.__idt++; const e = new Error("network"); e.code = "network"; throw e; }; });
+      const go = () => (via === "our button" ? page.click('[data-panel="signup"] [data-act="google"]') : page.evaluate(() => SATPREP_ACCOUNT.testGisCredential("header.payload.sig")));
+      await go();
+      // A time zone outside India asks once (countryLooksWrong); the second press goes on.
+      if (want !== "signup" && /Is your country right/.test(await page.$eval('[data-panel="signup"] [data-error]', el => (el.hidden ? "" : el.textContent)))) await go();
+      await sleep(400);
+      const r = await page.evaluate(() => ({ err: (document.querySelector('[data-panel="signup"] [data-error]') || {}).textContent || "", idt: window.__idt,
+        typed: [document.querySelector('[data-panel="signup"]').elements.email.value, document.querySelector('[data-panel="signup"]').elements.birthYear.value] }));
+      const at = await activePanel(page);
+      const users = await mockUsers(page), mails = (await outbox(page)).length;
+      const wantAt = via === "Google's callback" && want === "google-mock" ? "signup" : want;
+      check(at === wantAt, `google (${via}, ${why}): ${wantAt === "signup" ? "stays on the sign-up screen" : "the " + wantAt + " panel"}`, at);
+      if (want === "signup") check(/Enter the year you were born/.test(r.err) && r.idt === 0, `google (${via}, ${why}): the birth-year error, Google goes no further`, r);
+      if (["parent-needed", "adult-only", "region"].includes(want)) check(r.idt === 0 && users === 0 && mails === 0 && r.typed.every(v => v === ""), `google (${via}, ${why}): Google's credential discarded: no signInWithIdToken, no account, no email; the typed fields cleared`, { r, users, mails });
+      if (want === "google-mock") check(via === "our button" ? at === "google-mock" : r.idt === 1, `google (${via}, ${why}): an adult in India goes on to Google`, { at, r });
+      check(errs(log).filter(e => !/network/.test(e)).length === 0, `google (${via}, ${why}): no page errors`, errs(log).slice(0, 3));
+      await ctx.close();
+    }
+  }
+};
+
+scenarios.keysource = async (browser) => {
+  const dir = path.join(L.ROOT, "content-dist", "q");
+  const files = fs.readdirSync(dir);
+  const counts = {};
+  for (const f of files) { const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); counts[j.keySource] = (counts[j.keySource] || 0) + 1; }
+  check(Object.keys(counts).sort().join() === "official,provisional,solved" && counts.solved > 0 && counts.provisional > 0 && Object.values(counts).reduce((a, b) => a + b, 0) === files.length,
+    "keysource: every payload says official, provisional or solved", counts);
+  info("payload key sources: " + JSON.stringify(counts));
+  for (const [id, want] of [["0ivowyipzg", /^Marked here by our solved key\.$/], ["07986xkmib", /^Marked here by UPSC's provisional key\.$/], ["044rbxiqn8", null]]) {
+    const ctx = await browser.createBrowserContext();
+    const { page, log } = await newPage(ctx, { viewport: PHONE });
+    check(await landed(page, "upsc-pre/?q=" + id), `keysource (${id}): the question draws`);
+    await page.click('#qlCard [data-ql-opt="0"]');
+    const r = await page.evaluate(() => ({ line: (document.querySelector("#qlPicked .ql-keyline") || {}).textContent || null, text: document.getElementById("qlPicked").textContent }));
+    check(want ? want.test(r.line || "") : r.line === null, `keysource (${id}): ${want ? "the key's source under the result" : "an official key adds no line"}`, r);
+    check(!/official/i.test(r.text), `keysource (${id}): no "official" wording`, r.text);
+    check(errs(log).length === 0, `keysource (${id}): no page errors`, errs(log).slice(0, 3));
     await ctx.close();
   }
 };

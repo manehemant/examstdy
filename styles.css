@@ -4489,6 +4489,7 @@ body[data-workspace] #settingsHelp { display: none; }
 .ql-picked.is-right, .ql-picked.is-wrong { font-size: 1.375rem; line-height: 1.35; font-weight: 800; padding: 0.7rem 0.9rem; border-radius: 12px; }
 .ql-picked.is-right { color: var(--ok-ink); background: var(--ok-bg); border: 1px solid var(--ok-border); }
 .ql-picked.is-wrong { color: var(--bad-ink); background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.ql-keyline { display: block; margin-top: 0.3rem; font-size: 1rem; font-weight: 600; }
 .ql-signup { padding: 1.3rem 1.5rem; gap: 0.75rem; }
 .ql-signup .eh-card-title { font-size: clamp(1.75rem, 1.4rem + 1vw, 2rem); line-height: 1.2; }
 .ql-signup-text { font-size: 1.1875rem; line-height: 1.5; color: var(--ink); }

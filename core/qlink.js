@@ -117,10 +117,13 @@
     if (!cfg || !j.pyq || !cfg.exams.some(e => e.exam === j.pyq.exam)) return null;
     return j;
   }
+  // The payload's keySource as core/pyq.js names it (provenance.pyq.key_source).
+  const KEY_SOURCES = { official: "official", provisional: "official-provisional", solved: "solved" };
   // As a question for core/qtypes.js (a platform item with no key).
   function asQuestion(j) {
     const q = { _id: j.id, _bank: j.bank, qtype: j.qtype, question: j.stem, options: j.options.slice(),
-      _pyq: { exam: j.pyq.exam, year: j.pyq.year, paper: j.pyq.paper, n: j.pyq.n, shift: j.pyq.shift || null, section: j.pyq.section || null } };
+      _pyq: { exam: j.pyq.exam, year: j.pyq.year, paper: j.pyq.paper, n: j.pyq.n, shift: j.pyq.shift || null, section: j.pyq.section || null,
+        keySource: KEY_SOURCES[j.keySource] || "official" } };
     for (const f of PARTS) if (Array.isArray(j[f])) q[f] = j[f].slice();
     if (j.math === "none") q._math = "none";
     if (j.fig && j.fig.kind === "img" && typeof j.fig.src === "string") q.fig = { kind: "img", url: "content-dist/" + j.fig.src, alt: j.fig.alt || "" };
@@ -186,7 +189,10 @@
       const ok = accept(pack, j, q);
       if (!ok) { root.RUNNER.renderGuest(pack); return false; }
       const e = examOf(pack, ok);
-      shown = { exam: pack.id, q, choice: null, answer: ok.answer, letters: [0, 1, 2, 3].map(i => optLabel(pack, ok, i)),
+      // Whose key marks it, said only when it isn't the official one (core/pyq.js markedBy; compliance F3).
+      const kq = asQuestion(ok);
+      const keyLine = kq._pyq.keySource !== "official" && root.PYQ.markedBy ? root.PYQ.markedBy(kq) : "";
+      shown = { exam: pack.id, q, choice: null, answer: ok.answer, letters: [0, 1, 2, 3].map(i => optLabel(pack, ok, i)), keyLine,
         more: "And practise more " + (e ? e.short : "") + " past papers like this, every answer explained." };
       box.innerHTML = cardHtml(pack, ok);
       firstOnPage(true);
@@ -223,6 +229,7 @@
     const res = $("qlPicked");
     res.className = "ql-picked " + (right ? "is-right" : "is-wrong");
     res.textContent = right ? "Correct: " + L[i] + " is the answer." : "Not quite. You chose " + L[i] + "; the answer is " + L[shown.answer] + ".";
+    if (shown.keyLine) res.insertAdjacentHTML("beforeend", ` <span class="ql-keyline">${esc(shown.keyLine)}</span>`);
     const data = JSON.stringify(intentOf(shown));
     for (const b of document.querySelectorAll("#qlSignup [data-guest-act]")) b.dataset.intent = data;
     try { if (root.TRACK) root.TRACK.once("qlink_answered", { exam: shown.exam }); } catch (_) {}

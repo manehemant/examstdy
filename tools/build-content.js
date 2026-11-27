@@ -190,7 +190,10 @@ function questionRow(it, intern, setIndex) {
 // than an image. packs: the packs of this build that take it. Fields are
 // copied one by one (never the item): the explanation, hint and why, and
 // key.statementsTrue / key.match, never reach this file; of the key, only
-// "answer".
+// "answer", and keySource: whose key it is (provenance.pyq.key_source
+// "official" or "official-copy" -> "official", "official-provisional" ->
+// "provisional", "solved" -> "solved"; compliance F3, 2026-11-27), so the
+// guest card says "Marked here by our solved key." as practice does.
 const LINK_QTYPES = ["mcq-single", "statement-count", "match-list"];
 const LINK_PARTS = ["statements", "listI", "listII"];
 function linkPayload(it, packs) {
@@ -210,6 +213,7 @@ function linkPayload(it, packs) {
   out.pyq = { exam: pyq.exam, year: pyq.year, paper: pyq.paper, n: pyq.question_number };
   if (pyq.shift) out.pyq.shift = pyq.shift;
   if (pyq.section) out.pyq.section = pyq.section;
+  out.keySource = pyq.key_source === "solved" ? "solved" : pyq.key_source === "official-provisional" ? "provisional" : "official";
   return out;
 }
 

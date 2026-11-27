@@ -523,7 +523,7 @@ scenarios.parent = async () => {
   // Release 2026-11-27: the panel is one line, a button and the privacy link (the "hand them the
   // device" note of P2 F8 went with the trim; the parent's own sign-up still says how it works).
   check(!/hand them the device/.test(why) && why.trim().split(/\n/).filter(x => x.trim()).length <= 6, "under 18: the parent panel is short (one line, the button, the privacy link)", why);
-  check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never ask for your email or phone/.test(why) && /add you with a PIN/.test(why) && !/child code/.test(why), "under 18 (family picker): one line: a parent's account, they add you with a PIN, no email or phone asked (no child code)", why.slice(0, 300));
+  check(/aged 13 to 17 practise on ExamStdy through a parent or guardian/.test(why) && /never keep a student's email or phone/.test(why) && !/never ask/.test(why) && /add you with a PIN/.test(why) && !/child code/.test(why), "under 18 (family picker): one line: a parent's account, they add you with a PIN, no email or phone asked (no child code)", why.slice(0, 300));
   // Nothing sticks (owner, 2026-11-19): Sign up again asks for the birth year again, and nothing is kept on the device.
   await page.click("[data-act=guest-back]");
   await page.click('#examPicker [data-guest-act="signup"]');

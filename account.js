@@ -522,6 +522,13 @@
     const name = open && GIS_PANELS.has(open.dataset.panel) ? open.dataset.panel : "signin";
     const nonce = gisNonce;
     if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
+    // Sign-up: the birth year and country first, as for email (signupGate; compliance F1). Otherwise
+    // Google's credential is dropped here, never sent to Supabase; the nonce is spent, so GIS is set up again.
+    if (name === "signup" && !signupGate()) {
+      gisNonce = "";
+      if (!panel("signup").hidden) gisMount("signup");
+      return;
+    }
     try {
       await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
       track(name === "signup" ? "signup_started" : "sign_in", { value: 2 });
@@ -536,6 +543,10 @@
     showPanel("loading", { focus: false });
     location.reload();
   }
+
+  // Tests (mock backend only): Google's answer as GIS would deliver it, so the
+  // sign-up checks before signInWithIdToken (compliance F1) can be exercised.
+  if (backend.isMock) self.SATPREP_ACCOUNT.testGisCredential = (credential) => { gisNonce = "test-nonce"; return gisCallback({ credential }); };
 
   function errorText(e) {
     const code = e && e.code;
@@ -713,10 +724,11 @@
   function showUnderage(country, { started = false, birthYear = null } = {}) {
     device.set(MINOR_SEEN_KEY, "1");
     if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
-    // One line (release 2026-11-27): who signs up, and that we never ask the student for an email or phone.
+    // One line (release 2026-11-27): who signs up, and that a student's email or phone is never kept
+    // (the one screen asks for an email before the age; signupGate clears it: compliance F2).
     panel("parent-needed").querySelector("[data-parent-why]").textContent = started
-      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started. They sign up and add you with a PIN; we never ask for your email or phone.`
-      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account. They sign up and add you with a PIN; we never ask for your email or phone.`;
+      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started. They sign up and add you with a PIN. We never keep a student's email or phone.`
+      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account. They sign up and add you with a PIN. We've cleared the email you typed and never keep a student's email or phone.`;
     showPanel("parent-needed");
   }
 
@@ -753,6 +765,8 @@
   const actions = {
     google: async (btn) => {
       const from = btn.closest("[data-panel]").dataset.panel;
+      // Sign-up: the birth year and country first, as for email (signupGate; compliance F1).
+      if (from === "signup" && !signupGate()) return;
       if (backend.isMock) {
         const email = panel(from).querySelector("[name=email]");
         panel("google-mock").elements.email.value = email ? email.value : "";
@@ -988,6 +1002,27 @@
     } catch (err) { showError("parent-signup", errorText(err)); }
   });
 
+  // The one screen's birth year and country, read before ANY way of signing
+  // up goes on: the email button and Google alike (compliance F1,
+  // 2026-11-27: nothing reaches our server before the age is known). A
+  // missing or malformed field shows its error; outside India the "region"
+  // panel (nothing kept, no age looked at); under 18 showUnderage, with the
+  // email, password and year typed so far cleared, never sent. Returns the
+  // adult's { birthYear, country }, or null when sign-up stops here.
+  function signupGate() {
+    const f = panel("signup");
+    const prof = readProfileFields(f, "signup");
+    if (!prof) return null;
+    if (countryLooksWrong("signup", prof.country)) return null;
+    const forget = () => { f.elements.email.value = ""; f.elements.password.value = ""; f.elements.birthYear.value = ""; };
+    if (!C.signupOpen(prof.country)) { ageStep = null; forget(); showRegionClosed(); return null; }
+    // An under-18 birth year never reaches the server (see showUnderage).
+    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; forget(); showUnderage(prof.country, { birthYear: prof.birthYear }); return null; }
+    ageStep = { birthYear: prof.birthYear, country: prof.country };
+    adultEntered = true;
+    return prof;
+  }
+
   // The one sign-up screen (see the top). The birth year and country are
   // read first and decide the path, as the age step did: outside India the
   // "region" panel (nothing kept, no age looked at); under 18 showUnderage
@@ -1000,15 +1035,8 @@
     // A press of the button, once per page load (a bare count; none for an under-18 year, see track.js).
     const typed = yearOf(f.elements.birthYear);
     if (!(Number.isInteger(typed) && C.isUnder18(typed))) trackOnce("signup_submitted");
-    const prof = readProfileFields(f, "signup");
+    const prof = signupGate();
     if (!prof) return;
-    if (countryLooksWrong("signup", prof.country)) return;
-    const forget = () => { f.elements.email.value = ""; f.elements.password.value = ""; f.elements.birthYear.value = ""; };
-    if (!C.signupOpen(prof.country)) { ageStep = null; forget(); showRegionClosed(); return; }
-    // An under-18 birth year never reaches the server (see showUnderage).
-    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; forget(); showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
-    ageStep = { birthYear: prof.birthYear, country: prof.country };
-    adultEntered = true;
     const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
     if (!C.isEmail(email)) { showError("signup", "Enter a valid email."); return; }
     if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
