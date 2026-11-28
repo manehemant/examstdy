@@ -352,6 +352,6 @@
     else if (el.hasAttribute("data-pyq-topic")) startTopic(($("pyqChapter") || {}).value, ($("pyqSource") || {}).value, ($("pyqFrom") || {}).value, ($("pyqTo") || {}).value);
   });
 
-  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, disputeHtml, isDisputed, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
+  root.PYQ = { config, available, sittings, paperOf, planFor, labelFor, asOfText, disputeHtml, isDisputed, markedBy, schemeFor, optionStyle, homeHtml, startPaper, startTopic, topicIds, inPractice, isReserved, isOutdated, reserveYears, newestYear, parseKey, KEY_PREFIX };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PYQ;
 })(typeof self !== "undefined" ? self : globalThis);

@@ -349,9 +349,29 @@
     if (c.content) out.content = c.content;
     return out;
   }
+  // A question link's question (core/qlink.js; the tab's sign-in intent,
+  // core/intent.js) rides back too, as ?q=<id>&qa=<choice> ("n": none), on
+  // that exam's own path only: a confirmation link opened in another browser
+  // (a phone's default browser after the Facebook or Instagram app's own) has
+  // no intent of this tab's, so the page reads it from the address instead
+  // (account.js returnIntent; release 2026-11-27). Only an ID and 0-3: no ad
+  // tag, nothing about the person.
+  function questionParams(q) {
+    let x = null;
+    try { x = root.EXAMSTDY_INTENT && root.EXAMSTDY_INTENT.peek ? root.EXAMSTDY_INTENT.peek() : null; } catch (_) { x = null; }
+    if (!x || x.kind !== "question") return;
+    try {
+      const R = root.EXAM_ROUTER;
+      const p = R && typeof R.parse === "function" ? R.parse(location.pathname) : null;
+      if (!p || p.exam !== x.exam) return;
+    } catch (_) { return; }
+    q.set("q", x.q);
+    q.set("qa", x.choice === null ? "n" : String(x.choice));
+  }
   function acqQuery() {
     const a = acqSafe(), q = new URLSearchParams();
     for (const [k, name] of Object.entries(ACQ_PARAMS)) if (a[k]) q.set(name, a[k]);
+    questionParams(q);
     const s = q.toString();
     return s ? "?" + s : "";
   }
@@ -359,7 +379,7 @@
   // sign-in link, the Google redirect): the exam path they signed up on, when
   // the router knows it (/upsc-pre/, an alias as its canonical path; it loads
   // with the app's scripts), else the site's root; plus the ad tags
-  // (acqQuery). Always on the site's own host.
+  // and a question link's question (acqQuery). Always on the site's own host.
   function returnBase() {
     const base = siteUrl();
     let path = "";
@@ -1446,7 +1466,10 @@
     const authLink = (action, token, next) => {
       const h = root.SATPREP_TEST_HOOK || {};
       if (h.authLinks === "confirm") return siteUrl() + "auth/confirm/?backend=mock&token_hash=" + token + "&type=" + MOCK_LINK_TYPE[action] + "&next=" + (next || returnBase());
-      const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token;
+      // The question a confirmation brings back (questionParams), as in next.
+      let qp = "";
+      try { const n = new URL(next || returnBase()).searchParams; if (n.get("q") && n.get("qa")) qp = "&q=" + encodeURIComponent(n.get("q")) + "&qa=" + encodeURIComponent(n.get("qa")); } catch (_) {}
+      const b = returnBase(); return b + (b === new URL(siteUrl()).href ? "index.html" : "") + "?backend=mock&mocklink=" + action + "&token=" + token + qp;
     };
     // The token goes after the #, as in the real emails (see confirm.html).
     const pageLink = (action, token) => siteUrl() + "confirm.html?backend=mock&a=" + action + "#t=" + token;
@@ -2106,7 +2129,7 @@
         net();
         await tx(async (db) => {
           const u = findUser(db, email);
-          if (u && !u.confirmed) authEmail(db, u.email, "verify", authLink("verify", issueToken(db, "verify", u.id, 2)));
+          if (u && !u.confirmed) authEmail(db, u.email, "verify", authLink("verify", issueToken(db, "verify", u.id, 2), minorYear((db.profiles[u.id] || {}).birthYear) ? returnBase() : returnUrl()));
         });
       },
       async signOut() {

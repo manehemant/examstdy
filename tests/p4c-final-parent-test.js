@@ -492,9 +492,9 @@ async function pickerFlow(engine, browser, bag) {
     if (!(await waitPanel(page, "signin", 5000))) await page.evaluate(() => window.SATPREP_GUEST && SATPREP_GUEST.signIn());
     await waitPanel(page, "signin", 20000);
     await page.click('[data-panel="signin"] [data-go="signup"]');
-    if (await waitPanel(page, "age", 5000)) {
-      await fill(page, "age", { birthYear: YEAR - 15, country: "IN" });
-      await page.click('[data-panel="age"] .auth-submit');
+    if (await waitPanel(page, "signup", 5000)) {
+      await fill(page, "signup", { birthYear: YEAR - 15, country: "IN" });
+      await page.click('[data-panel="signup"] .auth-submit');
       check(await waitPanel(page, "parent-needed"), `${tag} a 15-year-old in India is sent to a parent (13 to 17)`);
       await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
     } else await page.evaluate(() => document.querySelector('[data-go="parent-signup"]') && document.querySelector('[data-go="parent-signup"]').click());

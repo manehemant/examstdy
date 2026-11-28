@@ -52,7 +52,7 @@ async function mailLink(page, to, re) {
 }
 async function startSignUp(page) {
   await page.click('#examPicker [data-guest-act="signup"], #examHome:not([hidden]) [data-guest-act="signup"]');
-  return waitPanel(page, "age");
+  return waitPanel(page, "signup");
 }
 const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email/.test(c)));
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -70,17 +70,17 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     await L.waitScreen(page, "examPicker");
     check(await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "an old device age entry (satprep:age-entry) is removed on load");
     await startSignUp(page);
-    await fill(page, "age", { birthYear: year - 12, country: "IN" });
-    await submit(page, "age");
+    await fill(page, "signup", { birthYear: year - 12, country: "IN" });
+    await submit(page, "signup");
     check(await waitPanel(page, "adult-only"), "an under-13 year (India): the adult-only panel (routing unchanged; sign-ups are in India only)");
     const seen = await page.evaluate(() => ({ flag: localStorage.getItem("satprep:minor-seen"), minor: SATPREP_ACCOUNT.minorHere(), keys: Object.keys(localStorage).filter(k => /age|birth|minor/i.test(k)) }));
     check(seen.flag === "1" && seen.minor === true && seen.keys.join() === "satprep:minor-seen", "compliance C3: an under-18 entry leaves only satprep:minor-seen = \"1\" (no year or country); tracking treats the browser as a minor's", seen);
     await page.click("[data-act=guest-back]");
     check(await startSignUp(page), "Sign up again asks for the birth year again (an under-18 entry doesn't stick)");
-    await fill(page, "age", { birthYear: year - 30, country: "IN" });
-    await submit(page, "age");
+    await fill(page, "signup", { birthYear: year - 30, country: "IN" });
+    await submit(page, "signup");
     const toSignup = await waitPanel(page, "signup");
-    const ageErr = await page.$eval('[data-panel="age"] [data-error]', e => (e.hidden ? "" : e.textContent));
+    const ageErr = await page.$eval('[data-panel="signup"] [data-error]', e => (e.hidden ? "" : e.textContent));
     check(toSignup && !/already entered/i.test(ageErr) && await page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null,
       "then an adult year goes on to the sign-up form: no 'already entered on this device', nothing kept on the device", ageErr);
     const EMAIL = "adult-age@example.com";
@@ -99,11 +99,8 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     const mailsBefore = (await outbox(page)).filter(x => x.to === EMAIL).length;
     // From wherever the page is: the sign-up form via the age step.
     await page.evaluate(() => { const b = document.querySelector('#examPicker:not([hidden]) [data-guest-act="signup"]') || document.querySelector('[data-panel="signin"] [data-go="signup"]'); b.click(); });
-    await waitPanel(page, "age");
-    await fill(page, "age", { birthYear: year - 30, country: "IN" });
-    await submit(page, "age");
     await waitPanel(page, "signup");
-    await fill(page, "signup", { email: EMAIL, password: "another-pass-2" });
+    await fill(page, "signup", { email: EMAIL, password: "another-pass-2", birthYear: year - 30, country: "IN" });
     await submit(page, "signup");
     const onSignin = await waitPanel(page, "signin");
     const signin = await page.evaluate(() => ({ note: document.querySelector('[data-panel="signin"] [data-note]').textContent, email: document.querySelector('[data-panel="signin"] [name=email]').value,
@@ -163,8 +160,8 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     await pp.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(pp, "examPicker");
     await startSignUp(pp);
-    await fill(pp, "age", { birthYear: year - 15, country: "IN" });
-    await submit(pp, "age");
+    await fill(pp, "signup", { birthYear: year - 15, country: "IN" });
+    await submit(pp, "signup");
     await waitPanel(pp, "parent-needed");
     await pp.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
     await waitPanel(pp, "parent-signup");

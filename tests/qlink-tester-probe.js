@@ -64,11 +64,8 @@ const fill = async (page, panel, values) => {
 };
 const submit = (page, panel) => page.click(`[data-panel="${panel}"] button[type=submit]`);
 async function signUp(browser, page, email, newTab) {
-  check(await waitPanel(page, "age"), `${email}: age step`);
-  await fill(page, "age", { birthYear: Y - 25, country: "IN" });
-  await submit(page, "age");
   check(await waitPanel(page, "signup"), `${email}: sign-up form`);
-  await fill(page, "signup", { email, password: PASS });
+  await fill(page, "signup", { email, password: PASS, birthYear: Y - 25, country: "IN" });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), `${email}: check your email`);
   let url = null;

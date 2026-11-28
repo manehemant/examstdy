@@ -73,9 +73,9 @@ const acq = async (page) => {
 async function guestToSignup(page, birthYear) {
   await page.waitForSelector('[data-guest-act="signup"]', { timeout: 30000 });
   await L.clickVisible(page, '#examPicker [data-guest-act="signup"], #examHome:not([hidden]) [data-guest-act="signup"], #pfGuest [data-guest-act="signup"]');
-  check(await panelShown(page, "age"), "the age step shows");
-  await fill(page, "age", { birthYear, country: "IN" });
-  await submit(page, "age");
+  check(await panelShown(page, "signup"), "the age step shows");
+  await fill(page, "signup", { birthYear, country: "IN" });
+  await submit(page, "signup");
 }
 const errorsOf = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c) && !/favicon|mock email|ERR_FAILED|net::/.test(c)));
 

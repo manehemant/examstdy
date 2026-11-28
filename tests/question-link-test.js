@@ -6,17 +6,21 @@
  * in-browser mock; nothing but 127.0.0.1 is requested.
  *
  *   unit       tools/build-content.js linkPayload's allow-list (pyq only; not
- *              dropped, disputed, outdated, graded, in a set; four options;
- *              never a key, explanation, hint or why) and every built
+ *              dropped, disputed, outdated, graded, in a set; four options; a
+ *              single-option key, carried as "answer" since 2026-11-27; never
+ *              an explanation, hint, why or other key field) and every built
  *              content-dist/q/ file; gs:goi6eh9d47's payload in the chunk's
  *              shipped option order; QLINK.param; core/intent.js's
  *              { kind: "question" } (strict q and choice, TTL, the email copy)
  *   guest      signed out on /upsc-pre/?q=goi6eh9d47 (1280 and 360 wide): the
  *              label "UPSC Prelims 2024, GS Paper I, Q6", the stem and four
  *              options, large; a tap marks the option and reveals nothing; the
- *              sign-up card with the intent; pattern and syllabus below; no
- *              other question, no timer; no key or explanation in the DOM or in
- *              any response the page received, and no question chunk fetched
+ *              sign-up card with the intent; the question FIRST on the page,
+ *              then the sign-up card, the exam's heading, pattern and syllabus;
+ *              a tap ANSWERS it once (their option right or wrong, the key
+ *              marked, a result line; release 2026-11-27); no other question,
+ *              no timer; no explanation, hint or notes in the DOM or in any
+ *              response the page received, and no question chunk fetched
  *   fallback   unknown, malformed, retired, disputed, outdated, original
  *              (non-past-paper), in-a-set IDs, and an exam the item isn't in:
  *              the usual exam page and its sign-up card, no question
@@ -44,7 +48,8 @@ const ID = "goi6eh9d47", FULL = "gs:" + ID, LINK = "upsc-pre/?q=" + ID;
 const LABEL = "UPSC Prelims 2024, GS Paper I, Q6";
 // From the item's explanation, hint and why (content/gs/pyq-upsc-2024.jsonl): none may reach a signed-out page.
 const SECRETS = ["Kaithi", "Kursela", "Locate each confluence town", "plains-fed", "Hajipur"];
-const KEY_FIELDS = /"(correct|key|explanation|hint|why|statementsTrue|match|answers|keySource|key_source|key_disputed)"\s*:/;
+// keySource (official, provisional or solved: whose key, compliance F3) is allowed since 2026-11-27; the raw key_source is not.
+const KEY_FIELDS = /"(correct|key|explanation|hint|why|statementsTrue|match|answers|key_source|key_disputed)"\s*:/;
 
 const waitPanel = (page, name, timeout = 20000) => page.waitForFunction((n) => {
   const auth = document.getElementById("authScreen");
@@ -93,11 +98,9 @@ async function fresh() {
 }
 const guestCard = (page) => page.waitForFunction(() => document.getElementById("qlCard") || document.getElementById("pfGuest"), { timeout: 30000 }).then(() => true).catch(() => false);
 async function signUp(browser, page, email, { newTab = false } = {}) {
-  check(await waitPanel(page, "age"), `${email}: the age step`);
-  await fill(page, "age", { birthYear: Y - 27, country: "IN" });
-  await submit(page, "age");
+  // One screen (release 2026-11-27): email, password, birth year, country.
   check(await waitPanel(page, "signup"), `${email}: the sign-up form`);
-  await fill(page, "signup", { email, password: PASS });
+  await fill(page, "signup", { email, password: PASS, birthYear: Y - 27, country: "IN" });
   await submit(page, "signup");
   check(await waitPanel(page, "check-email"), `${email}: "check your email"`);
   let url = null;
@@ -134,7 +137,16 @@ scenarios.unit = async () => {
   const ok = BC.linkPayload(base(), ["upsc-pre"]);
   check(!!ok && ok.id === "gs:abcdefghij" && ok.stem === "Which one?" && ok.options.length === 4 && ok.pyq.n === 6 && ok.packs[0] === "upsc-pre",
     "unit: a past-paper item gets a payload (stem, options, source, packs)", ok);
-  check(!!ok && !KEY_FIELDS.test(JSON.stringify(ok)) && !/SECRET/.test(JSON.stringify(ok)), "unit: the payload has no key, explanation, hint or why", ok);
+  check(!!ok && !KEY_FIELDS.test(JSON.stringify(ok)) && !/SECRET/.test(JSON.stringify(ok)), "unit: the payload has no explanation, hint, why or key field other than answer", ok);
+  check(!!ok && ok.answer === 1, "unit: the payload carries the answer (key.correct[0], shipped order)", ok && ok.answer);
+  // Whose key (compliance F3): official and official-copy -> official, official-provisional -> provisional, solved -> solved.
+  const ksOf = (k) => { const b = base(); b.provenance.pyq.key_source = k; return (BC.linkPayload(b, ["upsc-pre"]) || {}).keySource; };
+  check(ok.keySource === "official" && ksOf("official-copy") === "official" && ksOf("official-provisional") === "provisional" && ksOf("solved") === "solved",
+    "unit: the payload says whose key it is (official, provisional or solved)", [ok.keySource, ksOf("official-copy"), ksOf("official-provisional"), ksOf("solved")]);
+  for (const [why, key] of [["a two-option key", { correct: [0, 2] }], ["no key", null], ["a key out of range", { correct: [4] }], ["a non-integer key", { correct: ["1"] }]]) {
+    const b = base(); b.key = key;
+    check(BC.linkPayload(b, ["upsc-pre"]) === null, `unit: no payload with ${why}`);
+  }
   const st = Object.assign(base(), { qtype: "statement-count" });
   st.content.en.statements = ["s1", "s2"]; st.key = { correct: [0], statementsTrue: [1] };
   const sp = BC.linkPayload(st, ["upsc-pre"]);
@@ -174,7 +186,21 @@ scenarios.unit = async () => {
   const row = chunk.questions.find(r => r.id === FULL);
   check(!!row && JSON.stringify(row.o.map(i => chunk.strings[i])) === JSON.stringify(p.options) && row.q !== undefined && chunk.strings[row.q] === p.stem,
     "unit: gs:goi6eh9d47's payload has the chunk's stem and options in shipped order", { payload: p.options, chunk: row && row.o.map(i => chunk.strings[i]) });
-  check(row && row.c === 1 && p.options[1] === "Gomati – Ghaghara – Gandak – Kosi", "unit: its key (option B, Gomati – Ghaghara – Gandak – Kosi) is only in the chunk", row && row.c);
+  check(row && row.c === 1 && p.options[1] === "Gomati – Ghaghara – Gandak – Kosi" && p.answer === 1, "unit: its answer (option B, Gomati – Ghaghara – Gandak – Kosi) is the chunk's key", { chunk: row && row.c, payload: p.answer });
+  // Every built payload's answer is its chunk's key, in the shipped order.
+  {
+    const rows = new Map();
+    for (const pk of ["upsc-pre", "mpsc-pre"]) {
+      const mf = JSON.parse(fs.readFileSync(path.join(L.ROOT, "packs", pk, "manifest.json"), "utf8"));
+      for (const c of mf.chunks) { const ch = JSON.parse(fs.readFileSync(path.join(L.ROOT, "content-dist", c.file), "utf8")); for (const r of ch.questions) rows.set(r.id, { c: r.c, o: (r.o || []).map(i => ch.strings[i]) }); }
+    }
+    const bad = files.filter(f => { const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); const r = rows.get(j.id); return !r || r.c !== j.answer || JSON.stringify(r.o) !== JSON.stringify(j.options); });
+    check(!bad.length, `unit: all ${files.length} payloads' answers are their chunk's key, options in the same order`, bad.slice(0, 5));
+    for (const [id, ans] of [["hs8k43xuyy", 3], ["fnetfx8kfr", 0]]) {
+      const j = JSON.parse(fs.readFileSync(path.join(dir, id + ".json"), "utf8"));
+      check(j.answer === ans, `unit: the ad's question ${j.id} carries answer ${"ABCD"[ans]} (${j.options[ans]})`, j.answer);
+    }
+  }
   check(p.packs.includes("upsc-pre") && p.pyq.exam === "UPSC CSE Prelims" && p.pyq.year === 2024 && p.pyq.paper === "gs1" && p.pyq.n === 6, "unit: its source is UPSC CSE Prelims 2024, gs1, Q6", p.pyq);
 
   // QLINK.param (node: no document).
@@ -229,6 +255,11 @@ async function guestLook(page) {
       picked: (document.getElementById("qlPicked") || {}).textContent || "",
       pattern: vis(document.getElementById("ehPattern")), syllabus: vis(document.getElementById("ehSyllabus")),
       order: card && su ? card.getBoundingClientRect().top < su.getBoundingClientRect().top && su.getBoundingClientRect().top < document.getElementById("ehPattern").getBoundingClientRect().top : false,
+      first: card ? [document.getElementById("ehTitle"), document.getElementById("ehChartSlot"), document.getElementById("ehPattern"), document.getElementById("ehSyllabus")]
+        .every(el => !vis(el) || card.getBoundingClientRect().top < el.getBoundingClientRect().top) && su.getBoundingClientRect().top < document.getElementById("ehTitle").getBoundingClientRect().top : false,
+      right: card ? [...card.querySelectorAll(".ql-opt.is-right")].map(b => Number(b.dataset.qlOpt)) : [],
+      wrong: card ? [...card.querySelectorAll(".ql-opt.is-wrong")].map(b => Number(b.dataset.qlOpt)) : [],
+      result: (document.getElementById("qlPicked") || {}).className || "",
       size: { label: fs("#qlLabel"), stem: fs(".ql-stem"), opt: fs(".ql-opt"), signup: fs("#qlSignupTitle") },
       leaks: secrets.filter(s => html.includes(s)),
       verdict: [...document.querySelectorAll("#qlCard .correct, #qlCard .wrong, #ehPractice .feedback")].length,
@@ -257,22 +288,25 @@ scenarios.guest = async () => {
       check(a.guest === "1" && a.label === LABEL, `guest ${tag}: signed out, the label "${LABEL}"`, a.label);
       check(/Himalayan rivers joining the Ganga downstream of Prayagraj/.test(a.stem) && a.opts.length === 4 && a.opts[1].text === "Gomati – Ghaghara – Gandak – Kosi", `guest ${tag}: the stem and the four options`, a.opts.map(o => o.text));
       check(a.size.label >= 28 && a.size.label <= 40 && a.size.stem >= 18.5 && a.size.opt >= 18.5 && a.size.signup >= 28, `guest ${tag}: large text (label 28-40px, stem and options about 19px)`, a.size);
-      check(a.signup && /Create a free account to see the answer and the explanation/.test(a.signup.text) && /open to students in India/.test(a.signup.text), `guest ${tag}: the sign-up card`, a.signup && a.signup.text);
+      check(a.signup && /Sign up free to see why/.test(a.signup.text) && /practise more UPSC Prelims past papers like this/.test(a.signup.text) && /Open to students in India/.test(a.signup.text) && !/13 to 17|18/.test(a.signup.text), `guest ${tag}: the sign-up card (see why, practise more; no age before the birth year is asked)`, a.signup && a.signup.text);
+      check(a.first, `guest ${tag}: the question comes first on the page, then the sign-up card, above the exam's heading, chart, pattern and syllabus`, a);
       const want0 = JSON.stringify({ kind: "question", exam: "upsc-pre", q: ID, choice: null });
       check(a.signup && a.signup.up === want0 && a.signup.in === want0, `guest ${tag}: Sign up and Sign in carry the question intent (no choice yet)`, a.signup);
       check(a.pattern && a.syllabus && a.order, `guest ${tag}: the question, then the sign-up card, then pattern and syllabus`, a);
       check(!a.quiz && !a.timer && a.others === 0, `guest ${tag}: no other question, no practice buttons, no timer`, a);
       check(!a.words, `guest ${tag}: no "official answer key", easy, free-questions, 18+, not-affiliated or downplaying wording`, a.words && a.words[0]);
       check(a.scroll, `guest ${tag}: no horizontal scroll`);
-      // A tap marks it, and reveals nothing.
-      await page.click('#qlCard [data-ql-opt="2"]');
+      // A tap answers it, once: A (wrong) and B (the key) marked; a second tap changes nothing.
       await page.click('#qlCard [data-ql-opt="0"]');
+      await page.click('#qlCard [data-ql-opt="2"]');
       const b = await guestLook(page);
-      check(b.opts[0].pressed === "true" && /is-picked/.test(b.opts[0].cls) && b.opts.slice(1).every(o => o.pressed === "false" && !/is-picked/.test(o.cls)), `guest ${tag}: a tap marks the option (and a second tap moves it)`, b.opts);
-      check(b.verdict === 0 && b.opts.every(o => !/correct|wrong/.test(o.cls)) && /Your answer: A/.test(b.picked) && !/right|wrong|correct/i.test(b.picked), `guest ${tag}: no right or wrong shown`, { picked: b.picked, verdict: b.verdict });
+      check(b.opts[0].pressed === "true" && /is-picked/.test(b.opts[0].cls) && b.opts.slice(1).every(o => o.pressed === "false" && !/is-picked/.test(o.cls)), `guest ${tag}: a tap answers with that option (a second tap doesn't change it)`, b.opts);
+      check(JSON.stringify(b.wrong) === "[0]" && JSON.stringify(b.right) === "[1]" && /is-wrong/.test(b.result) && /^Not quite\. You chose A; the answer is B\.$/.test(b.picked),
+        `guest ${tag}: their answer A marked wrong, B (the key) marked right, and the result line`, { picked: b.picked, right: b.right, wrong: b.wrong });
+      check(!/official answer key/i.test(b.picked), `guest ${tag}: no "official answer key" wording`);
       const want = JSON.stringify({ kind: "question", exam: "upsc-pre", q: ID, choice: 0 });
       check(b.signup.up === want && b.signup.in === want, `guest ${tag}: the buttons' intent now carries choice 0`, b.signup);
-      check(b.leaks.length === 0, `guest ${tag}: no explanation, hint or note text anywhere in the page`, b.leaks);
+      check(b.leaks.length === 0, `guest ${tag}: no explanation, hint or note text anywhere in the page (only the answer)`, b.leaks);
       // Everything this visit fetched from the server (the page and its service worker alike): the
       // key and explanation are in no file served; no question chunk; one question-link file.
       const served = SRV.requests.filter(r => r.file).map(r => r.file);
@@ -282,7 +316,7 @@ scenarios.guest = async () => {
       check(served.length > 10 && holding.length === 0, `guest ${tag}: no file served to this visit (${served.length}) holds the explanation, hint or notes`, holding);
       check(chunks.length === 0 && qfiles.length === 1 && qfiles[0] === "content-dist/q/" + ID + ".json", `guest ${tag}: the only question data fetched is content-dist/q/${ID}.json`, { chunks, qfiles });
       check(!log.bodies.some(r => SECRETS.some(x => r.body.includes(x))), `guest ${tag}: nor any response the page itself received`, log.bodies.filter(r => SECRETS.some(x => r.body.includes(x))).map(r => r.url));
-      check(qfiles.length === 1 && !KEY_FIELDS.test(fs.readFileSync(path.join(SRV.dir, qfiles[0]), "utf8")), `guest ${tag}: that payload has no key field`);
+      check(qfiles.length === 1 && !KEY_FIELDS.test(fs.readFileSync(path.join(SRV.dir, qfiles[0]), "utf8")) && JSON.parse(fs.readFileSync(path.join(SRV.dir, qfiles[0]), "utf8")).answer === 1, `guest ${tag}: that payload has the answer and no other key field`);
       // The app's own entry points, called directly, still show no answer.
       await page.evaluate(async (full) => { try { await RUNNER.start({ pack: "upsc-pre", ids: [full], length: 1, link: { reveal: true, choice: 0, more: "x" } }); } catch (_) {} }, FULL);
       await sleep(1500);

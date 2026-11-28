@@ -38,9 +38,14 @@
  * sign-up card where its practice would be: sign up first (owner, 2026-11-21,
  * "just like Khan Academy"): no question is shown without a signed-in
  * account (core/runner.js signedOut; the 10-question trial of before is gone,
- * its answers in satprep:guest still move into the account). "Sign up"
- * asks for the birth year first ("age" panel); 18 or over continues to the
- * student's own sign-up. Under 18 (any country, consent.js isUnder18): in
+ * its answers in satprep:guest still move into the account; a question
+ * link's one question is answered without one, core/qlink.js). "Sign up" is
+ * ONE screen (release 2026-11-27; it was a birth-year step, the "age" panel,
+ * then the form): email, password, birth year (typed), country (India
+ * first), the grade only for the SAT and PSAT, one button, Google above
+ * where Google allows it (not in in-app browsers, core/inapp.js). The birth
+ * year is looked at only after the button: 18 or over, the student's own
+ * account. Under 18 (any country, consent.js isUnder18): in
  * India aged 13 to 17 with FEATURES.minorAccounts on, "Ask a parent or guardian": the parent
  * signs up with their own email ("parent-signup"), sets a parent PIN and adds
  * children on their parent page (parent.js, P4), each a name and a 4-digit PIN;
@@ -207,7 +212,7 @@
   let locked = false;       // another tab changed the account: this tab stopped
   let guestBooted = false;  // the app runs for a visitor without an account (P2)
   let parentBooted = false; // the parent dashboard is on show (P4)
-  let ageStep = null;       // { birthYear, country } from the "age" panel (P2)
+  let ageStep = null;       // { birthYear, country } given on the sign-up form (P2; the "age" panel's before 2026-11-27)
   let deviceGuest = false;  // the app runs for an under-18 without an account, on this device only (adults first)
   let localOwner = DEVICE_OWNER; // that progress's owner tag: PREVIEW_OWNER in preview mode
   let afterPreview = null;  // the panel asked for when preview ended (leavePreview), shown once
@@ -247,6 +252,8 @@
 
   let loadingTimer = null;
   function showPanel(name, { focus = true } = {}) {
+    // The birth-year step is part of the sign-up form now (a link or test asking for "age" gets it).
+    if (name === "age") name = "signup";
     if (previewOn() && PREVIEW_EXIT_PANELS.has(name)) return leavePreview(name);
     clearTimeout(loadingTimer);
     for (const p of panels) p.hidden = p.dataset.panel !== name;
@@ -266,7 +273,12 @@
     const saved = p.querySelector("[data-saved]");
     if (saved) saved.hidden = true;
     window.scrollTo(0, 0);
+    if (name === "signup" || name === "complete") syncGrade(name);
+    inAppUi(name);
     gisMount(name);
+    // The sign-up screen showed (a bare count, once per page load: track.js).
+    if (name === "signup") trackOnce("signup_opened");
+    if (name === "check-email") watchEmailConfirm(); else stopEmailWatch();
     if (focus) {
       // Desktop: straight into the first field. Touch: the heading, so no keyboard pops up.
       const field = [...p.querySelectorAll("input, select")].find(el => el.getClientRects().length > 0 && !el.disabled);
@@ -367,6 +379,8 @@
   // how the sign-in or sign-up went (1 email and password, 2 Google or an
   // email link).
   const track = (type, opts) => { try { if (self.TRACK) self.TRACK.event(type, opts); } catch (_) {} };
+  // At most once per page load (bare counts) or tab (full events): signup_opened, signup_submitted.
+  const trackOnce = (type, opts) => { try { if (self.TRACK) self.TRACK.once(type, opts); } catch (_) {} };
   // Who may ask to be emailed when a requested exam is ready (the exam
   // builder, core/workspace.js): only a signed-in adult whose account may sync
   // (not held: no parent, child or under-18 account) on a device that doesn't
@@ -379,18 +393,52 @@
     if (!canSync() || (user.role && user.role !== "student") || !Number.isInteger(p.birthYear) || C.isUnder18(p.birthYear) || !user.email) return { kind: "held" };
     return { kind: "adult", email: C.maskEmail(user.email) };
   };
+  // ── In-app browsers (core/inapp.js; release 2026-11-27) ──
+  // Facebook's, Instagram's, Messenger's and other apps' own browsers (and
+  // Android WebViews): Google refuses its sign-in there (disallowed_useragent),
+  // so no Google button shows in them, ours or Google's, and Google's script
+  // never loads. Instead a small helper: "Use Google? Open in Chrome" (Android:
+  // an intent:// link to this same address, ?q= and the ad tags kept) or, on
+  // an iPhone, tap ••• then "Open in external browser". Email stays the way in.
+  const inApp = () => { try { return !!(self.INAPP && self.INAPP.here().inApp); } catch (_) { return false; } };
+  function inAppUi(name) {
+    const p = panel(name);
+    const help = p && p.querySelector("[data-inapp-help]");
+    if (!help) return;
+    const on = inApp();
+    help.hidden = !on;
+    if (!on) return;
+    for (const g of p.querySelectorAll('[data-act="google"], [data-gis]')) g.hidden = true;
+    const os = self.INAPP.here().os;
+    const a = help.querySelector("[data-inapp-android]");
+    const link = os === "android" ? self.INAPP.chromeUrl(location.href) : null;
+    a.hidden = !link;
+    if (link) a.href = link;
+    help.querySelector("[data-inapp-ios]").hidden = os !== "ios";
+    help.querySelector("[data-inapp-other]").hidden = os === "ios" || !!link;
+    // The "or" line belongs to Google's button: none here.
+    const or = help.nextElementSibling;
+    if (or && or.classList.contains("auth-or")) or.hidden = true;
+  }
+
   const gisWanted = () => googleOn && backend.kind === "supabase" && !!gisClientId() && !gisFailed &&
-    !knownMinor() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
+    !knownMinor() && !inApp() && !!(self.crypto && crypto.subtle && crypto.getRandomValues);
 
   // Shows Google's button or ours (and the "or" line under them) on every panel that has one.
+  // In an in-app browser, neither (see above), with the mock backend too.
   function googleUi() {
+    if (inApp()) {
+      document.querySelectorAll('#authScreen [data-act="google"], #authScreen [data-gis]').forEach((b) => { b.hidden = true; });
+      document.querySelectorAll('#authScreen [data-inapp-help] + .auth-or').forEach((or) => { or.hidden = true; });
+      return;
+    }
     if (backend.isMock) return;
     const gis = gisWanted();
     document.querySelectorAll('#authScreen [data-act="google"]').forEach((b) => {
       b.hidden = !googleOn || gis;
       const box = b.parentNode.querySelector("[data-gis]");
       if (box) box.hidden = !gis;
-      const or = b.nextElementSibling;
+      const or = b.parentNode.querySelector("[data-inapp-help] + .auth-or") || b.nextElementSibling;
       if (or && or.classList.contains("auth-or")) or.hidden = !googleOn;
     });
   }
@@ -474,6 +522,13 @@
     const name = open && GIS_PANELS.has(open.dataset.panel) ? open.dataset.panel : "signin";
     const nonce = gisNonce;
     if (!response || !response.credential || !nonce) { showError(name, "Google sign-in didn't finish. Please try again."); return; }
+    // Sign-up: the birth year and country first, as for email (signupGate; compliance F1). Otherwise
+    // Google's credential is dropped here, never sent to Supabase; the nonce is spent, so GIS is set up again.
+    if (name === "signup" && !signupGate()) {
+      gisNonce = "";
+      if (!panel("signup").hidden) gisMount("signup");
+      return;
+    }
     try {
       await busy(panel(name), () => backend.signInWithIdToken({ token: response.credential, nonce }));
       track(name === "signup" ? "signup_started" : "sign_in", { value: 2 });
@@ -488,6 +543,10 @@
     showPanel("loading", { focus: false });
     location.reload();
   }
+
+  // Tests (mock backend only): Google's answer as GIS would deliver it, so the
+  // sign-up checks before signInWithIdToken (compliance F1) can be exercised.
+  if (backend.isMock) self.SATPREP_ACCOUNT.testGisCredential = (credential) => { gisNonce = "test-nonce"; return gisCallback({ credential }); };
 
   function errorText(e) {
     const code = e && e.code;
@@ -542,30 +601,43 @@
   const tpl = document.getElementById("profileFieldsTpl");
   const countryList = C.countryOptions(navigator.language);
   const guessed = C.guessCountry(navigator.languages || [navigator.language], B.browserTimeZone());
-  for (const holder of authScreen.querySelectorAll("[data-profile-fields]")) {
-    holder.appendChild(tpl.content.cloneNode(true));
-    const year = new Date().getFullYear();
-    const by = holder.querySelector("[name=birthYear]");
-    by.add(new Option("Choose…", ""));
-    for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) by.add(new Option(String(y), String(y)));
-    const co = holder.querySelector("[name=country]");
+  // The birth year is typed (four digits; no list to scroll, no default, so
+  // nothing nudges an answer: a neutral age screen). The country starts at
+  // India, where sign-ups are open (consent.js SIGNUP_COUNTRIES); the time
+  // zone still asks once when it disagrees (countryLooksWrong).
+  const COUNTRY_DEFAULT = countryList.some(c => c.code === "IN") ? "IN" : guessed;
+  const fillCountries = (co) => {
     co.add(new Option("Choose…", ""));
     for (const c of countryList) co.add(new Option(c.name, c.code));
-    co.value = guessed;
+    co.value = COUNTRY_DEFAULT;
+  };
+  for (const holder of authScreen.querySelectorAll("[data-profile-fields]")) {
+    holder.appendChild(tpl.content.cloneNode(true));
+    fillCountries(holder.querySelector("[name=country]"));
   }
+  for (const co of authScreen.querySelectorAll("[data-country-select]")) fillCountries(co);
+  // A typed birth year: four digits only.
+  authScreen.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t && t.name === "birthYear" && t.tagName === "INPUT") { const v = t.value.replace(/\D+/g, "").slice(0, 4); if (v !== t.value) t.value = v; }
+  });
+  const yearOf = (el) => (/^\d{4}$/.test(String(el.value).trim()) ? parseInt(el.value, 10) : NaN);
 
-  // The first-visit panels' own birth year and country lists (P2).
-  {
-    const year = new Date().getFullYear();
-    for (const by of authScreen.querySelectorAll("[data-year-select]")) {
-      by.add(new Option("Choose…", ""));
-      for (let y = year - C.MIN_AGE; y >= year - C.MAX_AGE; y--) by.add(new Option(String(y), String(y)));
-    }
-    for (const co of authScreen.querySelectorAll("[data-country-select]")) {
-      co.add(new Option("Choose…", ""));
-      for (const c of countryList) co.add(new Option(c.name, c.code));
-      co.value = guessed;
-    }
+  // The grade, only for the SAT and PSAT (their levels start from it): the
+  // exam the visitor came from (the sign-in intent, else the exam on show).
+  function satContext() {
+    let x = null;
+    try { x = INTENT ? INTENT.peek() : null; } catch (_) { x = null; }
+    const id = x ? (x.kind === "exam" ? x.id : x.kind === "question" ? x.exam : null) : null;
+    if (id) return id === "sat";
+    try { return !!(self.WORKSPACE && self.WORKSPACE.current() === "sat"); } catch (_) { return false; }
+  }
+  function syncGrade(name) {
+    const f = panel(name);
+    const g = f && f.querySelector("[data-grade-field]");
+    if (!g) return;
+    g.hidden = !satContext();
+    if (g.hidden) f.elements.grade.value = "";
   }
 
   function countryName(code) {
@@ -577,10 +649,11 @@
   // (No parent email here: see the top. route() asks for it once the
   // account's birth year is set and a parent turns out to be needed.)
   function readProfileFields(form, name) {
-    const birthYear = parseInt(form.elements.birthYear.value, 10);
+    const birthYear = yearOf(form.elements.birthYear);
     const country = form.elements.country.value;
-    const g = parseInt(form.elements.grade.value, 10);
-    if (!C.isBirthYear(birthYear)) { showError(name, "Choose your birth year."); return null; }
+    const gf = form.querySelector("[data-grade-field]");
+    const g = gf && !gf.hidden ? parseInt(form.elements.grade.value, 10) : NaN;
+    if (!C.isBirthYear(birthYear)) { showError(name, "Enter the year you were born (4 digits)."); return null; }
     if (!C.isCountry(country)) { showError(name, "Choose your country."); return null; }
     return { birthYear, country, grade: g >= 1 && g <= 12 ? g : null, parentEmail: null };
   }
@@ -651,9 +724,11 @@
   function showUnderage(country, { started = false, birthYear = null } = {}) {
     device.set(MINOR_SEEN_KEY, "1");
     if (!parentRoute(country, birthYear)) return showAdultOnly({ started, young: minorOn() && country === PARENT_COUNTRY });
+    // One line (release 2026-11-27): who signs up, and that a student's email or phone is never kept
+    // (the one screen asks for an email before the age; signupGate clears it: compliance F2).
     panel("parent-needed").querySelector("[data-parent-why]").textContent = started
-      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started.`
-      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account.`;
+      ? `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account, so we haven't kept the sign-in you started. They sign up and add you with a PIN. We never keep a student's email or phone.`
+      : `In India, students aged 13 to 17 practise on ${BRAND.name} through a parent or guardian's account. They sign up and add you with a PIN. We've cleared the email you typed and never keep a student's email or phone.`;
     showPanel("parent-needed");
   }
 
@@ -670,14 +745,10 @@
         const seg = location.pathname.split("/").filter(Boolean)[0] || "";
         if (seg && seg !== "index.html") INTENT.save({ kind: "exam", id: seg });
       }
-      // First-visit flow (P2): "Create an account" starts with the birth year.
-      // An under-18 entry earlier in this tab doesn't stick: the age step again (owner, 2026-11-19).
-      if (to === "signup" && firstVisitOn() && (!ageStep || C.isUnder18(ageStep.birthYear))) to = "age";
       // Adults first: the parked family and consent panels don't open.
       if (MINOR_PANELS.has(to) && !minorOn()) { if (user && held(user)) showHold(user); else showPanel("signin"); return; }
       if (to === "parent-signup") prefillParentSignup();
       if (to === "signin") panel("signin").querySelector("[data-note]").textContent = SIGNIN_NOTE;
-      if (to === "signup") applyAgeStep();
       // Carry the typed email between sign-in, sign-up and reset.
       const from = go.closest("[data-panel]");
       const email = from && from.querySelector("[name=email]") ? from.querySelector("[name=email]").value : "";
@@ -694,6 +765,8 @@
   const actions = {
     google: async (btn) => {
       const from = btn.closest("[data-panel]").dataset.panel;
+      // Sign-up: the birth year and country first, as for email (signupGate; compliance F1).
+      if (from === "signup" && !signupGate()) return;
       if (backend.isMock) {
         const email = panel(from).querySelector("[name=email]");
         panel("google-mock").elements.email.value = email ? email.value : "";
@@ -735,7 +808,13 @@
         showSaved("pin-reset", "We sent a link to " + (par.email ? C.maskEmail(par.email) : "your email") + ". It works once, for 30 minutes.");
       } catch (err) { showError("pin-reset", err.code === "rate-limited" ? "We've sent a few links already. Check your email, or wait an hour." : errorText(err)); }
     },
-    "age-change": () => { ageStep = null; showPanel(firstVisitOn() ? "age" : "signup"); },
+    // "Change it" (the region panel): the sign-up form again, at the country.
+    "age-change": () => {
+      ageStep = null;
+      showPanel("signup", { focus: false });
+      const co = panel("signup").elements.country;
+      if (co) setTimeout(() => co.focus({ preventScroll: true }), 0);
+    },
     // From the "region" panel: back to the exams (guest mode), or start again
     // as a visitor (a page whose Google or email-link sign-in was just deleted).
     "region-browse": () => { if (guestBooted) hideAuth(); else location.replace(location.pathname + keptTags()); },
@@ -768,6 +847,7 @@
         showConsentSent("We sent it again.");
       } catch (e) { showError("consent-sent", errorText(e)); }
     },
+    "confirmed-elsewhere": () => confirmedElsewhere(),
     "resend-verify": async () => {
       try {
         await busy(panel("check-email"), () => backend.resendVerification(checkEmailFor));
@@ -783,6 +863,47 @@
     p.querySelector("[data-check-text]").textContent = text;
     p.querySelector("[data-act=resend-verify]").hidden = !canResend;
     showPanel("check-email");
+  }
+
+  // ── "Check your email": noticing the confirmation (release 2026-11-27) ──
+  // The link may open in another tab of this browser (a computer) or in
+  // another browser altogether (a phone opens it in its default browser, not
+  // the Facebook or Instagram app's own). Another tab's sign-in reaches this
+  // one through the saved session (a storage event, and a look every few
+  // seconds while this panel shows): this tab then signs in too, its own
+  // intent opening the question or exam. Another browser's never can, so the
+  // panel has "Confirmed in another browser? Tap here to continue": it looks
+  // again, and if this browser has no session, it shows sign-in with the
+  // email filled in (this tab's intent still waits for it).
+  const EMAIL_WATCH_MS = 3000;
+  let emailWatch = null;
+  const sessionHere = () => { try { return !!(backend.storedUserId && backend.storedUserId()); } catch (_) { return false; } };
+  function onStoredSession() {
+    if (panel("check-email").hidden || authScreen.hidden || !sessionHere()) return;
+    stopEmailWatch();
+    resolve();
+  }
+  function watchEmailConfirm() {
+    stopEmailWatch();
+    emailWatch = setInterval(onStoredSession, EMAIL_WATCH_MS);
+    window.addEventListener("storage", onStoredSession);
+  }
+  function stopEmailWatch() {
+    if (emailWatch) clearInterval(emailWatch);
+    emailWatch = null;
+    window.removeEventListener("storage", onStoredSession);
+  }
+  async function confirmedElsewhere() {
+    const p = panel("check-email");
+    if (sessionHere()) { stopEmailWatch(); await busy(p, () => resolve()); return; }
+    let u = null;
+    try { u = await busy(p, () => backend.currentUser()); } catch (_) { u = null; }
+    if (u) { stopEmailWatch(); await resolve(); return; }
+    const f = panel("signin");
+    f.querySelector("[data-note]").textContent = "Email confirmed? Sign in here with your password to continue where you were.";
+    if (checkEmailFor) f.elements.email.value = checkEmailFor;
+    f.elements.password.value = "";
+    showPanel("signin");
   }
 
   panel("signin").addEventListener("submit", async (e) => {
@@ -816,46 +937,6 @@
     p.elements.password.value = "";
     showPanel("signin");
   }
-
-  // The signup form after the "age" panel: its birth year and country are the
-  // ones given there (shown, locked: "Change" goes back to the age panel).
-  function applyAgeStep() {
-    const f = panel("signup");
-    const line = f.querySelector("[data-age-line]");
-    const by = f.elements.birthYear, co = f.elements.country;
-    const lock = !!(ageStep && firstVisitOn());
-    for (const el of [by, co]) { const l = el.closest(".field"); if (l) l.hidden = lock; }
-    line.hidden = !lock;
-    if (!lock) return;
-    by.value = String(ageStep.birthYear);
-    co.value = ageStep.country;
-    line.innerHTML = "";
-    line.append("Born " + ageStep.birthYear + " · " + countryName(ageStep.country) + " ");
-    const ch = document.createElement("button");
-    ch.type = "button";
-    ch.className = "link-btn";
-    ch.dataset.act = "age-change";
-    ch.textContent = "Change";
-    line.append(ch);
-  }
-
-  panel("age").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = e.currentTarget;
-    const birthYear = parseInt(f.elements.birthYear.value, 10);
-    const country = f.elements.country.value;
-    if (!C.isBirthYear(birthYear)) { showError("age", "Choose your birth year."); return; }
-    if (!C.isCountry(country)) { showError("age", "Choose your country."); return; }
-    if (countryLooksWrong("age", country)) return;
-    // Sign-up isn't open in this country yet: nothing is kept, the age isn't looked at.
-    if (!C.signupOpen(country)) { ageStep = null; showRegionClosed(); return; }
-    const prof = { birthYear, country };
-    ageStep = prof;
-    // Under 18: no account of their own (see showUnderage).
-    if (C.isUnder18(birthYear)) { showUnderage(country, { birthYear }); return; }
-    applyAgeStep();
-    showPanel("signup");
-  });
 
   // The consent notice for children (templates.js familyConsentNotice), shown
   // on the parent's sign-up; the parent page (parent.js) shows it again for
@@ -897,10 +978,10 @@
     e.preventDefault();
     const f = e.currentTarget;
     const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
-    const birthYear = parseInt(f.elements.birthYear.value, 10), country = f.elements.country.value;
+    const birthYear = yearOf(f.elements.birthYear), country = f.elements.country.value;
     if (!C.isEmail(email)) { showError("parent-signup", "Enter a valid email."); return; }
     if (password.length < 8) { showError("parent-signup", "Use a password of at least 8 characters."); return; }
-    if (!C.isBirthYear(birthYear)) { showError("parent-signup", "Choose your birth year."); return; }
+    if (!C.isBirthYear(birthYear)) { showError("parent-signup", "Enter the year you were born (4 digits)."); return; }
     if (!C.isCountry(country)) { showError("parent-signup", "Choose your country."); return; }
     if (C.isUnder18(birthYear)) { showError("parent-signup", `A parent or guardian signing up must be 18 or older (born in ${new Date().getFullYear() - 19} or earlier).`); return; }
     if (country !== PARENT_COUNTRY) { showError("parent-signup", "Parent accounts are for parents and guardians in India for now."); return; }
@@ -921,19 +1002,44 @@
     } catch (err) { showError("parent-signup", errorText(err)); }
   });
 
+  // The one screen's birth year and country, read before ANY way of signing
+  // up goes on: the email button and Google alike (compliance F1,
+  // 2026-11-27: nothing reaches our server before the age is known). A
+  // missing or malformed field shows its error; outside India the "region"
+  // panel (nothing kept, no age looked at); under 18 showUnderage, with the
+  // email, password and year typed so far cleared, never sent. Returns the
+  // adult's { birthYear, country }, or null when sign-up stops here.
+  function signupGate() {
+    const f = panel("signup");
+    const prof = readProfileFields(f, "signup");
+    if (!prof) return null;
+    if (countryLooksWrong("signup", prof.country)) return null;
+    const forget = () => { f.elements.email.value = ""; f.elements.password.value = ""; f.elements.birthYear.value = ""; };
+    if (!C.signupOpen(prof.country)) { ageStep = null; forget(); showRegionClosed(); return null; }
+    // An under-18 birth year never reaches the server (see showUnderage).
+    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; forget(); showUnderage(prof.country, { birthYear: prof.birthYear }); return null; }
+    ageStep = { birthYear: prof.birthYear, country: prof.country };
+    adultEntered = true;
+    return prof;
+  }
+
+  // The one sign-up screen (see the top). The birth year and country are
+  // read first and decide the path, as the age step did: outside India the
+  // "region" panel (nothing kept, no age looked at); under 18 showUnderage
+  // (India 13 to 17: a parent or guardian; otherwise no account), with the
+  // email and password typed so far cleared, never sent; 18 or over, then
+  // the email and password, and the account.
   panel("signup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
+    // A press of the button, once per page load (a bare count; none for an under-18 year, see track.js).
+    const typed = yearOf(f.elements.birthYear);
+    if (!(Number.isInteger(typed) && C.isUnder18(typed))) trackOnce("signup_submitted");
+    const prof = signupGate();
+    if (!prof) return;
     const email = f.elements.email.value.trim().toLowerCase(), password = f.elements.password.value;
     if (!C.isEmail(email)) { showError("signup", "Enter a valid email."); return; }
     if (password.length < 8) { showError("signup", "Use a password of at least 8 characters."); return; }
-    const prof = readProfileFields(f, "signup");
-    if (!prof) return;
-    if (countryLooksWrong("signup", prof.country)) return;
-    if (!C.signupOpen(prof.country)) { ageStep = null; showRegionClosed(); return; }
-    // An under-18 birth year never reaches the server (see showUnderage).
-    if (C.isUnder18(prof.birthYear)) { ageStep = { birthYear: prof.birthYear, country: prof.country }; showUnderage(prof.country, { birthYear: prof.birthYear }); return; }
-    adultEntered = !C.isUnder18(prof.birthYear);
     track("signup_started", { value: 1 });
     try {
       const res = await busy(f, () => backend.signUp({ email, password, ...prof }));
@@ -1177,12 +1283,8 @@
   async function startGuest() {
     guestBooted = true;
     self.SATPREP_GUEST = {
-      signUp: () => {
-        // The age step each time an under-18 year was entered (nothing sticks; owner, 2026-11-19).
-        if (!ageStep || C.isUnder18(ageStep.birthYear)) return showPanel("age");
-        applyAgeStep();
-        showPanel("signup");
-      },
+      // The one sign-up screen; an under-18 year entered before doesn't stick (owner, 2026-11-19): forget() emptied it.
+      signUp: () => showPanel("signup"),
       signIn: () => showPanel("signin"),
     };
     document.body.dataset.guest = "1";
@@ -2538,8 +2640,28 @@
     } catch (_) {}
   }
 
+  // A confirmation (or email sign-in) link's question (backend.js
+  // questionParams: /<exam>/?q=<id>&qa=<0-3 or n>): in another browser this
+  // tab has no intent of its own, so the address gives it, as the tab's
+  // intent (core/intent.js), for enterApp to take as usual. Only with ?qa=
+  // (a plain question link is no intent) and only when the tab has none.
+  function takeReturnQuestion() {
+    if (!INTENT) return;
+    try {
+      const q = new URLSearchParams(location.search);
+      const id = q.get("q"), qa = q.get("qa");
+      if (!id || qa === null || INTENT.peek()) return;
+      const segs = location.pathname.split("/").filter(Boolean);
+      const exam = /^(hi|mr)$/.test(segs[0] || "") ? segs[1] : segs[0];
+      const choice = qa === "n" ? null : /^[0-3]$/.test(qa) ? Number(qa) : undefined;
+      if (choice === undefined || !exam || exam === "index.html") return;
+      INTENT.save({ kind: "question", exam, q: id, choice });
+    } catch (_) {}
+  }
+
   async function boot() {
     dropFbclid();
+    takeReturnQuestion();
     // "Forgot PIN?" link (#pinreset=…): the token leaves the address bar at once.
     const pr = /(?:^#|&)pinreset=([0-9a-f]{96})/.exec(location.hash || "");
     if (pr) { pinResetToken = pr[1]; try { history.replaceState(history.state, "", location.pathname + location.search); } catch (_) {} }

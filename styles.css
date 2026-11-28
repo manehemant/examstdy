@@ -4440,10 +4440,14 @@ body[data-workspace] #settingsHelp { display: none; }
 .pf-guest-actions .link-btn { min-height: 44px; }
 
 /* Question links (core/qlink.js, /<exam>/?q=<id>, signed out): one past-paper question, large
-   (owner: body about 19px, headings 28-40px), then the sign-up card, both across the page above
-   the chart, pattern and syllabus. A tap marks an option and reveals nothing. */
+   (owner: body about 19px, headings 28-40px), then the sign-up card, both across the page and
+   FIRST on it (.eh.is-qlink: the exam's heading follows them), above the chart, pattern and
+   syllabus. A tap answers it: their option right or wrong, the correct one marked. */
 .ql-card, .eh .ql-signup { order: 3; grid-column: 1 / -1; }
 .eh .ql-signup { order: 4; }
+.eh.is-qlink .ql-card { order: -2; }
+.eh.is-qlink .ql-signup { order: -1; }
+.eh.is-qlink > .eh-head { order: 0; grid-column: 1 / -1; }
 .ql-card { gap: 1rem; padding: 1.4rem 1.5rem 1.5rem; }
 .ql-label { font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.25rem); line-height: 1.2; font-weight: 800; letter-spacing: -0.015em; color: var(--ink); }
 .ql-label:focus { outline: none; }
@@ -4468,6 +4472,24 @@ body[data-workspace] #settingsHelp { display: none; }
 .ql-opt-text { min-width: 0; overflow-wrap: anywhere; }
 .ql-picked { font-size: 1.0625rem; font-weight: 600; color: var(--accent-ink); }
 .ql-picked:empty { display: none; }
+/* Answered: one try; right is green and ticked, their wrong pick red and crossed (colour is never the only sign: the result line and each option's mark say it). */
+.ql-card.is-answered .ql-opt { cursor: default; }
+.ql-card.is-answered .ql-opt:hover { border-color: var(--border); background: var(--surface); }
+.ql-card.is-answered .ql-opt:not(.is-right):not(.is-wrong) { opacity: 0.75; }
+.ql-opt.is-right, .ql-card.is-answered .ql-opt.is-right:hover { border-color: var(--ok-border); background: var(--ok-bg); box-shadow: 0 0 0 2px var(--ok-solid) inset; }
+.ql-opt.is-wrong, .ql-card.is-answered .ql-opt.is-wrong:hover { border-color: var(--bad-border); background: var(--bad-bg); box-shadow: 0 0 0 2px var(--bad-solid) inset; }
+.ql-opt.is-right .ql-opt-letter { background: var(--ok-solid); color: var(--on-ok-solid); }
+.ql-opt.is-wrong .ql-opt-letter { background: var(--bad-solid); color: var(--on-bad-solid); }
+.ql-opt.is-right .ql-opt-letter::after { content: " ✓"; }
+.ql-opt.is-wrong .ql-opt-letter::after { content: " ✕"; }
+.ql-opt.is-right .ql-opt-letter, .ql-opt.is-wrong .ql-opt-letter { width: auto; min-width: 2rem; padding: 0 0.4rem; white-space: nowrap; }
+.ql-opt-mark { margin-left: auto; align-self: center; flex: 0 0 auto; font-size: 0.875rem; font-weight: 700; white-space: nowrap; padding-left: 0.5rem; }
+.ql-opt.is-right .ql-opt-mark { color: var(--ok-text); }
+.ql-opt.is-wrong .ql-opt-mark { color: var(--bad-text); }
+.ql-picked.is-right, .ql-picked.is-wrong { font-size: 1.375rem; line-height: 1.35; font-weight: 800; padding: 0.7rem 0.9rem; border-radius: 12px; }
+.ql-picked.is-right { color: var(--ok-ink); background: var(--ok-bg); border: 1px solid var(--ok-border); }
+.ql-picked.is-wrong { color: var(--bad-ink); background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.ql-keyline { display: block; margin-top: 0.3rem; font-size: 1rem; font-weight: 600; }
 .ql-signup { padding: 1.3rem 1.5rem; gap: 0.75rem; }
 .ql-signup .eh-card-title { font-size: clamp(1.75rem, 1.4rem + 1vw, 2rem); line-height: 1.2; }
 .ql-signup-text { font-size: 1.1875rem; line-height: 1.5; color: var(--ink); }
@@ -4483,7 +4505,9 @@ body[data-workspace] #settingsHelp { display: none; }
 @media (max-width: 480px) {
   .ql-card { padding: 1.1rem 1rem 1.2rem; }
   .ql-signup { padding: 1.1rem 1rem; }
-  .ql-opt { padding: 0.75rem 0.8rem; gap: 0.7rem; }
+  .ql-opt { padding: 0.75rem 0.8rem; gap: 0.7rem; flex-wrap: wrap; }
+  .ql-opt-text { flex: 1 1 0; }
+  .ql-opt-mark { flex-basis: 100%; margin-left: 2.7rem; padding-left: 0; font-size: 0.8125rem; }
 }
 /* The revealed answer of a question link signed in without a choice (core/runner.js revealLink): no verdict colours. */
 .feedback.revealed { background: var(--tint); border-color: var(--tint-border); }

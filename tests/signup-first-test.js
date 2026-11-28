@@ -165,11 +165,8 @@ async function pokeEverything(page, exam) {
       await page.goto(BASE + AD, { waitUntil: "networkidle0" });
       await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
       await page.click('#pfGuest [data-guest-act="signup"]');
-      check(await panelShown(page, "age"), "ad visitor: Sign up asks for the birth year first");
-      await fill(page, "age", { birthYear: Y - 26, country: "IN" });
-      await submit(page, "age");
       check(await panelShown(page, "signup"), "ad visitor, 26: their own sign-up");
-      await fill(page, "signup", { email: "ad-visitor@example.com", password: "adult-pass-1" });
+      await fill(page, "signup", { email: "ad-visitor@example.com", password: "adult-pass-1", birthYear: Y - 26, country: "IN" });
       await submit(page, "signup");
       check(await panelShown(page, "check-email"), "ad visitor: check your email");
       const mail = await page.evaluate(async () => (await SATPREP_ACCOUNT.backend.outbox()).find(m => m.to === "ad-visitor@example.com"));
@@ -245,11 +242,11 @@ async function pokeEverything(page, exam) {
       await page.goto(BASE + "neet/", { waitUntil: "networkidle0" });
       await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
       await page.click('#pfGuest [data-guest-act="signup"]');
-      await panelShown(page, "age");
-      await fill(page, "age", { birthYear: Y - age, country });
-      await submit(page, "age");
+      await panelShown(page, "signup");
+      await fill(page, "signup", { birthYear: Y - age, country });
+      await submit(page, "signup");
       // Sign-ups are in India only: the time zone may ask once "Is your country right?" first.
-      if (want === "region" && !(await panelShown(page, want, 1500))) await submit(page, "age");
+      if (want === "region" && !(await panelShown(page, want, 1500))) await submit(page, "signup");
       check(await panelShown(page, want), `${age} in ${country}: the ${want} panel`);
       const pnl = await page.evaluate((w) => { const p = document.querySelector(`[data-panel="${w}"]`); return { text: p.innerText, inputs: p.querySelectorAll("input, select").length, practise: !!p.querySelector('[data-act="device-guest"]') }; }, want);
       check(!pnl.practise && !/keep practising|without an account/i.test(pnl.text), `${age} in ${country}: no "practise without an account"`, pnl.text);

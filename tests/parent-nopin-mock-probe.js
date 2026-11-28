@@ -33,9 +33,9 @@ const shown = (page, n, t = 15000) => page.waitForFunction((n) => { const p = do
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await page.waitForSelector('[data-guest-act="signup"]', { timeout: 30000 });
     await L.clickVisible(page, '#examPicker [data-guest-act="signup"]');
-    await shown(page, "age");
-    await fill(page, "age", { birthYear: year - 15, country: "IN" });
-    await page.click('[data-panel="age"] button[type=submit]');
+    await shown(page, "signup");
+    await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+    await page.click('[data-panel="signup"] button[type=submit]');
     await shown(page, "parent-needed");
     await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
     await shown(page, "parent-signup");

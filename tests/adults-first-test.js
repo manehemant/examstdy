@@ -117,7 +117,7 @@ function unit() {
   check(C.CONSENT_NOTICE_VERSION === "2026-12-a" && /export const CONSENT_NOTICE_VERSION = "2026-12-a";/.test(T), "notice version 2026-12-a (parent accounts) in consent.js and templates.js");
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
   // Parent accounts launch (2026-11-19): the notice covers them; under-18s elsewhere still practise without an account.
-  check(/<h2>Under 18<\/h2>/.test(priv) && /<h2>Parents and child profiles<\/h2>/.test(priv) && /13 to 17/.test(priv) && /Who's practising/.test(priv) && /without an account/.test(priv) && !/card check|Stripe|PARKED|\[legal/i.test(priv),
+  check(/<h2>Under 18<\/h2>/.test(priv) && /<h2( id="parents")?>Parents and child profiles<\/h2>/.test(priv) && /13 to 17/.test(priv) && /Who's practising/.test(priv) && /without an account/.test(priv) && !/card check|Stripe|PARKED|\[legal/i.test(priv),
     "privacy.html: accounts for adults; parents in India add children aged 13 to 17; under-18s elsewhere practise without an account; no card-check text, no draft markers");
   check(!fs.existsSync(path.join(ROOT, "docs", "parked", "privacy-minor-accounts.html")), "the parked privacy draft is gone (published as privacy.html)");
   const ry = fs.readFileSync(path.join(ROOT, "render.yaml"), "utf8");
@@ -459,10 +459,10 @@ async function browser() {
     const offer = await visibleText(a.page, "#pfGuest");
     check(!/child code|parent or guardian signs up/i.test(offer) && /open to students in India/.test(offer) && !/18 and over|for adults/i.test(offer) && !(await a.page.$('#pfGuest [data-guest-act="child"]')), "guest offer: no child code and no 'a parent signs up' line", offer);
     await a.page.click('#pfGuest [data-guest-act="signup"]');
-    check(await waitPanel(a.page, "age"), "guest: Sign up asks for the birth year first");
+    check(await waitPanel(a.page, "signup"), "guest: Sign up asks for the birth year first");
     check(!(await a.page.$('[data-go="child-signin"]')), "age panel: no child-code link (family picker)");
-    await fill(a.page, "age", { birthYear: Y - 17, country: "IN" });
-    await submit(a.page, "age");
+    await fill(a.page, "signup", { birthYear: Y - 17, country: "IN" });
+    await submit(a.page, "signup");
     check(await waitPanel(a.page, "adult-only"), "age 17: the adult-only panel, not sign-up");
     const ao = await visibleText(a.page, '[data-panel="adult-only"]');
     check(ao.includes("We can't set up an account for you yet") && ao.includes("We can't open an account of their own for students under 18 yet") && !/18 and over|for adults|keep practising|without an account/i.test(ao) && !(await a.page.$('[data-panel="adult-only"] [data-act="device-guest"]')),
@@ -474,9 +474,9 @@ async function browser() {
     await a.page.evaluate(() => document.querySelector('[data-act="guest-back"]').click());
     await a.page.evaluate(() => SATPREP_GUEST.signUp());
     // Nothing sticks (owner, 2026-11-19): the birth year is asked again; nothing is kept on the device.
-    check(await waitPanel(a.page, "age") && await a.page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "guest: Sign up again asks for the birth year again (no device lock)");
-    await fill(a.page, "age", { birthYear: Y - 17, country: "IN" });
-    await submit(a.page, "age");
+    check(await waitPanel(a.page, "signup") && await a.page.evaluate(() => localStorage.getItem("satprep:age-entry")) === null, "guest: Sign up again asks for the birth year again (no device lock)");
+    await fill(a.page, "signup", { birthYear: Y - 17, country: "IN" });
+    await submit(a.page, "signup");
     check(await waitPanel(a.page, "adult-only"), "age 17 again: the adult-only panel");
     // A device that practised without an account before sign up first: its progress stays, but the app doesn't open.
     // (Seeded from a page without the app's write guard: guest mode drops progress-key writes.)
@@ -647,9 +647,9 @@ async function browser() {
     await e.page.goto(BASE, { waitUntil: "networkidle0" });
     await L.waitScreen(e.page, "examPicker");
     await e.page.evaluate(() => SATPREP_GUEST.signUp());
-    await waitPanel(e.page, "age");
-    await fill(e.page, "age", { birthYear: Y - 15, country: "IN" });
-    await submit(e.page, "age");
+    await waitPanel(e.page, "signup");
+    await fill(e.page, "signup", { birthYear: Y - 15, country: "IN" });
+    await submit(e.page, "signup");
     check(await waitPanel(e.page, "parent-needed"), "flag on: a 15-year-old in India is sent to a parent, as before");
   } finally {
     for (const b of opened) await b.close().catch(() => {});
@@ -772,10 +772,10 @@ async function gis() {
 
       // Sign-up (after the birth year) draws it there too.
       await g.page.click('[data-panel="signin"] [data-go="signup"]').catch(() => {});
-      if (await panelShown(g.page, "age", 5000)) {
-        await g.page.$eval('[data-panel="age"] [name="birthYear"]', (el, v) => { el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(Y - 25));
-        await g.page.$eval('[data-panel="age"] [name="country"]', (el) => { el.value = "IN"; el.dispatchEvent(new Event("change", { bubbles: true })); });
-        await g.page.click('[data-panel="age"] button[type=submit]');
+      if (await panelShown(g.page, "signup", 5000)) {
+        await g.page.$eval('[data-panel="signup"] [name="birthYear"]', (el, v) => { el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); }, String(Y - 25));
+        await g.page.$eval('[data-panel="signup"] [name="country"]', (el) => { el.value = "IN"; el.dispatchEvent(new Event("change", { bubbles: true })); });
+        await g.page.click('[data-panel="signup"] button[type=submit]');
       }
       const onSignup = await panelShown(g.page, "signup");
       await g.page.waitForFunction(() => __gis.render.some(r => r.panel === "signup"), { timeout: 10000 }).catch(() => {});

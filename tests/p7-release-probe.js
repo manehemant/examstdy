@@ -487,6 +487,7 @@ async function demo() {
   const pptr = L.requireTool("puppeteer-core");
   const browser = await pptr.launch({ executablePath: L.CHROME, headless: true, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), "satprep-prof-")),
     args: ["--no-first-run", "--host-resolver-rules=MAP demo.examstdy.test 127.0.0.1"], defaultViewport: { width: 1280, height: 900 } });
+  await L.guardDownloads(browser); // downloads into a temp folder, never ~/Downloads
   const U = `http://demo.examstdy.test:${PORT}/`;
   try {
     const page = await browser.newPage(); const log = watch(page); page._dialogAction = "accept";

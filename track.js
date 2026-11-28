@@ -8,8 +8,12 @@
  *
  * Two kinds (compliance, 2026-11-18):
  *   bare counts   while no adult is known in this tab. Only page views and
- *                 the steps exam_picked, first_question and free_limit_reached,
- *                 each with: the path, the exam, the device class (mobile,
+ *                 the steps exam_picked, first_question, free_limit_reached,
+ *                 and (release 2026-11-27; 20261208000001_funnel_steps.sql)
+ *                 qlink_answered (a question link's question answered,
+ *                 core/qlink.js), signup_opened (the sign-up screen showed)
+ *                 and signup_submitted (its button pressed; account.js), the
+ *                 last three once per page load (TRACK.once), each with: the path, the exam, the device class (mobile,
  *                 tablet, desktop: viewport and pointer), a country guessed
  *                 from the browser's time zone (consent.js), and on a page
  *                 load's first page view the referring site's host name and
@@ -79,8 +83,10 @@
   const HEARTBEAT_MS = 30000;
   const HEARTBEAT_CAP = 240;
   const TYPES = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached", "signup_started",
-    "signup_completed", "sign_in", "set_completed", "mock_completed", "heartbeat"]);
-  const BARE = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached"]);
+    "signup_completed", "sign_in", "set_completed", "mock_completed", "heartbeat",
+    "qlink_answered", "signup_opened", "signup_submitted"]);
+  const BARE = new Set(["page_view", "exam_picked", "first_question", "free_limit_reached",
+    "qlink_answered", "signup_opened", "signup_submitted"]);
   const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
 
   const hook = () => (root.SATPREP_TEST_HOOK && typeof root.SATPREP_TEST_HOOK === "object" && root.SATPREP_TEST_HOOK.track) || null;
@@ -340,7 +346,7 @@
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   }
 
-  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, render: renderOptOut, sent: () => sent.slice(), HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
+  const TRACK = { event, once, blocked, mode, endpoint, optOut, optedOut, declined, render: renderOptOut, sent: () => sent.slice(), TYPES, BARE, HEARTBEAT_MS, HEARTBEAT_CAP, OWN_KEY, VISITED_KEY, SESSION_KEY, OPTOUT_KEY };
   root.TRACK = TRACK;
   if (typeof module !== "undefined" && module.exports) module.exports = TRACK;
   else start();

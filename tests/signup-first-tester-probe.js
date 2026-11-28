@@ -72,7 +72,7 @@ async function toAge(page, route) {
   await page.goto(BASE + route, { waitUntil: "networkidle0" });
   await page.waitForSelector('#pfGuest [data-guest-act="signup"]', { timeout: 30000 });
   await page.click('#pfGuest [data-guest-act="signup"]');
-  return panelShown(page, "age");
+  return panelShown(page, "signup");
 }
 
 (async () => {
@@ -104,20 +104,20 @@ async function toAge(page, route) {
       // Panels
       await toAge(page, "neet/");
       await layout(page, `${tag}-age`);
-      await fill(page, "age", { birthYear: Y - 30, country: "US" });
-      await submit(page, "age");            // time zone in India: asks once
+      await fill(page, "signup", { birthYear: Y - 30, country: "US" });
+      await submit(page, "signup");            // time zone in India: asks once
       await sleep(300);
-      await submit(page, "age");
+      await submit(page, "signup");
       check(await panelShown(page, "region"), `${tag}: US adult (tz India, asked once) gets the region panel`);
       await layout(page, `${tag}-region`);
       await toAge(page, "neet/");
-      await fill(page, "age", { birthYear: Y - 12, country: "IN" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 12, country: "IN" });
+      await submit(page, "signup");
       check(await panelShown(page, "adult-only"), `${tag}: India 12 gets the adult-only panel`);
       await layout(page, `${tag}-adult-only-12`);
       await toAge(page, "neet/");
-      await fill(page, "age", { birthYear: Y - 15, country: "IN" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 15, country: "IN" });
+      await submit(page, "signup");
       const pn = await page.evaluate(() => { const p = [...document.querySelectorAll("#authScreen .auth-panel")].find(p => !p.hidden); return p ? p.dataset.panel : null; });
       check(pn === "parent-needed" || pn === "parent-signup", `${tag}: India 15 is sent to a parent`, pn);
       await layout(page, `${tag}-india-15`);
@@ -129,13 +129,13 @@ async function toAge(page, route) {
     {
       const { ctx, page } = await open(browser, [1280, 800], "Asia/Kolkata");
       await toAge(page, "upsc-pre/");
-      await fill(page, "age", { birthYear: Y - 15, country: "IN" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 15, country: "IN" });
+      await submit(page, "signup");
       await sleep(500);
       info("India 15 panel: " + (await page.evaluate(() => [...document.querySelectorAll("#authScreen .auth-panel")].find(p => !p.hidden).innerText.replace(/\s+/g, " "))));
       await toAge(page, "upsc-pre/");
-      await fill(page, "age", { birthYear: Y - 12, country: "IN" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 12, country: "IN" });
+      await submit(page, "signup");
       await panelShown(page, "adult-only");
       info("India 12 panel: " + (await page.evaluate(() => document.querySelector('[data-panel="adult-only"]').innerText.replace(/\s+/g, " "))));
       const card = await page.evaluate(() => { location.hash = ""; return 1; });
@@ -150,8 +150,8 @@ async function toAge(page, route) {
     {
       const { ctx, page, log } = await open(browser, [1280, 800], "Europe/London");
       await toAge(page, "neet/?utm_source=fb&utm_campaign=x");
-      await fill(page, "age", { birthYear: Y - 30, country: "GB" });
-      await submit(page, "age");
+      await fill(page, "signup", { birthYear: Y - 30, country: "GB" });
+      await submit(page, "signup");
       check(await panelShown(page, "region"), "GB adult, tz London: region panel at once (no prompt)");
       const ls = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
       check(!/"GB"|birth|minor-seen/i.test(ls), "region: nothing about the country or birth year in storage", ls.slice(0, 300));
@@ -160,15 +160,15 @@ async function toAge(page, route) {
       const back = await page.evaluate(() => ({ auth: !document.getElementById("authScreen").hidden, path: location.pathname, home: !document.getElementById("examHome").hidden, card: !!document.getElementById("pfGuest") }));
       check(!back.auth && back.path === "/neet/" && back.home && back.card, "Keep browsing: back on NEET's overview with the sign-up card", back);
       await page.click('#pfGuest [data-guest-act="signup"]');
-      await panelShown(page, "age");
-      await fill(page, "age", { birthYear: Y - 30, country: "GB" });
-      await submit(page, "age");
+      await panelShown(page, "signup");
+      await fill(page, "signup", { birthYear: Y - 30, country: "GB" });
+      await submit(page, "signup");
       await panelShown(page, "region");
       await page.click('[data-panel="region"] [data-act="age-change"]');
-      check(await panelShown(page, "age"), "Change it: back to the age step");
-      await fill(page, "age", { birthYear: Y - 30, country: "IN" });
-      await submit(page, "age");
-      if (!(await panelShown(page, "signup", 1500))) await submit(page, "age"); // tz London vs India: asked once
+      check(await panelShown(page, "signup"), "Change it: back to the age step");
+      await fill(page, "signup", { birthYear: Y - 30, country: "IN" });
+      await submit(page, "signup");
+      if (!(await panelShown(page, "signup", 1500))) await submit(page, "signup"); // tz London vs India: asked once
       check(await panelShown(page, "signup"), "Change it → India: the sign-up form");
       check(errorsOf(log).length === 0, "region flows: no errors", errorsOf(log).slice(0, 3));
       await ctx.close();
@@ -183,9 +183,9 @@ async function toAge(page, route) {
       await page.click('.exam-option[data-exam="sat"]');
       await page.waitForSelector('#pfGuest [data-guest-act="signup"]');
       await page.click('#pfGuest [data-guest-act="signup"]', { clickCount: 2 });
-      check(await panelShown(page, "age"), "SAT card: Sign up free (double-click) opens the age step");
-      await fill(page, "age", { birthYear: Y - 22, country: "IN" });
-      await submit(page, "age", 2);
+      check(await panelShown(page, "signup"), "SAT card: Sign up free (double-click) opens the age step");
+      await fill(page, "signup", { birthYear: Y - 22, country: "IN" });
+      await submit(page, "signup", 2);
       check(await panelShown(page, "signup"), "India 22: the sign-up form");
       await fill(page, "signup", { email: "sat-adult@example.com", password: "adult-pass-1" });
       await submit(page, "signup", 2);
@@ -243,7 +243,7 @@ async function toAge(page, route) {
       await page.click('[data-panel="adult-only"] [data-go="signup"]');
       const p2 = await page.evaluate(() => ([...document.querySelectorAll("#authScreen .auth-panel")].find(p => !p.hidden) || {}).dataset.panel);
       check(p2 === "signup" || p2 === "age", "Create an account: the sign-up step", p2);
-      if (p2 === "age") { await fill(page, "age", { birthYear: Y - 40, country: "IN" }); await submit(page, "age"); await panelShown(page, "signup"); }
+      if (p2 === "age") { await fill(page, "signup", { birthYear: Y - 40, country: "IN" }); await submit(page, "signup"); await panelShown(page, "signup"); }
       const fields = await page.evaluate(() => [...document.querySelectorAll('[data-panel="signup"] [name]')].filter(e => e.getClientRects().length).map(e => e.name));
       info("signup fields: " + fields.join(","));
       await fill(page, "signup", Object.assign({ email: "parent-dev@example.com", password: "adult-pass-1" }, fields.includes("birthYear") ? { birthYear: Y - 40, country: "IN" } : {}));

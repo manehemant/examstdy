@@ -112,11 +112,8 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
       await page.goto(BASE + "upsc-pre/?utm_source=fb&utm_medium=paid&utm_campaign=in-launch-upsc-2612&utm_content=a-v1", { waitUntil: "networkidle0" });
       await page.waitForSelector('[data-guest-act="signup"]', { timeout: 30000 });
       await L.clickVisible(page, '#examHome:not([hidden]) [data-guest-act="signup"], #pfGuest [data-guest-act="signup"], #examPicker [data-guest-act="signup"]');
-      await waitPanel(page, "age");
-      await fill(page, "age", { birthYear: year - 30, country: "IN" });
-      await submit(page, "age");
       await waitPanel(page, "signup");
-      await fill(page, "signup", { email: EMAIL, password: "correct-horse-1" });
+      await fill(page, "signup", { email: EMAIL, password: "correct-horse-1", birthYear: year - 30, country: "IN" });
       await submit(page, "signup");
       await waitPanel(page, "check-email");
       const m1 = await mail(page, EMAIL, /Confirm your ExamStdy email/);
@@ -211,9 +208,9 @@ const errs = (log) => log.errors.concat(log.console.filter(c => /^error/.test(c)
       await page.goto(BASE, { waitUntil: "networkidle0" });
       await L.waitScreen(page, "examPicker");
       await page.click('#examPicker [data-guest-act="signup"]');
-      await waitPanel(page, "age");
-      await fill(page, "age", { birthYear: year - 15, country: "IN" });
-      await submit(page, "age");
+      await waitPanel(page, "signup");
+      await fill(page, "signup", { birthYear: year - 15, country: "IN" });
+      await submit(page, "signup");
       await waitPanel(page, "parent-needed");
       await page.click('[data-panel="parent-needed"] [data-go="parent-signup"]');
       await waitPanel(page, "parent-signup");

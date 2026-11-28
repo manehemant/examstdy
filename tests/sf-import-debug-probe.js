@@ -15,9 +15,9 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms)); const Y = new Date().
       localStorage.setItem("satprep:guest", JSON.stringify({ v: 1, exam: "neet", answers: qs.map(q => ({ p: "neet", id: q._id, ok: false, h: false })) })); return qs.map(q => [q._id, q._bank]); });
     if (from === "sat") { await page.goto(BASE, { waitUntil: "networkidle0" }); await page.click('.exam-option[data-exam="sat"]'); await page.waitForSelector("#pfGuest"); }
     await page.click('#pfGuest [data-guest-act="signup"]'); await sleep(500);
-    await page.$eval('[data-panel="age"] [name=birthYear]', (e, v) => { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }, String(Y - 30));
-    await page.$eval('[data-panel="age"] [name=country]', e => { e.value = "IN"; e.dispatchEvent(new Event("change", { bubbles: true })); });
-    await page.click('[data-panel="age"] button[type=submit]'); await sleep(500);
+    await page.$eval('[data-panel="signup"] [name=birthYear]', (e, v) => { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }, String(Y - 30));
+    await page.$eval('[data-panel="signup"] [name=country]', e => { e.value = "IN"; e.dispatchEvent(new Event("change", { bubbles: true })); });
+    await page.click('[data-panel="signup"] button[type=submit]'); await sleep(500);
     await page.$eval('[data-panel="signup"] [name=email]', (e, v) => { e.value = v; }, from + "-imp@example.com");
     await page.$eval('[data-panel="signup"] [name=password]', e => { e.value = "adult-pass-1"; });
     await page.click('[data-panel="signup"] button[type=submit]'); await sleep(1500);
